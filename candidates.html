@@ -6,10 +6,9 @@
 <link rel="icon" href="data:,">
 <title>候選論文搜尋 · XAI Survey</title>
 <style>
-:root,:host{color-scheme:light dark;--bg:#f8f9fa;--panel:#fff;--ink:#202124;--muted:#5f6368;--line:#dadce0;--accent:#1a73e8}
-@media(prefers-color-scheme:dark){:root,:host{--bg:#131314;--panel:#1e1f20;--ink:#e3e3e3;--muted:#c4c7c5;--line:#3c4043;--accent:#8ab4f8}}
+:root{color-scheme:light dark;--bg:#f8f9fa;--panel:#fff;--ink:#202124;--muted:#5f6368;--line:#dadce0;--accent:#1a73e8}
+@media(prefers-color-scheme:dark){:root{--bg:#131314;--panel:#1e1f20;--ink:#e3e3e3;--muted:#c4c7c5;--line:#3c4043;--accent:#8ab4f8}}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,sans-serif}
-:host{display:block;color:var(--ink);font:16px/1.6 system-ui,sans-serif}
 main{max-width:1280px;margin:auto;padding:32px clamp(16px,4vw,42px) 48px}
 a{color:var(--accent);overflow-wrap:anywhere}h1{font-size:clamp(1.8rem,5vw,3rem);line-height:1.2;margin:22px 0 8px}
 .match-excerpt{border-inline-start:3px solid var(--line);padding-inline-start:10px}
@@ -60,9 +59,10 @@ h2{font-size:1.05rem;margin:0 0 5px}.metadata{font-size:.88rem}.reason{margin-to
 </div>
 </main>
 <script>
-function setupCandidateSearch(root, host, loadTranslations) {
+(() => {
 "use strict";
-const embedded = Boolean(host);
+const root = document;
+const loadTranslations = document.documentElement.dataset.abstractTranslations === "on";
 const topics = [
   ["Steering 與表徵編輯", "steer-adaptive repe sae-steer reasoning-steer llm-steer-generic control-steer refusal-dir"],
   ["Probe、概念與內部行為", "probe-intervene cbm-intervene xil-cbm xil-human deception-probe cot-monitor logit-lens"],
@@ -86,9 +86,6 @@ const params = new URLSearchParams(location.search);
 const scope = root.querySelector("#scope");
 const returnLink = root.querySelector("main > a");
 query.value = params.get("q") || "";
-if (embedded) {
-  for (const node of [returnLink, root.querySelector("h1"), root.querySelector("#query-field")]) node.hidden = true;
-}
 const topic = root.querySelector("#topic");
 const status = root.querySelector("#status");
 const year = root.querySelector("#year");
@@ -104,7 +101,6 @@ const pageSize = 20;
 let papers = [];
 let page = 1;
 let loaded = false;
-let lastCount = 0;
 const normalize = value => (value || "").normalize("NFKC").toLowerCase().replace(/[‐‑–—-]/g, " ").replace(/\s+/g, " ").trim();
 const equivalents = [
   ["注意力歸因", "attention attribution"],
@@ -156,16 +152,6 @@ function snippet(paper, terms) {
   }
   return "";
 }
-if (embedded) host.addEventListener("candidate-query", event => {
-  if (query.value === event.detail && loaded) {
-    host.dispatchEvent(new CustomEvent("candidate-count", {detail: lastCount}));
-    return;
-  }
-  query.value = event.detail;
-  page = 1;
-  if (loaded) render();
-});
-
 function element(tag, content, className) {
   const node = document.createElement(tag);
   if (content) node.textContent = content;
@@ -264,15 +250,12 @@ function render() {
       button.addEventListener("click", () => {
         query.value = term;
         page = 1;
-        if (embedded) host.dispatchEvent(new CustomEvent("candidate-change", {detail: term}));
         render();
       });
       suggestions.append(button);
     }
   }
-  lastCount = matches.length;
-  if (embedded) host.dispatchEvent(new CustomEvent("candidate-count", {detail: lastCount}));
-  else {
+  {
     const link = new URL(returnLink.href);
     if (query.value) link.searchParams.set("q", query.value);
     else link.searchParams.delete("q");
@@ -311,7 +294,6 @@ function resetFilters() {
   if (loaded) render();
 }
 root.querySelector("#reset").addEventListener("click", resetFilters);
-if (embedded) host.addEventListener("candidate-reset", resetFilters);
 
 function fetchJson(path) {
   return fetch(path).then(response => {
@@ -346,8 +328,7 @@ Promise.all([
 }).catch(() => {
   count.textContent = "無法載入候選論文資料。請重新整理頁面再試一次。";
 });
-}
-setupCandidateSearch(document, null, document.documentElement.dataset.abstractTranslations === "on");
+})();
 </script>
 </body>
 </html>
