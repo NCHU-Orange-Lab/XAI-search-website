@@ -421,6 +421,7 @@ html,body{max-width:100%;overflow-x:clip}
 /* 2. Google Scholar / Dataset Search Bar + Chips + Left Facet Sidebar */
 .g-searchbar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center}
 .g-bar-right{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+#pf-formal-controls[hidden]{display:none}
 .g-bar-right select{font:inherit;font-size:.84rem;padding:7px 10px;border:1px solid var(--line);border-radius:20px;background:var(--surface);color:var(--ink);min-height:38px;max-width:220px;text-overflow:ellipsis}
 @media(max-width:1040px){.g-searchbar{grid-template-columns:1fr}.g-bar-right{width:100%}.g-bar-right select{flex:1 1 140px;max-width:100%}}
 @media(max-width:520px){.g-bar-right{display:grid;grid-template-columns:1fr 1fr;gap:8px}.g-bar-right select{width:100%;font-size:.8rem;padding:6px 8px}}
@@ -1069,7 +1070,7 @@ main>section,main>header{min-width:0}
         <button type="button" id="pf-q-clear" class="g-q-clear" aria-label="清除搜尋字詞" hidden>✕</button>
         <kbd class="g-kbd" title="快捷鍵：按 / 直接聚焦搜尋框">/</kbd>
       </div>
-      <div class="g-bar-right">
+      <div class="g-bar-right" id="pf-formal-controls">
         <select id="pf-qscope" aria-label="搜尋範圍" title="搜尋範圍">
           <option value="all">全部欄位</option>
           <option value="meta">題名・方法・發表處</option>
@@ -1093,6 +1094,12 @@ main>section,main>header{min-width:0}
         </select>
       </div>
     </div>
+    <nav class="g-chips-row" aria-label="論文結果範圍">
+      <button class="pchip-btn" id="pf-formal-tab" type="button" aria-pressed="true" aria-controls="pf-formal-results">正式收錄</button>
+      <button class="pchip-btn" id="pf-candidate-tab" type="button" aria-pressed="false" aria-controls="pf-candidate-results">候選論文</button>
+    </nav>
+    <div id="pf-candidate-results" hidden></div>
+    <div id="pf-formal-results">
     <p class="explorer-scope"><b id="pp-kpi-papers" data-load>…</b> 篇論文 · <b id="pp-kpi-loops" data-load>…</b> 個 loop <span id="pp-preview-label" hidden>· 預覽資料</span></p>
     <details class="explorer-help">
       <summary>搜尋語法與排名說明</summary>
@@ -1230,6 +1237,7 @@ main>section,main>header{min-width:0}
         <div class="pager" id="pf-pager-bot" aria-label="下方分頁導覽"></div>
         <p class="muted" style="font-size:.84rem">提示：點擊任一張論文卡片或表格列即可在右側開啟詳情面板（支援 <code>↑</code> / <code>↓</code> 切換上下篇、<code>Esc</code> 關閉、<code>/</code> 聚焦搜尋）。</p>
       </div>
+    </div>
     </div>
   </div>
 </section>
@@ -3326,6 +3334,50 @@ main>section,main>header{min-width:0}
           '<div><button type="button" class="btn-subtle" data-clear="__all__">重設所有篩選條件</button></div></div>';
       }
 
+      const candidatePanel = byId("pf-candidate-results");
+      const candidateTab = byId("pf-candidate-tab");
+      const formalTab = byId("pf-formal-tab");
+      const sharedQuery = byId("pf-q");
+      function showCandidateResults(active) {
+        candidatePanel.hidden = !active;
+        byId("pf-formal-results").hidden = active;
+        byId("pf-formal-controls").hidden = active;
+        candidateTab.setAttribute("aria-pressed", String(active));
+        formalTab.setAttribute("aria-pressed", String(!active));
+      }
+      formalTab.addEventListener("click", () => showCandidateResults(false));
+      candidateTab.addEventListener("click", () => showCandidateResults(true));
+      candidatePanel.addEventListener("candidate-count", event => {
+        candidateTab.textContent = "候選論文（" + event.detail.toLocaleString("zh-TW") + "）";
+      });
+      candidatePanel.addEventListener("candidate-change", event => {
+        sharedQuery.value = event.detail;
+        apply(true);
+      });
+      function relatedCandidateLink(x) {
+        const methods = {
+          "read.01": "attribution", "read.02": "attribution", "read.03": "training data attribution",
+          "read.04": "steering", "read.05": "probe", "read.06": "probe", "read.07": "sparse autoencoder",
+          "read.08": "activation patching", "read.09": "logit lens", "read.11": "uncertainty",
+          "read.13": "concept bottleneck"
+        };
+        const evidence = [x.title, x.R1_detail, x.U2_detail].filter(Boolean).join(" ");
+        const specific = evidence.match(/\b(?:attention attribution|activation patching|logit lens|concept bottleneck|integrated gradients|causal tracing|sparse autoencoders?)\b/i);
+        const method = specific ? specific[0] : methods[x.R1];
+        if (!method) return "";
+        return '<button type="button" class="pp-mini-btn" data-candidate-method="' + esc(method) +
+          '" title="' + esc(method) + '">相關候選</button>';
+      }
+      byId("pp-cards").addEventListener("click", event => {
+        const related = event.target.closest("[data-candidate-method]");
+        if (!related) return;
+        event.stopPropagation();
+        sharedQuery.value = related.dataset.candidateMethod;
+        candidatePanel.dispatchEvent(new Event("candidate-reset"));
+        showCandidateResults(true);
+        apply(true);
+        candidateTab.focus();
+      });
       function cardHTML(x, terms) {
         var d = D(x), pkCount = (BY_PAPER[paperKey(x)] || []).length;
         var snip = findSnippet(x, terms);
@@ -3343,7 +3395,7 @@ main>section,main>header{min-width:0}
           '<div class="pp-c-top">' +
             '<h4 class="pp-c-name"><button type="button" class="pp-title-btn" data-open="' + x._i + '">' + hi(x.name || x.id, terms) + '</button>' + alertTags + '</h4>' +
             '<div class="pp-c-top-act">' +
-              '<button type="button" class="pp-mini-btn" data-cite="' + x._i + '">複製書目</button>' +
+              '<button type="button" class="pp-mini-btn" data-cite="' + x._i + '">複製書目</button>' + relatedCandidateLink(x) +
               (x.link ? '<a class="pp-ext" href="' + esc(x.link) + '" target="_blank" rel="noopener">原文 ↗</a>' : '') +
             '</div>' +
           '</div>' +
@@ -3399,7 +3451,7 @@ main>section,main>header{min-width:0}
                     (lead.year && lead.year !== lead.pub_year ? ' · 首次公開 ' + esc(lead.year) : '') + bibExtra(lead) +
                     ' · 符合 ' + grp.loops.length + '／' + total + ' 個 loop</div>' +
                 '</div>' +
-                '<div class="pp-c-top-act"><button type="button" class="pp-mini-btn" data-cite="' + lead._i + '">複製書目</button>' +
+                '<div class="pp-c-top-act"><button type="button" class="pp-mini-btn" data-cite="' + lead._i + '">複製書目</button>' + relatedCandidateLink(lead) +
                 (lead.link ? '<a class="pp-ext" href="' + esc(lead.link) + '" target="_blank" rel="noopener">原文 ↗</a>' : '') + '</div>' +
               '</div>' +
               loopRows + '</article>';
@@ -3652,6 +3704,7 @@ main>section,main>header{min-width:0}
         var f = {};
         FIDS.forEach(function (id) { var s = byId(id); if (s && s.value) f[id] = s.value; });
         var q = (byId("pf-q") ? byId("pf-q").value : "").trim();
+        candidatePanel.dispatchEvent(new CustomEvent("candidate-query", {detail: q}));
         if (byId("pf-q-clear")) byId("pf-q-clear").hidden = !q;
         if (byId("hero-q") && document.activeElement !== byId("hero-q")) byId("hero-q").value = byId("pf-q") ? byId("pf-q").value : "";
         var tokens = parseQuery(q), terms = posTerms(tokens);
@@ -3711,6 +3764,7 @@ main>section,main>header{min-width:0}
         var sv = vis.filter(function (x) { return x.grade !== "C" && x.codebook_version === CB.VERSION; });
         currentStatVis = sv;
         var vpCount = Object.keys(tally(vis, paperKey)).length;
+        formalTab.textContent = "正式收錄（" + vpCount.toLocaleString("zh-TW") + "）";
         setText("pf-count", vpCount + " 篇論文 · " + vis.length + " 個符合的 loop（" + sv.length + " 個計入統計）");
         setText("pp-nx", sv.length);
         renderActiveChips(f, q);
@@ -4099,6 +4153,351 @@ main>section,main>header{min-width:0}
     }
   })();
 })();
+</script>
+
+<template id="pf-candidate-template"><style>
+:root,:host{color-scheme:light dark;--bg:#f8f9fa;--panel:#fff;--ink:#202124;--muted:#5f6368;--line:#dadce0;--accent:#1a73e8}
+@media(prefers-color-scheme:dark){:root,:host{--bg:#131314;--panel:#1e1f20;--ink:#e3e3e3;--muted:#c4c7c5;--line:#3c4043;--accent:#8ab4f8}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,sans-serif}
+:host{display:block;color:var(--ink);font:16px/1.6 system-ui,sans-serif}
+main{max-width:1280px;margin:auto;padding:32px clamp(16px,4vw,42px) 48px}
+a{color:var(--accent);overflow-wrap:anywhere}h1{font-size:clamp(1.8rem,5vw,3rem);line-height:1.2;margin:22px 0 8px}
+.match-excerpt{border-inline-start:3px solid var(--line);padding-inline-start:10px}
+#suggestions button{margin:0 8px 8px 0}
+p{margin:.45em 0;color:var(--muted)}.searchbar{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,155px),1fr));gap:12px;align-items:end;margin:24px 0 18px}
+.layout{display:grid;grid-template-columns:minmax(185px,230px) minmax(0,1fr);align-items:start;gap:20px}
+.filters{position:sticky;top:14px;min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.filters summary{font-weight:700}.filter-fields{display:grid;gap:12px;margin-top:10px}
+.result-panel{min-width:0}#query{border-radius:999px;padding-inline:16px}
+label{display:grid;gap:5px;font-weight:650;min-width:0}
+input,select,button{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:9px 11px;min-width:0}
+button{cursor:pointer}button:disabled{opacity:.55;cursor:default}:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#results{display:grid;gap:10px;margin:14px 0}article{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 17px;overflow-wrap:anywhere}
+h2{font-size:1.05rem;margin:0 0 5px}.metadata{font-size:.88rem}.reason{margin-top:8px}summary{cursor:pointer;color:var(--accent)}
+.pagination{display:flex;align-items:center;gap:10px;flex-wrap:wrap} [hidden]{display:none!important}
+@media(max-width:700px){.layout{grid-template-columns:minmax(0,1fr);gap:12px}.filters{position:static}}
+@media(max-width:440px){.searchbar{grid-template-columns:minmax(0,1fr);gap:8px}}
+</style><main>
+<a href="./index.html#ch=explorer">← XAI Survey 論文檢索</a>
+<h1>候選論文搜尋</h1>
+<p>從摘要初篩未保留或正式排除的論文中，找可用於開發新 loop 的方法。主題依原搜尋詞推得，同篇可命中多個主題。初篩未保留的論文通常沒有逐篇理由。</p>
+<div class="searchbar">
+<label id="query-field">關鍵字<input id="query" type="search" placeholder="搜尋標題、中英摘要或論文 ID"></label>
+<label>搜尋範圍<select id="scope"><option value="paper">標題與摘要</option><option value="reason">排除理由</option></select></label>
+<label>排序<select id="sort"><option value="relevant">搜尋相關性</option><option value="new">投稿較新優先</option><option value="old">投稿較舊優先</option></select></label>
+</div>
+<div class="layout">
+<details class="filters" id="filters">
+<summary>篩選條件</summary>
+<div class="filter-fields">
+<label>主題<select id="topic"><option value="">所有主題</option></select></label>
+<label>篩選狀態<select id="status"><option value="">所有狀態</option></select></label>
+<label>arXiv 投稿年<select id="year"><option value="">所有年份</option></select></label>
+<button id="reset" type="button">清除篩選</button>
+</div>
+</details>
+<section class="result-panel" aria-label="搜尋結果">
+<p id="result-count" role="status" aria-live="polite">正在載入論文資料…</p>
+<div id="results"></div>
+<div id="suggestions"></div>
+<nav class="pagination" id="pages" aria-label="搜尋結果分頁" hidden>
+<button id="prev" type="button">上一頁</button><span id="page-count"></span><button id="next" type="button">下一頁</button>
+</nav>
+</section>
+</div>
+</main></template>
+<script>
+function setupCandidateSearch(root, host, loadTranslations) {
+"use strict";
+const embedded = Boolean(host);
+const topics = [
+  ["Steering 與表徵編輯", "steer-adaptive repe sae-steer reasoning-steer llm-steer-generic control-steer refusal-dir"],
+  ["Probe、概念與內部行為", "probe-intervene cbm-intervene xil-cbm xil-human deception-probe cot-monitor logit-lens"],
+  ["訓練、資料與 reward", "sae-train tda-select egl attr-credit reward-internal grad-attr-train circuit-ft"],
+  ["模型編輯與概念移除", "sae-unlearn concept-erasure edit-locate neuron-intervene sae-other"],
+  ["壓縮、KV cache 與效率", "attr-prune kv-heads internal-adaptive"],
+  ["輸出控制、檢索與安全", "sae-safety truth-heads rag-internal head-intervene mi-apply internal-adaptive"],
+  ["圖像、語音與機器人", "vlm-halluc-attn vla-steer diffusion-steer speech-steer"],
+  ["歸因方法", "lrp attr-prune grad-attr-train tda-select"],
+];
+const statuses = {
+  screen20: "第 20 輪初篩未保留",
+  screen24: "第 24 輪初篩未保留",
+  uncertain: "第 24 輪初篩狀態待核對",
+  withdrawn: "搜尋階段標為撤稿",
+  recorded: "初篩後有排除紀錄",
+  excluded: "正式排除",
+};
+const query = root.querySelector("#query");
+const params = new URLSearchParams(location.search);
+const scope = root.querySelector("#scope");
+const returnLink = root.querySelector("main > a");
+query.value = params.get("q") || "";
+if (embedded) {
+  for (const node of [returnLink, root.querySelector("h1"), root.querySelector("#query-field")]) node.hidden = true;
+}
+const topic = root.querySelector("#topic");
+const status = root.querySelector("#status");
+const year = root.querySelector("#year");
+const sort = root.querySelector("#sort");
+const filters = root.querySelector("#filters");
+const results = root.querySelector("#results");
+const count = root.querySelector("#result-count");
+const pages = root.querySelector("#pages");
+const previous = root.querySelector("#prev");
+const next = root.querySelector("#next");
+const pageCount = root.querySelector("#page-count");
+const pageSize = 20;
+let papers = [];
+let page = 1;
+let loaded = false;
+let lastCount = 0;
+const normalize = value => (value || "").normalize("NFKC").toLowerCase().replace(/[‐‑–—-]/g, " ").replace(/\s+/g, " ").trim();
+const equivalents = [
+  ["注意力歸因", "attention attribution"],
+  ["閉迴路", "closed loop", "closed-loop"],
+  ["事後解釋", "post hoc", "post-hoc"],
+  ["稀疏自編碼器", "sparse autoencoder", "sparse autoencoders", "sae"],
+].map(group => [...new Set(group.map(normalize))]);
+function searchTerms(raw) {
+  const input = raw.trim().replace(/^(?:id:|arxiv:)\s*/i, "");
+  const lexical = /"([^"]+)"|\S+/g;
+  const terms = [];
+  for (const match of input.matchAll(lexical)) {
+    const term = normalize(match[1] || match[0]);
+    if (!term) continue;
+    terms.push([term]);
+  }
+  for (const group of equivalents) {
+    const phrase = group.find(value => normalize(input).includes(value) && value.includes(" "));
+    if (!phrase) continue;
+    const words = phrase.split(" ");
+    const offset = terms.findIndex((_, index) => words.every((word, i) => terms[index + i]?.length === 1 && terms[index + i][0] === word));
+    if (offset >= 0) terms.splice(offset, words.length, group);
+  }
+  return terms.map(group => group.length === 1 ? equivalents.find(values => values.includes(group[0])) || group : group);
+}
+function occurrence(text, term) {
+  if (!/^[a-z0-9 ]+$/.test(term)) return text.indexOf(term);
+  let offset = text.indexOf(term);
+  while (offset >= 0) {
+    const before = text[offset - 1], after = text[offset + term.length];
+    if (!/[a-z0-9]/.test(before || "") && !/[a-z0-9]/.test(after || "")) return offset;
+    offset = text.indexOf(term, offset + 1);
+  }
+  return -1;
+}
+function snippet(paper, terms) {
+  const fields = scope.value === "reason" ? [paper.reason] : [paper.abstractZh, paper.abstract, paper.title];
+  for (const source of fields) {
+    for (const term of terms.flat()) {
+      const offset = occurrence(normalize(source), term);
+      if (offset < 0) continue;
+      // Match on normalized text, then locate a verbatim excerpt in the original.
+      const sentences = source.match(/[^。！？!?\n]+[。！？!?]?/g) || [];
+      const sentence = sentences.find(part => occurrence(normalize(part), term) >= 0) || source;
+      const position = occurrence(normalize(sentence), term);
+      const start = Math.max(0, position - 65);
+      return (start ? "…" : "") + sentence.slice(start, start + 190).trim() + (sentence.length > start + 190 ? "…" : "");
+    }
+  }
+  return "";
+}
+if (embedded) host.addEventListener("candidate-query", event => {
+  if (query.value === event.detail && loaded) {
+    host.dispatchEvent(new CustomEvent("candidate-count", {detail: lastCount}));
+    return;
+  }
+  query.value = event.detail;
+  page = 1;
+  if (loaded) render();
+});
+
+function element(tag, content, className) {
+  const node = document.createElement(tag);
+  if (content) node.textContent = content;
+  if (className) node.className = className;
+  return node;
+}
+function option(menu, value, text) {
+  const node = element("option", text);
+  node.value = value;
+  menu.append(node);
+}
+function card(paper, terms) {
+  const article = element("article");
+  const heading = element("h2");
+  const title = paper.title || paper.id;
+  if (paper.link) {
+    const link = element("a", title);
+    link.href = paper.link;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    heading.append(link);
+  } else {
+    heading.textContent = title;
+  }
+  article.append(heading, element("p", [paper.id, paper.year, statuses[paper.status], ...paper.topics].filter(Boolean).join(" · "), "metadata"));
+  if (paper.category || paper.reason) {
+    article.append(element("p", [paper.category, paper.reason].filter(Boolean).join(" · "), "reason"));
+  }
+  const excerpt = snippet(paper, terms);
+  if (excerpt) article.append(element("p", "命中片段　" + excerpt, "match-excerpt"));
+  const cite = element("button", "複製書目");
+  cite.type = "button";
+  cite.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText([title, paper.year, paper.link || paper.id].filter(Boolean).join(". "));
+      cite.textContent = "已複製";
+    } catch {
+      cite.textContent = "無法複製";
+    }
+  });
+  article.append(cite);
+  if (paper.abstract) {
+    const details = element("details");
+    details.append(element("summary", paper.abstractZh ? "展開繁中摘要" : "展開摘要"));
+    if (paper.abstractZh) {
+      for (const paragraph of paper.abstractZh.split(/\n\s*\n/)) details.append(element("p", paragraph));
+      const original = element("details");
+      original.append(element("summary", "英文原文"), element("p", paper.abstract));
+      details.append(original);
+    } else {
+      details.append(element("p", paper.abstract));
+    }
+    article.append(details);
+  }
+  return article;
+}
+function render() {
+  const terms = searchTerms(query.value);
+  const phrase = normalize(query.value.replace(/^"|"$/g, ""));
+  const id = query.value.trim().toLowerCase().replace(/^(?:id:|arxiv:)\s*/, "").replace(/^https?:\/\/arxiv\.org\/(?:abs|pdf)\//, "").replace(/v\d+(?:\.pdf)?$|\.pdf$/g, "");
+  const pool = papers.filter(paper =>
+    (!topic.value || paper.topics.includes(topic.value)) &&
+    (!status.value || paper.status === status.value) &&
+    (!year.value || paper.year === year.value)
+  );
+  function fields(paper) {
+    return scope.value === "reason" ? [paper.reasonSearch] : paper.searchFields;
+  }
+  function hits(paper, group) {
+    return fields(paper).some(field => group.some(term => occurrence(field, term) >= 0));
+  }
+  const scores = new Map();
+  const matches = pool.filter(paper => {
+    const exactId = scope.value === "paper" && paper.id.toLowerCase() === id;
+    if (exactId) { scores.set(paper.id, Infinity); return true; }
+    if (!terms.every(group => hits(paper, group))) return false;
+    if (terms.length && sort.value === "relevant") {
+      const phraseScore = scope.value === "paper" && occurrence(paper.searchFields[0], phrase) >= 0 ? 12 : 0;
+      scores.set(paper.id, phraseScore + terms.reduce((score, group) =>
+        score + Math.max(...fields(paper).map((field, i) =>
+          group.some(term => occurrence(field, term) >= 0) ? (i === 0 ? 5 : 2) : 0)), 0));
+    }
+    return true;
+  });
+  if (sort.value === "old") matches.reverse();
+  if (terms.length) matches.sort((a, b) => (scores.get(b.id) || 0) - (scores.get(a.id) || 0));
+  const suggestions = root.querySelector("#suggestions");
+  suggestions.replaceChildren();
+  if (!matches.length && terms.length > 1) {
+    for (const group of terms) {
+      const total = pool.reduce((sum, paper) => sum + Number(hits(paper, group)), 0);
+      if (!total) continue;
+      const term = group[0].includes(" ") ? '"' + group[0] + '"' : group[0];
+      const button = element("button", `只搜 ${group[0]}（${total} 篇）`);
+      button.type = "button";
+      button.addEventListener("click", () => {
+        query.value = term;
+        page = 1;
+        if (embedded) host.dispatchEvent(new CustomEvent("candidate-change", {detail: term}));
+        render();
+      });
+      suggestions.append(button);
+    }
+  }
+  lastCount = matches.length;
+  if (embedded) host.dispatchEvent(new CustomEvent("candidate-count", {detail: lastCount}));
+  else {
+    const link = new URL(returnLink.href);
+    if (query.value) link.searchParams.set("q", query.value);
+    else link.searchParams.delete("q");
+    returnLink.href = link.href;
+    const url = new URL(location.href);
+    if (query.value) url.searchParams.set("q", query.value);
+    else url.searchParams.delete("q");
+    history.replaceState(null, "", url);
+  }
+  const totalPages = Math.max(1, Math.ceil(matches.length / pageSize));
+  page = Math.min(page, totalPages);
+  const start = (page - 1) * pageSize;
+  results.replaceChildren(...matches.slice(start, start + pageSize).map(paper => card(paper, terms)));
+  count.textContent = matches.length
+    ? `共 ${matches.length.toLocaleString("zh-TW")} 篇，顯示第 ${start + 1}–${Math.min(start + pageSize, matches.length)} 篇`
+    : "沒有符合條件的論文。";
+  pages.hidden = totalPages < 2;
+  previous.disabled = page === 1;
+  next.disabled = page === totalPages;
+  pageCount.textContent = `第 ${page}／${totalPages} 頁`;
+}
+function movePage(delta) {
+  page += delta;
+  render();
+  count.scrollIntoView({block:"start"});
+}
+previous.addEventListener("click", () => movePage(-1));
+next.addEventListener("click", () => movePage(1));
+
+filters.open = window.matchMedia("(min-width: 701px)").matches;
+function resetFilters() {
+  for (const control of [topic, status, year]) control.value = "";
+  scope.value = "paper";
+  sort.value = "relevant";
+  page = 1;
+  if (loaded) render();
+}
+root.querySelector("#reset").addEventListener("click", resetFilters);
+if (embedded) host.addEventListener("candidate-reset", resetFilters);
+
+function fetchJson(path) {
+  return fetch(path).then(response => {
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    return response.json();
+  });
+}
+Promise.all([
+  fetchJson("./data/candidates.json"),
+  loadTranslations ? fetchJson("./data/candidate_abstracts_zh.json") : Promise.resolve({}),
+]).then(([rows, translations]) => {
+  const groups = topics.map(([label, keys]) => [label, keys.split(" ")]);
+  papers = rows.map(paper => {
+    const keys = new Set(paper.queries.map(value => value.split("@")[0]));
+    const labels = groups.filter(([, tags]) => tags.some(tag => keys.has(tag))).map(([label]) => label);
+    paper.topics = labels.length ? labels : ["無對應搜尋主題"];
+    paper.abstractZh = translations[paper.id];
+    paper.searchFields = [paper.title, paper.abstractZh, paper.abstract, paper.id].map(normalize);
+    paper.reasonSearch = normalize([paper.category, paper.reason].filter(Boolean).join(" "));
+    return paper;
+  });
+  for (const [label] of topics) option(topic, label, label);
+  option(topic, "無對應搜尋主題", "無對應搜尋主題");
+  for (const [key, label] of Object.entries(statuses)) option(status, key, label);
+  for (const value of [...new Set(papers.map(paper => paper.year).filter(Boolean))].sort().reverse()) option(year, value, value);
+  for (const control of [query, topic, status, year, sort, scope]) control.addEventListener(control === query ? "input" : "change", () => {
+    page = 1;
+    render();
+  });
+  loaded = true;
+  render();
+}).catch(() => {
+  count.textContent = "無法載入候選論文資料。請重新整理頁面再試一次。";
+});
+}
+const candidateHost = document.getElementById("pf-candidate-results");
+const candidateRoot = candidateHost.attachShadow({mode: "open"});
+candidateRoot.append(document.getElementById("pf-candidate-template").content.cloneNode(true));
+setupCandidateSearch(candidateRoot, candidateHost, false);
 </script>
 </body>
 </html>
