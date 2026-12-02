@@ -4121,6 +4121,10 @@ main>section,main>header{min-width:0}
 a{color:var(--accent);overflow-wrap:anywhere}h1{font-size:clamp(1.8rem,5vw,3rem);line-height:1.2;margin:22px 0 8px}
 .match-excerpt{border-inline-start:3px solid var(--line);padding-inline-start:10px}
 #suggestions button{margin:0 8px 8px 0}
+.expansion{margin:0 0 16px;padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+.expansion label{display:flex;align-items:flex-start;gap:8px;margin:5px 0;font-weight:400;overflow-wrap:anywhere}
+.expansion input{flex:none}
+.match-status{font-weight:700}
 p{margin:.45em 0;color:var(--muted)}.searchbar{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,155px),1fr));gap:12px;align-items:end;margin:24px 0 18px}
 .layout{display:grid;grid-template-columns:minmax(185px,230px) minmax(0,1fr);align-items:start;gap:20px}
 .filters{position:sticky;top:14px;min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
@@ -4141,6 +4145,11 @@ h2{font-size:1.05rem;margin:0 0 5px}.metadata{font-size:.88rem}.reason{margin-to
 <label id="query-field">關鍵字<input id="query" type="search" placeholder="搜尋標題、中英摘要或論文 ID"></label>
 <label>搜尋範圍<select id="scope"><option value="paper">標題與摘要</option><option value="reason">排除理由</option></select></label>
 <label>排序<select id="sort"><option value="relevant">搜尋相關性</option><option value="new">投稿較新優先</option><option value="old">投稿較舊優先</option></select></label>
+</div>
+<div id="expansion" class="expansion" hidden>
+<label><input id="expand-query" type="checkbox" checked>依概念展開查詢</label>
+<div id="query-groups"></div>
+<label id="partial-field"><input id="include-partial" type="checkbox" checked>顯示部分符合</label>
 </div>
 <div class="layout">
 <details class="filters" id="filters">
@@ -4201,6 +4210,11 @@ const previous = root.querySelector("#prev");
 const next = root.querySelector("#next");
 const pageCount = root.querySelector("#page-count");
 const pageSize = 20;
+const expansion = root.querySelector("#expansion");
+const expand = root.querySelector("#expand-query");
+const groupsPanel = root.querySelector("#query-groups");
+const partial = root.querySelector("#include-partial");
+const disabledGroups = new Set();
 let papers = [];
 let page = 1;
 let loaded = false;
@@ -4211,6 +4225,53 @@ const equivalents = [
   ["事後解釋", "post hoc", "post-hoc"],
   ["稀疏自編碼器", "sparse autoencoder", "sparse autoencoders", "sae"],
 ].map(group => [...new Set(group.map(normalize))]);
+// Each list represents one concept. Closely related retrieval terms within a list use OR.
+const conceptRules = [
+  ["注意力歸因", ["注意力歸因", "attention attribution", "attention based attribution"], ["注意力歸因", "attention attribution", "attention-based attribution"]],
+  ["稀疏自編碼器", ["稀疏自編碼器", "sparse autoencoder", "sparse autoencoders", "sae"], ["稀疏自編碼器", "sparse autoencoder", "sparse autoencoders", "SAE"]],
+  ["活化修補", ["activation patching", "活化修補"], ["activation patching", "path patching", "活化修補"]],
+  ["Probe", ["probe", "probing"], ["probe", "probes", "probing"]],
+  ["生成控制", ["控制生成", "生成控制", "改變模型輸出", "控制模型輸出", "decoding intervention", "output control", "controlled generation"], ["生成控制", "控制生成", "控制輸出", "decoding intervention", "output control", "controlled generation", "steer generation", "guide generation"]],
+  ["模型編輯", ["模型編輯", "model editing", "knowledge editing"], ["模型編輯", "model editing", "knowledge editing"]],
+  ["訓練資料選擇", ["訓練資料選擇", "選擇訓練資料", "training data selection"], ["訓練資料選擇", "選擇訓練資料", "training data selection", "data selection"]],
+];
+function recognizedConcepts(raw) {
+  if (/["“”]|(?:^|\s)[-+]|\b(?:not|without|exclude|only)\b|排除|不要|不用|不使用|(?<!有)沒有|不是|僅限|只用/i.test(raw)) return [];
+  let rest = normalize(raw);
+  const found = conceptRules.filter(([, triggers]) => {
+    const trigger = triggers.find(term => occurrence(rest, term) >= 0);
+    if (!trigger) return false;
+    rest = rest.replace(trigger, " ");
+    return true;
+  });
+  // Keep unrecognized constraints in the original keyword query.
+  rest = rest.replace(/\b(?:how|to|can|use|using|with|and|for|the|papers|on|about|does|do|any|are|there)\b/g, "")
+    .replace(/(?:有沒有|有無|是否有|請找|如何|怎麼|使用|利用|透過|來|用|做|的|相關|論文|方法|和|與|以及)/g, "")
+    .replace(/[\s,，、?？。]+/g, "");
+  return !rest && found.length > 1 ? found.map(([label, , terms]) => ({
+    label, terms: terms.map(normalize), display: terms
+  })) : [];
+}
+function showExpansion(concepts) {
+  expansion.hidden = !concepts.length;
+  groupsPanel.hidden = !expand.checked;
+  root.querySelector("#partial-field").hidden = !expand.checked;
+  groupsPanel.replaceChildren(...concepts.map(concept => {
+    const label = element("label");
+    const toggle = element("input");
+    toggle.type = "checkbox";
+    toggle.checked = !disabledGroups.has(concept.label);
+    toggle.addEventListener("change", () => {
+      if (toggle.checked) disabledGroups.delete(concept.label);
+      else disabledGroups.add(concept.label);
+      page = 1;
+      render();
+      [...groupsPanel.querySelectorAll("input")][concepts.indexOf(concept)]?.focus();
+    });
+    label.append(toggle, element("span", concept.label + " · " + concept.display.join("／")));
+    return label;
+  }));
+}
 function searchTerms(raw) {
   const input = raw.trim().replace(/^(?:id:|arxiv:)\s*/i, "");
   const lexical = /"([^"]+)"|\S+/g;
@@ -4266,7 +4327,7 @@ function option(menu, value, text) {
   node.value = value;
   menu.append(node);
 }
-function card(paper, terms) {
+function card(paper, terms, concepts, conceptHits) {
   const article = element("article");
   const heading = element("h2");
   const title = paper.title || paper.id;
@@ -4283,8 +4344,19 @@ function card(paper, terms) {
   if (paper.category || paper.reason) {
     article.append(element("p", [paper.category, paper.reason].filter(Boolean).join(" · "), "reason"));
   }
-  const excerpt = snippet(paper, terms);
-  if (excerpt) article.append(element("p", "命中片段　" + excerpt, "match-excerpt"));
+  if (concepts.length) {
+    const complete = conceptHits.length === concepts.length;
+    article.append(element("p", (complete ? "完整符合" : "部分符合") + `（${conceptHits.length}／${concepts.length} 組）`, "match-status"));
+    for (const concept of concepts) {
+      const matched = conceptHits.includes(concept);
+      const excerpt = matched ? snippet(paper, [concept.terms]) : "";
+      article.append(element("p", concept.label + (matched ? " · 命中" : " · 未命中") +
+        (excerpt ? "　" + excerpt : ""), matched ? "match-excerpt" : "metadata"));
+    }
+  } else {
+    const excerpt = snippet(paper, terms);
+    if (excerpt) article.append(element("p", "命中片段　" + excerpt, "match-excerpt"));
+  }
   const cite = element("button", "複製書目");
   cite.type = "button";
   cite.addEventListener("click", async () => {
@@ -4312,7 +4384,11 @@ function card(paper, terms) {
   return article;
 }
 function render() {
-  const terms = searchTerms(query.value);
+  const recognized = scope.value === "paper" ? recognizedConcepts(query.value) : [];
+  showExpansion(recognized);
+  const concepts = expand.checked ? recognized.filter(concept => !disabledGroups.has(concept.label)) : [];
+  const terms = concepts.length ? concepts.map(concept => concept.terms) : searchTerms(query.value);
+  const matchedConcepts = new Map();
   const phrase = normalize(query.value.replace(/^"|"$/g, ""));
   const id = query.value.trim().toLowerCase().replace(/^(?:id:|arxiv:)\s*/, "").replace(/^https?:\/\/arxiv\.org\/(?:abs|pdf)\//, "").replace(/v\d+(?:\.pdf)?$|\.pdf$/g, "");
   const pool = papers.filter(paper =>
@@ -4330,7 +4406,11 @@ function render() {
   const matches = pool.filter(paper => {
     const exactId = scope.value === "paper" && paper.id.toLowerCase() === id;
     if (exactId) { scores.set(paper.id, Infinity); return true; }
-    if (!terms.every(group => hits(paper, group))) return false;
+    if (concepts.length) {
+      const groupHits = concepts.filter(concept => hits(paper, concept.terms));
+      if (!groupHits.length || (!partial.checked && groupHits.length !== concepts.length)) return false;
+      matchedConcepts.set(paper.id, groupHits);
+    } else if (!terms.every(group => hits(paper, group))) return false;
     if (terms.length && sort.value === "relevant") {
       const phraseScore = scope.value === "paper" && occurrence(paper.searchFields[0], phrase) >= 0 ? 12 : 0;
       scores.set(paper.id, phraseScore + terms.reduce((score, group) =>
@@ -4340,7 +4420,9 @@ function render() {
     return true;
   });
   if (sort.value === "old") matches.reverse();
-  if (terms.length) matches.sort((a, b) => (scores.get(b.id) || 0) - (scores.get(a.id) || 0));
+  if (terms.length) matches.sort((a, b) =>
+    (matchedConcepts.get(b.id)?.length || 0) - (matchedConcepts.get(a.id)?.length || 0) ||
+    (scores.get(b.id) || 0) - (scores.get(a.id) || 0));
   const suggestions = root.querySelector("#suggestions");
   suggestions.replaceChildren();
   if (!matches.length && terms.length > 1) {
@@ -4371,10 +4453,14 @@ function render() {
   const totalPages = Math.max(1, Math.ceil(matches.length / pageSize));
   page = Math.min(page, totalPages);
   const start = (page - 1) * pageSize;
-  results.replaceChildren(...matches.slice(start, start + pageSize).map(paper => card(paper, terms)));
+  results.replaceChildren(...matches.slice(start, start + pageSize).map(paper => card(paper, terms, concepts, matchedConcepts.get(paper.id))));
   count.textContent = matches.length
     ? `共 ${matches.length.toLocaleString("zh-TW")} 篇，顯示第 ${start + 1}–${Math.min(start + pageSize, matches.length)} 篇`
     : "沒有符合條件的論文。";
+  if (concepts.length && matches.length) {
+    const complete = matches.filter(paper => matchedConcepts.get(paper.id)?.length === concepts.length).length;
+    count.textContent += `（完整符合 ${complete.toLocaleString("zh-TW")} 篇，部分符合 ${(matches.length - complete).toLocaleString("zh-TW")} 篇）`;
+  }
   pages.hidden = totalPages < 2;
   previous.disabled = page === 1;
   next.disabled = page === totalPages;
@@ -4392,6 +4478,8 @@ filters.open = window.matchMedia("(min-width: 701px)").matches;
 function resetFilters() {
   for (const control of [topic, status, year]) control.value = "";
   scope.value = "paper";
+  expand.checked = partial.checked = true;
+  disabledGroups.clear();
   sort.value = "relevant";
   page = 1;
   if (loaded) render();
@@ -4422,7 +4510,8 @@ Promise.all([
   option(topic, "無對應搜尋主題", "無對應搜尋主題");
   for (const [key, label] of Object.entries(statuses)) option(status, key, label);
   for (const value of [...new Set(papers.map(paper => paper.year).filter(Boolean))].sort().reverse()) option(year, value, value);
-  for (const control of [query, topic, status, year, sort, scope]) control.addEventListener(control === query ? "input" : "change", () => {
+  for (const control of [query, topic, status, year, sort, scope, expand, partial]) control.addEventListener(control === query ? "input" : "change", () => {
+    if (control === query) disabledGroups.clear();
     page = 1;
     render();
   });
