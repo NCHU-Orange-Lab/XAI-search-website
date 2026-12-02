@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>候選論文搜尋 · XAI Survey</title>
+<style>
+:root{color-scheme:light dark;--bg:#f8f9fa;--panel:#fff;--ink:#202124;--muted:#5f6368;--line:#dadce0;--accent:#1a73e8}
+@media(prefers-color-scheme:dark){:root{--bg:#131314;--panel:#1e1f20;--ink:#e3e3e3;--muted:#c4c7c5;--line:#3c4043;--accent:#8ab4f8}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,sans-serif}
+main{max-width:1280px;margin:auto;padding:32px clamp(16px,4vw,42px) 48px}
+a{color:var(--accent);overflow-wrap:anywhere}h1{font-size:clamp(1.8rem,5vw,3rem);line-height:1.2;margin:22px 0 8px}
+p{margin:.45em 0;color:var(--muted)}.searchbar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:end;margin:24px 0 18px}
+.layout{display:grid;grid-template-columns:minmax(185px,230px) minmax(0,1fr);align-items:start;gap:20px}
+.filters{position:sticky;top:14px;min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.filters summary{font-weight:700}.filter-fields{display:grid;gap:12px;margin-top:10px}
+.result-panel{min-width:0}#query{border-radius:999px;padding-inline:16px}
+label{display:grid;gap:5px;font-weight:650;min-width:0}
+input,select,button{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:9px 11px;min-width:0}
+button{cursor:pointer}button:disabled{opacity:.55;cursor:default}:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#results{display:grid;gap:10px;margin:14px 0}article{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 17px;overflow-wrap:anywhere}
+h2{font-size:1.05rem;margin:0 0 5px}.metadata{font-size:.88rem}.reason{margin-top:8px}summary{cursor:pointer;color:var(--accent)}
+.pagination{display:flex;align-items:center;gap:10px;flex-wrap:wrap} [hidden]{display:none!important}
+@media(max-width:700px){.layout{grid-template-columns:minmax(0,1fr);gap:12px}.filters{position:static}}
+@media(max-width:440px){.searchbar{grid-template-columns:minmax(0,1fr);gap:8px}}
+</style>
+</head>
+<body>
+<main>
+<a href="./index.html#ch=explorer">← XAI Survey 論文檢索</a>
+<h1>候選論文搜尋</h1>
+<p>從摘要初篩未保留或正式排除的論文中，找可用於開發新 loop 的方法。主題依原搜尋詞推得，同篇可命中多個主題。初篩未保留的論文通常沒有逐篇理由。</p>
+<div class="searchbar">
+<label>關鍵字<input id="query" type="search" placeholder="搜尋標題、摘要、論文 ID 或排除理由"></label>
+<label>排序<select id="sort"><option value="new">投稿較新優先</option><option value="old">投稿較舊優先</option><option value="relevant">關鍵字匹配優先</option></select></label>
+</div>
+<div class="layout">
+<details class="filters" id="filters">
+<summary>篩選條件</summary>
+<div class="filter-fields">
+<label>主題<select id="topic"><option value="">所有主題</option></select></label>
+<label>篩選狀態<select id="status"><option value="">所有狀態</option></select></label>
+<label>arXiv 投稿年<select id="year"><option value="">所有年份</option></select></label>
+<button id="reset" type="button">清除篩選</button>
+</div>
+</details>
+<section class="result-panel" aria-label="搜尋結果">
+<p id="result-count" role="status" aria-live="polite">正在載入論文資料…</p>
+<div id="results"></div>
+<nav class="pagination" id="pages" aria-label="搜尋結果分頁" hidden>
+<button id="prev" type="button">上一頁</button><span id="page-count"></span><button id="next" type="button">下一頁</button>
+</nav>
+</section>
+</div>
+</main>
+<script>
+"use strict";
+const topics = [
+  ["Steering 與表徵編輯", "steer-adaptive repe sae-steer reasoning-steer llm-steer-generic control-steer refusal-dir"],
+  ["Probe、概念與內部行為", "probe-intervene cbm-intervene xil-cbm xil-human deception-probe cot-monitor logit-lens"],
+  ["訓練、資料與 reward", "sae-train tda-select egl attr-credit reward-internal grad-attr-train circuit-ft"],
+  ["模型編輯與概念移除", "sae-unlearn concept-erasure edit-locate neuron-intervene sae-other"],
+  ["壓縮、KV cache 與效率", "attr-prune kv-heads internal-adaptive"],
+  ["輸出控制、檢索與安全", "sae-safety truth-heads rag-internal head-intervene mi-apply internal-adaptive"],
+  ["圖像、語音與機器人", "vlm-halluc-attn vla-steer diffusion-steer speech-steer"],
+  ["歸因方法", "lrp attr-prune grad-attr-train tda-select"],
+];
+const statuses = {
+  screen20: "第 20 輪初篩未保留",
+  screen24: "第 24 輪初篩未保留",
+  uncertain: "第 24 輪初篩狀態待核對",
+  withdrawn: "搜尋階段標為撤稿",
+  recorded: "初篩後有排除紀錄",
+  excluded: "正式排除",
+};
+const query = document.getElementById("query");
+const topic = document.getElementById("topic");
+const status = document.getElementById("status");
+const year = document.getElementById("year");
+const sort = document.getElementById("sort");
+const filters = document.getElementById("filters");
+const results = document.getElementById("results");
+const count = document.getElementById("result-count");
+const pages = document.getElementById("pages");
+const previous = document.getElementById("prev");
+const next = document.getElementById("next");
+const pageCount = document.getElementById("page-count");
+const pageSize = 20;
+let papers = [];
+let page = 1;
+
+function element(tag, content, className) {
+  const node = document.createElement(tag);
+  if (content) node.textContent = content;
+  if (className) node.className = className;
+  return node;
+}
+function option(menu, value, text) {
+  const node = element("option", text);
+  node.value = value;
+  menu.append(node);
+}
+function card(paper) {
+  const article = element("article");
+  const heading = element("h2");
+  const title = paper.title || paper.id;
+  if (paper.link) {
+    const link = element("a", title);
+    link.href = paper.link;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    heading.append(link);
+  } else {
+    heading.textContent = title;
+  }
+  article.append(heading, element("p", [paper.id, paper.year, statuses[paper.status], ...paper.topics].filter(Boolean).join(" · "), "metadata"));
+  if (paper.category || paper.reason) {
+    article.append(element("p", [paper.category, paper.reason].filter(Boolean).join(" · "), "reason"));
+  }
+  if (paper.abstract) {
+    const details = element("details");
+    details.append(element("summary", "展開摘要"), element("p", paper.abstract));
+    article.append(details);
+  }
+  return article;
+}
+function render() {
+  const words = query.value.normalize("NFKC").toLowerCase().trim().split(/\s+/).filter(Boolean);
+  const matches = papers.filter(paper =>
+    (!topic.value || paper.topics.includes(topic.value)) &&
+    (!status.value || paper.status === status.value) &&
+    (!year.value || paper.year === year.value) &&
+    words.every(word => paper.search.includes(word))
+  );
+  if (sort.value === "old") matches.reverse();
+  if (sort.value === "relevant" && words.length) {
+    const scores = new Map(matches.map(paper => [paper.id, words.reduce(
+      (total, word) => total + (paper.title.normalize("NFKC").toLowerCase().includes(word) ? 1 : 0), 0
+    )]));
+    matches.sort((a, b) => scores.get(b.id) - scores.get(a.id));
+  }
+  const totalPages = Math.max(1, Math.ceil(matches.length / pageSize));
+  page = Math.min(page, totalPages);
+  const start = (page - 1) * pageSize;
+  results.replaceChildren(...matches.slice(start, start + pageSize).map(card));
+  count.textContent = matches.length
+    ? `共 ${matches.length.toLocaleString("zh-TW")} 篇，顯示第 ${start + 1}–${Math.min(start + pageSize, matches.length)} 篇`
+    : "沒有符合條件的論文。";
+  pages.hidden = totalPages < 2;
+  previous.disabled = page === 1;
+  next.disabled = page === totalPages;
+  pageCount.textContent = `第 ${page}／${totalPages} 頁`;
+}
+function movePage(delta) {
+  page += delta;
+  render();
+  count.scrollIntoView({block:"start"});
+}
+previous.addEventListener("click", () => movePage(-1));
+next.addEventListener("click", () => movePage(1));
+
+filters.open = window.matchMedia("(min-width: 701px)").matches;
+document.getElementById("reset").addEventListener("click", () => {
+  for (const control of [query, topic, status, year]) control.value = "";
+  sort.value = "new";
+  page = 1;
+  render();
+});
+
+fetch("./data/candidates.json").then(response => {
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  return response.json();
+}).then(rows => {
+  const groups = topics.map(([label, keys]) => [label, keys.split(" ")]);
+  papers = rows.map(paper => {
+    const keys = new Set(paper.queries.map(value => value.split("@")[0]));
+    const labels = groups.filter(([, tags]) => tags.some(tag => keys.has(tag))).map(([label]) => label);
+    paper.topics = labels.length ? labels : ["無對應搜尋主題"];
+    paper.search = [paper.id, paper.title, paper.abstract, paper.reason, paper.category, ...paper.topics, ...paper.queries]
+      .join(" ").normalize("NFKC").toLowerCase();
+    return paper;
+  });
+  for (const [label] of topics) option(topic, label, label);
+  option(topic, "無對應搜尋主題", "無對應搜尋主題");
+  for (const [key, label] of Object.entries(statuses)) option(status, key, label);
+  for (const value of [...new Set(papers.map(paper => paper.year).filter(Boolean))].sort().reverse()) option(year, value, value);
+  for (const control of [query, topic, status, year, sort]) control.addEventListener(control === query ? "input" : "change", () => {
+    page = 1;
+    render();
+  });
+  render();
+}).catch(() => {
+  count.textContent = "無法載入候選論文資料。請重新整理頁面再試一次。";
+});
+</script>
+</body>
+</html>
