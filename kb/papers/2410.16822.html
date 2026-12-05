@@ -2,8 +2,116 @@
   &quot;id&quot;: &quot;2410.16822&quot;,
   &quot;title&quot;: &quot;Can Large Language Models Act as Ensembler for Multi-GNNs?&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2410.16822&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2410.16822&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;共用分類器對齊多個 GNN，將投影後的圖表徵寫入 LLM 的預留嵌入位置，並以 LoRA+ 微調分類模型。實驗比較固定 GNN 組合、資料量、骨幹及輸入預算。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;圖的鄰接關係、Sentence-BERT 節點文字嵌入及分類標籤。&quot;,
+        &quot;output&quot;: &quot;各 GNN 的投影表徵。訓練時輪流送入共用 MLP 分類器，MLP 自指定輪次起凍結，對齊後凍結 GNN 與投影層。&quot;,
+        &quot;model&quot;: &quot;GCN、GAT、GIN、各自的線性投影層及共用 MLP。&quot;,
+        &quot;timing&quot;: &quot;第一階段監督訓練。&quot;,
+        &quot;verified&quot;: &quot;arXiv v5，§4.1、圖 2、§5.4 表 6、附錄 J 表 16、18。共用分類器的證據引文已改用第 265 行。固定三個 GNN 並保留文字及鄰居時，Cora、PubMed、ogbn-arXiv 的準確率由未對齊的 90.77%、93.96%、73.73% 變為對齊後的 90.40%、95.68%、75.91%。消融量測分類效果，原文未報告以表徵對齊讀數控制凍結時機或選擇 GNN。&quot;,
+        &quot;missing&quot;: [
+          &quot;R&quot;,
+          &quot;pi&quot;
+        ]
+      },
+      {
+        &quot;input&quot;: &quot;各 GNN 投影後的圖表徵，以及依任務配置的文字與指令。節點分類提示可納入目標節點及鄰居文字，分子圖分類另有提示模板。&quot;,
+        &quot;output&quot;: &quot;圖表徵覆寫預留 token 的嵌入後，由 LLM 直接輸出分類標籤。&quot;,
+        &quot;model&quot;: &quot;以 Baichuan2 或 InternLM2.5 等為骨幹的 LensGNN，結合凍結的 GNN 與投影層。&quot;,
+        &quot;timing&quot;: &quot;第二階段以 LoRA+ 微調，推論時使用同類嵌入接法且參數固定。&quot;,
+        &quot;verified&quot;: &quot;arXiv v5，§4.2、§5.3 表 5、附錄 C–D 與圖 5–6。表 5 的分子圖分類對照中，BACE 的 ALL 準確率表值為 80.59，高於單 GNN 的最高值 74.67。ALL 的 AUC 表值為 80.33，低於各單 GNN 的 84.92、80.85、85.66。原文未提供逐樣本的 GNN 選擇、權重或貢獻評讀。&quot;,
+        &quot;missing&quot;: [
+          &quot;R&quot;,
+          &quot;pi&quot;
+        ]
+      },
+      {
+        &quot;input&quot;: &quot;固定的 GNN 組合與骨幹，以及一般、20-shot 和 one-shot 節點分類設定。&quot;,
+        &quot;output&quot;: &quot;各資料集的分類準確率與組合比較。附錄 E 表 12、13 列出表 2、3 的最佳變體。&quot;,
+        &quot;model&quot;: &quot;LensGNN、單一 GNN、語言模型及傳統集成基線。&quot;,
+        &quot;timing&quot;: &quot;訓練後比較各固定設定的測試結果。&quot;,
+        &quot;verified&quot;: &quot;arXiv v5，§5.2、§5.5–5.7 表 1–4、7–9、附錄 E–F、H。表 1 的 Baichuan2-13B 全組合在 Cora、Wiki-CS 為 90.40%、81.78%，GCN＋GIN 為 91.88%、83.47%。表 4 將後兩值列為 ALL，表 8 列為星號變體，附錄 E 明確確認表 2 的 Cora 星號對應 GCN＋GIN。表 15 的 Wiki-CS one-shot 準確率為 LensGNN 30.47%、GCN 28.73%、GAT 40.94%、GIN 32.78%。附錄 C 說明部分基線取自原論文，表 14 的 PubMed 欄也有多筆與表 2 的 ogbn-arXiv 數值相同，兩表未交代差異。&quot;,
+        &quot;missing&quot;: [
+          &quot;R&quot;,
+          &quot;pi&quot;
+        ]
+      },
+      {
+        &quot;input&quot;: &quot;預設圖 token 數、提示長度上限及不同 LLM 骨幹。超過文字預算時隨機截去部分鄰居文字。&quot;,
+        &quot;output&quot;: &quot;依固定預算取得的準確率與運算成本比較。&quot;,
+        &quot;model&quot;: &quot;LensGNN。圖 3 比較 Baichuan2-13B、Falcon-7B 與 InternLM2.5-7B-chat，附錄 I 的輸入長度試驗使用 Baichuan-7B。&quot;,
+        &quot;timing&quot;: &quot;訓練、驗證及推論的離線設定比較。&quot;,
+        &quot;verified&quot;: &quot;arXiv v5，§5.8–5.9 圖 3–4、附錄 C 表 11、附錄 G、I 圖 7–8。PubMed 在最大輸入 2,047 token 時，正文報告推論速度約每秒 2–4 個樣本。Cora 與 PubMed 的圖 token 掃描在 t＝8 時最佳。附錄 I 報告較長輸入提高 Citeseer 與 Wiki-CS 的準確率，也增加訓練時間。原文未報告依解釋讀數調整個別樣本預算的設定。&quot;,
+        &quot;missing&quot;: [
+          &quot;R&quot;,
+          &quot;pi&quot;
+        ]
+      }
+    ],
+    &quot;gap&quot;: &quot;實測的嵌入覆寫依提示模板配置。原文未報告逐樣本評估各 GNN 的貢獻、據此選擇或重加權表徵，或驗證這類決策的成效。驗證集網格搜尋與部署前的組合比較已有實作，按驗證準確率飽和程度擴充組合則是作者提出的選型建議。限制段明列圖任務可解釋性分析為後續研究方向。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;pi&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;U2/clamp / overwrite&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;將投影後的 GNN 向量寫入 LLM 既有的預留 token 嵌入位置。覆寫的來源與位置依模板配置，原文未報告解釋讀數驅動的選擇。&quot;,
+        &quot;label_zh&quot;: &quot;覆寫&quot;,
+        &quot;description_zh&quot;: &quot;以指定數值或向量取代前向計算中既有位置的表徵。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Can Large Language Models Act as Ensembler for Multi-GNNs?&quot;
+      },
+      {
+        &quot;line_start&quot;: 80,
+        &quot;line_end&quot;: 80,
+        &quot;quote&quot;: &quot;arXiv:2410.16822v5  [cs.AI]  3 Sep 2025&quot;
+      },
+      {
+        &quot;line_start&quot;: 265,
+        &quot;line_end&quot;: 265,
+        &quot;quote&quot;: &quot;a shared MLP, which serves as the classifier.&quot;
+      },
+      {
+        &quot;line_start&quot;: 348,
+        &quot;line_end&quot;: 348,
+        &quot;quote&quot;: &quot;we overwrite the embeddings of dummy tokens&quot;
+      },
+      {
+        &quot;line_start&quot;: 1442,
+        &quot;line_end&quot;: 1442,
+        &quot;quote&quot;: &quot;Guidance for learning from multi-GNNs:&quot;
+      },
+      {
+        &quot;line_start&quot;: 820,
+        &quot;line_end&quot;: 820,
+        &quot;quote&quot;: &quot;generation and graph task interpretability analysis,&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;首頁題名與書目相符。書目列首次公開年為 2024，所供全文可確認 2025 年 9 月 3 日為 arXiv v5 修訂日期，未載 v1 的確切日期或正式出版資訊。LensGNN 提供可重用的多 GNN 對齊、圖 token 嵌入覆寫及分類比較。實測設定將所配置的 GNN 表徵交給 LLM 隱式整合，未展示用於判讀各 GNN 貢獻並驅動控制決策的解釋讀數。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2410.16822v5&quot;,
+    &quot;source_sha256&quot;: &quot;6bd4068d5b16a394396674e2e4cc198c1bb7196c19dbf946e55ce067a51938a2&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2410.16822v5&quot;,
+    &quot;research_purpose&quot;: &quot;檢驗 LLM 能否整合多個 GNN 的結構表徵與文字屬性，改善節點及圖分類表現，並量測不同組合、骨幹與輸入預算的影響。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>
