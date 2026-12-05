@@ -2,8 +2,127 @@
   &quot;id&quot;: &quot;2502.18108&quot;,
   &quot;title&quot;: &quot;Uncertainty Quantification in Retrieval Augmented Question Answering&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2502.18108&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2502.18108&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;針對目標問答模型訓練的段落效用預測器、以效用分數重排檢索段落、選擇性作答評測，以及推論成本與多段證據失敗案例。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;訓練時使用問題、單一檢索段落及以目標模型答案建立的正確性與蘊涵標籤。推論時輸入問題與各段落。&quot;,
+        &quot;output&quot;: &quot;逐段效用分數，以及取段落最大效用得到的問題層級信心分數。&quot;,
+        &quot;model&quot;: &quot;BERT 孿生網路，搭配池化與 MLP。目標問答模型包括 Gemma2-9B／27B、Llama-3.1-8B 與 Mistral-7B-v0.3。&quot;,
+        &quot;timing&quot;: &quot;先針對目標模型及任務訓練，再於檢索後打分。分數可在目標模型生成答案前計算。&quot;,
+        &quot;verified&quot;: &quot;arXiv v3，§3–5、式（2）–（6）、表 1，附錄 A、B、D、G.2。表 1 四個模型的六測試集平均錯答偵測 AUROC 依上述順序為 0.79／0.78／0.80／0.79，p(true) 為 0.70／0.72／0.78／0.73。表 17 的單段平均 AUROC 為 0.77／0.77／0.78／0.78。表 6 的五段證據設定需五次 BERT 效用評分；語義熵比較設定列 11 次問答模型前向與 45 次蘊涵模型呼叫。這些是評分呼叫次數，未量測端到端延遲。&quot;,
+        &quot;missing&quot;: [
+          &quot;R&quot;
+        ]
+      },
+      {
+        &quot;input&quot;: &quot;每題的信心分數與已產生答案的正確性標籤。&quot;,
+        &quot;output&quot;: &quot;保留較高信心的回答後得到的正確率，以及拒答正確率曲線下面積 AURAC。&quot;,
+        &quot;model&quot;: &quot;四個目標問答模型，搭配段落效用及其他不確定性估計方法。&quot;,
+        &quot;timing&quot;: &quot;離線評測時依分數排序並變動作答覆蓋率。&quot;,
+        &quot;verified&quot;: &quot;arXiv v3，§4.2、§5 圖 3、附錄 G.3 表 19–20。Gemma2-27B 以段落效用保留最高信心的 80% 問題時，六測試集平均正確率為 0.74，全部作答為 0.65。表 19 是測試集 AURAC，Gemma2-27B 在 NQ 的段落效用為 0.72，p(true) 為 0.76，顯示排序策略的相對效果因設定而異。&quot;,
+        &quot;missing&quot;: [
+          &quot;R&quot;
+        ]
+      },
+      {
+        &quot;input&quot;: &quot;每題由 Contriever-MSMARCO 檢索的十個候選段落。&quot;,
+        &quot;output&quot;: &quot;依分數重排後選出的前 5、3 或 1 個段落，以及以新上下文生成的答案。&quot;,
+        &quot;model&quot;: &quot;Gemma2-9B；排序分數分別來自段落效用預測器、單段作答困惑度與原檢索相關性。&quot;,
+        &quot;timing&quot;: &quot;檢索後選擇段落，再以所選上下文生成答案。&quot;,
+        &quot;verified&quot;: &quot;arXiv v3，§5 第 500–516 行、圖 4。原文報告段落效用排序在 NQ、TriviaQA、WebQuestions、SQuAD、PopQA 五個開發集的平均問答正確率較高。所附文字可核對比較條件與方向，未列各點精確值。&quot;,
+        &quot;missing&quot;: [
+          &quot;R&quot;
+        ]
+      },
+      {
+        &quot;input&quot;: &quot;HotPotQA 的問題、參考段落及檢索段落，並比較提供單一段落與多段證據時的作答結果。&quot;,
+        &quot;output&quot;: &quot;需合用多段證據的案例，以及最大單段效用低估正確作答的案例。&quot;,
+        &quot;model&quot;: &quot;HotPotQA 問答與段落效用估計設定。&quot;,
+        &quot;timing&quot;: &quot;離線限制分析。&quot;,
+        &quot;verified&quot;: &quot;arXiv v3，§5、表 2、附錄 C 表 7、附錄 E 第 1345–1353 行。附錄 E 的 500 題中，13 題需合用多段證據，其中 6 題未能由段落效用預測模型將答對。這是所分析子集合的結果，不能當作整個測試集的錯誤率。&quot;,
+        &quot;missing&quot;: [
+          &quot;R&quot;,
+          &quot;pi&quot;
+        ]
+      }
+    ],
+    &quot;gap&quot;: &quot;段落效用預測器的監督來自目標問答模型的最終答案及其正確性和文本蘊涵。推論時，預測器只讀問題與段落。逐段困惑度、序列機率、熵及 p(true) 也未讀取中間表徵或推理過程。附錄 C、E 比較不同段落組合下的作答結果以診斷聚合限制，未將該診斷量用於圖 4 或選擇性作答。附錄 H 的 0.5 判定點僅用於說明案例。圖 4 的文字提供比較方向，未列各圖點的精確正確率。表 8 的部分同分布值與表 1 有差異，例如 Gemma2-27B 的 PopQA 段落效用 AUROC 分別為 0.87 與 0.85。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;相符&quot;,
+        &quot;reason&quot;: &quot;圖 4 依候選段落分數挑選上下文。圖 3 依問題的信心排序計算固定覆蓋率下的正確率。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/input / context&quot;,
+        &quot;relation&quot;: &quot;相符&quot;,
+        &quot;reason&quot;: &quot;圖 4 將重新挑選的段落送入 Gemma2-9B，實際重新作答。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/abstain / refuse / defer&quot;,
+        &quot;relation&quot;: &quot;評測層面相符&quot;,
+        &quot;reason&quot;: &quot;選擇性作答評測將較不確定的回答排除於保留集合，量測其餘回答的正確率。正文未報線上拒答系統的驗證。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Published in Transactions on Machine Learning Research (09/2025)&quot;
+      },
+      {
+        &quot;line_start&quot;: 46,
+        &quot;line_end&quot;: 46,
+        &quot;quote&quot;: &quot;arXiv:2502.18108v3  [cs.CL]  11 Sep 2025&quot;
+      },
+      {
+        &quot;line_start&quot;: 225,
+        &quot;line_end&quot;: 225,
+        &quot;quote&quot;: &quot;utility score for each passage.&quot;
+      },
+      {
+        &quot;line_start&quot;: 498,
+        &quot;line_end&quot;: 498,
+        &quot;quote&quot;: &quot;the biggest Gemma2-27B model improves by +9 points (0.74 vs 0.65).&quot;
+      },
+      {
+        &quot;line_start&quot;: 552,
+        &quot;line_end&quot;: 552,
+        &quot;quote&quot;: &quot;Average RAG accuracy with Gemma2-9B&quot;
+      },
+      {
+        &quot;line_start&quot;: 1147,
+        &quot;line_end&quot;: 1147,
+        &quot;quote&quot;: &quot;measured by the number of inference calls&quot;
+      },
+      {
+        &quot;line_start&quot;: 1657,
+        &quot;line_end&quot;: 1657,
+        &quot;quote&quot;: &quot;we do not set any correct/incorrect decision threshold&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;題名與書目一致（第 4–5 行）。書目列首次公開年為 2025，第 3 行確認正式發表於 2025 年 9 月的 Transactions on Machine Learning Research。第 46 行確認所讀版本為 arXiv v3。本文實測段落效用重排序，也以覆蓋率評估選擇性作答。段落效用是獨立模型根據問題與段落產生的預測分數。問答基準則使用最終輸出機率、生成答案或檢索分數。各設定均未建立由合格解釋讀數驅動的介入鏈，故保留為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2502.18108v3&quot;,
+    &quot;source_sha256&quot;: &quot;8689ef091dc8d043713c22e68808a606dfc3bcf01461409602ed4af27743d22b&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2502.18108v3&quot;,
+    &quot;research_purpose&quot;: &quot;估計檢索增強問答的錯答風險，評估段落效用能否改善選擇性作答與檢索後重排序，並比較估計成本及跨任務、跨模型的適用性。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

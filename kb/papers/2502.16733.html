@@ -2,7 +2,7 @@
   &quot;id&quot;: &quot;2502.16733&quot;,
   &quot;title&quot;: &quot;Coreset Selection via LLM-based Concept Bottlenecks&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2502.16733&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;excluded&quot;,
   &quot;history&quot;: [
     {
@@ -11,5 +11,102 @@
       &quot;former_loop_id&quot;: null
     }
   ],
-  &quot;source_note&quot;: &quot;§4.1–4.3：離線代理的分類輸出 margin 篩選訓練資料。&quot;
+  &quot;source_note&quot;: &quot;§4.1–4.3：離線代理的分類輸出 margin 篩選訓練資料。&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2502.16733&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;以概念瓶頸代理分類器估計樣本難度，搭配 Coverage-centric Coreset Selection（CCS）選取下游訓練子集，並比較有標籤、無標籤與訓練期間重新抽樣的設定。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;有標籤影像、類別名稱及 LLaVA 產生的類別文字屬性。主設定每類使用 5 個概念。&quot;,
+        &quot;output&quot;: &quot;逐筆 AUM 難度分數及 CCS 選出的下游訓練子集。&quot;,
+        &quot;model&quot;: &quot;以現成 CLIP ViT-B/32 計算影像與概念相似度，再以交叉熵訓練線性代理分類層。下游評估使用 ResNet 與其他影像分類架構。&quot;,
+        &quot;timing&quot;: &quot;先預算概念相似度，彙整代理分類層 100 個訓練週期的預測差距，再一次選出子集供下游訓練。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2，圖 2、§4.1–4.2、式（2）–（4）、§5.1–5.2、表 1、附錄 C.5–C.6。刪除 90% 資料時，CIFAR-10、CIFAR-100、ImageNet-1K 的平均測試準確率依序為 84.63%、51.85%、55.92%，Random 為 79.08%、44.76%、52.34%。前兩項使用 RN-18，ImageNet 使用 RN-34，其 RandomFFCV 基準為 51.29%。§5.2 報告 ImageNet 選樣約加速 8 倍，基準包含在完整資料上訓練 RN-34。演算法 1 以 m=n×α 設定子集大小，正文 §5 則把 α 表述為刪除比例。此處的刪除比例按主表與正文解讀。&quot;,
+        &quot;missing&quot;: &quot;AUM 取自代理分類器的最終類別預測。原文未呈現以受評估下游模型的內部讀數決定樣本是否納入。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;無標籤影像、已知類別名稱及現成 CLIP ViT-L/14 的零樣本偽標籤。&quot;,
+        &quot;output&quot;: &quot;以偽標籤計算的逐筆 AUM 分數及 CCS 選出的待標註訓練子集。&quot;,
+        &quot;model&quot;: &quot;以 DataComp-1B 預訓練的 CLIP ViT-L/14 提供偽標籤，概念相似度與線性代理分類層沿用主流程。&quot;,
+        &quot;timing&quot;: &quot;下游訓練前產生偽標籤、擬合代理分類層並選出子集。原文假設該子集由人標註後再訓練。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2，§4.3、式（5）、表 2、附錄 C.4–C.6。刪除 90% 時，CIFAR-10、CIFAR-100、ImageNet-1K 的平均測試準確率依序為 84.02%、49.91%、53.21%，Random 為 79.08%、44.76%、52.34%，ELFS (DINO) 為 87.30%、54.90%、54.90%。同一 ImageNet RN-34 設定在表 13 報告 53.52%，兩表皆列 ±0.06。此處保留表 2 的主結果並記錄差異。&quot;,
+        &quot;missing&quot;: &quot;現成 CLIP 的偽標籤屬外部標註，直接驅動選樣的 AUM 仍來自代理分類器的最終輸出。缺少合格的解釋讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;CIFAR-10／100 的既有逐筆代理難度分數及 CCS 抽樣預算。&quot;,
+        &quot;output&quot;: &quot;下游訓練期間定期重新抽出的子集。&quot;,
+        &quot;model&quot;: &quot;以 CCS 重新抽樣，受評估的下游模型為 ResNet-18。&quot;,
+        &quot;timing&quot;: &quot;下游訓練共 300 個週期，每 20 個週期重新抽樣。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2，附錄 C.3、表 12。刪除 90% 時，CIFAR-10 的測試準確率為 89.95%，Adaptive Random 為 90.49%。CIFAR-100 為 63.71% 對 61.24%。&quot;,
+        &quot;missing&quot;: &quot;原文將子集變動歸於 CCS 的隨機抽樣，未呈現依下游模型內部狀態更新選樣分數。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;原文已驗證代理分數可改變下游訓練資料的成員，並量測所訓練模型的準確率。缺少來自下游模型或合格同系統來源、實際驅動選樣的解釋讀數。附錄每 20 個週期重抽子集的設定沿用代理分數，原文未描述下游模型更新後重算分數。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;決策形式相符&quot;,
+        &quot;reason&quot;: &quot;CCS 依逐筆難度分數排序、排除最難的一部分樣本，並依分數分層抽樣。直接驅動這些決策的分數來自獨立代理分類器的最終輸出。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/select / filter data&quot;,
+        &quot;relation&quot;: &quot;操作形式相符&quot;,
+        &quot;reason&quot;: &quot;標準與無標籤設定的選樣步驟決定整筆樣本是否進入下游訓練子集。無標籤設定的偽標籤用於選樣計分，論文另假設選出的子集由人標註後再訓練。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 9,
+        &quot;line_end&quot;: 9,
+        &quot;quote&quot;: &quot;arXiv:2502.16733v2 [cs.LG] 04 Jun 2025&quot;
+      },
+      {
+        &quot;line_start&quot;: 47,
+        &quot;line_end&quot;: 47,
+        &quot;quote&quot;: &quot;the coreset is selected via stratified sampling and is used to train downstream models.&quot;
+      },
+      {
+        &quot;line_start&quot;: 131,
+        &quot;line_end&quot;: 131,
+        &quot;quote&quot;: &quot;the margin of a training sample averaged over $T$ training epochs.&quot;
+      },
+      {
+        &quot;line_start&quot;: 151,
+        &quot;line_end&quot;: 151,
+        &quot;quote&quot;: &quot;obtain pseudo-labels for our unlabeled dataset and use them to obtain our difficulty score&quot;
+      },
+      {
+        &quot;line_start&quot;: 704,
+        &quot;line_end&quot;: 704,
+        &quot;quote&quot;: &quot;This method is independent of the downstream model and avoids training the downstream model on the full dataset even once.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1195,
+        &quot;line_end&quot;: 1195,
+        &quot;quote&quot;: &quot;Due to the randomness in CCS (Alg. 1), samples being selected to form the coreset changes.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1287,
+        &quot;line_end&quot;: 1287,
+        &quot;quote&quot;: &quot;$m\\leftarrow n\\times\\alpha$ .&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文一致，第 9 行確認為 arXiv:2502.16733v2。依所附書目，首次公開年為 2025，符合年份門檻。2025 年 6 月 4 日是 v2 的日期，所附資料未證實正式出版。有標籤與無標籤主設定均以獨立代理分類器的最終類別預測差距在各訓練週期的平均值決定選樣，未取得受評估下游模型的內部讀數。概念相似度用於代理分類器的輸入，無標籤設定另以現成 CLIP 產生偽標籤。兩種設定均缺少符合收錄條件第 1 條的讀數。評測與資料選擇流程具體可重用，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2502.16733v2&quot;,
+    &quot;source_sha256&quot;: &quot;1884dd3bb4203377a129cc28fb6205e3819b9272990ad5c1236de454c31620fe&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2502.16733v2&quot;,
+    &quot;research_purpose&quot;: &quot;降低辨識代表性訓練子集的成本，並檢驗以文字概念描述的樣本難度能否支援有標籤與無標籤選樣，以及跨架構的影像分類訓練。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>
