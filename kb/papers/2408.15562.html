@@ -2,8 +2,129 @@
   &quot;id&quot;: &quot;2408.15562&quot;,
   &quot;title&quot;: &quot;Boosting Lossless Speculative Decoding via Feature Sampling and Partial Alignment Distillation&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2408.15562&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2408.15562&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;Feature Sampler、Partial Alignment Distillation、EAGLE-2 候選樹驗證，以及標準與縮減候選預算的效率比較。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;目標模型在輸出頭前的隱藏特徵，或草稿階段預測的後續特徵，以及時間位置前移一格的 token 嵌入。&quot;,
+        &quot;output&quot;: &quot;經升維、嵌入調節及降維得到的草稿模型輸入向量。&quot;,
+        &quot;model&quot;: &quot;FSPAD 的 Feature Sampler 與單層 Transformer 草稿解碼器。&quot;,
+        &quot;timing&quot;: &quot;訓練時與草稿模型共同擬合，推論時隨草稿序列逐步運算。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 圖 5–6、第 302–341 行、表 3。Vicuna 7B、溫度 0、CNN/DM 中，保留 PAD 並移除 Feature Sampler 時為 4.30 token／目標模型前向及 3.01×，完整設定為 4.60 及 3.22×。加速倍率以原始自回歸解碼為基準。&quot;,
+        &quot;missing&quot;: [
+          &quot;R&quot;
+        ]
+      },
+      {
+        &quot;input&quot;: &quot;SharedGPT 對話，以及對應位置的目標模型特徵與輸出頭預測。&quot;,
+        &quot;output&quot;: &quot;草稿解碼器的兩路特徵。一路供下一步特徵取樣與對齊，一路供輸出頭產生 token 預測。&quot;,
+        &quot;model&quot;: &quot;Partial Alignment Distillation，作用於草稿模型的 MLP 輸出，沿用交叉熵與 Smooth L1 的合成損失。&quot;,
+        &quot;timing&quot;: &quot;先訓練固定的雙路架構，再於推論時使用。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 圖 3、5，第 342–389 行、表 3。Vicuna 7B、溫度 1、MT-bench 中，保留特徵取樣並移除 PAD 時為 4.44 token／目標模型前向及 3.20×，完整設定為 4.51 及 3.26×。權重 0.1 沿用 EAGLE-2。&quot;,
+        &quot;missing&quot;: [
+          &quot;R&quot;
+        ]
+      },
+      {
+        &quot;input&quot;: &quot;草稿模型產生的 token 候選、候選相依關係及目標模型的驗證結果。&quot;,
+        &quot;output&quot;: &quot;符合目標模型驗證條件的候選序列及此次前向接受的 token 數。&quot;,
+        &quot;model&quot;: &quot;EAGLE-2 動態候選樹與目標模型平行驗證。目標模型涵蓋 Vicuna 7B／33B 和 LLaMA3-Instruct 8B／70B。&quot;,
+        &quot;timing&quot;: &quot;每輪草稿生成完成後執行一次目標模型驗證。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 圖 4、第 233–275、290–293、414–425 行及表 1。原文以嚴格驗證條件維持無損設定，並報告每次目標模型前向平均接受的 token 數及相對原始自回歸解碼的實測加速倍率。非貪婪設定的表列比較限 FSPAD 與 EAGLE-2。&quot;,
+        &quot;missing&quot;: [
+          &quot;R&quot;
+        ]
+      },
+      {
+        &quot;input&quot;: &quot;Spec-Bench 六項任務、溫度 0 或 1，以及標準或縮減的候選預算。&quot;,
+        &quot;output&quot;: &quot;平均接受長度 τ 與實測加速倍率 SR。&quot;,
+        &quot;model&quot;: &quot;FSPAD、EAGLE-2 及表 1 所列的無損基準。縮減預算比較涵蓋 Vicuna 7B／33B 的 MT-bench 與 CNN/DM。&quot;,
+        &quot;timing&quot;: &quot;草稿模型訓練完成後的解碼評測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 表 1–2。標準預算下，Vicuna 33B、溫度 0、CNN/DM 的 EAGLE-2 為 3.89 token／前向及 3.12×，FSPAD 為 4.37 及 3.37×。縮減預算的同一模型、任務與溫度下，兩者分別為 3.54 及 3.21×、3.95 及 3.41×。各倍率均以原始自回歸解碼為基準，FSPAD 相對 EAGLE-2 的倍率增幅分別約為 8.0% 與 6.2%。&quot;,
+        &quot;missing&quot;: []
+      }
+    ],
+    &quot;gap&quot;: &quot;已確認草稿模型的輸入、訓練目標、候選驗證及實測速度。特徵取樣使用原始表徵與已取樣 token 的嵌入，原文所稱特徵不確定性未另行量測並用於控制。部分對齊蒸餾的架構固定，訓練損失的權重也固定。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;mech.07&quot;,
+        &quot;relation&quot;: &quot;partial&quot;,
+        &quot;reason&quot;: &quot;Feature Sampler 改變草稿模型接收的輸入向量。其映射由任務損失端到端訓練，未見額外解釋讀數決定如何更動輸入。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;mech.02&quot;,
+        &quot;relation&quot;: &quot;partial&quot;,
+        &quot;reason&quot;: &quot;目標模型的特徵和輸出分別用於特徵對齊與 token 預測損失。部分對齊蒸餾改動草稿模型的輸出架構，沿用固定權重的合成損失。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;mech.06&quot;,
+        &quot;relation&quot;: &quot;partial&quot;,
+        &quot;reason&quot;: &quot;目標模型的平行驗證決定草稿候選是否保留，符合候選選擇的操作位置。決策使用既有解碼驗證結果，未使用模型解釋讀數。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 76,
+        &quot;line_end&quot;: 76,
+        &quot;quote&quot;: &quot;arXiv:2408.15562v1  [cs.CL]  28 Aug 2024&quot;
+      },
+      {
+        &quot;line_start&quot;: 321,
+        &quot;line_end&quot;: 321,
+        &quot;quote&quot;: &quot;The Feature Sampler takes sequences of&quot;
+      },
+      {
+        &quot;line_start&quot;: 350,
+        &quot;line_end&quot;: 350,
+        &quot;quote&quot;: &quot;doubles the output dimension of the MLP&quot;
+      },
+      {
+        &quot;line_start&quot;: 389,
+        &quot;line_end&quot;: 389,
+        &quot;quote&quot;: &quot;We set w to 0.1, consistent with the EAGLE-2.&quot;
+      },
+      {
+        &quot;line_start&quot;: 424,
+        &quot;line_end&quot;: 424,
+        &quot;quote&quot;: &quot;the actual speedup ratio relative to vanilla&quot;
+      },
+      {
+        &quot;line_start&quot;: 494,
+        &quot;line_end&quot;: 494,
+        &quot;quote&quot;: &quot;FSPAD 4.75 3.80x 3.94 2.87x 4.37 3.37x&quot;
+      },
+      {
+        &quot;line_start&quot;: 564,
+        &quot;line_end&quot;: 564,
+        &quot;quote&quot;: &quot;we half the total number of tokens&quot;
+      },
+      {
+        &quot;line_start&quot;: 605,
+        &quot;line_end&quot;: 605,
+        &quot;quote&quot;: &quot;w/o PAD 5.10 3.69x 4.56 3.19x 5.21 3.74x&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文第 3–4 行一致。第 76 行確認 arXiv v1 於 2024 年 8 月 28 日首次公開，所供原文未載正式出版資訊。FSPAD 提供可重用的草稿模型接合模組、部分對齊蒸餾及實測加速結果。特徵取樣把原始隱藏向量與已取樣 token 的嵌入送入端到端訓練的接合模組。部分對齊蒸餾直接以目標模型的特徵與輸出作監督。全文未顯示另行計算的解釋讀數決定上述操作。目標模型的候選驗證則沿用既有無損推測解碼流程。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2408.15562v1&quot;,
+    &quot;source_sha256&quot;: &quot;1435dbfe89e112c9a66e5acc4beb01f24cd0380c61712b014a7b8f54609fca4b&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2408.15562v1&quot;,
+    &quot;research_purpose&quot;: &quot;提高無損推測解碼的草稿命中率與實際推論速度，並比較特徵取樣、部分對齊蒸餾及縮減候選預算對效率的影響。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>
