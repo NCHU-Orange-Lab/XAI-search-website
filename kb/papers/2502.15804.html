@@ -2,8 +2,121 @@
   &quot;id&quot;: &quot;2502.15804&quot;,
   &quot;title&quot;: &quot;FairKV: Balancing Per-Head KV Cache for Fast Multi-GPU Inference&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2502.15804&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2502.15804&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;部署前的逐層逐頭 KV 快取負載統計、無複製的頭配置搜尋、允許選擇性複製的混合平行配置搜尋，以及多 GPU 效率比較。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;指定模型、KV 快取預算及 LongBench v1 樣本。以逐頭壓縮器取得各層各頭的快取配置。&quot;,
+        &quot;output&quot;: &quot;供部署搜尋使用的逐頭負載權重，以及跨子集配置的餘弦相似度。&quot;,
+        &quot;model&quot;: &quot;LLaMA-3.3-70B-Instruct、Meta-LLaMA-3-8B、Mistral-Small-24B-Instruct-2501。&quot;,
+        &quot;timing&quot;: &quot;部署前取樣並彙整。arXiv v2，§3.1、§4.1–4.3、表 1–2。&quot;,
+        &quot;verified&quot;: &quot;預算為 128 token 時，三模型跨子集平均餘弦相似度依序為 0.976、0.926、0.972。表 2 的 70B 模型在同一預算下，標準張量平行 TP=2、4、8 的 GPU 忙碌率分別為 92.5%、81.6%、64.7%，分母是整體推論延遲。§3.1 稱壓縮器為 Ada-SnapKV，§5.1 則稱使用 KVPress 的 AdaKV。&quot;,
+        &quot;missing&quot;: [
+          &quot;U&quot;
+        ]
+      },
+      {
+        &quot;input&quot;: &quot;各層逐頭負載權重、GPU 數量及不使用頭複製的配置限制。&quot;,
+        &quot;output&quot;: &quot;FairKV-NoDP 的靜態頭分組及對應的 GPU 權重載入配置。&quot;,
+        &quot;model&quot;: &quot;逐頭 KV 壓縮的張量平行推論，圖 4 使用 LLaMA-3.3-70B-Instruct。&quot;,
+        &quot;timing&quot;: &quot;部署前搜尋分組，推論使用選定配置。arXiv v2，§4.1–4.3、圖 2、§5.2.1 圖 4。&quot;,
+        &quot;verified&quot;: &quot;作者報告 NoDP 的 GPU 忙碌率高於同樣啟用逐頭壓縮的標準頭配置 SHA。圖 4 的所供文字未列精確差值，亦未單列 NoDP 的吞吐比。&quot;,
+        &quot;missing&quot;: [
+          &quot;U&quot;
+        ]
+      },
+      {
+        &quot;input&quot;: &quot;逐頭負載權重、GPU 數量及頭複製預算。&quot;,
+        &quot;output&quot;: &quot;FairKV-DP 的頭複本及跨 GPU 分組。搜尋時以每頭的估計負載除以其複本數。&quot;,
+        &quot;model&quot;: &quot;LLaMA-3.3-70B-Instruct、Meta-LLaMA-3-8B 與 Mistral-Small-24B-Instruct，在單機 A100-80G GPU 上評估。&quot;,
+        &quot;timing&quot;: &quot;部署前列舉與評選，推論時按選定方案執行。arXiv v2，§4.2–4.4、演算法 1–2、§5.2、圖 3–5。&quot;,
+        &quot;verified&quot;: &quot;圖 4 報有複製的版本在 70B 上進一步改善 GPU 忙碌率，圖 5 報複製數由 1 增至 4 時邊際增益遞減。圖 3 以同樣有逐頭 KV 壓縮的 SHA 為 1.0，70B 的最高吞吐比為 1.66。§5.2.2 稱 TP=4 或 8、CH=4，圖例文字另含 TP=2。正文未明列最高點的 TP 與預算。&quot;,
+        &quot;missing&quot;: [
+          &quot;U&quot;
+        ]
+      },
+      {
+        &quot;input&quot;: &quot;LongBench v1 與不同 KV 快取預算下的 StreamingLLM、Pyramid、SnapKV、Ada-SnapKV。&quot;,
+        &quot;output&quot;: &quot;各子任務分數與表列平均分數。&quot;,
+        &quot;model&quot;: &quot;Llama-3.1-8B-Instruct。&quot;,
+        &quot;timing&quot;: &quot;壓縮器的獨立推論評估。arXiv v2，附錄 B，表 3（行 940–952、969–996）。&quot;,
+        &quot;verified&quot;: &quot;預算 128 token 時，Ada-SnapKV 平均 27.06 分，SnapKV 為 26.26 分。預算 2048 token 時，兩者分別為 43.55 與 42.86 分。此對照衡量壓縮器的任務表現，未比較 FairKV 開關。&quot;,
+        &quot;missing&quot;: [
+          &quot;U&quot;
+        ]
+      }
+    ],
+    &quot;gap&quot;: &quot;FairKV 將逐頭快取配置轉成部署負載權重，搜尋結果決定頭與權重放在哪些 GPU。原文未展示此讀數改變邏輯上的注意力運算或快取內容。演算法 2 以逐層最大與最小群組負載差評選配置，附錄 A 式 (4) 則列跨層最大 GPU 負載最小化，兩者不可視為同一目標。正文也未充分交代複製後的批次分派、共用 KV 的處理與輸出合併。附錄表 3 比較底層壓縮器，未提供 FairKV 對 SHA 的同條件生成品質比較。&quot;,
+    &quot;missing&quot;: [
+      &quot;U&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;read.10&quot;,
+        &quot;relation&quot;: &quot;讀數部分相符&quot;,
+        &quot;reason&quot;: &quot;按模型、層與頭統計底層壓縮後的快取配置，以保留量反映各頭負載。供搜尋使用的是快取配置統計，跨資料子集的餘弦相似度則用來檢查配置的一致性。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/iterative search / optimization&quot;,
+        &quot;relation&quot;: &quot;搜尋操作相符&quot;,
+        &quot;reason&quot;: &quot;以逐頭負載統計評估候選 GPU 分組，有複製時依複本數分攤估計權重，再選擇部署配置。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 90,
+        &quot;line_end&quot;: 90,
+        &quot;quote&quot;: &quot;arXiv:2502.15804v2  [cs.DC]  17 May 2025&quot;
+      },
+      {
+        &quot;line_start&quot;: 406,
+        &quot;line_end&quot;: 406,
+        &quot;quote&quot;: &quot;a load-aware static approach&quot;
+      },
+      {
+        &quot;line_start&quot;: 450,
+        &quot;line_end&quot;: 450,
+        &quot;quote&quot;: &quot;dataset to sample the KV cache allocation&quot;
+      },
+      {
+        &quot;line_start&quot;: 514,
+        &quot;line_end&quot;: 514,
+        &quot;quote&quot;: &quot;W [i]/copied_size[i]&quot;
+      },
+      {
+        &quot;line_start&quot;: 599,
+        &quot;line_end&quot;: 599,
+        &quot;quote&quot;: &quot;inference with Per-Head KV Compression&quot;
+      },
+      {
+        &quot;line_start&quot;: 660,
+        &quot;line_end&quot;: 660,
+        &quot;quote&quot;: &quot;of up to 1.66 on the Llama-3.3-70B-Instruct model.&quot;
+      },
+      {
+        &quot;line_start&quot;: 996,
+        &quot;line_end&quot;: 996,
+        &quot;quote&quot;: &quot;Comparison of Common KV Cache Compression Methods.&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;正文題名與書目一致（行 3）。所供 arXiv v2 標示 2025-05-17（行 90），符合時間範圍。原文未確認首次公開的確切日期或正式出版資訊。FairKV 確實以逐頭 KV 快取統計決定 GPU 配置，並以忙碌率和吞吐量驗證效果。這項決策改變注意力頭的硬體配置及工作分攤。KV 項目的保留、驅逐與預算分配仍由底層壓縮器決定。未見 FairKV 的讀數驅動 v6 所定義的模型介入，因此列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2502.15804v2&quot;,
+    &quot;source_sha256&quot;: &quot;35e104ebd882122e633db5673ce0ecd5cd2bd8315614c56520915819dd673506&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2502.15804v2&quot;,
+    &quot;research_purpose&quot;: &quot;減少逐頭 KV 快取壓縮在張量平行推論中造成的跨 GPU 負載不均，提高忙碌率與吞吐量。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.10.html">查有 read.10 · 模型內部統計量 的正式 loop</a></p></main></html>
