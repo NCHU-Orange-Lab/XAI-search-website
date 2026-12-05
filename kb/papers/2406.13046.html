@@ -2,8 +2,130 @@
   &quot;id&quot;: &quot;2406.13046&quot;,
   &quot;title&quot;: &quot;Bayesian-LoRA: LoRA based Parameter Efficient Fine-Tuning using Optimal Quantization levels and Rank Values trough Differentiable Bayesian Gates&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2406.13046&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2406.13046&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;用於注意力投影的階層式位元寬度閘門、LoRA 秩閘門，以及 GLUE 任務表現與位元運算量的對照。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;注意力 Q、K、V 投影的基座權重、LoRA 矩陣、相關中間輸出及各量化器的可訓練閘門參數。&quot;,
+        &quot;output&quot;: &quot;從 2、4、8、16、32 位元層級配置的量化權重與中間輸出。&quot;,
+        &quot;model&quot;: &quot;DeBERTaV3-base 的 B-LoRA 量化器。B-LoRA(q) 與 B-LoRA(q + ra) 均使用。&quot;,
+        &quot;timing&quot;: &quot;微調期間共同學習量化配置與適配器參數，推論以固定門檻二值化量化閘門。&quot;,
+        &quot;verified&quot;: &quot;arXiv v3，§3.1、§3.3、演算法 1–2、附錄 B 表 5。量化由 2 位元起步，較低層級的閘門關閉時，後續精度修正也停用。圖 3、§4.2 顯示 LoRA 矩陣多為 2 或 4 位元，任務頭維持 32 位元。&quot;,
+        &quot;missing&quot;: [
+          &quot;R&quot;,
+          &quot;pi&quot;
+        ]
+      },
+      {
+        &quot;input&quot;: &quot;LoRA 的對角分量與可訓練秩閘門參數。&quot;,
+        &quot;output&quot;: &quot;套用累積遮罩的 LoRA 更新，至少保留一個分量。&quot;,
+        &quot;model&quot;: &quot;DeBERTaV3-base 的 Q、K、V 投影，僅 B-LoRA(q + ra) 啟用秩調適。&quot;,
+        &quot;timing&quot;: &quot;微調期間與量化閘門共同最佳化，微調後檢視各區塊的有效秩。&quot;,
+        &quot;verified&quot;: &quot;arXiv v3，§3.2–3.3、式 (10)–(15)、圖 2、表 1。相對僅量化的設定，加入秩調適後 RTE 準確率由 86.52 升至 88.33，STS-B 相關分數由 91.64 升至 91.76，QQP Acc/F1 由 91.26/88.38 降至 90.75/87.79，均採原表尺度。圖 2 顯示較後層與 V 投影通常保留較高秩。&quot;,
+        &quot;missing&quot;: [
+          &quot;R&quot;,
+          &quot;pi&quot;
+        ]
+      },
+      {
+        &quot;input&quot;: &quot;GLUE 八項任務、各方法的編碼器參數計數，以及乘加次數和權重與輸入激活的位元寬度。&quot;,
+        &quot;output&quot;: &quot;任務分數、編碼器可訓練參數量、編碼器及注意力層的相對 BOPs。&quot;,
+        &quot;model&quot;: &quot;B-LoRA(q)、B-LoRA(q + ra) 與全量微調、LoRA、DyLoRA、AdaLoRA 基準。&quot;,
+        &quot;timing&quot;: &quot;微調完成後評估任務表現並估算運算成本。&quot;,
+        &quot;verified&quot;: &quot;arXiv v3，§4、表 1、附錄 A 表 2、附錄 C–E。表 1 兩種 B-LoRA 的編碼器可訓練參數量均為 0.44M，排除任務頭。其 BOPs 欄為 32.85／32.91，LoRA(r=2) 為 97.44，沿用表 1 口徑。表 2 另以僅作用於 Q、K、V 的 rank-16 LoRA 對應範圍為 100%。例如 MNLI 的 q／q + ra 編碼器相對 BOPs 為 28.05%／26.67%，注意力層為 16.63%／15.48%。表 2 的 LoRA(r=2) 參考值為 97.04%，與表 1 的 97.44 分開引用。LoRA 與 AdaLoRA 的表 1 適配範圍較廣，還涵蓋注意力輸出與兩個前饋網路投影。&quot;,
+        &quot;missing&quot;: [
+          &quot;R&quot;,
+          &quot;pi&quot;
+        ]
+      }
+    ],
+    &quot;gap&quot;: &quot;量化與秩閘門的機率由直接最佳化的參數決定。原文未呈現另行估計的元件重要度、歸因或內部統計量用於設定這些閘門。BOPs 是計算成本代理量，原文未報實測延遲、能耗或記憶體用量。問答與生成評估列為未來工作。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;pi&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;mech.02&quot;,
+        &quot;relation&quot;: &quot;partial&quot;,
+        &quot;reason&quot;: &quot;式 (15) 將位元寬度與秩閘門的機率項納入最佳化目標。這些機率由可訓練閘門參數給定，未見合格解釋讀數決定損失項。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;mech.03&quot;,
+        &quot;relation&quot;: &quot;partial&quot;,
+        &quot;reason&quot;: &quot;秩閘門遮罩 LoRA 對角分量，限制微調前向計算中的有效秩。遮罩由任務與閘門正則共同學得，未見由獨立解釋讀數選定。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;mech.05&quot;,
+        &quot;relation&quot;: &quot;partial&quot;,
+        &quot;reason&quot;: &quot;量化器作用於前向計算的權重與中間輸出。推論使用學得參數與固定門檻二值化量化閘門，沒有依當次輸入的解釋讀數重新分配精度。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 46,
+        &quot;line_end&quot;: 46,
+        &quot;quote&quot;: &quot;Accepted to the Workshop on Advancing Neural Network Training&quot;
+      },
+      {
+        &quot;line_start&quot;: 91,
+        &quot;line_end&quot;: 91,
+        &quot;quote&quot;: &quot;arXiv:2406.13046v3  [cs.AI]  28 Oct 2024&quot;
+      },
+      {
+        &quot;line_start&quot;: 302,
+        &quot;line_end&quot;: 302,
+        &quot;quote&quot;: &quot;¯Ei = ¯Ei ∗ gi&quot;
+      },
+      {
+        &quot;line_start&quot;: 376,
+        &quot;line_end&quot;: 376,
+        &quot;quote&quot;: &quot;optimize quantization levels of each weight and variable&quot;
+      },
+      {
+        &quot;line_start&quot;: 544,
+        &quot;line_end&quot;: 544,
+        &quot;quote&quot;: &quot;B-LoRA (q) 0.44M 32.85 90.17 96.44 70.22 91.26/88.38 94.25 86.52 90.20 91.64&quot;
+      },
+      {
+        &quot;line_start&quot;: 545,
+        &quot;line_end&quot;: 545,
+        &quot;quote&quot;: &quot;B-LoRA (q + ra) 0.44M 32.91 90.27 96.33 69.63 90.75/87.79 94.2 88.33 90.03 91.76&quot;
+      },
+      {
+        &quot;line_start&quot;: 1084,
+        &quot;line_end&quot;: 1084,
+        &quot;quote&quot;: &quot;Each value represents percentage w.r.t. BOPs of encoder and attention&quot;
+      },
+      {
+        &quot;line_start&quot;: 1099,
+        &quot;line_end&quot;: 1099,
+        &quot;quote&quot;: &quot;threshold used during inference for binarizing gates.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1163,
+        &quot;line_end&quot;: 1163,
+        &quot;quote&quot;: &quot;BOPs(l) = MACs(l) ∗ bw ∗ ba&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文第 3–4 行一致，保留原題拼字「trough」。書目記載首次公開年為 2024。第 91 行標示 arXiv v3 日期為 2024 年 10 月 28 日，第 46–48 行記載獲 WANT@ICML 2024 工作坊接受。原文未提供正式出版資訊。兩種 B-LoRA 設定均以任務目標及正則項直接學習控制量化或秩的閘門。圖 2–3 的分布統計屬訓練後分析，未用於決定介入。論文提供可重用的閘門機制與效率比較，未建立由解釋讀數驅動的完整迴路。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2406.13046v3&quot;,
+    &quot;source_sha256&quot;: &quot;46e0a036337e3a06b2fd14156e84034bef104eed54f5c60b0e86a83722666ba5&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2406.13046v3&quot;,
+    &quot;research_purpose&quot;: &quot;為個別 LoRA 區塊配置位元寬度與秩，降低估算的位元運算量，並量測與下游任務表現的取捨。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>
