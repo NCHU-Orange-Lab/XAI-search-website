@@ -2,8 +2,122 @@
   &quot;id&quot;: &quot;2410.08649&quot;,
   &quot;title&quot;: &quot;E-Motion: Future Motion Simulation via Event Sequence Diffusion&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2410.08649&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2410.08649&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;事件體素與條件微調、多畫面提示的去噪張量覆寫、以生成樣本標準差修正獎勵，以及事件預測和下游視覺任務對照。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;VisEvent 與 EventVOT 的事件序列，切成 20 毫秒區段並轉成三個時間分箱的體素。附錄 A.2 報告納入 291 條 VisEvent 及 841 條 EventVOT 訓練序列。&quot;,
+        &quot;output&quot;: &quot;可由事件提示生成後續事件序列的擴散模型，以及不同微調範圍與 CLIP 版本的對照。&quot;,
+        &quot;model&quot;: &quot;以 Stable Video Diffusion 為基礎的時間 U-Net，將事件條件注入注意力層。&quot;,
+        &quot;timing&quot;: &quot;v1 §4.1、§5.2 表 3、附錄 A.1–A.2、圖 6，行 232–249、431–442、732–771。運動對齊前先完成事件條件微調。&quot;,
+        &quot;verified&quot;: &quot;表 3 各組測試輸入均為單張事件體素畫面。訓練提示隨機採 1–3 張且使用 RGB CLIP 時，只微調時間注意力的 FVD 為 1972.91，同時微調空間與時間注意力為 1378.92。單張訓練提示、兩種注意力均微調時，RGB CLIP 與事件微調 CLIP 的 FVD 分別為 1406.24 與 1646.78。FVD 越低越佳。&quot;,
+        &quot;missing&quot;: [
+          &quot;R&quot;
+        ],
+        &quot;missing_detail&quot;: &quot;注意力微調範圍與編碼器版本是預設實驗條件，原文未實作依解釋讀數選擇更新位置。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;多張高時間解析度事件提示、去噪步號與預設的替換排程。&quot;,
+        &quot;output&quot;: &quot;部分位置被加噪事件提示指定的去噪張量，以及最終預測的事件體素序列。&quot;,
+        &quot;model&quot;: &quot;事件條件化 SVD 的反向去噪流程。&quot;,
+        &quot;timing&quot;: &quot;v1 §4.1、圖 2、§5.2 表 4、附錄演算法 2 與表 6，行 182–185、250–262、473–490、865–884。演算法 2 在反向迴圈的 t≥τ 分支覆寫，正文行 260 則寫 t&lt;τ，未能由文字判定兩者是否採不同步數慣例。&quot;,
+        &quot;verified&quot;: &quot;表 6 固定模型權重，只比較最接近的 10 張未來事件體素畫面。1、4、15 張提示的 FVD 分別為 1170.48、1055.25、1188.01，SSIM 分別為 0.79349、0.79981、0.83545。四張提示的 FVD 最低，十五張的 SSIM 最高。表 4 表說的單畫面條件與表 6 的提示張數掃描分開引用。&quot;,
+        &quot;missing&quot;: [
+          &quot;R&quot;
+        ],
+        &quot;missing_detail&quot;: &quot;演算法已實作張量覆寫。提示張數與步號決定覆寫位置及時機，原文未實作以內部診斷訊號決定覆寫。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;參考擴散模型抽樣的去噪軌跡、FVD 與 SSIM 品質評分，以及生成樣本的標準差。&quot;,
+        &quot;output&quot;: &quot;對靜態樣本偏好做修正的獎勵，以及強化學習更新後的事件序列預測器。&quot;,
+        &quot;model&quot;: &quot;預訓練的事件擴散模型，以策略機率比及 KL 正則項做運動對齊。&quot;,
+        &quot;timing&quot;: &quot;v1 §4.2、演算法 1、§5.2 表 4、附錄 C.1–C.2、表 5、圖 8、圖 11，行 219–229、263–297、473–480、817–859、885–887、922–927、1024–1027。於對齊訓練的批次更新時修正獎勵。&quot;,
+        &quot;verified&quot;: &quot;附錄 C 發現低變異的近靜態樣本原本容易得高獎勵，圖 8 比較加入標準差修正前後的獎勵曲線，正文稱修正後約在第 1,000 次迭代收斂。表 5 比較獎勵組合，混合多項指標與 FVD 加 SSIM 的測試 FVD 分別為 1562.66 與 1055.25。表 4 固定關閉事件提示時，移除及加入運動對齊的 FVD 為 1378.92 與 1119.71，LPIPS 則由 0.3076 增至 0.3246。FVD 與 LPIPS 均以越低越佳。&quot;,
+        &quot;missing&quot;: [
+          &quot;R&quot;
+        ],
+        &quot;missing_detail&quot;: &quot;已實作由生成結果統計修正獎勵。原文未將內部特徵、歸因或其他合格解釋讀數用於控制更新。附錄所印獎勵式對 FVD 使用加號，但評估表以較低 FVD 為佳，原文也未明示批次 FVD 如何分配至單一軌跡，故未推定實作符號或分配方式。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;預測或真實事件體素及 RGB 序列，配合各模態的下游評估器。&quot;,
+        &quot;output&quot;: &quot;生成品質、分割重疊率、追蹤指標及相對真實序列的追蹤上限比，另有定性光流及失敗案例。&quot;,
+        &quot;model&quot;: &quot;E-Motion 與影像、事件預測基準。追蹤用 OSTrack，分割用 SAM／EventSAM，光流用 DDVM。&quot;,
+        &quot;timing&quot;: &quot;v1 §5.1、表 1–2、附錄 B、D、圖 5、7、10、14，行 343–355、392–460、772–816、900–908、1066–1079。生成完成後評估。&quot;,
+        &quot;verified&quot;: &quot;表 1 本法 mIoU 為 0.302、aIoU 為 0.522，事件 SimVP 的 aIoU 為 0.532。分割參照由真實序列經分割模型取得。表 2 本法追蹤 AUC 為 43.77，真實事件為 47.87，四項追蹤指標各除以同模態真實序列值後的平均比為 0.891。光流只作定性比較。圖 14 展示相機晃動與物體重疊下的劣化。&quot;,
+        &quot;missing&quot;: [
+          &quot;R&quot;,
+          &quot;pi&quot;,
+          &quot;U&quot;
+        ],
+        &quot;missing_detail&quot;: &quot;此元件提供結果與失敗模式的評估。原文未用下游評估結果回饋當次去噪決策或調整生成器。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;欠缺用模型內部解釋讀數決定提示覆寫或訓練更新的同設定證據。生成樣本標準差有用於獎勵修正，但其來源是生成樣本的整體變異。另有兩處原文口徑差異，§4.1 與演算法 2 的去噪替換不等式不同，表 4 的單畫面表說也與多畫面提示的方法描述有出入。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;mech.06&quot;,
+        &quot;relation&quot;: &quot;部分符合&quot;,
+        &quot;reason&quot;: &quot;演算法 2 在去噪步驟間替換重建張量的一部分，符合介入位置。替換依固定排程及事件提示執行，缺少解釋讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;mech.02&quot;,
+        &quot;relation&quot;: &quot;部分符合&quot;,
+        &quot;reason&quot;: &quot;生成樣本的標準差直接影響運動對齊獎勵，進而影響參數更新。這項統計取自生成樣本，未建立合格的模型內部解釋讀數。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 44,
+        &quot;line_end&quot;: 44,
+        &quot;quote&quot;: &quot;38th Conference on Neural Information Processing Systems (NeurIPS 2024).&quot;
+      },
+      {
+        &quot;line_start&quot;: 45,
+        &quot;line_end&quot;: 45,
+        &quot;quote&quot;: &quot;arXiv:2410.08649v1  [cs.CV]  11 Oct 2024&quot;
+      },
+      {
+        &quot;line_start&quot;: 742,
+        &quot;line_end&quot;: 743,
+        &quot;quote&quot;: &quot;we only fine-tuned the cross-\nattention layer that incorporates the event condition.&quot;
+      },
+      {
+        &quot;line_start&quot;: 849,
+        &quot;line_end&quot;: 849,
+        &quot;quote&quot;: &quot;we perform normalization of samples based on their standard deviation each&quot;
+      },
+      {
+        &quot;line_start&quot;: 876,
+        &quot;line_end&quot;: 876,
+        &quot;quote&quot;: &quot;All experimental settings share the same model weights.&quot;
+      },
+      {
+        &quot;line_start&quot;: 429,
+        &quot;line_end&quot;: 429,
+        &quot;quote&quot;: &quot;Ours EVT 43.77 47.77 27.31 30.99 0.891&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文第 3–4 行一致。第 45 行確認 arXiv v1 於 2024-10-11 公開，第 44 行標示 NeurIPS 2024。論文提供可重用的事件序列條件化、去噪覆寫、獎勵修正及下游任務評估。推論覆寫由提示長度和預設去噪排程決定。運動對齊的品質指標與生成樣本標準差直接構成訓練獎勵。所報設定未建立由合格解釋讀數驅動的介入迴路。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2410.08649v1&quot;,
+    &quot;source_sha256&quot;: &quot;81a7c2c7256c219814eff637689aa3696a6aa719db3b71df202fd852dd13a758&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2410.08649v1&quot;,
+    &quot;research_purpose&quot;: &quot;利用事件相機的高時間解析度預測物體未來運動，並檢驗生成事件對追蹤、分割與光流估計的用途。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>
