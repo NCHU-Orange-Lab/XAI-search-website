@@ -2,8 +2,123 @@
   &quot;id&quot;: &quot;2410.01485&quot;,
   &quot;title&quot;: &quot;A Little Goes a Long Way: Efficient Long Context Training and Inference with Partial Contexts&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2410.01485&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2410.01485&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;LONGGEN 的固定混合注意力與 KV 保留策略、完整注意力層的位置及數量消融，以及推論期 KV 驅逐基準的定預算比較。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;預訓練 Llama-2、5B SlimPajama token、固定的完整及稀疏層配置。&quot;,
+        &quot;output&quot;: &quot;上下文由4K延伸至128K的模型。中段採完整注意力，其餘層以 AttnSink 保留起始及近期區塊，或以 BlockSparse 按固定間距保留區塊。&quot;,
+        &quot;model&quot;: &quot;文字模型 Llama-2-7B-base、Llama-2-70B-base。&quot;,
+        &quot;timing&quot;: &quot;上下文延伸期間繼續預訓練，推論期間沿用配置。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §3.1–3.3、§4.1–4.3、圖1–2、表2及表4。兩種稀疏模式在7B的 NIAH 平均通過率皆為100%（512至128K）。表4只列 AttnSink，7B 的 BABILong 平均準確率為0.27，完整注意力為0.29。70B 兩者均為0.46。圖2的7B、128K、12個完整層設定，較32層全完整注意力的訓練吞吐由163,203增至252,715 token／秒。vLLM 單一128K序列的 KV 記憶體由69.2降至26.5 GB，預填128K token 與解碼512 token 分別加速1.67倍及1.41倍。&quot;,
+        &quot;missing&quot;: [
+          &quot;R&quot;,
+          &quot;pi&quot;
+        ]
+      },
+      {
+        &quot;input&quot;: &quot;固定12個完整注意力層並改變其位置，另比較中段使用32、12、6或2個完整注意力層。&quot;,
+        &quot;output&quot;: &quot;BABILong 的架構配置比較及中段保留12個完整注意力層的選擇。&quot;,
+        &quot;model&quot;: &quot;32層 Llama-2-7B，使用128K上下文。&quot;,
+        &quot;timing&quot;: &quot;訓練候選架構後評估，據以選擇最終配置。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §4.4、表5–6、行370–378與408–423。正文稱中段位置最佳，6至12個完整層可維持長上下文準確率。表5圖說將12層寫成稀疏層，此處依§4.4的明確實驗描述採完整層。圖2的1/5設定為7個完整層，表6為6層。&quot;,
+        &quot;missing&quot;: [
+          &quot;R&quot;,
+          &quot;pi&quot;
+        ]
+      },
+      {
+        &quot;input&quot;: &quot;長上下文 Llama-2 的 KV 快取與預算。PyramidKV 使用逐層注意力分布及累積注意力分數。&quot;,
+        &quot;output&quot;: &quot;推論期快取保留子集和各方法的 NIAH 通過率。&quot;,
+        &quot;model&quot;: &quot;Llama-2-7B-128K。&quot;,
+        &quot;timing&quot;: &quot;推論期間執行 KV 保留或驅逐，再評估長上下文檢索。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §2、§4.2、圖3、表2。圖3將 AttnSink、PyramidKV 及 LONGGEN 的預算各設為完整快取的60%，前兩者在逾32K時表現較弱。表2在512至128K的平均通過率為 AttnSink 28%、H2O 32%、RazorAttention 46%、PyramidKV 51%，兩種 LONGGEN 為100%。§4.2說明比較方法的預算可因實作差異浮動約5%。&quot;,
+        &quot;missing&quot;: [
+          &quot;E&quot;
+        ]
+      }
+    ],
+    &quot;gap&quot;: &quot;LONGGEN 缺少可定位的模型解釋讀數，以及由該讀數決定架構或 KV 保留的連結。§4.4 量測候選架構的任務輸出，屬配置比較。PyramidKV 對照可確認累積注意力排序會影響 KV 保留，但缺少相同預算下隔離該排序作用的比較。表3、5、6 所附文字僅含圖說，相關結論採正文敘述。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;pi&quot;,
+      &quot;E&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;mech.03&quot;,
+        &quot;relation&quot;: &quot;partial&quot;,
+        &quot;reason&quot;: &quot;LONGGEN 在上下文延伸訓練中使用固定的稀疏注意力結構，沿用原預訓練損失。可對照訓練前向結構限制，但缺少讀數驅動連結。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/KV select / evict&quot;,
+        &quot;relation&quot;: &quot;matches&quot;,
+        &quot;reason&quot;: &quot;推論時固定保留起始區塊及近期區塊，或按預定間距保留區塊。此對照限於介入操作。&quot;,
+        &quot;label_zh&quot;: &quot;KV 快取選擇／驅逐&quot;,
+        &quot;description_zh&quot;: &quot;推論時選擇保留或移除 KV 快取中的項目，改變後續生成步驟可讀取的鍵值。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.10&quot;,
+        &quot;relation&quot;: &quot;matches&quot;,
+        &quot;reason&quot;: &quot;PyramidKV 比較基準以累積注意力分數估計 token 的保留優先度（§2，行165–172）。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;matches&quot;,
+        &quot;reason&quot;: &quot;PyramidKV 依累積注意力分數排序選擇保留項目。此決策屬既有比較基準。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 50,
+        &quot;line_end&quot;: 50,
+        &quot;quote&quot;: &quot;arXiv:2410.01485v2  [cs.CL]  5 Dec 2024&quot;
+      },
+      {
+        &quot;line_start&quot;: 202,
+        &quot;line_end&quot;: 202,
+        &quot;quote&quot;: &quot;Inspired by their findings&quot;
+      },
+      {
+        &quot;line_start&quot;: 211,
+        &quot;line_end&quot;: 211,
+        &quot;quote&quot;: &quot;the position to be retained should be consistent and agnostic of input tokens.&quot;
+      },
+      {
+        &quot;line_start&quot;: 169,
+        &quot;line_end&quot;: 169,
+        &quot;quote&quot;: &quot;PyramidKV preserves tokens that have the largest cumulative attention scores.&quot;
+      },
+      {
+        &quot;line_start&quot;: 399,
+        &quot;line_end&quot;: 399,
+        &quot;quote&quot;: &quot;26.5 GB (a 62% reduction).&quot;
+      },
+      {
+        &quot;line_start&quot;: 413,
+        &quot;line_end&quot;: 413,
+        &quot;quote&quot;: &quot;positioning full layers in the middle of the network yields optimal results.&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;首頁題名及 arXiv 編號與書目相符（行3–5、50）。書目列2024年，v2 標示2024年12月5日，確認該年已公開。所附資料未載首版確切日期或正式出版資訊。LONGGEN 兩種稀疏模式皆按固定位置保留 KV。中段完整注意力的設計受既有研究啟發，層位及層數由任務表現比較決定，未見同一設定中有獨立的模型解釋讀數驅動配置。PyramidKV 等既有方法在本文提供定預算對照與長上下文負結果，其中 PyramidKV 的讀數到寫入可追溯，但本文未獨立驗證該讀數的控制效益。保留混合架構、系統效率比較及基準負結果為可重用貢獻。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2410.01485v2&quot;,
+    &quot;source_sha256&quot;: &quot;987aa4d53cb68438dad80722c2c0b28b92b6c6e8f08f9fae053e13929161c3e7&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2410.01485v2&quot;,
+    &quot;research_purpose&quot;: &quot;降低長上下文延伸訓練與推論的運算、KV 記憶體和延遲成本，同時維持長距離檢索及推理能力。比較保留完整注意力的層位、層數及兩種固定稀疏模式。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.10.html">查有 read.10 · 模型內部統計量 的正式 loop</a></p></main></html>

@@ -2,8 +2,139 @@
   &quot;id&quot;: &quot;2409.15012&quot;,
   &quot;title&quot;: &quot;Inference-Friendly Models With MixAttention&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2409.15012&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2409.15012&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;固定滑動視窗、跨層 KV 快取共用、長上下文品質比較與推論效能基準。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;文字 token 的位置及預先指定的注意力層配置。&quot;,
+        &quot;output&quot;: &quot;滑動視窗層只使用最近 1,024 個 token 的 K/V，全域注意力層保留完整上下文。&quot;,
+        &quot;model&quot;: &quot;24 層文字 MoE Transformer，1.64B 啟用參數、5.21B 總參數（§3）。&quot;,
+        &quot;timing&quot;: &quot;訓練前指定架構，推論時依固定視窗保留快取。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1，§3、圖 2，行 204–237。§5.1 圖 4 提供全部採滑動視窗的基準。§5.4 圖 8 記錄當時 SGLang 未最佳化滑動視窗快取記憶體，該基準可容納的 token 數與標準注意力相同。&quot;,
+        &quot;missing&quot;: [
+          &quot;R&quot;,
+          &quot;pi&quot;
+        ]
+      },
+      {
+        &quot;input&quot;: &quot;預先指定來源層的 K/V 張量，以及固定的來源層與使用層對應。&quot;,
+        &quot;output&quot;: &quot;後層重用前層的 K/V，減少各層分別儲存的快取。&quot;,
+        &quot;model&quot;: &quot;文字 MoE Transformer 的全域注意力與滑動視窗注意力層。&quot;,
+        &quot;timing&quot;: &quot;訓練前設定共用關係，前向計算時取用指定來源層的快取。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1，§3 行 227–233，§5.1 圖 3–4，§5.2 圖 5–6，附錄 A.1–A.2 圖 9–12。MA 與 MA-EndSlide 只在首層計算全域 K/V，MA-Offset 將來源延後，MA-Pairs 在第 1 與第 13 層計算全域 K/V。增加滑動視窗層共用程度的兩個對照均出現長上下文退化。&quot;,
+        &quot;missing&quot;: [
+          &quot;R&quot;,
+          &quot;pi&quot;
+        ]
+      },
+      {
+        &quot;input&quot;: &quot;32,000 token 上下文的 RULER、Mosaic Eval Gauntlet v0.3.0，以及 300 筆各含 31,000 個輸入 token、1,000 個輸出 token 的效能測試。&quot;,
+        &quot;output&quot;: &quot;任務表現、處理時間（秒）及最大推論批次容量（token 數）。&quot;,
+        &quot;model&quot;: &quot;MixAttention 變體與標準注意力基準，另有全滑動視窗對照。&quot;,
+        &quot;timing&quot;: &quot;訓練後評估，在單張 NVIDIA H100 以 SGLang 執行推論效能測試。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1，§4.2 行 263–281，§5.1–5.4 圖 4、6–8。作者報告相較標準注意力基準，MixAttention 推論更快且可支援更大批次，短上下文閱讀理解較差。§6 指出兩類模型在 Variable Tracking 和 Common Word Extraction 均表現不佳。&quot;,
+        &quot;missing&quot;: [
+          &quot;R&quot;,
+          &quot;pi&quot;
+        ]
+      }
+    ],
+    &quot;gap&quot;: &quot;未見獨立模型讀數決定保留哪些 token、選用哪一層的 KV 或調整共用程度。§4.1 的注意力權重凍結範圍與僅對答案計算損失，均由訓練流程指定。合成問答由既有模型依文件片段生成，未描述以模型讀數控制合成。§5.1 圖 4 的 MA 與 MA-EndSlide 長上下文表現較差，MA-Offset 與 MA-Pairs 較佳。§5.2 圖 6 顯示兩個 SlideShare 變體分別劣於各自原設定。附錄 A.1 圖 10 的相鄰層共用未呈現一致優勢，長上下文問答略差。附錄 A.2 圖 12 的 MA-NoShare-1 在 RULER 表現較差，MA-NoShare-2 與 MA-NoShare-3 接近 MA-Offset。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;pi&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;mech.08&quot;,
+        &quot;relation&quot;: &quot;partial&quot;,
+        &quot;reason&quot;: &quot;滑動視窗限制推論時保留的 KV 條目，與 mech.08 的快取作用位置相符。保留範圍依固定視窗與 token 位置決定，缺少合格讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.10&quot;,
+        &quot;relation&quot;: &quot;no match&quot;,
+        &quot;reason&quot;: &quot;後層依固定架構直接取用前層的 K/V 作為注意力運算輸入。K/V 的數值未用來決定是否共用、選擇來源層或改寫快取，因此不構成驅動介入的讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.08&quot;,
+        &quot;relation&quot;: &quot;no match&quot;,
+        &quot;reason&quot;: &quot;作者訓練並比較不同快取架構，以任務表現與損失評估所試設定。未見另行量測元件效應並將所得讀數用於決定寫入。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Inference-Friendly Models With MixAttention&quot;
+      },
+      {
+        &quot;line_start&quot;: 50,
+        &quot;line_end&quot;: 50,
+        &quot;quote&quot;: &quot;Preprint. Under review.&quot;
+      },
+      {
+        &quot;line_start&quot;: 51,
+        &quot;line_end&quot;: 51,
+        &quot;quote&quot;: &quot;arXiv:2409.15012v1  [cs.CL]  23 Sep 2024&quot;
+      },
+      {
+        &quot;line_start&quot;: 219,
+        &quot;line_end&quot;: 219,
+        &quot;quote&quot;: &quot;experiments, we set a window size of s = 1024&quot;
+      },
+      {
+        &quot;line_start&quot;: 227,
+        &quot;line_end&quot;: 227,
+        &quot;quote&quot;: &quot;reusing the KV cache&quot;
+      },
+      {
+        &quot;line_start&quot;: 306,
+        &quot;line_end&quot;: 306,
+        &quot;quote&quot;: &quot;at the first and thirteenth layer&quot;
+      },
+      {
+        &quot;line_start&quot;: 321,
+        &quot;line_end&quot;: 322,
+        &quot;quote&quot;: &quot;MA and MA-EndSlide perform poorly on long context\ntasks whereas MA-Offset and MA-Pairs perform well.&quot;
+      },
+      {
+        &quot;line_start&quot;: 358,
+        &quot;line_end&quot;: 358,
+        &quot;quote&quot;: &quot;the KV cache sharing in sliding window layers worsened long context abilities of MixAttention Models.&quot;
+      },
+      {
+        &quot;line_start&quot;: 371,
+        &quot;line_end&quot;: 372,
+        &quot;quote&quot;: &quot;querying them with 300 prompts, with input\nlength 31000 and output length 1000.&quot;
+      },
+      {
+        &quot;line_start&quot;: 383,
+        &quot;line_end&quot;: 383,
+        &quot;quote&quot;: &quot;sliding window attention has the same maximum number of tokens as the standard attention model.&quot;
+      },
+      {
+        &quot;line_start&quot;: 570,
+        &quot;line_end&quot;: 570,
+        &quot;quote&quot;: &quot;MA-NoShare-2 and MA-NoShare-3 were comparable to MA-Offset on long context tasks.&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致，arXiv 編號相符。所供 arXiv v1 日期為 2024 年 9 月 23 日，符合年份門檻，原文標示為審查中的預印本，正式出版年未確認。MixAttention 的視窗、全域注意力層位置及跨層共用關係由架構預先指定。§5 與附錄以訓練損失、任務表現及推論效能比較架構設定，未建立由模型可解釋性讀數決定介入的連結。固定快取操作、效率比較與長上下文退化結果可供後續研究重用，故列已核候選。B06 不適用。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2409.15012v1&quot;,
+    &quot;source_sha256&quot;: &quot;03f5930b5fc70725152f2d25233a2084415dbe3150e1b789c4482048c7d037f8&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2409.15012v1&quot;,
+    &quot;research_purpose&quot;: &quot;降低長上下文推論的 KV 快取記憶體用量與處理時間，提高可支援的推論批次大小，並評估固定注意力架構對長短上下文任務品質的影響。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.10.html">查有 read.10 · 模型內部統計量 的正式 loop</a></p><p><a href="../class-read.08.html">查有 read.08 · 元件的因果定位 的正式 loop</a></p></main></html>
