@@ -2,8 +2,143 @@
   &quot;id&quot;: &quot;2410.12876&quot;,
   &quot;title&quot;: &quot;In-context KV-Cache Eviction for LLMs via Attention-Gate&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2410.12876&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2410.12876&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;以小型注意力模組聚合隱藏狀態，產生逐層、逐頭及逐 token 的分數，以門檻決定預填充注意力遮罩和 KV 快取保留。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;預填充期間輸入主注意力層的序列隱藏狀態。&quot;,
+        &quot;output&quot;: &quot;逐層、逐頭、逐 token 的二元保留旗標，及依旗標縮減的注意力矩陣與 KV 快取。&quot;,
+        &quot;model&quot;: &quot;附加在 Llama2-7B 或 Mistral-7B 主注意力前的小型注意力控制器。&quot;,
+        &quot;timing&quot;: &quot;推論預填充時逐層計算。解碼沿用縮減後的快取。arXiv v3 §3.3–3.5、圖 2、式（3）–（6）。&quot;,
+        &quot;verified&quot;: &quot;式（4）與第 338–339 行確認旗標 1 表示保留 KV。式（5）對當步注意力保留自我注意的對角線。式（6）文字把 β 稱為目標驅逐比，但公式使用 AG 平均輸出，原文未釐清兩者的記號差異。&quot;,
+        &quot;missing&quot;: [
+          &quot;R&quot;
+        ]
+      },
+      {
+        &quot;input&quot;: &quot;約 5,000 筆 RedPajama 樣本及各模型的預訓練權重。&quot;,
+        &quot;output&quot;: &quot;持續預訓練所得的驅逐控制器，以及零樣本準確率、LongBench 分數和平均驅逐率。&quot;,
+        &quot;model&quot;: &quot;Llama2-7B 的 AG 加 LoRA 注意力投影訓練、Llama2-7B 的僅 AG 訓練，以及 Mistral-7B。&quot;,
+        &quot;timing&quot;: &quot;先持續預訓練，再做零樣本推論評估。arXiv v3 §4.1 表 1、附錄 A.1–A.2 表 4–5。&quot;,
+        &quot;verified&quot;: &quot;表 1 八項短任務中，AG 的平均準確率／驅逐率為 52.41%／52.55%，H2O 為 48.72%／固定 50%，無驅逐 CPT 基準準確率為 49.67%。LongBench 的 AG 為 13.71 分、驅逐 68.55%，無驅逐 CPT 為 23.42 分，H2O 為 4.85 分。表 4 僅訓練 AG 時，七項平均為 58.33%／51.87%，同表 H2O 為 56.36%／固定 50%，原始 Llama2-7B 為 59.58% 準確率。表 5 的 Mistral-7B 加 AG 為 58.35%／42.32%，原始 Mistral-7B 為 63.84% 準確率。三表的任務組合與基準有所不同。&quot;,
+        &quot;missing&quot;: [
+          &quot;R&quot;
+        ]
+      },
+      {
+        &quot;input&quot;: &quot;六項下游任務各自的訓練集，以及兩種驅逐損失係數 α。&quot;,
+        &quot;output&quot;: &quot;逐任務微調的驅逐控制器、測試準確率與平均快取驅逐率。&quot;,
+        &quot;model&quot;: &quot;Llama2-7B 的 LoRA 微調基準，以及加裝可訓練 AG 的版本。&quot;,
+        &quot;timing&quot;: &quot;分任務監督微調後測試。arXiv v3 §4.2 表 2。&quot;,
+        &quot;verified&quot;: &quot;六任務 LoRA 基準平均準確率為 77.86%。α＝1 的準確率／驅逐率為 77.45%／60.00%，α＝0.5 為 79.06%／55.49%。α＝0.5 時，RTE 由基準 64.98% 升至 74.01%，相差 9.03 個百分點，驅逐率為 62.80%。同設定 ARC-C 由 60.34% 降至 57.63%。&quot;,
+        &quot;missing&quot;: [
+          &quot;R&quot;
+        ]
+      },
+      {
+        &quot;input&quot;: &quot;不同 AG 頭數、頭維度、讀取層、局部線性打分與最近 token 保留設定。&quot;,
+        &quot;output&quot;: &quot;各變體的六任務平均準確率與平均快取驅逐率。&quot;,
+        &quot;model&quot;: &quot;Llama2-7B。標準 AG 為 4 頭、每頭 128 維。&quot;,
+        &quot;timing&quot;: &quot;監督微調設定中的架構或遮罩消融。arXiv v3 §4.4 表 3、附錄 A.4 表 6。&quot;,
+        &quot;verified&quot;: &quot;表 3 標準設定為 77.45%／60.00%。2 頭與 1 頭分別為 76.86%／52.70% 和 75.37%／48.79%。半維度與四分之一維度分別為 74.46%／50.01% 和 74.90%／40.39%。以前一層 AG 分數決定當層驅逐的兩種設定為 75.97%／46.40% 與 77.41%／53.43%，局部線性版本為 73.01%／0.86%。表 6 保留最近 5 或 10 個 token 的變體分別為 73.63%／53.83% 和 73.17%／55.20%。同表只保留當前 token 對角線的基準為 77.45%／60.00%。&quot;,
+        &quot;missing&quot;: [
+          &quot;R&quot;
+        ]
+      },
+      {
+        &quot;input&quot;: &quot;長度為 1,024 至 8,192 token 的提示，對照無 AG 與約 50% 驅逐的 AG 實作。&quot;,
+        &quot;output&quot;: &quot;預填充時間（秒）與峰值記憶體（GB）。&quot;,
+        &quot;model&quot;: &quot;Llama2-7B。&quot;,
+        &quot;timing&quot;: &quot;推論預填充量測。arXiv v3 §4.2.3 圖 3，理論 FLOPs 見 §3.6。&quot;,
+        &quot;verified&quot;: &quot;圖 3 顯示較長提示的峰值記憶體節省更明顯。計時採逐注意力頭迴圈的實作。所附文字無各長度的精確圖點數值。&quot;,
+        &quot;missing&quot;: [
+          &quot;R&quot;
+        ]
+      }
+    ],
+    &quot;gap&quot;: &quot;原文驗證門檻、遮罩及快取寫入會改變記憶體用量與任務表現。控制分數由語言模型損失及驅逐損失共同最佳化，未以獨立的重要性標籤監督，也未由既有主注意力統計量直接計算。圖 4–5 的注意力權重只供事後觀察。各訓練及消融設定均未補上獨立讀數，因此沒有可進入 B06 分級的正式列。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;pi1/threshold gate&quot;,
+        &quot;relation&quot;: &quot;控制形式相符&quot;,
+        &quot;reason&quot;: &quot;對 Attention-Gate 分數取 sigmoid，再以固定門檻決定保留或排除。§3.3 式（3）–（5）。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/KV select / evict&quot;,
+        &quot;label_zh&quot;: &quot;KV 選擇／驅逐&quot;,
+        &quot;description_zh&quot;: &quot;選擇要保留或排除的鍵值狀態，改變後續解碼可讀取的快取內容。&quot;,
+        &quot;relation&quot;: &quot;介入操作相符&quot;,
+        &quot;reason&quot;: &quot;預填充後只保留通過門檻的 KV。同一旗標也影響預填充當層的主注意力遮罩。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.06&quot;,
+        &quot;relation&quot;: &quot;架構相近&quot;,
+        &quot;reason&quot;: &quot;AG 含學得的注意力聚合，局部線性變體則只讀當前 token 的隱藏狀態。兩者均以整體任務與驅逐目標擬合，未使用讀數目標的標籤監督。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;In-context KV-Cache Eviction for LLMs via Attention-Gate&quot;
+      },
+      {
+        &quot;line_start&quot;: 91,
+        &quot;line_end&quot;: 91,
+        &quot;quote&quot;: &quot;arXiv:2410.12876v3  [cs.CL]  17 Apr 2025&quot;
+      },
+      {
+        &quot;line_start&quot;: 336,
+        &quot;line_end&quot;: 336,
+        &quot;quote&quot;: &quot;1, if Sigmoid(s) &gt; τ&quot;
+      },
+      {
+        &quot;line_start&quot;: 354,
+        &quot;line_end&quot;: 354,
+        &quot;quote&quot;: &quot;where a token attends to itself, are always preserved.&quot;
+      },
+      {
+        &quot;line_start&quot;: 409,
+        &quot;line_end&quot;: 409,
+        &quot;quote&quot;: &quot;contrast, AG is not used during the decoding stage to avoid&quot;
+      },
+      {
+        &quot;line_start&quot;: 434,
+        &quot;line_end&quot;: 434,
+        &quot;quote&quot;: &quot;works alongside the auto-regressive loss to balance token&quot;
+      },
+      {
+        &quot;line_start&quot;: 907,
+        &quot;line_end&quot;: 907,
+        &quot;quote&quot;: &quot;only the AG module is trainable&quot;
+      },
+      {
+        &quot;line_start&quot;: 961,
+        &quot;line_end&quot;: 961,
+        &quot;quote&quot;: &quot;(6-1) Acc. 83.08 50.85 65.34 82.00 87.31 73.20 73.63 %Evict. 65.15 40.96 64.29 21.37 67.49 63.69 53.83&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文第 3 行相符。首次公開年依所附書目為 2024，符合年限。正文第 45 行標示預印本，第 91 行的 2025-04-17 是 arXiv v3 日期，所附原文未確認正式出版。Attention-Gate 提供可重用的逐層、逐頭 KV 保留決策及實測結果。門檻所用分數由驅逐控制器端到端學得，原文未建立符合 v6 定義的獨立解釋讀數。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2410.12876v3&quot;,
+    &quot;source_sha256&quot;: &quot;74afae60729697a48b4ddb1658be021a6fcc6f5c61910350bb6de4d9d26ef3b2&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2410.12876v3&quot;,
+    &quot;research_purpose&quot;: &quot;降低長提示推論的 KV 快取成本，檢驗依上下文、層及注意力頭選擇保留項目時，記憶體節省與任務表現之間的取捨。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.06.html">查有 read.06 · 非線性探測 的正式 loop</a></p></main></html>
