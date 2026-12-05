@@ -2,8 +2,139 @@
   &quot;id&quot;: &quot;2501.02086&quot;,
   &quot;title&quot;: &quot;Instruction-Following Pruning for Large Language Models&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2501.02086&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2501.02086&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;用任務損失訓練的稀疏度預測器以 SoftTopK 選出各層要保留的前饋網路維度。推論時可按輸入或按任務載入子網路，並在整次解碼沿用。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;繼續預訓練使用目前的文字區塊，監督微調使用輸入提示。預測器的兩層 MLP 接收最後一個輸入詞元的最終隱藏向量。&quot;,
+        &quot;output&quot;: &quot;逐層前饋網路遮罩，於訓練前向乘在中間激活上。任務交叉熵共同更新預測器與受控模型。&quot;,
+        &quot;model&quot;: &quot;以 302M 預訓練語言模型初始化的稀疏度預測器，以及 6B、9B 或 12B 的文字模型。&quot;,
+        &quot;timing&quot;: &quot;繼續預訓練與監督微調。來源為 arXiv:2501.02086v3，§3.1–3.3、式 (2)–(5)、附錄 §A.1 與 §A.4 表 5。&quot;,
+        &quot;verified&quot;: &quot;附錄表 5 的 6B→3B 消融中，繼續預訓練加監督微調的 HumanEval 為 31.9%、MATH 為 20.1%，僅監督微調時分別為 25.3% 與 13.5%。這項比較衡量加入繼續預訓練的整體效果。&quot;,
+        &quot;missing&quot;: &quot;預測器直接以原始隱藏向量和任務損失學習遮罩。原文未報告獨立的解釋讀數或元件重要度監督。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;當前測試問題，以及評測設定有提供時的少量示範。&quot;,
+        &quot;output&quot;: &quot;每筆輸入各自選定的 3B 參數子網路，於處理提示前載入並在解碼中沿用。&quot;,
+        &quot;model&quot;: &quot;IFPRUNING 6B→3B、9B→3B、12B→3B。Llama-3.1-8B→3B 另用於延遲模擬。&quot;,
+        &quot;timing&quot;: &quot;逐輸入推論。來源為 arXiv:2501.02086v3，§4.2 表 1、§4.4 表 3 與附錄 §A.5 圖 4。&quot;,
+        &quot;verified&quot;: &quot;表 1 的 9B→3B 程式設計平均 pass@1 為 42.0%，DENSE-3B 為 34.3%，PRUNING+DISTILL 為 37.7%，DENSE-9B 為 44.2%。表 3 的 9B→3B 首詞元延遲與解碼時間為 0.471 秒與 5.58 秒，DENSE-9B 為 0.846 秒與 7.16 秒，DENSE-3B 為 0.356 秒與 5.68 秒。Llama-3.1-8B 模擬中，剪枝後為 0.402 秒與 3.53 秒，未剪枝為 0.702 秒與 5.47 秒。&quot;,
+        &quot;missing&quot;: &quot;執行時以學得的控制器直接從提示表徵產生遮罩。原文未另提供用於決定剪枝的合格解釋讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;研究者為資料集或任務領域撰寫的單一任務描述。&quot;,
+        &quot;output&quot;: &quot;同一資料集或領域的測試樣本共用的一組 3B 參數子網路。&quot;,
+        &quot;model&quot;: &quot;與逐輸入設定共用的 IFPRUNING 模型及預測器。&quot;,
+        &quot;timing&quot;: &quot;在執行該任務的測試樣本前選定遮罩，無須額外微調。來源為 arXiv:2501.02086v3，§4.3 表 2 與附錄 §A.6–A.7 表 6。&quot;,
+        &quot;verified&quot;: &quot;表 2 的 9B→3B 按任務與按輸入的程式設計平均 pass@1 分別為 40.6% 與 42.0%，MATH 準確率為 36.8% 與 36.7%，翻譯平均為 38.0 與 38.1 BLEU。&quot;,
+        &quot;missing&quot;: &quot;預測器依人工任務描述產生共用遮罩。事後遮罩重疊率未進入該遮罩的計算。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;欠缺由合格解釋讀數驅動遮罩決策的連結。圖 3 與附錄 §A.3 的重疊率是對已產生遮罩所做的事後分析。該分析啟發按任務評測，實際遮罩仍由預測器根據人工任務描述產生。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;read.01&quot;,
+        &quot;relation&quot;: &quot;不符合&quot;,
+        &quot;reason&quot;: &quot;梯度用於端到端更新預測器與受控模型。每筆遮罩由預測器前向計算並經 SoftTopK 產生，未另取得逐元件的梯度歸因，也未把該筆遮罩當作獨立最佳化變數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.06&quot;,
+        &quot;relation&quot;: &quot;不符合&quot;,
+        &quot;reason&quot;: &quot;兩層 MLP 以預測下一詞元的任務損失學習遮罩決策，未使用讀數目標標籤監督。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi2/learned controller&quot;,
+        &quot;label_zh&quot;: &quot;學得的控制器&quot;,
+        &quot;description_zh&quot;: &quot;經訓練後依輸入訊號決定介入方式的控制元件。&quot;,
+        &quot;relation&quot;: &quot;控制器角色相符&quot;,
+        &quot;reason&quot;: &quot;稀疏度預測器與受控模型共同訓練，逐輸入或逐任務產生決定要載入哪些參數的分數。此對照描述控制器角色。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;SoftTopK 依預測分數在每層的固定預算內選出要保留的前饋網路維度。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/delete / prune&quot;,
+        &quot;label_zh&quot;: &quot;刪除或剪枝&quot;,
+        &quot;description_zh&quot;: &quot;省去未入選的結構單元，使其不參與該次模型計算。&quot;,
+        &quot;relation&quot;: &quot;推論操作相符&quot;,
+        &quot;reason&quot;: &quot;推論在主模型處理提示前載入選定子網路，未入選的前饋網路維度在本次生成中不計算。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;Instruction-Following Pruning for Large Language Models&quot;
+      },
+      {
+        &quot;line_start&quot;: 46,
+        &quot;line_end&quot;: 46,
+        &quot;quote&quot;: &quot;Learning, Vancouver, Canada. PMLR 267, 2025.&quot;
+      },
+      {
+        &quot;line_start&quot;: 323,
+        &quot;line_end&quot;: 323,
+        &quot;quote&quot;: &quot;standard next token prediction loss computed over tokens&quot;
+      },
+      {
+        &quot;line_start&quot;: 497,
+        &quot;line_end&quot;: 497,
+        &quot;quote&quot;: &quot;Average 34.3 37.7 38.7 42.0 43.0 44.2&quot;
+      },
+      {
+        &quot;line_start&quot;: 691,
+        &quot;line_end&quot;: 691,
+        &quot;quote&quot;: &quot;all inputs within the same dataset based on a human-written task instruction.&quot;
+      },
+      {
+        &quot;line_start&quot;: 830,
+        &quot;line_end&quot;: 830,
+        &quot;quote&quot;: &quot;IFPRUNING 0.070 0.043 0.358 0.471 5.58&quot;
+      },
+      {
+        &quot;line_start&quot;: 1225,
+        &quot;line_end&quot;: 1225,
+        &quot;quote&quot;: &quot;of the final input token will be used as the features of the input.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1230,
+        &quot;line_end&quot;: 1230,
+        &quot;quote&quot;: &quot;operator independently to get the FFN mask for the corresponding layer.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1243,
+        &quot;line_end&quot;: 1243,
+        &quot;quote&quot;: &quot;each pair, we compute the fraction of selected FFN units they share.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1257,
+        &quot;line_end&quot;: 1257,
+        &quot;quote&quot;: &quot;Continued pre-training + SFT 31.9 35.3 22.4 61.3 20.1 59.3&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文一致。所附書目記首次公開年為 2025 年，正文第 45–47 行確認正式發表於 ICML 2025、PMLR 267，符合年份條件。第 3 行的 2025 年 6 月 2 日是 arXiv v3 的版本日期。正文與附錄確認稀疏度預測器將原始隱藏向量直接送入兩層 MLP，並與受控語言模型共同以預測下一詞元的損失訓練。每個遮罩由這個學得的控制器產生。論文未另外計算梯度歸因、固定內部統計量或以獨立重要度標籤訓練打分器。按輸入及按任務剪枝均有量化結果，可保留為候選元件。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2501.02086v3&quot;,
+    &quot;source_sha256&quot;: &quot;474c8af1b91c55781a4e390d7187627d18f6a9cd721d3e678a71d06d6a2784e5&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2501.02086v3&quot;,
+    &quot;research_purpose&quot;: &quot;減少大型語言模型的推論延遲與啟用參數量，同時維持不同任務的表現，並比較按輸入與按任務產生遮罩的效果。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.01.html">查有 read.01 · 梯度或擾動歸因 的正式 loop</a></p><p><a href="../class-read.06.html">查有 read.06 · 非線性探測 的正式 loop</a></p></main></html>

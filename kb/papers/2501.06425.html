@@ -2,8 +2,140 @@
   &quot;id&quot;: &quot;2501.06425&quot;,
   &quot;title&quot;: &quot;Tensor Product Attention Is All You Need&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2501.06425&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2501.06425&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;上下文張量積注意力、因子化 KV 快取與 RoPE 預旋轉、FlashTPA 解碼、高階與非情境因子變體，以及語言模型品質與效率基準。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;name&quot;: &quot;TPA、TPA-KVonly 與因子化快取&quot;,
+        &quot;input&quot;: &quot;各 token 的注意力層輸入隱藏狀態，以及 Q、K、V 的預設架構秩。&quot;,
+        &quot;output&quot;: &quot;頭維度與特徵維度因子、注意力輸出，以及供後續解碼使用的 K/V 因子快取。TPA-KVonly 保留線性 Q 投影。&quot;,
+        &quot;model&quot;: &quot;T6 的自注意力層及其推論期 KV 快取。&quot;,
+        &quot;timing&quot;: &quot;訓練與推論的逐 token 前向計算。自回歸解碼時可先對 K 的特徵因子施加 RoPE 再寫入快取。&quot;,
+        &quot;verified&quot;: &quot;arXiv:2501.06425v7，§3、§4.3、表 1、附錄 D.1 及 G（第 175–290、294–310、386–416、1725–1767、2075–2079 行）。TPA 和 TPA-KVonly 每 token 儲存 (R_K+R_V)(h+d_h) 個元素，標準 MHA 為 2hd_h 個。此處單位為元素數。定理 3.1 證明因子預旋轉維持 Q/K 點積的相對位置關係。&quot;,
+        &quot;missing&quot;: &quot;未見解釋讀數用於選擇秩、寫入格式或快取項目。&quot;
+      },
+      {
+        &quot;name&quot;: &quot;FlashTPA 因子空間解碼&quot;,
+        &quot;input&quot;: &quot;當前 Q 因子、歷史 K/V 因子與因果或 padding 遮罩。&quot;,
+        &quot;output&quot;: &quot;以分塊張量收縮和線上 softmax 計算的注意力輸出，計算過程無須建立完整 Q/K/V 張量或完整注意力矩陣。&quot;,
+        &quot;model&quot;: &quot;TPA 自回歸注意力的 Triton 解碼核心。&quot;,
+        &quot;timing&quot;: &quot;每個解碼 token，按快取區塊讀取與聚合。&quot;,
+        &quot;verified&quot;: &quot;arXiv:2501.06425v7，§5–6.2、附錄 A–B、圖 5、7–8。以 FlashMHA、FlashMQA、FlashGQA、FlashMLA 為基準，報告以秒計的每 token 解碼時間取 log₂。測試序列長度 4,096–524,288、批次 1–16、嵌入維度 1024、2048、3072，頭維度 64，TPA 秩為 (16,1,1)（第 634–647 行）。長序列常可追平或超越 FlashMLA，結果以曲線呈現。附錄 A.4 另給 FLOPs 估算。&quot;,
+        &quot;missing&quot;: &quot;分塊最大值及指數和用於 softmax 數值穩定，未見解釋讀數驅動解碼路徑。一般 K/V 秩有演算法描述，實測採秩 1。CUDA 版由作者明示仍在開發（第 535–541 行）。&quot;
+      },
+      {
+        &quot;name&quot;: &quot;三階 TPA&quot;,
+        &quot;input&quot;: &quot;由各 token 隱藏狀態計算的頭因子和兩個特徵因子。&quot;,
+        &quot;output&quot;: &quot;以兩個特徵因子的外積向量化再與頭因子組合的 Q/K/V 表示，以及可分開儲存的 K/V 因子。&quot;,
+        &quot;model&quot;: &quot;小型三階 TPA 語言模型。&quot;,
+        &quot;timing&quot;: &quot;逐 token 前向計算。特定 RoPE 矩陣下可直接旋轉其中一個特徵因子。&quot;,
+        &quot;verified&quot;: &quot;arXiv:2501.06425v7，附錄 C、D.2、表 4（第 1622–1724、1768–1845 行）。定理 C.1 證明指定旋轉下保持分解秩。FineWeb-Edu 100B 預訓練後，九任務零樣本與兩樣本平均分別為 44.56% 與 45.28%。&quot;,
+        &quot;missing&quot;: &quot;第三因子是習得的前向映射，未見獨立的解釋讀數或決策。作者指出尚缺與同等參數量或秩的二階變體之全面比較。&quot;
+      },
+      {
+        &quot;name&quot;: &quot;非情境因子變體&quot;,
+        &quot;input&quot;: &quot;各 token 隱藏狀態與跨 token 固定的頭因子或共用的可學特徵因子。&quot;,
+        &quot;output&quot;: &quot;由非情境 A 或非情境 B 設定產生的注意力表示及對應的壓縮快取。&quot;,
+        &quot;model&quot;: &quot;小型與中型 TPA 語言模型。&quot;,
+        &quot;timing&quot;: &quot;架構配置在訓練前指定，訓練與推論期間沿用。&quot;,
+        &quot;verified&quot;: &quot;arXiv:2501.06425v7，表 1、§4.1–4.2、附錄 G、表 5–8。表 1 的每 token 快取元素數分別為 (R_K+R_V)d_h 與 (R_K+R_V)h。中型九任務平均，非情境 A／B 零樣本為 50.52%／48.19%，兩樣本為 51.98%／49.60%。§4.1–4.2 亦構造可表示 MHA、MQA、GQA 的固定頭因子設定。&quot;,
+        &quot;missing&quot;: &quot;因子配置為預設架構選項，未依讀數切換。附錄 G 另描述共享 K/V 的 B 因子及非線性頭因子，未列相應實測。&quot;
+      },
+      {
+        &quot;name&quot;: &quot;預訓練品質、固定秩與學習率比較&quot;,
+        &quot;input&quot;: &quot;FineWeb-Edu 100B、預設的注意力架構與超參數，以及 lm-evaluation-harness 的九項下游任務。&quot;,
+        &quot;output&quot;: &quot;訓練與驗證損失、驗證困惑度、零樣本和兩樣本分數。下游平均混合各任務所指定的標準或正規化準確率。&quot;,
+        &quot;model&quot;: &quot;四種規模的 TPA、TPA-KVonly 與 MHA、MQA、GQA、MLA 比較組。&quot;,
+        &quot;timing&quot;: &quot;預訓練 50B token 期間及訓練後評估。秩與學習率在不同實驗中預先設定。&quot;,
+        &quot;verified&quot;: &quot;arXiv:2501.06425v7，§6.1、附錄 H、圖 3–4 與 9–11、表 2–3 與 9–18。表 2 中型零樣本 TPA 51.41%、MHA 50.11%。表 3 大型零樣本 KVonly 53.52%、MLA 53.32%。表 12 的 XL 零樣本 KVonly 秩 4、6 均為 55.03%，秩 2 為 54.57%。表 16 的 XL 兩樣本 KVonly 秩 6 為 57.11%，MQA 為 56.74%。H.3 的中型 3×10⁻⁴ 設定中，表 17 零樣本 TPA 50.88%、MLA 50.22%、KVonly 49.93%。表 18 兩樣本 TPA 53.04%、KVonly 52.15%、MHA 51.77%。&quot;,
+        &quot;missing&quot;: &quot;表 17 的 KVonly 平均低於 MLA，故 H.3 的優勢敘述不能套用至所有設定。作者未報誤差棒（第 2436–2441 行）。H.1 與表 14、H.3 對中型學習率的標示不同，以上替代設定數字依表 17–18 圖說引用。固定秩消融未展示讀數驅動的秩調整。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;各 token 的因子由隱藏狀態經端到端訓練的映射產生，秩、快取格式與計算路徑由架構或實驗設定指定。原文未展示從因子取得解釋讀數，再以讀數決定秩、快取寫入或解碼操作。第 108–110 行提及 output gate 與 KV shifting 的相容性，未提供可核對的讀數、決策及效果鏈。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;pi&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;M2/KV cache&quot;,
+        &quot;relation&quot;: &quot;相符&quot;,
+        &quot;reason&quot;: &quot;第 269–290 行將 K/V 因子寫入快取，供後續自回歸步驟使用。&quot;,
+        &quot;label_zh&quot;: &quot;KV 快取&quot;,
+        &quot;description_zh&quot;: &quot;跨解碼步驟保留注意力鍵和值或其因子表示的儲存狀態。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;mech.08&quot;,
+        &quot;relation&quot;: &quot;部分相符&quot;,
+        &quot;reason&quot;: &quot;因子化快取改變後續步驟讀取的儲存表示。每個 token 都按預設格式寫入，未依讀數進行驅逐、預算分配、量化或重算覆寫。&quot;,
+        &quot;label_zh&quot;: &quot;推論期 KV 快取介入&quot;,
+        &quot;description_zh&quot;: &quot;在推論時改變存回 KV 快取並由後續步驟讀取的內容。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.10&quot;,
+        &quot;relation&quot;: &quot;不相符&quot;,
+        &quot;reason&quot;: &quot;隱藏狀態映射、因子內積及 softmax 統計量用於常規注意力運算。原文未以這些量評估模型機制並據此選擇或調整操作。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 47,
+        &quot;line_end&quot;: 47,
+        &quot;quote&quot;: &quot;39th Conference on Neural Information Processing Systems (NeurIPS 2025).&quot;
+      },
+      {
+        &quot;line_start&quot;: 206,
+        &quot;line_end&quot;: 206,
+        &quot;quote&quot;: &quot;Each factor in the tensor product depends on the token’s hidden state xt.&quot;
+      },
+      {
+        &quot;line_start&quot;: 425,
+        &quot;line_end&quot;: 425,
+        &quot;quote&quot;: &quot;This avoids materializing the full query, key, and value tensors&quot;
+      },
+      {
+        &quot;line_start&quot;: 641,
+        &quot;line_end&quot;: 641,
+        &quot;quote&quot;: &quot;The decoding time per token&quot;
+      },
+      {
+        &quot;line_start&quot;: 1715,
+        &quot;line_end&quot;: 1715,
+        &quot;quote&quot;: &quot;we implemented third-order TPA.&quot;
+      },
+      {
+        &quot;line_start&quot;: 2077,
+        &quot;line_end&quot;: 2077,
+        &quot;quote&quot;: &quot;and factorize only the key and value tensors&quot;
+      },
+      {
+        &quot;line_start&quot;: 2272,
+        &quot;line_end&quot;: 2272,
+        &quot;quote&quot;: &quot;pre-trained using the FineWeb-Edu 100B dataset (2-shot with lm-evaluation-harness).&quot;
+      },
+      {
+        &quot;line_start&quot;: 2440,
+        &quot;line_end&quot;: 2440,
+        &quot;quote&quot;: &quot;The error bars are not reported&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文第 3 行一致。首頁標示 NeurIPS 2025，符合年份門檻。所附 arXiv v7 日期為 2026-01-11，首次公開的確切日期未由所附原文確認。TPA、TPA-KVonly、非情境因子變體及三階 TPA 都以預先設定的架構產生注意力因子。FlashTPA 使用這些因子直接計算注意力。原文提供快取容量分析、解碼速度實測與語言模型品質比較，未展示由解釋讀數驅動介入的同設定迴路。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2501.06425v7&quot;,
+    &quot;source_sha256&quot;: &quot;2da6c6a71c1a945812f1368cd31976cd542f1157f3cf8aaf932e10dc99a3d023&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2501.06425v7&quot;,
+    &quot;research_purpose&quot;: &quot;降低自回歸語言模型的 KV 快取容量與長序列解碼成本，並以驗證損失、困惑度及下游任務成績衡量模型品質。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.10.html">查有 read.10 · 模型內部統計量 的正式 loop</a></p></main></html>
