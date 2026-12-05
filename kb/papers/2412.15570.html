@@ -2,8 +2,120 @@
   &quot;id&quot;: &quot;2412.15570&quot;,
   &quot;title&quot;: &quot;DefFiller: Mask-Conditioned Diffusion for Salient Steel Surface Defect Generation&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2412.15570&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2412.15570&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;遮罩條件擴散生成、新遮罩合成、FID 引導係數比較，以及使用合成遮罩與影像配對的資料替換和擴充實驗。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;缺陷遮罩、文字提示及含噪潛在張量。擴充實驗另使用以 SD-Saliency-900 真值遮罩訓練的 DDPM 所生成的新遮罩。&quot;,
+        &quot;output&quot;: &quot;以指定遮罩為條件生成的鋼材表面缺陷影像，與輸入遮罩配成標註資料。&quot;,
+        &quot;model&quot;: &quot;由 GLIGEN 初始化的 DefFiller，包含遮罩編碼器、門控自注意力與 U-Net 去噪器。新遮罩由另一個 DDPM 生成。&quot;,
+        &quot;timing&quot;: &quot;先訓練合成工具，再於下游檢測器訓練前產生配對。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1、圖1–2、式(1)–(5)及 §4.4.1 說明遮罩條件與生成流程。表3用既有真值遮罩時，DefFiller 與 AdaBLDM 的三類平均 FID 分別為 54.40、106.22。表7的擴充設定相應為 87.68、297.21，DFMGAN 同時生成遮罩與影像的平均 FID 為 384.54。FID 越低越好。遮罩對齊另見圖6、9的定性比較。&quot;,
+        &quot;missing&quot;: &quot;門控注意力由去噪任務損失學得，遮罩與文字是條件輸入。原文未報告用獨立解釋讀數決定門控或生成寫入。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;同一去噪步在有無文字條件時的噪聲預測，以及不同引導係數所生成的影像。&quot;,
+        &quot;output&quot;: &quot;重加權的噪聲預測，以及供主實驗使用的固定引導係數。&quot;,
+        &quot;model&quot;: &quot;DefFiller 的 U-Net 去噪器與離線 FID 評估。&quot;,
+        &quot;timing&quot;: &quot;離線試驗選定係數，正式生成時於各去噪步套用。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 式(5)、§3.2.1、§4.2.2及表2。係數 1、3、5、7 的三類平均 FID 分別為 54.99、54.40、55.52、63.51。原文稱曾按類別調整，§4.2.2 明示主實驗採係數 3。&quot;,
+        &quot;missing&quot;: &quot;重加權訊號來自去噪器輸出，係數則由生成結果的分布級 FID 比較選定。原文未報告由模型內部解釋讀數決定引導係數或輸出修正。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;原始 SD-Saliency-900 訓練資料，以及各生成方法產生的缺陷遮罩與影像配對。&quot;,
+        &quot;output&quot;: &quot;資料替換或擴充後訓練的缺陷檢測器，以及原始測試集上的檢測分數。&quot;,
+        &quot;model&quot;: &quot;CSEPNet、TSERNet、MINet。&quot;,
+        &quot;timing&quot;: &quot;先替換或擴充訓練資料，再訓練檢測器並評估。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.3.2、表5在訓練與測試 9:1 的替換設定中，CSEPNet 的 S-measure 為原資料 0.887、AdaBLDM 替換 0.576、DefFiller 替換 0.860。§4.4.3、表8在訓練與測試 1:5 的擴充設定中加入 900 對。相較未擴充，DefFiller 使 CSEPNet、TSERNet、MINet 的 S-measure 分別由 0.822、0.793、0.787 升至 0.834、0.845、0.833，平均增加約 0.037 分。&quot;,
+        &quot;missing&quot;: &quot;§3.2.2 的分布匹配敘述缺少主實驗中的逐對評分及篩選實作，也未以獨立對照衡量該篩選的效果。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;§3.2.2 提及挑選最符合目標分布的遮罩與影像配對，但 §4.4 只報告每類加入 300 對，未說明逐對分數、排序、門檻或實際採用的篩選規則。已明示的生成控制來自外部條件和去噪器輸出，未見合格解釋讀數。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;pi&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;U2/augment data&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;以生成的缺陷影像及對應遮罩補充下游檢測器訓練資料。原文支持遮罩條件合成及加入訓練集，未建立由合格讀數決定生成內容或樣本納入的連結。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/reweight decoding&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;式(5)以無分類器引導重加權每一步的噪聲預測。兩支預測均保留遮罩條件，差值來自有無文字提示的去噪器輸出。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;DefFiller: Mask-Conditioned Diffusion for Salient&quot;
+      },
+      {
+        &quot;line_start&quot;: 32,
+        &quot;line_end&quot;: 32,
+        &quot;quote&quot;: &quot;arXiv:2412.15570v1  [cs.CV]  20 Dec 2024&quot;
+      },
+      {
+        &quot;line_start&quot;: 201,
+        &quot;line_end&quot;: 201,
+        &quot;quote&quot;: &quot;γ is a learnable scalar initially set to 0.&quot;
+      },
+      {
+        &quot;line_start&quot;: 223,
+        &quot;line_end&quot;: 223,
+        &quot;quote&quot;: &quot;represents the noise prediction&quot;
+      },
+      {
+        &quot;line_start&quot;: 245,
+        &quot;line_end&quot;: 245,
+        &quot;quote&quot;: &quot;After evaluating quality, we select the mask-image pairs that best match the optimal&quot;
+      },
+      {
+        &quot;line_start&quot;: 300,
+        &quot;line_end&quot;: 300,
+        &quot;quote&quot;: &quot;in Fig. 5, we set ωcf g to 3 in this paper.&quot;
+      },
+      {
+        &quot;line_start&quot;: 334,
+        &quot;line_end&quot;: 334,
+        &quot;quote&quot;: &quot;DefFiller (Ours) 47.03 63.79 52.37 54.40&quot;
+      },
+      {
+        &quot;line_start&quot;: 385,
+        &quot;line_end&quot;: 385,
+        &quot;quote&quot;: &quot;DefFiller (Ours) 0.860 0.027 0.954 0.864&quot;
+      },
+      {
+        &quot;line_start&quot;: 449,
+        &quot;line_end&quot;: 449,
+        &quot;quote&quot;: &quot;we add 900 mask-image pairs created&quot;
+      },
+      {
+        &quot;line_start&quot;: 468,
+        &quot;line_end&quot;: 468,
+        &quot;quote&quot;: &quot;DefFiller (Ours) 0.845 0.031 0.940 0.842&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;正文題名與書目一致。首頁標示 arXiv:2412.15570v1，首次公開日期為 2024-12-20，符合年份條件。所附原文未證實正式出版年。DefFiller 以遮罩和文字作生成條件，並使用端到端訓練的門控注意力。無分類器引導使用去噪器的輸出差，依 S02 屬輸出層級。引導係數依生成影像的 FID 比較選定，屬超參數調整。資料替換與擴充有檢測結果，原文未建立合格解釋讀數驅動生成或資料選擇的連結。遮罩條件生成、資料擴充方法與對照結果可重用，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2412.15570v1&quot;,
+    &quot;source_sha256&quot;: &quot;351dbde1a03e65d6949372aebed9c5fc51be862be2f0088f01753c8863590ff3&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2412.15570v1&quot;,
+    &quot;research_purpose&quot;: &quot;在鋼材表面缺陷資料稀少時，以指定遮罩生成具像素級標註的缺陷影像，並測試這些合成資料能否改善下游缺陷檢測。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>
