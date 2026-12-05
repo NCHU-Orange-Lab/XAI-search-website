@@ -2,8 +2,111 @@
   &quot;id&quot;: &quot;2406.03413&quot;,
   &quot;title&quot;: &quot;UnWave-Net: Unrolled Wavelet Network for Compton Tomography Image Reconstruction&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2406.03413&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2406.03413&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;展開式影像重建、固定低頻子帶的注意力正則化、資料一致性更新，以及模擬康普頓散射斷層成像的畫質與效率基準。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;模擬偵測資料、其偽逆重建，以及每次迭代的當前影像估計。&quot;,
+        &quot;output&quot;: &quot;小波正則化項的梯度、更新後的影像估計及最終重建影像。&quot;,
+        &quot;model&quot;: &quot;UnWave-Net。資料一致性更新使用離散前向模型及其偽逆。正則化模組由卷積、Haar 小波轉換、低頻子帶上的 Swin Transformer、逆小波轉換及後續卷積構成。&quot;,
+        &quot;timing&quot;: &quot;端到端訓練及推論時的每次展開迭代。主設定固定為 16 次。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1，§3.1–3.2、式 5、圖 2、第 229–244 行及 §4.1 第 274–277 行。卷積特徵分成 LL、LH、HL、HH 四個子帶，只有 LL 經 Swin Transformer。逆轉換結果與原卷積特徵串接後產生正則化更新。迭代會重新計算特徵與資料殘差，子帶處理規則保持固定。&quot;,
+        &quot;missing&quot;: [
+          &quot;R&quot;,
+          &quot;pi&quot;
+        ]
+      },
+      {
+        &quot;input&quot;: &quot;AAPM 的 2,378 張全劑量 CT 影像及由離散成像模型產生的模擬量測。依病人分為訓練 1,920 張、驗證 244 張及測試 214 張。&quot;,
+        &quot;output&quot;: &quot;四個驗證條件的 PSNR（dB）、SSIM（%）及重建影像。&quot;,
+        &quot;model&quot;: &quot;UnWave-Net，對照為偽逆、TV、U-Net、DuDoTrans、LPD、LEARN、RegFormer。&quot;,
+        &quot;timing&quot;: &quot;訓練後分別評估 100 與 150 個偵測器的無雜訊及混合雜訊設定。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1，§4.1–4.2、表 1、圖 3。依無雜訊 150、無雜訊 100、有雜訊 150、有雜訊 100 的順序，UnWave-Net 的 PSNR／SSIM 為 32.86／95.12、32.73／94.18、32.48／93.91、32.44／93.07，RegFormer 為 32.45／95.02、32.54／94.22、32.11／93.80、31.83／92.98。UnWave-Net 的 PSNR 四欄皆最高。無雜訊且 100 個偵測器時，SSIM 比 RegFormer 低 0.04 個百分點。圖 3 是有雜訊且 100 個偵測器的視覺個例。&quot;,
+        &quot;missing&quot;: [
+          &quot;R&quot;,
+          &quot;pi&quot;,
+          &quot;U&quot;
+        ]
+      },
+      {
+        &quot;input&quot;: &quot;100 個偵測器設定下，各方法的重建工作量，以及預設不同展開迭代次數的 UnWave-Net。&quot;,
+        &quot;output&quot;: &quot;每輪訓練時間（秒）、參數數量（百萬）、記憶體（GB）、推論時間（毫秒），以及迭代數消融的畫質與耗時。&quot;,
+        &quot;model&quot;: &quot;UnWave-Net 與表 2 的重建基準。圖 4 的迭代數消融主要對照 RegFormer 與 LEARN。&quot;,
+        &quot;timing&quot;: &quot;表 2 在單張 V100 GPU 上比較。迭代數在每個消融設定開始前指定。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1，§4.2–4.3、表 2、圖 4。UnWave-Net、LEARN、RegFormer 分別展開 16、30、18 次，每輪訓練耗時 1,270、1,600、1,710 秒，推論耗時 224、305、294 毫秒。依表列推論時間，UnWave-Net 相對 LEARN 與 RegFormer 分別加速約 1.36 倍與 1.31 倍。記憶體為 3.72 GB，低於 RegFormer 的 4.22 GB，高於 LEARN 的 3.64 GB 與 LPD 的 3.63 GB。LPD、U-Net 與 DuDoTrans 的推論時間也低於 224 毫秒。圖 4 報告即使將 UnWave-Net 設為 20 次迭代，推論仍快於 LEARN 和 RegFormer。&quot;,
+        &quot;missing&quot;: [
+          &quot;R&quot;,
+          &quot;pi&quot;,
+          &quot;U&quot;
+        ]
+      }
+    ],
+    &quot;gap&quot;: &quot;每次展開迭代都將當前特徵轉為四個小波子帶，固定送 LL 低頻子帶至 Swin Transformer，其餘子帶直接通過。係數值隨重建狀態改變，但原文未從係數形成控制讀數來決定處理哪個子帶、何時停止或如何調整介入。資料一致性殘差直接參與數值更新。圖 4 比較預設迭代次數，未實作依讀數調整迭代次數。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;pi&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;read.10&quot;,
+        &quot;relation&quot;: &quot;近似&quot;,
+        &quot;reason&quot;: &quot;小波係數是可定位的中間特徵，並可按頻帶解讀。低頻子帶依固定索引送入注意力模組，原文未使用另行量測的內部統計量作為決策依據。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;mech.05&quot;,
+        &quot;relation&quot;: &quot;部分相符&quot;,
+        &quot;reason&quot;: &quot;操作位置在前向重建的中間特徵，且低頻特徵確實受到轉換。這是模型每次迭代固定執行的架構運算，欠缺解釋讀數到介入決策的連結。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 42,
+        &quot;line_end&quot;: 42,
+        &quot;quote&quot;: &quot;arXiv:2406.03413v1  [eess.IV]  5 Jun 2024&quot;
+      },
+      {
+        &quot;line_start&quot;: 235,
+        &quot;line_end&quot;: 235,
+        &quot;quote&quot;: &quot;and HH frequencies remain unchanged.&quot;
+      },
+      {
+        &quot;line_start&quot;: 244,
+        &quot;line_end&quot;: 244,
+        &quot;quote&quot;: &quot;each incorporating a wavelet regularization term.&quot;
+      },
+      {
+        &quot;line_start&quot;: 286,
+        &quot;line_end&quot;: 286,
+        &quot;quote&quot;: &quot;Quantitative evaluation on AAPM of state-of-the-art methods&quot;
+      },
+      {
+        &quot;line_start&quot;: 323,
+        &quot;line_end&quot;: 323,
+        &quot;quote&quot;: &quot;Efficiency comparison of state-of-the-art methods with K = 100.&quot;
+      },
+      {
+        &quot;line_start&quot;: 342,
+        &quot;line_end&quot;: 342,
+        &quot;quote&quot;: &quot;Ablation on the number of unrolling iterations.&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文第 3–4 行相符。第 42 行標示 arXiv v1 於 2024 年 6 月 5 日公開，符合年份門檻。所供版本未載正式出版資訊。論文提供可重用的小波正則化架構、影像重建基準及效率對照。各設定均採固定的頻帶處理規則，未驗證由解釋讀數驅動的介入迴路。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2406.03413v1&quot;,
+    &quot;source_sha256&quot;: &quot;a1cc0b98617ee9ea1641642d87df1b992918543e052533b5817e59d1a346f2e7&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2406.03413v1&quot;,
+    &quot;research_purpose&quot;: &quot;在缺少解析反演公式的固定環形非準直康普頓散射斷層成像設定中，以小波子帶降低展開式網路的重建成本，並檢驗有雜訊及不同偵測器數量下的影像品質。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.10.html">查有 read.10 · 模型內部統計量 的正式 loop</a></p></main></html>
