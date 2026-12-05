@@ -2,8 +2,166 @@
   &quot;id&quot;: &quot;2408.06793&quot;,
   &quot;title&quot;: &quot;Layerwise Recurrent Router for Mixture-of-Experts&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2408.06793&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2408.06793&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;逐 token 的跨層遞迴專家路由、跨層分數殘差對照、路由與專家多樣性診斷&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;當層 token 隱藏狀態與前一層 GRU 狀態&quot;,
+        &quot;output&quot;: &quot;當層路由分數、Top-k 專家與加權聚合的 FFN 輸出&quot;,
+        &quot;model&quot;: &quot;文字模型 RMoE，涵蓋 Switch Transformer、Llama 系模型及採細粒度與共享專家的 15B 配置&quot;,
+        &quot;timing&quot;: &quot;訓練及評測前向中逐 token、沿模型深度遞迴&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §3.2、圖 1、式 (4)–(6)（L73–77、L162–187）確認作用位置。表 1 的 SMoE→RMoE 測試 BPC 為 1.128→1.116，PPL 為 33.061→32.867，平均每千訓練步耗時 960.2→972.9 秒，峰值 GPU 記憶體 47.92→49.46 GB（L230–243）。表 9–10 的 120B／400B token 設定，MMLU 分數分別由 52.79 升至 54.02、由 59.54 升至 60.60（L1158–1176）。&quot;,
+        &quot;missing&quot;: [
+          &quot;R&quot;
+        ]
+      },
+      {
+        &quot;input&quot;: &quot;XMoE 路由使用的低維表示與跨層遞迴資訊&quot;,
+        &quot;output&quot;: &quot;XMoE 的專家路由選擇與加權&quot;,
+        &quot;model&quot;: &quot;文字模型 XMoE 加 GRU，投影維度為 8、16、32&quot;,
+        &quot;timing&quot;: &quot;訓練與評測前向&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §4.2 表 2（L263–288）顯示三種維度加入 GRU 後，測試 BPC 與 PPL 均改善。維度 32 時，Enwiki8 測試 BPC 為 1.114→1.112，WikiText-103 測試 PPL 為 32.71→32.55。相容性實驗未呈現另行計算的合格解釋讀數。&quot;,
+        &quot;missing&quot;: [
+          &quot;R&quot;
+        ]
+      },
+      {
+        &quot;input&quot;: &quot;前一層路由分數、當層路由分數與固定殘差係數&quot;,
+        &quot;output&quot;: &quot;加入前層分數後的當層專家路由分數&quot;,
+        &quot;model&quot;: &quot;RMoE-NP 加分數殘差，以及切斷殘差梯度的對照&quot;,
+        &quot;timing&quot;: &quot;逐層前向，另於訓練期比較是否傳遞梯度&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §5 表 4–5、圖 2 與附錄圖 14（L328–435、L2347）。表 5 的 Enwiki8 測試 BPC，RMoE 為 1.116，NP 為 1.123，NP 加兩種係數的殘差均為 1.124，切斷殘差梯度後為 1.133／1.126。圖 2 的不同深度比較中，0.5 版優於 NP，完整 RMoE 表現更好。原文未展示此消融變體在 BPC 與內部量測之外的輸出控制。&quot;,
+        &quot;missing&quot;: [
+          &quot;E&quot;
+        ]
+      },
+      {
+        &quot;input&quot;: &quot;路由分布、專家權重與指派紀錄&quot;,
+        &quot;output&quot;: &quot;跨層互資訊、閘控熵、IB／OB、權重相似度、範數與專家選取頻率&quot;,
+        &quot;model&quot;: &quot;RMoE、SMoE、XMoE 與其他路由對照&quot;,
+        &quot;timing&quot;: &quot;測試集診斷及訓練檢查點分析&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §6 圖 3–5、表 8 與附錄圖 6–13（L630–817、L1231–1266、L1322–1475、L1657–2332）。表 8 的 token 中位 IB／OB 為 SMoE 34.68／0.915、RMoE 2.021／0.573。圖 11 的權重統計提供逐層投影的設計動機，原文未用統計值直接指定介入。圖 12 報告 Enwiki8 的 RMoE 專家指派略更不均。圖 13 顯示該規模的專家多樣性增益有限，與圖 5 的大規模結果有所不同。&quot;,
+        &quot;missing&quot;: [
+          &quot;pi&quot;
+        ]
+      },
+      {
+        &quot;input&quot;: &quot;語言模型及負載平衡損失、路由分數、固定專家容量&quot;,
+        &quot;output&quot;: &quot;路由訓練梯度、溢出 token 的丟棄結果與診斷統計&quot;,
+        &quot;model&quot;: &quot;線性與遞迴路由的 MoE&quot;,
+        &quot;timing&quot;: &quot;預訓練及檢查點比較&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §4.1 與附錄 A.4.1 表 11（L247–249、L1182–1226）。15B／120B token 設定下，線性／遞迴路由器的丟棄率在 10k 步為 5.43%／6.35%，在 60k 步為 4.50%／4.09%。容量溢出採用任務路由分數。表 11 未隔離丟棄規則或負載平衡損失各自對任務輸出的效果。&quot;,
+        &quot;missing&quot;: [
+          &quot;R&quot;,
+          &quot;E&quot;
+        ]
+      },
+      {
+        &quot;input&quot;: &quot;投影共享方式、循環單元類型、隱藏維度與 SFT 凍結範圍&quot;,
+        &quot;output&quot;: &quot;架構與訓練設定的效能對照&quot;,
+        &quot;model&quot;: &quot;RMoE 的 GRU、RNN、LSTM 及 Alpaca SFT 設定&quot;,
+        &quot;timing&quot;: &quot;設計期與微調前固定設定&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 表 6–7 與附錄表 12（L436–475、L1665–1716）。表 6 的逐層／共享投影 GRU 測試 BPC 為 1.116／1.123。表 12 的 20B token、GRU 維度 128 設定中，SFT 平均分為解凍 51.20、只凍結路由器 51.32、同時凍結路由器與 GRU 51.24。維度 512 的 20B 預訓練平均分在表 7 為 49.19，在表 12 為 50.49，兩表數值不一致。投影、循環單元及凍結範圍均由實驗設計指定。&quot;,
+        &quot;missing&quot;: [
+          &quot;pi&quot;
+        ]
+      }
+    ],
+    &quot;gap&quot;: &quot;主設定缺少獨立解釋讀數。診斷統計未回饋至路由。分數殘差變體有直接寫入，缺少超出分布距離與內部統計的輸出控制驗證。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;pi&quot;,
+      &quot;E&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;pi2 / learned controller&quot;,
+        &quot;label_zh&quot;: &quot;學得的控制器&quot;,
+        &quot;description_zh&quot;: &quot;經訓練的控制器依輸入訊號逐單位決定寫入或選擇的動作。&quot;,
+        &quot;relation&quot;: &quot;元件相符&quot;,
+        &quot;reason&quot;: &quot;共享 GRU 與逐層路由器以任務訓練所得的參數決定當前 token 的專家選擇及權重。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2 / forward activation&quot;,
+        &quot;label_zh&quot;: &quot;前向激活&quot;,
+        &quot;description_zh&quot;: &quot;介入直接改動模型前向計算中的激活，包含逐輸入的路由分數或混合權重。&quot;,
+        &quot;relation&quot;: &quot;寫入面相符&quot;,
+        &quot;reason&quot;: &quot;分數殘差變體直接改寫前向中的專家路由分數，後續專家選擇與加權隨之改變。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1 / read.10&quot;,
+        &quot;label_zh&quot;: &quot;模型內部統計量&quot;,
+        &quot;description_zh&quot;: &quot;取模型的原始內部激活，或計算內部數值的統計量，例如激活大小、表徵距離或路由分布的互資訊。&quot;,
+        &quot;relation&quot;: &quot;部分相符&quot;,
+        &quot;reason&quot;: &quot;分數殘差直接使用前層路由器的原始分數。互資訊、閘控熵及專家權重相似度也符合內部統計量的形式，在本文用於診斷。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Published as a conference paper at ICLR 2025&quot;
+      },
+      {
+        &quot;line_start&quot;: 53,
+        &quot;line_end&quot;: 53,
+        &quot;quote&quot;: &quot;arXiv:2408.06793v2  [cs.CL]  19 Mar 2025&quot;
+      },
+      {
+        &quot;line_start&quot;: 178,
+        &quot;line_end&quot;: 178,
+        &quot;quote&quot;: &quot;hi is input into the router and then expert outputs are aggregated based on the router output:&quot;
+      },
+      {
+        &quot;line_start&quot;: 243,
+        &quot;line_end&quot;: 243,
+        &quot;quote&quot;: &quot;RMoE 1.141 1.116 30.939 32.867 36.51 (0.47) 49.46 972.9&quot;
+      },
+      {
+        &quot;line_start&quot;: 386,
+        &quot;line_end&quot;: 386,
+        &quot;quote&quot;: &quot;investigate an intermediate stage between RMoE and RMoE-NP&quot;
+      },
+      {
+        &quot;line_start&quot;: 638,
+        &quot;line_end&quot;: 638,
+        &quot;quote&quot;: &quot;Information (MI) between routing distributions in different layers for each router in Fig. 3.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1682,
+        &quot;line_end&quot;: 1682,
+        &quot;quote&quot;: &quot;+sft (freeze router) 48.65 36.88 66.43 80.1 24.55 51.32&quot;
+      },
+      {
+        &quot;line_start&quot;: 2219,
+        &quot;line_end&quot;: 2219,
+        &quot;quote&quot;: &quot;projector in Equ 4 and explains using the shared projector can hurt RMoE’s performance (Tab. 6).&quot;
+      },
+      {
+        &quot;line_start&quot;: 2293,
+        &quot;line_end&quot;: 2293,
+        &quot;quote&quot;: &quot;slightly increases expert imbalance than SMoE.&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名及 arXiv 編號與正文相符。書目列 2024 年，所附 arXiv v2 日期為 2025 年 3 月 19 日。所附原文未確認首次公開的確切日期，頁首標明正式發表於 ICLR 2025，符合年份門檻。主設定 RMoE 將當層隱藏狀態與前層 GRU 狀態送入端到端訓練的專家路由器，依 v6 第 22 條缺少獨立驅動介入的合格解釋讀數。XMoE 加 GRU 是同一設計的相容性實驗。前層路由分數殘差直接改寫當層分數，原文將其用於拆解跨層資訊與梯度的設計消融，結果限於 BPC 和內部診斷統計，依 B01、T03 與 U06 不另立正式列。負載平衡、容量溢出、投影與循環單元替換、SFT 凍結設定也未呈現由合格解釋讀數驅動並取得可觀察改善的獨立介入。保留可重用的控制器、診斷量與比較結果。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2408.06793v2&quot;,
+    &quot;source_sha256&quot;: &quot;492547aed611db7d8000c1302535b5e00c09b89de9f8246ba430d0779a713c56&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2408.06793v2&quot;,
+    &quot;research_purpose&quot;: &quot;改善稀疏混合專家語言模型的專家分配與參數使用效率，並以設計消融分析跨層資訊與梯度傳遞對語言建模的貢獻。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>
