@@ -2,8 +2,121 @@
   &quot;id&quot;: &quot;2404.04106&quot;,
   &quot;title&quot;: &quot;Intervention-Assisted Policy Gradient Methods for Online Stochastic Queuing Network Optimization: Technical Report&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2404.04106&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2404.04106&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;以全網待傳封包數觸發備援策略，讓神經網路 actor 在有界區域內學習。以介入旗標排除備援經驗對 actor 損失的直接貢獻，critic 仍使用全部經驗。另提供門檻校準、依介入率調整門檻的規則，以及四種網路環境的比較。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;全網當前待傳封包總數與事先校準的門檻。&quot;,
+        &quot;output&quot;: &quot;介入旗標與實際執行的排程或路由動作。區域內由 actor 選擇動作，區域外由備援策略接手。&quot;,
+        &quot;model&quot;: &quot;隨機佇列網路控制器，結合 MLP actor 與 MaxWeight 或 Backpressure。&quot;,
+        &quot;timing&quot;: &quot;線上蒐集經驗時，每個環境步執行一次。&quot;,
+        &quot;verified&quot;: &quot;arXiv:2404.04106v1，§3.1 式 (11)–(12)、定理 2、§4.2 式 (33)、§5.2。學習區域有限且備援策略符合所述漂移條件時，混合策略具強穩定性。演算法實際執行所選動作並記錄後續狀態。&quot;,
+        &quot;missing&quot;: &quot;切換訊號取自環境觀測，未使用 actor 或 critic 的內部解釋讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;混合策略軌跡、介入旗標、環境成本、critic 狀態價值，以及由平均成本 GAE 計算的 advantage。&quot;,
+        &quot;output&quot;: &quot;IA-PG 或 IA-PPO 的 actor 更新與使用全部軌跡樣本的 critic 更新。&quot;,
+        &quot;model&quot;: &quot;各有兩個隱藏層的 MLP actor 與 critic。&quot;,
+        &quot;timing&quot;: &quot;每段線上軌跡結束後先估計 advantage，再重用軌跡進行多輪更新。&quot;,
+        &quot;verified&quot;: &quot;arXiv:2404.04106v1，§3.2 定理 3、§4 式 (26)、(28)、§4.1 與演算法 1。兩法均以環境介入旗標排除備援樣本對 actor 損失的直接貢獻。IA-PPO 另使用截斷代理目標。備援樣本仍可經 critic 與後續狀態影響更新。&quot;,
+        &quot;missing&quot;: &quot;一般價值估計、策略輸出機率與最佳化梯度未另用為解釋讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;備援策略產生的佇列軌跡與條件漂移估計，以及後續混合策略軌跡的介入率。&quot;,
+        &quot;output&quot;: &quot;初始介入門檻，以及 §4.2.2 所述的門檻更新規則。&quot;,
+        &quot;model&quot;: &quot;混合策略的外部切換規則。&quot;,
+        &quot;timing&quot;: &quot;開始混合策略訓練前校準。所提更新規則可在每段軌跡結束後套用。&quot;,
+        &quot;verified&quot;: &quot;arXiv:2404.04106v1，§4.2.1–4.2.2 式 (34)–(36)、圖 3。SH2 的 MaxWeight 軌跡在漂移比較基準 −0.1 下，加權平滑的估計門檻為 22 個待傳封包，未平滑估計為 44 個。&quot;,
+        &quot;missing&quot;: &quot;漂移與介入率均源於環境及控制軌跡。未報告門檻更新相對於固定門檻的獨立成效。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;鏈路狀態、佇列狀態、網路拓撲及 actor 輸出的 logits。&quot;,
+        &quot;output&quot;: &quot;遮罩後的動作分布，將不合法動作的取樣機率設為零。&quot;,
+        &quot;model&quot;: &quot;單跳類別分布策略與多跳多項分布策略。&quot;,
+        &quot;timing&quot;: &quot;多跳可達性遮罩由拓撲預先算出，單跳遮罩在每個環境步計算。&quot;,
+        &quot;verified&quot;: &quot;arXiv:2404.04106v1，附錄 A.1–A.2、式 (37)。多跳分布本身滿足鏈路容量限制，遮罩另排除無法抵達目的地的路由。單跳遮罩依容量及可傳封包判定合法動作。&quot;,
+        &quot;missing&quot;: &quot;遮罩位置由任務可行性規則決定，未使用模型內部解釋讀數，且未報告遮罩的獨立實驗效果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;SH1、SH2、MH1、MH2 的網路拓撲、封包到達與鏈路容量分布，以及五組配對種子。&quot;,
+        &quot;output&quot;: &quot;截至當前時間步的平均待傳封包數與 10,000 步移動平均，附基準策略比較。&quot;,
+        &quot;model&quot;: &quot;IA-PG、IA-PPO、AC-PPO、STOP-PPO、隨機策略與 MaxWeight／Backpressure。&quot;,
+        &quot;timing&quot;: &quot;線上訓練全程量測，環境不重設。&quot;,
+        &quot;verified&quot;: &quot;arXiv:2404.04106v1，§5.1–5.3、圖 5–6、附錄 C 表 1–8。圖 5 使用時間平均待傳封包數的自然對數，圖 6 使用原尺度的平均待傳封包數。作者報告兩種介入法在四個環境的時間平均指標皆優於各自的傳統基準。IA-PPO 的移動平均低於傳統基準約需 SH2、MH2 的 30 萬步及 SH1、MH1 的 10 萬步。AC-PPO 與 STOP-PPO 在 SH2、MH1、MH2 均未穩定佇列。&quot;,
+        &quot;missing&quot;: &quot;比較驗證整套環境狀態驅動策略，未測試以模型內部解釋讀數觸發的介入。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;缺少合格的模型內部解釋讀數及其通往介入決策的連結。實驗驗證的是環境狀態驅動的整套策略。§4.2.2 給出門檻更新規則，§5 未單獨量測其效果。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;pi&quot;
+    ],
+    &quot;mapping&quot;: [],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 47,
+        &quot;line_end&quot;: 47,
+        &quot;quote&quot;: &quot;arXiv:2404.04106v1  [cs.AI]  5 Apr 2024&quot;
+      },
+      {
+        &quot;line_start&quot;: 323,
+        &quot;line_end&quot;: 323,
+        &quot;quote&quot;: &quot;the known strongly stable policy&quot;
+      },
+      {
+        &quot;line_start&quot;: 366,
+        &quot;line_end&quot;: 366,
+        &quot;quote&quot;: &quot;is strongly-stable.&quot;
+      },
+      {
+        &quot;line_start&quot;: 800,
+        &quot;line_end&quot;: 800,
+        &quot;quote&quot;: &quot;network is a separate value NN trained to approximate the state-value function&quot;
+      },
+      {
+        &quot;line_start&quot;: 812,
+        &quot;line_end&quot;: 812,
+        &quot;quote&quot;: &quot;the critic loss function incorporates all experience samples.&quot;
+      },
+      {
+        &quot;line_start&quot;: 859,
+        &quot;line_end&quot;: 859,
+        &quot;quote&quot;: &quot;the expected drift&quot;
+      },
+      {
+        &quot;line_start&quot;: 922,
+        &quot;line_end&quot;: 922,
+        &quot;quote&quot;: &quot;is the intervention rate over trajectory&quot;
+      },
+      {
+        &quot;line_start&quot;: 1103,
+        &quot;line_end&quot;: 1103,
+        &quot;quote&quot;: &quot;the non-learning baseline.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1263,
+        &quot;line_end&quot;: 1263,
+        &quot;quote&quot;: &quot;The goal of action masking is to prohibit invalid actions from ever being sampled&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名及 arXiv 編號與正文相符。arXiv v1 於 2024 年 4 月 5 日公開，符合年份條件。所給技術報告未載正式出版資訊。IA-PG 與 IA-PPO 均按環境中的待傳封包數切換策略，並用切換旗標控制哪些經驗直接進入 actor 損失。門檻校準與更新分別使用環境軌跡的 Lyapunov 漂移與介入率。critic 的狀態價值輸出用於一般 advantage 估計，策略機率比用於 PPO 代理目標。這些設定均未使用合格的模型內部解釋讀數。本文有可重用的控制決策、介入操作、穩定性證明與基準實驗，列為已核候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2404.04106v1&quot;,
+    &quot;source_sha256&quot;: &quot;0a3b7db2408ceabdd3e015c359213d51e8beb580a2e824a64365f43045d03243&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2404.04106v1&quot;,
+    &quot;research_purpose&quot;: &quot;讓線上深度強化學習在無界狀態空間的隨機佇列網路中維持強穩定，並降低長期平均待傳封包數。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>
