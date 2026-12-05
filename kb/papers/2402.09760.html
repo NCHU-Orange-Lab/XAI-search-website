@@ -2,8 +2,127 @@
   &quot;id&quot;: &quot;2402.09760&quot;,
   &quot;title&quot;: &quot;Grounding Language Model with Chunking-Free In-Context Retrieval&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2402.09760&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2402.09760&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;受限句首解碼、以 [eos] 機率選擇片段終點的跳躍解碼、將原文證據送入下游問答模型的流程，以及長文件證據擷取的訓練資料與消融比較。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;預先取得的長文件、查詢及原文句首候選。&quot;,
+        &quot;output&quot;: &quot;可唯一定位原文證據起點的高分句首前綴。&quot;,
+        &quot;model&quot;: &quot;以 Llama2-7B-chat 為基底的 CFIC-7B。&quot;,
+        &quot;timing&quot;: &quot;推論時的證據解碼起始階段。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2、圖 2、式（5）–（6）、附錄 A。前綴可唯一定位原文句首時停止延伸，再依長度正規化的累積 token 對數機率排序。主設定保留 3 個句首前綴。表 4 固定 Llama2-7B-chat-4k 為下游生成器，MultiFieldQA 的完整 CFIC 為 41.2 個 F1 分數點，移除句首限制後為 39.3。該消融改用 beam search 生成 8-token 序列再匹配原文。&quot;,
+        &quot;missing&quot;: [
+          &quot;R&quot;
+        ]
+      },
+      {
+        &quot;input&quot;: &quot;已定位的句首、距離上限內的候選原文句尾，以及各候選句尾接 [eos] 的輸出機率。&quot;,
+        &quot;output&quot;: &quot;起訖位置界定的連續原文片段。重疊片段合併後送入下游問答模型。&quot;,
+        &quot;model&quot;: &quot;CFIC-7B 的 Skip Decoding 與獨立問答生成器。&quot;,
+        &quot;timing&quot;: &quot;定位句首後、生成最終答案前。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2 式（7）、L461–503、§4.4 圖 3、表 4、附錄 A。主設定的終點搜尋距離上限為 256 token。表 4 的 Llama2 下游 MultiFieldQA 答案 F1 在完整 CFIC、移除跳躍解碼及同時移除兩種解碼策略時，分別為 41.2、37.6、37.4 個分數點。圖 3 比較 64、128、256、512 token，作者報告 256 的表現最佳。&quot;,
+        &quot;missing&quot;: [
+          &quot;R&quot;
+        ]
+      },
+      {
+        &quot;input&quot;: &quot;維基百科、小說與新聞長文中隨機抽取的原文片段。&quot;,
+        &quot;output&quot;: &quot;長文件、ChatGPT 依片段生成的問題及原文證據三元組，以及微調後的證據擷取模型。&quot;,
+        &quot;model&quot;: &quot;ChatGPT 用於生成問題。Llama2-7B-chat 以證據文本的負對數概似接受監督微調。&quot;,
+        &quot;timing&quot;: &quot;推論前離線建立資料並訓練。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2 式（8）、§4.1 表 1、附錄 A。共 25,652 筆訓練樣本，表列平均長度為 12,248 詞，模型最大長度參數為 32,768 token。表 4 的無任務微調參照使用 LongAlpaca-7B，故該比較也涉及模型設定差異。&quot;,
+        &quot;missing&quot;: [
+          &quot;R&quot;,
+          &quot;pi&quot;
+        ]
+      },
+      {
+        &quot;input&quot;: &quot;LongBench 五個資料集的預備長文件、查詢，以及不同方法提供的原文證據或全文。&quot;,
+        &quot;output&quot;: &quot;兩種下游生成器的答案 F1、解碼消融及證據擷取個案比較。&quot;,
+        &quot;model&quot;: &quot;Llama2-7B-chat-4k 與 Vicuna-v1.5-7B-16k 作為下游生成器。對照包括分塊重排序、長上下文模型擷取及全文輸入。&quot;,
+        &quot;timing&quot;: &quot;選取證據後生成答案，再離線計分。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.2–4.4、表 3–5。依 NarrativeQA、Qasper、MultiFieldQA、HotpotQA、MuSiQue 順序，CFIC 的答案 F1 在 Llama2 下為 18.3／27.7／41.2／34.0／14.7，在 Vicuna 下為 17.5／31.0／39.8／33.8／16.2，均為表列 F1 分數點。NarrativeQA 的全文基準分別為 18.7、19.4，皆高於各自的 CFIC 結果。Llama2 的 HotpotQA 上，CFIC 與 BGE 滑動視窗基準同為 34.0。表 5 的 GPT-3.5 與 GPT-4 對照只涵蓋單一案例。&quot;,
+        &quot;missing&quot;: [
+          &quot;R&quot;
+        ]
+      }
+    ],
+    &quot;gap&quot;: &quot;文件隱藏狀態用於常規前向計算，並可快取。句首選擇使用長度正規化的序列概似，句尾選擇使用 [eos] 輸出機率。正文與附錄未提供由中間層、注意力或其他內部訊號取得並用於決策的解釋讀數。表 3–4 衡量下游答案 F1，未單獨量化證據精確率、召回率或忠實度。原文亦未報告實測解碼延遲、吞吐量或快取加速幅度。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;mech.06&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;CFIC 依原文句首限制解碼候選，按序列概似選擇起點，再按 [eos] 輸出機率選擇終點。這些選擇直接改變證據解碼器的輸出。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;mech.07&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;選定的原文片段合併後成為下游問答生成器的輸入脈絡。原文未展示由解釋讀數決定脈絡選擇。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 100,
+        &quot;line_end&quot;: 100,
+        &quot;quote&quot;: &quot;arXiv:2402.09760v1  [cs.CL]  15 Feb 2024&quot;
+      },
+      {
+        &quot;line_start&quot;: 343,
+        &quot;line_end&quot;: 343,
+        &quot;quote&quot;: &quot;the generated text prefixes originate from the input article.&quot;
+      },
+      {
+        &quot;line_start&quot;: 393,
+        &quot;line_end&quot;: 393,
+        &quot;quote&quot;: &quot;which provides pre-prepared long documents.&quot;
+      },
+      {
+        &quot;line_start&quot;: 443,
+        &quot;line_end&quot;: 443,
+        &quot;quote&quot;: &quot;accumulated log probability of tokens as follows:&quot;
+      },
+      {
+        &quot;line_start&quot;: 470,
+        &quot;line_end&quot;: 470,
+        &quot;quote&quot;: &quot;the highest probability as the termination point.&quot;
+      },
+      {
+        &quot;line_start&quot;: 503,
+        &quot;line_end&quot;: 503,
+        &quot;quote&quot;: &quot;are utilized to ground downstream tasks.&quot;
+      },
+      {
+        &quot;line_start&quot;: 625,
+        &quot;line_end&quot;: 625,
+        &quot;quote&quot;: &quot;we use F1-score as the evaluation metric.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1169,
+        &quot;line_end&quot;: 1169,
+        &quot;quote&quot;: &quot;number of sampled sentence prefixes as k = 3&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文 L3 一致。arXiv v1 標示於 2024-02-15 公開（L100），符合年份條件。所附原文未確認正式出版資訊。CFIC 提供可重用的文件內證據擷取方法、監督微調資料及下游問答基準。原文以解碼器的輸出機率與原文句界決定證據起訖位置，未展示由合格的模型解釋讀數驅動介入，因此列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2402.09760v1&quot;,
+    &quot;source_sha256&quot;: &quot;15c9368beec84eb1bb30a98563b6adefd30e683fd6de0d754338b9d2b4a4e00b&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2402.09760v1&quot;,
+    &quot;research_purpose&quot;: &quot;從已取得的長文件擷取能支持使用者問題的原文片段，減少文件切分造成的語意中斷及無關內容對問答的干擾，並省去逐 token 生成證據全文的部分步驟。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>
