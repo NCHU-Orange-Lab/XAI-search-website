@@ -2,8 +2,119 @@
   &quot;id&quot;: &quot;2407.17678&quot;,
   &quot;title&quot;: &quot;S2-Attention: Hardware-Aware Context Sharding Among Attention Heads&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2407.17678&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2407.17678&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;固定的異質跨頭注意力遮罩、依位置限制 KV 存取的設計、Merge-Q 核心，以及品質與速度的比較實驗。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;各查詢分片及固定稀疏遮罩指定的 KV 區塊存取關係。&quot;,
+        &quot;output&quot;: &quot;共用 KV 區塊的查詢分片合併排程，減少從高頻寬記憶體到共享記憶體的重複載入。&quot;,
+        &quot;model&quot;: &quot;S2-Attention 的 Triton 核心，用於 Transformer 的稀疏注意力。&quot;,
+        &quot;timing&quot;: &quot;arXiv v7，§3.2、圖 4。訓練及推論執行注意力運算時。&quot;,
+        &quot;verified&quot;: &quot;圖 4 的示例維持相同遮罩粒度，將 KV1 載入次數由 8 次減為 4 次。§5.3 的注意力運算基準比較採用該核心的 HHST 與 FlashAttention-2，摘要報 1.3B 與 7B 的注意力運算加速各為 8.8 倍與 15.9 倍。&quot;,
+        &quot;missing&quot;: &quot;核心使用遮罩描述的存取關係安排載入，未顯示由注意力分數或激活值控制存取。正文速度比較未單獨量出 Merge-Q 的貢獻。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;查詢及鍵值區塊的位置、注意力頭索引、本地視窗、預設步幅與稠密層配置。&quot;,
+        &quot;output&quot;: &quot;逐頭的稀疏注意力遮罩，以及可依後續存取需求限制 KV 保留的圖樣。&quot;,
+        &quot;model&quot;: &quot;HHST，文字 Transformer。§5.1 使用 1.3B 模型，§5.2 使用 Llama-2-7B。&quot;,
+        &quot;timing&quot;: &quot;arXiv v7，§4.1–4.2、圖 5、§5.1 表 1、§5.2 圖 6。配置用於預訓練、長情境續訓與推論。&quot;,
+        &quot;verified&quot;: &quot;表 1 的異質且完整 HHST-L1V15 + Dense 在稠密基線 18% 的 FLOPs 下，Passkey 分數為 0.941，稠密基線為 0.865。Wikitext103 困惑度為 17.183，稠密基線為 15.884。圖 6 的 128K 續訓比較中，2、4、8 個稠密層分別使用稠密基線 11%、17%、28% 的 FLOPs。8 層設定達完整檢索，2 與 4 層未達。&quot;,
+        &quot;missing&quot;: &quot;未報告用特定模型內部統計量選擇稠密層或遮罩。表 1 的同名配置須依分組解讀，正文未提供各同名列的完整遮罩以獨立核對。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;HHST 與稠密注意力基線、不同情境長度及相應的訓練與推論工作負載。&quot;,
+        &quot;output&quot;: &quot;注意力運算耗時、端到端訓練 token 吞吐量及 vLLM 端到端推論延遲。&quot;,
+        &quot;model&quot;: &quot;1.3B 與 7B 文字模型，另以 70B 配置測試注意力運算擴展性。&quot;,
+        &quot;timing&quot;: &quot;arXiv v7，§5.3–5.4、圖 2a、圖 7、圖 8。&quot;,
+        &quot;verified&quot;: &quot;§5.4 的端到端訓練比較在 256 張 A100 上進行，相對 FlashAttention-2，1.3B 與 7B 的 token 吞吐量最高各為 2.8 倍與 2.5 倍。7B 的 vLLM 端到端推論在約 256K 情境、輸出 128 token 時，相對 vLLM 的 FlashAttention-2 後端報告 4.5 倍加速。&quot;,
+        &quot;missing&quot;: &quot;這些比較衡量固定架構及其核心的整體表現，沒有評估由模型內部讀數驅動的介入。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;已驗證固定稀疏架構的品質與效率。未建立由模型內部讀數選擇遮罩、稠密層或 KV 保留對象的連結。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;pi&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;M2:attention&quot;,
+        &quot;relation&quot;: &quot;作用面相符&quot;,
+        &quot;reason&quot;: &quot;固定遮罩直接限制各注意力頭可以存取哪些位置。設定由區塊位置、頭索引、本地視窗與步幅決定。&quot;,
+        &quot;label_zh&quot;: &quot;注意力&quot;,
+        &quot;description_zh&quot;: &quot;介入直接改變注意力計算中的存取範圍、分數、權重或所使用的 K/V。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2:KV select / evict&quot;,
+        &quot;relation&quot;: &quot;保留規則相近&quot;,
+        &quot;reason&quot;: &quot;§4.1 的位置規則可辨識解碼後續不再使用的 KV 區塊。正文效率基準未單獨量測 KV 驅逐的效果，也未使用內部讀數選擇驅逐對象。&quot;,
+        &quot;label_zh&quot;: &quot;KV 選擇或驅逐&quot;,
+        &quot;description_zh&quot;: &quot;決定哪些鍵值快取條目繼續保留，哪些可以移除。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;S2-ATTENTION: HARDWARE-AWARE CONTEXT&quot;
+      },
+      {
+        &quot;line_start&quot;: 50,
+        &quot;line_end&quot;: 50,
+        &quot;quote&quot;: &quot;arXiv:2407.17678v7  [cs.CL]  5 Feb 2025&quot;
+      },
+      {
+        &quot;line_start&quot;: 380,
+        &quot;line_end&quot;: 380,
+        &quot;quote&quot;: &quot;merge the query shards attending the same KV blocks&quot;
+      },
+      {
+        &quot;line_start&quot;: 419,
+        &quot;line_end&quot;: 419,
+        &quot;quote&quot;: &quot;the sparse patterns should be based on absolute positions&quot;
+      },
+      {
+        &quot;line_start&quot;: 456,
+        &quot;line_end&quot;: 456,
+        &quot;quote&quot;: &quot;uses a fixed sparsity pattern across all samples&quot;
+      },
+      {
+        &quot;line_start&quot;: 517,
+        &quot;line_end&quot;: 517,
+        &quot;quote&quot;: &quot;HHST-L1V15 + Dense (HHST) 0.941 0.587 0.725 0.397 17.183&quot;
+      },
+      {
+        &quot;line_start&quot;: 598,
+        &quot;line_end&quot;: 598,
+        &quot;quote&quot;: &quot;the model can retrieve the full context with 8 dense layers&quot;
+      },
+      {
+        &quot;line_start&quot;: 701,
+        &quot;line_end&quot;: 701,
+        &quot;quote&quot;: &quot;HHST can achieves 1.1×, 1.2×, 2.9×, 4.5× speed-up&quot;
+      },
+      {
+        &quot;line_start&quot;: 846,
+        &quot;line_end&quot;: 846,
+        &quot;quote&quot;: &quot;You may include other additional sections here.&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;正文題名與所供書目一致。依書目記首次公開年為 2024，符合年限。首頁標示 arXiv:2407.17678v7，日期為 2025-02-05，屬預印本修訂。所供原文未確認正式出版或撤稿。HHST 以固定的位置規則決定注意力遮罩和 KV 存取。稠密層設定由架構比較與檢索結果支持，既有研究對注意力分布的觀察則用於交代設計動機。Merge-Q 依遮罩指定的存取關係安排運算。正文未顯示這些決策由合格的模型內部解釋讀數驅動。所供附錄只有占位文字，正文已足以判定主實驗的機制，故保留可重用的架構、核心及評測結果為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2407.17678v7&quot;,
+    &quot;source_sha256&quot;: &quot;eb9635006362330fbe8885239946d3d88a809d93bf1664c060e01827b03b596a&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2407.17678v7&quot;,
+    &quot;research_purpose&quot;: &quot;在保留語言模型下游表現與長情境檢索能力的同時，提高稀疏注意力在實際硬體上的訓練與推論效率。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>
