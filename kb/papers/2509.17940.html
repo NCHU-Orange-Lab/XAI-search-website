@@ -2,8 +2,156 @@
   &quot;id&quot;: &quot;2509.17940&quot;,
   &quot;title&quot;: &quot;DriveDPO: Policy Learning via Safety DPO For End-to-End Autonomous Driving&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2509.17940&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2509.17940&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;統一策略蒸餾、Safety DPO 的三種偏好對建構設定，以及 NAVSIM 與 Bench2Drive 的安全性評估。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;固定候選軌跡、人類參考軌跡，以及 NAVSIM 依規則算出的候選軌跡安全分數。&quot;,
+        &quot;output&quot;: &quot;融合模仿與安全分數的軟目標分布，透過 KL 損失監督策略的候選軌跡機率分布。&quot;,
+        &quot;model&quot;: &quot;以 Transfuser 融合相機與 LiDAR 資料的端到端規劃策略。&quot;,
+        &quot;timing&quot;: &quot;第一階段訓練。統一蒸餾的 KL 損失也保留為 Safety DPO 階段的輔助項。&quot;,
+        &quot;verified&quot;: &quot;arXiv:2509.17940v1，§4.2、§5.2、表 3。NAVSIM PDMS 為 88.8，逐軌跡分數回歸為 87.3，僅人類監督為 82.5，僅規則監督為 87.2。&quot;,
+        &quot;missing&quot;: [
+          &quot;R&quot;
+        ]
+      },
+      {
+        &quot;input&quot;: &quot;當前策略抽樣所得的候選軌跡及其統一分數。&quot;,
+        &quot;output&quot;: &quot;vanilla 設定選取統一分數最高與最低的軌跡作為偏好對，再透過 DPO 損失更新策略。&quot;,
+        &quot;model&quot;: &quot;統一蒸餾後的規劃策略及 DPO 參考策略。&quot;,
+        &quot;timing&quot;: &quot;第二階段反覆抽樣、建構偏好對並微調。&quot;,
+        &quot;verified&quot;: &quot;arXiv:2509.17940v1，§4.3、§5.4、表 4。NAVSIM PDMS 從無 DPO 的 88.8 升至 89.3，增加 0.5 點。&quot;,
+        &quot;missing&quot;: [
+          &quot;R&quot;
+        ]
+      },
+      {
+        &quot;input&quot;: &quot;當前策略抽樣所得的候選軌跡、統一分數、PDMS，以及候選軌跡與偏好軌跡的距離。&quot;,
+        &quot;output&quot;: &quot;Distance-Based 設定以統一分數最高的軌跡為偏好樣本，從低 PDMS 候選中挑選與其最接近的軌跡作為拒絕樣本。&quot;,
+        &quot;model&quot;: &quot;統一蒸餾後的規劃策略及 DPO 參考策略。&quot;,
+        &quot;timing&quot;: &quot;第二階段的拒絕樣本選法消融。&quot;,
+        &quot;verified&quot;: &quot;arXiv:2509.17940v1，§4.3 式 13、表 4。NAVSIM PDMS 為 89.7，較無 DPO 增加 0.9 點，較 vanilla 增加 0.4 點。兩個差值依表列分數重算。&quot;,
+        &quot;missing&quot;: [
+          &quot;R&quot;
+        ]
+      },
+      {
+        &quot;input&quot;: &quot;當前策略抽樣所得的候選軌跡、統一分數、PDMS，以及候選軌跡與人類示範的距離。&quot;,
+        &quot;output&quot;: &quot;Imitation-Based 設定以統一分數最高的軌跡為偏好樣本，從低 PDMS 候選中挑選最接近人類示範的軌跡作為拒絕樣本。&quot;,
+        &quot;model&quot;: &quot;統一蒸餾後的規劃策略及 DPO 參考策略。&quot;,
+        &quot;timing&quot;: &quot;第二階段的預設拒絕樣本選法。&quot;,
+        &quot;verified&quot;: &quot;arXiv:2509.17940v1，§4.3 式 12、表 1 與表 4。NAVSIM PDMS 為 90.0，較無 DPO 增加 1.2 點，較 vanilla 增加 0.7 點。§5.4 第 499–501 行將兩種選法的 0.9 與 1.2 點增益寫成相對 vanilla，表 4 顯示這兩個差值的基準為無 DPO。&quot;,
+        &quot;missing&quot;: [
+          &quot;R&quot;
+        ]
+      },
+      {
+        &quot;input&quot;: &quot;NAVSIM Navtest 的感測資料與非互動式模擬，以及 Bench2Drive 的 220 條正式評估路線。&quot;,
+        &quot;output&quot;: &quot;NAVSIM 的 PDMS 與分項分數，以及 Bench2Drive 的路線成功率與 Driving Score。&quot;,
+        &quot;model&quot;: &quot;完整 DriveDPO、無 DPO 版本與各基準模型。&quot;,
+        &quot;timing&quot;: &quot;訓練後評估。&quot;,
+        &quot;verified&quot;: &quot;arXiv:2509.17940v1，§5.1–5.3、表 1–2。NAVSIM 上完整模型 PDMS 為 90.0，無 DPO 為 88.8，DiffusionDrive 為 88.1，WOTE 為 88.0。Bench2Drive 上 DriveDPO 的成功率為 30.62%、Driving Score 為 62.02，TCP 分別為 30.00% 與 59.90。表 2 未提供無 DPO 的對照，這組結果可比較整體方法與基準，無法單獨估計 DPO 的效果。&quot;,
+        &quot;missing&quot;: [
+          &quot;R&quot;
+        ]
+      }
+    ],
+    &quot;gap&quot;: &quot;NAVSIM 根據規則評分候選軌跡，歐氏距離衡量軌跡間的幾何相似性。策略機率分布用於抽樣、計算損失和一般推論選擇。正文未建立任何模型內部狀態或推理的解釋讀數，也未顯示此類讀數驅動介入。Bench2Drive 的閉迴路是車輛與模擬環境的互動。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;pi1/becomes objective&quot;,
+        &quot;relation&quot;: &quot;部分相符&quot;,
+        &quot;reason&quot;: &quot;統一策略蒸餾將模仿相似度與模擬安全分數融合成 KL 損失的目標分布。可以對照訊號進入訓練目標的形式，訊號來源缺少合格的解釋讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;部分相符&quot;,
+        &quot;reason&quot;: &quot;Safety DPO 依分數及距離挑選偏好對。三種設定都有可查證的挑選規則，依據是外部評分及軌跡幾何量。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/select / filter data&quot;,
+        &quot;relation&quot;: &quot;部分相符&quot;,
+        &quot;reason&quot;: &quot;從當前策略抽樣所得的候選中選出進入當輪 DPO 的軌跡。挑選操作已實作，正式分類所需的解釋讀數連結未成立。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 45,
+        &quot;line_end&quot;: 45,
+        &quot;quote&quot;: &quot;39th Conference on Neural Information Processing Systems (NeurIPS 2025).&quot;
+      },
+      {
+        &quot;line_start&quot;: 46,
+        &quot;line_end&quot;: 46,
+        &quot;quote&quot;: &quot;arXiv:2509.17940v1  [cs.RO]  22 Sep 2025&quot;
+      },
+      {
+        &quot;line_start&quot;: 313,
+        &quot;line_end&quot;: 313,
+        &quot;quote&quot;: &quot;single policy distribution target&quot;
+      },
+      {
+        &quot;line_start&quot;: 321,
+        &quot;line_end&quot;: 321,
+        &quot;quote&quot;: &quot;a rule-based safety score for each anchor trajectory&quot;
+      },
+      {
+        &quot;line_start&quot;: 349,
+        &quot;line_end&quot;: 349,
+        &quot;quote&quot;: &quot;sampling K candidate trajectories from the current policy distribution&quot;
+      },
+      {
+        &quot;line_start&quot;: 398,
+        &quot;line_end&quot;: 398,
+        &quot;quote&quot;: &quot;we apply the standard DPO loss&quot;
+      },
+      {
+        &quot;line_start&quot;: 479,
+        &quot;line_end&quot;: 479,
+        &quot;quote&quot;: &quot;1 ✗ ✓ ✓ ✓ 97.9 97.3 84.0 93.6 88.8&quot;
+      },
+      {
+        &quot;line_start&quot;: 487,
+        &quot;line_end&quot;: 487,
+        &quot;quote&quot;: &quot;vanilla Selection 98.4 97.5 83.5 94.6 100.0 89.3&quot;
+      },
+      {
+        &quot;line_start&quot;: 488,
+        &quot;line_end&quot;: 488,
+        &quot;quote&quot;: &quot;Distance-Based Selection 98.1 98.2 84.3 94.2 99.9 89.7&quot;
+      },
+      {
+        &quot;line_start&quot;: 489,
+        &quot;line_end&quot;: 489,
+        &quot;quote&quot;: &quot;Imitation-Based Selection 98.5 98.1 84.3 94.8 99.9 90.0&quot;
+      },
+      {
+        &quot;line_start&quot;: 394,
+        &quot;line_end&quot;: 394,
+        &quot;quote&quot;: &quot;Ours 166.80 26.79 30.62 62.02&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文相符。第 46 行標示 arXiv v1 於 2025 年 9 月 22 日公開，第 45 行列 NeurIPS 2025，符合年份條件。統一策略蒸餾與 Safety DPO 均有可定位的訓練介入和效果比較。兩者的監督訊號來自軌跡幾何相似度及外部模擬規則，未建立合格的模型解釋讀數，因此收錄為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2509.17940v1&quot;,
+    &quot;source_sha256&quot;: &quot;287cde5afa72313f3d2eab4616402e5d2766148ad03f4bc1a4a1f20efce9e579&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2509.17940v1&quot;,
+    &quot;research_purpose&quot;: &quot;提升端到端自動駕駛的軌跡安全性與道路合規性，特別是降低策略選中與人類示範相似、但在模擬中具有較高風險的軌跡的機率。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

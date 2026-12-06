@@ -2,8 +2,168 @@
   &quot;id&quot;: &quot;2509.16686&quot;,
   &quot;title&quot;: &quot;EG-MLA: Embedding-Gated Multi-head Latent Attention for Scalable and Efficient LLMs&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2509.16686&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2509.16686&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;詞元嵌入門控、固定維度的低秩 KV 快取、門控預先計算與預取、嵌入維度分片、跨層共享。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;詞元索引、每層學得的門控嵌入及上投影後的 KV 表徵。&quot;,
+        &quot;output&quot;: &quot;經逐元素調節及 LayerNorm 的 K、V 內容表徵，供多頭注意力使用。&quot;,
+        &quot;model&quot;: &quot;EG-MLA 僅解碼器文字模型的注意力層。&quot;,
+        &quot;timing&quot;: &quot;訓練與推論的前向計算。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1，式 (1)–(5)、附錄 C 式 (1)–(14)、附錄 E、表 3。以 100 億訓練詞元比較，完整 EG-MLA-kv256 的驗證損失為 3.1609，對照 MLA-kv256 為 3.2156，移除 LayerNorm 為 3.2573，以加法取代逐元素乘法為 3.1901。&quot;,
+        &quot;missing&quot;: [
+          &quot;R&quot;,
+          &quot;pi&quot;
+        ]
+      },
+      {
+        &quot;input&quot;: &quot;投影前的隱藏表徵、預先指定的 KV 壓縮維度及 RoPE 分量。&quot;,
+        &quot;output&quot;: &quot;供自迴歸注意力重建 K、V 的緊湊快取。&quot;,
+        &quot;model&quot;: &quot;EG-MLA Base、Large、約 1.2B 啟用參數的 XLarge 文字模型。&quot;,
+        &quot;timing&quot;: &quot;模型配置時指定維度。生成時每詞元保存相應表徵。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1，表 1、4、5、9–12，附錄 C、F。表 10 每詞元快取為 EG-MLA-Base-kv64 1.54K、MLA-Base 3.84K、MHA-Base 18.43K 個元素，論文報告分別節省 59.9% 與 91.6%。EG-MLA-kv16 為 0.96K 個元素，較 MHA 減少約 94.8%。表 1 的 EG-MLA-kv64／MLA-kv256 平均準確率為 44.33%／43.84%，表 9 平均困惑度為 22.95／26.99。表 4 約 1.2B 啟用參數設定的平均準確率為 49.95%／49.61%，正文報告 EG-MLA 快取為該規模 MLA 的 40.1%。表 11 的 Large-kv128／MLA-Large-kv512 平均準確率為 48.66%／49.53%。&quot;,
+        &quot;missing&quot;: [
+          &quot;R&quot;,
+          &quot;pi&quot;
+        ]
+      },
+      {
+        &quot;input&quot;: &quot;學得的詞元嵌入及其投影矩陣。&quot;,
+        &quot;output&quot;: &quot;預先投影的查表項目，供推論時預取和門控。&quot;,
+        &quot;model&quot;: &quot;EG-MLA-A，單張 NVIDIA A800 80 GB 的推論實驗。&quot;,
+        &quot;timing&quot;: &quot;載入模型時預先計算，推論時查表並預取。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1，第 502–512、532–541 行及圖 4。提示長度 1024、批次 32 的解碼時間為 MLA 26.1 ms、EG-MLA 27.7 ms、EG-MLA-A 27.1 ms。圖 4 同時報告 prefill 時間與 tokens/s。&quot;,
+        &quot;missing&quot;: [
+          &quot;R&quot;,
+          &quot;pi&quot;
+        ]
+      },
+      {
+        &quot;input&quot;: &quot;沿嵌入維度切分的參數、各工作程序的局部投影。&quot;,
+        &quot;output&quot;: &quot;彙集後的完整門控向量，以及訓練記憶體、步時與吞吐量比較。&quot;,
+        &quot;model&quot;: &quot;EG-MLA 的兩節點及四節點訓練設定。&quot;,
+        &quot;timing&quot;: &quot;訓練時的平行前向運算。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1，圖 3、式 (9)–(11)、表 6。兩節點相對同節點數 vanilla 配置，峰值記憶體由 13950 降至 12233 MB、平均步時由 385.25 降至 188.88 ms、吞吐量由 42528 升至 86743 tokens/s。四節點對應由 13950 降至 11759 MB、409.02 降至 187.21 ms、80114 升至 175031 tokens/s。&quot;,
+        &quot;missing&quot;: [
+          &quot;R&quot;,
+          &quot;pi&quot;
+        ]
+      },
+      {
+        &quot;input&quot;: &quot;預定的連續層群組大小、共享的 KV 投影參數及中間激活。&quot;,
+        &quot;output&quot;: &quot;群組內重用的投影與中間結果，以及共享程度對模型品質的比較。&quot;,
+        &quot;model&quot;: &quot;EG-MLA-Large-ctx2048-kv256emb512。&quot;,
+        &quot;timing&quot;: &quot;架構配置時指定群組大小，前向計算時重用。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1，圖 5(b)、附錄 H 表 13–14。未分組 EG-MLA 的平均準確率為 48.71%，群組大小 2／4／6 為 48.53%／48.15%／47.80%。ClimbMix-val、Wiki、LAMBADA 的平均困惑度由 11.56 升至 11.90／12.54／13.52。表 14 的困惑度上升以負號列在 Diff 欄，此處保留原始困惑度值。&quot;,
+        &quot;missing&quot;: [
+          &quot;R&quot;,
+          &quot;pi&quot;
+        ]
+      }
+    ],
+    &quot;gap&quot;: &quot;缺少合格解釋讀數及其驅動介入的連結。二階交互項推導和門控消融用於分析架構及其效益。附錄 E 的前向範例未展示跨解碼步的快取寫回實作，快取內容與容量以表 5、表 10 和圖 6 為據。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;pi&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;U2/scale / mask / reweight&quot;,
+        &quot;relation&quot;: &quot;部分相符&quot;,
+        &quot;reason&quot;: &quot;詞元門控向量逐元素縮放上投影後的 KV 表徵，再經 LayerNorm。操作本身相符，門控值來自可訓練查表與投影。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/fixed operator&quot;,
+        &quot;label_zh&quot;: &quot;固定算子&quot;,
+        &quot;description_zh&quot;: &quot;依預先指定的運算規則將訊號轉成操作。&quot;,
+        &quot;relation&quot;: &quot;部分相符&quot;,
+        &quot;reason&quot;: &quot;推論依詞元索引執行固定查表規則。EG-MLA-A 可在載入時預先完成嵌入投影。原文未展示合格讀數觸發該操作。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/forward activation&quot;,
+        &quot;relation&quot;: &quot;相符&quot;,
+        &quot;reason&quot;: &quot;門控直接修改送入注意力的 K、V 內容表徵，作用位置見附錄 C 式 (1)–(14) 與圖 6。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/KV cache&quot;,
+        &quot;relation&quot;: &quot;相符&quot;,
+        &quot;reason&quot;: &quot;固定低秩配置減少快取保存的潛在分量元素數，並保留 RoPE 分量。表 10 以每詞元元素數量化差異。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;label_zh&quot;: &quot;模型內部統計量&quot;,
+        &quot;description_zh&quot;: &quot;讀取模型的內部數值或統計量，例如注意力分數、激活大小或表徵距離。&quot;,
+        &quot;relation&quot;: &quot;不相符&quot;,
+        &quot;reason&quot;: &quot;門控向量本身是端到端訓練所得的查表投影。原文未提供用於該決策的激活統計、表徵距離或其他可解釋測量。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.08&quot;,
+        &quot;label_zh&quot;: &quot;元件的因果定位&quot;,
+        &quot;description_zh&quot;: &quot;藉由單獨介入模型內部元件，量測該元件對指定行為的因果貢獻。&quot;,
+        &quot;relation&quot;: &quot;不相符&quot;,
+        &quot;reason&quot;: &quot;表 3 評估移除 LayerNorm 或以加法取代乘法的損失變化。消融結果供架構比較，未作為決定後續操作的因果定位訊號。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 97,
+        &quot;line_end&quot;: 97,
+        &quot;quote&quot;: &quot;arXiv:2509.16686v1  [cs.CL]  20 Sep 2025&quot;
+      },
+      {
+        &quot;line_start&quot;: 270,
+        &quot;line_end&quot;: 270,
+        &quot;quote&quot;: &quot;its per-layer embedding et from a learnable lookup table.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1033,
+        &quot;line_end&quot;: 1033,
+        &quot;quote&quot;: &quot;Embedding gating is then applied to produce the key and value representations for attention.&quot;
+      },
+      {
+        &quot;line_start&quot;: 528,
+        &quot;line_end&quot;: 528,
+        &quot;quote&quot;: &quot;- replace ⊙ with addition 125M 10B 3.1901&quot;
+      },
+      {
+        &quot;line_start&quot;: 772,
+        &quot;line_end&quot;: 772,
+        &quot;quote&quot;: &quot;pre-computes all embeddings at&quot;
+      },
+      {
+        &quot;line_start&quot;: 1164,
+        &quot;line_end&quot;: 1164,
+        &quot;quote&quot;: &quot;It reduces the KV cache per token to only 1.54K elements&quot;
+      },
+      {
+        &quot;line_start&quot;: 796,
+        &quot;line_end&quot;: 796,
+        &quot;quote&quot;: &quot;dimension-wise 2 12233 86743 188.88 16.25&quot;
+      },
+      {
+        &quot;line_start&quot;: 1218,
+        &quot;line_end&quot;: 1218,
+        &quot;quote&quot;: &quot;shared parameters and cached intermediate results&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文第 3–4 行一致。第 97 行確認 arXiv v1 於 2025 年 9 月 20 日公開，符合年份條件。所附原文未確認正式出版。EG-MLA 提供可重用的前向門控、KV 快取壓縮及效率評估。門控由詞元索引查表及投影決定，快取維度、分片方式和跨層共享範圍由配置指定。各實驗均未展示由合格解釋讀數驅動的介入，因此列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2509.16686&quot;,
+    &quot;source_sha256&quot;: &quot;052ed503d84b98555dde26f03a507156abd9817da7dbbeb884c93684a8444e43&quot;,
+    &quot;source_version&quot;: &quot;sha256:052ed503d84b98555dde26f03a507156abd9817da7dbbeb884c93684a8444e43&quot;,
+    &quot;research_purpose&quot;: &quot;縮小自迴歸語言模型的 KV 快取，同時維持模型品質，並量化門控、模型規模及平行化配置對訓練與推論效率的影響。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>
