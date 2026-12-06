@@ -2,8 +2,154 @@
   &quot;id&quot;: &quot;2505.21487&quot;,
   &quot;title&quot;: &quot;Hardware-Efficient Attention for Fast Decoding&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2505.21487&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2505.21487&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;GTA 共用鍵值投影與部分 RoPE、GLA 分組潛在快取與查詢分片、分頁 KV 解碼核心，以及品質、快取容量與線上服務比較。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;各詞元的隱藏狀態、預先指定的查詢頭分組與 RoPE 維度。&quot;,
+        &quot;output&quot;: &quot;組內共用的鍵值狀態及跨組共用的獨立 RoPE 鍵分量。&quot;,
+        &quot;model&quot;: &quot;採 Llama 3 骨幹的 GTA，主要比較基準為同組數 GQA。&quot;,
+        &quot;timing&quot;: &quot;預訓練時採用固定架構，解碼時快取並重用共用狀態。&quot;,
+        &quot;verified&quot;: &quot;arXiv:2505.21487v1 §3.3.1、圖 2、表 4–5、15。876M 的 GTA-4／GQA-4 七項下游平均準確率為 57.6%／56.9%。1.471B 的兩者均為 60.2%，FineWeb-Edu 困惑度為 10.129／10.202。TP=2 時每層、每部裝置、每詞元的快取為 640／1,024 位元組。§3.3.1 提到共用部分施加 RoPE 的品質消融，未列該比較的分數。&quot;,
+        &quot;missing&quot;: [
+          &quot;R&quot;,
+          &quot;pi&quot;
+        ]
+      },
+      {
+        &quot;input&quot;: &quot;各詞元的隱藏狀態、固定潛在頭維度、查詢頭分組與張量平行配置。&quot;,
+        &quot;output&quot;: &quot;依組分片的潛在 KV 快取與注意力輸出。GLAq 另分片查詢潛在向量，該向量不存入快取。&quot;,
+        &quot;model&quot;: &quot;採 Llama 3 骨幹的 GLA-2、GLAq-2，主要比較基準為 MLA。&quot;,
+        &quot;timing&quot;: &quot;預訓練採分組低秩投影，解碼採吸收投影後的分片注意力。&quot;,
+        &quot;verified&quot;: &quot;arXiv:2505.21487v1 §3.3.2、§5、表 5、15、17–25。1.471B 的 GLA-2／MLA 七項下游平均準確率為 60.0%／59.1%。兩者在 TP=1 的每層、每部裝置、每詞元快取均為 1,152 位元組，在 TP=2 為 640／1,152 位元組，含 RoPE。表 23 的 433M 固定 FFN 寬度消融中，GLA-2／MLA 的七項下游平均為 53.9%／54.2%。該消融使用 250 億訓練詞元，主要實驗使用 500 億。表 12 將主文表 2 標為 433M GQA-4 的 12.922／30.144 困惑度定位於低秩查詢與輸出投影變體，標準 GQA-4 在表 12 為 12.845／29.761。&quot;,
+        &quot;missing&quot;: [
+          &quot;R&quot;,
+          &quot;pi&quot;
+        ]
+      },
+      {
+        &quot;input&quot;: &quot;分頁 KV 快取、頁面索引、查詢張量與固定的核心執行設定。&quot;,
+        &quot;output&quot;: &quot;注意力計算結果及核心頻寬與延遲量測。&quot;,
+        &quot;model&quot;: &quot;H100 上的 GLA 解碼核心，對照 FlashMLA 及未採用分散式位址計算的 GLA。&quot;,
+        &quot;timing&quot;: &quot;解碼期間以非同步流水線重疊運算與資料載入，並分散計算分頁位址。&quot;,
+        &quot;verified&quot;: &quot;arXiv:2505.21487v1 §4、§5.3、附錄 B.5、B.7、圖 6、15 與表 44–45。圖 6 比較頁面大小 1 與 64，作者報告加速約 1.5 倍與 1.2 倍。圖 15 在 BF16、查詢長度 2、批次 128、KV 序列長度 64K 時，GLA／FlashMLA 為 3,030／1,310 GB/s。表 44 的雙 GPU、批次 1、序列長度 2,048 設定下，GLA（TP=2）／MLA（DP）核心延遲為 16.1／15.0 微秒，該比較未計通訊開銷。&quot;,
+        &quot;missing&quot;: [
+          &quot;R&quot;,
+          &quot;pi&quot;
+        ]
+      },
+      {
+        &quot;input&quot;: &quot;固定或隨機抽樣的預填與解碼長度、並行請求上限，以及事先指定的 TP／DP 配置。&quot;,
+        &quot;output&quot;: &quot;端到端延遲、首詞元延遲、詞元間延遲與輸出吞吐量。&quot;,
+        &quot;model&quot;: &quot;八張 H100 上以 SGLang 執行 FP8 DeepSeek-Coder-V2 Base，GLA 部分以隨機初始化權重模擬。&quot;,
+        &quot;timing&quot;: &quot;線上服務推論，計時包含 HTTP 處理、動態排隊與核心呼叫。&quot;,
+        &quot;verified&quot;: &quot;arXiv:2505.21487v1 附錄 B.6、表 27、29、31、35–37。表 27 同為 TP=8、預填／解碼 8K／4K、並行上限 64 時，GLA-8／MLA 的端到端延遲中位數為 179.32／381.13 秒，輸出吞吐為 1,460.61／858.95 詞元每秒。並行上限 128 時，表 29 的 MLA（TP=2、DP=4）達 2,121.88 詞元每秒，高於表 27 的純 TP GLA-8（1,362.84），同為 TP=2、DP=4 的 GLA-2 則達 2,474.20。表 35 的隨機長度 131K／4K、並行上限 4、隨機比例 0 設定為 101.59／37.50 詞元每秒，約 2.71 倍。此處採表 35 的列值，圖 5 圖說的並行數不同。表 37 的 32K 吞吐列與表 35–36 的方法對應互換，無法據此確認該組的吞吐排序。&quot;,
+        &quot;missing&quot;: [
+          &quot;R&quot;,
+          &quot;pi&quot;
+        ]
+      }
+    ],
+    &quot;gap&quot;: &quot;未報告將受測模型的鍵活化奇異值、主方向或其他解釋讀數用於決定共享維度、投影、分組或快取操作。附錄的秩、頭數、RoPE 維度與平行度比較提供各設定的結果，未建立由解釋讀數選擇介入的程序。大型線上服務實驗明示以隨機初始化權重模擬 GLA，驗證範圍為服務效能。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;pi&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;read.10&quot;,
+        &quot;relation&quot;: &quot;部分對應&quot;,
+        &quot;reason&quot;: &quot;§3.3.1、附錄 A.3 所引用的鍵活化奇異值譜符合內部統計量的定義。本文將它用作設計依據，未在受測設定中將具體讀數接到介入選擇。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/KV cache&quot;,
+        &quot;label_zh&quot;: &quot;鍵值快取&quot;,
+        &quot;description_zh&quot;: &quot;保存先前詞元的鍵、值或其壓縮表示，供後續解碼步驟的注意力運算讀取。&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;GTA 與 GLA 都改變解碼時存入及載入的快取表示。共用投影與分片配置由架構預先指定。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;view.04&quot;,
+        &quot;label_zh&quot;: &quot;壓縮與效率&quot;,
+        &quot;description_zh&quot;: &quot;涵蓋以減少模型或推論狀態的儲存、資料搬移或運算成本為目的的研究。&quot;,
+        &quot;relation&quot;: &quot;研究目的相符&quot;,
+        &quot;reason&quot;: &quot;比較 KV 快取容量、核心速度與端到端服務效率，並以困惑度及下游準確率評估模型品質。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Hardware-Efficient Attention for Fast Decoding&quot;
+      },
+      {
+        &quot;line_start&quot;: 49,
+        &quot;line_end&quot;: 49,
+        &quot;quote&quot;: &quot;27 May 2025&quot;
+      },
+      {
+        &quot;line_start&quot;: 245,
+        &quot;line_end&quot;: 245,
+        &quot;quote&quot;: &quot;Singular-value plots reveal a steep decay in the key cache&quot;
+      },
+      {
+        &quot;line_start&quot;: 267,
+        &quot;line_end&quot;: 267,
+        &quot;quote&quot;: &quot;reuse it for both keys and values&quot;
+      },
+      {
+        &quot;line_start&quot;: 287,
+        &quot;line_end&quot;: 287,
+        &quot;quote&quot;: &quot;each latent head attends only to the query heads in its group&quot;
+      },
+      {
+        &quot;line_start&quot;: 814,
+        &quot;line_end&quot;: 814,
+        &quot;quote&quot;: &quot;to restructure the attention architecture during pre-training&quot;
+      },
+      {
+        &quot;line_start&quot;: 1126,
+        &quot;line_end&quot;: 1126,
+        &quot;quote&quot;: &quot;keeping the width of the FFNs (2736) constant&quot;
+      },
+      {
+        &quot;line_start&quot;: 1219,
+        &quot;line_end&quot;: 1219,
+        &quot;quote&quot;: &quot;Distributed offset calculation gives 1.2-1.5x speedup&quot;
+      },
+      {
+        &quot;line_start&quot;: 1236,
+        &quot;line_end&quot;: 1236,
+        &quot;quote&quot;: &quot;with randomly initializing weights&quot;
+      },
+      {
+        &quot;line_start&quot;: 1269,
+        &quot;line_end&quot;: 1269,
+        &quot;quote&quot;: &quot;179.32 11.96 38.16 1460.61&quot;
+      },
+      {
+        &quot;line_start&quot;: 1270,
+        &quot;line_end&quot;: 1270,
+        &quot;quote&quot;: &quot;381.13 192.70 43.03 858.95&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;正文題名與書目相符。第 49 行所載 arXiv v1 首次公開日期為 2025-05-27，符合年份門檻。所供原文未確認正式出版資訊。GTA、GLA、查詢分片變體及解碼核心均有可重用的設計或比較結果。既有研究的鍵活化低秩觀察提供 GTA 的設計動機，原文實作採固定的投影、分組及 RoPE 配置。GLA 採固定的潛在頭分組與分片。核心實驗比較固定的執行方式。各設定均未建立由解釋讀數驅動介入決策的連結。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2505.21487v1&quot;,
+    &quot;source_sha256&quot;: &quot;34929ffb7a6a2d83924153488c56a242e7ac68b0c82af61b1333f6c8b630e4dc&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2505.21487v1&quot;,
+    &quot;research_purpose&quot;: &quot;減少大型語言模型解碼時從高頻寬記憶體載入的 KV 快取資料，提高每位元組記憶體存取的運算量及多 GPU 平行效率，並檢驗模型品質能否維持。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.10.html">查有 read.10 · 模型內部統計量 的正式 loop</a></p></main></html>

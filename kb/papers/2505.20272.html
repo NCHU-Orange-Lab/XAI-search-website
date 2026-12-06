@@ -2,8 +2,115 @@
   &quot;id&quot;: &quot;2505.20272&quot;,
   &quot;title&quot;: &quot;Ground-R1: Incentivizing Grounded Visual Reasoning via Reinforcement Learning&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2505.20272&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2505.20272&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;由生成方框驅動的裁圖與作答流程，以及依方框尺度調整強化學習獎勵的 SRPO。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;原始影像、問題，以及定位階段生成的方框座標。&quot;,
+        &quot;output&quot;: &quot;該方框的裁圖，與原圖、問題一同用於後續作答。&quot;,
+        &quot;model&quot;: &quot;以 Qwen2.5-VL-7B-Instruct 為骨幹的 Ground-R1 視覺語言模型。&quot;,
+        &quot;timing&quot;: &quot;定位輸出後、作答前。附錄表 5 的提示允許多輪定位。&quot;,
+        &quot;verified&quot;: &quot;arXiv v3 §3.1 式（1）–（2）、圖 3 與附錄表 5 記載座標到裁圖再到作答的流程。§4.4 表 3 比較完整流程與移除定位階段的 Vanilla-R1，HR-8K 分數分別為 71.1 與 67.9。圖 5 與圖 7–9 提供定位及作答案例。&quot;,
+        &quot;missing&quot;: [
+          &quot;R&quot;
+        ]
+      },
+      {
+        &quot;input&quot;: &quot;定位方框的相對面積、生成格式是否合規，以及最終答案的評分。附錄明列選擇題採答案完全比對，開放題採相對標準答案的平均 ROUGE 分數。&quot;,
+        &quot;output&quot;: &quot;合併箱內與箱間獎勵所形成的優勢估計，用於更新策略模型。&quot;,
+        &quot;model&quot;: &quot;以 Qwen2.5-VL-7B-Instruct 為骨幹的 Ground-R1 視覺語言模型。&quot;,
+        &quot;timing&quot;: &quot;強化學習期間，在定位與作答取樣完成後計算。&quot;,
+        &quot;verified&quot;: &quot;arXiv v3 §3.2 式（3）–（7）與附錄 A 記載訓練目標。§4.4 表 3 相較同架構 GRPO，完整 SRPO 的 V* 為 87.4 對 85.3，HR-4K 為 75.0 對 73.8，HR-8K 為 71.1 對 69.3，分別增加 2.1、1.2、1.8 個百分點。箱內或箱間獎勵各自單用的消融均低於完整設定。圖 4 另以細粒度視覺搜尋訓練子集的標註方框衡量定位 IoU。&quot;,
+        &quot;missing&quot;: [
+          &quot;R&quot;
+        ]
+      }
+    ],
+    &quot;gap&quot;: &quot;裁圖直接使用生成的方框座標，訓練使用方框面積與任務評分。附錄表 5 允許模型繼續要求裁圖，但未記載獨立的內部讀數或由另一模型或人評讀思維鏈後決定裁圖。圖 4 的定位 IoU 用於評估。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;U2/select visual region&quot;,
+        &quot;label_zh&quot;: &quot;選取影像區域&quot;,
+        &quot;description_zh&quot;: &quot;從原始影像選取像素區域，將裁圖送入後續模型計算。&quot;,
+        &quot;relation&quot;: &quot;介入操作相符&quot;,
+        &quot;reason&quot;: &quot;依生成的方框裁切原圖，再把裁圖、原圖和問題一同送入作答階段。方框座標是定位階段生成的任務輸出。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/input / context&quot;,
+        &quot;relation&quot;: &quot;寫入面相符&quot;,
+        &quot;reason&quot;: &quot;裁圖直接補入作答階段的影像輸入。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/reward / preference signal&quot;,
+        &quot;label_zh&quot;: &quot;獎勵或偏好訊號&quot;,
+        &quot;description_zh&quot;: &quot;介入直接改動用於策略最佳化的獎勵、優勢估計或偏好訊號。&quot;,
+        &quot;relation&quot;: &quot;寫入面相符&quot;,
+        &quot;reason&quot;: &quot;方框相對面積決定分箱，箱內與箱間獎勵共同形成同一策略目標的優勢估計。獎勵依據是生成輸出及任務評分。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.12&quot;,
+        &quot;relation&quot;: &quot;不相符&quot;,
+        &quot;reason&quot;: &quot;同一策略模型生成推理文字與定位方框，工具依方框執行裁圖。原文未描述由另一模型或人評讀推理文字後決定介入。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Ground-R1: Thinking with Images via Scale Relative Policy Optimization&quot;
+      },
+      {
+        &quot;line_start&quot;: 86,
+        &quot;line_end&quot;: 86,
+        &quot;quote&quot;: &quot;arXiv:2505.20272v3  [cs.CV]  3 Feb 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 325,
+        &quot;line_end&quot;: 325,
+        &quot;quote&quot;: &quot;we extract corresponding image regions&quot;
+      },
+      {
+        &quot;line_start&quot;: 350,
+        &quot;line_end&quot;: 350,
+        &quot;quote&quot;: &quot;their relative areas&quot;
+      },
+      {
+        &quot;line_start&quot;: 615,
+        &quot;line_end&quot;: 615,
+        &quot;quote&quot;: &quot;+1.2% on HR-4K, and +1.8% on HR-8K.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1189,
+        &quot;line_end&quot;: 1189,
+        &quot;quote&quot;: &quot;a binary score based on exact answer matching,&quot;
+      },
+      {
+        &quot;line_start&quot;: 1262,
+        &quot;line_end&quot;: 1262,
+        &quot;quote&quot;: &quot;you will receive a cropped image based on the bounding box.&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目與正文的 arXiv 識別碼相同，確認為同一篇。所讀 v3 的題名為「Ground-R1: Thinking with Images via Scale Relative Policy Optimization」，與所附書目題名不同。書目記載首次公開年為 2025，原文首頁的 2026-02-03 是 v3 日期。所附資料未確認 v1 的確切日期或正式出版資訊。§3.1 的裁圖由模型生成的座標驅動，§3.2 的策略更新由方框面積、輸出格式與答案獎勵驅動。兩個設定均有可定位的介入與結果，但缺少符合 v6 的解釋讀數，因此列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2505.20272v3&quot;,
+    &quot;source_sha256&quot;: &quot;d26eef128cf03a08491bd1ea78bb245cc96233fb7bd7434be9cf777bf1c62592&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2505.20272v3&quot;,
+    &quot;research_purpose&quot;: &quot;降低視覺推理訓練對大型顯眼區域的偏重，改善小尺度證據定位與答題準確率。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.12.html">查有 read.12 · 評讀模型推理或內部輸出 的正式 loop</a></p></main></html>
