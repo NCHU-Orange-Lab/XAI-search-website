@@ -2,8 +2,136 @@
   &quot;id&quot;: &quot;2601.17532&quot;,
   &quot;title&quot;: &quot;Less is More for RAG: Information Gain Pruning for Generator-Aligned Reranking and Evidence Selection&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2601.17532&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2601.17532&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;IGP：以生成器輸出 Top-K entropy 計算 passage 的資訊增益（IG），依 IG 排序並以門檻 Tp 過濾注入上下文的 RAG 證據；以及 BM25 等檢索器下五個 QA benchmark 的 F1、input tokens 與 NTE 評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;查詢 q、單一候選 passage d，以及生成器在固定 prompt 與 greedy decoding 下逐步回傳的 Top-K log-probabilities。&quot;,
+        &quot;output&quot;: &quot;每個 passage 的 IG＝無證據時的 NU 減去注入 d 後的 NU；NU 為各步 Top-K entropy 除以 log K 後的平均。&quot;,
+        &quot;model&quot;: &quot;文字模態。Qwen2.5-Instruct（主實驗 7B，另有 0.5B–7B）與 Llama-3.x-Instruct（1B–8B），經 vLLM 推論。&quot;,
+        &quot;timing&quot;: &quot;推論時，在答案生成前對每個候選 passage 做 probing rollout。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2–3.3、§4.1.3（L271–276、L310–335、L397–400、L486–492）定義訊號與 probing 協定。&quot;,
+        &quot;missing&quot;: &quot;訊號只來自最後輸出分布，不屬合格的 interpretability readout（criterion-1）。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;候選 passages 的 IG 分數與門檻 Tp。&quot;,
+        &quot;output&quot;: &quot;依 IG 排序、只保留 IG ≥ Tp 的 passage 清單，再由原 TOPM truncate 得最終注入集合。&quot;,
+        &quot;model&quot;: &quot;RAG 管線的 rerank 階段，作用於生成器的輸入上下文。&quot;,
+        &quot;timing&quot;: &quot;推論時，檢索後、截斷與答案生成前。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.4、§4.2、表 4（L364–369、L401–406、L656–716）。BM25、TopM=1 時平均 F1 由 BM25 基線 .221 升至 IGP(0.05) .312，平均 TK 由 216.6 降至 115.3；TopM=5 時平均 F1 由 .288 升至 .322，TK 由 836.9 降至 202.9。只排序不過濾的 +IG 在 TopM=5 平均 F1 為 .288，與基線相同。&quot;,
+        &quot;missing&quot;: &quot;控制與介入成效已驗證，正式收錄所缺為驅動決定的合格讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;NQ、TriviaQA、PopQA、SQuAD、AmbigQA 五個 QA benchmark，BM25 等檢索器與 CE、BGE、YesNo、QLM 等 reranker 基線。&quot;,
+        &quot;output&quot;: &quot;token-level F1、最終輸入 token 數 TK 與 normalized token efficiency NTE；另有 Tp、K、MT 敏感度與 NDCG–F1 相關分析。&quot;,
+        &quot;model&quot;: &quot;上列 Qwen2.5 與 Llama-3.x 生成器。&quot;,
+        &quot;timing&quot;: &quot;離線評測；NQ/TriviaQA/PopQA 用 test split，SQuAD/AmbigQA 用 dev split。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.1–4.4、表 2、表 4–5、圖 4（L468–480、L684–770、L876–910）。&quot;,
+        &quot;missing&quot;: &quot;評測本身完整，缺合格讀數。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;控制流程（排序與門檻過濾）與輸入介入的成效已有實驗驗證，但驅動決定的訊號只取自最後輸出分布的 Top-K log-probabilities，缺合格的 interpretability readout。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.11&quot;,
+        &quot;relation&quot;: &quot;用途相近&quot;,
+        &quot;reason&quot;: &quot;IG 以 NU 代表生成器的不確定度，但 Eq. (2)–(5) 只用每步最後輸出的 Top-K logits。read.11 要求由中間層狀態或注意力算出，只用最後輸出分布者依規則記 criterion-1。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.4 依 IG 由高到低排序 candidates，只保留 IG ≥ Tp 的 passage，再交由 TOPM truncate。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/threshold gate&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;門檻 Tp 作為 admission barrier，決定每個 passage 是否進入後續截斷。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/input / context&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;介入改變注入生成器上下文的 evidence passage 集合，不改模型參數或內部狀態。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;criterion-1&quot;,
+        &quot;relation&quot;: &quot;排除正式收錄的依據&quot;,
+        &quot;reason&quot;: &quot;決定寫入的訊號全部來自最後輸出分布，作者明示 IGP 不需參數存取。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Less is More for RAG: Information Gain Pruning for&quot;
+      },
+      {
+        &quot;line_start&quot;: 58,
+        &quot;line_end&quot;: 58,
+        &quot;quote&quot;: &quot;arXiv:2601.17532v1  [cs.CL]  24 Jan 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 271,
+        &quot;line_end&quot;: 271,
+        &quot;quote&quot;: &quot;IGP computes a black-box uncertainty proxy from step-wise outputs using only Top-𝐾 log-probabilities&quot;
+      },
+      {
+        &quot;line_start&quot;: 272,
+        &quot;line_end&quot;: 273,
+        &quot;quote&quot;: &quot;information gain (IG), as the reduction in NU&quot;
+      },
+      {
+        &quot;line_start&quot;: 366,
+        &quot;line_end&quot;: 367,
+        &quot;quote&quot;: &quot;applies a pruning threshold 𝑇𝑝 to filter weak or negative-utility evidence&quot;
+      },
+      {
+        &quot;line_start&quot;: 275,
+        &quot;line_end&quot;: 276,
+        &quot;quote&quot;: &quot;IGP is label-free, training-free, and parameter-free.&quot;
+      },
+      {
+        &quot;line_start&quot;: 489,
+        &quot;line_end&quot;: 489,
+        &quot;quote&quot;: &quot;Qwen2.5-Instruct and Llama-3.x-Instruct&quot;
+      },
+      {
+        &quot;line_start&quot;: 700,
+        &quot;line_end&quot;: 700,
+        &quot;quote&quot;: &quot;+IGP(0.05) .253 103.8 3.5 .513 102.9 2.6 .228 137.0 2.1 .235 123.2 2.5 .334 109.5 3.4 .312 115.3 2.7&quot;
+      },
+      {
+        &quot;line_start&quot;: 693,
+        &quot;line_end&quot;: 693,
+        &quot;quote&quot;: &quot;BM25 .149 215.6 1.0 .430 224.8 1.0 .169 212.5 1.0 .164 213.5 1.0 .191 216.4 1.0 .221 216.6 1.0&quot;
+      },
+      {
+        &quot;line_start&quot;: 709,
+        &quot;line_end&quot;: 709,
+        &quot;quote&quot;: &quot;+IGP(0.05) .257 168.2 6.0 .520 155.3 5.7 .238 281.6 3.3 .248 225.1 4.0 .345 184.0 5.6 .322 202.9 4.6&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2601.17532v1，首次公開日為 2026-01-24，符合年份門檻；首頁註明投稿 Elsevier 的預印本，正式出版資訊未獲確認。§3.2–3.4 的 IGP 以生成器逐步輸出的 Top-K log-probabilities 計算 Top-K entropy 與 normalized uncertainty（NU），再以注入單一 passage 前後 NU 的減少量（IG）排序並以門檻 Tp 過濾 passage。訊號只來自最後輸出分布，作者也明示不需參數存取、可用於 black-box LLM。依 RULEPACK 1 節第 1 條與 3 節 read.11，只用最後輸出分布的 entropy 不算讀數，屬 criterion-1。依訊號排序與門檻過濾 RAG 證據的控制流程、五個 QA benchmark 的品質與 token 成本評測可重用，因此列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2601.17532v1&quot;,
+    &quot;source_sha256&quot;: &quot;34d201ebf4bafa69c8148d04213ece1fcc357d56510d40f2efca8f59f5277ee8&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2601.17532v1&quot;,
+    &quot;research_purpose&quot;: &quot;在有限上下文預算下，以生成器角度的證據效用取代 relevance 排序，挑選與過濾 RAG 檢索 passage，提升開放領域問答品質並降低最終輸入 token 成本。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

@@ -2,8 +2,125 @@
   &quot;id&quot;: &quot;2601.19221&quot;,
   &quot;title&quot;: &quot;DREAMSTATE: Diffusing States and Parameters for Recurrent Large Language Models&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2601.19221&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2601.19221&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;以條件式 DiT 生成 RWKV-7 recurrent state 並用於初始化推論；以 DiT 依全域條件生成 WKV 投影參數並與靜態參數內插的混合架構；persona prompt 的 state t-SNE 分群。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;RWKV-7 0.1B 在文字語料上跑出的 (text context, final state) 配對；單層多 head state 攤平後作為 DiT patch 序列，條件為文字 embedding。&quot;,
+        &quot;output&quot;: &quot;依 prompt 生成的單層 RWKV state，可對兩組初始雜訊內插得到混合 state。&quot;,
+        &quot;model&quot;: &quot;文字模態，RWKV-7 0.1B；DiT-B/4 擴散模型另行訓練。&quot;,
+        &quot;timing&quot;: &quot;先離線收集 state 訓練 DiT，推論時生成 state 並用於初始化 RWKV-7。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1、§4.1–4.2、表 1（L190–224、L279–344、L740–）。表 1 以 storyteller／perseverance 提示比較 real state 基線、DREAMSTATE 與內插 state 的生成文字，只有定性比較。&quot;,
+        &quot;missing&quot;: &quot;寫入值由生成模型依 prompt 產生，缺模型內部讀數決定寫入；無量化指標。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;可變長度輸入序列，目前實作以第一個 token 的 embedding 作為全域條件 c。&quot;,
+        &quot;output&quot;: &quot;WKV 的 Wr、Wk、Wv 生成參數，與靜態參數以可學 α 內插。&quot;,
+        &quot;model&quot;: &quot;RWKV-7 0.1B 混合架構，Parameter DiT 為 DiT-B/4。&quot;,
+        &quot;timing&quot;: &quot;端到端訓練，於 Pile 子集上以語言模型損失加參數擴散損失聯合最佳化。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2、§4.3、圖 3（L225–276、L345–355、L398–401），只報告兩項損失穩定下降。&quot;,
+        &quot;missing&quot;: &quot;條件訊號不是 interpretability 讀數，屬端到端學出的參數生成；缺與基線比較的下游結果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;附錄 A 的專家 persona prompt。&quot;,
+        &quot;output&quot;: &quot;RWKV-7 final state 的 t-SNE 二維投影與分群。&quot;,
+        &quot;model&quot;: &quot;RWKV-7 0.1B。&quot;,
+        &quot;timing&quot;: &quot;事後分析。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.2、圖 2、附錄 A（L286–308、L369–370、L385–）；作者描述技術類與創作類 persona 分群，未報量化分群指標。&quot;,
+        &quot;missing&quot;: &quot;分析未驅動任何介入。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;寫入值來自依文字條件生成的 state 或參數，缺由模型內部讀數決定寫入的連結；state 初始化實驗只有定性文字比較，參數生成只有訓練損失，缺量化的控制或改善結果。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;pi&quot;,
+      &quot;E&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;U2/clamp / overwrite&quot;,
+        &quot;relation&quot;: &quot;操作相近&quot;,
+        &quot;reason&quot;: &quot;§4.2 以 DREAMSTATE 生成的 state 直接取代 RWKV-7 的初始 state，屬覆寫模型內部狀態；但寫入值不是由讀數決定。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/initialization&quot;,
+        &quot;relation&quot;: &quot;用途相近&quot;,
+        &quot;reason&quot;: &quot;直接作用位置是推論開始時的 recurrent state 初始值，並非模型參數的初始化，相符程度待確認。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;不相符&quot;,
+        &quot;reason&quot;: &quot;§4.2 的 t-SNE 只是事後視覺化 state 分群，未以其數值決定任何寫入；Parameter DiT 的條件是第一個 token 的 embedding。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;DREAMSTATE: Diffusing States and Parameters for Recurrent Large&quot;
+      },
+      {
+        &quot;line_start&quot;: 93,
+        &quot;line_end&quot;: 93,
+        &quot;quote&quot;: &quot;arXiv:2601.19221v1  [cs.CL]  27 Jan 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 203,
+        &quot;line_end&quot;: 204,
+        &quot;quote&quot;: &quot;is trained to predict the noise added&quot;
+      },
+      {
+        &quot;line_start&quot;: 252,
+        &quot;line_end&quot;: 253,
+        &quot;quote&quot;: &quot;the embedding of the first token&quot;
+      },
+      {
+        &quot;line_start&quot;: 257,
+        &quot;line_end&quot;: 257,
+        &quot;quote&quot;: &quot;θWKV-final =α·θstatic + (1−α)·θgen (4)&quot;
+      },
+      {
+        &quot;line_start&quot;: 279,
+        &quot;line_end&quot;: 279,
+        &quot;quote&quot;: &quot;We use a pre-trained RWKV-7 0.1B model as our base.&quot;
+      },
+      {
+        &quot;line_start&quot;: 296,
+        &quot;line_end&quot;: 296,
+        &quot;quote&quot;: &quot;real states form distinct clusters corresponding to their&quot;
+      },
+      {
+        &quot;line_start&quot;: 315,
+        &quot;line_end&quot;: 316,
+        &quot;quote&quot;: &quot;of the RWKV-7 model, with a qualitative comparison&quot;
+      },
+      {
+        &quot;line_start&quot;: 349,
+        &quot;line_end&quot;: 349,
+        &quot;quote&quot;: &quot;loss demonstrates a stable and consistent decrease over&quot;
+      },
+      {
+        &quot;line_start&quot;: 740,
+        &quot;line_end&quot;: 741,
+        &quot;quote&quot;: &quot;Table 1: Qualitative comparison of text generation from dif-&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致，首頁標示 arXiv:2601.19221v1，首次公開日為 2026-01-27，符合年份門檻。所附來源未確認正式出版資訊。第一部分以條件式 DiT 學習 RWKV-7 單層 state 的分布，再以生成的 state 初始化模型生成文字，條件為文字 embedding，訓練目標是模型 state，但寫入值由另行訓練的生成模型依 prompt 產生，沒有對當下單位讀取模型內部計算並據以決定寫入，且表 1 只有定性比較。第二部分由 Parameter DiT 依第一個 token 的 embedding 生成 WKV 投影參數，屬端到端學出的架構，條件訊號不是 interpretability 讀數，結果只有訓練損失曲線。兩部分均缺合格讀數（criterion-1），亦缺量化的控制或改善證據。state 生成與覆寫初始 state 的元件、persona prompt 的 state t-SNE 分析具體可重用，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2601.19221v1&quot;,
+    &quot;source_sha256&quot;: &quot;dcd4f02c99737da8091f850088c5c6eae674b5534c3d456b699c2887a9822e0e&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2601.19221v1&quot;,
+    &quot;research_purpose&quot;: &quot;探討 RWKV 類 RNN 的內部 state 能否作為可生成、可編輯的表徵，並提出以擴散模型依全域上下文動態生成 recurrence 參數的混合架構。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>
