@@ -2,7 +2,7 @@
   &quot;id&quot;: &quot;2601.06551&quot;,
   &quot;title&quot;: &quot;L-RAG: Balancing Context and Retrieval with Entropy-Based Lazy Loading&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2601.06551&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;excluded&quot;,
   &quot;history&quot;: [
     {
@@ -11,5 +11,118 @@
       &quot;former_loop_id&quot;: &quot;x2601.06551&quot;
     }
   ],
-  &quot;source_note&quot;: &quot;B06（loop x2601.06551）：G1 = efficiency、R1 = read.10、V1 = none；B06：G1 = efficiency、R1 = read.10、V1 = none。依逐 query encoder embedding 決定寫入文段，Phi-2 的最終 entropy 只控制檢索觸發。&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;B06（loop x2601.06551）：G1 = efficiency、R1 = read.10、V1 = none；B06：G1 = efficiency、R1 = read.10、V1 = none。依逐 query encoder embedding 決定寫入文段，Phi-2 的最終 entropy 只控制檢索觸發。&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2601.06551&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;以輸出 entropy 門檻觸發檢索的 L-RAG 兩層 context 架構（summary 先行、必要時加入 top-3 chunk 並重新生成），以及 SQuAD 2.0 上準確率、檢索率、token 數與延遲估計的評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;Phi-2 在 query 加 summary context 下生成各步的 next-token 機率分布。&quot;,
+        &quot;output&quot;: &quot;各步 entropy H(t) 的平均值 H̄，與門檻 τ 比較得到是否觸發檢索。&quot;,
+        &quot;model&quot;: &quot;文字模態，Phi-2（2.7B）。&quot;,
+        &quot;timing&quot;: &quot;推論時，第一次生成期間或完成後。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §III 式 (1)–(7)（L58–L80）；§V-F 與圖 6（L217、L275–L278）報正確與錯誤答案平均 entropy 1.72 與 2.20 nats，t-test p&lt;0.001，Cohen&#x27;s d=0.44。&quot;,
+        &quot;missing&quot;: &quot;訊號只取自最後輸出分布，缺合格的內部讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;觸發檢索的 query 及以 all-MiniLM-L6-v2 編碼的 chunk 索引。&quot;,
+        &quot;output&quot;: &quot;top-3 chunk 接在 summary 後的擴充 context，並從頭重新生成答案。&quot;,
+        &quot;model&quot;: &quot;現成 sentence transformer 檢索器加 Phi-2 生成器。&quot;,
+        &quot;timing&quot;: &quot;推論時，gate 觸發後。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §III（L83–L96）、§IV（L129）；表 I–II（L148–L210）：No Retrieval 53.8%、Standard RAG 77.8%（檢索率 100%）、Strong RAG 79.8%、L-RAG τ=0.5 78.2%（92%）、τ=1.0 76.0%（74%）、τ=1.5 71.6%（54%），N=500。&quot;,
+        &quot;missing&quot;: &quot;檢索相似度來自現成外部 encoder，不屬合格讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;各設定的檢索率與假設的檢索延遲。&quot;,
+        &quot;output&quot;: &quot;每 query 估計延遲節省與 break-even 點。&quot;,
+        &quot;model&quot;: &quot;分析模型，式 (8)–(9)。&quot;,
+        &quot;timing&quot;: &quot;事後估算，非實測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §V-E、表 III、圖 5（L222–L245）：τ=1.0 在 500ms 檢索延遲下估計節省 80ms，break-even 192ms。&quot;,
+        &quot;missing&quot;: &quot;延遲為公式估計，未在實際部署量測。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;控制流程（門檻 gate、觸發檢索、改變輸入 context）與成效已在表 I–III 驗證，但 gate 訊號只取自最後輸出分布的 entropy，檢索排序使用現成外部 encoder，缺合格的可解釋性讀數。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;pi1/threshold gate&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;式 (7) 以平均 entropy 是否大於 τ 決定是否觸發檢索。正式迴圈資格仍取決於訊號來源。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/input / context&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;觸發後把檢索到的 chunk 接在 summary 後形成擴充 context 並重新生成，作用位置為生成模型的輸入。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.11&quot;,
+        &quot;relation&quot;: &quot;用途相近&quot;,
+        &quot;reason&quot;: &quot;entropy 用於估計輸出不確定度，但 read.11 要求由注意力或激活等內部訊號計算；本文只用最後輸出分布。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.10&quot;,
+        &quot;relation&quot;: &quot;不相符&quot;,
+        &quot;reason&quot;: &quot;舊紀錄將檢索 embedding 記為 read.10；實際為現成 all-MiniLM-L6-v2 對 query 與 chunk 的 embedding 相似度，屬現成外部 encoder 輸出。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 9,
+        &quot;line_end&quot;: 9,
+        &quot;quote&quot;: &quot;arXiv:2601.06551v1 [cs.IR] 10 Jan 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 10,
+        &quot;line_end&quot;: 10,
+        &quot;quote&quot;: &quot;L-RAG: Balancing Context and Retrieval with Entropy-Based Lazy Loading&quot;
+      },
+      {
+        &quot;line_start&quot;: 79,
+        &quot;line_end&quot;: 79,
+        &quot;quote&quot;: &quot;is a calibrated threshold and&quot;
+      },
+      {
+        &quot;line_start&quot;: 79,
+        &quot;line_end&quot;: 79,
+        &quot;quote&quot;: &quot;the system invokes retrieval and regenerates with expanded context&quot;
+      },
+      {
+        &quot;line_start&quot;: 129,
+        &quot;line_end&quot;: 129,
+        &quot;quote&quot;: &quot;Each chunk is embedded using all-MiniLM-L6-v2&quot;
+      },
+      {
+        &quot;line_start&quot;: 124,
+        &quot;line_end&quot;: 124,
+        &quot;quote&quot;: &quot;We selected Microsoft Phi-2 [18] as our primary language model.&quot;
+      },
+      {
+        &quot;line_start&quot;: 185,
+        &quot;line_end&quot;: 185,
+        &quot;quote&quot;: &quot;The 0.4 percentage point difference is not statistically significant ( $p=0.88$ )&quot;
+      },
+      {
+        &quot;line_start&quot;: 278,
+        &quot;line_end&quot;: 278,
+        &quot;quote&quot;: &quot;The effect size (Cohen’s $d=0.44$ ) is small-to-medium&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2601.06551v1，日期 2026-01-10，符合年份門檻；所附來源只確認預印本版本，正式出版資訊未獲確認。§III 的 gating 以 Phi-2 生成時各步 next-token 分布的 entropy 平均值與門檻 τ 比較，決定是否觸發檢索並重新生成；決定寫入的訊號全部只來自最後輸出分布，依 RULEPACK 收錄條件第 1 條不算合格讀數。觸發後的 top-k 檢索使用直接取用的現成外部 encoder all-MiniLM-L6-v2 計算 cosine 相似度，屬現成外部 encoder 輸出，記 criterion-1。舊紀錄以 B06 未達標排除並將檢索 embedding 編為 read.10；依現行條文重查後，整篇無合格 loop。entropy 門檻觸發檢索、summary-first 兩層 context、延遲模型與 SQuAD 2.0 評測可重用，因此列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2601.06551v1&quot;,
+    &quot;source_sha256&quot;: &quot;c593a2d3568099acb69dd5042e516aeab2e106bcdaed9127e25e41889694a306&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2601.06551v1&quot;,
+    &quot;research_purpose&quot;: &quot;在 RAG 中依模型輸出不確定度決定是否檢索，減少向量資料庫查詢與延遲，同時維持問答準確率。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.11.html">查有 read.11 · 由內部訊號估計不確定性 的正式 loop</a></p><p><a href="../class-read.10.html">查有 read.10 · 模型內部統計量 的正式 loop</a></p></main></html>

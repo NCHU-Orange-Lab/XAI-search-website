@@ -2,8 +2,119 @@
   &quot;id&quot;: &quot;2601.07208&quot;,
   &quot;title&quot;: &quot;MAESTRO: Meta-learning Adaptive Estimation of Scalarization Trade-offs for Reward Optimization&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2601.07208&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2601.07208&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;以最後層 hidden state 為輸入、以 GRPO advantage 作 meta-reward 訓練的 Conductor，輸出逐 rollout 的多目標 reward scalarization 權重；七個開放域 benchmark 的比較與輸入層消融。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;policy 對完整 prompt＋response 的最後一層 hidden state h。&quot;,
+        &quot;output&quot;: &quot;reward-emphasis 動作的 categorical 分布（softmax((Wh+b)/τ)），訓練時抽樣動作，推論時直接輸出連續分布作權重。&quot;,
+        &quot;model&quot;: &quot;Qwen3-8B 與 Llama-3.1-8B-Instruct 的 GRPO 訓練；Conductor 為線性投影頭。&quot;,
+        &quot;timing&quot;: &quot;GRPO 訓練期，逐 rollout 決定權重；Conductor 以緩衝的 (h,a,Â) 非同步週期更新。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §3.1–3.2（L337–430）。表 4（L761–769）在 Qwen3-8B 比較 Last／First／Middle 層輸入，SS-GEN 為 92.52／91.30／88.80。&quot;,
+        &quot;missing&quot;: &quot;Conductor 只以 GRPO advantage（任務目標）訓練，輸入為原始激活，缺合格讀數（T38）。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;五個 reward：格式、perplexity（參考答案 NLL）、entropy、長度懲罰及預訓練 reward model 的語意偏好分數，均正規化至 [0,1]。&quot;,
+        &quot;output&quot;: &quot;依 Conductor 權重加總的 scalar reward，供 GRPO advantage 計算。&quot;,
+        &quot;model&quot;: &quot;被訓練的 policy 本身算 perplexity 與 entropy。&quot;,
+        &quot;timing&quot;: &quot;每個 rollout 生成後。&quot;,
+        &quot;verified&quot;: &quot;附錄 B（L1140–1213）定義各 reward。&quot;,
+        &quot;missing&quot;: &quot;perplexity 與 entropy 為最後輸出機率統計，依規則不算讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;七個 benchmark（NR、SS-GEN、WebInstruct、ToMBench、GeneralThoughts、OPUS-Books、EmoBench）。&quot;,
+        &quot;output&quot;: &quot;外部 LLM judge 三次多數決的偏好百分比，及訓練時間比較。&quot;,
+        &quot;model&quot;: &quot;Qwen3-8B、Llama-3.1-8B-Instruct；基線含 Base、SFT、CoT、NOVER、Eq、EM、Rand。&quot;,
+        &quot;timing&quot;: &quot;訓練後評估。&quot;,
+        &quot;verified&quot;: &quot;表 1（L557–580）：Qwen3-8B 在 NR 上 Ours 53.20%，Eq 47.20%、Rand 45.50%。表 2（L642–648）：SS-GEN 訓練時間有 Conductor 05:20:04、無 Conductor 06:40:25（-20.1%）。&quot;,
+        &quot;missing&quot;: &quot;結果驗證的是 learned controller 的效果，非讀數驅動的介入。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;Conductor 的輸入是原始激活，映射只以任務／行為目標（GRPO advantage）訓練，缺合格的 interpretability readout；其餘 reward 為輸出機率、格式與長度統計。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;pi1/becomes objective&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;Conductor 輸出的權重向量 w(h,a) 直接進入 GRPO reward 的 scalarization（式 2–3），屬由分數決定訓練目標。正式資格仍取決於輸入是否為合格讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/loss term&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;介入作用在 policy 訓練所用的 reward 組合權重，對應訓練目標項。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.05&quot;,
+        &quot;relation&quot;: &quot;形式相近、不符&quot;,
+        &quot;reason&quot;: &quot;Conductor 為線性投影後接 softmax，形式類似線性 probe，但以 GRPO advantage 訓練、無讀數目標標籤，依 T38／U01 不算 read.05。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;MAESTRO: Meta-learning Adaptive Estimation of Scalarization&quot;
+      },
+      {
+        &quot;line_start&quot;: 132,
+        &quot;line_end&quot;: 132,
+        &quot;quote&quot;: &quot;arXiv:2601.07208v2  [cs.LG]  12 Apr 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 339,
+        &quot;line_end&quot;: 341,
+        &quot;quote&quot;: &quot;state of policy πθ after processing the full sequence&quot;
+      },
+      {
+        &quot;line_start&quot;: 358,
+        &quot;line_end&quot;: 359,
+        &quot;quote&quot;: &quot;implemented as a lightweight linear&quot;
+      },
+      {
+        &quot;line_start&quot;: 373,
+        &quot;line_end&quot;: 374,
+        &quot;quote&quot;: &quot;We optimize the Conductor using the policy&quot;
+      },
+      {
+        &quot;line_start&quot;: 1141,
+        &quot;line_end&quot;: 1142,
+        &quot;quote&quot;: &quot;consisting of five complementary components.&quot;
+      },
+      {
+        &quot;line_start&quot;: 559,
+        &quot;line_end&quot;: 559,
+        &quot;quote&quot;: &quot;NR 39.60 26.00 43.00 46.90 47.20 52.00 45.50 53.20&quot;
+      },
+      {
+        &quot;line_start&quot;: 762,
+        &quot;line_end&quot;: 762,
+        &quot;quote&quot;: &quot;SS-GEN 92.52 91.30 88.80&quot;
+      },
+      {
+        &quot;line_start&quot;: 643,
+        &quot;line_end&quot;: 643,
+        &quot;quote&quot;: &quot;SS-GEN 05:20:04 06:40:25 -20.1%&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2601.07208v2，日期 2026-04-12，符合 2024 年起的年份門檻；正式出版資訊未獲確認。MAESTRO 以 policy 最後一層 hidden state（prompt＋response）為輸入，經線性投影加 softmax 的 Conductor 輸出 reward-emphasis 動作，決定五個 reward 的 scalarization 權重，再進入 GRPO 訓練（§3.1–3.2）。Conductor 只以 GRPO group-relative advantage 作 meta-reward 以 policy gradient 訓練，沒有讀數目標標籤；原始激活只作為該學得映射的輸入，依 RULEPACK 學出的打分元件 (2) 與第八批決定 T38 視為沒有合格讀數，記 criterion-4。五個 reward 中的 perplexity 與 entropy 屬最後輸出機率統計，依規則不算讀數。Conductor、動態 reward 權重機制與七個 benchmark 的比較可重用，因此列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2601.07208v2&quot;,
+    &quot;source_sha256&quot;: &quot;d4d17f09925e9b19092ee56c730645d7638fbd16ddc5dc9adcd424951b2f1b16&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2601.07208v2&quot;,
+    &quot;research_purpose&quot;: &quot;將 GRPO 延伸至缺乏可驗證答案的開放域生成，以依 prompt–response 語意動態調整多個 reward 的權重，平衡創造性、事實性等相衝突目標。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.05.html">查有 read.05 · 用標籤判讀模型表徵 的正式 loop</a></p></main></html>
