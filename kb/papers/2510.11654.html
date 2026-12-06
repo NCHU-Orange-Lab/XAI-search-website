@@ -2,8 +2,128 @@
   &quot;id&quot;: &quot;2510.11654&quot;,
   &quot;title&quot;: &quot;FinVet: A Collaborative Framework of RAG and External Fact-Checking Agents for Financial Misinformation Detection&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2510.11654&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2510.11654&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;雙 RAG 管線的三階分流、外部查核命中與模型備援、來源優先及信心排序，以及 FinFact 的基準與管線消融。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;金融主張、共用向量庫檢索所得文件及最大餘弦相似度。&quot;,
+        &quot;output&quot;: &quot;高相似度時直接擷取文件標籤、證據與來源。中間區間加入檢索上下文並由模型判定。低相似度或查無文件時使用角色提示。&quot;,
+        &quot;model&quot;: &quot;all-MiniLM-L6-v2、FAISS、LLaMA-3.3-70B-Instruct、Mixtral-8x7B-Instruct-v0.1。&quot;,
+        &quot;timing&quot;: &quot;每筆主張檢索後，決定是否及如何呼叫查核模型。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2，§IV.B.1、演算法 2、§V.A 第 505–524 行。中間區間將相似度與模型自報信心取平均，並依模型對文件相關性的判斷標示來源。正文第 357 行將 0.6 納入高區間，演算法第 546 行要求嚴格大於高門檻，故邊界值的實際分流未確認。門檻在 FinFact 上測試，原文未指定校準切分。&quot;,
+        &quot;missing&quot;: [
+          &quot;R&quot;
+        ]
+      },
+      {
+        &quot;input&quot;: &quot;金融主張與外部事實查核服務的比對結果。&quot;,
+        &quot;output&quot;: &quot;命中時採外部判決、理由及來源，信心設為 1.0。查無紀錄時由模型產生判決、理由及信心。&quot;,
+        &quot;model&quot;: &quot;Google Fact Check Tools API 與 LLaMA-3.3-70B-Instruct。&quot;,
+        &quot;timing&quot;: &quot;逐筆主張查核，先比對外部紀錄。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2，§IV.B.2 第 432–469 行、§V.A 第 581–586 行及附錄 A。表 III 中，外部查核加模型備援的 F1 為 0.77，僅外部查核為 0.62。正文提及內部分數或自評，附錄顯示自報信心格式，未交代任何內部分數的擷取方式。&quot;,
+        &quot;missing&quot;: [
+          &quot;R&quot;
+        ]
+      },
+      {
+        &quot;input&quot;: &quot;三條管線的判決、證據、來源及信心分數。&quot;,
+        &quot;output&quot;: &quot;外部查核命中時直接採納，否則取最高信心的候選結果。全部信心為零時輸出資訊不足。&quot;,
+        &quot;model&quot;: &quot;FinVet 的結果正規化與固定規則整合器。&quot;,
+        &quot;timing&quot;: &quot;三條查核管線完成後。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2，演算法 1 第 385–402 行及 §IV.C–D 第 470–496 行。原文稱信心加權投票，所列規則為來源優先及最高分選取，未列同標籤票數加總。附錄 A 第 994–1006 行把理由及信心列為同次模型回覆的欄位。&quot;,
+        &quot;missing&quot;: [
+          &quot;R&quot;
+        ]
+      },
+      {
+        &quot;input&quot;: &quot;FinFact 的 3,369 筆含標籤主張。分層切分後以 85% 建立向量庫，15% 作為測試資料。&quot;,
+        &quot;output&quot;: &quot;真、假、資訊不足三類判決的準確率、精確率、召回率與 F1。&quot;,
+        &quot;model&quot;: &quot;完整 FinVet、各單獨管線，以及 GPT-3.5 零樣本與思維鏈提示基準。&quot;,
+        &quot;timing&quot;: &quot;推論後評估。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2，§V.B–D、表 I–III。完整 FinVet 的 F1 為 0.85，準確率為 0.84。外部查核加模型備援的 F1 為 0.77，僅外部查核與 LLaMA RAG 均為 0.62，Mixtral RAG 為 0.49，GPT-3.5 零樣本與思維鏈基準分別為 0.51 與 0.45。按表列值，完整系統相對 0.77 的 F1 絕對差為 0.08，相對增加約 10.4%。相對 0.62 的絕對差為 0.23，相對增加約 37.1%。&quot;,
+        &quot;missing&quot;: []
+      }
+    ],
+    &quot;gap&quot;: &quot;未確認推論時從模型內部狀態取得不確定度，或由另一模型或人評讀中間推理並將判斷接回控制。附錄的角色提示由同一模型產生理由及信心。表 II–III 比較整體管線，未單獨量測三階分流、判決整合或拒判規則的效果。§VIII 將使用者回饋與延遲量測列為未來工作。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;pi1/threshold gate&quot;,
+        &quot;relation&quot;: &quot;部分符合&quot;,
+        &quot;reason&quot;: &quot;最大檢索相似度與門檻的比較決定查核路徑。分數來自外部編碼器的文件相似度，原文未提供生成模型的解釋讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/input / context&quot;,
+        &quot;relation&quot;: &quot;符合&quot;,
+        &quot;reason&quot;: &quot;中間相似度區間將檢索證據與主張一併提供給查核模型，低相似度或查無文件時改用角色提示。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/select candidate&quot;,
+        &quot;relation&quot;: &quot;符合&quot;,
+        &quot;reason&quot;: &quot;外部查核命中時採其結果，其餘情形選取單一路徑的最高信心結果。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/abstain / refuse / defer&quot;,
+        &quot;relation&quot;: &quot;符合&quot;,
+        &quot;reason&quot;: &quot;三路信心皆為零時以資訊不足判決放棄真偽分類。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 93,
+        &quot;line_end&quot;: 93,
+        &quot;quote&quot;: &quot;arXiv:2510.11654v2  [cs.IR]  17 Nov 2025&quot;
+      },
+      {
+        &quot;line_start&quot;: 355,
+        &quot;line_end&quot;: 355,
+        &quot;quote&quot;: &quot;cosine similarity. This adaptive approach works as follows:&quot;
+      },
+      {
+        &quot;line_start&quot;: 447,
+        &quot;line_end&quot;: 447,
+        &quot;quote&quot;: &quot;confidence value of 1.0.&quot;
+      },
+      {
+        &quot;line_start&quot;: 488,
+        &quot;line_end&quot;: 488,
+        &quot;quote&quot;: &quot;highest confidence score across all pipelines.&quot;
+      },
+      {
+        &quot;line_start&quot;: 676,
+        &quot;line_end&quot;: 676,
+        &quot;quote&quot;: &quot;FinVet 0.84 0.86 0.84 0.85&quot;
+      },
+      {
+        &quot;line_start&quot;: 1004,
+        &quot;line_end&quot;: 1004,
+        &quot;quote&quot;: &quot;Evidence: [Your detailed reasoning]&quot;
+      },
+      {
+        &quot;line_start&quot;: 1006,
+        &quot;line_end&quot;: 1006,
+        &quot;quote&quot;: &quot;Confidence: [0.0-1.0]&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文第 3–5 行一致。arXiv v2 標示 2025 年 11 月 17 日，因此可確認本文在 2025 年已公開，符合年份門檻。所給原文未直接確認 v1 日期或正式出版資訊。FinVet 實作檢索分流、外部查核備援及候選判決選取。分流依外部檢索編碼器的相似度，整合依來源與各管線的信心欄位。附錄 A 顯示信心可由模型直接以文字輸出，原文未確認合格的模型解釋讀數驅動這些操作。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2510.11654v2&quot;,
+    &quot;source_sha256&quot;: &quot;25efc8c80da0cd6b12b30ba7c4084143b39d7be73e88038ab6b577baba05a3ea&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2510.11654v2&quot;,
+    &quot;research_purpose&quot;: &quot;提高金融主張查核的準確性與可追溯性，讓判決附有支持理由、來源、信心分數，並可在證據不足時輸出 NEI。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>
