@@ -2,8 +2,123 @@
   &quot;id&quot;: &quot;2507.21848&quot;,
   &quot;title&quot;: &quot;EDGE-GRPO: Entropy-Driven GRPO with Guided Error Correction for Advantage Diversity&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2507.21848&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2507.21848&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;熵驅動優勢值（EDA）、引導式錯誤修正（GEC）、強制反思對照，以及依生成答案正確率篩選的 DeepScaleR-Hard-1K。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;同題訓練回覆的逐詞元最終 logits、答案正誤及初始 GRPO 優勢值。&quot;,
+        &quot;output&quot;: &quot;將每個回覆的平均詞彙熵除以組內平均熵，再以該比值作為初始優勢值的除數，所得優勢值用於策略更新。初始優勢值為零時仍為零。&quot;,
+        &quot;model&quot;: &quot;Qwen2.5-Math-1.5B 與 7B 的 EDA 訓練設定。&quot;,
+        &quot;timing&quot;: &quot;訓練時生成同題回覆並計算初始優勢值後，在 GRPO 策略更新之前縮放。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1，式 (3)–(7)、表 1–3、圖 3 與圖 6。評測溫度 0.1，總 pass@1 以五個數學基準共 1,560 題為分母。同骨幹、同資料下，從 Force-R 加入 EDA，Random-1K 的 1.5B 由 42.63% 升至 45.83%，7B 由 47.76% 降至 45.71%。Hard-1K 的 1.5B 由 41.55% 升至 42.44%，7B 由 40.26% 升至 45.19%。溫度 0.1 時兩個基礎 Qwen2.5-Math 模型的 RCM 均為 0.0909，圖 6 顯示正答與錯答熵分布重疊。圖 5 的完整方法曲線量測縮放前優勢變異。&quot;,
+        &quot;missing&quot;: &quot;優勢值縮放使用最終輸出分布的不確定度，缺少符合 v6 的模型內部解釋讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;同題 rollout 的錯誤回覆、已知正解及外部參考解答。&quot;,
+        &quot;output&quot;: &quot;依固定機率採用附加反思提示後重新生成、加入正解，或以參考解答替換，改變供訓練的回覆組成。&quot;,
+        &quot;model&quot;: &quot;Qwen2.5-Math-1.5B 與 7B 的完整 EDGE-GRPO 設定。&quot;,
+        &quot;timing&quot;: &quot;訓練期評定生成答案正誤後，在計算更新所用的組內優勢值前修正錯答。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1，圖 4、第 466–501 行、表 1–2。GEC 的機率證據改引第 486 行。完整方法相對 Force-R 加 EDA 的總 pass@1，Random-1K 的 1.5B 為 48.08% 對 45.83%，7B 為 49.30% 對 45.71%。Hard-1K 的 1.5B 為 47.24% 對 42.44%，7B 為 53.21% 對 45.19%。附錄表 6 的 7B 總分為 53.01%，且 AMC 為 49.40%，與表 2 的 53.21% 及 53.01% 不一致，所附原文未解釋差異。&quot;,
+        &quot;missing&quot;: &quot;觸發條件是最終答案正誤。原文未呈現以模型解釋讀數選擇分支的設定，也未單獨量測三個分支的效應。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;模型生成的數學答案、答案正誤與用於診斷自發反思的關鍵詞。&quot;,
+        &quot;output&quot;: &quot;自發反思及未反思子集的準確率，另有對初次答錯樣本重新提示後的修正率。&quot;,
+        &quot;model&quot;: &quot;多種 Qwen2.5-Math 基礎及後訓練模型，以及 DeepSeek-R1-Distill 模型。&quot;,
+        &quot;timing&quot;: &quot;生成後以關鍵詞分析自發反思。強制反思另以初次答錯為條件，附加提示並續答。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1，圖 2、第 298–362 行、附錄表 4–5。溫度 0.1 時，Qwen2.5-Math-1.5B 的整體與自發反思子集準確率為 25.71% 與 10.00%，DeepSeek-R1-Distill-Qwen-7B 為 45.38% 與 56.21%。表 5 以各設定的初始錯答為分母，最高列值為 DeepSeek-R1-Distill-Qwen-7B 在溫度 0.6 的 12.097%，高於附錄敘述的約 11%。&quot;,
+        &quot;missing&quot;: &quot;未依關鍵詞診斷決定是否重新提示。強制反思由最終答案錯誤觸發。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;具有解答及明確最終答案的 DeepScaleR 題目，以及 Qwen2.5-Math-7B 對每題生成的八個答案。&quot;,
+        &quot;output&quot;: &quot;依正確率挑出的 1,000 道低正確率題目，形成 DeepScaleR-Hard-1K。&quot;,
+        &quot;model&quot;: &quot;用於篩選的 Qwen2.5-Math-7B，及以篩選後資料訓練的 1.5B 與 7B 模型。&quot;,
+        &quot;timing&quot;: &quot;強化學習前完成訓練題選擇，後續訓練一個 epoch。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1，第 555–589 行、表 1–2。Hard-1K 約 80% 的題目八答全錯。完整 EDGE-GRPO 在 Hard-1K 相對 Random-1K 的總 pass@1，1.5B 為 47.24% 對 48.08%，7B 為 53.21% 對 49.30%，以主文兩表為準。&quot;,
+        &quot;missing&quot;: &quot;題目排序依據為生成答案的正確率，未使用模型內部解釋讀數。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;EDA 對回覆中各詞元位置的最終全詞彙輸出分布取熵，再平均及正規化。依 read.11 的來源限制，跨位置聚合仍屬最終輸出分布的不確定度，read.10 亦不涵蓋該用途。GEC 與強制反思由答案正誤觸發，反思關鍵詞只用於診斷。表 1–2 可比較在 Force-R 上加入 EDA 的效果，以及改用完整方法的效果。原文未分別驗證 GEC 三個分支，也未報以原版 GRPO 單獨加入 EDA 的結果。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;pi1/becomes objective&quot;,
+        &quot;relation&quot;: &quot;部分相符&quot;,
+        &quot;reason&quot;: &quot;正規化策略熵改變進入 GRPO 目標的逐回覆優勢值。此對照涵蓋控制決策，熵的來源未符合正式讀數條件。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/augment data&quot;,
+        &quot;relation&quot;: &quot;部分相符&quot;,
+        &quot;reason&quot;: &quot;GEC 改寫或替換訓練 rollout 內的錯答，由答案正誤與預設分支機率決定。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/re-prompt&quot;,
+        &quot;relation&quot;: &quot;部分相符&quot;,
+        &quot;reason&quot;: &quot;強制反思在原始錯答後加入提示並續答。觸發依據是答案正誤，反思關鍵詞只用於觀察自發反思。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/select / filter data&quot;,
+        &quot;relation&quot;: &quot;部分相符&quot;,
+        &quot;reason&quot;: &quot;Hard-1K 依每題八個生成答案的正確率挑選訓練題。排序訊號是輸出端的任務表現。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.11&quot;,
+        &quot;relation&quot;: &quot;不相符&quot;,
+        &quot;reason&quot;: &quot;回覆熵由逐位置的最終詞彙機率分布計算。原文未使用中間層、注意力或類似的內部不確定度來源。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 98,
+        &quot;line_end&quot;: 98,
+        &quot;quote&quot;: &quot;29 Jul 2025&quot;
+      },
+      {
+        &quot;line_start&quot;: 381,
+        &quot;line_end&quot;: 381,
+        &quot;quote&quot;: &quot;We use the policy entropy P to measure the uncertainty of&quot;
+      },
+      {
+        &quot;line_start&quot;: 486,
+        &quot;line_end&quot;: 486,
+        &quot;quote&quot;: &quot;a probability of P = 0.5&quot;
+      },
+      {
+        &quot;line_start&quot;: 568,
+        &quot;line_end&quot;: 568,
+        &quot;quote&quot;: &quot;1K questions with the lowest accuracy&quot;
+      },
+      {
+        &quot;line_start&quot;: 640,
+        &quot;line_end&quot;: 640,
+        &quot;quote&quot;: &quot;EDGE-GRPO (before scaling)&quot;
+      },
+      {
+        &quot;line_start&quot;: 1022,
+        &quot;line_end&quot;: 1022,
+        &quot;quote&quot;: &quot;the reflection accuracy scores for specific trigger words.&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文第 3–4 行相符。第 98 行標示 arXiv v1 於 2025 年 7 月 29 日公開，符合年份條件。所附原文未載正式出版資訊。EDGE-GRPO 提供可重用的優勢值重加權、訓練回覆修正及難題篩選方法。熵驅動優勢值使用由最後輸出分布估計的不確定度，其餘介入依最終答案正誤觸發。已查得的實驗設定均缺少符合 v6 的模型解釋讀數。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2507.21848v1&quot;,
+    &quot;source_sha256&quot;: &quot;7535a05e7c81bf0817d109f15f2d375844e14a89d6af766a93d6ffac283a41d6&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2507.21848v1&quot;,
+    &quot;research_purpose&quot;: &quot;減少 GRPO 在同題回覆獎勵相同時發生的優勢值塌縮，並評估回覆修正與逐回覆優勢值縮放對數學推理及訓練樣本利用的影響。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.11.html">查有 read.11 · 由內部訊號估計不確定性 的正式 loop</a></p></main></html>
