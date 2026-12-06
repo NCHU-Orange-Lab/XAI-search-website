@@ -2,8 +2,112 @@
   &quot;id&quot;: &quot;2509.18584&quot;,
   &quot;title&quot;: &quot;DS-Diffusion: Data Style-Guided Diffusion Model for Time-Series Generation&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2509.18584&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2509.18584&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;THD 分解每一步的去噪結果，由兩個 transformer 分別預測引導後的趨勢與季節成分，再與原殘差合成下一去噪步所用的樣本。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;真實多變量時間序列，以及由 EDM 當步去噪樣本逆轉換所得的時間序列。&quot;,
+        &quot;output&quot;: &quot;真實樣本的趨勢與季節條件，以及當步樣本的趨勢、季節與殘差分量。&quot;,
+        &quot;model&quot;: &quot;DS-Diffusion 的 EDM/U-Net 與 STL 分解，資料模態為多變量時間序列。&quot;,
+        &quot;timing&quot;: &quot;真實樣本於推論前分解。生成樣本於各去噪步取得骨幹輸出後分解。&quot;,
+        &quot;verified&quot;: &quot;所附 SHA-256 版本，§III-D 式 (5)–(7)，367–400 行，記載兩種分解來源及其輸出。§IV-C 表 V，875–882 行，比較 STL、FT、CWT 與 TG。&quot;,
+        &quot;missing&quot;: &quot;合格 R。真實樣本分量來自外部資料，生成樣本分量來自去噪步輸出。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;當步趨勢與季節分量、對應的真實風格條件、去噪時點，以及待保留的殘差。&quot;,
+        &quot;output&quot;: &quot;引導後的趨勢與季節分量與原殘差合成，轉回擴散骨幹使用的表示並送入下一去噪步。&quot;,
+        &quot;model&quot;: &quot;DS-Diffusion 的 style-guided kernel 與 THD，作用於 EDM 去噪步間的樣本。&quot;,
+        &quot;timing&quot;: &quot;推論期每個去噪步。兩分支的結果合成同一次寫入，單分支設定用於消融。&quot;,
+        &quot;verified&quot;: &quot;所附 SHA-256 版本，§III-C 式 (4)、§III-D 式 (8)–(11) 及 Algorithm 1，346–355、447–512 行，記載分量預測、重組及下一步使用。表 II 的 MuJoCo 平均 disc／pred 從 ImagenTime 的 0.007／0.033 降至完整設定的 0.005／0.030，均為原表分數。依 §IV-C 正文 987–997 行，移除趨勢分支後為 0.225／0.039，移除季節分支後為 0.017／0.031。&quot;,
+        &quot;missing&quot;: &quot;合格 R 至 π 的連結。原文所載決定流程直接以當步分量、外部條件與去噪時點預測寫入值。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Stocks、Energy、MuJoCo、Sine 的生成樣本、真實資料及 ImagenTime 基線結果。&quot;,
+        &quot;output&quot;: &quot;預測分數、判別分數、分布距離及生成樣本的視覺比較。&quot;,
+        &quot;model&quot;: &quot;DS-Diffusion、ImagenTime 與表 II 所列生成基線。&quot;,
+        &quot;timing&quot;: &quot;生成完成後評估。&quot;,
+        &quot;verified&quot;: &quot;所附 SHA-256 版本，§IV-A.4、§IV-B、表 II–III 與圖 2–5。表 II 中 Stocks 的平均 pred 在 ImagenTime 與 DS-Diffusion 均為 0.036。表 III 中 MuJoCo 的 Wasserstein 距離由 ImagenTime 的 0.0012 升至 DS-Diffusion 的 0.0014。Energy 的平均 pred 採表 II 的 0.250 與 0.240，表 V 擷取文字的對應小數位不一致。&quot;,
+        &quot;missing&quot;: &quot;原文使用這些指標驗證生成結果，未將其回饋至寫入決定，也未用其驗證合格的模型內部讀數。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;欠缺合格的解釋讀數至寫入決定的連結。STL 的生成側輸入是去噪步輸出，真實資料的 STL 分量是外部條件。兩個 transformer 直接預測寫入用的成分，原文未描述另外從其隱藏表徵或注意力取出訊號以決定寫入。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;M2/decoding distribution&quot;,
+        &quot;label_zh&quot;: &quot;解碼分布&quot;,
+        &quot;description_zh&quot;: &quot;介入直接改寫生成時的解碼分布或擴散去噪步的輸出，包含去噪步間傳遞的樣本狀態。&quot;,
+        &quot;relation&quot;: &quot;寫入面相符&quot;,
+        &quot;reason&quot;: &quot;§III-C 式 (4) 與 §III-D 式 (10)–(11) 將重建樣本送入下一去噪步，符合 B17 的去噪步間狀態改寫。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/reweight decoding&quot;,
+        &quot;relation&quot;: &quot;介入操作相符&quot;,
+        &quot;reason&quot;: &quot;依 §2.5 的擴散模型定義，這個操作在維持同一生成骨幹的情況下改寫去噪步間樣本。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 872,
+        &quot;line_end&quot;: 872,
+        &quot;quote&quot;: &quot;were employed to extract features that guided data generation.&quot;
+      },
+      {
+        &quot;line_start&quot;: 876,
+        &quot;line_end&quot;: 876,
+        &quot;quote&quot;: &quot;ABLATION STUDIES(BOLD INDICATES BEST PERFORMANCE).&quot;
+      },
+      {
+        &quot;line_start&quot;: 879,
+        &quot;line_end&quot;: 879,
+        &quot;quote&quot;: &quot;.005 + .004 .030 + .003&quot;
+      },
+      {
+        &quot;line_start&quot;: 917,
+        &quot;line_end&quot;: 917,
+        &quot;quote&quot;: &quot;Ttr and T seas in the THD were added separately&quot;
+      },
+      {
+        &quot;line_start&quot;: 985,
+        &quot;line_end&quot;: 985,
+        &quot;quote&quot;: &quot;Real Data (Ground truth) and Generated Data (Gererated)&quot;
+      },
+      {
+        &quot;line_start&quot;: 988,
+        &quot;line_end&quot;: 988,
+        &quot;quote&quot;: &quot;the disc score and pred score increased to (0.225,&quot;
+      },
+      {
+        &quot;line_start&quot;: 996,
+        &quot;line_end&quot;: 996,
+        &quot;quote&quot;: &quot;pred score rose to (0.017, 0.031)&quot;
+      },
+      {
+        &quot;line_start&quot;: 1023,
+        &quot;line_end&quot;: 1023,
+        &quot;quote&quot;: &quot;frequencies in the inference process.&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;所附書目題名與正文首頁相符。書目所載首次公開年為 2025，符合自 2024 年起的門檻。所附來源未確認正式發表年份，也未載撤稿聲明。完整 DS-Diffusion 設定在推論期改寫去噪步間的樣本，並以實際生成資料驗證效果。改寫依據是當步去噪輸出、真實資料的風格成分與去噪時點，依 criterion-1 欠缺合格的模型內部解釋讀數。表 V 的 FT、CWT、TG、GRU、MLP、移除 style-guided kernel 與單分支設定均為消融對照。本文的風格分解、步間介入與實驗比較可供重用。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2509.18584&quot;,
+    &quot;source_sha256&quot;: &quot;772abd1cb6ad1530ab3654d01c44365d6a82b41060e9d70912e48ffaf8a7de20&quot;,
+    &quot;source_version&quot;: &quot;sha256:772abd1cb6ad1530ab3654d01c44365d6a82b41060e9d70912e48ffaf8a7de20&quot;,
+    &quot;research_purpose&quot;: &quot;以真實時間序列的趨勢與季節性引導生成，減少生成資料與真實資料的分布差異，並在引入新風格條件時免於重新訓練擴散骨幹。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>
