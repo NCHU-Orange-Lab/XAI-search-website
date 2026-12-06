@@ -2,8 +2,150 @@
   &quot;id&quot;: &quot;2601.22709&quot;,
   &quot;title&quot;: &quot;Gated Relational Alignment via Confidence-based Distillation for Efficient VLMs&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2601.22709&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;待規則裁定&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2601.22709&quot;,
+    &quot;status&quot;: &quot;rule_pending&quot;,
+    &quot;component&quot;: &quot;GRACE 的 RCKA 關係蒸餾 loss（教師與學生倒數第二層 visual token 的 centered kernel alignment）、以教師輸出 entropy 加權的 gated DKD、依蒸餾 loss 做 dual ascent 的 β 控制器，以及 LLaVA-1.5、Qwen2-VL、Qwen3-VL 的 INT4／INT8 QAT 評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;每筆訓練樣本上凍結教師（LLaVA-1.5-13B、Qwen2-VL-7B）與學生 LLM 倒數第二層的 visual token 表徵，文字 token 排除。&quot;,
+        &quot;output&quot;: &quot;列向量 ℓ2 正規化後的 Gram matrix 經中心化計算 CKA，loss 為 1−CKA，以固定權重 ω 加入總 loss。&quot;,
+        &quot;model&quot;: &quot;視覺語言模型；學生為 LLaVA-1.5-7B、Qwen2-VL-2B 等，量化只作用於 LLM decoder 線性層權重。&quot;,
+        &quot;timing&quot;: &quot;QAT 訓練期間每個 batch。&quot;,
+        &quot;verified&quot;: &quot;arXiv v5 §3.3（L527–626）、Eq. 21（L752–756）、表 3（L787–799）。Qwen2-VL 7B→2B 上只加 RCKA 平均 76.8，vanilla KD 為 74.8，三元件全開為 78.2。&quot;,
+        &quot;missing&quot;: &quot;規則是否把固定特徵蒸餾視為合格讀數待裁定。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;教師每個 token 的最後輸出分布。&quot;,
+        &quot;output&quot;: &quot;正規化 entropy 經 exp(−h) 得到逐 token 權重，加權 DKD loss。&quot;,
+        &quot;model&quot;: &quot;教師 VLM 的輸出頭。&quot;,
+        &quot;timing&quot;: &quot;訓練期間每個 token。&quot;,
+        &quot;verified&quot;: &quot;arXiv v5 §2.1、§3.2（L240–255、L427–457）。教師 entropy 與錯誤率的樣本層 Pearson r = 0.484；表 3 只加 GDKD 平均 76.6。&quot;,
+        &quot;missing&quot;: &quot;訊號只來自最後輸出分布，缺合格讀數（criterion-1）。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;EMA 平滑後的 gated distillation loss 與目標 τ。&quot;,
+        &quot;output&quot;: &quot;以 projected dual ascent 更新蒸餾強度 β。&quot;,
+        &quot;model&quot;: &quot;訓練程序的 loss 權重。&quot;,
+        &quot;timing&quot;: &quot;訓練期間持續更新。&quot;,
+        &quot;verified&quot;: &quot;arXiv v5 §3.5（L723–751）、表 3（L795）。只加 Adaptive IB 平均 75.5。&quot;,
+        &quot;missing&quot;: &quot;訊號是輸出層 loss，缺合格讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;LLaVA-1.5 與 Qwen2-VL／Qwen3-VL 的 BF16、INT8、INT4 學生模型。&quot;,
+        &quot;output&quot;: &quot;VQAv2、GQA、TextVQA、VizWiz、POPE、SQA、MMBench 等基準分數與吞吐量、記憶體。&quot;,
+        &quot;model&quot;: &quot;視覺語言模型。&quot;,
+        &quot;timing&quot;: &quot;訓練完成後評測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v5 表 1–2（L704–722）。LLaVA-1.5-7B 4-bit GRACE 平均 67.2，BF16 基線 66.5、4-bit QAT 65.9、AWQ 65.6。&quot;,
+        &quot;missing&quot;: &quot;評測不涉及讀數驅動的決策驗證。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;RCKA 是否屬合格讀數待規則裁定；gate 與 controller 只用最後輸出分布，缺合格讀數。RCKA 權重 ω 固定，讀數值只以可微 loss 項存在，沒有離散決策。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;scope&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;字面相符，界線待裁定&quot;,
+        &quot;reason&quot;: &quot;§3.3 以教師與學生倒數第二層 visual token 表徵的 cosine 相似度 Gram matrix 計算 CKA，屬相似度類內部統計；是否把固定特徵蒸餾視為讀數待裁定。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/becomes objective&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;Eq. 13 與 Eq. 21 把 1−CKA 以固定權重 ω 加入訓練 loss。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/loss term&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;RCKA 直接成為被最佳化 loss 的一項，梯度更新學生權重與量化 scale（Eq. 17）。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.11&quot;,
+        &quot;relation&quot;: &quot;用途相近但不符&quot;,
+        &quot;reason&quot;: &quot;confidence gate 以教師最後輸出分布 entropy 估計信心（Eq. 4–5），不是中間層訊號，依 criterion-1 不收。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Gated Relational Alignment via Confidence-based Distillation for Efficient VLMs&quot;
+      },
+      {
+        &quot;line_start&quot;: 44,
+        &quot;line_end&quot;: 45,
+        &quot;quote&quot;: &quot;Learning, Seoul, South Korea. PMLR 306, 2026.&quot;
+      },
+      {
+        &quot;line_start&quot;: 109,
+        &quot;line_end&quot;: 109,
+        &quot;quote&quot;: &quot;arXiv:2601.22709v5  [cs.CV]  26 Jun 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 434,
+        &quot;line_end&quot;: 435,
+        &quot;quote&quot;: &quot;For each token i, we compute the entropy of the teacher’s&quot;
+      },
+      {
+        &quot;line_start&quot;: 569,
+        &quot;line_end&quot;: 571,
+        &quot;quote&quot;: &quot;visual token representations extracted from the penultimate&quot;
+      },
+      {
+        &quot;line_start&quot;: 584,
+        &quot;line_end&quot;: 586,
+        &quot;quote&quot;: &quot;Each entry (K)ij measures the cosine similarity between&quot;
+      },
+      {
+        &quot;line_start&quot;: 621,
+        &quot;line_end&quot;: 621,
+        &quot;quote&quot;: &quot;LRCKA = 1 − CKA(KT , KS ) (13)&quot;
+      },
+      {
+        &quot;line_start&quot;: 740,
+        &quot;line_end&quot;: 741,
+        &quot;quote&quot;: &quot;it via projected dual ascent with EMA smoothing:&quot;
+      },
+      {
+        &quot;line_start&quot;: 754,
+        &quot;line_end&quot;: 756,
+        &quot;quote&quot;: &quot;where β adapts dynamically via Eq. (20) and ω is a fixed&quot;
+      },
+      {
+        &quot;line_start&quot;: 722,
+        &quot;line_end&quot;: 722,
+        &quot;quote&quot;: &quot;4-bit GRACE (Ours) 78.3 61.2 59.2 51.6 85.2 70.1 65.0 67.2&quot;
+      },
+      {
+        &quot;line_start&quot;: 794,
+        &quot;line_end&quot;: 794,
+        &quot;quote&quot;: &quot;✗ ✓ ✗ 76.5 74.7 79.2 76.8 (+4.1%)&quot;
+      },
+      {
+        &quot;line_start&quot;: 792,
+        &quot;line_end&quot;: 792,
+        &quot;quote&quot;: &quot;✗ ✗ ✗ 74.2 73.3 76.8 74.8 (+2.1%)&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。所附來源為 arXiv v5（2026-06-26），首頁標示 ICML 2026（PMLR 306），編號 2601 表示首次公開於 2026 年，符合年份門檻。GRACE 以 QAT 結合知識蒸餾壓縮 VLM，訓練損失為 LCE + β·LGDKD + ω·LRCKA。三個元件中：(1) confidence gate 的權重只由教師最後輸出分布的 entropy 算出，依 1 節不收的判定第 2 條屬 criterion-1；(2) Adaptive IB controller 依 EMA 平滑後的 gated distillation loss 做 projected dual ascent 調整 β，訊號同樣只來自教師與學生的最後輸出分布，屬 criterion-1；(3) RCKA 在每筆訓練樣本上讀取凍結教師與學生 LLM 倒數第二層的 visual token 隱藏表徵，算 cosine 相似度 Gram matrix 後以 1−CKA 進入訓練 loss，固定權重 ω。依字面，讀教師內部計算屬收錄條件第 1 條允許的同系統讀取，相似度屬 read.10，進 loss 屬 mech.02／becomes objective；但現行規則未明文處理『未經 steer 的教師中間表徵作固定特徵蒸餾 loss』是否算 interpretability readout 驅動的介入（B20 只涵蓋被 steer 的教師所產生的蒸餾目標），若收錄將使一般 feature distillation 方法都成為正式 loop，界線屬規則歧義，交使用者裁定。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2601.22709v5&quot;,
+    &quot;source_sha256&quot;: &quot;2bf548731f6d9759a8cb4740d1935218bff918e0bd2ef147dbefdfbd5e3f1cb6&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2601.22709v5&quot;,
+    &quot;research_purpose&quot;: &quot;以量化感知訓練結合知識蒸餾，將 VLM 壓縮到 INT4／INT8，在降低記憶體與提高吞吐量的同時保留或超越全精度基線的多模態任務表現。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>
