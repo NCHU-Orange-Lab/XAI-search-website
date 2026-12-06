@@ -2,7 +2,7 @@
   &quot;id&quot;: &quot;2602.15730&quot;,
   &quot;title&quot;: &quot;Causal Effect Estimation with Latent Textual Treatments&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2602.15730&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;待規則裁定&quot;,
   &quot;legacy_status&quot;: &quot;excluded&quot;,
   &quot;history&quot;: [
     {
@@ -11,5 +11,113 @@
       &quot;former_loop_id&quot;: null
     }
   ],
-  &quot;source_note&quot;: &quot;L1-probe-ranked, hand-curated SAE features (Sec. 5) are steered (Eq. 4) to generate causal-inference stimuli; steering success is measured only by injected-direction cosine (Eq. 6) and coherence (Table 1); experiments test CATE residualization (Sec. 8), no baseline.&quot;
+  &quot;source_note&quot;: &quot;L1-probe-ranked, hand-curated SAE features (Sec. 5) are steered (Eq. 4) to generate causal-inference stimuli; steering success is measured only by injected-direction cosine (Eq. 6) and coherence (Table 1); experiments test CATE residualization (Sec. 8), no baseline.&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2602.15730&quot;,
+    &quot;status&quot;: &quot;rule_pending&quot;,
+    &quot;component&quot;: &quot;以 SAE 特徵 L1 probe 排序與人工挑選得到 steering 特徵，推論時沿 decoder 方向做依 residual norm 縮放的 adaptive steering，並以 I*、J*、IC Score 評估 steering 品質；另提出以殘差化 embedding 做 CATE 估計的流程。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;三個標註資料集（市議會發言 civility、政治廣告黨派、Us vs. Them）的 SAE 特徵激活與類別標籤。&quot;,
+        &quot;output&quot;: &quot;依 L1 probe 係數 persistence 排序的特徵，經人工挑選成 Φ+。&quot;,
+        &quot;model&quot;: &quot;Gemma-2-9B-IT（16k SAE，第 9/20/31 層）、Llama-3.1-8B-Instruct 與 Qwen2.5-7B-Instruct（131k SAE，第 7/15/23 層）。&quot;,
+        &quot;timing&quot;: &quot;設計期，steering 之前離線計算。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5.1–5.2、附錄 A（L88–101、L585–594）。&quot;,
+        &quot;missing&quot;: &quot;特徵最終由人工挑選，無自動化決策規則。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Φ+ 中的特徵 decoder 欄與 steering factor α。&quot;,
+        &quot;output&quot;: &quot;每個 token 的 residual stream 加上 α·‖a‖ 倍的 decoder 欄後生成的文字。&quot;,
+        &quot;model&quot;: &quot;同上三個 instruction-tuned LLM 的 residual stream。&quot;,
+        &quot;timing&quot;: &quot;推論期每次前向。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §6、附錄 B.1、表 1（L105–117、L147–190、L597–612）；表 1 中層 IC Score 為 Gemma 4.20、Llama 3.38、Qwen 3.96。&quot;,
+        &quot;missing&quot;: &quot;缺以輸出端概念指標量到的控制效果與基線。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;steered 文字的 embedding 與 top/bottom 五分位的 treatment 指標。&quot;,
+        &quot;output&quot;: &quot;dimension-by-dimension 或去除第一主成分的殘差化 covariate，以及 CATE 估計的 bias、RMSE。&quot;,
+        &quot;model&quot;: &quot;EmbeddingGemma-300M、all-mpnet-base-v2、all-MiniLM-L6-v2 與 random forest。&quot;,
+        &quot;timing&quot;: &quot;生成後的離線因果估計。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §8（L292–322）；真實 ATE 設為 5，圖 7 顯示殘差化後 bias 與 RMSE 下降。&quot;,
+        &quot;missing&quot;: &quot;此實驗評估統計方法，不涉讀數驅動的模型介入。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;已有 read.07 讀數、人工挑選特徵的決策與推論期 activation addition；尚缺以實際輸出指標量到目標概念受控的證據（僅有內部 cosine 強度與 LLM-judge coherence），亦無基線。&quot;,
+    &quot;missing&quot;: [
+      &quot;E&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.07&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§5.1 對 SAE 特徵激活做類別間差異與 L1 probe 係數排序，再取 decoder 欄作 steering 方向。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§5.2 依 persistence 排名與語意對應由人工挑選特徵子集 Φ+，屬設計期人工選取。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/add / subtract vector&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;附錄 B.1 式 (11) 顯示介入等價於 a 加上 s 乘以 decoder 欄，s 依 residual norm 調整。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 11,
+        &quot;line_end&quot;: 11,
+        &quot;quote&quot;: &quot;arXiv:2602.15730v1 [cs.CL] 17 Feb 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 98,
+        &quot;line_end&quot;: 98,
+        &quot;quote&quot;: &quot;we train an $L_{1}$ -regularized logistic regression model (i.e. a linear probe)&quot;
+      },
+      {
+        &quot;line_start&quot;: 101,
+        &quot;line_end&quot;: 101,
+        &quot;quote&quot;: &quot;by manually curating a subset of features that exhibit&quot;
+      },
+      {
+        &quot;line_start&quot;: 105,
+        &quot;line_end&quot;: 105,
+        &quot;quote&quot;: &quot;we implement an adaptive steering mechanism that scales the intervention according to the local token representation&quot;
+      },
+      {
+        &quot;line_start&quot;: 119,
+        &quot;line_end&quot;: 119,
+        &quot;quote&quot;: &quot;we define the ex-post concept intensity as the mean token-level cosine similarity between the model’s activations and the relevant decoder column&quot;
+      },
+      {
+        &quot;line_start&quot;: 133,
+        &quot;line_end&quot;: 133,
+        &quot;quote&quot;: &quot;ask it to rate each steered response on a scale of 0 to 3 based on its coherence and fluency&quot;
+      },
+      {
+        &quot;line_start&quot;: 157,
+        &quot;line_end&quot;: 160,
+        &quot;quote&quot;: &quot;Middle (20)&quot;
+      },
+      {
+        &quot;line_start&quot;: 322,
+        &quot;line_end&quot;: 322,
+        &quot;quote&quot;: &quot;a substantial reduction in both bias and RMSE following the application of our residualization approach&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文一致，首頁標示 arXiv:2602.15730v1，2026-02-17 首次公開，符合年份門檻。§5 以 SAE 特徵的 z-score 差與 L1 logistic probe 排序特徵，§5.2 由研究者依 persistence 與 Neuronpedia 描述人工挑選特徵，§6 依式 (4)(5) 在 residual stream 沿 SAE decoder 方向做 adaptive steering 生成 quasi-counterfactual 文字。讀數（read.07）經人工決定後驅動推論期 steering，元件齊備。表 1 衡量 steering 的指標是 I*（steered activation 與 decoder 欄的平均 cosine，屬內部激活量測）與 J*（Gemini 2.5 Flash-Lite 評分的 coherence），未以實際輸出的概念指標或行為比率量到目標概念被控制，也沒有基線比較；§8 的實驗評估的是 CATE 殘差化方法（bias、RMSE），與讀數驅動的介入無直接關係。依 U06，輸出控制須量到實際輸出的任務指標、行為比率或生成內容品質；以內部 cosine 量概念強度、只以 coherence 量生成品質是否算量到可控性，規則未明，列待裁定。舊紀錄的 no improvement experiment 理由已依原文重查。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2602.15730v1&quot;,
+    &quot;source_sha256&quot;: &quot;bf5f804a25129e92c48db19f91af8f53e8851c8f2c9890ae468694d68c44d693&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2602.15730v1&quot;,
+    &quot;research_purpose&quot;: &quot;為 text-as-treatment 因果研究產生系統性改變潛在文字特徵的 quasi-counterfactual 文字，並以殘差化 embedding 降低 CATE 估計偏誤。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

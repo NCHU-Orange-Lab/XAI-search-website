@@ -2,8 +2,125 @@
   &quot;id&quot;: &quot;2602.13792&quot;,
   &quot;title&quot;: &quot;StackingNet: Collective Inference Across Independent AI Foundation Models&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2602.13792&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2602.13792&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;以少量標註或無標註擬合的輸出層加權組合器 StackingNet，依組合權重的可靠度排序、受攻擊模型偵測與 base model 剪除流程，以及論文評分、Chicago Face Database 與 HELM 的評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;M 個黑箱 base model 對同一查詢的輸出預測向量 h(x)。監督版另用少量標註，例如論文評分任務的 1% 標註資料。&quot;,
+        &quot;output&quot;: &quot;加權組合預測 wTh(x)+b，權重與偏差受非負限制，推論時截斷至有效範圍。&quot;,
+        &quot;model&quot;: &quot;文字與影像模態。六個 API 型 LLM 評分論文，十個 VLM 評估臉部屬性，十個 HELM LLM 處理分類任務。&quot;,
+        &quot;timing&quot;: &quot;base model 推論完成後，以少量標註或無標註資料擬合組合器，再於測試資料彙整輸出。&quot;,
+        &quot;verified&quot;: &quot;arXiv v3 Methods（L780–822）定義架構與目標。§Results（L90–130）：嚴格 held-out 協定下，NeurIPS2023 的 StackingNet MAE 為 0.72，單一人類審稿者為 1.02；ICLR2025 為 1.12 對 1.27。L180–187：worst-group MAE 依種族族群由 0.164 降至 0.122，依性別由 0.143 降至 0.093。&quot;,
+        &quot;missing&quot;: &quot;組合器只使用輸出預測，作者明示不存取內部參數，缺合格的 interpretability readout。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;訓練後的 StackingNet 組合權重。&quot;,
+        &quot;output&quot;: &quot;base model 可靠度排序、權重最低模型的受攻擊判定，以及逐次剪除權重最低模型後重新訓練的組合。&quot;,
+        &quot;model&quot;: &quot;HELM 八個分類資料集上的十個 API 型 LLM，另插入隨機預測模型或翻轉最佳模型預測以模擬攻擊。&quot;,
+        &quot;timing&quot;: &quot;組合器訓練後進行排序、偵測與剪除，剪除後重新訓練。&quot;,
+        &quot;verified&quot;: &quot;arXiv v3 §排序與剪除（L488–549）、圖 5。原文稱 StackingNet 在七個資料集的 Kendall τ 超過 0.5；檢查一半模型時偵測率接近 1；剪除一半較弱模型後表現在幾乎所有情況持平或提升，LSAT 為例外。&quot;,
+        &quot;missing&quot;: &quot;排序依據是由輸出擬合的組合權重，不是模型內部讀數。剪除改變的是組合成員，未改動 base model 本身。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;ICLR2024、ICLR2025、NeurIPS2023、NeurIPS2024 論文評分，Chicago Face Database 十三個屬性評分，HELM 八個分類資料集。&quot;,
+        &quot;output&quot;: &quot;MAE、worst-group MAE、群組間差距、balanced classification accuracy、Kendall τ、偵測率等指標，以及 base model 誤差相關性分析。&quot;,
+        &quot;model&quot;: &quot;上述 LLM 與 VLM 輸出，對照平均、群眾外包組合方法與人類評分。&quot;,
+        &quot;timing&quot;: &quot;於保留的測試資料上評估。&quot;,
+        &quot;verified&quot;: &quot;arXiv v3 圖 2–5、表 1–2（L84–219、L440–479）。L177–179 指出所有模型共有的偏差在彙整後仍保留甚至加強。&quot;,
+        &quot;missing&quot;: &quot;評測只涵蓋輸出層彙整，無讀數驅動設定可比較。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;控制決策的輸入只有黑箱 base model 的輸出預測及其擬合權重，缺合格的 interpretability readout。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;圖 5 的偵測與剪除流程依學得權重排序 base model，挑出權重最低者。排序依據來自輸出預測，不是讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/delete / prune&quot;,
+        &quot;relation&quot;: &quot;用途相近&quot;,
+        &quot;reason&quot;: &quot;剪除的對象是整個 base model 在組合中的成員資格，並重新訓練組合器，未移除任何模型內部的權重、連線或元件。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;criterion-1&quot;,
+        &quot;relation&quot;: &quot;缺此條件&quot;,
+        &quot;reason&quot;: &quot;作者明示方法只使用 base model 的輸出預測，不存取內部參數。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;StackingNet: Collective Inference across Independent AI&quot;
+      },
+      {
+        &quot;line_start&quot;: 50,
+        &quot;line_end&quot;: 50,
+        &quot;quote&quot;: &quot;arXiv:2602.13792v3  [cs.AI]  23 Jul 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 19,
+        &quot;line_end&quot;: 19,
+        &quot;quote&quot;: &quot;all without access to internal parameters or training data&quot;
+      },
+      {
+        &quot;line_start&quot;: 57,
+        &quot;line_end&quot;: 58,
+        &quot;quote&quot;: &quot;tecture that aggregates only the output predictions of diverse base models&quot;
+      },
+      {
+        &quot;line_start&quot;: 116,
+        &quot;line_end&quot;: 117,
+        &quot;quote&quot;: &quot;for example with a mean absolute error of 0.72 versus 1.02&quot;
+      },
+      {
+        &quot;line_start&quot;: 186,
+        &quot;line_end&quot;: 186,
+        &quot;quote&quot;: &quot;ers the worst-group MAE from 0.164 to 0.122 across race/ethnicity and from 0.143 to 0.093 across gender&quot;
+      },
+      {
+        &quot;line_start&quot;: 534,
+        &quot;line_end&quot;: 534,
+        &quot;quote&quot;: &quot;StackingNet detects these compromised models through ranking their learned weight.&quot;
+      },
+      {
+        &quot;line_start&quot;: 540,
+        &quot;line_end&quot;: 540,
+        &quot;quote&quot;: &quot;unreliable base model with the lowest weight is removed&quot;
+      },
+      {
+        &quot;line_start&quot;: 542,
+        &quot;line_end&quot;: 542,
+        &quot;quote&quot;: &quot;Pruning half of the weaker models led to either improved or unchanged&quot;
+      },
+      {
+        &quot;line_start&quot;: 790,
+        &quot;line_end&quot;: 790,
+        &quot;quote&quot;: &quot;𝑤𝑗ℎ𝑗 (x) + 𝑏 = wTh(x) + 𝑏. (16)&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。正文首頁標示 arXiv:2602.13792v3，日期為 2026 年 7 月 23 日，論文編號顯示首次公開於 2026 年，符合年份門檻。所附來源未確認正式出版資訊。StackingNet 只彙整各 base model 的輸出預測，作者明示不需存取內部參數或訓練資料。權重排序、偵測受攻擊模型與剪除最低權重模型等決策，所依據的是由輸出預測擬合的組合權重，不是 interpretability readout，對應 criterion-1。整篇無合格 loop。輸出彙整架構、可靠度排序、剪除流程，以及論文評分、臉部屬性與 HELM 分類的跨任務評測可重用，因此列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2602.13792v3&quot;,
+    &quot;source_sha256&quot;: &quot;3eff0414edadd6439da80892e95aed8b35447b535c80f8d9404cbe3d652ebb7a&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2602.13792v3&quot;,
+    &quot;research_purpose&quot;: &quot;在不存取內部參數的條件下，彙整多個獨立 foundation model 的輸出預測，以降低誤差與群組間差異，並估計各模型可靠度、偵測及剪除受攻擊的 base model。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>
