@@ -2,8 +2,113 @@
   &quot;id&quot;: &quot;2510.23049&quot;,
   &quot;title&quot;: &quot;Advantage Shaping as Surrogate Reward Maximization: Unifying Pass@K Policy Gradients&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2510.23049&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2510.23049&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;以逐題答題結果調整政策梯度的優勢權重，並將不同重加權規則對應到母體代理獎勵。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;同一題的多個生成回覆與外部二元驗證結果。直接法以留一方式估計其餘回覆的 Fail@(K−1)，另比較以經驗正確率直接代入的版本與 Chen 等人的逐題共同乘數。&quot;,
+        &quot;output&quot;: &quot;按題目及回覆正誤調整優勢權重，更新語言模型政策。留一權重的無偏性與整個正規化 GRPO_K 梯度的無偏性須區分。&quot;,
+        &quot;model&quot;: &quot;以 OpenMathInstruct-2 的 1,000 題做監督微調後的 Qwen2.5-0.5B-Base。強化學習使用合成算術題，訓練、驗證、測試分別為 50,000、500、500 題。&quot;,
+        &quot;timing&quot;: &quot;訓練時每題生成 8 個回覆，再計算權重並更新。圖8比較訓練目標 K̂=2、3，測試另取每題 128 個回覆，溫度為 0.8 或 1.0。&quot;,
+        &quot;verified&quot;: &quot;arXiv:2510.23049v3，§3–5、附錄 C.3、D.1 圖7–8（L1649–1673、L1704–1723、L1798–1803）。圖7以 K̂=1 的普通 GRPO 為基準，較高 K̂ 通常改善高 K 的 Pass@K，同時降低較小 K 的表現。圖8中，K̂=2 時留一權重版在多數評估 K 優於直接代入版。K̂=3 時直接代入版在評估 K≥4 表現較佳，Chen 等人的方法與其相近。圖8所稱「unbiased」指比較中的留一權重版本。&quot;,
+        &quot;missing&quot;: [
+          &quot;R&quot;
+        ]
+      },
+      {
+        &quot;input&quot;: &quot;同一題所有回覆的外部二元驗證結果，以經驗成功率估計二元獎勵熵，實驗設定 λ=1。&quot;,
+        &quot;output&quot;: &quot;依二元獎勵熵代理目標衍生逐題乘數，調整該題正誤回覆的 GRPO 優勢。&quot;,
+        &quot;model&quot;: &quot;Qwen2.5-0.5B-Base 經監督微調後的合成算術設定。&quot;,
+        &quot;timing&quot;: &quot;每題生成並評分後、政策更新前計算乘數。測試每題生成 128 個回覆，溫度為 0.8 或 1.0。&quot;,
+        &quot;verified&quot;: &quot;arXiv:2510.23049v3，§6.3 式32、附錄 B.6、D.1 圖8（L752–780、L1389–1440、L1663–1667、L1798–1803）。熵版在兩組比較均有最強 Pass@1。較高 K 時低於直接最佳化 Pass@K 的留一權重與直接代入版本。&quot;,
+        &quot;missing&quot;: [
+          &quot;R&quot;
+        ]
+      },
+      {
+        &quot;input&quot;: &quot;逐題二元驗證獎勵。Skew-R 依經驗正確率降低容易題的權重。Pass@K-mixed 以 K̂=4，依同一經驗正確率混合普通與 Pass@K 塑形優勢。&quot;,
+        &quot;output&quot;: &quot;修改訓練優勢並更新政策參數。三組共用動態抽樣，捨棄零優勢樣本並補滿批次。&quot;,
+        &quot;model&quot;: &quot;Qwen2.5-Math-1.5B，於 MATH 第 3–5 級題目微調，以 AIME 2025、AIME 2024、AMC23 評估。&quot;,
+        &quot;timing&quot;: &quot;訓練 40 步，每題 8 個訓練回覆，三組共用裁剪及 KL 設定。測試溫度 1.0、每題 256 個回覆，以無偏估計報告 Pass@K。&quot;,
+        &quot;verified&quot;: &quot;arXiv:2510.23049v3，§6.1–6.2、附錄 D.2 表2（L1724–1732、L1807–1839）。依普通 GRPO、Pass@K-mixed、Skew-R 順序，三個基準的平均 Pass@1 為 21.3%、20.5%、20.5%，平均 Pass@128 為 67.3%、68.7%、67.9%，平均 Pass@256 為 72.5%、73.3%、74.4%（L1822–1824）。Skew-R 在 AIME 2025 的 Pass@256 為 53.3%，低於普通 GRPO 的 56.7%（L1810–1812），高 K 的平均增益未遍及所有基準。&quot;,
+        &quot;missing&quot;: [
+          &quot;R&quot;
+        ]
+      }
+    ],
+    &quot;gap&quot;: &quot;已核對訓練訊號、權重規則、政策更新與測試結果。缺少介入前由模型表徵、歸因或其他合格方法取得的解釋讀數。實驗中的 Pass@1 與高 K 結果可驗證表現取捨，未直接量測正確解法的多樣性。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;mech.02&quot;,
+        &quot;relation&quot;: &quot;部分相符&quot;,
+        &quot;reason&quot;: &quot;逐回覆的優勢權重進入政策更新目標。權重來源是答案驗證所得的正誤統計，缺少合格解釋讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/becomes objective&quot;,
+        &quot;relation&quot;: &quot;部分相符&quot;,
+        &quot;reason&quot;: &quot;經驗成功率經固定規則轉成優勢乘數，可作為將訊號納入訓練目標的候選元件。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/reward / preference signal&quot;,
+        &quot;relation&quot;: &quot;相符&quot;,
+        &quot;label_zh&quot;: &quot;獎勵或偏好訊號&quot;,
+        &quot;description_zh&quot;: &quot;介入作用於訓練所使用的獎勵、偏好訊號或由這些訊號衍生的優勢分數。&quot;,
+        &quot;reason&quot;: &quot;重加權直接作用於外部二元獎勵所衍生的政策優勢分數。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 44,
+        &quot;line_end&quot;: 44,
+        &quot;quote&quot;: &quot;arXiv:2510.23049v3  [cs.LG]  21 Mar 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 75,
+        &quot;line_end&quot;: 75,
+        &quot;quote&quot;: &quot;assesses whether the model response y agrees with the reference answer a.&quot;
+      },
+      {
+        &quot;line_start&quot;: 383,
+        &quot;line_end&quot;: 383,
+        &quot;quote&quot;: &quot;asymmetric weighting for correct versus wrong responses&quot;
+      },
+      {
+        &quot;line_start&quot;: 755,
+        &quot;line_end&quot;: 755,
+        &quot;quote&quot;: &quot;of the binary 0/1 reward.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1800,
+        &quot;line_end&quot;: 1800,
+        &quot;quote&quot;: &quot;The entropy-based method achieves&quot;
+      },
+      {
+        &quot;line_start&quot;: 1824,
+        &quot;line_end&quot;: 1824,
+        &quot;quote&quot;: &quot;skew-R 20.5 28.0 35.4 42.1 48.4 54.7 61.1 67.9 74.4&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文 L3–5 相符。書目首公開年為 2025，與 arXiv 識別碼的年月一致。L44 標示 2026-03-21 為 v3 更新日，所附原文未確認正式出版年及場域。附錄 D 驗證了多種優勢重加權方法。各設定的決策訊號均來自外部核對答案後的二元獎勵及其逐題統計。正誤回覆的對數機率梯度用於政策更新，獎勵熵由二元結果計算。依所附 v6 定義，這些設定缺少驅動更新的模型解釋讀數，但有可重用的訓練規則與比較實驗。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2510.23049v3&quot;,
+    &quot;source_sha256&quot;: &quot;9fc8dbaa71ebf8d4134d4e9183226546e03ffcf946e857298ad99bc13f50ee9d&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2510.23049v3&quot;,
+    &quot;research_purpose&quot;: &quot;釐清直接最佳化 Pass@K 與優勢塑形的數學關係，並測試重分配難易題的梯度權重如何影響單次答對率與多次嘗試至少答對一次的機率。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>
