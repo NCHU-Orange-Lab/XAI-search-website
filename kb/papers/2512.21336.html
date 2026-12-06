@@ -2,7 +2,7 @@
   &quot;id&quot;: &quot;2512.21336&quot;,
   &quot;title&quot;: &quot;Optimizing Decoding Paths in Masked Diffusion Models by Quantifying Uncertainty&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2512.21336&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;excluded&quot;,
   &quot;history&quot;: [
     {
@@ -11,5 +11,112 @@
       &quot;former_loop_id&quot;: null
     }
   ],
-  &quot;source_note&quot;: &quot;§3.2–3.3 路徑排序與重抽樣均只用去噪輸出分布&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;§3.2–3.3 路徑排序與重抽樣均只用去噪輸出分布&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2512.21336&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;以去噪輸出分布 entropy 為訊號的 E-BoN 候選路徑選擇與 E-SMC particle 重抽樣，及 MDLM、LLaDA、Open-dCoder 上的 PPL、推理與程式 benchmark 評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;MDM 每個去噪步對所有 masked 位置的預測分布。&quot;,
+        &quot;output&quot;: &quot;State Entropy（masked 位置 Shannon entropy 平均）與 Path Entropy（各步平均）。&quot;,
+        &quot;model&quot;: &quot;文字 masked diffusion model：MDLM（約 130M 非嵌入參數）、LLaDA-Instruct-8B、LLaDA-1.5-8B、Open-dCoder-0.5B。&quot;,
+        &quot;timing&quot;: &quot;推論時每個去噪步線上計算。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2、§4.1、圖 3（L98–117、L249–267）：Path Entropy 與 GPT2-Large 算出的 ln(PPL) 呈近線性正相關；§4.4、圖 5（L605–609）Sudoku 上與正確率負相關。&quot;,
+        &quot;missing&quot;: &quot;訊號只來自輸出頭預測分布，缺合格的 interpretability readout（criterion-1）。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;多條解碼路徑（particle）及其 entropy 分數。&quot;,
+        &quot;output&quot;: &quot;E-BoN：Path Entropy 最小的單一路徑；E-SMC：每 Δi_r 步依 potential 重抽樣後的 particle 集合，最後取 Path Entropy 最小者。&quot;,
+        &quot;model&quot;: &quot;MDM 的解碼路徑選擇，可疊加於 Uniform、Confidence、Entropy、Margin、PC-Sampler 等基線解碼策略。&quot;,
+        &quot;timing&quot;: &quot;E-BoN 於全部生成完成後；E-SMC 於生成過程中定期執行。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.3、演算法 1、§4.2–4.4、表 1–2、圖 4（L134–192、L268–413、L428–612）：表 1 兩方法 PPL 均低於 vanilla；LLaDA-Instruct-8B 上 E-SMC 使 GSM8K 由 79.3% 升至 81.2%、Countdown 由 36.3% 升至 40.4%；同 5 particles 預算下 Majority Vote 在 Sudoku、Countdown 為 -0.8%、+1.0%，E-SMC 為 +1.6%、+4.1%。&quot;,
+        &quot;missing&quot;: &quot;控制與介入結果已具備，正式收錄所缺的是驅動選擇的合格讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;OpenWebText 無條件生成；GSM8K、MATH500、GPQA、Countdown、Sudoku；HumanEval/HumanEval+、MBPP/MBPP+。&quot;,
+        &quot;output&quot;: &quot;PPL（GPT2-Large、Llama-3-8B 評估）、Diversity、任務正確率。&quot;,
+        &quot;model&quot;: &quot;同上列 MDM。&quot;,
+        &quot;timing&quot;: &quot;生成後評估。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.1–4.3（L251–256、L270–282、L418–427）。表 6 另報 entropy greedy search 以犧牲 diversity 換得較低 PPL 的負面比較（L282、L412）。&quot;,
+        &quot;missing&quot;: &quot;無。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;控制與介入已有實驗結果，缺合格的 interpretability readout：訊號只來自每步輸出頭的預測分布，未使用中間層狀態或注意力。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.3.1 E-BoN 從 M 個完成路徑中取 Path Entropy 最小者；§3.3.2 E-SMC 依分數抽樣保留低 entropy particle。正式資格取決於訊號來源。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/select candidate&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;E-BoN 從已生成的離散候選中選出單一輸出；E-SMC 在推論中途以重抽樣汰換部分路徑。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.11&quot;,
+        &quot;relation&quot;: &quot;用途相近&quot;,
+        &quot;reason&quot;: &quot;訊號用途是估計這次生成的不確定性，但 read.11 要求由中間層狀態或注意力算出；本文只用輸出頭預測分布，依 RULEPACK §1 第 1 條第 2 款歸 criterion-1。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 9,
+        &quot;line_end&quot;: 9,
+        &quot;quote&quot;: &quot;arXiv:2512.21336v1 [cs.CL] 24 Dec 2025&quot;
+      },
+      {
+        &quot;line_start&quot;: 107,
+        &quot;line_end&quot;: 107,
+        &quot;quote&quot;: &quot;is defined as the average Shannon entropy of the model predictive distributions over the set of masked position&quot;
+      },
+      {
+        &quot;line_start&quot;: 138,
+        &quot;line_end&quot;: 138,
+        &quot;quote&quot;: &quot;E-BoN identifies the single best path with minimum&quot;
+      },
+      {
+        &quot;line_start&quot;: 148,
+        &quot;line_end&quot;: 148,
+        &quot;quote&quot;: &quot;prune high-entropy paths while replicating low-entropy ones&quot;
+      },
+      {
+        &quot;line_start&quot;: 264,
+        &quot;line_end&quot;: 264,
+        &quot;quote&quot;: &quot;we observe a clear, near-linear relationship between&quot;
+      },
+      {
+        &quot;line_start&quot;: 409,
+        &quot;line_end&quot;: 409,
+        &quot;quote&quot;: &quot;both entropy-guided strategies substantially outperform the vanilla sampler&quot;
+      },
+      {
+        &quot;line_start&quot;: 602,
+        &quot;line_end&quot;: 602,
+        &quot;quote&quot;: &quot;E-SMC improves GSM8K accuracy from 79.3% to 81.2% (+1.9%)&quot;
+      },
+      {
+        &quot;line_start&quot;: 611,
+        &quot;line_end&quot;: 611,
+        &quot;quote&quot;: &quot;our entropy-guided methods outperform Majority Vote&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2512.21336v1，日期 2025-12-24，符合年份門檻；所附來源未確認正式出版資訊。§3.2 的 State Entropy 與 Path Entropy 是 masked diffusion model 各去噪步輸出頭對 masked 位置預測分布的 Shannon entropy 平均。§3.3 的 E-BoN 依 Path Entropy 選出候選路徑，E-SMC 依 State Entropy 對 particle 重抽樣。決定訊號全部只來自擴散 LLM 每步輸出頭的預測分布，依 RULEPACK §1 第 1 條第 2 款屬 criterion-1，無合格 interpretability readout，不列正式。路徑層級的選擇與 SMC 重抽樣 controller、PPL 與推理 benchmark 評測及與 Majority Vote 的同預算比較可重用，因此列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2512.21336v1&quot;,
+    &quot;source_sha256&quot;: &quot;6a11d206c2c54ddbbb0ce67fad8bce7bac0e7b00fbc9bfa3696bc739a5997038&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2512.21336v1&quot;,
+    &quot;research_purpose&quot;: &quot;量化 masked diffusion model 解碼路徑的累積不確定性，並以此搜尋較佳解碼路徑，提升文字生成品質及推理、規劃與程式任務正確率。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.11.html">查有 read.11 · 由內部訊號估計不確定性 的正式 loop</a></p></main></html>

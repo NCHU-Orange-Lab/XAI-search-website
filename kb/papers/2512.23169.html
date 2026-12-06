@@ -2,8 +2,133 @@
   &quot;id&quot;: &quot;2512.23169&quot;,
   &quot;title&quot;: &quot;REVEALER: Reinforcement-Guided Visual Reasoning for Element-Level Text-Image Alignment Evaluation&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2512.23169&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2512.23169&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;REVEALER 的 grounding–reasoning–conclusion 輸出格式、DVisualReason 資料建構、依模型預測錯誤挑選 challenging samples、format／box／element 複合 reward 與 GRPO 訓練，以及 EvalMuse-40K、RichHF 等 benchmark 上的元素層級對齊評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;DVisualReason 上 cold-start 模型對各元素的對齊預測與參考標籤。&quot;,
+        &quot;output&quot;: &quot;只保留至少一個元素被錯判的樣本，形成 20K 的 DChallenging-Sample。&quot;,
+        &quot;model&quot;: &quot;Qwen3-VL、InternVL3 等 MLLM 的 RL 訓練資料。&quot;,
+        &quot;timing&quot;: &quot;GRPO 訓練前，離線一次。&quot;,
+        &quot;verified&quot;: &quot;§3.3（L372–383）；表 2（L593–604）：w/o Challenging Sample 在 EvalMuse-40K 的 ACC 為 82.0，完整 REVEALER 為 85.3（SRCC% 與 Acc%）。&quot;,
+        &quot;missing&quot;: &quot;篩選依據是輸出與標籤的對錯比對，缺合格 interpretability readout。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;模型生成的 &lt;box&gt;、&lt;thinking&gt;、&lt;score&gt; 輸出，以及標註框與參考分數。&quot;,
+        &quot;output&quot;: &quot;r = λ1 rformat + λ2 rbox + λ3 relement，用於 GRPO 更新。&quot;,
+        &quot;model&quot;: &quot;MLLM 的參數，經 GRPO 更新。&quot;,
+        &quot;timing&quot;: &quot;RL 訓練期間逐樣本計算。&quot;,
+        &quot;verified&quot;: &quot;§3.3 式 (1)–(3)（L384–431）；表 2：Qwen3-VL-8B-Instruct 基線 EvalMuse-40K ACC 65.9，+GRPO（REVEALER）85.3；§4.4 指 GRPO 使 4B、8B 模型 mIoU 分別提升 0.11、0.15（L683–687）。&quot;,
+        &quot;missing&quot;: &quot;reward 只比對輸出與標註，缺合格讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;EvalMuse-40K、RichHF 等四個 benchmark 的 image–prompt 對與人類標註，及人工標註框的 DBoxEval（2,000 對）。&quot;,
+        &quot;output&quot;: &quot;SRCC、ACC 等對齊評測與 grounding mIoU、推理 hallucination rate。&quot;,
+        &quot;model&quot;: &quot;多種 prompting-based 與 training-based 評估模型。&quot;,
+        &quot;timing&quot;: &quot;訓練後評測。&quot;,
+        &quot;verified&quot;: &quot;表 1（L560–592）、表 4（L677–682）：Misleading Grounding（MIoU&lt;0.5）的 hallucination rate 46.2%、alignment Acc 76.3%。&quot;,
+        &quot;missing&quot;: &quot;評測對象不是 interpretability readout 驅動的介入。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;訓練迴圈有依訊號挑資料與納入 reward 的控制與介入，也有量化改善，但驅動訊號只來自輸出與標註的比對，缺合格 interpretability readout。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;criterion-1&quot;,
+        &quot;label_zh&quot;: &quot;收錄條件一：合格 interpretability readout&quot;,
+        &quot;relation&quot;: &quot;排除依據相符&quot;,
+        &quot;reason&quot;: &quot;§3.3 的資料篩選與 reward 只比對模型輸出（預測框、對齊分數、格式）與標註，屬確定性規則，不讀內部狀態。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/select / filter data&quot;,
+        &quot;label_zh&quot;: &quot;挑選或過濾資料&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.3 只保留 cold-start 模型至少錯判一個元素的樣本作為 GRPO 訓練資料，得到 20K hard cases。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/becomes objective&quot;,
+        &quot;label_zh&quot;: &quot;納入訓練目標&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;式 (3) 把 format、box、element 三項 reward 加權成 GRPO 的訓練目標，但 reward 來源不是合格讀數。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;REVEALER: Reinforcement-Guided Visual Reasoning for Element-Level&quot;
+      },
+      {
+        &quot;line_start&quot;: 77,
+        &quot;line_end&quot;: 77,
+        &quot;quote&quot;: &quot;arXiv:2512.23169v2  [cs.CV]  22 Feb 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 375,
+        &quot;line_end&quot;: 377,
+        &quot;quote&quot;: &quot;use the cold-start model to generate alignment pre-&quot;
+      },
+      {
+        &quot;line_start&quot;: 378,
+        &quot;line_end&quot;: 379,
+        &quot;quote&quot;: &quot;Only examples with at least one&quot;
+      },
+      {
+        &quot;line_start&quot;: 397,
+        &quot;line_end&quot;: 399,
+        &quot;quote&quot;: &quot;Box Reward quantifies the localization accu-&quot;
+      },
+      {
+        &quot;line_start&quot;: 412,
+        &quot;line_end&quot;: 413,
+        &quot;quote&quot;: &quot;Element Reward evaluates the fine-grained&quot;
+      },
+      {
+        &quot;line_start&quot;: 428,
+        &quot;line_end&quot;: 428,
+        &quot;quote&quot;: &quot;r(τ ) = λ1rformat + λ2rbox + λ3relement (3)&quot;
+      },
+      {
+        &quot;line_start&quot;: 595,
+        &quot;line_end&quot;: 595,
+        &quot;quote&quot;: &quot;Qwen3-VL-8B-Instruct 55.7 65.9 56.2 70.7&quot;
+      },
+      {
+        &quot;line_start&quot;: 599,
+        &quot;line_end&quot;: 599,
+        &quot;quote&quot;: &quot;+ GRPO (REVEALER) 72.3 85.3 73.3 86.1&quot;
+      },
+      {
+        &quot;line_start&quot;: 602,
+        &quot;line_end&quot;: 602,
+        &quot;quote&quot;: &quot;w/o Challenging Sample 71.5 82.0 72.8 84.1&quot;
+      },
+      {
+        &quot;line_start&quot;: 684,
+        &quot;line_end&quot;: 687,
+        &quot;quote&quot;: &quot;GRPO training signif-&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。正文標示 arXiv:2512.23169v2（2026-02-22），編號顯示首次公開於 2025 年 12 月，符合年份門檻；正式出版資訊未獲確認。REVEALER 以 cold-start SFT 加 GRPO 訓練 MLLM 輸出 bounding box、推理文字與逐元素對齊分數。§3.3 的 challenging-sample selection 依 cold-start 模型的預測對錯過濾資料，reward 由輸出格式、預測框與人工或 Grounding DINO 標註框的 IoU、預測分數與參考分數的平方誤差組成。這些訊號都是模型輸出與標註的確定性比對，不讀模型內部狀態，也不是另一個模型評判模型輸出，缺合格 interpretability readout，對應 criterion-1。文中的「interpretability」指輸出可解釋的推理軌跡。資料建構流程、複合 reward 設計與四個 benchmark 的評測結果可重用，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2512.23169v2&quot;,
+    &quot;source_sha256&quot;: &quot;d2bd8c40d179aa686e5cf34884ad126c0a06a00b1695f054697f1253e1c350c8&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2512.23169v2&quot;,
+    &quot;research_purpose&quot;: &quot;以強化學習訓練 MLLM 進行元素層級的 text-to-image 對齊評估，先定位語意元素、再推理並給出對齊分數，以提升與人類判斷的一致性。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>
