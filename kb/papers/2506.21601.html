@@ -2,7 +2,7 @@
   &quot;id&quot;: &quot;2506.21601&quot;,
   &quot;title&quot;: &quot;Hierarchical Patch Compression for ColPali: Efficient Multi-Vector Document Retrieval with Dynamic Pruning and Quantization&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2506.21601&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;excluded&quot;,
   &quot;history&quot;: [
     {
@@ -11,5 +11,122 @@
       &quot;former_loop_id&quot;: null
     }
   ],
-  &quot;source_note&quot;: &quot;§V明載結果皆為估算，未驗證剪枝或量化。&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;§V明載結果皆為估算，未驗證剪枝或量化。&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2506.21601&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;查詢時依注意力排序保留圖塊、以最近質心量化圖塊嵌入，以及可選的位元索引與漢明距離檢索。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;ColQwen2.5 編碼器輸出的圖塊嵌入與注意力權重，以及預先設定的保留比例。&quot;,
+        &quot;output&quot;: &quot;依顯著性排序保留的圖塊嵌入子集，交給後續搜尋或後期交互評分。&quot;,
+        &quot;model&quot;: &quot;以 ColQwen2.5 作為編碼器的 HPC-ColPali 多向量檢索設計。&quot;,
+        &quot;timing&quot;: &quot;查詢編碼後、後期交互評分前。&quot;,
+        &quot;verified&quot;: &quot;arXiv:2506.21601v2，§III-C、§III-E2、§IV-C、表 I–II 與 IV。原文可定位注意力排序及保留規則。K=256、保留 60% 的 HPC 相對同 K 的 PQ-Only，在 ViDoRe 與 SEC-Filings 的 nDCG@10 估計值分別為 0.83→0.84、0.86→0.87，均為無單位分數。平均查詢延遲估計分別為 90→60 ms、110→75 ms。依 L132，這些是推估。&quot;,
+        &quot;missing&quot;: &quot;缺少一致的剪枝對象定義、注意力與圖塊的對應細節，以及按同一量化和索引條件比較有無剪枝的實測。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;文件或查詢的圖塊嵌入，以及從文件語料學得的 K-Means 質心。&quot;,
+        &quot;output&quot;: &quot;最近質心索引。浮點檢索分支解碼為質心向量，再以 HNSW 或 Flat-L2 檢索。&quot;,
+        &quot;model&quot;: &quot;ColQwen2.5 嵌入與 FAISS 索引設計。&quot;,
+        &quot;timing&quot;: &quot;文件表示在離線建索引時量化。查詢表示在搜尋前量化。&quot;,
+        &quot;verified&quot;: &quot;arXiv:2506.21601v2，§III-A–B、§III-E、表 III。以 100,000 份文件、平均每份 50 個圖塊為基準，完整 ColPali 與 K=256 量化的儲存估計分別為 2.56 GB 與 0.08 GB，表列比值為 32 倍。此表列比值應與 L60 的單一向量例子分開，512 位元組除以 1 位元組等於 512 倍。&quot;,
+        &quot;missing&quot;: &quot;缺少包含碼本與索引開銷的實測儲存分解。K=512 需要 9 位元索引，與 §III-B 的通用單位元組敘述不一致。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;量化後的質心索引與預先選定的二進位檢索模式。&quot;,
+        &quot;output&quot;: &quot;位元打包的索引碼及依漢明距離取得的候選。&quot;,
+        &quot;model&quot;: &quot;HPC-ColPali 的可選二進位檢索分支。&quot;,
+        &quot;timing&quot;: &quot;量化後編碼，在索引搜尋時比對。&quot;,
+        &quot;verified&quot;: &quot;arXiv:2506.21601v2，§III-D、§III-E1、表 III–IV。K=512 的二進位分支列儲存估計 0.045 GB。ViDoRe／SEC-Filings 的查詢延遲估計為 40／50 ms，完整 ColPali 為 120／150 ms。&quot;,
+        &quot;missing&quot;: &quot;未驗證質心編號的位元距離能否保留嵌入幾何。表 IV 標為 HNSW，而方法節稱二進位分支使用位元打包結構，該列的索引條件未釐清。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;法律摘要查詢及不同檢索器供應的文件上下文。&quot;,
+        &quot;output&quot;: &quot;摘要、ROUGE-L、幻覺率及端到端延遲。&quot;,
+        &quot;model&quot;: &quot;以 HPC-ColPali 或對照檢索器搭配微調 Llama-2 7B 的檢索增強生成設計。&quot;,
+        &quot;timing&quot;: &quot;先檢索並供應上下文，再生成摘要並評估。&quot;,
+        &quot;verified&quot;: &quot;arXiv:2506.21601v2，§IV-B3、§IV-D、§V-C 表 V。ColPali Full 至 K=256、保留 60% 的 HPC，ROUGE-L 估計由 0.45 變為 0.44，幻覺率由 15% 降至 10%，端到端延遲由 300 ms 降至 150 ms。幻覺率估計差為 5 個百分點，相對降幅約 33%。&quot;,
+        &quot;missing&quot;: &quot;缺少實測摘要結果及幻覺標註流程。幻覺率只列為評估指標，原文未展示以它回饋控制檢索或生成。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;表 I–V 缺乏實測介入效果。§III-C L63 稱排序文件圖塊，§III-E2 L80 稱挑選查詢圖塊。原文未交代注意力的層、頭或聚合方式，也未說明查詢端權重如何對應到文件圖塊。依查詢複雜度、文件特性或系統負載動態選擇保留比例，明列為未來工作（L273）。&quot;,
+    &quot;missing&quot;: [
+      &quot;E&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;read.10&quot;,
+        &quot;relation&quot;: &quot;設計相符&quot;,
+        &quot;reason&quot;: &quot;剪枝設計把視覺語言模型的注意力權重用作圖塊顯著性讀數。最近質心量化另使用圖塊嵌入與無標籤質心的距離。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;設計相符&quot;,
+        &quot;reason&quot;: &quot;依注意力分數排序，保留排名前段的固定比例。原文對排序對象有查詢圖塊與文件圖塊兩種描述。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/input / context&quot;,
+        &quot;relation&quot;: &quot;部分相符&quot;,
+        &quot;reason&quot;: &quot;剪枝改變送入後續檢索評分的圖塊嵌入集合。介入位置在編碼完成後，注意力分數在此作為讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/quantize&quot;,
+        &quot;label_zh&quot;: &quot;量化&quot;,
+        &quot;description_zh&quot;: &quot;將連續數值或向量映射到有限的離散表示。&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;方法以最近質心索引表示圖塊嵌入，主要改變的是檢索索引及比對所用的表示。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 11,
+        &quot;line_end&quot;: 11,
+        &quot;quote&quot;: &quot;arXiv:2506.21601v2 [cs.IR] 02 Jul 2025&quot;
+      },
+      {
+        &quot;line_start&quot;: 59,
+        &quot;line_end&quot;: 59,
+        &quot;quote&quot;: &quot;quantized by assigning it to its nearest centroid&quot;
+      },
+      {
+        &quot;line_start&quot;: 63,
+        &quot;line_end&quot;: 63,
+        &quot;quote&quot;: &quot;We sort the document patches based on their attention scores&quot;
+      },
+      {
+        &quot;line_start&quot;: 80,
+        &quot;line_end&quot;: 80,
+        &quot;quote&quot;: &quot;most salient patches from the query&quot;
+      },
+      {
+        &quot;line_start&quot;: 74,
+        &quot;line_end&quot;: 74,
+        &quot;quote&quot;: &quot;Hamming distance computations during the retrieval phase&quot;
+      },
+      {
+        &quot;line_start&quot;: 132,
+        &quot;line_end&quot;: 132,
+        &quot;quote&quot;: &quot;All numerical results presented herein are estimated&quot;
+      },
+      {
+        &quot;line_start&quot;: 273,
+        &quot;line_end&quot;: 273,
+        &quot;quote&quot;: &quot;based on query complexity, document characteristics, or real-time system load.&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文 L2、L12 一致。L11 標示 arXiv:2506.21601v2 於 2025-07-02 公開，符合年份範圍。所附全文未載 v1 的確切首次公開日或正式出版資訊。本文提供可重用的注意力排序剪枝、向量量化及索引設計。§V 開頭（L132）明示全節數值均為依理論與類似研究所得的推估。結論（L267）重述效益，未補充實測，因此無法確認同一設定下的介入效果。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2506.21601v2&quot;,
+    &quot;source_sha256&quot;: &quot;76d354985bb011750740490ecafa9477a2d5c0713d3467483d52d528c932b6a8&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2506.21601v2&quot;,
+    &quot;research_purpose&quot;: &quot;降低多向量文件檢索的儲存與查詢成本，並評估壓縮與剪枝對檢索品質及檢索增強生成的影響。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.10.html">查有 read.10 · 模型內部統計量 的正式 loop</a></p></main></html>
