@@ -2,8 +2,141 @@
   &quot;id&quot;: &quot;2602.09598&quot;,
   &quot;title&quot;: &quot;Learning from the Irrecoverable: Error-Localized Policy Optimization for Tool-Integrated LLM Reasoning&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2602.09598&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2602.09598&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;Binary-search error localization（BEL）定位失敗軌跡的第一個 irrecoverable step、fine-grained advantage attribution（FAA）、error-localized adaptive clipping（ELC），以及數學、科學 QA 與程式 TIR benchmark 評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;失敗軌跡的 buffer，每條軌跡各 token 的輸出分布 entropy（初始回應平均 Hroot 與 tool call 後平均 Htool）。&quot;,
+        &quot;output&quot;: &quot;每個 cycle 挑一條 entropy gap 最大的失敗軌跡進行 binary search，並依各 anchor 的 entropy gap 分配 suffix 完成數 Xm。&quot;,
+        &quot;model&quot;: &quot;文字模態 LLM agent（Qwen2.5-7B、Qwen3-4B），訊號取自 policy 最後輸出分布。&quot;,
+        &quot;timing&quot;: &quot;RL 訓練中的 rollout 階段。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.1（L464–509），式 (3)–(5)。表 4 中 w/o entropy-gap selection 在 AIME24／AIME25 為 46.0／30.6，完整 ELPO 為 48.1／31.1（L1944–1949）。&quot;,
+        &quot;missing&quot;: &quot;訊號為最後輸出 token entropy，不是合格 interpretability readout。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;選定失敗軌跡的 anchor prefix 與其 suffix rollout 的終端 reward。&quot;,
+        &quot;output&quot;: &quot;第一個 irrecoverable step 的位置，以 O(log K) 次 anchor 評估取得。&quot;,
+        &quot;model&quot;: &quot;同一 policy 模型，以重新取樣測試前綴可否恢復。&quot;,
+        &quot;timing&quot;: &quot;RL 訓練 rollout 階段。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.1（L510–514）、附錄 E 表 3（L1869–1877）：AIME2024 失敗軌跡上 Hit@1 為 ELPO 66.8%、entropy-peak 47.4%、random 32.6%。&quot;,
+        &quot;missing&quot;: &quot;定位依行為結果，非模型內部讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;binary-search rollout tree 的節點 reward 與定位出的 critical step。&quot;,
+        &quot;output&quot;: &quot;hierarchical per-step advantage，以及 critical step 之後 token 放寬的 clipping 下界。&quot;,
+        &quot;model&quot;: &quot;policy 參數，經 GRPO 式 clipped surrogate loss 更新。&quot;,
+        &quot;timing&quot;: &quot;訓練更新時。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.2–4.4（L520–560、L601–655）。表 4：w/o FAA 為 43.4／28.9，w/o ELC 為 47.2／29.8，w/o BEL 為 45.8／29.1（L1944–1949）。&quot;,
+        &quot;missing&quot;: &quot;更新位置與強度的依據缺合格讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;AIME24、AIME25、MATH500、GSM8K、MATH、GPQA-Diamond、LiveCodeBench。&quot;,
+        &quot;output&quot;: &quot;各 benchmark 準確率（%）與平均。&quot;,
+        &quot;model&quot;: &quot;Qwen2.5-7B 與 Qwen3-4B 為 backbone，比較 GRPO、DAPO、ARPO、AEPO、DemyAgent 等基線。&quot;,
+        &quot;timing&quot;: &quot;訓練後評測，所有方法使用相同 rollout 預算 Ntotal。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 表 1（L730–761）：ELPO-7B 平均 60.7，DemyAgent 59.4；ELPO-4B 平均 72.6，DemyAgent-4B 71.9。&quot;,
+        &quot;missing&quot;: &quot;無可解釋性讀數元件。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;決定訓練更新位置的訊號來自 rollout 結果與最後輸出 token entropy，缺合格的 interpretability readout。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;criterion-1&quot;,
+        &quot;label_zh&quot;: &quot;收錄條件一：合格 interpretability readout&quot;,
+        &quot;relation&quot;: &quot;不符&quot;,
+        &quot;reason&quot;: &quot;§4.1 式 (3)–(5) 的訊號是 policy 輸出分布的 token entropy，錯誤步驟定位依 suffix rollout 的終端 reward，兩者都不是合格讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;label_zh&quot;: &quot;挑選或排序&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;式 (4) 從 buffer 中取 entropy gap 最大的失敗軌跡進行 binary search，屬依分數挑選，但分數來源不合格。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/gradient update&quot;,
+        &quot;label_zh&quot;: &quot;梯度更新&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§4.3–4.4 以 hierarchical advantage 與 critical-step suffix 放寬的 clipping 下界進行 GRPO 式 policy 更新。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;Learning from the Irrecoverable: Error-Localized Policy Optimization for&quot;
+      },
+      {
+        &quot;line_start&quot;: 115,
+        &quot;line_end&quot;: 115,
+        &quot;quote&quot;: &quot;arXiv:2602.09598v1  [cs.CL]  10 Feb 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 22,
+        &quot;line_end&quot;: 24,
+        &quot;quote&quot;: &quot;localizes the first irrecover-&quot;
+      },
+      {
+        &quot;line_start&quot;: 472,
+        &quot;line_end&quot;: 475,
+        &quot;quote&quot;: &quot;we use the&quot;
+      },
+      {
+        &quot;line_start&quot;: 477,
+        &quot;line_end&quot;: 477,
+        &quot;quote&quot;: &quot;we compute token entropy of the i th token&quot;
+      },
+      {
+        &quot;line_start&quot;: 606,
+        &quot;line_end&quot;: 608,
+        &quot;quote&quot;: &quot;Error-Localized Adaptive Clipping (ELC) relaxes&quot;
+      },
+      {
+        &quot;line_start&quot;: 757,
+        &quot;line_end&quot;: 757,
+        &quot;quote&quot;: &quot;ELPO-7B (Ours) Inst 48.1 31.1 89.4 92.8 91.2 52.7 19.7 60.7&quot;
+      },
+      {
+        &quot;line_start&quot;: 756,
+        &quot;line_end&quot;: 756,
+        &quot;quote&quot;: &quot;DemyAgent Inst 43.2 30.5 87.9 92.6 90.8 52.0 18.9 59.4&quot;
+      },
+      {
+        &quot;line_start&quot;: 1876,
+        &quot;line_end&quot;: 1877,
+        &quot;quote&quot;: &quot;Entropy-peak step 47.4%&quot;
+      },
+      {
+        &quot;line_start&quot;: 1877,
+        &quot;line_end&quot;: 1877,
+        &quot;quote&quot;: &quot;ELPO 66.8%&quot;
+      },
+      {
+        &quot;line_start&quot;: 1946,
+        &quot;line_end&quot;: 1949,
+        &quot;quote&quot;: &quot;w/o BEL 45.8 29.1&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2602.09598v1，首次公開日為 2026-02-10，符合年份門檻。ELPO 以 binary-search rollout tree 的 suffix 完成結果定位第一個 irrecoverable step，屬行為層級的 rollout 結果，不是 interpretability readout。§4.1 的 entropy-gap 軌跡選擇與 adaptive suffix sampling 只用 policy 最後輸出分布的 token entropy，依 RULEPACK 主值規則屬最後輸出分布訊號，對應 criterion-1。整篇無合格 loop。錯誤步驟定位、tree-based advantage attribution、error-localized clipping 與 TIR benchmark 結果可重用，因此列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2602.09598v1&quot;,
+    &quot;source_sha256&quot;: &quot;f34cb423f2f3a826141c07294a5b1a26e03516c0f376cc033f3072f7e23a5424&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2602.09598v1&quot;,
+    &quot;research_purpose&quot;: &quot;改善 tool-integrated reasoning 的 agentic RL，在固定 rollout 預算下定位第一個 irrecoverable step，提供較細的 credit assignment。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

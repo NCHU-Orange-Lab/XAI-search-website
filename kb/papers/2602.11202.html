@@ -2,7 +2,7 @@
   &quot;id&quot;: &quot;2602.11202&quot;,
   &quot;title&quot;: &quot;interwhen: A Generalizable Framework for Steering Reasoning Models with Test-time Verification&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2602.11202&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;excluded&quot;,
   &quot;history&quot;: [
     {
@@ -11,5 +11,130 @@
       &quot;former_loop_id&quot;: null
     }
   ],
-  &quot;source_note&quot;: &quot;Steering signal is external code/Lean/z3 verifiers run on states extracted from reasoning text and tool calls (§4.1-4.3, Alg. 1, Table 1): task-correctness and policy checks, black-box by design (§2); internal-signal methods (EAT, DEER) only baselines (App. B).&quot;
+  &quot;source_note&quot;: &quot;Steering signal is external code/Lean/z3 verifiers run on states extracted from reasoning text and tool calls (§4.1-4.3, Alg. 1, Table 1): task-correctness and policy checks, black-box by design (§2); internal-signal methods (EAT, DEER) only baselines (App. B).&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2602.11202&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;interwhen：週期性 fork 推理模型抽取中間狀態、非同步執行 verifier、偵測違規時捨棄 fork 點後 token 並以 feedback 續寫（maxretries=5）的單軌跡 steering 流程；由自然語言 policy 自動合成 code／Lean／z3 verifier；k-Stable-Answer 早停；τ²-bench、AgentSafetyBench、VitaBench、Maze、SpatialMap、GameOf24、ZebraLogic、Verina 評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;推理軌跡前綴 τ≤k；非 agentic 任務每 40 個 ‘\n\n’ 由同一模型的 forked 呼叫抽取狀態，agentic 任務直接解析 tool call／tool response 或由 Qwen2.5-3B-Instruct 抽取。&quot;,
+        &quot;output&quot;: &quot;結構化中間狀態 σk 及 verifier 判定（T／F／Unknown）與文字 feedback。&quot;,
+        &quot;model&quot;: &quot;Qwen3-30B-A3B-Thinking-2507 等文字推理模型；verifier 為 code、Lean、z3 程式。&quot;,
+        &quot;timing&quot;: &quot;推論中週期性、與生成非同步；write 類 tool call 前同步檢查。&quot;,
+        &quot;verified&quot;: &quot;§4.1、§4.3 Algorithm 1、§5（L86–89、L122、L177、L288）交代流程與設定。&quot;,
+        &quot;missing&quot;: &quot;訊號是外部 verifier 對文字狀態的判定，缺合格的可解釋性讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;verifier 回報的違規與 feedback。&quot;,
+        &quot;output&quot;: &quot;捨棄 fork 點後 token，以 feedback（tool 標籤或 “Wait” 前綴）續寫；超過 5 次輸出 “No solution”。&quot;,
+        &quot;model&quot;: &quot;受測推理模型的輸入／上下文。&quot;,
+        &quot;timing&quot;: &quot;推論時偵測到違規後。&quot;,
+        &quot;verified&quot;: &quot;§5.1 表 2（L398–404）：τ²-bench solo mode 下 IW (policy + trace + prompt) reward 87.70%，較 CoT 增 55.53 pp，token 為 CoT 的 96.93%；AgentSafetyBench safety score 增 13.24 pp（policy）與 23 pp（policy + prompt）。&quot;,
+        &quot;missing&quot;: &quot;介入由非可解釋性訊號觸發。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;推理中重複出現的答案或程式（正規表示式或 Qwen2-1.5B-Instruct 判斷等價）。&quot;,
+        &quot;output&quot;: &quot;連續 k 次不變時注入 &lt;/think&gt; 結束推理。&quot;,
+        &quot;model&quot;: &quot;多個推理模型與資料集（表 12–13）。&quot;,
+        &quot;timing&quot;: &quot;推論時，單一軌跡內。&quot;,
+        &quot;verified&quot;: &quot;§6.6、附錄 B（L870、L1389）描述方法並報告 token 減少。&quot;,
+        &quot;missing&quot;: &quot;早停訊號為文字答案穩定度，非合格讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;保存的 Maze 與 SpatialMap 推理軌跡及 verifier feedback 區塊。&quot;,
+        &quot;output&quot;: &quot;feedback 前後正確答案單字母機率均值。&quot;,
+        &quot;model&quot;: &quot;Qwen3-30B-A3B-Thinking-2507。&quot;,
+        &quot;timing&quot;: &quot;事後分析。&quot;,
+        &quot;verified&quot;: &quot;§6.1 表 6（L667–712）：Maze 460 個事件由 0.4892 升至 0.8148（+0.3256），SpatialMap 448 個事件由 0.1256 升至 0.2042（+0.0786）。&quot;,
+        &quot;missing&quot;: &quot;此機率僅作事後驗證，未回饋給 controller。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;控制訊號來自外部 verifier 對文字狀態的判定，缺從模型內部表徵、注意力或機率分布取得的合格讀數；若改以合格讀數觸發同一回退與 feedback 機制，才可能構成正式 loop。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;U2/re-prompt&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§4.1 偵測違規後把 verifier 文字 feedback 以 tool response 或在推理中加入 “Wait” 後續寫的方式回饋模型，並從 fork 點重新生成。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/stop / exit&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;附錄 B 的 k-Stable-Answer 在答案穩定 k 次後注入 &lt;/think&gt; 終止推理；§4.1 超過 maxretries 時輸出 “No solution”。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;用途相近&quot;,
+        &quot;reason&quot;: &quot;§6.1 表 6 事後量測 feedback 前後正確答案的機率變化，屬模型輸出機率統計，但只作驗證，未用來決定介入。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 9,
+        &quot;line_end&quot;: 9,
+        &quot;quote&quot;: &quot;arXiv:2602.11202v3 [cs.LO] 13 May 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 49,
+        &quot;line_end&quot;: 49,
+        &quot;quote&quot;: &quot;a general task-agnostic method for steering a model’s trajectory that can work even for black-box LLMs&quot;
+      },
+      {
+        &quot;line_start&quot;: 86,
+        &quot;line_end&quot;: 86,
+        &quot;quote&quot;: &quot;we use the language model itself as the state extractor by forking off the execution thread&quot;
+      },
+      {
+        &quot;line_start&quot;: 88,
+        &quot;line_end&quot;: 88,
+        &quot;quote&quot;: &quot;This feedback can be presented as a tool response, or appended as a part of the model’s own reasoning output.&quot;
+      },
+      {
+        &quot;line_start&quot;: 89,
+        &quot;line_end&quot;: 89,
+        &quot;quote&quot;: &quot;the system discards all tokens generated after the fork point and resumes generation from the fork point&quot;
+      },
+      {
+        &quot;line_start&quot;: 89,
+        &quot;line_end&quot;: 89,
+        &quot;quote&quot;: &quot;we introduce a parameter maxretries (set to 5)&quot;
+      },
+      {
+        &quot;line_start&quot;: 177,
+        &quot;line_end&quot;: 177,
+        &quot;quote&quot;: &quot;verifiable states are extracted after every 40 occurrences of&quot;
+      },
+      {
+        &quot;line_start&quot;: 404,
+        &quot;line_end&quot;: 404,
+        &quot;quote&quot;: &quot;IW (policy + trace + prompt) achieves a reward of 87.70% in solo mode (a 55.53 pp. gain over CoT)&quot;
+      },
+      {
+        &quot;line_start&quot;: 670,
+        &quot;line_end&quot;: 671,
+        &quot;quote&quot;: &quot;probing experiment on the saved reasoning traces from the Maze and SpatialMap&quot;
+      },
+      {
+        &quot;line_start&quot;: 1389,
+        &quot;line_end&quot;: 1389,
+        &quot;quote&quot;: &quot;intervene terminates reasoning by injecting a &lt;/think&gt; token&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致，首頁標示 arXiv:2602.11202v3（2026-05-13），編號顯示首次公開於 2026 年 2 月，符合年份門檻；正式出版資訊未獲確認。§4.1–4.3 與 Algorithm 1 的觸發訊號來自外部 code／Lean／z3 verifier，輸入是由 forked LLM 呼叫或正規表示式從推理文字與 tool call 抽出的狀態，屬任務正確性與政策檢查，作者明示方法可用於 black-box LLM（§2）。附錄 B 的 k-Stable-Answer 早停同樣以文字答案是否連續 k 次不變為訊號。§6.1 表 6 的正確答案機率只在事後量測 feedback 效果，未驅動介入；EAT、DEER 等內部訊號方法僅為基線。全篇缺合格的 interpretability readout（R），無正式 loop。單一軌跡監測、verifier 回饋重提示、回退至 fork 點、停止生成等控制與介入元件及多個 benchmark 可重用，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2602.11202v3&quot;,
+    &quot;source_sha256&quot;: &quot;2b9cfd8ba25dd5bc6370351a0783e31188e450d69b1a2d2a1011f16e2438d8d7&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2602.11202v3&quot;,
+    &quot;research_purpose&quot;: &quot;以測試時 process verification 在單一推理軌跡中即時檢查中間狀態並回饋修正，提升推理模型與 agent 的任務完成率與政策遵循，並降低相較 branch-and-verify 的 token 成本。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

@@ -2,8 +2,120 @@
   &quot;id&quot;: &quot;2602.10273&quot;,
   &quot;title&quot;: &quot;Power-SMC: Low-Latency Sequence-Level Power Sampling for Training-Free LLM Reasoning&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2602.10273&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2602.10273&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;Power-SMC 的 importance weight 更新、ESS 觸發的 resampling 與最終依權重選序列流程；α-ramping 排程；四個 benchmark、四個模型的 pass@1 與延遲比較及消融。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;N=64 條平行候選序列每步的 next-token 機率（base model 與 τ=1/α proposal）。&quot;,
+        &quot;output&quot;: &quot;每條候選累積的 importance weight 與 ESS。&quot;,
+        &quot;model&quot;: &quot;文字模態；Qwen2.5-7B、Qwen2.5-Math-7B、Phi-3.5-mini-instruct、Qwen3-4B。&quot;,
+        &quot;timing&quot;: &quot;推論時逐 token 更新，每 B=64 token 檢查 ESS。&quot;,
+        &quot;verified&quot;: &quot;arXiv v3 §3.3、§4.2、§6 實作細節（L231–245、L280–288、L411–418）。&quot;,
+        &quot;missing&quot;: &quot;訊號只來自輸出機率，缺合格的 interpretability readout。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;importance weight 與 ESS（門檻 ESS&lt;0.5·N）。&quot;,
+        &quot;output&quot;: &quot;resampling 後複製高權重候選、捨棄低權重候選；最後依權重抽出一條輸出。&quot;,
+        &quot;model&quot;: &quot;同上，作用於候選序列集合與其 KV cache 複製。&quot;,
+        &quot;timing&quot;: &quot;推論時解碼期間及生成結束時。&quot;,
+        &quot;verified&quot;: &quot;表 1（L379–410）：Qwen2.5-7B MATH500 pass@1 Power-SMC 71.5%、MH 70.6%，延遲 1.61× 對 28.30×（以 standard output 為 1.00×，Power-SMC 為 3 次平均）。圖 4 消融（L564）：關閉 resampling（κ=0）MATH500 精度降至 72.6%，較 κ=0.5 低 3.6 點（Qwen2.5-Math-7B）。&quot;,
+        &quot;missing&quot;: &quot;驅動 resampling 的訊號非合格讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;MATH500、GSM8K、GPQA、HumanEval 與四個開放權重模型。&quot;,
+        &quot;output&quot;: &quot;pass@1 精度、相對延遲、pass@k 多樣性及與 GRPO、Best-of-N 的比較。&quot;,
+        &quot;model&quot;: &quot;上述四個模型。&quot;,
+        &quot;timing&quot;: &quot;推論評測。&quot;,
+        &quot;verified&quot;: &quot;§6、表 1–2（L369–371、L403–410、L450–456）。&quot;,
+        &quot;missing&quot;: &quot;無 interpretability 元件。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;控制與介入（依權重複製或捨棄候選、最終依權重選答）已有實驗驗證，但訊號來源只有輸出 token 機率，缺合格的 interpretability readout。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§4.2 依 importance weight 複製高權重候選、捨棄低權重候選，並依最終權重抽出輸出序列。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/select candidate&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;最終輸出從 N 條已生成候選中依權重抽出一條。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/reweight decoding&quot;,
+        &quot;relation&quot;: &quot;用途相近&quot;,
+        &quot;reason&quot;: &quot;proposal 取溫度 τ=1/α 並以 importance weight 修正，目標是同一模型的 power distribution；但權重來自輸出機率而非合格讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;不相符&quot;,
+        &quot;reason&quot;: &quot;importance weight 與 ESS 由最終輸出機率計算，未讀取模型內部中間狀態。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;Power-SMC: Low-Latency Sequence-Level Power&quot;
+      },
+      {
+        &quot;line_start&quot;: 46,
+        &quot;line_end&quot;: 46,
+        &quot;quote&quot;: &quot;arXiv:2602.10273v3  [stat.ML]  2 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 229,
+        &quot;line_end&quot;: 230,
+        &quot;quote&quot;: &quot;applies an exact incremental importance weight at each step to target the power&quot;
+      },
+      {
+        &quot;line_start&quot;: 282,
+        &quot;line_end&quot;: 283,
+        &quot;quote&quot;: &quot;If the effective&quot;
+      },
+      {
+        &quot;line_start&quot;: 286,
+        &quot;line_end&quot;: 286,
+        &quot;quote&quot;: &quot;The final output is a single sequence, drawn at random from the candidates&quot;
+      },
+      {
+        &quot;line_start&quot;: 386,
+        &quot;line_end&quot;: 386,
+        &quot;quote&quot;: &quot;Power-SMC (ours)‡ 71.5 84.8 33.3 78.1 1.61×&quot;
+      },
+      {
+        &quot;line_start&quot;: 384,
+        &quot;line_end&quot;: 384,
+        &quot;quote&quot;: &quot;MH power sampling 70.6 84.5 31.8 76.2 28.30×&quot;
+      },
+      {
+        &quot;line_start&quot;: 564,
+        &quot;line_end&quot;: 564,
+        &quot;quote&quot;: &quot;disabling resampling entirely (κ=0) reduces accuracy to 72.6%&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。所附原文為 arXiv v3（2026-10-02），編號 2602 顯示首次公開於 2026 年，符合年份門檻；正式出版資訊未獲確認。Power-SMC 在推論時平行解碼多個候選序列，依模型輸出的 next-token 機率計算 importance weight，於 effective sample size 低於門檻時 resampling，最後依權重抽出一條序列。驅動決策的訊號是輸出機率與其衍生的權重及 ESS，屬輸出層的機率統計，論文未讀取中間層表徵或其他合格 interpretability readout，因此整篇缺合格的 R，無正式 loop。由輸出機率驅動的候選重抽樣、α-ramping 排程以及 MATH500、GSM8K、GPQA、HumanEval 的精度與延遲比較可重用，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2602.10273v3&quot;,
+    &quot;source_sha256&quot;: &quot;7efb76fdc0a07b5b70fc12649c1c62bde9cd3f9e81691cceb20695a2437eda08&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2602.10273v3&quot;,
+    &quot;research_purpose&quot;: &quot;在不修改模型參數的情況下，以 Sequential Monte Carlo 從序列層級 power distribution 取樣，提升 LLM 推理準確率並降低 Metropolis–Hastings 取樣的延遲。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

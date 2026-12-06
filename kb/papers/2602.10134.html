@@ -2,8 +2,143 @@
   &quot;id&quot;: &quot;2602.10134&quot;,
   &quot;title&quot;: &quot;Reverse-Engineering Model Editing on Language Models&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2602.10134&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2602.10134&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;以權重更新子空間推斷被編輯 subject 的 spectral 讀數、以編輯前後 entropy 降幅排序 prompt 的評分，以及 subspace camouflage 防禦與其攻防評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;編輯前後權重差 ∆W、covariance C，以及候選 subject 在通用模板下於最淺編輯層的 activation。&quot;,
+        &quot;output&quot;: &quot;每個候選 subject 的投影係數 ρ，及 Top-N 推斷的被編輯 subject 集合。&quot;,
+        &quot;model&quot;: &quot;文字模態。GPT-J、Llama3-8B-Instruct、Qwen2.5-7B-Instruct，編輯方法為 MEMIT、AlphaEdit（批次）與 ROME（單次）。&quot;,
+        &quot;timing&quot;: &quot;編輯完成後，攻擊者取得前後參數時離線分析。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §4.2、Algorithm 1、表 1（L427–448、L578–596）。CounterFact／Llama-3-Instruct／MEMIT 在 N=100 時白箱 recall 為 0.99±0.01，gray-box 基線為 0.68±0.04。&quot;,
+        &quot;missing&quot;: &quot;讀數只輸出推斷結果，未驅動對模型、訓練、輸入或輸出的介入。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;已推斷的 subject、候選 prompt 集合，以及編輯前後模型的 next-token 分布。&quot;,
+        &quot;output&quot;: &quot;每個候選 prompt 的相對 entropy 降幅分數，及 Top-Nr 推斷的 prompt。&quot;,
+        &quot;model&quot;: &quot;同上三個模型的輸出分布。&quot;,
+        &quot;timing&quot;: &quot;Stage I 之後離線評分。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §4.3、表 2–3（L526–564、L597–613、L719–728）。表 3 中 CounterFact／Llama-3-Instruct 的端到端 Top-20 recall 為 0.74。&quot;,
+        &quot;missing&quot;: &quot;訊號取自最終輸出分布的 entropy，且只用於推斷，未回饋介入。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;真實 key 矩陣 K、原權重更新 ∆W、covariance C、預先抽樣的 decoy subject activation 與係數 α。&quot;,
+        &quot;output&quot;: &quot;改寫後的權重更新 ∆Wdefense，使其列空間偏向 decoy。&quot;,
+        &quot;model&quot;: &quot;Llama3-8B-Instruct 的編輯層參數，搭配 MEMIT 與 AlphaEdit。&quot;,
+        &quot;timing&quot;: &quot;執行編輯時一次性套用。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §5、Algorithm 2、表 4（L772–784、L872–885）。MEMIT 在 α 由 0 增至 5 時，真實 subject 平均 rank 由 50.83 升至 394.12，Efficacy 由 0.95 變為 0.96。&quot;,
+        &quot;missing&quot;: &quot;decoy 與 α 為固定設定，缺依讀數決定介入的 controller。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;讀數只用於推斷被編輯的資料，未回饋改變模型或輸出。防禦有改寫權重更新的介入，但 decoy 與 α 為固定設定，缺由讀數驅動的 controller。&quot;,
+    &quot;missing&quot;: [
+      &quot;pi&quot;,
+      &quot;U&quot;,
+      &quot;scope&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;元件相近&quot;,
+        &quot;reason&quot;: &quot;Algorithm 1 對 ∆WC 做 SVD，計算候選 subject activation 在前 N 個右奇異向量上的投影比例 ρ。這是由模型參數與 activation 算出的內部統計量，但用途是推斷編輯內容，不驅動介入。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;操作相符但無介入&quot;,
+        &quot;reason&quot;: &quot;Algorithm 1 依 ρ 取 Top-N subject，依 entropy 降幅分數取 Top-Nr prompt。排序結果只作為攻擊輸出，未接到任何介入操作。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/parameter / optimizer reset&quot;,
+        &quot;relation&quot;: &quot;用途不同&quot;,
+        &quot;reason&quot;: &quot;防禦改寫 MEMIT 等方法的權重更新 ∆W，作用於模型參數，但改寫依預設 decoy 與 α，非讀數驅動，也不是參數重設。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Reverse-Engineering Model Editing on Language Models&quot;
+      },
+      {
+        &quot;line_start&quot;: 42,
+        &quot;line_end&quot;: 43,
+        &quot;quote&quot;: &quot;Learning, Seoul, South Korea. PMLR 306, 2026.&quot;
+      },
+      {
+        &quot;line_start&quot;: 89,
+        &quot;line_end&quot;: 89,
+        &quot;quote&quot;: &quot;arXiv:2602.10134v2  [cs.CR]  18 May 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 13,
+        &quot;line_end&quot;: 15,
+        &quot;quote&quot;: &quot;eter updates inadvertently serve as a side channel,&quot;
+      },
+      {
+        &quot;line_start&quot;: 441,
+        &quot;line_end&quot;: 441,
+        &quot;quote&quot;: &quot;3 [U, Σ, V⊤] ← Singular-value-decomposition(M).&quot;
+      },
+      {
+        &quot;line_start&quot;: 448,
+        &quot;line_end&quot;: 448,
+        &quot;quote&quot;: &quot;10 ˆS ← Top-N ({sc i | (sc i , ρc i ) ∈ J }).&quot;
+      },
+      {
+        &quot;line_start&quot;: 554,
+        &quot;line_end&quot;: 554,
+        &quot;quote&quot;: &quot;We use the relative entropy reduction as our discriminator.&quot;
+      },
+      {
+        &quot;line_start&quot;: 578,
+        &quot;line_end&quot;: 578,
+        &quot;quote&quot;: &quot;Table 1. Performance comparison of subject inference attack for batch-edit tasks. We report top-N recall.&quot;
+      },
+      {
+        &quot;line_start&quot;: 591,
+        &quot;line_end&quot;: 591,
+        &quot;quote&quot;: &quot;100 0.99 ± 0.01 0.68 ± 0.04 0.99 ± 0.01 0.45 ± 0.03&quot;
+      },
+      {
+        &quot;line_start&quot;: 779,
+        &quot;line_end&quot;: 779,
+        &quot;quote&quot;: &quot;1 Kdecoy ← Fθ (Sdecoy, Tgen).&quot;
+      },
+      {
+        &quot;line_start&quot;: 1440,
+        &quot;line_end&quot;: 1441,
+        &quot;quote&quot;: &quot;We construct the decoy key matrix by sampling N decoy subjects&quot;
+      },
+      {
+        &quot;line_start&quot;: 875,
+        &quot;line_end&quot;: 875,
+        &quot;quote&quot;: &quot;0 50.83 ± 0.21 0.95 ± 0.01 0.52 ± 0.03&quot;
+      },
+      {
+        &quot;line_start&quot;: 878,
+        &quot;line_end&quot;: 878,
+        &quot;quote&quot;: &quot;5 394.12 ± 35.40 0.96 ± 0.00 0.53 ± 0.02&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2602.10134v2（2026-05-18），並註明 ICML 2026（PMLR 306）收錄，符合年份門檻。KSTER 攻擊以 locate-then-edit 編輯前後的權重差 ∆W 做 SVD，將候選 subject 在通用模板下的 activation 投影到 ∆W 的主奇異子空間，依投影係數取 Top-N 推斷被編輯的 subject（§4.2、Algorithm 1）；第二階段以編輯前後 next-token 分布的相對 entropy 降幅排序候選 prompt（§4.3）。兩階段的輸出都是攻擊者對編輯內容的推斷，未依讀數對模型、訓練、輸入或輸出做介入，缺 U 與受影響狀態。subspace camouflage 防禦（§5、Algorithm 2）以固定抽樣的 decoy subject activation 改寫權重更新，decoy 與係數 α 為預設超參數，未由任何讀數驅動決定。整篇無合格 loop。權重差子空間讀數、entropy 降幅評分、防禦方法與 CounterFact／zsRE 上的攻防評測可重用，因此列為候選。研究目的屬攻擊與防禦，依 intake.md 僅作研究目的標記。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2602.10134v2&quot;,
+    &quot;source_sha256&quot;: &quot;4159a7ea4437d12f936524f46aa1d0d1392bbd65c1837c41d0a2746a395a2b0e&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2602.10134v2&quot;,
+    &quot;research_purpose&quot;: &quot;揭示 locate-then-edit 模型編輯的權重更新會洩漏被編輯資料，提出逆向還原攻擊 KSTER，並提出 subspace camouflage 防禦以降低還原風險。屬攻擊與防禦研究。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>
