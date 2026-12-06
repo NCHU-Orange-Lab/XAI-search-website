@@ -2,8 +2,125 @@
   &quot;id&quot;: &quot;2510.21538&quot;,
   &quot;title&quot;: &quot;InterpDetect: Interpretable Signals for Detecting Hallucinations in Retrieval-Augmented Generation&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2510.21538&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2510.21538&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;以 TransformerLens 計算的逐層逐 head ECS 與逐層 PKS 讀數、在其上訓練的 span-level SVC hallucination 偵測器、response-level 彙總規則，以及 self-evaluation 與 proxy-based evaluation 兩種評測設定。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;RAG 的檢索文件 chunk 與回應 span，送入 Qwen3-0.6b 取各層 attention 權重與 FFN 前後殘差狀態。&quot;,
+        &quot;output&quot;: &quot;每個回應 span 的逐層逐 head ECS（attention 最強 context chunk 與回應的 embedding 餘弦相似度）與逐層 PKS（FFN 前後殘差經 unembedding 之詞彙分布的 JSD 平均）。&quot;,
+        &quot;model&quot;: &quot;文字模態，Qwen3-0.6b（28 層、每層 16 head），以 TransformerLens 實作。&quot;,
+        &quot;timing&quot;: &quot;回應生成後，事後對 context–response 配對計算。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2、§4.1（L136–177、L195–217）。圖 2–3 的相關分析顯示 ECS 與 hallucination 負相關、後段層 FFN 的 PKS 與 hallucination 正相關。&quot;,
+        &quot;missing&quot;: &quot;讀數只用於偵測，沒有驅動介入。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;476 維 ECS/PKS 特徵，經 StandardScaler 與 SmartCorrelatedSelection 降為 341 維。&quot;,
+        &quot;output&quot;: &quot;span-level hallucination 判斷；任一 span 判為 hallucination 則整個回應判為 hallucination。&quot;,
+        &quot;model&quot;: &quot;LR、SVC、Random Forest、XGBoost 四種分類器，選 validation F1 最高的 SVC。&quot;,
+        &quot;timing&quot;: &quot;離線訓練，推論時在回應生成後判斷。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.3、§4.2、表 1（L181–189、L224–237、L277–282）。7,799 個 span 樣本上 SVC 的 Val F1 為 76.60%，XGBoost Train F1 99.75% 但 Val F1 75.08%，作者判為 overfitting。&quot;,
+        &quot;missing&quot;: &quot;判斷結果沒有接任何 controller 或 intervention。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;FinQA（RagBench）子樣本 3,000 筆，經 Qwen3-0.6b 與 GPT-4.1 mini 重生成回應，以 LettuceDetect 加兩個 LLM judge 多數決標記，保留 1,852 筆。&quot;,
+        &quot;output&quot;: &quot;response-level precision、recall、F1，與 GPT-5、GPT-4.1、多個開源模型及 RAGAS、TruLens、RefChecker 比較。&quot;,
+        &quot;model&quot;: &quot;self-evaluation 的回應由 Qwen3-0.6b 生成；proxy-based evaluation 的回應由 GPT-4.1 mini 生成，讀數仍取自 Qwen3-0.6b。&quot;,
+        &quot;timing&quot;: &quot;保留測試資料上的事後評測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1、§4.2、表 2（L110–127、L238–299）。本方法 self-evaluation F1 74.68%、proxy-based F1 75.36%；同表 GPT-5 分別為 84.40% 與 76.92%，RAGAS 為 77.70% 與 76.19%。&quot;,
+        &quot;missing&quot;: &quot;評測只量偵測正確率，沒有介入後輸出品質的結果。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;讀數已驗證可偵測 hallucination，但偵測結果沒有用來決定任何介入（例如拒答、重生成、steering），也沒有介入前後的成效證據。作者明示 response intervention 未實作。&quot;,
+    &quot;missing&quot;: [
+      &quot;pi&quot;,
+      &quot;U&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.02&quot;,
+        &quot;relation&quot;: &quot;部分相符&quot;,
+        &quot;reason&quot;: &quot;PKS 以 unembedding 投影比較 FFN 前後殘差的詞彙分布，屬逐元件貢獻分析；ECS 取各 head attention 最大的 context chunk 再算 embedding 餘弦相似度。兩者都是對模型內部元件的讀數，但本文未用於驅動介入。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.05&quot;,
+        &quot;relation&quot;: &quot;用途相近&quot;,
+        &quot;reason&quot;: &quot;§3.3 以 ECS/PKS 為特徵訓練 SVC 等分類器輸出 span 的 hallucination 判斷，形式近似在內部特徵上擬合的打分元件；輸出只作偵測評測。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/threshold gate&quot;,
+        &quot;relation&quot;: &quot;缺連結&quot;,
+        &quot;reason&quot;: &quot;分類器判斷與附錄的 F1 最佳門檻可作為門檻控制的訊號來源，但原文沒有據此採取任何操作。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;InterpDetect: Interpretable Signals for Detecting&quot;
+      },
+      {
+        &quot;line_start&quot;: 46,
+        &quot;line_end&quot;: 46,
+        &quot;quote&quot;: &quot;arXiv:2510.21538v1  [cs.CL]  24 Oct 2025&quot;
+      },
+      {
+        &quot;line_start&quot;: 17,
+        &quot;line_end&quot;: 18,
+        &quot;quote&quot;: &quot;Qwen3-0.6b, we compute these scores across layers and attention heads and train&quot;
+      },
+      {
+        &quot;line_start&quot;: 170,
+        &quot;line_end&quot;: 171,
+        &quot;quote&quot;: &quot;We then apply the Jensen-Shannon divergence (JSD) to compute the distance between the two&quot;
+      },
+      {
+        &quot;line_start&quot;: 158,
+        &quot;line_end&quot;: 158,
+        &quot;quote&quot;: &quot;The chunk-level ECS is defined as the cosine similarity between the embeddings&quot;
+      },
+      {
+        &quot;line_start&quot;: 230,
+        &quot;line_end&quot;: 230,
+        &quot;quote&quot;: &quot;SVC achieved the highest validation F1 score and was selected as the final prediction&quot;
+      },
+      {
+        &quot;line_start&quot;: 280,
+        &quot;line_end&quot;: 280,
+        &quot;quote&quot;: &quot;SVC 84.44 79.00 79.24 74.34 81.76 76.60&quot;
+      },
+      {
+        &quot;line_start&quot;: 296,
+        &quot;line_end&quot;: 296,
+        &quot;quote&quot;: &quot;Ours 63.89 89.84 74.68 62.90 93.98 75.36&quot;
+      },
+      {
+        &quot;line_start&quot;: 237,
+        &quot;line_end&quot;: 237,
+        &quot;quote&quot;: &quot;a response is labeled as hallucinated if any span is predicted as such&quot;
+      },
+      {
+        &quot;line_start&quot;: 323,
+        &quot;line_end&quot;: 324,
+        &quot;quote&quot;: &quot;a more ambitious application of mechanistic signals is in response intervention&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2510.21538v1，首次公開日為 2025-10-24，屬 NeurIPS 2025 Mechanistic Interpretability Workshop 論文，符合年份門檻。方法以 Qwen3-0.6b 的 External Context Score（attention head）與 Parametric Knowledge Score（FFN 前後殘差經 unembedding 的 JSD）為特徵，訓練分類器偵測 RAG hallucination（§3.2–3.3、§4.2、表 1–2）。整篇只做偵測與評測，偵測結果沒有驅動任何對模型、訓練、輸入或輸出的介入；§5 作者明示以 steering 進行 response intervention 屬未來工作且尚未實作。缺 controller 與 intervention，無合格 loop。interpretability readout、偵測分類器、proxy-based 評測設定與 FinQA 資料可重用，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2510.21538v1&quot;,
+    &quot;source_sha256&quot;: &quot;37a2982b9a12db8c444415b244d150491527479ad1854f4451d9479381cb63fa&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2510.21538v1&quot;,
+    &quot;research_purpose&quot;: &quot;以 mechanistic interpretability 訊號偵測 RAG 回應中違背檢索內容的 hallucination，並檢驗小型 proxy 模型的讀數能否評估大型模型的回應。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

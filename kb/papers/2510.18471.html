@@ -2,8 +2,168 @@
   &quot;id&quot;: &quot;2510.18471&quot;,
   &quot;title&quot;: &quot;CodeRL+: Improving Code Generation via Reinforcement with Execution Semantics Alignment&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2510.18471&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2510.18471&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;從失敗程式建立語意訓練題、逐變數匹配的強化學習獎勵、隱藏狀態的線性探測，以及執行軌跡推斷評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;name&quot;: &quot;由當前策略生成的失敗程式建立語意訓練題&quot;,
+        &quot;input&quot;: &quot;當前策略生成的程式、題目測試輸入、測試結果及實際執行所得的基本型別變數末值。&quot;,
+        &quot;output&quot;: &quot;包含程式、輸入及變數名稱的語意推斷題，以及評分用的變數真值。&quot;,
+        &quot;model&quot;: &quot;預設為 Qwen2.5-Coder-7B-Instruct 的策略模型，搭配外部程式執行驗證器。&quot;,
+        &quot;timing&quot;: &quot;初期批次只有程式生成題，後續在訓練期間加入由當前策略失敗樣本建立的語意題，預設佔每批 0.4。&quot;,
+        &quot;verified&quot;: &quot;§3.2 與附錄 D 明示只選取正常結束但輸出錯誤的程式，執行期出錯者遭過濾。圖 3 比較隨機取樣、訓練前預先建立語意題和只監督輸入輸出等變體，正文報告完整方法表現較佳。附錄 D 指出，變數狀態可在計算程式生成獎勵的同一次執行中取得。&quot;,
+        &quot;missing&quot;: [
+          &quot;R&quot;
+        ],
+        &quot;source_version&quot;: &quot;https://arxiv.org/abs/2510.18471v2&quot;,
+        &quot;locator&quot;: &quot;§3.2 圖 2 與式(3)、§4.1、§4.3 圖 3、附錄 D，第 286–320、362–373、499–526、1140–1149 行&quot;
+      },
+      {
+        &quot;name&quot;: &quot;逐變數匹配獎勵與雙任務策略更新&quot;,
+        &quot;input&quot;: &quot;生成程式的整體測試結果，以及模型預測的變數末值與外部執行器取得的真值。&quot;,
+        &quot;output&quot;: &quot;程式生成的二元獎勵、語意任務的變數匹配比例，以及用於更新同一策略的兩路學習訊號。&quot;,
+        &quot;model&quot;: &quot;Qwen2.5-Coder-7B-Instruct、Qwen2.5-Coder-1.5B 和 LLaMA-3.1-8B-Instruct。原文另以對應基準比較 GRPO、PPO、REINFORCE++。&quot;,
+        &quot;timing&quot;: &quot;訓練期間逐批評分並更新策略。GRPO 設定按各自任務組別計算正規化優勢值。&quot;,
+        &quot;verified&quot;: &quot;表 1 預設模型的三項程式生成平均 pass@1 為 63.7%，GRPO 為 60.9%，相差 2.8 個百分點，約為 4.6% 相對提升。LiveCodeBench-Reason／Test 準確率為 85.0%／53.2%，GRPO 為 66.0%／48.4%，CodeReasoner 為 78.5%／65.1%。表 2 的 LLaMA-3.1-8B 與 Qwen2.5-Coder-1.5B 平均 pass@1 分別為 42.1% 對 30.9%、43.4% 對 33.5%，均與各自的 GRPO 比較。1.5B 的 LiveCodeBench 同為 17.4%。表 3 的 PPO、REINFORCE++ 平均 pass@1 分別為 54.3%→61.7%、56.2%→63.3%。表 4 的 MBPP／LiveBench pass@1 為 76.2%／50.6%，GRPO 為 72.1%／46.9%。摘要未指明推理提升數字的比較基準，因此此處採用表列比較。&quot;,
+        &quot;missing&quot;: [
+          &quot;R&quot;
+        ],
+        &quot;source_version&quot;: &quot;https://arxiv.org/abs/2510.18471v2&quot;,
+        &quot;locator&quot;: &quot;§3.2 式(4)–(6)、§4.1–4.3 表 1–3、附錄 E 表 4，第 321–347、374–384、393–420、453–472、1154–1164 行&quot;
+      },
+      {
+        &quot;name&quot;: &quot;執行中變數值的逐層隱藏狀態探測&quot;,
+        &quot;input&quot;: &quot;將各模型自己生成的 HumanEval 程式重新輸入同一模型，擷取被追蹤變數最後一次出現的詞元隱藏狀態，以實際執行所得的數值變數末值作標籤。&quot;,
+        &quot;output&quot;: &quot;各模型各層的線性回歸預測值與正規化測試 MSE。&quot;,
+        &quot;model&quot;: &quot;Qwen2.5-Coder-7B-Instruct 基礎模型及其 GRPO、CODERL+ 版本，每個模型的每一層各有獨立探測器。&quot;,
+        &quot;timing&quot;: &quot;策略訓練完成後，將 HumanEval 每道原題拆為各含一組輸入輸出的子題，再在各原題內按 8:2 隨機分割探測器的訓練與測試資料。&quot;,
+        &quot;verified&quot;: &quot;圖 5 與附錄 B 使用每題訓練資料擬合的 Min-Max 正規化，將目標縮放至 −1 至 1。作者報告 CODERL+ 各層的測試 MSE 低於基礎模型及 GRPO，中層差異尤為明顯。各模型使用自身生成的程式，且測試切分在同一原題內進行，結果支持該協定下的線性可預測性。原文未報告把探測器輸出送回策略訓練或生成流程。&quot;,
+        &quot;missing&quot;: [
+          &quot;pi&quot;,
+          &quot;U&quot;
+        ],
+        &quot;source_version&quot;: &quot;https://arxiv.org/abs/2510.18471v2&quot;,
+        &quot;locator&quot;: &quot;§4.3 圖 5、附錄 B，第 592、598–615、1090–1115 行&quot;
+      },
+      {
+        &quot;name&quot;: &quot;延伸 LiveCodeBench 的執行軌跡推斷評測&quot;,
+        &quot;input&quot;: &quot;LiveCodeBench Code Reasoning 的既有 Python 程式與輸入，以及要追蹤的區域變數。&quot;,
+        &quot;output&quot;: &quot;函式回傳值與所有指定變數的末值。Exact@1 衡量兩者全部正確的案例比例。&quot;,
+        &quot;model&quot;: &quot;Qwen2.5-Coder-7B-Instruct 基礎模型及其 GRPO、CODERL+ 版本。&quot;,
+        &quot;timing&quot;: &quot;訓練後以獨立提示進行文字作答評估。&quot;,
+        &quot;verified&quot;: &quot;附錄 C 定義擴充任務、執行真值及 Exact@1，圖 1b 比較三個模型。此指標要求完整答對，訓練獎勵則按答對的變數比例計分。&quot;,
+        &quot;missing&quot;: [
+          &quot;pi&quot;,
+          &quot;U&quot;
+        ],
+        &quot;source_version&quot;: &quot;https://arxiv.org/abs/2510.18471v2&quot;,
+        &quot;locator&quot;: &quot;圖 1b、附錄 C，第 103–109、124–127、1116–1126 行&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;資料與獎勵路徑缺少來自受介入 LLM 內部的解釋讀數。線性探測路徑具備此讀數，但缺少由它驅動的控制決策與介入。附錄 A 比較三個既有模型的輸出，未報告根據探測結果修正當次輸出。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;pi&quot;,
+      &quot;U&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;read.05&quot;,
+        &quot;relation&quot;: &quot;exact&quot;,
+        &quot;reason&quot;: &quot;附錄 B 以實際執行取得的數值變數末值為標籤，在各模型各層的隱藏狀態上分別擬合線性回歸。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/select / filter data&quot;,
+        &quot;relation&quot;: &quot;partial&quot;,
+        &quot;reason&quot;: &quot;語意對齊分支依外部測試與執行結果挑選能正常結束但輸出錯誤的生成程式。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/augment data&quot;,
+        &quot;relation&quot;: &quot;partial&quot;,
+        &quot;reason&quot;: &quot;從當前策略生成的失敗程式及其執行結果建立語意訓練題，符合增補資料的操作形式。原文未使用隱藏狀態探測讀數導引增補。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/becomes objective&quot;,
+        &quot;relation&quot;: &quot;partial&quot;,
+        &quot;reason&quot;: &quot;逐變數匹配比例進入語意獎勵及策略最佳化目標。匹配真值來自外部程式執行。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Preprint, September 2025&quot;
+      },
+      {
+        &quot;line_start&quot;: 50,
+        &quot;line_end&quot;: 50,
+        &quot;quote&quot;: &quot;22 Apr 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 313,
+        &quot;line_end&quot;: 313,
+        &quot;quote&quot;: &quot;Failed programs are repurposed for execution semantics alignment&quot;
+      },
+      {
+        &quot;line_start&quot;: 345,
+        &quot;line_end&quot;: 345,
+        &quot;quote&quot;: &quot;computed using group normalization&quot;
+      },
+      {
+        &quot;line_start&quot;: 408,
+        &quot;line_end&quot;: 408,
+        &quot;quote&quot;: &quot;90.9 63.3 36.9 63.7 85.0 53.2&quot;
+      },
+      {
+        &quot;line_start&quot;: 604,
+        &quot;line_end&quot;: 604,
+        &quot;quote&quot;: &quot;hidden states extracted at variable token positions&quot;
+      },
+      {
+        &quot;line_start&quot;: 1108,
+        &quot;line_end&quot;: 1108,
+        &quot;quote&quot;: &quot;independent linear regression model as a probe&quot;
+      },
+      {
+        &quot;line_start&quot;: 1113,
+        &quot;line_end&quot;: 1113,
+        &quot;quote&quot;: &quot;the MSE in the normalized space on the test set&quot;
+      },
+      {
+        &quot;line_start&quot;: 1124,
+        &quot;line_end&quot;: 1124,
+        &quot;quote&quot;: &quot;which measures the proportion of cases&quot;
+      },
+      {
+        &quot;line_start&quot;: 1146,
+        &quot;line_end&quot;: 1146,
+        &quot;quote&quot;: &quot;code that executes normally but produces incorrect outputs&quot;
+      },
+      {
+        &quot;line_start&quot;: 1164,
+        &quot;line_end&quot;: 1164,
+        &quot;quote&quot;: &quot;CODERL+ 76.2 50.6&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文第 4–5 行一致。所給書目列 2025 年，稿面標示 2025 年 9 月預印本，所讀 arXiv v2 標示 2026-04-22。所給原文未載 v1 的確切公開日期或正式出版資訊。訓練資料選擇依據測試結果，語意獎勵依據模型預測與外部程式執行真值的比對。附錄 B 的線性探測讀取 LLM 隱藏狀態，用於訓練後評估。原文未將探測結果接到樣本選擇、獎勵或參數更新，因此收為候選。第 1124 行的引文已改用同一行內的連續片段。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2510.18471v2&quot;,
+    &quot;source_sha256&quot;: &quot;656c7cc43b122784c96e10b62f1dc8c1f4a7893f162bf68999d36c8fdb4cdd19&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2510.18471v2&quot;,
+    &quot;research_purpose&quot;: &quot;利用逐變數的執行結果提供比測試通過或失敗更細緻的訓練回饋，改善程式生成與執行推理，並評估語言模型表徵對執行中變數值的可預測性。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.05.html">查有 read.05 · 用標籤判讀模型表徵 的正式 loop</a></p></main></html>
