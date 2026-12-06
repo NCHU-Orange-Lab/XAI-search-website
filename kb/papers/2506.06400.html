@@ -2,8 +2,155 @@
   &quot;id&quot;: &quot;2506.06400&quot;,
   &quot;title&quot;: &quot;ResPF: Residual Poisson Flow for Efficient and Physically Consistent Sparse-View CT Reconstruction&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2506.06400&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;待補原文證據&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2506.06400&quot;,
+    &quot;status&quot;: &quot;needs_evidence&quot;,
+    &quot;component&quot;: &quot;稀疏視角 FBP 條件、跳過早期取樣的初始化、以投影殘差驅動的 ASD-POCS 校正、固定係數的殘差融合，以及影像品質與耗時消融。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;稀疏投影、其 FBP 重建、目前生成狀態及噪聲尺度。&quot;,
+        &quot;output&quot;: &quot;條件生成影像及取樣器的下一狀態。&quot;,
+        &quot;model&quot;: &quot;cPFGM，採 PFGM++ 與 DDPM++ 骨幹。&quot;,
+        &quot;timing&quot;: &quot;FBP 影像在生成前建立，並於條件取樣過程重複輸入。&quot;,
+        &quot;verified&quot;: &quot;v1 §III-A 式（9）–（12）及演算法 1 第 630–638 行。條件影像是由量測取得的外部輸入。圖 9(c) 移除資料一致性校正後，仍能產生影像，但原文報告主動脈邊緣偏移及局部平滑偽影。&quot;,
+        &quot;missing&quot;: [
+          &quot;R&quot;
+        ]
+      },
+      {
+        &quot;input&quot;: &quot;稀疏視角 FBP 影像與預先指定的取樣起點。&quot;,
+        &quot;output&quot;: &quot;跳過早期高雜訊階段後的取樣初始狀態。&quot;,
+        &quot;model&quot;: &quot;ResPF 條件取樣器。&quot;,
+        &quot;timing&quot;: &quot;每張影像開始生成時。&quot;,
+        &quot;verified&quot;: &quot;v1 §III-B、§IV-E、圖 9(a–b)。125 視角消融中，完整模型從第 14 步起執行 2 步，耗時 1.52 秒，SSIM 0.9773、PSNR 44.95 dB。從隨機雜訊執行完整 16 步的對照耗時 10.72 秒，SSIM 0.9835、PSNR 46.32 dB。這組圖示比較的耗時約縮短為七分之一，品質指標略降。起點固定，初始狀態是否加擾動仍待核。&quot;,
+        &quot;missing&quot;: [
+          &quot;R&quot;,
+          &quot;pi&quot;
+        ]
+      },
+      {
+        &quot;input&quot;: &quot;當前生成影像、實測稀疏投影、投影算子與角度遮罩。&quot;,
+        &quot;output&quot;: &quot;由投影殘差反投影、非負性限制及總變異量最佳化得到的校正影像。&quot;,
+        &quot;model&quot;: &quot;ASD-POCS 物理校正器，接收 cPFGM 的生成影像。&quot;,
+        &quot;timing&quot;: &quot;校正器內逐次更新影像。外層是在每個取樣步呼叫，或在生成完成後呼叫，原文有兩種描述。&quot;,
+        &quot;verified&quot;: &quot;v1 §III-C 式（18）–（23）及演算法 1 第 639–646 行。圖 9(c) 與 §IV-E.3 比較移除校正的結果，報告局部形變與偽影。所供文字未報該消融的投影殘差數值。&quot;,
+        &quot;missing&quot;: [
+          &quot;R&quot;,
+          &quot;M&quot;,
+          &quot;E&quot;
+        ]
+      },
+      {
+        &quot;input&quot;: &quot;cPFGM 生成影像、ASD-POCS 校正影像與格點搜尋選得的固定 α。&quot;,
+        &quot;output&quot;: &quot;兩幅影像的線性融合結果。&quot;,
+        &quot;model&quot;: &quot;ResPF 殘差融合。&quot;,
+        &quot;timing&quot;: &quot;演算法 1 描述逐步融合並回寫，§III-D 另描述在整體層級融合。&quot;,
+        &quot;verified&quot;: &quot;v1 §III-D 式（24）、圖 4、演算法 1 第 644–645 行及 §IV-E.4。圖 9(d) 保留跳步與資料一致性，直接採用校正影像作最終輸出，原文報告邊緣振鈴與血管輪廓偏移。公式與演算法對 α 所乘影像的描述相反。&quot;,
+        &quot;missing&quot;: [
+          &quot;M&quot;,
+          &quot;E&quot;
+        ]
+      },
+      {
+        &quot;input&quot;: &quot;AAPM Low-Dose 的 63／125 視角模擬資料與 GE 心臟 CT 的 123 視角回溯降採樣資料。&quot;,
+        &quot;output&quot;: &quot;SSIM、PSNR、LPIPS、每張影像取樣時間，以及局部結構相似度與雜訊功率譜比較。&quot;,
+        &quot;model&quot;: &quot;完整 ResPF 與表 I 的六個具名基準。&quot;,
+        &quot;timing&quot;: &quot;重建後評估。GE 比較以 984 視角的 FBP 重建為參考。&quot;,
+        &quot;verified&quot;: &quot;v1 表 I 中，完整 ResPF 的 SSIM／PSNR（dB）／LPIPS 在 63、125、123 視角分別為 0.9639／39.8028／0.0630、0.9796／45.1912／0.0333、0.8581／34.2266／0.1124。表 II 的模擬／臨床平均每張取樣時間為 ResPF 1.54／1.72 秒、EDM 1.55／2.02 秒、PPFM 0.53／0.56 秒、DDS 27.15／39.26 秒。這些是整體方法結果，未釐清校正與融合的實際時序。&quot;,
+        &quot;missing&quot;: [
+          &quot;E&quot;
+        ]
+      }
+    ],
+    &quot;gap&quot;: &quot;須確認圖 9 與表 I–II 所用版本是否在每個取樣步重新計算殘差並回寫融合影像，以及實際初始狀態和融合係數方向。式（13）對 FBP 影像加入擾動，演算法 1 第 631 行直接使用 FBP 影像。式（24）以 α 乘生成影像，演算法 1 第 644 行以 α 乘物理校正影像。可確定固定排程的跳步與固定係數的融合均未依單張影像的解釋讀數調整。表 I 的 SSIM、PSNR、LPIPS 和圖 8 的雜訊功率譜評估影像結果，未直接報告校正前後的投影殘差。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;read.10&quot;,
+        &quot;relation&quot;: &quot;待核&quot;,
+        &quot;reason&quot;: &quot;演算法 1 將生成中間影像交給校正器，再與校正影像內插。若實驗確實逐步取用並回寫這個生成狀態，可核對 read.10 所涵蓋的當前狀態讀取與內插。投影殘差本身由外部量測與物理投影算子計算，其來源須與生成狀態分開記錄。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/iterative search / optimization&quot;,
+        &quot;relation&quot;: &quot;元件相符&quot;,
+        &quot;reason&quot;: &quot;ASD-POCS 在內層反覆依當前影像重新計算投影殘差，再更新影像。這項對照只確認校正器內的迭代，外層取樣時序仍待核。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/continuous output correction&quot;,
+        &quot;relation&quot;: &quot;元件相符&quot;,
+        &quot;reason&quot;: &quot;投影殘差驅動影像修正，融合結果作用於生成影像。演算法 1 指向取樣步之間的狀態，§III-C–D 另描述作用於最終重建影像。&quot;,
+        &quot;label_zh&quot;: &quot;連續輸出修正&quot;,
+        &quot;description_zh&quot;: &quot;以連續數值更新修正生成中的狀態或生成輸出。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;arXiv:2506.06400v1  [eess.IV]  6 Jun 2025&quot;
+      },
+      {
+        &quot;line_start&quot;: 559,
+        &quot;line_end&quot;: 559,
+        &quot;quote&quot;: &quot;we perform Ndc = 10 iterations of ASD-POCS to&quot;
+      },
+      {
+        &quot;line_start&quot;: 591,
+        &quot;line_end&quot;: 591,
+        &quot;quote&quot;: &quot;global level, preserving the continuity of the ODE sampling&quot;
+      },
+      {
+        &quot;line_start&quot;: 645,
+        &quot;line_end&quot;: 645,
+        &quot;quote&quot;: &quot;Prepare for next step&quot;
+      },
+      {
+        &quot;line_start&quot;: 897,
+        &quot;line_end&quot;: 897,
+        &quot;quote&quot;: &quot;Ours (D = 128) 0.9639 39.8028 0.0630 0.9796 45.1912 0.0333 0.8581 34.2266 0.1124&quot;
+      },
+      {
+        &quot;line_start&quot;: 952,
+        &quot;line_end&quot;: 952,
+        &quot;quote&quot;: &quot;ResPF(Ours) 1.54 ± 0.08 1.72 ± 0.16&quot;
+      },
+      {
+        &quot;line_start&quot;: 1009,
+        &quot;line_end&quot;: 1009,
+        &quot;quote&quot;: &quot;(starting from step 14 and sampling only 2 steps), which&quot;
+      },
+      {
+        &quot;line_start&quot;: 1016,
+        &quot;line_end&quot;: 1016,
+        &quot;quote&quot;: &quot;moves the data consistency module and directly outputs im-&quot;
+      },
+      {
+        &quot;line_start&quot;: 1030,
+        &quot;line_end&quot;: 1030,
+        &quot;quote&quot;: &quot;adopts the latter as the final output.&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目與正文的題名及 arXiv 識別碼相符。第 3 行記載 v1 日期為 2025 年 6 月 6 日，符合自 2024 年起的時間條件。所供原文未確認正式出版。演算法 1 顯示生成中間影像經投影殘差校正及融合後回寫下一取樣狀態，但 §III-C–D 亦描述生成結束後才校正並融合。§IV-E 的消融證實校正與融合影響重建結果，未釐清表圖採用哪一個執行位置。兩種描述對應不同的讀取與回寫時序，無法將結果可靠地歸到同一個正式設定。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2506.06400v1&quot;,
+    &quot;source_sha256&quot;: &quot;292411379e67cd6c2acf190c187f9d898dbaa86df605d6118ff57e06025c2a24&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2506.06400v1&quot;,
+    &quot;research_purpose&quot;: &quot;縮短稀疏視角 CT 重建時間，並利用實測投影約束抑制生成偽影，在保留影像細節與滿足量測一致性之間取得平衡。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.10.html">查有 read.10 · 模型內部統計量 的正式 loop</a></p></main></html>
