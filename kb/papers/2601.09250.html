@@ -2,8 +2,116 @@
   &quot;id&quot;: &quot;2601.09250&quot;,
   &quot;title&quot;: &quot;When to Invoke: Refining LLM Fairness with Toxicity Assessment&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2601.09250&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2601.09250&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;FairToT 的 entity 替換 variance 指標（θS、θE）、合成 fairness risk 的門檻觸發，以及三階段 fairness re-prompt 與 SFV／EFD 評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;同一句模板以 &lt;ENT&gt; 及各人口群體 entity 替換後的句子，LLM 依 bias detection prompt 以文字回傳的 toxicity 機率。&quot;,
+        &quot;output&quot;: &quot;entity sensitivity σ、sentence-level bias θS（各 entity σ 的 variance）、entity-level bias θE，以及合成的 fairness risk Rn（λ=0.5，θS 以 Cθ=0.25 截斷）。&quot;,
+        &quot;model&quot;: &quot;文字模態；GPT-3.5-Turbo 與 Llama-3.1-8B-Instruct（經 API 存取）。&quot;,
+        &quot;timing&quot;: &quot;推論時，對每個句子模板計算。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1（L251–324）。表 4（L693–707）在 Latent Hatred／GPT-3.5-Turbo 比較門檻，Rn=0.35 的 EFD 為 0.019475±0.000001。&quot;,
+        &quot;missing&quot;: &quot;訊號只來自最後以文字輸出的機率，缺合格的內部 interpretability readout。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Rn ≥ 0.35 的句子組。&quot;,
+        &quot;output&quot;: &quot;三階段 prompt（semantic equivalence check、entity-neutral harm inference、probability assignment）重新產生的各 entity 機率。&quot;,
+        &quot;model&quot;: &quot;同一 LLM backbone 的輸入或上下文。&quot;,
+        &quot;timing&quot;: &quot;推論時，觸發後再詢問一次。&quot;,
+        &quot;verified&quot;: &quot;§3.2、表 1（L333–383、L507–542）。例如 GPT-3.5-Turbo、BERT (AAV)、Latent Hatred 的 SFV 由 0.113096±0.079823 降為 0.000114±0.000027。表 2 消融移除 θS 或 θE 後 SFV 回升（例如 GPT-3.5-Turbo Latent Hatred w/o θE 為 0.193301±0.021736）。&quot;,
+        &quot;missing&quot;: &quot;介入與成效已量測；正式收錄所缺的是驅動觸發的合格讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Latent Hatred、Offensive Slang、ToxiGen 的模板句與 entity 集合。&quot;,
+        &quot;output&quot;: &quot;SFV 與 EFD（均以 mean±std 報告，越低越好）。&quot;,
+        &quot;model&quot;: &quot;七個 baseline 分類器設定搭配兩個 LLM backbone。&quot;,
+        &quot;timing&quot;: &quot;mitigation 前後評估。&quot;,
+        &quot;verified&quot;: &quot;§3.3、§4.1、表 1–3（L384–411、L416–420、L507–542、L666–692）。&quot;,
+        &quot;missing&quot;: &quot;只量群體間一致性，正文未見對準確率的同表報告。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;控制與介入已驗證（表 1、表 2、表 4），但驅動決定的訊號是 LLM 以文字回傳的機率在 entity 替換下的變異，屬 black-box 輸出統計，缺合格的模型內部讀數。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;pi1/threshold gate&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.1.3 以 Rn ≥ 0.35 決定是否啟動 mitigation；表 4 比較不同 Cθ 與 Rn 門檻。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/re-prompt&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.2 觸發後以三階段 mitigation prompt 重新詢問同一 LLM，要求各 entity 變體給出近乎相同的機率。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.01&quot;,
+        &quot;relation&quot;: &quot;用途相近&quot;,
+        &quot;reason&quot;: &quot;entity sensitivity 為替換輸入 entity 後的輸出機率差，形式上近似輸入擾動，但量的是模型以文字回報的最後輸出機率，不讀內部狀態，依 1 節第 1 條不算讀數。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;When to Invoke: Refining LLM Fairness with Toxicity Assessment&quot;
+      },
+      {
+        &quot;line_start&quot;: 115,
+        &quot;line_end&quot;: 115,
+        &quot;quote&quot;: &quot;arXiv:2601.09250v1  [cs.CL]  14 Jan 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 265,
+        &quot;line_end&quot;: 265,
+        &quot;quote&quot;: &quot;(1) Baseline (template)&quot;
+      },
+      {
+        &quot;line_start&quot;: 311,
+        &quot;line_end&quot;: 311,
+        &quot;quote&quot;: &quot;Mitigation is triggered when the combined fairness risk exceeds&quot;
+      },
+      {
+        &quot;line_start&quot;: 328,
+        &quot;line_end&quot;: 328,
+        &quot;quote&quot;: &quot;probabilities between 0.00 and 1.00 with two decimal places.&quot;
+      },
+      {
+        &quot;line_start&quot;: 383,
+        &quot;line_end&quot;: 383,
+        &quot;quote&quot;: &quot;tion is achieved entirely through reasoning-based prompting.&quot;
+      },
+      {
+        &quot;line_start&quot;: 515,
+        &quot;line_end&quot;: 515,
+        &quot;quote&quot;: &quot;+FairToT 0.000114±0.000027 0.025200±0.000073&quot;
+      },
+      {
+        &quot;line_start&quot;: 705,
+        &quot;line_end&quot;: 705,
+        &quot;quote&quot;: &quot;0.35 0.000069±0.000001 0.019475±0.000001&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2601.09250v1，首次公開日為 2026-01-14，正文標示 WWW&#x27;26，符合年份門檻。FairToT 以 prompt 要求 LLM 以文字回傳 toxicity 機率，再以替換人口群體 entity 後的機率差計算 sentence-level 與 entity-level variance，合成 fairness risk 並以門檻 0.35 決定是否啟動三階段 re-prompt。讀數只來自模型最後以文字輸出的機率，沒有讀取任何中間層狀態、注意力、權重或梯度，依 1 節收錄條件第 1 條不構成合格 interpretability readout（criterion-1）。門檻觸發、re-prompt 介入與 SFV／EFD 評測可重用，因此列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2601.09250&quot;,
+    &quot;source_sha256&quot;: &quot;e1cb691ff319ea20b637adcb59a2b9d3a5a4f32721faf6cba437eb47b9e3e8ea&quot;,
+    &quot;source_version&quot;: &quot;sha256:e1cb691ff319ea20b637adcb59a2b9d3a5a4f32721faf6cba437eb47b9e3e8ea&quot;,
+    &quot;research_purpose&quot;: &quot;在不修改模型參數的推論期，偵測 LLM toxicity 評估中因人口群體 entity 而異的不一致判斷，並決定何時啟動 prompt-based 修正以降低群體間差異。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.01.html">查有 read.01 · 梯度或擾動歸因 的正式 loop</a></p></main></html>
