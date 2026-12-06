@@ -2,8 +2,124 @@
   &quot;id&quot;: &quot;2511.09101&quot;,
   &quot;title&quot;: &quot;Ultra-Light Test-Time Adaptation for Vision--Language Models&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2511.09101&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2511.09101&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;以 entropy 與 margin 分位數門檻篩選的串流 test-time adaptation，閉式更新 CLIP logit 層的 prototype、class prior 與 temperature，並附 Top-1／ECE 與長串流穩定性評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;凍結 CLIP ViT-B/16 對每個串流樣本的 logit ℓic 與 softmax 分布 pi。&quot;,
+        &quot;output&quot;: &quot;樣本是否接受（entropy ≤ ϵH 且 margin ≥ ϵ∆），門檻取滑動視窗分位數，預設約保留最有信心的 50%。&quot;,
+        &quot;model&quot;: &quot;影像–文字模態，CLIP ViT-B/16。&quot;,
+        &quot;timing&quot;: &quot;推論期，逐樣本、單次串流。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2、§4.3（L140–153、L298–304）。表 4（L330–337）：DomainNet 上移除 selective filtering 時 Top-1／ECE 由 60.1／6.8 變為 58.9／8.4。&quot;,
+        &quot;missing&quot;: &quot;門檻訊號只來自最後輸出分布，缺合格的 interpretability readout。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;已接受樣本的 responsibilities ric = pic 及正規化 image embedding zi。&quot;,
+        &quot;output&quot;: &quot;類別 prototype tc 的 MAP 更新（文字 anchor、步長 η、clip）、Dirichlet class prior 更新（KL cap）與 τpred 的 entropy 最小化 EMA 更新；τcal 另行維持。&quot;,
+        &quot;model&quot;: &quot;只改 logit 層參數 {t, π, τ}，encoder 凍結。&quot;,
+        &quot;timing&quot;: &quot;推論期，每累積 B=64 個接受樣本更新一次。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.3–3.6、Algorithm 1（L154–208、L226–249）。表 2–3（L311–329）：DomainNet Top-1／ECE 由 zero-shot 55.4／11.2 至 60.1／6.8；表 4 消融 t、π 凍結與單一 τ。&quot;,
+        &quot;missing&quot;: &quot;寫入權重同樣來自輸出 softmax 機率，缺合格讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;PACS、Office-Home、DomainNet、Terra Incognita、ImageNet-V2/R/A/Sketch 約 726K 測試樣本。&quot;,
+        &quot;output&quot;: &quot;Top-1、ECE（15-bin）、NLL、Brier、OOD AUROC；效率（FLOPs、latency）與 200K 長串流穩定性指標。&quot;,
+        &quot;model&quot;: &quot;CLIP ViT-B/16 與 Tent、T3A、CoTTA、FreeTTA 等基線。&quot;,
+        &quot;timing&quot;: &quot;單次串流、無標籤、固定順序。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.1–4.8、表 1–6（L252–381）。表 6：UL-TTA 在 200K 樣本串流上 max KL(π) 0.07、accuracy drop -0.6%。&quot;,
+        &quot;missing&quot;: &quot;表 3 只列 6 個資料集；§3.7 引用的「Section ??」未定位。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;介入（prototype、prior、τpred 更新）與成效（Top-1、ECE、消融）均有原文證據，但驅動篩選與加權的訊號只有最後輸出分布的 entropy、margin 與 softmax 機率，缺合格的 interpretability readout。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;pi1/threshold gate&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.2 式 (5) 以 H(pi) ≤ ϵH 且 ∆i ≥ ϵ∆ 決定樣本是否用於更新，門檻取滑動視窗分位數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/select / filter data&quot;,
+        &quot;relation&quot;: &quot;部分相符&quot;,
+        &quot;reason&quot;: &quot;門檻決定哪些測試樣本納入 prototype／prior／temperature 更新；但更新對象是推論期的 logit 層參數，不是訓練資料集。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.11&quot;,
+        &quot;relation&quot;: &quot;用途相近&quot;,
+        &quot;reason&quot;: &quot;entropy 與 margin 用作信心估計，但只取自最後輸出分布；read.11 要求由中間層狀態或其他合格內部訊號估計不確定性。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Ultra-Light Test-Time Adaptation for Vision–Language Models&quot;
+      },
+      {
+        &quot;line_start&quot;: 83,
+        &quot;line_end&quot;: 83,
+        &quot;quote&quot;: &quot;arXiv:2511.09101v1  [cs.CV]  12 Nov 2025&quot;
+      },
+      {
+        &quot;line_start&quot;: 141,
+        &quot;line_end&quot;: 142,
+        &quot;quote&quot;: &quot;We gate by&quot;
+      },
+      {
+        &quot;line_start&quot;: 150,
+        &quot;line_end&quot;: 150,
+        &quot;quote&quot;: &quot;H(pi) ≤ ϵH and ∆i ≥ ϵ∆. (5)&quot;
+      },
+      {
+        &quot;line_start&quot;: 156,
+        &quot;line_end&quot;: 157,
+        &quot;quote&quot;: &quot;For accepted samples i ∈ S, we define responsibilities&quot;
+      },
+      {
+        &quot;line_start&quot;: 301,
+        &quot;line_end&quot;: 302,
+        &quot;quote&quot;: &quot;Gating keeps roughly the&quot;
+      },
+      {
+        &quot;line_start&quot;: 319,
+        &quot;line_end&quot;: 319,
+        &quot;quote&quot;: &quot;UL-TTA (ours) 60.1 6.8&quot;
+      },
+      {
+        &quot;line_start&quot;: 314,
+        &quot;line_end&quot;: 314,
+        &quot;quote&quot;: &quot;Zero-shot CLIP 55.4 11.2&quot;
+      },
+      {
+        &quot;line_start&quot;: 333,
+        &quot;line_end&quot;: 333,
+        &quot;quote&quot;: &quot;w/o selective filtering 58.9 8.4&quot;
+      },
+      {
+        &quot;line_start&quot;: 368,
+        &quot;line_end&quot;: 368,
+        &quot;quote&quot;: &quot;UL-TTA No 0.07 0.01 -0.6%&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。正文標示 arXiv:2511.09101v1，首次公開日為 2025-11-12，符合年份門檻；正式出版資訊未獲確認。UL-TTA 在凍結 CLIP 上逐樣本計算預測分布的 entropy 與 top-1／runner-up logit margin，通過分位數門檻的樣本才以 responsibilities（即 softmax 機率）更新類別 prototype、class prior 與 τpred。決定是否寫入及寫入權重的訊號全部來自最後輸出分布，依規則包「loop 中決定寫入的訊號全部只來自最後輸出分布的也不算」對應 criterion-1。prototype 更新雖累加最終 image embedding，但它是被寫入的內容，不是驅動決定的讀數。entropy／margin 門檻、閉式 Bayesian 更新、guards 與跨 8 個資料集的串流 TTA 評測可重用，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2511.09101v1&quot;,
+    &quot;source_sha256&quot;: &quot;967ebc5ff59ae8eeb17127b078693c62fb9478922086c1034e14e28007c16a07&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2511.09101v1&quot;,
+    &quot;research_purpose&quot;: &quot;在不做 backpropagation、凍結 backbone 的條件下，讓 CLIP 類 vision–language model 於 domain shift 下串流適應，同時提升 Top-1 accuracy 與降低 ECE，並維持長串流穩定與低延遲。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.11.html">查有 read.11 · 由內部訊號估計不確定性 的正式 loop</a></p></main></html>

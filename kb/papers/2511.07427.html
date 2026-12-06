@@ -2,8 +2,126 @@
   &quot;id&quot;: &quot;2511.07427&quot;,
   &quot;title&quot;: &quot;DynaKV: Enabling Accurate and Efficient Long-Sequence LLM Decoding on Smartphones&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2511.07427&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;待規則裁定&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2511.07427&quot;,
+    &quot;status&quot;: &quot;rule_pending&quot;,
+    &quot;component&quot;: &quot;以 query–centroid 相似度逐步檢索 KVCache cluster 的稀疏注意力流程，以 cluster variance 門檻觸發的自適應分裂，以及在手機上對準確率與延遲的評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;當前解碼步的 query 向量與存於 DRAM 的各 KV cluster centroid。&quot;,
+        &quot;output&quot;: &quot;依相似度選出的 top-k cluster，從 flash 載入供注意力計算。&quot;,
+        &quot;model&quot;: &quot;文字 LLM：Qwen2.5-1.5B／3B、Llama3.2-1B／3B、Mistral，於 llama.cpp 實作、手機上執行。&quot;,
+        &quot;timing&quot;: &quot;推論解碼期，每個解碼步。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.1–4.2、Algorithm 1（L534–560、L700–724）。&quot;,
+        &quot;missing&quot;: &quot;未改存放內容；是否算合格寫入待規則裁定。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;新生成 KV 條目、最近 cluster 的 centroid 與 variance。&quot;,
+        &quot;output&quot;: &quot;variance 未超過 head-specific 門檻時加入該 cluster，超過時分裂（延遲至 cluster 已在 DRAM 時執行）。&quot;,
+        &quot;model&quot;: &quot;同上，作用於 KVCache 分群索引。&quot;,
+        &quot;timing&quot;: &quot;推論解碼期，每個解碼步。&quot;,
+        &quot;verified&quot;: &quot;Algorithm 1 與 §4.2（L700–735、L761–770）。&quot;,
+        &quot;missing&quot;: &quot;只改分群索引；是否構成寫入待規則裁定。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;五個模型與 MMLU-Math、MMLU-CS、ARC、WritingPrompt、ShareGPT。&quot;,
+        &quot;output&quot;: &quot;準確率、端到端延遲、有效頻寬，與 No Cluster、PQCache、ClusterKV 比較。&quot;,
+        &quot;model&quot;: &quot;同上。&quot;,
+        &quot;timing&quot;: &quot;評測。&quot;,
+        &quot;verified&quot;: &quot;§8.1–8.2、圖 10（L1086、L1100–1135）：準確率高於兩種分群基線並接近無分群上限；端到端延遲加速 2.00×、1.47×、1.31×。&quot;,
+        &quot;missing&quot;: &quot;圖 10 準確率數值未在文字中逐項列出。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;讀數（相似度、variance）、門檻與選取流程和結果比較均可定位；尚缺規則裁定：逐步從 flash 檢索 cluster 供注意力計算、未改存放內容的作法是否屬合格的寫入面（mech.05 attention 或 mech.08 KV cache），抑或屬不算寫入的儲存層級移動。&quot;,
+    &quot;missing&quot;: [
+      &quot;U&quot;,
+      &quot;scope&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;Algorithm 1 每步以 query–centroid similarity 選 top-k cluster，並以 cluster variance 判斷是否分裂，均為不依學得方向的內部統計量。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;依相似度排名取 top-k cluster 載入；分裂部分另以 variance 與 head-specific 門檻比較，對應 threshold gate。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/KV select / evict&quot;,
+        &quot;relation&quot;: &quot;用途相近，待裁定&quot;,
+        &quot;reason&quot;: &quot;選出參與注意力的 KV cluster，但完整 KVCache 仍存於 flash、不寫回或驅逐；是否算 mech.08 或 mech.05 的 delete / prune，或屬不算寫入的儲存層級，條文未明定。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/KV cache&quot;,
+        &quot;relation&quot;: &quot;用途相近，待裁定&quot;,
+        &quot;reason&quot;: &quot;作用對象是 KVCache 的檢索與分群索引，未改變存放的 K、V 內容。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;Long-Sequence LLM Decoding on Smartphones&quot;
+      },
+      {
+        &quot;line_start&quot;: 104,
+        &quot;line_end&quot;: 104,
+        &quot;quote&quot;: &quot;arXiv:2511.07427v1  [cs.DC]  20 Oct 2025&quot;
+      },
+      {
+        &quot;line_start&quot;: 31,
+        &quot;line_end&quot;: 33,
+        &quot;quote&quot;: &quot;offloading KVCache to flash and retrieving query-relevant&quot;
+      },
+      {
+        &quot;line_start&quot;: 706,
+        &quot;line_end&quot;: 706,
+        &quot;quote&quot;: &quot;Load top-𝑘 clustersP(𝑡) req by query–centroid similarity&quot;
+      },
+      {
+        &quot;line_start&quot;: 709,
+        &quot;line_end&quot;: 713,
+        &quot;quote&quot;: &quot;UpdateP𝑡 ← SplitCluster(P𝑡,C𝑗, k(𝑡) new)&quot;
+      },
+      {
+        &quot;line_start&quot;: 497,
+        &quot;line_end&quot;: 498,
+        &quot;quote&quot;: &quot;threshold. Particularly, splits are applied only to in-memory&quot;
+      },
+      {
+        &quot;line_start&quot;: 1100,
+        &quot;line_end&quot;: 1103,
+        &quot;quote&quot;: &quot;art KVCache retrieval methods: PQCache [60] and Clus-&quot;
+      },
+      {
+        &quot;line_start&quot;: 1115,
+        &quot;line_end&quot;: 1118,
+        &quot;quote&quot;: &quot;yields the highest accuracy over both cluster-based methods&quot;
+      },
+      {
+        &quot;line_start&quot;: 1122,
+        &quot;line_end&quot;: 1124,
+        &quot;quote&quot;: &quot;yields average speedup improvements of 2.00×, 1.47×, 1.31×&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致，首頁標示 arXiv:2511.07427v1，日期 2025-10-20，符合年份門檻；所附來源未確認正式出版資訊。DynaKV 將整個 KVCache 卸到 flash，每個解碼步以 query 與各 cluster centroid 的相似度（可對照 read.10）選 top-k cluster 載入 DRAM 供注意力計算，並以 cluster variance 與門檻比較決定新 KV 條目加入或觸發 cluster 分裂。§8.2 與圖 10 以 PQCache、ClusterKV 及無分群基線比較準確率與端到端延遲。待裁定點：RULEPACK 規定「卸到 CPU 等不改內容的儲存層級不算寫入」，但本方法的注意力只在檢索到的 cluster 上計算，未載入條目在該步不參與注意力，可能對照 mech.05 的「從某個 head 的注意力或 KV 移除 token」（delete / prune）；cluster 分裂只改索引分組，不改 KV 內容。現行條文未明定「從卸載儲存逐步檢索、全量 cache 保留」的稀疏注意力是否構成寫入，故不自行判定，列待裁定。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2511.07427&quot;,
+    &quot;source_sha256&quot;: &quot;0dd5f6fd9155ac2f14e42c7d54983bb7554d29d8da683bad6d953e5b921a2875&quot;,
+    &quot;source_version&quot;: &quot;sha256:0dd5f6fd9155ac2f14e42c7d54983bb7554d29d8da683bad6d953e5b921a2875&quot;,
+    &quot;research_purpose&quot;: &quot;在手機有限 DRAM、頻寬與 IOPS 下，以自適應分群的 KVCache 檢索兼顧長序列解碼的準確率與效率。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>
