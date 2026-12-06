@@ -2,8 +2,123 @@
   &quot;id&quot;: &quot;2510.01010&quot;,
   &quot;title&quot;: &quot;ImageDoctor: Diagnosing Text-to-Image Generation via Grounded Image Reasoning&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2510.01010&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2510.01010&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;ImageDoctor 的四維影像評分與像素級瑕疵熱圖、DenseFlow-GRPO 的空間獎勵，以及 Flux-dev 的候選影像排序。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;已完成的生成影像與文字提示。訓練時另用 RichHF-18K 的人工評分及熱圖標註。&quot;,
+        &quot;output&quot;: &quot;合理性、美感、語意一致性及整體品質評分，以及瑕疵與語意不符熱圖。完整版本另產生定位框和分析文字。&quot;,
+        &quot;model&quot;: &quot;以 Qwen2.5-VL-3B 為骨幹的 ImageDoctor，搭配熱圖解碼器。&quot;,
+        &quot;timing&quot;: &quot;評估器訓練後用於影像評估。表 5 的下游訓練採用略過推理生成的版本。&quot;,
+        &quot;verified&quot;: &quot;v1 §3.1、§5.2 表 1–2、附錄 A 與 E.2 表 6。RichHF-18K 的四維平均 PLCC 為 0.741，RichHF 主表基準為 0.586，略過推理的版本為 0.729。表 2 的瑕疵與語意不符熱圖 MSE 分別為 0.00891 與 0.00299，RichHF 主表基準為 0.00920 與 0.00304。&quot;,
+        &quot;missing&quot;: &quot;未建立從被改動的生成器內部計算取得解釋讀數的連結。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;人工評分、人工熱圖及原始影像，用於準備冷啟動資料。強化微調另使用 ImageDoctor 預測的定位框、評分與熱圖。&quot;,
+        &quot;output&quot;: &quot;供監督微調的推理資料，以及強化微調用的定位、評分與熱圖獎勵。&quot;,
+        &quot;model&quot;: &quot;Gemini 2.5 Flash 產生冷啟動資料，ImageDoctor 接受訓練並作為政策模型。&quot;,
+        &quot;timing&quot;: &quot;先離線準備資料並監督微調，再進行線上強化微調。&quot;,
+        &quot;verified&quot;: &quot;v1 §3.2、§5.3 表 4、附錄 B–D。RichHF-18K 平均 PLCC 從冷啟動第二階段的 0.720 升至強化微調後的 0.741，移除定位獎勵的消融為 0.734。&quot;,
+        &quot;missing&quot;: &quot;冷啟動資料來自人工標註與外部模型生成。微調獎勵依任務預測及標註計算，未使用合格的獨立讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Stable Diffusion 3.5-medium 依 Pick-a-Pic 提示生成的影像與軌跡，以及 ImageDoctor 的整圖評分和熱圖。&quot;,
+        &quot;output&quot;: &quot;寫入生成模型訓練目標的像素級 advantage。純評分 Flow-GRPO 比較設定使用整圖獎勵。&quot;,
+        &quot;model&quot;: &quot;Stable Diffusion 3.5-medium 為被更新的生成模型，ImageDoctor 為評估器。&quot;,
+        &quot;timing&quot;: &quot;生成訓練樣本後計算獎勵，於強化學習更新時使用。訓練共 1,300 次迭代。&quot;,
+        &quot;verified&quot;: &quot;v1 §4 式 4–6、§6.2 表 5、附錄 E.2。DrawBench 以 ImageReward、CLIPScore、UnifiedReward 的原表分數依序比較。基礎模型為 0.818／0.951／2.903，純評分 Flow-GRPO 為 1.029／0.956／2.960，DenseFlow-GRPO 為 1.100／0.969／3.000。&quot;,
+        &quot;missing&quot;: &quot;已驗證獎勵進入訓練及生成結果改善。獎勵取自評估器的最終任務輸出，未使用生成器的合格解釋讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;每個提示對應的 16 張 Flux-dev 候選影像，解析度為 1024 × 1024 像素。&quot;,
+        &quot;output&quot;: &quot;依 ImageDoctor 四維評分選出的候選影像。&quot;,
+        &quot;model&quot;: &quot;Flux-dev 產生候選，ImageDoctor 評分。&quot;,
+        &quot;timing&quot;: &quot;推論期，候選影像生成後排序及選擇。&quot;,
+        &quot;verified&quot;: &quot;v1 §6.1、圖 4。正文展示與 PickScore、ImageReward 分別選出的影像，提供提示一致性及物件尺度的定性比較。&quot;,
+        &quot;missing&quot;: &quot;選擇由評估器的最終分數驅動，未讀取 Flux-dev 的內部狀態。原文未提供此設定的量化比較。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;已確認訓練介入和候選輸出選擇。欠缺的是從被改動生成器的內部計算或推理取得訊號，並以該訊號決定同一設定的介入。熱圖解碼器的內部特徵用於產生熱圖，下游訓練取用的是熱圖成品。候選選擇的結果僅在正文圖 4 定性展示。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;read.12&quot;,
+        &quot;relation&quot;: &quot;部分相符&quot;,
+        &quot;reason&quot;: &quot;ImageDoctor 以另一個模型評估生成影像，與評讀模型輸出的形式相近。原文所示訊號來自對完成影像及提示的品質評估，未讀取被改動生成器的內部輸出或推理。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.06&quot;,
+        &quot;relation&quot;: &quot;部分相符&quot;,
+        &quot;reason&quot;: &quot;熱圖解碼器以人工標註為監督，並對 ImageDoctor 的視覺特徵做非線性運算。它產出的是 ImageDoctor 本身要預測的任務熱圖，下游設定未取用生成器表徵進行探測。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/becomes objective&quot;,
+        &quot;relation&quot;: &quot;介入環節相符&quot;,
+        &quot;reason&quot;: &quot;DenseFlow-GRPO 將整圖與像素級評估訊號合成群組正規化的 advantage，直接進入訓練目標。此對照限於控制與寫入方式。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/select candidate&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§6.1 依四維評分從 Flux-dev 已生成的候選影像中選出交付結果。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 53,
+        &quot;line_end&quot;: 53,
+        &quot;quote&quot;: &quot;arXiv:2510.01010v1  [cs.CV]  1 Oct 2025&quot;
+      },
+      {
+        &quot;line_start&quot;: 677,
+        &quot;line_end&quot;: 679,
+        &quot;quote&quot;: &quot;The decoder takes image features extracted by the visual encoder, along with a learned\nheatmap token and a task token&quot;
+      },
+      {
+        &quot;line_start&quot;: 307,
+        &quot;line_end&quot;: 307,
+        &quot;quote&quot;: &quot;The total reward is the combination of the three rewards&quot;
+      },
+      {
+        &quot;line_start&quot;: 343,
+        &quot;line_end&quot;: 343,
+        &quot;quote&quot;: &quot;the dense pixel-wise advantage&quot;
+      },
+      {
+        &quot;line_start&quot;: 531,
+        &quot;line_end&quot;: 531,
+        &quot;quote&quot;: &quot;ImageDoctor 1.100 0.969 3.000&quot;
+      },
+      {
+        &quot;line_start&quot;: 870,
+        &quot;line_end&quot;: 871,
+        &quot;quote&quot;: &quot;we adopt this faster variant in\nFlow-GRPO and DenseFlow-GRPO&quot;
+      },
+      {
+        &quot;line_start&quot;: 483,
+        &quot;line_end&quot;: 483,
+        &quot;quote&quot;: &quot;sample 16 images for a given prompt&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁相符。首頁標示 arXiv:2510.01010v1、2025 年 10 月 1 日及預印本，符合首次公開年份條件。所提供的版本未載正式出版或撤稿資訊。§4 與 §6.2 已驗證影像評估訊號能驅動生成模型的訓練更新。附錄 E.2 確認，表 5 的 Flow-GRPO 與 DenseFlow-GRPO 均使用略過推理生成的 ImageDoctor 版本，取用的是評估器針對完成影像與提示產出的最終分數或熱圖。§6.1 的候選選擇同樣使用最終評分。§3 的評估器訓練以標註、任務輸出和相應獎勵更新模型。這些設定均未建立合格的解釋讀數到介入的連結，仍有可重用的評估器、獎勵設計、選擇流程及驗證資料。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2510.01010v1&quot;,
+    &quot;source_sha256&quot;: &quot;fa98a5be10baa1569f634e09af155c69cc6258ed8c7a771c7e37f6a8e815e1b8&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2510.01010v1&quot;,
+    &quot;research_purpose&quot;: &quot;改善文字生成影像的品質、文字與影像的語意一致性及局部瑕疵，並提供可定位的評估回饋。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.12.html">查有 read.12 · 評讀模型推理或內部輸出 的正式 loop</a></p><p><a href="../class-read.06.html">查有 read.06 · 非線性探測 的正式 loop</a></p></main></html>

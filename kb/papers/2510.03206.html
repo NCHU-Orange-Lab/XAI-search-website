@@ -2,8 +2,135 @@
   &quot;id&quot;: &quot;2510.03206&quot;,
   &quot;title&quot;: &quot;Coevolutionary Continuous Discrete Diffusion: Make Your Diffusion Language Model a Latent Reasoner&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2510.03206&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2510.03206&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;連續與離散聯合去雜訊、固定編碼器表徵監督、逐去雜訊步的 classifier-free guidance（CFG），以及詞元化一致的驗證和推理基準。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;乾淨詞元、固定編碼器表徵與抽樣的時間點。&quot;,
+        &quot;output&quot;: &quot;連續雜訊預測、遮罩詞元預測及加權訓練損失。&quot;,
+        &quot;model&quot;: &quot;CCDD，採用 MDiT、MMDiT 或 MoEDiT，表徵來自 Qwen3-Embedding-0.6B 或 RoBERTa-base。&quot;,
+        &quot;timing&quot;: &quot;預訓練時每筆樣本抽一個時間點，分別對兩個分支加噪。&quot;,
+        &quot;verified&quot;: &quot;arXiv:2510.03206v2 §4.1、§4.2、圖2、演算法1和附錄 D.1–D.3（第516–586、599–619、736–768、1649–1675、1707–1767行）。圖2比較固定表徵層的生成 MSE 與解碼交叉熵。表7在 LM1B、33B 訓練詞元及 pr＝0 下比較 VP 與 Linear，MDiT 的驗證 ELBO 為2.338與2.586，MMDiT 為2.311與2.518。&quot;,
+        &quot;missing&quot;: [
+          &quot;R&quot;
+        ]
+      },
+      {
+        &quot;input&quot;: &quot;同一去雜訊步的離散詞元狀態、連續潛在狀態與時間點。&quot;,
+        &quot;output&quot;: &quot;分別更新的下一步離散詞元與連續潛在狀態，以及完成去雜訊後的文字。&quot;,
+        &quot;model&quot;: &quot;單一時間條件 CCDD 雙輸出頭。離散分支依後驗採樣，連續分支可採 DDPM 或 DDIM。&quot;,
+        &quot;timing&quot;: &quot;推論時每個去雜訊步。&quot;,
+        &quot;verified&quot;: &quot;arXiv:2510.03206v2 §4.1、附錄 C.1–C.2、圖4、表6及附錄 D.4（第547–586、710–728、749–761、1606–1639、1680–1704、1796–1803行）。兩分支以相同的當步狀態為條件，再各自更新。圖4報 CCDD 8步的生成品質優於 MDLM 256步，這是步數與品質對照，原文的16倍加速未獲壁鐘計時支持。表6的6M參數、深度2設定中，CCDD 對循環 Transformer 的 Sudoku、3-SAT、Countdown 準確率為100.0／91.9／67.8% 對100.0／91.3／60.6%。&quot;,
+        &quot;missing&quot;: [
+          &quot;R&quot;
+        ]
+      },
+      {
+        &quot;input&quot;: &quot;同一去雜訊步的雙分支及僅離散分支詞彙預測 logits，以及預設係數 w。&quot;,
+        &quot;output&quot;: &quot;重加權後供離散去雜訊更新使用的 logits。&quot;,
+        &quot;model&quot;: &quot;OWT 上以 Qwen3-Embedding 表徵訓練的 CCDD-MoEDiT。&quot;,
+        &quot;timing&quot;: &quot;訓練時依固定機率省略連續條件，推論時每個去雜訊步執行 CFG。&quot;,
+        &quot;verified&quot;: &quot;arXiv:2510.03206v2 §4.2、§5 表5、附錄 D.1及F（第620–631、717–735、1715–1718、1863–1866行）。256個長度512的樣本各去雜訊512步，以 GPT2-Large 評分。MDLM 的生成 NLL 為9.19，CCDD 的 w＝0、1、1.5 分別為9.06、8.38、8.25。§4.2 公式與 §5 敘述對調了 w＝0 和 w＝1 的分支含義，因此依表保留係數數字。附錄 F 確認生成示例使用 w＝1.5。&quot;,
+        &quot;missing&quot;: [
+          &quot;R&quot;
+        ]
+      },
+      {
+        &quot;input&quot;: &quot;LM1B、OWT 的驗證資料及零樣本多選題。&quot;,
+        &quot;output&quot;: &quot;驗證困惑度上界、驗證 ELBO 與零樣本準確率。&quot;,
+        &quot;model&quot;: &quot;CCDD 各架構，以及同分詞器設定中重作的離散擴散基準。&quot;,
+        &quot;timing&quot;: &quot;模型訓練後的驗證與比較。&quot;,
+        &quot;verified&quot;: &quot;arXiv:2510.03206v2 表2–4、附錄 D.2–D.4（第591–598、639–667、684–698、1721–1753、1759–1777、1782–1795行）。Qwen-2 分詞器及92.1M參數下，LM1B 的 MDLM／CCDD-MDiT 驗證困惑度上界為39.17／29.22，OWT 為33.78／29.18。附錄 D.2 說明如何減少連續表徵洩漏被遮罩詞元資訊，主文驗證用 pr＝1。表8在 pr＝0 下得到的更低困惑度屬不同條件。表9的平均零樣本準確率為 CCDD-MMDiT 39.46%、CCDD-MoEDiT 39.57%、MDLM 37.55%、GIDD 38.11%、GPT2 40.41%、重訓 Llama 42.35%。表中逐欄數值未支持正文所稱 MMDiT 在全部六項都超越離散基準。&quot;,
+        &quot;missing&quot;: [
+          &quot;R&quot;,
+          &quot;pi&quot;,
+          &quot;U&quot;
+        ]
+      }
+    ],
+    &quot;gap&quot;: &quot;聯合採樣器直接使用兩個去雜訊頭的預測進行既定更新。CFG 用預設權重結合兩次前向的詞彙預測 logits，未另從中間層讀出用來控制採樣的訊號。圖2以離線驗證損失比較固定表徵層，未建立獨立解釋讀數到選層介入的連結。MoEDiT 有逐詞元的專家混合，但原文把較乾淨的離散狀態可能提高離散專家權重寫成示例，未報以潔淨度讀數驅動路由的驗證。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;mech.06&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;CFG 改寫每個去雜訊步供離散反向轉移使用的預測。此對照限於介入機制。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/reweight decoding&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;在同一去雜訊模型內，以固定權重組合有無連續條件的詞彙 logits，再用於離散採樣。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/fixed operator&quot;,
+        &quot;label_zh&quot;: &quot;固定算子&quot;,
+        &quot;description_zh&quot;: &quot;在執行時依預先指定的運算規則將當前訊號轉成介入量，規則及其係數固定。&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;每步依預定線性算式重算 logits，導引係數由實驗設定。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;mech.02&quot;,
+        &quot;relation&quot;: &quot;部分相符&quot;,
+        &quot;reason&quot;: &quot;訓練目標含連續分支損失，固定編碼器表徵用來構造含噪輸入與連續去雜訊監督。原文未另用解釋讀數決定損失、權重或訓練位置。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 47,
+        &quot;line_end&quot;: 47,
+        &quot;quote&quot;: &quot;PMLR 306, 2026.&quot;
+      },
+      {
+        &quot;line_start&quot;: 579,
+        &quot;line_end&quot;: 579,
+        &quot;quote&quot;: &quot;depend on both inputs (xt, zt).&quot;
+      },
+      {
+        &quot;line_start&quot;: 630,
+        &quot;line_end&quot;: 630,
+        &quot;quote&quot;: &quot;logits = w · logitsc + (1 − w) · logitsϕ&quot;
+      },
+      {
+        &quot;line_start&quot;: 1660,
+        &quot;line_end&quot;: 1660,
+        &quot;quote&quot;: &quot;Continuous loss (VP, ϵ-pred MSE) and discrete loss (token CE on masked tokens)&quot;
+      },
+      {
+        &quot;line_start&quot;: 1704,
+        &quot;line_end&quot;: 1704,
+        &quot;quote&quot;: &quot;Return tokens ˆx0 ← xtK&quot;
+      },
+      {
+        &quot;line_start&quot;: 1752,
+        &quot;line_end&quot;: 1752,
+        &quot;quote&quot;: &quot;In the main text, we always report results with pr = 1&quot;
+      },
+      {
+        &quot;line_start&quot;: 1782,
+        &quot;line_end&quot;: 1782,
+        &quot;quote&quot;: &quot;Zero-shot benchmark accuracy on downstream datasets.&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;正文題名與書目相符。第46–48行載明正式出版於 ICML 2026、PMLR 第306卷，符合2024年起的年限。書目列2025年，所閱 arXiv v2 日期為2026年5月12日，所附正文未載 v1 的確切公開日期。聯合去雜訊、表徵監督與逐步導引皆有可重用的方法和實驗，但未查得同一設定中由合格解釋讀數驅動的介入。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2510.03206v2&quot;,
+    &quot;source_sha256&quot;: &quot;918f826cc09a45f7d6d13ddc8d6d783af51a85c0af83c8ec1396ad1f562fa676&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2510.03206v2&quot;,
+    &quot;research_purpose&quot;: &quot;結合連續表徵的跨步資訊與離散詞元的解碼能力，改善擴散語言模型的可訓練性、少步數生成品質與複雜推理表現。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

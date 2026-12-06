@@ -2,8 +2,118 @@
   &quot;id&quot;: &quot;2510.01143&quot;,
   &quot;title&quot;: &quot;Generalized Parallel Scaling with Interdependent Generations&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2510.01143&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2510.01143&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;Bridge 的跨序列注意力、正確性篩選的監督微調暖身、參數量匹配的 P-Match 對照，以及生成集合的覆蓋率與一致性評估。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;同一提示下多條生成序列在同一生成步的隱藏狀態，以及各序列是否已完成的資訊。&quot;,
+        &quot;output&quot;: &quot;經跨序列注意力混合的殘差更新，供各序列預測下一個詞元。&quot;,
+        &quot;model&quot;: &quot;DeepSeek-R1-Distill-Qwen-1.5B、DeepSeek-R1-Distill-Qwen-7B 與 DeepSeek-R1-Distill-Llama-8B 加入 Bridge 區塊。&quot;,
+        &quot;timing&quot;: &quot;推論前向運算中，在各前饋區塊後套用。提示預填也執行該區塊。&quot;,
+        &quot;verified&quot;: &quot;v3 §3.1、式 2、圖 2、附錄 F 演算法 1 確認跨序列注意力及遮罩條件。表 1 的 DS-Qwen-7B 在七項數學基準平均 Pass@1 為 Bridge 39.40%、僅 RLVR 37.75%、P-Match 36.68%、原模型 33.55%。相對原模型的增益為 5.85 對次佳的 4.20 個百分點，兩項增益相較約高 39%。&quot;,
+        &quot;missing&quot;: &quot;沒有另外的解釋讀數決定跨序列交換、寫入位置或寫入量。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;原模型針對 GSM8K 產生的解題過程，以及 DeepScaleR-Preview-Dataset 上可檢查正誤的生成答案。&quot;,
+        &quot;output&quot;: &quot;以正確解題過程暖身新增參數，再透過 RLVR 更新全模型。&quot;,
+        &quot;model&quot;: &quot;Bridge 及參數量匹配的 P-Match，另以原模型只做 RLVR 作比較。&quot;,
+        &quot;timing&quot;: &quot;先離線篩選暖身資料並進行監督微調，再進行強化學習。表 4 另比較直接做 RLVR 的冷啟動。&quot;,
+        &quot;verified&quot;: &quot;v3 §3.2–3.3、§4.1.2、表 4、附錄 A 與 C。DS-Qwen-7B 的表 4 七項數學基準平均正確率為暖身 39.83%、冷啟動 39.23%。附錄 C 明示跨群組計算 advantage 是未實作的延伸。&quot;,
+        &quot;missing&quot;: &quot;資料納入及獎勵依任務答案正誤。原文未使用合格的內部解釋讀數決定這兩項操作。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;各區塊輸出與相應的殘差向量，以及插在注意力後或前饋區塊後的替代架構。&quot;,
+        &quot;output&quot;: &quot;區塊輸出與殘差的範數比，以及不同放置位置的正確率比較。&quot;,
+        &quot;model&quot;: &quot;圖 7 比較 DS-Qwen-7B 的 Bridge 與 P-Match。表 8 的放置實驗使用 DS-Qwen-1.5B。&quot;,
+        &quot;timing&quot;: &quot;範數比用於模型訓練後的分析。放置位置以不同架構的訓練與評估結果比較。&quot;,
+        &quot;verified&quot;: &quot;v3 §4.3.4、圖 7、附錄 D 表 8。圖 7 顯示 Bridge 的相對輸出範數小於 P-Match 的新增 MLP。表 8 的 MATH-500 正確率在暖身後為前饋後 81.30%、注意力後 80.20%，冷啟動為 80.15% 對 80.20%。&quot;,
+        &quot;missing&quot;: &quot;正文以任務正確率比較放置位置，未使用範數比定位或重新加權 Bridge 區塊。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;不同平行寬度下的生成答案集合，以及每題 32 筆自洽性評估樣本。&quot;,
+        &quot;output&quot;: &quot;每題答案集合的覆蓋率與一致性，以及自洽性聚合後的答案正確率。&quot;,
+        &quot;model&quot;: &quot;三個 DeepSeek 蒸餾模型及其 Bridge、僅 RLVR、P-Match 設定。&quot;,
+        &quot;timing&quot;: &quot;評估平行生成完成後計算集合指標。自洽性於生成後聚合。&quot;,
+        &quot;verified&quot;: &quot;v3 §4.2.2 圖 4、§4.3.1 表 3、附錄 E 表 9。DS-Qwen-7B 在表 3 六項數學基準的平均正確率，寬度 1／4／8／16 為 29.39%／31.01%／31.28%／30.85%，僅 RLVR 為 29.35%，P-Match 為 28.32%。表 9 的自洽性平均正確率，7B Bridge 為 38.68%，僅 RLVR 為 36.35%。DS-Llama-8B 的 Bridge 為 30.35%，略低於僅 RLVR 的 30.49%。&quot;,
+        &quot;missing&quot;: &quot;集合指標用於事後評估，自洽性聚合使用完成的答案。兩者均未將模型內部解釋讀數回饋至生成。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;已量到跨序列架構對輸出的效果，也有區塊輸出範數的診斷。原文未將這項診斷或其他合格解釋讀數用於選擇 Bridge 的放置位置、混合強度、傳遞內容或訓練更新。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;read.10&quot;,
+        &quot;relation&quot;: &quot;診斷量相符&quot;,
+        &quot;reason&quot;: &quot;圖 7 的區塊輸出與殘差範數比是模型內部統計量，正文只用於分析相對貢獻。Bridge 的注意力分數是該區塊本身的前向運算。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;mech.05&quot;,
+        &quot;relation&quot;: &quot;作用位置相近&quot;,
+        &quot;reason&quot;: &quot;Bridge 透過殘差連接改變推論期的內部激活。區塊及其權重在訓練中學出，原文未以合格讀數決定是否掛載或如何施作。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/select / filter data&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;暖身流程保留答對的解題過程，並剔除正確解答數不足的題目。納入依據是任務輸出的正誤。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/select candidate&quot;,
+        &quot;relation&quot;: &quot;操作相近&quot;,
+        &quot;reason&quot;: &quot;附錄 E 使用既有自洽性方法聚合已完成的答案。聚合依據來自候選輸出，未使用模型內部讀數。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 48,
+        &quot;line_end&quot;: 48,
+        &quot;quote&quot;: &quot;arXiv:2510.01143v3  [cs.AI]  16 Feb 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 173,
+        &quot;line_end&quot;: 173,
+        &quot;quote&quot;: &quot;attention between samples is calculated independently for each token index s.&quot;
+      },
+      {
+        &quot;line_start&quot;: 298,
+        &quot;line_end&quot;: 298,
+        &quot;quote&quot;: &quot;The only reward is correctness of the generation.&quot;
+      },
+      {
+        &quot;line_start&quot;: 531,
+        &quot;line_end&quot;: 531,
+        &quot;quote&quot;: &quot;the ratio between the output norm of each block&quot;
+      },
+      {
+        &quot;line_start&quot;: 851,
+        &quot;line_end&quot;: 851,
+        &quot;quote&quot;: &quot;have the same prompt and are incomplete at token s.&quot;
+      },
+      {
+        &quot;line_start&quot;: 836,
+        &quot;line_end&quot;: 836,
+        &quot;quote&quot;: &quot;Self-consistency accuracy across 32 samples.&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;正文題名與 arXiv 識別碼均與書目相符。依所提供書目，首次公開年為 2025，符合年份條件。首頁所載 2026-02-16 是 v3 更新日期，所提供資料未確認正式出版或撤稿。正文式 2 與附錄 F 的演算法 1 確認，Bridge 以受訓練的跨序列注意力混合隱藏狀態，遮罩只依提示是否相同及生成是否完成決定。正文圖 7 的範數比用於分析，附錄 D 的放置位置依任務正確率比較，暖身篩選與 RLVR 獎勵也依答案正誤。附錄 E 的自洽性設定則聚合生成完畢的答案。各設定均未建立解釋讀數驅動介入的連結，但提供可重用的架構、訓練比較與評估方法。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2510.01143v3&quot;,
+    &quot;source_sha256&quot;: &quot;227af6678e94671f1d75f643a9392e94690e71835ef6b6d480dfd99bfbe65e08&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2510.01143v3&quot;,
+    &quot;research_purpose&quot;: &quot;讓同一提示的平行生成序列在解碼期間共享資訊，以改善單一答案的正確率及答案集合的覆蓋率與一致性。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.10.html">查有 read.10 · 模型內部統計量 的正式 loop</a></p></main></html>

@@ -2,8 +2,112 @@
   &quot;id&quot;: &quot;2510.01508&quot;,
   &quot;title&quot;: &quot;Realistic CDSS Drug Dosing with End-to-end Recurrent Q-learning for Dual Vasopressor Control&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2510.01508&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2510.01508&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;離線 Q-learning 的連續、區塊離散與方向性動作空間，LSTM 序列回放，以及歷史重症照護資料上的離線策略評估。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;歷史患者狀態、候選動作、方向性設定中的當前狀態，以及 Q 網路估計的動作價值。&quot;,
+        &quot;output&quot;: &quot;在各設定允許的動作集合中選出的模型建議。&quot;,
+        &quot;model&quot;: &quot;雙 Q 網路。§4.1 比較單藥二元、雙藥混合連續、雙藥區塊離散、雙藥方向調整及 LSTM 區塊離散設定。&quot;,
+        &quot;timing&quot;: &quot;離線訓練與保留測試集上的策略推論。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §3.1–3.2、§4.1、附錄 F.1–F.5。候選集合由動作空間及狀態限制決定，策略依 Q 值選擇。表2比較每次轉移的內部 Q 值差與歷史臨床行動一致率。表3的 PIR 定義為模型 Q 值超過歷史臨床行動平均 Q 值的機率減去50個百分點，方向性設定為25.1個百分點，混合連續設定為6.3個百分點。&quot;,
+        &quot;missing&quot;: [
+          &quot;R&quot;
+        ]
+      },
+      {
+        &quot;input&quot;: &quot;歷史治療序列及回放優先權。§3.3 指出依時序差分誤差給予優先權，附錄 F.6 另記死亡結果加權。&quot;,
+        &quot;output&quot;: &quot;供 LSTM Q 網路訓練的優先回放序列。&quot;,
+        &quot;model&quot;: &quot;LSTM 區塊離散模型及序列回放緩衝區。&quot;,
+        &quot;timing&quot;: &quot;離線訓練時取樣。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §3.3 第130–139行、附錄 F.6 第513–521行。原文未交代兩種優先權訊號如何合併。表3的 LSTM 設定 PIR 為17.4個百分點。表4的 LSTM 與非循環10區塊模型比較涉及架構和回放兩項變更。&quot;,
+        &quot;missing&quot;: [
+          &quot;R&quot;,
+          &quot;E&quot;
+        ]
+      },
+      {
+        &quot;input&quot;: &quot;eICU 與 MIMIC-IV 的歷史軌跡、受訓策略、歷史臨床行動及研究定義的報酬。&quot;,
+        &quot;output&quot;: &quot;Fitted Q-Evaluation 與加權重要性取樣（WIS）的離線比較。&quot;,
+        &quot;model&quot;: &quot;§4.1 採簡化報酬並比較多種保守正則化設定。§4.2 採完整報酬並關閉保守項，表4未列方向性設定。&quot;,
+        &quot;timing&quot;: &quot;訓練後在保留測試軌跡上評估。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §4.2 表4第253–265行及附錄 A–C。表4的歷史臨床軌跡平均報酬為112.01，混合連續與 LSTM 區塊離散的軌跡層級 WIS 估計各為118.85及155.41。相對歷史基準的改善各為6.84及43.40報酬單位，95%自助法信賴區間各為[-0.8, 14.2]及[33.6, 54.1]。表列6.3倍以兩模型各自相對歷史基準的改善量為分子與分母。這些數值來自回溯性離線估計。&quot;,
+        &quot;missing&quot;: [
+          &quot;R&quot;
+        ]
+      }
+    ],
+    &quot;gap&quot;: &quot;Q 值是策略本身的動作價值輸出。時序差分誤差用於訓練與回放取樣，原文未將它驗證為解釋模型行為的讀數。循環模型比較同時改變模型架構與回放設定，無法單獨歸因於取樣優先順序。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;partial&quot;,
+        &quot;reason&quot;: &quot;依 Q 值排序候選動作，屬一般策略決策。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/select candidate&quot;,
+        &quot;relation&quot;: &quot;partial&quot;,
+        &quot;reason&quot;: &quot;連續與離散策略都從候選動作中選出建議，未使用合格的解釋讀數來控制該選擇。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;mech.01&quot;,
+        &quot;relation&quot;: &quot;partial&quot;,
+        &quot;reason&quot;: &quot;優先回放會調整歷史序列的訓練取樣機率。§3.3 的時序差分誤差屬訓練誤差信號，附錄 F.6 另提到死亡結果加權。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 48,
+        &quot;line_end&quot;: 48,
+        &quot;quote&quot;: &quot;arXiv:2510.01508v2  [cs.LG]  24 Nov 2025&quot;
+      },
+      {
+        &quot;line_start&quot;: 137,
+        &quot;line_end&quot;: 137,
+        &quot;quote&quot;: &quot;prioritize episodes with larger temporal difference (TD) errors&quot;
+      },
+      {
+        &quot;line_start&quot;: 174,
+        &quot;line_end&quot;: 174,
+        &quot;quote&quot;: &quot;the gain of model-recommended actions over clinician actions.&quot;
+      },
+      {
+        &quot;line_start&quot;: 256,
+        &quot;line_end&quot;: 256,
+        &quot;quote&quot;: &quot;between model recommended actions and clinician actions.&quot;
+      },
+      {
+        &quot;line_start&quot;: 374,
+        &quot;line_end&quot;: 374,
+        &quot;quote&quot;: &quot;against historical clinician decisions without online deployment&quot;
+      },
+      {
+        &quot;line_start&quot;: 518,
+        &quot;line_end&quot;: 518,
+        &quot;quote&quot;: &quot;sequences with mortality-weighted sampling priorities.&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;正文題名與書目相符。第48行確認 arXiv v2 於2025年11月24日公開，符合年份門檻。首頁第46–47行標示 NeurIPS 2025 工作坊，所提供原文未載 v1 日期或正式出版紀錄。論文提供可重用的動作空間設計、優先序列回放及離線策略比較。各設定的決策依據為一般 Q 值、時序差分誤差、觀測狀態或預設限制，未建立符合收錄定義的解釋讀數。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2510.01508v2&quot;,
+    &quot;source_sha256&quot;: &quot;d20643f6693efc63d5e7c3834148d91ed1ef7c1dfabd3bbf7c6ef60953b90568&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2510.01508v2&quot;,
+    &quot;research_purpose&quot;: &quot;比較不同雙升壓劑動作表達及循環式離線強化學習對臨床決策支援模型建議與估計策略報酬的影響。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>
