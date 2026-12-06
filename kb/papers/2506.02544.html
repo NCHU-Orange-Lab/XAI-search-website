@@ -2,8 +2,161 @@
   &quot;id&quot;: &quot;2506.02544&quot;,
   &quot;title&quot;: &quot;CoRe-MMRAG: Cross-Source Knowledge Reconciliation for Multimodal RAG&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2506.02544&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2506.02544&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;圖文聯合重排序、來源衝突下的答案選擇、依參數與檢索答案分歧篩選訓練樣本、依圖像與文字首選條目分歧篩選訓練樣本。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;查詢影像與 Wikipedia 候選影像。&quot;,
+        &quot;output&quot;: &quot;按餘弦相似度檢索的前五筆圖文配對。&quot;,
+        &quot;model&quot;: &quot;凍結的 Eva-CLIP-8B，讀取末層池化嵌入。&quot;,
+        &quot;timing&quot;: &quot;每次查詢的初始檢索。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §4.2–4.3、表2（第522–553、571–576行）。以真值 URL 完全相符計 Recall@5，InfoSeek 為67.1%，Enc-VQA 為31.3%。&quot;,
+        &quot;missing&quot;: [
+          &quot;R&quot;
+        ]
+      },
+      {
+        &quot;input&quot;: &quot;查詢影像、問題與檢索所得圖文候選。&quot;,
+        &quot;output&quot;: &quot;一筆最相關的條目 ID，其圖文配對送入第三階段作答。&quot;,
+        &quot;model&quot;: &quot;Qwen2-VL-7B，零樣本與 LoRA 微調。&quot;,
+        &quot;timing&quot;: &quot;推論時，初始檢索之後、外部證據作答之前。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §3.2式5–6、圖3–4、附錄 A.1（第350–386、738–756、1404–1432、1669–1674行）。依正文，零樣本真值條目辨識率為文字46.7%、圖像45.6%、圖文聯合50.1%，微調聯合為57.3%。這組比較直接評估選證，完整流程的作答增益另見表3。&quot;,
+        &quot;missing&quot;: [
+          &quot;R&quot;
+        ]
+      },
+      {
+        &quot;input&quot;: &quot;問題、僅依參數知識生成的答案、依選中圖文生成的答案，以及所選證據。&quot;,
+        &quot;output&quot;: &quot;模型協調衝突後送出的最終答案。&quot;,
+        &quot;model&quot;: &quot;Qwen2-VL-7B，零樣本與 LoRA 微調。&quot;,
+        &quot;timing&quot;: &quot;推論時的作答協調階段。附錄提示另描述可直接作答時的分支。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §3.2式7、表3、圖5、附錄 A.1（第387–399、622–643、1399–1404、1433–1436、1872–1875行）。相對同骨幹單階段基線，零樣本 Enc-VQA 單跳／InfoSeek All 由17.9／40.9升至20.1／42.9，分別增2.2／2.0百分點。微調由24.3／43.0升至27.2／46.5，增2.9／3.5百分點。這些是完整流程結果。圖5提供保留參數答案及採用檢索答案的個案。摘要增益的比較基準未確認。&quot;,
+        &quot;missing&quot;: [
+          &quot;R&quot;
+        ]
+      },
+      {
+        &quot;input&quot;: &quot;同一問題在有無檢索上下文時生成的答案，以及真值答案。&quot;,
+        &quot;output&quot;: &quot;兩個依正確來源分組的微調資料集 Dint 與 Dext，以相符的自生成答案作監督。&quot;,
+        &quot;model&quot;: &quot;Qwen2-VL-7B，LoRA 微調。&quot;,
+        &quot;timing&quot;: &quot;微調前篩選完整樣本，微調時用於 LPRKI。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §3.3式8–9、表5（第411–441、813–819、841–852行）。要求兩個答案不同且其中一個符合真值。移除 LPRKI 後，InfoSeek All 由46.5降至45.5，相差1.0個表列百分點。表頭寫 Recall@5，但完整值與表3的答題分數一致，指標名稱有出入。&quot;,
+        &quot;missing&quot;: [
+          &quot;R&quot;
+        ]
+      },
+      {
+        &quot;input&quot;: &quot;同一查詢的純圖像首選 ID、純文字首選 ID、真值條目 ID 與真值答案。&quot;,
+        &quot;output&quot;: &quot;依哪一模態命中真值篩成 Dv 與 Dt，用於 LVTKI，並沿用所選真值條目與真值答案做 LSFT。&quot;,
+        &quot;model&quot;: &quot;Qwen2-VL-7B，LoRA 微調。&quot;,
+        &quot;timing&quot;: &quot;微調前篩選樣本，微調時用於條目選擇及作答監督。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §3.3式10–12、表5（第442–493、813–819、841–852行）。InfoSeek All 以完整模型46.5為基準，移除 LVTKI 為45.3，移除 LSFT 為44.6，分別少1.2及1.9個表列百分點。表頭與主表指標有出入。式11的 log arg max 寫法未釐清實作，消融只支持所報訓練項目的整體比較。&quot;,
+        &quot;missing&quot;: [
+          &quot;R&quot;
+        ]
+      }
+    ],
+    &quot;gap&quot;: &quot;初始餘弦相似度衡量查詢影像與候選影像的檢索相關性。聯合重排序由受提示的模型輸出條目 ID，圖2另示例選擇理由，但未顯示該理由先被評讀再用於選擇。最終答案由同一 Qwen2-VL 流程比較中間答案後輸出，未證實有另一模型或人評讀並作判斷。訓練篩選使用輸出分歧與真值，未讀取可解釋的模型內部狀態。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;read.10&quot;,
+        &quot;relation&quot;: &quot;部分相符&quot;,
+        &quot;reason&quot;: &quot;初始檢索使用 Eva-CLIP-8B 末層池化嵌入的餘弦相似度，與表徵距離的形式相符。證據支持影像檢索用途，未建立對 Qwen2-VL 知識來源或答案機制的解釋讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.12&quot;,
+        &quot;relation&quot;: &quot;近似&quot;,
+        &quot;reason&quot;: &quot;第四階段評估兩份中間答案的可信度。原文將生成及比較都寫為同一模型 M 的提示流程，未證實符合由另一模型或人評讀的條件。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;相符&quot;,
+        &quot;reason&quot;: &quot;依圖文聯合相關性選出最相關條目，提供給外部知識作答階段。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/select candidate&quot;,
+        &quot;relation&quot;: &quot;相符&quot;,
+        &quot;reason&quot;: &quot;附錄 A.1 的第四階段提示要求在兩份答案不同時判定送出的最終答案。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/input / context&quot;,
+        &quot;relation&quot;: &quot;相符&quot;,
+        &quot;reason&quot;: &quot;第三階段以重排序選出的圖文條目作為生成上下文。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/select / filter data&quot;,
+        &quot;relation&quot;: &quot;相符&quot;,
+        &quot;reason&quot;: &quot;依各輸入條件下的模型輸出分歧與真值是否相符決定完整樣本的納入。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;arXiv:2506.02544v2  [cs.CL]  4 Jun 2025&quot;
+      },
+      {
+        &quot;line_start&quot;: 333,
+        &quot;line_end&quot;: 333,
+        &quot;quote&quot;: &quot;reconciling discrepancies between parametric and&quot;
+      },
+      {
+        &quot;line_start&quot;: 372,
+        &quot;line_end&quot;: 372,
+        &quot;quote&quot;: &quot;the most relevant entry ID&quot;
+      },
+      {
+        &quot;line_start&quot;: 416,
+        &quot;line_end&quot;: 416,
+        &quot;quote&quot;: &quot;we filter questions&quot;
+      },
+      {
+        &quot;line_start&quot;: 455,
+        &quot;line_end&quot;: 455,
+        &quot;quote&quot;: &quot;the ground-truth index&quot;
+      },
+      {
+        &quot;line_start&quot;: 547,
+        &quot;line_end&quot;: 547,
+        &quot;quote&quot;: &quot;the pooled embeddings from the last layer&quot;
+      },
+      {
+        &quot;line_start&quot;: 641,
+        &quot;line_end&quot;: 641,
+        &quot;quote&quot;: &quot;Main results (%) on Enc-VQA and InfoSeek&quot;
+      },
+      {
+        &quot;line_start&quot;: 819,
+        &quot;line_end&quot;: 819,
+        &quot;quote&quot;: &quot;Ablation study on training objectives.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1434,
+        &quot;line_end&quot;: 1434,
+        &quot;quote&quot;: &quot;If the answers from Step 1 and Step 3 differ ,&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文第4–5行一致。第3行證實同篇論文的 arXiv v2 已於2025年6月4日公開，符合自2024年起的門檻。首次公開的確切日期及正式出版資訊未由供讀文本確認。推論實驗驗證了圖文證據選擇與答案協調，訓練實驗也驗證了依答案或條目分歧篩選樣本的做法。這些決策使用檢索相似度、任務輸出與真值比對。原文未建立合格的解釋讀數到介入的連結。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2506.02544v2&quot;,
+    &quot;source_sha256&quot;: &quot;082ec4bf276b43bfb7438d3c5f98dea7c28bf8cdb925e72fa6005eaad5f0f57a&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2506.02544v2&quot;,
+    &quot;research_purpose&quot;: &quot;減少參數知識與檢索證據的衝突，以及圖像和文字對證據相關性的判斷分歧，改善知識型視覺問答。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.10.html">查有 read.10 · 模型內部統計量 的正式 loop</a></p><p><a href="../class-read.12.html">查有 read.12 · 評讀模型推理或內部輸出 的正式 loop</a></p></main></html>
