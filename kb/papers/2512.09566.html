@@ -2,8 +2,146 @@
   &quot;id&quot;: &quot;2512.09566&quot;,
   &quot;title&quot;: &quot;Toward Closed-loop Molecular Discovery via Language Model, Property Alignment and Strategic Search&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2512.09566&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2512.09566&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;fragment 級 molecular language model 的逐步生成、DPO 性質偏好對齊、以 Vina docking reward 驅動的 MCTS 控制與路徑記錄，以及五靶點 top 5% hit score 與 #Circles 多樣性評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;約 1,000 萬條 FragSeqs（由 SAFE 資料集抽樣的約 1,500 萬條 SMILES，以 BRICS 斷鍵切成 fragment 序列），詞彙約 600 個 token。&quot;,
+        &quot;output&quot;: &quot;自回歸預測下一個 fragment，組出完整且語法有效的 SMILES。&quot;,
+        &quot;model&quot;: &quot;FRAGPT，decoder-only transformer，87.3M 參數，RoPE 位置編碼，cross-entropy 訓練。&quot;,
+        &quot;timing&quot;: &quot;預訓練階段（six NVIDIA A6000、8 epochs），之後於推論時逐 fragment 生成。&quot;,
+        &quot;verified&quot;: &quot;arXiv v3 Methods「Datasets」「FRAGPT Architecture」（L826–890）交代資料量、切分方式、架構與訓練設定；Results §De novo and Fragment-Constrained Molecular Generation（L236–250）說明與 SAFEGPT、GenMol 比較的 Validity／Uniqueness／Diversity 指標定義。&quot;,
+        &quot;missing&quot;: &quot;此元件為生成器本體，無任何讀數或介入，不涉及 loop。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;約 10 萬組 DPO FragSeq 偏好對，依 QED 與 SA 分出較優／較差樣本（L173、L179–180、L896–898）。&quot;,
+        &quot;output&quot;: &quot;對齊後的 FRAGPT-DPO 策略，生成分子的平均 QED、SA 與 Rule of 5 合規度提升。&quot;,
+        &quot;model&quot;: &quot;FRAGPT 本體（文字／SMILES 模態），以 DPO 更新權重，KL 係數 β 為可調超參數。&quot;,
+        &quot;timing&quot;: &quot;預訓練後的微調階段。&quot;,
+        &quot;verified&quot;: &quot;arXiv v3 §「Monte Carlo tree search and preference optimization...」與 Fig. 4（L434–460）：β = 0.01 時 QED／SA／Rule of 5 提升最快但出現 reward hacking，validity、uniqueness、diversity 明顯下降；β = 0.4 時 validity 維持在接近 1.0 但改善最小；β = 0.1 或 0.2 取得平衡。Fig. 4b 顯示生成物與訓練正負樣本的結構相似度集中在約 0.50，未偏向 1.0。&quot;,
+        &quot;missing&quot;: &quot;偏好訊號來自外部性質計算（QED、SA），非模型內部讀數；介入是一般性偏好微調，缺讀數驅動的環節。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;蛋白口袋結構、目前已組裝的 fragment 前綴、FRAGPT 的候選 fragment 與其生成機率，以及每個節點即時計算的 AutoDock Vina docking score。&quot;,
+        &quot;output&quot;: &quot;以 UCB 平衡探索與利用的 fragment 展開決策、reward 回傳更新，以及最終依分數選出的最佳葉節點分子與完整組裝路徑紀錄。&quot;,
+        &quot;model&quot;: &quot;DPO 對齊後的 FRAGPT 作為 MCTS policy，參數在搜尋期間固定；介入作用在輸出選擇階段。&quot;,
+        &quot;timing&quot;: &quot;推論時，逐 fragment（Fig. 6a 的 Layer 1–5）迭代；終止條件為剩餘展開次數為 0 或所有可展開節點皆為葉節點（L161–162）。&quot;,
+        &quot;verified&quot;: &quot;arXiv v3 Fig. 1b 說明（L207–208）、§Target-Specific Molecule Design（L500–538）、Fig. 6a 說明（L604–611）、§Limitations（L798–805）。每個靶點生成 3,000 個候選分子；主指標為 top 5% hit score（unique 且 novel 分子中前 5% 的平均 Vina 分數），hit 判準為 Vina score &gt; 活性分子中位數、QED &gt; 0.5、SA &lt; 5.0（L521–529）。表 1 中 Trio*（無 DPO）在五個靶點為 PARP1 13.129±0.049、FA7 10.359±0.029、5HT1B 12.954±0.020、BRAF 12.591±0.034、JAK2 11.855±0.027，均高於 SOTA 基線 f-RAG（12.945±0.053、9.899±0.205、12.670±0.144、12.390±0.046、11.842±0.316）與 GEAM；完整 Trio（含 DPO）為 12.730±0.012、10.132±0.015、12.669±0.039、12.389±0.009、11.806±0.018。Vina score 定義為 AutoDock Vina 結合自由能取負值，數值越高代表預測親和力越強（L493–496）。Fig. 5b 顯示 docking 分數隨 simulation 次數增加而改善，擴大 tree width 則無統計顯著增益（L632–635）。&quot;,
+        &quot;missing&quot;: &quot;驅動搜尋的是外部 docking／性質評分與最終輸出層的生成機率，缺對模型內部狀態的合格 interpretability readout；正式收錄所缺的即為此讀數環節。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;每靶點 3,000 個生成分子，Morgan fingerprint 與 Tanimoto 相似度。&quot;,
+        &quot;output&quot;: &quot;#Circles 多樣性計數、去冗餘後的保留率，以及 Vina／QED／SA 分布比較。&quot;,
+        &quot;model&quot;: &quot;Trio*、Trio 與開源基線 GEAM 的生成結果。&quot;,
+        &quot;timing&quot;: &quot;生成完成後的事後評測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v3 §Target-Specific Molecule Design 與 Fig. 5a、5c（L622–653）：以 Morgan-Tanimoto 相似度 &gt; 0.4 去除成對冗餘後，Trio* 與 Trio 均保留超過 70% 候選，GEAM 因限於 ZINC250K 而被移除近半；#Circles 以相似度 &gt; 0.75 迭代移除高相似分子計算，Trio* 在五個靶點均有多倍提升，完整 Trio 因偏好對齊而略降但仍優於既有方法。Fig. 6b 的對照表顯示生成配體相對參考化合物的預測結合自由能平均提升 46.0%（例如 5HT1B 參考 -8.78 kcal/mol 對 Trio -14.9 kcal/mol）。&quot;,
+        &quot;missing&quot;: &quot;評測對象為分子性質與多樣性，未量測任何讀數的忠實度或介入的因果效果，故缺 V。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;MCTS 完整搜尋樹，含各節點 Vina 分數與 fragment 組裝路徑。&quot;,
+        &quot;output&quot;: &quot;可視化的生成軌跡，供人追溯哪些 fragment 選擇與功能基團反覆出現於高分路徑。&quot;,
+        &quot;model&quot;: &quot;Trio 的搜尋過程紀錄（不作用於模型內部）。&quot;,
+        &quot;timing&quot;: &quot;搜尋結束後的事後展示。&quot;,
+        &quot;verified&quot;: &quot;arXiv v3 §（L669–678）與 §Limitations（L806–811）明示此為 trajectory-level interpretability，可暴露與高預測結合分數相關的組裝路徑，但搜尋樹是 generative 而非 retrosynthetic，所得路徑不保證對應可合成路線。&quot;,
+        &quot;missing&quot;: &quot;作者明示此可解釋性為對人的軌跡展示，未回饋進任何控制決策，也無量化驗證（無人工評估或對照實驗），因此不構成 R 或 V。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;controller 與 intervention 側證據完整（MCTS 依評分決定展開哪個 fragment 並改變當次輸出），但缺由模型內部狀態取得的合格 interpretability readout；搜尋樹的可解釋性只提供事後軌跡展示，未回饋進任何決策，亦無針對該展示的量化驗證。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;scope&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;pi1/iterative search / optimization&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;MCTS 以 selection–expansion–simulation–backpropagation 反覆評估 fragment 組裝軌跡，依 UCB 與回傳的 docking reward 決定下一輪展開（L207–208、L606–608）。但驅動訊號非合格讀數，故不構成正式 loop。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;搜尋結束時依 Vina 分數在葉節點中挑出最佳候選分子（L606–608、Fig. 6a）。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/select candidate&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;介入作用在生成模型的輸出選擇（挑選 fragment 與最終分子），模型參數在 MCTS 階段固定。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.10&quot;,
+        &quot;relation&quot;: &quot;用途相近&quot;,
+        &quot;reason&quot;: &quot;MCTS 的導引同時使用 MLM 的 generative likelihood（L666–667）。該訊號是最終輸出層的 token 機率，不是對中間層或內部機制的讀數，故僅用途相近。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;Toward Closed-loop Molecular Discovery via Language Model,&quot;
+      },
+      {
+        &quot;line_start&quot;: 34,
+        &quot;line_end&quot;: 34,
+        &quot;quote&quot;: &quot;arXiv:2512.09566v3  [cs.AI]  11 Mar 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 207,
+        &quot;line_end&quot;: 208,
+        &quot;quote&quot;: &quot;the DPO-aligned policy drives MCTS with UCB over Selection-&quot;
+      },
+      {
+        &quot;line_start&quot;: 233,
+        &quot;line_end&quot;: 234,
+        &quot;quote&quot;: &quot;the optimization trajectory of molecular&quot;
+      },
+      {
+        &quot;line_start&quot;: 491,
+        &quot;line_end&quot;: 492,
+        &quot;quote&quot;: &quot;Ours Trio* 13.129 0.049 10.359 0.029 12.954 0.020 12.591 0.034 11.855 0.027&quot;
+      },
+      {
+        &quot;line_start&quot;: 521,
+        &quot;line_end&quot;: 523,
+        &quot;quote&quot;: &quot;the top 5% hit score, defined as the&quot;
+      },
+      {
+        &quot;line_start&quot;: 666,
+        &quot;line_end&quot;: 667,
+        &quot;quote&quot;: &quot;This navigation is jointly informed by the MLM&quot;
+      },
+      {
+        &quot;line_start&quot;: 690,
+        &quot;line_end&quot;: 690,
+        &quot;quote&quot;: &quot;(e.g., MCTS) guided by docking feedback selectively amplifies pathways that improve binding affinity in&quot;
+      },
+      {
+        &quot;line_start&quot;: 798,
+        &quot;line_end&quot;: 800,
+        &quot;quote&quot;: &quot;the MCTS is guided by AutoDock Vina docking scores&quot;
+      },
+      {
+        &quot;line_start&quot;: 806,
+        &quot;line_end&quot;: 807,
+        &quot;quote&quot;: &quot;The search tree provides trajectory-level interpretability by exposing fragment assembly paths asso-&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致（L3–4）。首頁標示 arXiv:2512.09566v3，所讀版本日期為 2026-03-11，首次公開為 2025 年 12 月的 v1，符合年份門檻；正式出版資訊未獲確認。Trio 的主要設定為：FRAGPT（87.3M 參數 decoder-only MLM）以 fragment 序列自回歸生成，DPO 依 QED／SA 偏好對做對齊，再以 MCTS 在蛋白口袋中逐 fragment 展開，節點以 AutoDock Vina docking score 為 reward 回傳（L207–208、L606–608、L798–800）。驅動 controller 的訊號是外部 docking／QED／SA 等性質評分，以及 MLM 的生成機率（最終輸出層的 likelihood），都不是對模型內部狀態的 interpretability readout；論文所稱 interpretability 指搜尋樹軌跡的可視化與可追溯性（L669–678、L806–807），屬人可讀的過程紀錄，不是回饋進決策的讀數。因此整篇無合格 loop，依 intake.md 不列正式。具體可重用元件（fragment 級 MLM 生成器、DPO 性質對齊、以外部獎勵驅動的 MCTS 控制流程、五個靶點的 docking benchmark 與多樣性評測）定位明確，故列候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2512.09566v3&quot;,
+    &quot;source_sha256&quot;: &quot;a2727f4ec276df122e0a245392491e052839cbfa0a5bc5183ee3f36715a4dc4c&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2512.09566v3&quot;,
+    &quot;research_purpose&quot;: &quot;針對蛋白靶點做 de novo 小分子設計，在維持化學有效性與可合成性的前提下提升預測結合親和力、drug-likeness 與化學空間多樣性，並以搜尋樹軌跡提供可追溯的設計過程。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.10.html">查有 read.10 · 模型內部統計量 的正式 loop</a></p></main></html>

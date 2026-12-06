@@ -2,8 +2,125 @@
   &quot;id&quot;: &quot;2512.08029&quot;,
   &quot;title&quot;: &quot;CLARITY: Medical World Model for Guiding Treatment Decisions by Simulating Context-Aware Disease Trajectories&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2512.08029&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2512.08029&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;CLARITY 的 latent world model（Actor）、Inverse Survival Evaluation 迭代回饋迴圈（存活風險寫入 MLLM prompt、K 輪後選最低風險方案），以及 MU-Glioma-Post、UCSF-ALPTDG、ISPY-2 的治療規劃評測與消融。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;治療前 MRI（經 LoRA 調整的預訓練視覺 backbone 編碼為 zpre）、病患臨床背景、追蹤時間間隔與候選治療的嵌入。&quot;,
+        &quot;output&quot;: &quot;治療後 latent 疾病狀態與 survival risk score。&quot;,
+        &quot;model&quot;: &quot;影像與臨床多模態；Actor 含 Transformer latent predictor 與 cross-attention survival 模組。&quot;,
+        &quot;timing&quot;: &quot;訓練時以配對治療前後 MRI 與存活標註最佳化；推論時評估候選方案。&quot;,
+        &quot;verified&quot;: &quot;arXiv v4 §3、附錄（L186–200、L822–829）；表 4 下右的損失組合 C-index 最高 79.4%。&quot;,
+        &quot;missing&quot;: &quot;風險分數是模型預測輸出，不是 interpretability readout。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;上一輪候選治療方案的預測存活風險。&quot;,
+        &quot;output&quot;: &quot;MLLM 提議的新治療方案；K 輪後選最低風險方案。&quot;,
+        &quot;model&quot;: &quot;Therapy Policy Agent（MLLM）的 prompt 輸入。&quot;,
+        &quot;timing&quot;: &quot;推論時迭代 K 輪（主設定 K=3）。&quot;,
+        &quot;verified&quot;: &quot;arXiv v4 §3 Fig. 4、§4.6 表 4（L346–380、L541–575）。MU-Glioma-Post 上加入 feedback（#5）F1 為 57.1%，無 feedback（#3）為 52.8%；K=1 為 53.1%、K=4 為 55.4%。&quot;,
+        &quot;missing&quot;: &quot;驅動迴圈的訊號缺合格讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;MU-Glioma-Post、UCSF-ALPTDG（zero-shot）、ISPY-2 的治療方案標註。&quot;,
+        &quot;output&quot;: &quot;Precision、Recall、F1、Jaccard 與專家盲評。&quot;,
+        &quot;model&quot;: &quot;CLARITY 與 GPT-5、Claude-4.5-Sonnet、Qwen3-VL、MedGPT、Huatuo-Vision、MeWM 等基線。&quot;,
+        &quot;timing&quot;: &quot;測試集評估。&quot;,
+        &quot;verified&quot;: &quot;arXiv v4 §4、表 1、表 3（L425–452、L516–533）。MU-Glioma-Post F1 57.1%，Huatuo-Vision 46.4%。&quot;,
+        &quot;missing&quot;: &quot;評測對象非 interpretability-driven loop。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;回饋迴圈的控制與介入已有消融驗證，但驅動訊號為 Actor 的存活風險預測輸出，缺合格的 interpretability readout。latent 可解釋性分析未接到控制。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;pi1/iterative search / optimization&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3 把治療規劃寫成 entropy-regularized trajectory optimization，每輪依存活風險回饋重新提議方案，屬迭代搜尋。驅動訊號不是合格讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;Fig. 4 說明 K 輪後選出 Lowest Risk Score 的方案作為最終動作。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/input / context&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;風險訊號以 structured feedback 形式寫入下一輪 policy prompt，改變 MLLM 的輸入上下文。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/select candidate&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;最終從各輪候選治療方案中選出預測風險最低者。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;CLARITY: Medical World Model for Guiding&quot;
+      },
+      {
+        &quot;line_start&quot;: 41,
+        &quot;line_end&quot;: 41,
+        &quot;quote&quot;: &quot;arXiv:2512.08029v4  [cs.LG]  19 Sep 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 194,
+        &quot;line_end&quot;: 196,
+        &quot;quote&quot;: &quot;these scores are fed back to the agent to iteratively refine therapy pro-&quot;
+      },
+      {
+        &quot;line_start&quot;: 351,
+        &quot;line_end&quot;: 351,
+        &quot;quote&quot;: &quot;the policy with the Lowest Risk Score is selected as the Final Action&quot;
+      },
+      {
+        &quot;line_start&quot;: 373,
+        &quot;line_end&quot;: 374,
+        &quot;quote&quot;: &quot;rated into the next policy prompt as structured feedback, shifting probability&quot;
+      },
+      {
+        &quot;line_start&quot;: 447,
+        &quot;line_end&quot;: 447,
+        &quot;quote&quot;: &quot;Our Approach 61.3 53.5 57.1 39.9 52.6 48.0 50.2 33.5 56.2 51.8 53.9 36.8&quot;
+      },
+      {
+        &quot;line_start&quot;: 560,
+        &quot;line_end&quot;: 560,
+        &quot;quote&quot;: &quot;3 ✗ ✓ ✓ ✗ 58.5 48.1 52.8&quot;
+      },
+      {
+        &quot;line_start&quot;: 562,
+        &quot;line_end&quot;: 562,
+        &quot;quote&quot;: &quot;5 ✗ ✓ ✓ ✓ (K=3) 61.3 53.5 57.1&quot;
+      },
+      {
+        &quot;line_start&quot;: 862,
+        &quot;line_end&quot;: 862,
+        &quot;quote&quot;: &quot;Interpretability of Latent Disease Dynamics&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2512.08029v4，題號顯示首次公開於 2025 年 12 月，符合年份門檻。所附來源為預印本 v4，正式出版資訊未獲確認。Inverse Survival Evaluation（§3、Fig. 4）把 Actor 預測的 survival risk score 寫入下一輪 policy prompt，由 MLLM 迭代修正治療方案，K 輪後選風險最低者。驅動控制的訊號是 Actor 的最終預測輸出（存活風險），不是對模型內部狀態的 interpretability readout，對應 criterion-1。附錄 §8 對預測 latent 的 interpretability 分析只用於事後檢驗表徵，未回饋控制。整篇無合格 loop。世界模型、以預測風險回饋提示的迭代方案搜尋、三個癌症資料集的評測與消融可重用，因此列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2512.08029v4&quot;,
+    &quot;source_sha256&quot;: &quot;ef5af6a9d09f080ccc17a90f89c5c3af816ae2b808c018a02d3c966706436ad1&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2512.08029v4&quot;,
+    &quot;research_purpose&quot;: &quot;以醫療 world model 模擬治療條件下的疾病軌跡，並以預測存活風險回饋迭代規劃腫瘤治療方案。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>
