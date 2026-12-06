@@ -2,8 +2,165 @@
   &quot;id&quot;: &quot;2505.00742&quot;,
   &quot;title&quot;: &quot;Zoomer: Adaptive Image Focus Optimization for Black-box MLLM&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2505.00742&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2505.00742&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;依文字問題定位多尺度 ROI，按信心、重疊程度及 token 預算篩選，再裁切與重組影像提示。可重用的評估包括相同區塊數的隨機與均勻選取對照，以及漏檢小物件的失敗案例。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;原始影像及從文字問題抽出的關鍵詞。&quot;,
+        &quot;output&quot;: &quot;多尺度候選框及偵測信心分數。&quot;,
+        &quot;model&quot;: &quot;外部 GroundingDINO，表 5 另比較 EVF-SAM。&quot;,
+        &quot;timing&quot;: &quot;逐筆於 MLLM 作答前執行。&quot;,
+        &quot;verified&quot;: &quot;arXiv:2505.00742v2，§4.1、演算法 1、§5.4 與表 5。演算法以偵測器回傳的框與信心篩選候選區域。&quot;,
+        &quot;missing&quot;: &quot;偵測模型的內部計算未用於決定裁圖。作者在第 769–774 行將使用 MLLM 內部注意力圖列為未來工作。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;候選框、偵測信心、框的重疊程度、區域面積占比及使用者指定的 token 預算。&quot;,
+        &quot;output&quot;: &quot;排序及去除重疊後的 ROI，以及是否提供縮小全圖的決定。&quot;,
+        &quot;model&quot;: &quot;固定前處理規則，供視覺語言模型使用。&quot;,
+        &quot;timing&quot;: &quot;逐筆在區域定位後、影像提示組裝前執行。&quot;,
+        &quot;verified&quot;: &quot;arXiv:2505.00742v2，§4.2 演算法 2、§4.3 式 1、表 9。Adaptive 採 0.35 面積占比門檻，表 9 在 VSTAR 驗證集比較三個門檻。&quot;,
+        &quot;missing&quot;: &quot;正式分類所需的解釋讀數至控制決策連結缺失。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;原始影像、選定 ROI 及全圖配置決定。&quot;,
+        &quot;output&quot;: &quot;Local 只送局部，Adaptive 依面積占比追加全圖，Global 固定追加全圖，Patches 以獨立區塊配全圖。&quot;,
+        &quot;model&quot;: &quot;主要評估 GPT-4o，另測 Gemini-1.5Pro、Claude-3.5-Sonnet、Qwen2-VL-7B 與 InternVL2.5-8B。&quot;,
+        &quot;timing&quot;: &quot;推論期，目標模型作答前改寫影像輸入。&quot;,
+        &quot;verified&quot;: &quot;arXiv:2505.00742v2，§4.2–4.3、表 2 與 §5.3。Patches 的封裝依表 2 與 §5.3 記為獨立區塊。§4.2 對所有設定皆使用單一畫布的概述與此不一致。&quot;,
+        &quot;missing&quot;: &quot;輸入改寫與實際作答已驗證。缺少合格讀數驅動輸入改寫的證據。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;原圖、縮放圖、Zoomer 各設定，以及同區塊數的隨機與均勻選取對照。&quot;,
+        &quot;output&quot;: &quot;準確率、token 用量、延遲及失敗案例。&quot;,
+        &quot;model&quot;: &quot;表 2 為 GPT-4o，表 4 跨商用 API，表 6 比較兩個開源模型。&quot;,
+        &quot;timing&quot;: &quot;介入後評估。&quot;,
+        &quot;verified&quot;: &quot;arXiv:2505.00742v2，表 2：VSTAR 的 Raw 為 56.5%／955 tokens，Patches 為 71.7%／1029 tokens，增加 15.2 個百分點。RealWorldQA 的 Raw 為 67.6%／998 tokens，Adaptive 為 74.7%／362 tokens，Patches 為 75.8%／997 tokens。§5.2 把 75.8% 歸給 Adaptive，以表 2 為準。表 3：TerraIncognita 零樣本 Adaptive 為 83%／315 tokens／3.1 秒，Raw 為 78%／963 tokens／4.8 秒。表 8：同區塊數下，VSTAR 的 Patches、隨機及均勻選取準確率分別為 71.7%、59.7%、66.4%。圖 6 顯示漏檢的小物件可使 Local 答錯，縮小全圖也可能無法補回細節。&quot;,
+        &quot;missing&quot;: &quot;對照驗證選區策略的任務效果。全文沒有合格 R1 可做正式讀數驗證。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;實作使用 GroundingDINO 或 EVF-SAM 的任務輸出、框的幾何量及外部預算，沒有從目標 MLLM 或偵測器的內部計算取得驅動介入的訊號。多尺度切片是偵測器的輸入，未以目標 MLLM 的輸出變化為個別區塊打分。作者將使用 MLLM 內部注意力圖明列為未來工作。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;M2/input / context&quot;,
+        &quot;relation&quot;: &quot;相符&quot;,
+        &quot;reason&quot;: &quot;介入直接改寫送進受評估 MLLM 的影像提示。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/select visual region&quot;,
+        &quot;label_zh&quot;: &quot;選取影像區域&quot;,
+        &quot;description_zh&quot;: &quot;根據讀數從同一張原始影像選取像素區域，將裁圖送入視覺編碼器作為輸入或另一路前向計算的輸入。&quot;,
+        &quot;relation&quot;: &quot;部分相符&quot;,
+        &quot;reason&quot;: &quot;裁圖子操作從原始影像選取像素區域供後續模型處理。完整介入還包含畫布重組或追加全圖，且區域選取缺少合格的解釋讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;部分相符&quot;,
+        &quot;reason&quot;: &quot;依偵測信心排序，再依重疊及預算篩選候選框，符合選取的操作形式。排序訊號來自外部偵測器的任務輸出。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/threshold gate&quot;,
+        &quot;relation&quot;: &quot;部分相符&quot;,
+        &quot;reason&quot;: &quot;Adaptive 依已選 ROI 的面積占比決定是否追加全圖。面積占比屬影像幾何量。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Published in Transactions on Machine Learning Research (12/2025)&quot;
+      },
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;Zoomer: Adaptive Visual Token Allocation for Black-box&quot;
+      },
+      {
+        &quot;line_start&quot;: 48,
+        &quot;line_end&quot;: 48,
+        &quot;quote&quot;: &quot;arXiv:2505.00742v2&quot;
+      },
+      {
+        &quot;line_start&quot;: 265,
+        &quot;line_end&quot;: 265,
+        &quot;quote&quot;: &quot;off-the-shelf object detection model&quot;
+      },
+      {
+        &quot;line_start&quot;: 356,
+        &quot;line_end&quot;: 356,
+        &quot;quote&quot;: &quot;Get bounding box and confidence&quot;
+      },
+      {
+        &quot;line_start&quot;: 380,
+        &quot;line_end&quot;: 380,
+        &quot;quote&quot;: &quot;at its original position&quot;
+      },
+      {
+        &quot;line_start&quot;: 429,
+        &quot;line_end&quot;: 429,
+        &quot;quote&quot;: &quot;if TA ≤ 0.35, we append a down-scaled global view&quot;
+      },
+      {
+        &quot;line_start&quot;: 489,
+        &quot;line_end&quot;: 489,
+        &quot;quote&quot;: &quot;Local: Only the extracted&quot;
+      },
+      {
+        &quot;line_start&quot;: 491,
+        &quot;line_end&quot;: 491,
+        &quot;quote&quot;: &quot;Every request includes the global view of the image.&quot;
+      },
+      {
+        &quot;line_start&quot;: 633,
+        &quot;line_end&quot;: 633,
+        &quot;quote&quot;: &quot;RealWorldQA 0.698 0.698 0.732 (+0.034) 0.741 (+0.043)&quot;
+      },
+      {
+        &quot;line_start&quot;: 663,
+        &quot;line_end&quot;: 663,
+        &quot;quote&quot;: &quot;each RoI is treated as an independent image patch and passed separately to the black-box MLLM.&quot;
+      },
+      {
+        &quot;line_start&quot;: 680,
+        &quot;line_end&quot;: 680,
+        &quot;quote&quot;: &quot;Failure case due to missed small object.&quot;
+      },
+      {
+        &quot;line_start&quot;: 686,
+        &quot;line_end&quot;: 686,
+        &quot;quote&quot;: &quot;Zoomer-Patches 0.746 0.858 0.717&quot;
+      },
+      {
+        &quot;line_start&quot;: 689,
+        &quot;line_end&quot;: 689,
+        &quot;quote&quot;: &quot;Comparison of patch-selection strategies under the same patch budget.&quot;
+      },
+      {
+        &quot;line_start&quot;: 773,
+        &quot;line_end&quot;: 773,
+        &quot;quote&quot;: &quot;leveraging internal attention maps or saliency predictions from&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目與正文同篇，arXiv 識別碼均為 2505.00742，首次公開年依所給書目為 2025。所附 v2 首頁標示正式發表於 Transactions on Machine Learning Research（2025 年 12 月），正式題名為 Zoomer: Adaptive Visual Token Allocation for Black-box MLLM。Local、Adaptive、Global、Patches 均有實際作答的量化結果，且共用依外部偵測器任務輸出選取影像區域的流程。全文確認這些設定缺少合格的解釋讀數，依現行 intake 收為已核候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2505.00742v2&quot;,
+    &quot;source_sha256&quot;: &quot;c3df83755c629cfffb8cc3a5323e99ca87e08bed82f01a21e3d3700513798142&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2505.00742v2&quot;,
+    &quot;research_purpose&quot;: &quot;在視覺 token 預算限制下保留與問題相關的細節及場景空間關係，以改善多模態問答準確率並降低推論成本。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>
