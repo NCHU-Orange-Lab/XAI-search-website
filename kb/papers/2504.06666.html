@@ -2,8 +2,129 @@
   &quot;id&quot;: &quot;2504.06666&quot;,
   &quot;title&quot;: &quot;Patch Matters: Training-free Fine-grained Image Caption Enhancement via Local Perception&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2504.06666&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2504.06666&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;空間與語意區塊選取、候選描述的語意分類與圖文篩選、階層式重寫，以及離線描述合成與下游微調。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;原圖、OVDet 的物件候選框與信心分數，以及 BLIPv2 的高階描述。&quot;,
+        &quot;output&quot;: &quot;依物件框調整的四個空間區塊，以及由描述與偵測清單共有物件合成的一個語意區塊。&quot;,
+        &quot;model&quot;: &quot;OVDet、BLIPv2 2.7B、LLaMA 3.1 8B，搭配後續圖像描述模型。&quot;,
+        &quot;timing&quot;: &quot;逐張影像處理，先選取區域，再生成局部候選描述。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1、§4.1.3、表 7、附錄 B.1 表 10。表 7 在 DID-Bench GT-{LLaVA} 的 CIDEr 為完整方法 5.50、移除語意區塊 4.47、四等分 4.76。表 10 的 LLaVA-1.6 在 DID-Bench 上由全圖 0.74、兩空間區塊 1.97 到完整方法 4.55。&quot;,
+        &quot;missing&quot;: [
+          &quot;R&quot;
+        ]
+      },
+      {
+        &quot;input&quot;: &quot;同區塊的候選描述、對應影像區域及其圖文分數。圖 6 的提示示例提供三份候選。&quot;,
+        &quot;output&quot;: &quot;LLM 將句子判為相同、矛盾或獨有，控制器依圖文分數篩選矛盾及獨有句，再把可信清單與原候選一起送去重寫局部描述。&quot;,
+        &quot;model&quot;: &quot;LLaMA 3.1 8B 負責語意判定與重寫，Blip2Score 提供圖文相似度與配對分數。&quot;,
+        &quot;timing&quot;: &quot;候選生成後先做區塊內整合，重疊空間區塊合併時再次使用篩選。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2.1、§3.2.3、式（3）–（4）、圖 5–6、§4.2 表 6。GPT-4o 在 DID-Bench 的 CHAIRs 為全圖基準 11.18%、移除語意篩選 30.20%、完整方法 8.42%，完整方法較全圖基準低 2.76 個百分點。該消融比較整套語意篩選。&quot;,
+        &quot;missing&quot;: [
+          &quot;R&quot;
+        ]
+      },
+      {
+        &quot;input&quot;: &quot;全圖初始描述、局部描述、區塊座標與 IoU，以及重疊區塊的可信內容清單。&quot;,
+        &quot;output&quot;: &quot;合併重疊區塊的描述，再以局部細節補充和修訂全圖描述。&quot;,
+        &quot;model&quot;: &quot;LLaMA 3.1 8B，搭配 LLaVA、Mini-Gemini 或閉源多模態骨幹生成的描述。&quot;,
+        &quot;timing&quot;: &quot;在區塊內整合後進行區塊間整合。正文與附錄對語意區塊分支的門檻方向記載相反。圖 8 確認空間區塊的合併條件為高於門檻。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2.2、表 1–2、7–8，附錄 A.3、圖 7–10。DID-Bench GT-{LLaVA} 的 CIDEr 在移除階層式整合時為 1.00，完整方法為 5.50。表 8 的 8×A40 耗時為完整方法 7.04 秒／張、IT 2.80 秒／張、LLaVA-1.6 0.55 秒／張。&quot;,
+        &quot;missing&quot;: [
+          &quot;R&quot;
+        ]
+      },
+      {
+        &quot;input&quot;: &quot;COCO、Visual Genome 和 SAM 的 10,000 組圖文資料。對照分別使用 LLaVA-1.5-7B 直接生成與本文流程改寫的描述。&quot;,
+        &quot;output&quot;: &quot;以兩種描述來源分別微調 LLaVA-1.5-7B，並與未微調模型比較。&quot;,
+        &quot;model&quot;: &quot;LLaVA-1.5-7B、描述生成與篩選流程、LoRA。&quot;,
+        &quot;timing&quot;: &quot;先離線合成訓練描述，再微調及評估。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 附錄 B.6、表 16–17。未微調／直接描述微調／本文描述微調的 POPE 對抗抽樣準確率為 82.70%／83.77%／84.37%。DID-Bench GT-{LLaVA} 的 CIDEr 同序為 0.47／0.00／5.63，GT-{GPT4-V} 為 0.00／0.00／3.11。POPE 熱門抽樣的精確率由直接描述微調組的 95.06% 降至本文描述微調組的 94.30%。&quot;,
+        &quot;missing&quot;: [
+          &quot;R&quot;
+        ]
+      }
+    ],
+    &quot;gap&quot;: &quot;正文提及 RPN／ROI 候選框，但未指出介入使用哪個中間狀態衍生的信心量。Blip2Score 的圖文相似度與配對分數用於句子取捨，原文未據此定位或解讀生成模型的內部狀態。LLM 比較的是已生成的完整候選描述。圖 9–10 的 CoT 是提示範例，實際任務只回傳重寫後的描述。另有一處實作細節不一致，正文 §3.2.2 將語意區塊補充全圖的條件寫為 IoU 低於門檻，圖 7 與附錄 A.3 寫為高於門檻。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;pi1/threshold gate&quot;,
+        &quot;relation&quot;: &quot;決策機制相符&quot;,
+        &quot;reason&quot;: &quot;圖文分數門檻決定句子是否進入可信清單。區塊 IoU 門檻另用於決定是否整合重疊區塊。&quot;,
+        &quot;label_zh&quot;: &quot;門檻控制&quot;,
+        &quot;description_zh&quot;: &quot;將訊號與門檻比較，據此決定是否採取指定操作。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/select visual region&quot;,
+        &quot;relation&quot;: &quot;介入操作相符&quot;,
+        &quot;reason&quot;: &quot;用物件框與語意匹配決定後續描述模型所見的局部影像。&quot;,
+        &quot;label_zh&quot;: &quot;選取影像區域&quot;,
+        &quot;description_zh&quot;: &quot;選擇送入後續模型的局部影像區域。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/re-prompt&quot;,
+        &quot;relation&quot;: &quot;介入操作相符&quot;,
+        &quot;reason&quot;: &quot;將可信內容清單、候選描述或局部描述加入後續提示，讓 LLM 生成修訂後的描述。&quot;,
+        &quot;label_zh&quot;: &quot;重新提示&quot;,
+        &quot;description_zh&quot;: &quot;依判定結果修改後續模型呼叫的提示或上下文。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/augment data&quot;,
+        &quot;relation&quot;: &quot;離線資料介入相符&quot;,
+        &quot;reason&quot;: &quot;附錄 B.6 將流程產生的描述寫入圖文訓練配對，再用於 LoRA 微調。&quot;,
+        &quot;label_zh&quot;: &quot;補充或合成&quot;,
+        &quot;description_zh&quot;: &quot;依訊號補充、合成、改寫或重新標記訓練資料。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 1572,
+        &quot;line_end&quot;: 1572,
+        &quot;quote&quot;: &quot;The system and user prompts used for intra-patch aggregation query.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1580,
+        &quot;line_end&quot;: 1580,
+        &quot;quote&quot;: &quot;Modify and enhance the global description by integrating accurate details from the region description.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1611,
+        &quot;line_end&quot;: 1611,
+        &quot;quote&quot;: &quot;Query Template for Inter-patch Aggregation (if semantic patch’s IoU &gt; threshold)&quot;
+      },
+      {
+        &quot;line_start&quot;: 1618,
+        &quot;line_end&quot;: 1618,
+        &quot;quote&quot;: &quot;combine the information from both descriptions and the reliable content list&quot;
+      },
+      {
+        &quot;line_start&quot;: 1684,
+        &quot;line_end&quot;: 1684,
+        &quot;quote&quot;: &quot;Focus on using the region captions to correct any inaccuracies or hallucinations in the global caption.&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;正文與補充材料題名均與書目相符（第 3–4、1104–1105 行）。arXiv v1 於 2025 年 4 月 9 日公開（第 80 行），符合年份條件。所附原文未載正式出版資訊。論文驗證了分區、語意篩選與重寫的推論流程，也驗證了用該流程合成描述再微調的設定。已定位的控制訊號來自物件候選框及其信心分數、框的幾何重疊、完整候選描述的語意比較，以及圖文配對分數。原文未建立符合 v6 定義的解釋讀數與介入之間的連結。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2504.06666v1&quot;,
+    &quot;source_sha256&quot;: &quot;4f5579611d62918b9923973cdc42d4110e9e9782ef73123ef77d085f44f1d255&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2504.06666v1&quot;,
+    &quot;research_purpose&quot;: &quot;提高圖像描述對物件、屬性及空間關係的涵蓋，減少物件幻覺，並檢驗改寫後的描述能否改善下游微調。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>
