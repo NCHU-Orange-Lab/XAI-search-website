@@ -2,8 +2,130 @@
   &quot;id&quot;: &quot;2506.17357&quot;,
   &quot;title&quot;: &quot;Speeding up Local Optimization in Vehicle Routing with Tensor-based GPU Acceleration&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2506.17357&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2506.17357&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;路線子序列屬性張量、完整與縮減鄰域的 GPU 移動評估、CPU 套用移動與 GPU 增量更新，以及配對計時與解品質比較。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;目前路線解、距離與行駛時間矩陣、取送貨需求、車輛容量、時間窗和局部搜尋算子。&quot;,
+        &quot;output&quot;: &quot;預先儲存的路線子序列屬性、候選移動分數、選中的移動，以及接受移動後更新的路線解與張量。&quot;,
+        &quot;model&quot;: &quot;MA-FIRD 下的確定性局部搜尋，涵蓋 CVRP、VRPTW 與 VRPSPDTW。&quot;,
+        &quot;timing&quot;: &quot;局部搜尋開始時初始化屬性張量。每輪平行評估候選，接受移動後更新受影響的一至兩條路線及相關索引。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §4–5、圖1–4及附錄 A2 演算法2（L264–447、L669–733、L1721–1739）。GPU 計算距離、載重與時間窗違規差值，以平行歸約選出最低分移動，由 CPU 套用。每輪套用一個移動，多個獨立移動同時套用列為未來工作（L1466–1472）。&quot;,
+        &quot;missing&quot;: [
+          &quot;R&quot;,
+          &quot;scope&quot;
+        ]
+      },
+      {
+        &quot;input&quot;: &quot;完整鄰域中的有效節點、路線索引及位置。&quot;,
+        &quot;output&quot;: &quot;跨路線 Relocate、Swap、2-opt* 的平行評估及最佳移動索引。路線內算子沿用按路線擷取。&quot;,
+        &quot;model&quot;: &quot;MA-NTGA，配對對照為同樣評估完整鄰域的 CPU 版 MA-N。&quot;,
+        &quot;timing&quot;: &quot;固定 100 次迭代，每例重複 10 次。配對版本沿用相同搜尋軌跡，以累計 CPU 移動評估時間除以 GPU 時間。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §5.3.1.3、§6.5–6.7、圖11–13（L596–627、L1043–1344）。GH、JD 由約 200 增至 1,000 節點時，移動評估加速約從 2 倍升至逾 30 倍。X 約 1,000 節點時逾 50 倍，約 100 節點時無明顯加速。圖12按算子計時，X 大例的跨路線算子可逾 100 倍，路線內算子在大例約最高 2 倍。&quot;,
+        &quot;missing&quot;: [
+          &quot;R&quot;,
+          &quot;scope&quot;
+        ]
+      },
+      {
+        &quot;input&quot;: &quot;節點位置、由近鄰數門檻產生的二元邊遮罩，以及縮減後的有效節點對。X／GH／JD 的門檻分別為 20／100／80。&quot;,
+        &quot;output&quot;: &quot;縮減後的分數張量、最佳移動索引及須隨路線解更新的邊索引。&quot;,
+        &quot;model&quot;: &quot;MA-ETGA，配對對照為採用相同鄰域縮減規則的 CPU 版 MA-E。&quot;,
+        &quot;timing&quot;: &quot;跨路線候選評估前套用遮罩。接受移動後，更新受影響的路線張量及邊索引。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §5.3.1.4、§5.4、表4、圖11與圖13（L628–667、L748–759、L965–969、L1083–1097、L1328–1344）。GH、JD 的配對移動評估加速約由 1 倍升至逾 8 倍。ETGA 減少評估用時，但邊索引更新仍需 O(Q²)，在大例可成為瓶頸。表 A7 的 JD 例 F201 顯示 MA-ETGA 實測平均 516.1 秒，MA-E 為 439.5 秒。&quot;,
+        &quot;missing&quot;: [
+          &quot;R&quot;,
+          &quot;scope&quot;
+        ]
+      },
+      {
+        &quot;input&quot;: &quot;210 個基準例，每例每法執行 10 次。X 有 100 個 CVRP 例，GH 有 90 個 VRPTW 例，JD 有 20 個 VRPSPDTW 例。&quot;,
+        &quot;output&quot;: &quot;每例的平均與最佳目標值、平均車輛數、限時或實測秒數，以及相對 MA-N 或 BKS 的百分比差。&quot;,
+        &quot;model&quot;: &quot;MA-N、MA-E、MA-NTGA、MA-ETGA。文獻對照另含 HGS-2012、HGS-CVRP、DIMACS、HGS-DIMACS 與 MA-FIRD。&quot;,
+        &quot;timing&quot;: &quot;X、GH 採限時，JD 採時間、代數及停滯複合停止條件。移動評估加速另以固定迭代預算測量。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §6.2–6.8、圖10與圖14、附錄 A3–A4。表 A4、A6、A7 以各例 10 次執行的平均目標值相對 MA-N 計算差距。依 MA-E／MA-NTGA／MA-ETGA，X 的平均差為 −0.38%／−1.05%／−0.94%，GH 為 −1.32%／−1.80%／−1.80%，JD 為 −1.57%／−2.45%／−1.99%。X、GH 跨例平均限時為 989.3、3960.0 秒。JD 表 A7（L2108）依 MA-N／MA-E／MA-NTGA／MA-ETGA 的平均實測時間為 5930.2／4683.6／1932.6／1909.3 秒。文獻比較以各例最佳目標值相對 BKS。表 A9（L2225）中，X 的 MA-NTGA／MA-ETGA 為 0.83%／0.92%，HGS-2012／HGS-CVRP 為 0.13%／0.06%。表 A11（L2329）中，GH 的 GPU 兩法為 0.45%／0.48%，DIMACS／HGS-DIMACS 為 0.11%／0.13%。表 A12（L2358）中，JD 的 GPU 兩法為 −0.66%／−0.27%，MA-FIRD 為 0.00%、5991.5 秒。表 A7 多個 JD 個例的實測用時略高於正文所述 7200 秒上限，保留原表值。&quot;,
+        &quot;missing&quot;: [
+          &quot;R&quot;,
+          &quot;scope&quot;
+        ]
+      }
+    ],
+    &quot;gap&quot;: &quot;距離、載重與時間窗違規差值直接由問題資料及候選路線計算，再用於評分並選擇移動。四組共用的 ARIX 有自適應交叉機制，本文未交代其讀數與更新細節，也未將它作為 TGA 的實驗變因。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;scope&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;決策形式相符&quot;,
+        &quot;reason&quot;: &quot;對有效候選移動的分數取最小值以選定移動。分數取自問題目標與約束差值。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/iterative search / optimization&quot;,
+        &quot;relation&quot;: &quot;程序相符&quot;,
+        &quot;reason&quot;: &quot;接受移動後更新路線解及其張量，再於更新後的解上評估下一輪鄰域。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/select candidate&quot;,
+        &quot;relation&quot;: &quot;近似&quot;,
+        &quot;reason&quot;: &quot;每輪從候選中選擇一個局部移動並套用到路線解。作用對象是組合最佳化的求解狀態。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 32,
+        &quot;line_end&quot;: 32,
+        &quot;quote&quot;: &quot;29 Jan 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 422,
+        &quot;line_end&quot;: 422,
+        &quot;quote&quot;: &quot;the scoring tensor F based on the evaluation function&quot;
+      },
+      {
+        &quot;line_start&quot;: 1053,
+        &quot;line_end&quot;: 1053,
+        &quot;quote&quot;: &quot;under the same iteration budget.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1729,
+        &quot;line_end&quot;: 1729,
+        &quot;quote&quot;: &quot;accepted based on the defined evaluation&quot;
+      },
+      {
+        &quot;line_start&quot;: 1738,
+        &quot;line_end&quot;: 1738,
+        &quot;quote&quot;: &quot;MA-N and MA-NTGA evaluate the full neighborhood without reduction&quot;
+      },
+      {
+        &quot;line_start&quot;: 2087,
+        &quot;line_end&quot;: 2087,
+        &quot;quote&quot;: &quot;Gap(%)&quot;
+      },
+      {
+        &quot;line_start&quot;: 2358,
+        &quot;line_end&quot;: 2358,
+        &quot;quote&quot;: &quot;171633.0 1932.6 -0.66 172397.2 1909.3 -0.27&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與首頁（L3–4）及補充材料（L1640–1646）一致。書目年份為 2025，所供 arXiv v2 標示 2026-01-29（L32），首頁另列 2026-01-30 的預印本投稿日期（L31）。所供材料未載 v1 確切公開日期或正式出版資訊。TGA 提供可重用的 GPU 局部搜尋與配對評估設計。候選移動由路線屬性和組合最佳化目標評分，四個實驗設定均未建立由模型解釋讀數驅動的介入。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2506.17357v2&quot;,
+    &quot;source_sha256&quot;: &quot;fefbe23faf7a3fa97980eeb9b7ac2c306383339a14e9e9d16c14165300ea7c1a&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2506.17357v2&quot;,
+    &quot;research_purpose&quot;: &quot;檢驗以 GPU 平行評估局部搜尋候選移動能否加速車輛途程求解，並量化完整鄰域、近鄰縮減與索引維護對用時和解品質的影響。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>
