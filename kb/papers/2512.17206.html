@@ -2,8 +2,96 @@
   &quot;id&quot;: &quot;2512.17206&quot;,
   &quot;title&quot;: &quot;Reasoning Palette: Modulating Reasoning via Latent Contextualization for Controllable Exploration for (V)LMs&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2512.17206&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2512.17206&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;VAE latent 解碼為 prefix embeddings 的輸入端調變、依領域 latent 區域限定抽樣，以及 RL rollout 中 latent 注入比例的排程（two-phase、linear decay）。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;從 N(0,I) 抽樣或依領域 latent 均值與共變異數限定區域抽樣的 latent z。&quot;,
+        &quot;output&quot;: &quot;L 個 prefix embeddings，接在 prompt 前。&quot;,
+        &quot;model&quot;: &quot;Qwen3 系列 LLM 與 VLM 的輸入嵌入端；VAE 建於凍結 token embedding layer 之上。&quot;,
+        &quot;timing&quot;: &quot;推論時生成前；SFT warm-up 後。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3、§4（L364–374、L520–527、L656–673）：GSM8K pass@32 由 52.9% 提升至 85.3%；math 領域 latent 在 MATH500 達 72.4。&quot;,
+        &quot;missing&quot;: &quot;latent 不是由受控模型當下狀態讀出，缺合格 R 與讀數驅動的 π。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;訓練進度 τ。&quot;,
+        &quot;output&quot;: &quot;每個 GRPO group 中接受 latent 前綴的 rollout 比例 ρ(τ)。&quot;,
+        &quot;model&quot;: &quot;Qwen3-1.7B/4B/8B-Base 的 RL 訓練 rollout。&quot;,
+        &quot;timing&quot;: &quot;RL 訓練期間逐步。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3、表 3（L492–507、L830–848）：Qwen3-8B-Base + RLOO 平均提升 +3.09 點。&quot;,
+        &quot;missing&quot;: &quot;排程只依訓練步數，非讀數驅動。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;缺從受控模型當下內部狀態取得的合格讀數；latent 來自先驗抽樣或領域標籤，注入時機由訓練進度固定排程，未形成讀數驅動的控制。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;pi&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;M2/input / context&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;解碼後的 prefix embeddings 接在 prompt 的 input token embeddings 前，直接作用於輸入端（L372–374）。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/other&quot;,
+        &quot;relation&quot;: &quot;操作相近&quot;,
+        &quot;reason&quot;: &quot;介入是插入連續 prefix embeddings，非文字 re-prompt 亦非 activation 向量加減。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;用途不符&quot;,
+        &quot;reason&quot;: &quot;VAE 編碼使用凍結 token embedding layer 的 mean-pooled 表徵（L316–320），但推論時 latent 自先驗抽樣，未讀取受控模型當下狀態。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 364,
+        &quot;line_end&quot;: 366,
+        &quot;quote&quot;: &quot;we sample a latent vector&quot;
+      },
+      {
+        &quot;line_start&quot;: 372,
+        &quot;line_end&quot;: 374,
+        &quot;quote&quot;: &quot;dings pz are prepended to the input token embeddings of&quot;
+      },
+      {
+        &quot;line_start&quot;: 504,
+        &quot;line_end&quot;: 507,
+        &quot;quote&quot;: &quot;τ is determined determinis-&quot;
+      },
+      {
+        &quot;line_start&quot;: 666,
+        &quot;line_end&quot;: 668,
+        &quot;quote&quot;: &quot;we restrict latent sampling to the region associated&quot;
+      },
+      {
+        &quot;line_start&quot;: 526,
+        &quot;line_end&quot;: 527,
+        &quot;quote&quot;: &quot;pass@32 improves from 52.9%&quot;
+      },
+      {
+        &quot;line_start&quot;: 844,
+        &quot;line_end&quot;: 846,
+        &quot;quote&quot;: &quot;Reasoning Palette improves av-&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致，首頁標示 arXiv:2512.17206v1（2025-12-19），符合年份門檻；正式出版資訊未獲確認。Reasoning Palette 以 VAE 編碼 question–answer 對的 mean-pooled token embedding，推論與 RL rollout 時從先驗 N(0,I) 抽樣 latent，解碼為 prefix embeddings 接在 prompt 前（§3、L364–374）。latent 由隨機抽樣或依領域標籤限定區域取得（L656–668），RL 中注入比例 ρ(τ) 只由訓練步數決定（L504–507），都不是從受控模型當下狀態讀出的 interpretability readout，因此缺合格 R 與讀數驅動的 π。prefix 注入、latent 空間結構與探索排程可重用，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2512.17206v1&quot;,
+    &quot;source_sha256&quot;: &quot;85c9c9a26d8e0d4228211190b8b46c7982c2a6d03882c94e700a165dfdef648b&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2512.17206v1&quot;,
+    &quot;research_purpose&quot;: &quot;以 latent 前綴調變提升 (V)LM 推論時的高階推理多樣性與 RL 訓練的探索效率。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>
