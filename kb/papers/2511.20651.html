@@ -2,8 +2,146 @@
   &quot;id&quot;: &quot;2511.20651&quot;,
   &quot;title&quot;: &quot;RubricRL: Simple Generalizable Rewards for Text-to-Image Generation&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2511.20651&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2511.20651&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;依提示產生並快取評分準則、對成品逐項評分、以評分決定訓練目標與樣本去留，以及推論時按評分重排候選圖片。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;使用者提示、可編輯的準則類別及解碼完成的圖片。&quot;,
+        &quot;output&quot;: &quot;每提示十項準則、各項二元判斷及等權平均獎勵。&quot;,
+        &quot;model&quot;: &quot;GPT-o4-mini 生成及篩選準則，並逐項評圖。&quot;,
+        &quot;timing&quot;: &quot;訓練前離線產生並快取準則，訓練時評圖。Best-of-N 比較另在推論時使用同類評分。&quot;,
+        &quot;verified&quot;: &quot;arXiv v4 正文 §3.2 式 (2)、補充 A.1–A.2 圖 1–3 及補充 D。提示會影響入選準則，入選後逐項等權平均。補充 C 在 100 條提示、每條 10 項準則的人工研究中，報告準則與提示一致率 98.1%、含虛構限制的比例 0.95%，以及圖片判斷的人機一致率 94.8%。正文圖 4 另展示計數錯誤。&quot;,
+        &quot;missing&quot;: [
+          &quot;R&quot;
+        ]
+      },
+      {
+        &quot;input&quot;: &quot;同一提示的完整生成圖片及其評分。&quot;,
+        &quot;output&quot;: &quot;組內相對優勢值及用於更新生成策略的 GRPO 目標。&quot;,
+        &quot;model&quot;: &quot;Phi3-3.8B、Qwen2.5-0.5B。&quot;,
+        &quot;timing&quot;: &quot;自迴歸模型的強化學習後訓練。&quot;,
+        &quot;verified&quot;: &quot;arXiv v4 正文 §3.3 式 (3)–(4) 與表 1–2。GenEval 整體比例分數為 Phi3 的 0.8468 對 SFT 的 0.7624，以及 Qwen2.5 的 0.6014 對 SFT 的 0.5239。DPG-Bench 整體表列分數分別為 86.07 對 81.25、81.43 對 78.02。Qwen2.5 的 GenEval 計數項為 0.2469，低於 SFT 的 0.2500。&quot;,
+        &quot;missing&quot;: [
+          &quot;R&quot;
+        ]
+      },
+      {
+        &quot;input&quot;: &quot;同一提示超額生成的候選圖片及其成品獎勵。&quot;,
+        &quot;output&quot;: &quot;由高分樣本及隨機抽取的其餘樣本組成的訓練子集。&quot;,
+        &quot;model&quot;: &quot;自迴歸 GRPO 設定，篩選消融以 Phi3-3.8B 評估。&quot;,
+        &quot;timing&quot;: &quot;訓練時評分後、計算策略損失前，主設定每提示由 16 個樣本保留 4 個。&quot;,
+        &quot;verified&quot;: &quot;arXiv v4 正文 §3.4 式 (5)、表 5–6 及補充 B.4 第 1506–1507 行。GenEval 整體分數為混合篩選 0.8468、直接使用四個樣本 0.8349、FFKC-1D 0.8353、DAPO 0.8333。FFKC-1D 表列值略高於直接使用四個樣本，與正文敘述不一致。僅用保留樣本計算正規化統計的整體分數為 0.8468，使用全部候選為 0.8337。&quot;,
+        &quot;missing&quot;: [
+          &quot;R&quot;
+        ]
+      },
+      {
+        &quot;input&quot;: &quot;每個提示的一組解碼完成圖片及準則獎勵。&quot;,
+        &quot;output&quot;: &quot;經組內正規化與裁切的最適性機率，用來加權正、負速度迴歸項。&quot;,
+        &quot;model&quot;: &quot;Qwen-Image、FLUX.1 Dev，以 DiffusionNFT 更新 LoRA 參數。&quot;,
+        &quot;timing&quot;: &quot;擴散模型後訓練。更新後以參數的指數移動平均刷新收集策略，再生成下一輪樣本。&quot;,
+        &quot;verified&quot;: &quot;arXiv v4 補充 A.4 式 (2)–(6) 與正文表 3–4。GenEval 整體分數為 Qwen-Image 0.9091 對原模型 0.8406、FLUX 0.8969 對原模型 0.8121。DPG-Bench 分別為 86.23 對 82.40、67.70 對 63.99，採各表原尺度。補充 A.4 未報告使用自迴歸設定的混合篩選。&quot;,
+        &quot;missing&quot;: [
+          &quot;R&quot;
+        ]
+      },
+      {
+        &quot;input&quot;: &quot;SFT 生成器為同一提示生成的八張圖片及其準則評分。&quot;,
+        &quot;output&quot;: &quot;重排後供 GenEval 評估的前四張圖片。&quot;,
+        &quot;model&quot;: &quot;Phi3-3.8B、Qwen2.5-0.5B 的 SFT 檢查點與圖片評審。&quot;,
+        &quot;timing&quot;: &quot;推論期的 Best-of-N 對照實驗。&quot;,
+        &quot;verified&quot;: &quot;arXiv v4 正文 §4.3 表 7。Phi3 的 Best-of-N 為 0.7927，RubricRL 訓練設定為 0.8468。Qwen2.5 分別為 0.5953 與 0.6014。兩組差距各為 5.41 與 0.61 個百分點，正文所稱超過 5% 的改善無法概括兩組。&quot;,
+        &quot;missing&quot;: [
+          &quot;R&quot;
+        ]
+      }
+    ],
+    &quot;gap&quot;: &quot;評審範本的輸入為完成的圖片、原提示和一項準則。準則挑選依據原提示及候選準則。兩條路徑均未讀取受控生成器的推理軌跡、內部表徵或去噪中間狀態。人工研究檢驗準則及評分品質，未將人類判斷接入策略更新。原文展示可編輯的準則類別，但未報告人工改寫準則後的獨立介入比較。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;read.12&quot;,
+        &quot;relation&quot;: &quot;不相符&quot;,
+        &quot;reason&quot;: &quot;GPT-o4-mini 依可讀準則評估已解碼的成品圖片，評分範本未要求評讀受控模型的推理或內部輸出。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/becomes objective&quot;,
+        &quot;relation&quot;: &quot;控制機制相符&quot;,
+        &quot;reason&quot;: &quot;自迴歸設定將成品獎勵轉為 GRPO 的組內相對優勢值，擴散設定將同類獎勵轉為 DiffusionNFT 的速度迴歸權重。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/select / filter data&quot;,
+        &quot;relation&quot;: &quot;介入操作相符&quot;,
+        &quot;reason&quot;: &quot;自迴歸訓練從同一提示的候選中依高分排名與隨機抽樣保留完整樣本，供 GRPO 損失計算。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/select candidate&quot;,
+        &quot;relation&quot;: &quot;介入操作相符&quot;,
+        &quot;reason&quot;: &quot;Best-of-N 推論比較依成品評分重排八張圖片，選前四張供 GenEval 評估。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 36,
+        &quot;line_end&quot;: 36,
+        &quot;quote&quot;: &quot;arXiv:2511.20651v4  [cs.CV]  21 Jul 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 1081,
+        &quot;line_end&quot;: 1081,
+        &quot;quote&quot;: &quot;generated image, the original user prompt, and one selected criterion&quot;
+      },
+      {
+        &quot;line_start&quot;: 393,
+        &quot;line_end&quot;: 393,
+        &quot;quote&quot;: &quot;adopt a hybrid selection strategy: we take the top-K high-reward rollouts and&quot;
+      },
+      {
+        &quot;line_start&quot;: 1507,
+        &quot;line_end&quot;: 1507,
+        &quot;quote&quot;: &quot;compute the GRPO loss. All other hyperparameters remain fixed across settings.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1093,
+        &quot;line_end&quot;: 1093,
+        &quot;quote&quot;: &quot;the rubric-based reward is computed on the decoded images&quot;
+      },
+      {
+        &quot;line_start&quot;: 1131,
+        &quot;line_end&quot;: 1131,
+        &quot;quote&quot;: &quot;where ρ is the optimality probability defined in Eq. (3).&quot;
+      },
+      {
+        &quot;line_start&quot;: 603,
+        &quot;line_end&quot;: 603,
+        &quot;quote&quot;: &quot;4 are selected for evaluation on GenEval.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1586,
+        &quot;line_end&quot;: 1586,
+        &quot;quote&quot;: &quot;GPT-o4-mini agrees with human judgments in 94.8% of&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文第 3–4 行及補充資料第 904–906 行一致。第 36 行確認所核版本為 2026 年 7 月 21 日的 arXiv v4，因此可確認該文已在收錄時段內公開。書目列 2025 年，所供原文未列首次公開日期或正式出版資訊。自迴歸 GRPO、訓練樣本篩選、擴散 DiffusionNFT 和推論 Best-of-N 的介入均可定位。四種設定共用解碼完成後的圖片評分，依 v6 尚缺合格的模型解釋讀數。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2511.20651v4&quot;,
+    &quot;source_sha256&quot;: &quot;d61709443f2fc8682a8017e44e18ce9f239f69afe16a6307674486a5a4599490&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2511.20651v4&quot;,
+    &quot;research_purpose&quot;: &quot;提升文字生成圖片的指令遵循、構圖正確性與視覺品質，並檢驗可逐項查核、可依提示調整的評分準則能否用於不同生成架構的強化學習。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.12.html">查有 read.12 · 評讀模型推理或內部輸出 的正式 loop</a></p></main></html>
