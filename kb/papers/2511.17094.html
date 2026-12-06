@@ -2,8 +2,126 @@
   &quot;id&quot;: &quot;2511.17094&quot;,
   &quot;title&quot;: &quot;Sparse Reasoning is Enough: Biological-Inspired Framework for Video Anomaly Detection with Large Pre-trained Models&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2511.17094&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2511.17094&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;以 CLIP embedding 相似度組成 decision vector 的 memory 覆蓋過濾器（F_filter）與分流機制、memory 鄰居最小分數的 reflex 輸出（F_reflex），以及 LLM 依累積描述改寫 prompt 的週期更新流程與 training-free VAD 評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;每個取樣 frame 的 CLIP 影像 embedding，與 knowledge prompt P 中 L 個 prototype 描述的 CLIP 文字 embedding。&quot;,
+        &quot;output&quot;: &quot;decision vector X_I（逐 prototype 的 cosine similarity 乘 log scale），以及與 memory 中最近 decision vector 的距離是否超過 ϵ 的二值旗標。&quot;,
+        &quot;model&quot;: &quot;影像模態；現成 CLIP-ViT-B/16（未訓練或微調）。&quot;,
+        &quot;timing&quot;: &quot;推論時逐 frame 計算，P 更新後重算 memory 中所有紀錄的 decision vector。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.3 式 (2)(4)、§4.1 實作細節（L284–322、L482–487）。&quot;,
+        &quot;missing&quot;: &quot;訊號是現成外部 encoder 的輸出 embedding 相似度，缺合格的 interpretability readout。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;F_filter 旗標。&quot;,
+        &quot;output&quot;: &quot;旗標為 1 時 frame 交給 Qwen2.5-VL-7B 產生描述與分數並寫入 memory；為 0 時以 a·ϵ 半徑內 memory 鄰居的最小分數作為輸出，再做時間窗平滑。&quot;,
+        &quot;model&quot;: &quot;Qwen2.5-VL-7B（conscious pathway）與 memory 查分（reflex pathway）。&quot;,
+        &quot;timing&quot;: &quot;推論時逐 frame。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.2 表 1–2、§5.2 表 5（L422–444、L582–584）。UCF-Crime AUC 82.28%、VLM 處理 19,797 frames（LAVAD 80.28%、69,344 frames）；XD-Violence AP 65.66%、AUC 86.38%、23,362 frames（LAVAD 62.01%、85.36%、145,649 frames）。表 5 ϵ 由 1.6 至 2.6 時 AUC 77.09%–82.28%、frames 30,309–10,725。&quot;,
+        &quot;missing&quot;: &quot;分流效果已量測；缺的是驅動分流的合格讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;累積的 VLM（描述, 分數）集合中抽樣的 b=90 對（分數 &gt;0.5 與 &lt;0.5 各半）。&quot;,
+        &quot;output&quot;: &quot;改寫後的 knowledge prompt P（L=20 個 prototype 描述），回饋給 VLM 與 CLIP 文字端，並以新 memory 重評先前 frame 分數。&quot;,
+        &quot;model&quot;: &quot;DeepSeek-V3 LLM。&quot;,
+        &quot;timing&quot;: &quot;推論期每 N=10 部影片一次。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.4 式 (7)、§5.1 表 3（L362–381、L489–497、L519–526）。P 同時回饋兩路徑時 AUC 82.28%，兩者皆封鎖時 70.80%。&quot;,
+        &quot;missing&quot;: &quot;觸發為固定間隔，更新依據為 VLM 生成文字與輸出分數，非 interpretability readout。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;分流與輸出決策已在主表與消融驗證，但決定分流的訊號是現成 CLIP 的輸出 embedding 相似度，缺合格的 interpretability readout；prompt 更新依據是 VLM 生成文字。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;pi1:conditional routing&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.3 式 (4) 依當下 frame 的 decision vector 與 memory 最短距離是否超過 ϵ，在 conscious pathway（VLM 分析）與 reflex function（memory 查分）兩條預先定義的分支中選一條。正式迴圈資格仍取決於訊號來源。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.10&quot;,
+        &quot;relation&quot;: &quot;用途相近&quot;,
+        &quot;reason&quot;: &quot;decision vector 是 CLIP 影像 embedding 與 prototype 文字 embedding 的 cosine similarity（乘 log scale），屬現成外部 encoder 的輸出層級表徵比較；依收錄條件第 1 條，現成外部 encoder 的輸出不算合格讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/re-prompt&quot;,
+        &quot;relation&quot;: &quot;部分相符&quot;,
+        &quot;reason&quot;: &quot;§3.4 式 (7) 由 LLM 依抽樣的 VLM（描述, 分數）改寫 knowledge prompt P，再回饋給 VLM 與 CLIP 文字端；觸發依據為固定間隔 N 部影片與生成文字，非讀數。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 5,
+        &quot;quote&quot;: &quot;Sparse Reasoning is Enough: Biological-Inspired&quot;
+      },
+      {
+        &quot;line_start&quot;: 56,
+        &quot;line_end&quot;: 56,
+        &quot;quote&quot;: &quot;arXiv:2511.17094v1  [cs.CV]  21 Nov 2025&quot;
+      },
+      {
+        &quot;line_start&quot;: 288,
+        &quot;line_end&quot;: 289,
+        &quot;quote&quot;: &quot;through the cosine similarity between EI (I) and {ET (pi)}L i=1:&quot;
+      },
+      {
+        &quot;line_start&quot;: 311,
+        &quot;line_end&quot;: 312,
+        &quot;quote&quot;: &quot;If the distance exceeds a predefined threshold ϵ, Ff ilter flags 1 and&quot;
+      },
+      {
+        &quot;line_start&quot;: 312,
+        &quot;line_end&quot;: 313,
+        &quot;quote&quot;: &quot;It is sent to the large pretrained models in the conscious&quot;
+      },
+      {
+        &quot;line_start&quot;: 375,
+        &quot;line_end&quot;: 375,
+        &quot;quote&quot;: &quot;The LLM is only called at a fixed interval of N videos&quot;
+      },
+      {
+        &quot;line_start&quot;: 483,
+        &quot;line_end&quot;: 484,
+        &quot;quote&quot;: &quot;as pretrained CLIP-ViT-B/16 [28].&quot;
+      },
+      {
+        &quot;line_start&quot;: 432,
+        &quot;line_end&quot;: 432,
+        &quot;quote&quot;: &quot;ReCoVAD Training-free 82.28 19,797&quot;
+      },
+      {
+        &quot;line_start&quot;: 444,
+        &quot;line_end&quot;: 444,
+        &quot;quote&quot;: &quot;ReCoVAD Training-free 65.66 86.38 23,362&quot;
+      },
+      {
+        &quot;line_start&quot;: 583,
+        &quot;line_end&quot;: 584,
+        &quot;quote&quot;: &quot;AUC(%) 77.09 80.01 82.28 81.45 77.59 77.97&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2511.17094v1，首次公開日為 2025-11-21，符合年份門檻；正式出版資訊未獲確認（首頁註明 Preprint. Under review）。ReCoVAD 的 reflex pathway 以現成、未經訓練或微調的 CLIP-ViT-B/16 最終影像與文字 embedding 的 cosine similarity 組成 decision vector，再依其與 memory 中 decision vector 的距離是否超過 ϵ，決定該 frame 交給 Qwen2.5-VL-7B 分析或直接由 memory 鄰居分數輸出。決定分流的訊號來自現成外部 encoder 的輸出 embedding，依收錄條件第 1 條屬 criterion-1。conscious pathway 由 LLM 讀 VLM 產生的文字描述與分數改寫 knowledge prompt，訊號是生成文字與輸出分數，並非 interpretability readout。整篇無合格 loop。依讀數分流以減少大型模型推論、memory 覆蓋過濾，以及 UCF-Crime／XD-Violence 的效率與 AUC 評測可重用，因此列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2511.17094v1&quot;,
+    &quot;source_sha256&quot;: &quot;7ca7bd70170590ddf2f80e4f42b862a167a97549ff570315496a30b28ba1f80d&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2511.17094v1&quot;,
+    &quot;research_purpose&quot;: &quot;在 training-free video anomaly detection 中只讓大型 VLM／LLM 處理少數新穎 frame，以降低推論成本並維持或提升偵測準確度。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.10.html">查有 read.10 · 模型內部統計量 的正式 loop</a></p></main></html>
