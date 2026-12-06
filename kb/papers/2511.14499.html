@@ -2,8 +2,115 @@
   &quot;id&quot;: &quot;2511.14499&quot;,
   &quot;title&quot;: &quot;Enhancing End-to-End Autonomous Driving with Risk Semantic Distillaion from VLM&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2511.14499&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2511.14499&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;VLM 風險語意標註流程（OV-DINO＋Qwen-2.5＋Risk CoT）、BEV 特徵上的 RiskHead 與 Lrisk 輔助損失，以及 Bench2Drive 感知、規劃與 CARLA 閉環評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;Bench2Drive 前視影像與 OV-DINO 產生的類別、bounding box（JSON）作為 context。&quot;,
+        &quot;output&quot;: &quot;Qwen-2.5 輸出的關鍵風險物件排序與風險分數，並以 Semantic Mask Drawer 繪製風險遮罩。&quot;,
+        &quot;model&quot;: &quot;影像＋文字。OV-DINO 開放詞彙偵測，Qwen-2.5 VLM 以 prompt 與 Risk-Level CoT 標註，不微調 VLM。&quot;,
+        &quot;timing&quot;: &quot;訓練前離線標註。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2、§3.2.1、表 1（L169–297）。Diff Risk 從 Base VLM 的 0.45 ± 0.05 降至 Prompt + VG + Risk 的 0.15 ± 0.02（越低越好）。&quot;,
+        &quot;missing&quot;: &quot;風險分數來自外部 VLM 對輸入的判斷，非受訓模型的 interpretability readout；表 1 的 ground truth 風險分數來源未在文中交代。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;VAD 的 BEV 特徵，經 rebatching、nearest neighbor matching 與 deformable attention 投影至 PV 視角。&quot;,
+        &quot;output&quot;: &quot;RiskHead 預測的物件風險排序與分數，以 Lrisk（L1）對齊 VLM 標註，作為總損失的一項。&quot;,
+        &quot;model&quot;: &quot;VAD（ResNet-50＋FPN＋transformer decoder），BEV 100×100。&quot;,
+        &quot;timing&quot;: &quot;訓練時固定加入輔助損失；作者稱推論無額外開銷。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.3–3.4、§4.3、表 2–4（L298–434、L503–579）。NDS 0.6042→0.6280，Col 3s 0.002961→0.002267，ADE 3s 1.4778→1.5344（變差）；閉環 Dev10 Driving Score 36.306→46.662、Success Rate 0.167→0.278。&quot;,
+        &quot;missing&quot;: &quot;缺合格讀數與依讀數的 controller；表 2–4 未報變異或重複次數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;RiskHead 從 BEV 特徵重建的風險圖。&quot;,
+        &quot;output&quot;: &quot;Fig. 4 定性視覺化，顯示高風險物件被凸顯。&quot;,
+        &quot;model&quot;: &quot;VAD-RSD 的 RiskHead。&quot;,
+        &quot;timing&quot;: &quot;訓練後檢視。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5.2、Fig. 4（L583–608），僅定性。&quot;,
+        &quot;missing&quot;: &quot;視覺化未回饋改變模型、訓練、輸入或輸出，無量化驗證。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;監督訊號來自外部 VLM 對輸入影像的風險判斷，缺從受訓模型內部取得的合格讀數；Lrisk 固定加入總損失，缺依讀數驅動的決策。Fig. 4 的 RiskHead 重建只作定性視覺化，未回饋改變訓練或輸出。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;pi&quot;,
+      &quot;scope&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;M2/loss term&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;式 (6) 在 VAD 總損失加入 ω7Lrisk，Lrisk 為 RiskHead 預測與 VLM 風險標註之 L1 差距，作用位置為訓練損失。但該項的權重與加入方式固定，不由合格讀數決定。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;不相符&quot;,
+        &quot;reason&quot;: &quot;風險分數由外部 VLM 對原始影像產生，不是受訓模型的內部統計量；RiskHead 輸出本身是被監督的預測頭，論文未以其讀數驅動任何決策。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Enhancing End-to-End Autonomous Driving with Risk Semantic Distillaion&quot;
+      },
+      {
+        &quot;line_start&quot;: 83,
+        &quot;line_end&quot;: 83,
+        &quot;quote&quot;: &quot;arXiv:2511.14499v1  [cs.CV]  18 Nov 2025&quot;
+      },
+      {
+        &quot;line_start&quot;: 233,
+        &quot;line_end&quot;: 234,
+        &quot;quote&quot;: &quot;The Qwen model is then used to out-&quot;
+      },
+      {
+        &quot;line_start&quot;: 258,
+        &quot;line_end&quot;: 258,
+        &quot;quote&quot;: &quot;Enhanced VLM(Prompt + VG + Risk) 0.15 ± 0.02&quot;
+      },
+      {
+        &quot;line_start&quot;: 421,
+        &quot;line_end&quot;: 422,
+        &quot;quote&quot;: &quot;Lrisk = ∥Rpred − Rgt∥1 ,&quot;
+      },
+      {
+        &quot;line_start&quot;: 429,
+        &quot;line_end&quot;: 431,
+        &quot;quote&quot;: &quot;which captures the discrepancy between&quot;
+      },
+      {
+        &quot;line_start&quot;: 506,
+        &quot;line_end&quot;: 506,
+        &quot;quote&quot;: &quot;VAD-RSD 0.5195 0.3213 0.0544 0.0272 0.5424 0.6280&quot;
+      },
+      {
+        &quot;line_start&quot;: 511,
+        &quot;line_end&quot;: 511,
+        &quot;quote&quot;: &quot;VAD-RSD 0.4023 0.8978 1.5344 0.000509 0.001249 0.002267&quot;
+      },
+      {
+        &quot;line_start&quot;: 579,
+        &quot;line_end&quot;: 579,
+        &quot;quote&quot;: &quot;VAD-Tiny-RSD 46.662 0.278&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2511.14499v1，日期 2025-11-18，符合年份門檻；所附來源只能確認預印本版本，正式出版資訊未獲確認。§3.2 以外部 VLM（Qwen-2.5）搭配 OV-DINO 對影像產生關鍵物件風險排序與分數，§3.3–3.4 以 RiskHead 從 BEV 特徵預測風險分數，並以 L1 損失 Lrisk 對齊 VLM 標註，作為訓練 VAD 的輔助監督。風險標籤來自外部模型對輸入影像的判斷，並非從受訓模型內部讀出的 interpretability readout；也沒有依讀數決定何時或如何介入的 controller，輔助損失對所有訓練樣本固定加入。整篇缺合格 loop，對應 criterion-1。RiskHead 輔助損失、VLM 風險標註流程與 Bench2Drive 開環／閉環評測具體可重用，因此列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2511.14499v1&quot;,
+    &quot;source_sha256&quot;: &quot;2fb1c618d18d756d9399ff93b6679374ffce0e0a0bf0ca835917af18bbd81473&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2511.14499v1&quot;,
+    &quot;research_purpose&quot;: &quot;將 VLM 對交通參與者的風險判斷蒸餾到 end-to-end 自駕模型的 BEV 表徵，改善長尾情境下的感知與規劃，同時避免部署 VLM 的推論成本。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

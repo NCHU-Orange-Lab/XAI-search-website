@@ -2,8 +2,128 @@
   &quot;id&quot;: &quot;2511.13653&quot;,
   &quot;title&quot;: &quot;Weight-sparse transformers have interpretable circuits&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2511.13653&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2511.13653&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;Weight-sparse transformer 訓練、以 learned mask 做 structured pruning 找出任務 circuit（mean ablation）、連接 dense 與 sparse model 的 bridges，以及經 bridge 的 interpretable perturbation 實驗。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;Python 程式碼預訓練資料，以及事先設定的權重 L0 限制。&quot;,
+        &quot;output&quot;: &quot;大部分權重為零的 transformer。&quot;,
+        &quot;model&quot;: &quot;文字（Python code）語言模型，從頭訓練。&quot;,
+        &quot;timing&quot;: &quot;預訓練期間。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2、§3.1（L164–170、L413–440）。圖 3 報告 interpretability 與 capability 的 frontier，固定 L0 時加大模型兩者皆改善。&quot;,
+        &quot;missing&quot;: &quot;稀疏度是固定約束，不由 interpretability readout 決定。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;訓練好的模型與單一任務的二選一 completion 資料。&quot;,
+        &quot;output&quot;: &quot;達到 target loss 0.15 的最小 node 集合（circuit），其餘 node 以 mean ablation 固定。&quot;,
+        &quot;model&quot;: &quot;weight-sparse 與 dense transformer。&quot;,
+        &quot;timing&quot;: &quot;訓練後分析。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2.2、§3.1（L366–382、L415–430）。sparse model 的 circuit 約比同等 pretraining loss 的 dense model 小 16 倍；ablate circuit node 後任務表現嚴重下降（圖 32）。&quot;,
+        &quot;missing&quot;: &quot;circuit 只用於解釋與忠實度檢驗，未驅動對交付模型或輸出的介入。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;dense model 各 sublayer 前的 activation。&quot;,
+        &quot;output&quot;: &quot;encoder（linear + AbsTopK）與 linear decoder 組成的 bridge，以及對應的 sparse model。&quot;,
+        &quot;model&quot;: &quot;4 層 dense model 與 bridged 4 層 sparse model。&quot;,
+        &quot;timing&quot;: &quot;與 sparse model 共同訓練。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2.3、圖 7（L383–412、L456–460）。&quot;,
+        &quot;missing&quot;: &quot;bridge 為映射元件，本身不構成讀數驅動的控制。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;pruned circuit 中人工挑選的 channel（quote type classifier、行首 if/while/except 判別）。&quot;,
+        &quot;output&quot;: &quot;經 bridge 映射到 dense model 的 activation 擾動，以及 dense model 下一 token 機率變化。&quot;,
+        &quot;model&quot;: &quot;4 層 dense model。&quot;,
+        &quot;timing&quot;: &quot;推論時，單一 prompt。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.3、圖 9（L659–732）。增加 steering strength 時 dense model 輸出 single quote 的機率陡升；第二個任務輸出 colon 的機率上升但較平緩。&quot;,
+        &quot;missing&quot;: &quot;作者明示目的為檢驗 bridged sparse model 的忠實度；node 由人工挑選，僅以圖呈現兩個任務，缺以讀數驅動控制的系統評測。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;pruning 讀出的 circuit 與 node 未作為控制訊號驅動部署中的介入；圖 9 的 bridge 擾動以忠實度檢驗為目的、node 由研究者人工挑選，且只報告兩個任務的機率曲線。&quot;,
+    &quot;missing&quot;: [
+      &quot;pi&quot;,
+      &quot;scope&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.08&quot;,
+        &quot;label_zh&quot;: &quot;元件的因果定位&quot;,
+        &quot;relation&quot;: &quot;元件相符&quot;,
+        &quot;reason&quot;: &quot;§2.2 以 mask 搭配 mean ablation，最小化 task loss 與 circuit 大小，定位任務所需的 node。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/add / subtract vector&quot;,
+        &quot;label_zh&quot;: &quot;加入或減去向量&quot;,
+        &quot;relation&quot;: &quot;操作相近&quot;,
+        &quot;reason&quot;: &quot;§3.3 將 sparse model 中某 channel 朝反事實 activation 調整，再經 bridge 線性映射為 dense model activation 的擾動。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/loss term&quot;,
+        &quot;label_zh&quot;: &quot;損失項&quot;,
+        &quot;relation&quot;: &quot;僅訓練元件相符&quot;,
+        &quot;reason&quot;: &quot;§2.3 的 bridge 以 normalized MSE 與 hybrid forward pass 的 KL 作為額外 loss，與 interpretability readout 無關。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Weight-sparse transformers have interpretable circuits&quot;
+      },
+      {
+        &quot;line_start&quot;: 75,
+        &quot;line_end&quot;: 75,
+        &quot;quote&quot;: &quot;arXiv:2511.13653v1  [cs.LG]  17 Nov 2025&quot;
+      },
+      {
+        &quot;line_start&quot;: 366,
+        &quot;line_end&quot;: 367,
+        &quot;quote&quot;: &quot;the smallest circuit which achieves a target loss on the task&quot;
+      },
+      {
+        &quot;line_start&quot;: 371,
+        &quot;line_end&quot;: 371,
+        &quot;quote&quot;: &quot;Deleted nodes are mean-ablated&quot;
+      },
+      {
+        &quot;line_start&quot;: 419,
+        &quot;line_end&quot;: 420,
+        &quot;quote&quot;: &quot;models yields roughly 16-fold smaller circuits on our tasks&quot;
+      },
+      {
+        &quot;line_start&quot;: 661,
+        &quot;line_end&quot;: 661,
+        &quot;quote&quot;: &quot;We manually choose a node from this circuit which&quot;
+      },
+      {
+        &quot;line_start&quot;: 697,
+        &quot;line_end&quot;: 697,
+        &quot;quote&quot;: &quot;to test whether a bridged sparse model&quot;
+      },
+      {
+        &quot;line_start&quot;: 711,
+        &quot;line_end&quot;: 712,
+        &quot;quote&quot;: &quot;this causes a steep increase in the dense model’s probability&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2511.13653v1，公開日為 2025-11-17，符合年份門檻。所附來源未見正式出版資訊。主方法以固定 L0 限制訓練 weight-sparse transformer，稀疏度是事先設定的訓練約束，不由 interpretability readout 決定。§2.2 的 pruning 學習 node mask 以找出最小 circuit，產物是解釋結果本身，未回饋改變被交付的模型、訓練或輸出。§3.3 以 pruned circuit 中人工挑選的 node 經 bridge 擾動 dense model，圖 9 說明此實驗目的是檢驗 bridged sparse model 是否忠實於 dense model，屬只為驗證因果的 pure diagnosis，對應 criterion-2。整篇無合格 loop；weight-sparse 訓練、structured pruning circuit 搜尋、bridge 與任務套件可重用，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2511.13653v1&quot;,
+    &quot;source_sha256&quot;: &quot;5a4a5df5fedf58a4510423b648eb3125177fbd6e8ef619fbb0da554e8bfcde19&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2511.13653v1&quot;,
+    &quot;research_purpose&quot;: &quot;訓練權重稀疏的語言模型，使其任務 circuit 更小、更易人工理解，並初步嘗試以 bridge 將方法延伸到既有 dense model。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

@@ -2,8 +2,121 @@
   &quot;id&quot;: &quot;2511.13007&quot;,
   &quot;title&quot;: &quot;GEM: Generative Entropy-Guided Preference Modeling for Few-shot Alignment of LLMs&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2511.13007&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2511.13007&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;以 token entropy 對自生成 CoT 打分與排序的 Cognitive Filtering、由分數形成偏好對或 advantage 的 SEGA 訓練，以及 UltraFeedback、PKU-SafeRLHF、RewardBench、醫療專家一致率、GSM8K 等評測與消融。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;同一查詢自生成的 k 條 CoT 及生成時每步的輸出分布。&quot;,
+        &quot;output&quot;: &quot;每條 CoT 的分數 S(ai) = −Hfinal + λ·(top-m 高 entropy token 的平均 entropy)，以及排序與成對偏好。&quot;,
+        &quot;model&quot;: &quot;文字模態，作者所訓練的 7B 策略模型（L575）自身的輸出 logits。&quot;,
+        &quot;timing&quot;: &quot;訓練期間，每個查詢生成候選後。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1、式 (1)（L245–311）定義計分與排序；表 4（L517–523）消融顯示移除 final-entropy 或 fork-entropy 時 UltraFeedback 為 74.2／73.8，完整 GEM 為 77.1（%）。&quot;,
+        &quot;missing&quot;: &quot;訊號只來自最後輸出分布 entropy，缺合格讀數；L223 所稱 attention 評分未見實作。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;候選 CoT 與其分數轉成的 reward ri。&quot;,
+        &quot;output&quot;: &quot;group advantage Ai = ri − r̄ 加權的策略梯度更新。&quot;,
+        &quot;model&quot;: &quot;同一策略模型的參數。&quot;,
+        &quot;timing&quot;: &quot;訓練期間。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2、式 (2)（L325–349）；表 4 中 Cognitive Filtering 搭配 DPO 為 74.5／53.4／73.0，搭配 SEGA 為 77.1／55.6／78.2（UltraFeedback／GSM8K／Med-Expert，%）。&quot;,
+        &quot;missing&quot;: &quot;更新由輸出 entropy 分數驅動，缺合格讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;3,000 對 Skywork 偏好資料訓練後的模型，及 UltraFeedback、PKU-SafeRLHF、RewardBench、醫療專家驗證集、GSM8K、MATH、TruthfulQA、MT-Bench。&quot;,
+        &quot;output&quot;: &quot;偏好預測準確率、專家一致率、下游任務準確率與勝率。&quot;,
+        &quot;model&quot;: &quot;文字模態 LLM 與 SFT、RM+PPO、DPO、PRO、IPO 基線。&quot;,
+        &quot;timing&quot;: &quot;訓練後評估。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.1、表 1–2（L416–431、L434）：表 1 平均 GEM 75.7%、IPO 68.6%、DPO 64.4%；表 2 專家一致率 GEM 78.2%、RM+PPO 72.5%、DPO 70.1%。&quot;,
+        &quot;missing&quot;: &quot;評測可重用；正式收錄所缺為合格讀數。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;評分訊號只來自最後輸出分布的 entropy，缺合格的 interpretability readout。原文提及的 attention 評分未在方法中實作或驗證。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.11&quot;,
+        &quot;relation&quot;: &quot;用途相近&quot;,
+        &quot;reason&quot;: &quot;式 (1) 以 entropy 估計推理品質與信心，但只用最後輸出分布，read.11 要求由中間層或其他合格內部訊號估計不確定性。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.1 依 S(ai) 將 k 個候選排序，形成成對偏好，並可丟棄低分離群值（L289–307）。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/augment data&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;排序結果產生擴增偏好資料 Daug 或 winner/loser 對（L308–311）。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/gradient update&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;SEGA 以分數轉成的 advantage 加權 log πθ(ai|q) 的梯度更新策略（式 2，L338–349）。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 98,
+        &quot;line_end&quot;: 98,
+        &quot;quote&quot;: &quot;arXiv:2511.13007v1  [cs.AI]  17 Nov 2025&quot;
+      },
+      {
+        &quot;line_start&quot;: 223,
+        &quot;line_end&quot;: 224,
+        &quot;quote&quot;: &quot;tering module then uses entropy and attention to score and&quot;
+      },
+      {
+        &quot;line_start&quot;: 251,
+        &quot;line_end&quot;: 252,
+        &quot;quote&quot;: &quot;predictive distribution Pt(·) = softmax(zt) over the vocab-&quot;
+      },
+      {
+        &quot;line_start&quot;: 276,
+        &quot;line_end&quot;: 276,
+        &quot;quote&quot;: &quot;where Hfinal is the entropy at the final answer token(s) and&quot;
+      },
+      {
+        &quot;line_start&quot;: 293,
+        &quot;line_end&quot;: 293,
+        &quot;quote&quot;: &quot;ing induces a set of pairwise preferences&quot;
+      },
+      {
+        &quot;line_start&quot;: 344,
+        &quot;line_end&quot;: 344,
+        &quot;quote&quot;: &quot;where πθ (ai|q) is the model’s probability for generating ai&quot;
+      },
+      {
+        &quot;line_start&quot;: 422,
+        &quot;line_end&quot;: 422,
+        &quot;quote&quot;: &quot;GEM (ours) 77.1 74.6 75.4 75.7&quot;
+      },
+      {
+        &quot;line_start&quot;: 523,
+        &quot;line_end&quot;: 523,
+        &quot;quote&quot;: &quot;– w/. Cognitive Filtering &amp; w/. SEGA 77.1 55.6 78.2&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致（L3–4）。首頁標示 arXiv:2511.13007v1，首次公開日為 2025-11-17，符合年份門檻；正式出版資訊未獲確認。§3.1 的 Cognitive Filtering 以式 (1) 對每條 CoT 計算 S(ai)，訊號是生成時每步 softmax(zt) 的 token entropy，即最後輸出分布的 entropy（L248–253、L276–278）。§3 開頭稱以 entropy and attention 評分（L223），但方法與式 (1) 未定義任何 attention 訊號，實驗也未報告。依規則包 1 節「不收的判定」第 2 條，loop 中決定寫入的訊號全部只來自最後輸出分布者 exclude = criterion-1，因此無合格 loop。entropy 評分驅動的候選排序、資料擴增與 SEGA group advantage 訓練，以及少樣本偏好評測與消融可重用，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2511.13007&quot;,
+    &quot;source_sha256&quot;: &quot;517dbf98b13567bd824347e5431f36270ee97a6afb242d069c753a698e3e072f&quot;,
+    &quot;source_version&quot;: &quot;sha256:517dbf98b13567bd824347e5431f36270ee97a6afb242d069c753a698e3e072f&quot;,
+    &quot;research_purpose&quot;: &quot;在醫療、法律等標註稀少的領域，以少量人類偏好資料對齊 LLM，不另訓練 reward model 或使用外部評審。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>
