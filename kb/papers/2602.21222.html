@@ -2,8 +2,126 @@
   &quot;id&quot;: &quot;2602.21222&quot;,
   &quot;title&quot;: &quot;Task-Aware LoRA Adapter Composition via Similarity Retrieval in Vector Databases&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2602.21222&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2602.21222&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;以外部嵌入檢索計算任務相似度分布、nucleus 篩選後轉為 LoRA 融合權重的流程，四種 adapter 合併策略，以及與 LoraRetriever 類基線的跨任務比較。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;查詢文字（instruction + input），以凍結的 all-MiniLM-L6-v2 編碼並 ℓ2 正規化；向量庫含 22 個資料集各至多 2,000 筆訓練樣本的嵌入與任務標籤（約 44k 向量）。&quot;,
+        &quot;output&quot;: &quot;任務到權重的字典：取 100 個最近鄰，si=exp(−di)，按任務加總正規化，nucleus p=0.9 篩選後重新正規化，未入選任務權重為零。&quot;,
+        &quot;model&quot;: &quot;文字模態；外部 sentence encoder MiniLM 與 ChromaDB HNSW 索引，與受控 Llama 模型分離。&quot;,
+        &quot;timing&quot;: &quot;推論時，每個查詢先檢索再計算權重。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5.4–5.5、§6.1–6.2（L357–381、L408–485）；表 1 與 §7 案例列出一個查詢的權重（commonsense qa 0.5952 等）。&quot;,
+        &quot;missing&quot;: &quot;訊號來自外部編碼器對輸入的語意相似度與資料集標籤，缺受控模型的合格 interpretability readout。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;任務權重與 22 個已訓練的 LoRA adapter（rank 64，作用於 attention 與 MLP 投影層）。&quot;,
+        &quot;output&quot;: &quot;合併後的 adapter，用於該查詢的推論；策略為 Linear、Cat、TIES、Magnitude Prune。&quot;,
+        &quot;model&quot;: &quot;§6.4 寫 Llama 2B，表 3 標題寫 Llama-2-7b，原文前後不一致。&quot;,
+        &quot;timing&quot;: &quot;推論前依查詢動態合併。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §6.3–6.4、表 3（L486–612、L797–813）。PIQA 上 Linear 70.95、Cat 69.86、TIES 57.18、Mag Prune 63.06，Perfect Selection 46.00；StoryCloze 上 TIES 70.09，Perfect Selection 72.00、MoE Soft 84.00。單位為準確率百分比。&quot;,
+        &quot;missing&quot;: &quot;未有由合格讀數驅動的權重設定；表 3 未報誤差範圍或重複次數。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;權重計算、合併與任務表現皆有原文交代，但訊號來源為外部 MiniLM 對輸入文字的嵌入，缺受控模型的合格讀數；表 3 未提供以合格讀數驅動的對照。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;criterion-1&quot;,
+        &quot;relation&quot;: &quot;不符&quot;,
+        &quot;reason&quot;: &quot;§5.4 與 §6.1 說明查詢與訓練樣本皆由凍結的 all-MiniLM-L6-v2 編碼，訊號不是受控 Llama 模型的內部狀態。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§6.2 依任務相似度排序，保留累積質量達 p=0.9 的最小前綴，其餘任務權重為零。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/merge weights&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§6.3 以檢索得到的權重對多個 LoRA adapter 做 Linear、Cat、TIES 或 Magnitude Prune 合併，形成一組權重後推論。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.03&quot;,
+        &quot;relation&quot;: &quot;用途相近&quot;,
+        &quot;reason&quot;: &quot;以訓練樣本的表示估計任務相關性，但表示來自外部編碼器，而非受控模型。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;Task-Aware LoRA Adapter Composition via Similarity Retrieval in&quot;
+      },
+      {
+        &quot;line_start&quot;: 82,
+        &quot;line_end&quot;: 82,
+        &quot;quote&quot;: &quot;arXiv:2602.21222v1  [cs.CL]  1 Feb 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 359,
+        &quot;line_end&quot;: 361,
+        &quot;quote&quot;: &quot;directly using a frozen MiniLM model (all-&quot;
+      },
+      {
+        &quot;line_start&quot;: 363,
+        &quot;line_end&quot;: 365,
+        &quot;quote&quot;: &quot;Metadata-based fusion weights: Our task&quot;
+      },
+      {
+        &quot;line_start&quot;: 449,
+        &quot;line_end&quot;: 451,
+        &quot;quote&quot;: &quot;bedded with the same MiniLM encoder and&quot;
+      },
+      {
+        &quot;line_start&quot;: 475,
+        &quot;line_end&quot;: 477,
+        &quot;quote&quot;: &quot;Nucleus (top-p) sampling. Tasks are sorted&quot;
+      },
+      {
+        &quot;line_start&quot;: 482,
+        &quot;line_end&quot;: 485,
+        &quot;quote&quot;: &quot;turned to the LoRA-fusion module; weights&quot;
+      },
+      {
+        &quot;line_start&quot;: 494,
+        &quot;line_end&quot;: 496,
+        &quot;quote&quot;: &quot;The linear strategy performs a weighted sum of&quot;
+      },
+      {
+        &quot;line_start&quot;: 797,
+        &quot;line_end&quot;: 797,
+        &quot;quote&quot;: &quot;Table 3: Performance Comparison of Adapter Merging Strategies on Various NLP Tasks with Llama-2-7b&quot;
+      },
+      {
+        &quot;line_start&quot;: 800,
+        &quot;line_end&quot;: 800,
+        &quot;quote&quot;: &quot;PIQA 69.86 57.18 63.06 70.95 46.00 46.00 32.00 34.00 36.00 38.00 34.00 40.00 38.00&quot;
+      },
+      {
+        &quot;line_start&quot;: 799,
+        &quot;line_end&quot;: 799,
+        &quot;quote&quot;: &quot;StoryCloze 51.07 70.09 52.78 58.97 72.00 62.00 42.00 72.00 68.00 84.00 58.00 74.00 70.00&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2602.21222v1，日期 2026-02-01，符合年份門檻；正式出版資訊未獲確認。方法（§5.4、§6.1–6.3）以凍結的外部 sentence encoder all-MiniLM-L6-v2 嵌入查詢文字，從 ChromaDB 取回 100 個最近的訓練樣本，依其任務標籤彙總相似度並做 nucleus 篩選，得到各 LoRA adapter 的融合權重，再以 Linear、Cat、TIES、Magnitude Prune 合併 adapter。驅動權重的訊號是外部編碼器對輸入文字的語意相似度與資料集標籤，並非讀取受控 Llama 模型的內部狀態，缺合格 interpretability readout，對應 criterion-1。依輸入動態選擇與合併 adapter 的控制流程及跨 22 資料集的評測可重用，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2602.21222v1&quot;,
+    &quot;source_sha256&quot;: &quot;cd9f10fe3c2802cb5d73238edcfbfc97dd3335c2c2d5b9ca03c32d665d29492b&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2602.21222v1&quot;,
+    &quot;research_purpose&quot;: &quot;在不訓練 retriever 的前提下，依輸入動態組合多個任務專屬 LoRA adapter，處理未見任務並降低逐任務微調成本。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.03.html">查有 read.03 · 訓練資料歸因 的正式 loop</a></p></main></html>

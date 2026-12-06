@@ -2,8 +2,143 @@
   &quot;id&quot;: &quot;2602.20031&quot;,
   &quot;title&quot;: &quot;Latent Introspection: Models Can Detect Prior Concept Injections&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2602.20031&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2602.20031&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;PCA 對比 steering vector、只在第一輪 KV cache 生成時注入的協定、以 logit lens 讀取各層注入偵測與概念辨識訊號，以及 24 種提示條件與控制問題的評測設計。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;對比提示對（提及概念 c 與中性提示）的中心化激活。&quot;,
+        &quot;output&quot;: &quot;每個概念一個 PCA 主成分 steering vector。&quot;,
+        &quot;model&quot;: &quot;文字模態，Qwen2.5-Coder-32B-Instruct；另在 Llama-3.3-70B-Instruct 與 Qwen2.5-72B-Instruct 重現。&quot;,
+        &quot;timing&quot;: &quot;實驗前離線萃取。&quot;,
+        &quot;verified&quot;: &quot;§2.1（L94–101）以直接 steering 生成時模型主動談論該概念檢查向量品質。&quot;,
+        &quot;missing&quot;: &quot;方向萃取不由迴圈中的讀數驅動。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;固定概念的 steering vector，強度 20，作用於第 21–42 層。&quot;,
+        &quot;output&quot;: &quot;第一輪對話的 KV cache 帶有注入的表示，第二輪查詢時已移除 steering。&quot;,
+        &quot;model&quot;: &quot;Qwen2.5-Coder-32B-Instruct 的 KV cache。&quot;,
+        &quot;timing&quot;: &quot;推論時，第一輪 KV cache 生成期間。&quot;,
+        &quot;verified&quot;: &quot;§2.2（L104–122）。§3.1 與摘要：Pro-Introspection Document 條件下敏感度由 0.3% 升到 39.9%，偽陽性只增加 0.6%。&quot;,
+        &quot;missing&quot;: &quot;注入為固定實驗操作，非依讀數決定。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;第二輪詢問時各中間層的 hidden state。&quot;,
+        &quot;output&quot;: &quot;經 logit lens 得到各層 P(\&quot;yes\&quot;) 與九個概念的預測分布、互資訊。&quot;,
+        &quot;model&quot;: &quot;Qwen-32B 第 40–64 層。&quot;,
+        &quot;timing&quot;: &quot;事後分析。&quot;,
+        &quot;verified&quot;: &quot;§2.4、§3.3–3.4、圖 5（L152–170、L350–397）。注入與否的差距在第 58–62 層最大，最後 2–3 層明顯衰減；Correct Target 框架下互資訊由 0.61 bits 升至 1.05 bits，上限 3.17 bits。&quot;,
+        &quot;missing&quot;: &quot;讀數未回饋給 controller 或介入。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;4 種框架 × 6 種資訊文件共 24 種提示條件，以及與內省無關的控制問題。&quot;,
+        &quot;output&quot;: &quot;各條件的偵測敏感度、偽陽性率與互資訊。&quot;,
+        &quot;model&quot;: &quot;Qwen-32B，另兩個較大模型做部分重現。&quot;,
+        &quot;timing&quot;: &quot;推論時固定提示。&quot;,
+        &quot;verified&quot;: &quot;§2.3、§2.5、§3.2、§3.5–3.6（L123–143、L507–518）。Qwen-72B 在 Correct Target 加 Pro-Introspection Document 的正確率為 88.6%，Qwen-32B 為 69.6%；Llama-70B 加入該文件後由 75.2% 降為 37.9%。&quot;,
+        &quot;missing&quot;: &quot;提示條件為固定實驗因子，非依讀數選擇。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;logit lens 讀數只用於分析，未用來決定是否或如何介入。注入與提示條件皆為固定實驗設定，缺讀數驅動的 controller 及因此產生的控制或改善結果。&quot;,
+    &quot;missing&quot;: [
+      &quot;pi&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;read.09&quot;,
+        &quot;relation&quot;: &quot;元件相符&quot;,
+        &quot;reason&quot;: &quot;§2.4 將中間層 hidden state 經 unembedding 投影成詞彙分布，讀取 P(\&quot;yes\&quot;) 及九個概念數字的機率。讀數只用於事後分析。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.04&quot;,
+        &quot;relation&quot;: &quot;元件相符&quot;,
+        &quot;reason&quot;: &quot;§2.1 以提及概念與中性提示的對比激活取主成分，得到概念方向。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/add / subtract vector&quot;,
+        &quot;relation&quot;: &quot;操作相符但非讀數驅動&quot;,
+        &quot;reason&quot;: &quot;§2.2 在第 21–42 層加入 steering vector，注入概念與強度由實驗者固定指定。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/KV cache&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;注入只發生在第一輪 KV cache 生成，移除 steering 後以快取的表示回答第二輪問題。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;criterion-1&quot;,
+        &quot;relation&quot;: &quot;缺控制連結&quot;,
+        &quot;reason&quot;: &quot;讀數未作為 controller 輸入，無讀數驅動的決定。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;Models Can Detect Prior Concept Injections&quot;
+      },
+      {
+        &quot;line_start&quot;: 45,
+        &quot;line_end&quot;: 45,
+        &quot;quote&quot;: &quot;arXiv:2602.20031v3  [cs.AI]  7 Nov 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 94,
+        &quot;line_end&quot;: 95,
+        &quot;quote&quot;: &quot;with PCA-based&quot;
+      },
+      {
+        &quot;line_start&quot;: 108,
+        &quot;line_end&quot;: 109,
+        &quot;quote&quot;: &quot;we inject concepts only during KV cache generation for an initial&quot;
+      },
+      {
+        &quot;line_start&quot;: 121,
+        &quot;line_end&quot;: 121,
+        &quot;quote&quot;: &quot;We inject over layers 21–42 (the middle third of the 64-layer model) with strength 20&quot;
+      },
+      {
+        &quot;line_start&quot;: 152,
+        &quot;line_end&quot;: 154,
+        &quot;quote&quot;: &quot;This projects intermediate hidden states through the unembedding matrix to&quot;
+      },
+      {
+        &quot;line_start&quot;: 15,
+        &quot;line_end&quot;: 15,
+        &quot;quote&quot;: &quot;to injection increases massively (0.3% → 39.9%) with only a 0.6% increase in&quot;
+      },
+      {
+        &quot;line_start&quot;: 354,
+        &quot;line_end&quot;: 354,
+        &quot;quote&quot;: &quot;0.61 bits (No Document) to 1.05 bits (Pro-Introspection&quot;
+      },
+      {
+        &quot;line_start&quot;: 361,
+        &quot;line_end&quot;: 362,
+        &quot;quote&quot;: &quot;The injection vs. no-injection gap peaks around&quot;
+      },
+      {
+        &quot;line_start&quot;: 511,
+        &quot;line_end&quot;: 512,
+        &quot;quote&quot;: &quot;Qwen-72B shows even greater accuracy with the Correct Target framing&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。arXiv 編號 2602.20031 顯示首次公開於 2026 年 2 月，現有版本為 v3（2026-11-07），符合年份門檻，正式出版資訊未獲確認。§2.1–2.2 以 PCA 對比提示取得的 steering vector，在第一輪 KV cache 生成時以固定強度 20 注入第 21–42 層，再詢問模型是否被注入。注入概念與強度由實驗者預先指定，不依任何讀數決定。§2.4 與 §3.4 的 logit lens 只用於事後分析各層 P(\&quot;yes\&quot;) 與概念辨識的互資訊，未回饋給 controller 去改變模型、輸入或輸出。§2.3 的 24 種提示條件同樣是固定實驗因子。全文無讀數驅動介入的合格 loop，缺 π 連結。steering vector 萃取、KV cache 注入協定、logit lens 偵測讀數與互資訊評測可重用，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2602.20031v3&quot;,
+    &quot;source_sha256&quot;: &quot;c821777528e50a3a9e9346255337302a7f2f4c568e9827f314e9f5fa162708ff&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2602.20031v3&quot;,
+    &quot;research_purpose&quot;: &quot;檢驗開放權重語言模型能否偵測並辨識先前上下文中被注入的概念，分析該訊號在各層的出現與衰減，以及提示內容對偵測敏感度的影響。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.09.html">查有 read.09 · 中間表徵解碼 的正式 loop</a></p><p><a href="../class-read.04.html">查有 read.04 · 群組對比方向 的正式 loop</a></p></main></html>
