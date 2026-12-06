@@ -2,7 +2,7 @@
   &quot;id&quot;: &quot;2511.06190&quot;,
   &quot;title&quot;: &quot;Confidence-Guided Stepwise Model Routing for Cost-Efficient Reasoning&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2511.06190&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;excluded&quot;,
   &quot;history&quot;: [
     {
@@ -11,5 +11,129 @@
       &quot;former_loop_id&quot;: null
     }
   ],
-  &quot;source_note&quot;: &quot;§3.1–3.3 只用最終 logits 的信心及 GMM 決定路由&quot;
+  &quot;source_note&quot;: &quot;§3.1–3.3 只用最終 logits 的信心及 GMM 決定路由&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2511.06190&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;輸出信心統計、逐步高斯混合分流、低信心首步重生成與分位數分流對照&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;已生成步驟中各詞元的最終詞彙輸出 logits。&quot;,
+        &quot;output&quot;: &quot;每步信心分數。數學設定平均數學式詞元的最大 logit，一般推理設定平均整步所有詞元的最大 logit。&quot;,
+        &quot;model&quot;: &quot;Gemma3-Instruct、Qwen2.5-Math-Instruct 與 Qwen2.5-Instruct 配對。&quot;,
+        &quot;timing&quot;: &quot;每步生成後計算。首步分數供判定是否重生成，後續步驟分數供下一步分流。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §3.1、式 6–7、圖 2。圖 2 依整條 MATH500 軌跡的最終答題正誤分組，未逐步標註正誤。讀數來源為最終輸出層。&quot;,
+        &quot;missing&quot;: [
+          &quot;R&quot;
+        ]
+      },
+      {
+        &quot;input&quot;: &quot;小模型為全部題目生成的首步與其信心分數。&quot;,
+        &quot;output&quot;: &quot;保留小模型首步，或採用大模型重生成的首步，再將選定內容加入上下文。&quot;,
+        &quot;model&quot;: &quot;Gemma3-Instruct 4B／12B 與兩套 Qwen2.5 1.5B／7B 配對。&quot;,
+        &quot;timing&quot;: &quot;每題首步生成後執行一次。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §3.3 第 293–299 行及演算法 1 第 333–343 行。表 1–2 報告包含首步重生成的整體 STEER，所附正文未單獨量測首步重生成的成效。&quot;,
+        &quot;missing&quot;: [
+          &quot;R&quot;,
+          &quot;E&quot;
+        ]
+      },
+      {
+        &quot;input&quot;: &quot;未完成軌跡的已生成步驟與信心分數。&quot;,
+        &quot;output&quot;: &quot;以兩成分高斯混合模型估計高信心成分的後驗機率，並依門檻選用下一步生成者。&quot;,
+        &quot;model&quot;: &quot;數學基準使用 Gemma3-Instruct 及 Qwen2.5-Math-Instruct。一般推理基準使用 Gemma3-Instruct 及通用 Qwen2.5-Instruct。&quot;,
+        &quot;timing&quot;: &quot;推論期在推理步驟間反覆分流，直至題目完成或達到上限。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §3.2–3.3、式 8–10、演算法 1、表 1–2。表 1 的 AIME 設定中，Qwen2.5-Math 的 STEER 相對單用 7B 從 8.33% 升至 10.0%，增加 1.67 個百分點，每題估算 FLOPs 由 16.6 降至 8.64，單位為 10^12。Gemma3 的 STEER 在同一任務相對單用 12B 由 17.5% 降至 15.8%，FLOPs 由 33.8 降至 30.6。表 2 的一般推理平均，Gemma3 從 63.4%／8.78 變為 58.0%／6.06，通用 Qwen2.5 從 54.0%／5.20 變為 45.5%／3.64，兩者均以各自大模型單用為基準。&quot;,
+        &quot;missing&quot;: [
+          &quot;R&quot;
+        ]
+      },
+      {
+        &quot;input&quot;: &quot;用最大 logit、熵或最大機率計算的步驟信心。&quot;,
+        &quot;output&quot;: &quot;依分位數挑選交由大模型續寫的軌跡，並比較答題準確率。&quot;,
+        &quot;model&quot;: &quot;Gemma3-Instruct 與 Qwen2.5-Math-Instruct。&quot;,
+        &quot;timing&quot;: &quot;MATH500 的推論期逐步對照。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §4.3 第 496–514 行、圖 3。作者報告最大 logit 在分位數路由的整體比較中準確率最高。此對照使用分位數規則，主結果使用高斯混合後驗門檻。兩種規則的信心輸入均來自最終輸出分布。&quot;,
+        &quot;missing&quot;: [
+          &quot;R&quot;
+        ]
+      },
+      {
+        &quot;input&quot;: &quot;分成不同數量等大題組的 MATH500 與 ACPBench 題目。&quot;,
+        &quot;output&quot;: &quot;各題組獨立擬合高斯混合模型後的彙總準確率與估算 FLOPs。&quot;,
+        &quot;model&quot;: &quot;STEER。表 3 所附表題未另標模型配對。&quot;,
+        &quot;timing&quot;: &quot;推論期逐題組執行的樣本量消融。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §4.3 第 528–552 行、表 3。K＝10 相對 K＝1 的準確率，MATH500 為 83.9% 對 85.8%，ACPBench 為 63.6% 對 64.5%。K＝1 的每題 FLOPs 表列為 7.51 與 4.55，與兩個主表中對應準確率的 Gemma STEER 列 15.0 與 9.10 約差一倍。所附正文未解釋該差異，因此保留各表原值。&quot;,
+        &quot;missing&quot;: [
+          &quot;R&quot;
+        ]
+      }
+    ],
+    &quot;gap&quot;: &quot;正文未報告中間層讀數或中間表徵解碼。所附文本未包含文中指向的附錄，無法確認雙向切換時各模型分數如何分組擬合、門檻選擇是否使用獨立資料，以及表 3 與主表的 FLOPs 計法差異。式 10 已明示後續分流以目前已生成步驟的分數決定下一步生成模型。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;pi1:conditional routing&quot;,
+        &quot;relation&quot;: &quot;控制決策相符&quot;,
+        &quot;reason&quot;: &quot;將高信心成分的後驗機率與門檻比較，以選擇下一推理步驟的生成模型。首步則以信心判定是否交由大模型重生成。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;mech.06&quot;,
+        &quot;relation&quot;: &quot;介入機制相符&quot;,
+        &quot;reason&quot;: &quot;執行期間切換生成者，直接影響首步替換或後續步驟輸出。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;對照設定相符&quot;,
+        &quot;reason&quot;: &quot;圖 3 的對照依步驟信心分位數挑出交由大模型續寫的軌跡。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 1,
+        &quot;line_end&quot;: 1,
+        &quot;quote&quot;: &quot;Confidence-Guided Stepwise Model Routing for Cost-Efficient Reasoning&quot;
+      },
+      {
+        &quot;line_start&quot;: 93,
+        &quot;line_end&quot;: 93,
+        &quot;quote&quot;: &quot;arXiv:2511.06190v2  [cs.CL]  20 Nov 2025&quot;
+      },
+      {
+        &quot;line_start&quot;: 229,
+        &quot;line_end&quot;: 229,
+        &quot;quote&quot;: &quot;ϕij := max(zij ) (6)&quot;
+      },
+      {
+        &quot;line_start&quot;: 299,
+        &quot;line_end&quot;: 299,
+        &quot;quote&quot;: &quot;unconfident is re-generated with the larger model&quot;
+      },
+      {
+        &quot;line_start&quot;: 423,
+        &quot;line_end&quot;: 423,
+        &quot;quote&quot;: &quot;the average FLOPs spent per query.&quot;
+      },
+      {
+        &quot;line_start&quot;: 504,
+        &quot;line_end&quot;: 504,
+        &quot;quote&quot;: &quot;below the p-th percentile to the larger model&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文第 1 行相符。第 93 行確認 arXiv v2 於 2025-11-20 公開，符合年份條件。首版確切公開日期未確認，第 47–48 行的 AAAI 2026 版權聲明不足以單獨確認正式出版場次與年份。STEER 的首步重生成、後續逐步分流及分位數對照均有可重用的控制設計與實驗結果。這些設定的訊號全由最終詞彙輸出 logits 或其機率分布取得，未符合 v6 的解釋讀數條件。無監督高斯混合模型加工的是同一輸出訊號。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2511.06190&quot;,
+    &quot;source_sha256&quot;: &quot;2d312836e71b237f516380a6e8c7b6690d0f460048745f19c2dee05ffcd30064&quot;,
+    &quot;source_version&quot;: &quot;sha256:2d312836e71b237f516380a6e8c7b6690d0f460048745f19c2dee05ffcd30064&quot;,
+    &quot;research_purpose&quot;: &quot;檢驗能否利用已生成步驟的輸出信心，在大小語言模型間分配後續推理工作，降低每題估算 FLOPs，並量化與答題準確率的取捨。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>
