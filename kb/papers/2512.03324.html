@@ -2,8 +2,131 @@
   &quot;id&quot;: &quot;2512.03324&quot;,
   &quot;title&quot;: &quot;Cache What Lasts: Token Retention for Memory-Bounded KV Cache in LLMs&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2512.03324&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2512.03324&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;TRIM-KV 的 retention gate（hidden state → 隨時間衰減的 retention score）、依最低分驅逐 KV cache 的推論規則，以及數學推理、LongProc、LongMemEval、SCBench、LongBench-V2 的 KV 預算比較。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;每個 token 在各層的 hidden representation x_t。&quot;,
+        &quot;output&quot;: &quot;每個 KV head 一個 retention score β ∈ [0,1]，以 β^(t−i) 隨時間衰減。&quot;,
+        &quot;model&quot;: &quot;文字模態。Qwen3 1.7B–14B、DeepSeek-R1-Distill 變體、Qwen3-4B-Instruct、Phi3-mini-128K；每個 transformer block 一個 d → 512 → h 的 MLP gate，基底模型凍結。&quot;,
+        &quot;timing&quot;: &quot;離線以 OpenR1-MATH-220k 等資料訓練 gate；推論時 token 產生即計算分數並快取。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §4.1–4.2、§5.1 實作細節（L243–255、L303–338、L394–406）交代 gate 架構與 KL＋NTP＋capacity loss 目標。&quot;,
+        &quot;missing&quot;: &quot;gate 只以任務與容量 loss 訓練，沒有讀數目標標籤，依 T38 不構成合格讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;目前 KV cache 中各 token 的衰減後 retention score。&quot;,
+        &quot;output&quot;: &quot;cache 超過容量 M 時移除分數最低的 token。&quot;,
+        &quot;model&quot;: &quot;各層各 KV head 的 KV cache。&quot;,
+        &quot;timing&quot;: &quot;推論時每個解碼步（及 chunk prefill）新 token 加入後。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §4.3、演算法 1（L344–360、L829–836）。&quot;,
+        &quot;missing&quot;: &quot;驅動決定的分數缺合格讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;數學推理、LongProc、LongMemEval、SCBench、LongBench-V2 的評測資料與 KV 預算。&quot;,
+        &quot;output&quot;: &quot;TRIM-KV 與 StreamingLLM、H2O、SnapKV、R-KV、SeerAttn-R、LocRet 及 Full KV 的準確率比較與 loss ablation。&quot;,
+        &quot;model&quot;: &quot;上列基底模型。&quot;,
+        &quot;timing&quot;: &quot;保留測試集評測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §5.1–5.3、表 1、3、4、5（L408–436、L505–558）。表 1 Qwen3-4B LongProc CountDown 0.5k 在 2048 預算下 TRIM-KV 96.5、R-KV 88.5、Full KV 96.0；表 3 LongMemEvalS 32768 預算 TRIM-KV 44.8、SnapKV 27.8、Full KV 49.4；表 4 LongBench-V2 TRIM-KV 34.09、LocRet 28.03、Full KV 28.79；表 5 AIME24 4096 預算移除 Lcap 後 pass@1 由 75.8 降至 42.9。&quot;,
+        &quot;missing&quot;: &quot;結果已量測，正式收錄所缺為合格讀數。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;驅逐決定已有成效量測，但驅動決定的分數來自只以任務與容量 loss 訓練的 gate，缺合格的 interpretability readout。§5.1.2 對 retention score 的質性分析是事後解讀，未作為另一個驅動介入的讀數。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§4.3 在 cache 超過容量時移除 retention score 最低的 token，屬依分數排名挑選。正式資格仍取決於分數來源。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/KV select / evict&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§4.3 與演算法 1 直接決定保留或驅逐哪些 KV 條目，對應 mech.08 的 KV select / evict。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/KV cache&quot;,
+        &quot;relation&quot;: &quot;相符&quot;,
+        &quot;reason&quot;: &quot;被驅逐的 token 從 KV cache 移除，影響之後各解碼步的讀取。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.06&quot;,
+        &quot;relation&quot;: &quot;結構相近但不符&quot;,
+        &quot;reason&quot;: &quot;gate 為 d → 512 → h 的 MLP，結構近似 nonlinear probe；但只以 distillation、NTP 與 capacity loss 訓練，無讀數目標標籤，依學得打分器條文 (2) 與 T38 記 learned controller。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 5,
+        &quot;quote&quot;: &quot;MEMORY-BOUNDED KV CACHE IN LLMS&quot;
+      },
+      {
+        &quot;line_start&quot;: 51,
+        &quot;line_end&quot;: 51,
+        &quot;quote&quot;: &quot;arXiv:2512.03324v2  [cs.LG]  1 Mar 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 251,
+        &quot;line_end&quot;: 251,
+        &quot;quote&quot;: &quot;or a simple MLP, i.e., g(x) = σ(MLP(x) + b)&quot;
+      },
+      {
+        &quot;line_start&quot;: 306,
+        &quot;line_end&quot;: 306,
+        &quot;quote&quot;: &quot;For the first objective, we use a combination of the distillation and standard next-token prediction&quot;
+      },
+      {
+        &quot;line_start&quot;: 337,
+        &quot;line_end&quot;: 338,
+        &quot;quote&quot;: &quot;training, only the retention gate parameters are updated, while all other model weights remain frozen.&quot;
+      },
+      {
+        &quot;line_start&quot;: 354,
+        &quot;line_end&quot;: 354,
+        &quot;quote&quot;: &quot;we remove the token with the lowest retention score&quot;
+      },
+      {
+        &quot;line_start&quot;: 436,
+        &quot;line_end&quot;: 436,
+        &quot;quote&quot;: &quot;TRIM-KV2048 96.5 93.5 66.5 49.3 18.0&quot;
+      },
+      {
+        &quot;line_start&quot;: 523,
+        &quot;line_end&quot;: 523,
+        &quot;quote&quot;: &quot;TRIM-KV32768 44.8&quot;
+      },
+      {
+        &quot;line_start&quot;: 541,
+        &quot;line_end&quot;: 541,
+        &quot;quote&quot;: &quot;TRIM-KV 34.09 +18.41&quot;
+      },
+      {
+        &quot;line_start&quot;: 558,
+        &quot;line_end&quot;: 558,
+        &quot;quote&quot;: &quot;(TRIM-KV −Lcap)4096 42.9&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。正文首頁標示 arXiv:2512.03324v2，日期 2026-03-01，並註明 ICLR 2026 會議論文，arXiv 編號顯示首次公開於 2025 年 12 月，符合年份門檻。TRIM-KV 在每個 transformer block 加入 retention gate，以 token 的 hidden representation 經 MLP 與 sigmoid 輸出 retention score，推論時在 KV cache 超過預算時驅逐分數最低的 token。§4.2 的 gate 只以 forward KL distillation、next-token prediction 與 memory capacity loss 端到端訓練，沒有讀數目標的性質標籤，輸入是原始 hidden state。依 RULEPACK 學得打分器條文 (2) 與第八批決定 T38，此 gate 屬 learned controller，不是 interpretability readout；論文中也沒有另外算出的注意力或激活統計量參與驅逐決定，因此各設定皆缺合格讀數，對應 criterion-4。KV 驅逐操作、訓練方法與多個 benchmark 的比較結果可重用，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2512.03324v2&quot;,
+    &quot;source_sha256&quot;: &quot;0ae5a90d27f45ae8b96b56d5c3fdbe209284b209156cb6de532ba950e572ee0f&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2512.03324v2&quot;,
+    &quot;research_purpose&quot;: &quot;在固定記憶體預算下進行長上下文與長生成推論，以學得的 token retention score 取代 attention-based 驅逐啟發式，降低 KV cache 記憶體並維持準確率。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.06.html">查有 read.06 · 非線性探測 的正式 loop</a></p></main></html>
