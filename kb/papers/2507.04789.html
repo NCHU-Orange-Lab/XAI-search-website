@@ -2,7 +2,7 @@
   &quot;id&quot;: &quot;2507.04789&quot;,
   &quot;title&quot;: &quot;Training-free Generation of Temporally Consistent Rewards from VLMs&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2507.04789&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;excluded&quot;,
   &quot;history&quot;: [
     {
@@ -11,5 +11,142 @@
       &quot;former_loop_id&quot;: null
     }
   ],
-  &quot;source_note&quot;: &quot;§3.1–3.3以VLM輸出和物體追蹤估環境狀態。&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;§3.1–3.3以VLM輸出和物體追蹤估環境狀態。&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2507.04789&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;以 VLM 初始化子目標，結合 SAM 2 物件追蹤與粒子濾波，從子目標完成度的時間變化產生線上強化學習獎勵。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;初始 RGB 影像、任務描述，以及提示流程產生的物件名稱。&quot;,
+        &quot;output&quot;: &quot;子目標文字、各子目標的 yes/no 初始估計，以及描述子目標滿足與未滿足時候選位置的函式。&quot;,
+        &quot;model&quot;: &quot;預設 Qwen2‑VL‑72B。另比較 Qwen2‑VL‑7B 和 Claude 3.5 Sonnet。&quot;,
+        &quot;timing&quot;: &quot;互動前初始化，之後依時間觀測更新完成度。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1，§3.1–3.2、附錄 B 圖 10–13。Place-same-color 的隨機初始化獎勵準確率為 81.72%（§4.3 圖 6），預設主方法為 94.60%（表 2），相差 12.88 個百分點。&quot;,
+        &quot;missing&quot;: &quot;原文所述流程使用 VLM 的文字與程式輸出，未呈現用於介入的 VLM 內部讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;影片影格、VLM 初始化的完成狀態，以及候選位置函式。&quot;,
+        &quot;output&quot;: &quot;由 SAM 2 遮罩轉成的邊界框軌跡、粒子濾波完成度估計，以及各決策間隔的純量獎勵。&quot;,
+        &quot;model&quot;: &quot;SAM 2（sam2.1_hiera_tiny）與外部粒子濾波器。&quot;,
+        &quot;timing&quot;: &quot;逐影格更新完成度，於決策步產生獎勵。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1，§3.2–3.3、演算法 1、附錄 A。表 2 的 CLIPort Place-same-color 在同一 Qwen2‑VL‑72B 下，T²‑VLM 對 VLM-score 的獎勵準確率為 94.60% 對 68.83%，查詢次數為 200 對 872，推論耗時為 30.81 對 36.30 秒。&quot;,
+        &quot;missing&quot;: &quot;未呈現 SAM 2 中間表徵或受訓代理的內部訊號參與獎勵計算。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;線上互動與 T²‑VLM 產生的純量獎勵。&quot;,
+        &quot;output&quot;: &quot;經 SAC 更新的政策，以及訓練後的操作與失敗恢復結果。&quot;,
+        &quot;model&quot;: &quot;以物件為中心、採 Transformer 架構的 SAC 代理。&quot;,
+        &quot;timing&quot;: &quot;線上訓練時使用獎勵，訓練後另評估恢復能力。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1，§4.1 圖 5 比較 CLIPort、CALVIN 四項任務，每法三個種子。§4.2 表 1（行 213–267）的平均恢復成功率為 T²‑VLM 93%、REFLECT 53%、SayCan 23%，平均恢復步數依序為 9.73、17.03、18.53 步。附錄 C.1 說明恢復指標以 20 次試驗計算。&quot;,
+        &quot;missing&quot;: &quot;獎勵寫入與政策結果均有實驗證據，獎勵的上游欠缺合格解釋讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;隨機探索取得的新影像，以及以邊界框與編號標示的物件。&quot;,
+        &quot;output&quot;: &quot;補回先前漏辨的藍碗並更新子目標。&quot;,
+        &quot;model&quot;: &quot;VLM 搭配 Set-of-Mark 提示及 T²‑VLM 提供的邊界框。&quot;,
+        &quot;timing&quot;: &quot;初始化期間第二次查詢。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1，附錄 B 圖 8，行 679、723。單一實體排序案例展示子目標修正。&quot;,
+        &quot;missing&quot;: &quot;重查依據為外部物件標示。該設定缺少獨立量化基線比較。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;已核實獎勵計算、SAC 訓練與政策評估。欠缺由合格解釋讀數驅動獎勵介入的連結。§3.2 的 subgoal hidden state 指粒子濾波器估計的環境子目標完成狀態。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;M2/reward / preference signal&quot;,
+        &quot;label_zh&quot;: &quot;獎勵或偏好訊號&quot;,
+        &quot;description_zh&quot;: &quot;介入直接改變強化學習的獎勵或偏好最佳化所用的訊號。&quot;,
+        &quot;relation&quot;: &quot;寫入面相符&quot;,
+        &quot;reason&quot;: &quot;計算出的獎勵直接用於線上 SAC 訓練（§4.1、附錄 A）。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;mech.02&quot;,
+        &quot;relation&quot;: &quot;部分相符&quot;,
+        &quot;reason&quot;: &quot;訓練階段與獎勵寫入面相符，欠缺合格解釋讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.10&quot;,
+        &quot;relation&quot;: &quot;不相符&quot;,
+        &quot;reason&quot;: &quot;距離與完成度統計取自物件位置與外部粒子濾波估計。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.12&quot;,
+        &quot;relation&quot;: &quot;不相符&quot;,
+        &quot;reason&quot;: &quot;附錄 B 的 CoT 提示產生物件描述與清單，後續用物件名稱生成子目標。獎勵由粒子濾波與完成度變化決定。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 9,
+        &quot;line_end&quot;: 9,
+        &quot;quote&quot;: &quot;arXiv:2507.04789v1 [cs.RO] 07 Jul 2025&quot;
+      },
+      {
+        &quot;line_start&quot;: 86,
+        &quot;line_end&quot;: 86,
+        &quot;quote&quot;: &quot;output “yes” or “no” to each subgoal&quot;
+      },
+      {
+        &quot;line_start&quot;: 88,
+        &quot;line_end&quot;: 88,
+        &quot;quote&quot;: &quot;reflecting the current spatial relationships among objects in the environment&quot;
+      },
+      {
+        &quot;line_start&quot;: 89,
+        &quot;line_end&quot;: 89,
+        &quot;quote&quot;: &quot;process bounding boxes with the obtained masks&quot;
+      },
+      {
+        &quot;line_start&quot;: 127,
+        &quot;line_end&quot;: 127,
+        &quot;quote&quot;: &quot;changes in goal completion between decision intervals&quot;
+      },
+      {
+        &quot;line_start&quot;: 190,
+        &quot;line_end&quot;: 190,
+        &quot;quote&quot;: &quot;To provide rewards for online RL training&quot;
+      },
+      {
+        &quot;line_start&quot;: 267,
+        &quot;line_end&quot;: 267,
+        &quot;quote&quot;: &quot;Comparison of recovery performance facing with different types of failures.&quot;
+      },
+      {
+        &quot;line_start&quot;: 675,
+        &quot;line_end&quot;: 675,
+        &quot;quote&quot;: &quot;When computing rewards, we still utilizes SAM2 to obtain the bounding boxes without any supervision.&quot;
+      },
+      {
+        &quot;line_start&quot;: 722,
+        &quot;line_end&quot;: 722,
+        &quot;quote&quot;: &quot;task-related object names obtained from Fig. 10&quot;
+      },
+      {
+        &quot;line_start&quot;: 723,
+        &quot;line_end&quot;: 723,
+        &quot;quote&quot;: &quot;successfully recovers the blue bowl and updates the subgoals&quot;
+      },
+      {
+        &quot;line_start&quot;: 812,
+        &quot;line_end&quot;: 812,
+        &quot;quote&quot;: &quot;we measure the average recovery success rate and recovery meta steps over 20 trials.&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目與正文的標題、arXiv 編號相符。所供 v1 首次公開於 2025-07-07，符合年份條件。所供資料未載正式出版資訊。主設定以 T²‑VLM 產生的獎勵訓練 SAC 代理，並評估任務完成與失敗恢復。獎勵取自 VLM 的任務輸出、SAM 2 的分割輸出，以及外部粒子濾波器對環境子目標完成度的估計。附錄 A 說明 SAC 的內部特徵用於政策計算，獎勵則使用 SAM 2 提供的邊界框。附錄 B 的 CoT 提示用於辨識物件與生成子目標，未呈現由另一模型或人評讀思維鏈後決定介入。主設定因此欠缺 criterion-1 所要求的解釋讀數。VLM 型號替換沿用同一流程。圖 6 為元件消融，圖 7 為時間視窗比較，附錄 B 圖 8 為單一重查示例，均無獨立合格設定。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2507.04789v1&quot;,
+    &quot;source_sha256&quot;: &quot;8aecedbe1ecf247be511cd01e941cd36295930b3ffadf210a54d5b0eabffd8dc&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2507.04789v1&quot;,
+    &quot;research_purpose&quot;: &quot;提高長時程機器人操作的獎勵準確度與時間一致性，減少 VLM 查詢成本，並評估所訓練政策的失敗恢復能力。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.10.html">查有 read.10 · 模型內部統計量 的正式 loop</a></p><p><a href="../class-read.12.html">查有 read.12 · 評讀模型推理或內部輸出 的正式 loop</a></p></main></html>

@@ -2,8 +2,128 @@
   &quot;id&quot;: &quot;2507.08838&quot;,
   &quot;title&quot;: &quot;wd1: Weighted Policy Optimization for Reasoning in Diffusion Language Models&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2507.08838&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2507.08838&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;群組相對優勢的正負加權目標、逐去噪步中間回答的訓練利用、低信心重遮罩，以及推理準確率、訓練成本與消融比較。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;同一提示的多個完整回答及任務獎勵。GSM8K、MATH500 使用答案與格式條件，Countdown 檢查用數與達標，Sudoku 檢查填格正確度。&quot;,
+        &quot;output&quot;: &quot;以正、負優勢權重加權目前策略的近似對數似然，據以更新生成策略。&quot;,
+        &quot;model&quot;: &quot;LLaDA-8B-Instruct，主實驗使用 LoRA，另有全參數 wd1 對照。&quot;,
+        &quot;timing&quot;: &quot;強化學習期間先抽取一批回答並計算權重，再對該批回答做梯度更新。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2，§3.2 式（8）–（9）、演算法 1、附錄 B.2。表 1（行 479–487）的 256 詞元零樣本 pass@1，重現 d1→wd1 在 Sudoku 為 17.6%→76.4%，Countdown 為 25.8%→51.2%，相差 58.8 和 25.4 個百分點。表 7 的原報 d1 是另一基準，對應 16.7% 和 32.0%。表 2 與附錄 B.5 顯示，在 4 張 A100、每個全域步含 8 次梯度更新的測試中，d1→wd1 為 103.5→81.16 秒／全域步，FLOPs 為 9.922×10^15→8.887×10^15／全域步。似然前向評估由 10 降為 8 次／全域步，該計數不含生成抽樣。&quot;,
+        &quot;missing&quot;: [
+          &quot;R&quot;
+        ]
+      },
+      {
+        &quot;input&quot;: &quot;去噪軌跡上各步預測的完整回答、對應的遮罩序列，以及 Math-Verify 給出的任務獎勵。&quot;,
+        &quot;output&quot;: &quot;用中間與最終回答共同估計優勢權重，依取樣去噪步的條件對數似然更新參數。&quot;,
+        &quot;model&quot;: &quot;全參數微調的 LLaDA-8B-Instruct。GSM8K 使用自身訓練集，MATH500 設定使用 MDPO 提供的 OpenR1 子集。&quot;,
+        &quot;timing&quot;: &quot;在強化學習中利用去噪軌跡的中間預測，將驗證權重用於參數更新。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2，§3.3 式（10）、附錄 B.1–B.2。表 3（行 535–544）中，GSM8K／MATH500 準確率為全參數 wd1++ 84.5%／44.2%、全參數 wd1 82.7%／43.6%、全參數 MDPO 83.4%／43.4%。表 8（行 1541–1549）報 wd1++／MDPO／d1 的最佳檢查點依序為 20／150／7,500 個訓練步，rollout 數為 1,280／19,200／30,000，分別以每步 64／128／4 個 rollout 計算。兩個基準的 rollout 用量分別是 wd1++ 的 15 倍與約 23.4 倍。表 8 訓練步與表 2 計時分母各依其表注。&quot;,
+        &quot;missing&quot;: [
+          &quot;R&quot;
+        ]
+      },
+      {
+        &quot;input&quot;: &quot;去噪步中預測詞元的信心及當前遮罩序列。&quot;,
+        &quot;output&quot;: &quot;重遮罩後供下一去噪步使用的序列。&quot;,
+        &quot;model&quot;: &quot;LLaDA 遮罩式擴散解碼，wd1 與 d1 共用。&quot;,
+        &quot;timing&quot;: &quot;生成期間的各去噪步。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2，§3.3（行 317–321）描述低信心詞元重遮罩，附錄 B.4 表 6（行 1488–1493）確認兩個方法採同一設定。本文報告策略最佳化的比較，未提供隔離重遮罩的實驗，也未充分交代信心量的來源以確認正式讀數分類。&quot;,
+        &quot;missing&quot;: [
+          &quot;R&quot;,
+          &quot;E&quot;
+        ]
+      },
+      {
+        &quot;input&quot;: &quot;Sudoku 的固定正負混合係數、只留正項的 WLL，以及是否先做監督式微調。&quot;,
+        &quot;output&quot;: &quot;測試準確率、訓練獎勵曲線，以及表 9 報告的有效詞元數。&quot;,
+        &quot;model&quot;: &quot;LLaDA-8B-Instruct 的 wd1、wd1-P、wd1-SFT 與混合權重變體。&quot;,
+        &quot;timing&quot;: &quot;訓練變體比較與檢查點評估。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2，§5.2 表 4、圖 2，附錄 C.2 表 9、圖 4。表 4 在較早檢查點比較，256 詞元 Sudoku 的 wd1-P／wd1-SFT／wd1 為 6.69%／26.5%／25.2%，與表 1 的 12,500 步結果分開。表 9（行 1594–1599）的混合係數 0.5／0.4／0.6，準確率依序為 25.63%／11.77%／14.11%，有效詞元數為 326.97／240.04／220.13。附錄 D（行 1686–1690）說明同組獎勵相同時學習訊號會失效。&quot;,
+        &quot;missing&quot;: [
+          &quot;R&quot;
+        ]
+      },
+      {
+        &quot;input&quot;: &quot;AceCode-87K 訓練資料，以及 HumanEval、MBPP 評估題。&quot;,
+        &quot;output&quot;: &quot;訓練後程式設計表現與相同生成設定下的基礎模型對照。&quot;,
+        &quot;model&quot;: &quot;經 wd1 微調的 LLaDA-8B-Instruct 與基礎 LLaDA-8B-Instruct。&quot;,
+        &quot;timing&quot;: &quot;訓練 200 步後評估。表 10 的 Steps 與生成長度、區塊大小一同列為各組生成設定。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2，附錄 C.3 表 10（行 1665–1677）。HumanEval 在生成長度 256、生成步數 128、區塊大小 32 時為 34.76 對 31.10，差 3.66 個表列分數點。MBPP 在長度 128、生成步數 128、區塊大小 32 時為 39.2 對 36.8，差 2.40 個表列分數點。表題未明列指標單位。該節說明資料與訓練實作來源，未詳列編程獎勵或提供解釋讀數的證據。&quot;,
+        &quot;missing&quot;: [
+          &quot;R&quot;
+        ]
+      }
+    ],
+    &quot;gap&quot;: &quot;wd1 的似然是被加權的訓練項，權重取決於任務獎勵。wd1++ 對中間回答使用答案驗證，所得權重用於後續參數更新。原文未呈現以中間回答的驗證結果回寫同一條去噪軌跡的介入。程式設計實驗未詳列獎勵函數。能量引導與低優勢樣本遺忘是訓練目標的理論解讀，未報另行實作的推論引導或遺忘驗證。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;E&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;pi1/becomes objective&quot;,
+        &quot;relation&quot;: &quot;部分相符&quot;,
+        &quot;reason&quot;: &quot;群組相對優勢經正負指數權重進入訓練目標。附錄 B.2 的訊號來自答案正確性、格式或任務規則，欠缺正式收錄所需的解釋讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.11&quot;,
+        &quot;relation&quot;: &quot;近似對照&quot;,
+        &quot;reason&quot;: &quot;去噪中途的詞元信心影響下一步的遮罩狀態。供應原文未充分交代信心量的來源以確認 read.11，表 6 也將低信心重遮罩列為 wd1 與 d1 的共享設定。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Published as a conference paper at ICLR 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 306,
+        &quot;line_end&quot;: 306,
+        &quot;quote&quot;: &quot;a simple ratio-free policy optimization based on weighted log-likelihood objective&quot;
+      },
+      {
+        &quot;line_start&quot;: 326,
+        &quot;line_end&quot;: 326,
+        &quot;quote&quot;: &quot;all generated completions during the decoding process, including intermediate ones.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1433,
+        &quot;line_end&quot;: 1433,
+        &quot;quote&quot;: &quot;To train wd1++, we leverage Math-Verify&quot;
+      },
+      {
+        &quot;line_start&quot;: 1491,
+        &quot;line_end&quot;: 1491,
+        &quot;quote&quot;: &quot;remasking low_confidence low_confidence&quot;
+      },
+      {
+        &quot;line_start&quot;: 1549,
+        &quot;line_end&quot;: 1549,
+        &quot;quote&quot;: &quot;Total Rollouts 1280 19200 30000&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文第 4–5 行相符，第 52 行的 arXiv ID 亦相符。書目年為 2025，所供原文未載 v1 確切公開日。第 52 行記載 v2 更新於 2026-02-14，第 3 行記載正式出版於 ICLR 2026，符合年份門檻。wd1 與 wd1++ 提供可重用的訓練目標與效率比較。已查證的權重來自任務驗證獎勵，缺少合格的解釋讀數。共享解碼程序雖按信心重遮罩，本文未提供可分離其效果的對照。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2507.08838v2&quot;,
+    &quot;source_sha256&quot;: &quot;974f628ca8d3077cca41ff975dee5636b9611f9a889f3170d0584e44518d6cd5&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2507.08838v2&quot;,
+    &quot;research_purpose&quot;: &quot;減少遮罩式擴散語言模型進行強化學習時的似然估計成本，檢驗低獎勵回答和中間去噪回答能否改善推理表現及訓練效率。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.11.html">查有 read.11 · 由內部訊號估計不確定性 的正式 loop</a></p></main></html>
