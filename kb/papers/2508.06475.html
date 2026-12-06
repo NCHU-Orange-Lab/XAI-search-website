@@ -2,8 +2,157 @@
   &quot;id&quot;: &quot;2508.06475&quot;,
   &quot;title&quot;: &quot;HapticLLaMA: A Multimodal Sensory Language Model for Haptic Captioning&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2508.06475&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2508.06475&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;HapticLLaMA 的兩種振動編碼、HapticCap 監督式微調、VibRate 人工評分與離線偏好配對，以及振動描述的自動與人工評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;原始振動時間序列與指定的描述類別。&quot;,
+        &quot;output&quot;: &quot;頻率與振幅分箱所得的離散 token，與類別及提示文字串接。&quot;,
+        &quot;model&quot;: &quot;Frequency tokenizer 與 LLaMA 3.2-3B，振動與文字。&quot;,
+        &quot;timing&quot;: &quot;在 LLaMA 前向計算前離線編碼。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §3.3、§5.5、圖3(a)、表2。詞彙量為 278，每訊號平均 47.5 個 token，最少 12 個、最多 52 個。&quot;,
+        &quot;missing&quot;: [
+          &quot;R&quot;,
+          &quot;pi&quot;
+        ]
+      },
+      {
+        &quot;input&quot;: &quot;原始振動時間序列與指定的描述類別。&quot;,
+        &quot;output&quot;: &quot;EnCodec 量化器產生的離散代碼，直接作為振動 token。&quot;,
+        &quot;model&quot;: &quot;預訓練 EnCodec 與 LLaMA 3.2-3B，振動與文字。&quot;,
+        &quot;timing&quot;: &quot;在 LLaMA 前向計算前離線編碼。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §3.3、§5.5、圖3(b)、表2及附錄D.2。詞彙量為 1,024，每訊號固定 1,379 個 token。圖7的三個案例中，EnCodec 版本較常描述節奏或隨時間變化的振動。&quot;,
+        &quot;missing&quot;: [
+          &quot;R&quot;,
+          &quot;pi&quot;
+        ]
+      },
+      {
+        &quot;input&quot;: &quot;HapticCap 的振動 token、指定描述類別與人工撰寫的參考描述。&quot;,
+        &quot;output&quot;: &quot;更新振動 token 的嵌入與 Q、V 投影的 LoRA 參數，得到第一階段模型。&quot;,
+        &quot;model&quot;: &quot;Frequency 與 EnCodec 兩種 HapticLLaMA，骨幹為 LLaMA 3.2-3B。&quot;,
+        &quot;timing&quot;: &quot;第一階段監督式微調。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §3.4.1、表1、附錄B–C。表5列 73,923 筆訓練、8,031 筆驗證、10,116 筆測試資料。表1中加 LoRA 後，Frequency 的 BLEU-4 由 7.48 升至 23.16，EnCodec 由 8.61 升至 24.28。&quot;,
+        &quot;missing&quot;: [
+          &quot;R&quot;,
+          &quot;pi&quot;
+        ]
+      },
+      {
+        &quot;input&quot;: &quot;第一階段模型生成的候選描述、對應振動與真人給出的 1–7 分評分。&quot;,
+        &quot;output&quot;: &quot;以 VibRate 建立 2,585 組離線偏好配對，再以 DPO 更新模型。附錄C明定評分 ≥ 3.5 為高分組，&lt; 3.5 為低分組。&quot;,
+        &quot;model&quot;: &quot;Frequency 與 EnCodec 的第一階段 HapticLLaMA。DPO 以監督式微調後的模型為參考模型。&quot;,
+        &quot;timing&quot;: &quot;先生成、評分及配對，再進行第二階段微調。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §3.4.2、§4、§5.1、表1、附錄C及D.1。VibRate 涵蓋 704 個振動、44 名評分者及 16,896 筆評分紀錄。相對各自的 LoRA 基線，加 DPO 後 Frequency 的 BLEU-4 由 23.16±4.3 升至 30.86±1.5，METEOR 由 50.16±2.1 升至 58.95±2.1。EnCodec 的 BLEU-4 由 24.28±2.1 升至 32.06±1.2，METEOR 由 54.03±2.3 升至 59.98±1.8。± 為標準差。附錄D.1及表6的替代配對按同一振動的描述相對分數建對，三類描述的 BLEU-4 與 METEOR 均低於主配對設定。&quot;,
+        &quot;missing&quot;: [
+          &quot;R&quot;,
+          &quot;pi&quot;
+        ]
+      },
+      {
+        &quot;input&quot;: &quot;模型生成的描述、HapticCap 人工參考描述，以及人工評測時提供的對應振動。&quot;,
+        &quot;output&quot;: &quot;BLEU-1、BLEU-4、ROUGE-L、METEOR 與 1–7 分人工評分。&quot;,
+        &quot;model&quot;: &quot;以兩種 HapticLLaMA 為主。自動評測包含隨機選描述、未輸入振動的 LLaMA／GPT-4.5，以及 AST＋GPT-2 等對照。&quot;,
+        &quot;timing&quot;: &quot;描述生成後評測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §5.1–5.4、表1、圖4–6及附錄D。圖4的 EnCodec 第二階段評分有超過 61% 高於 3.5。第一階段採用 VibRate 評分，第二階段由兩名評分者評 HapticCap 測試集抽取的 20 個振動，樣本與評分配置不同。圖5顯示情緒描述的 BLEU-4 最高，感官描述的人評最高。&quot;,
+        &quot;missing&quot;: [
+          &quot;pi&quot;,
+          &quot;U&quot;
+        ]
+      }
+    ],
+    &quot;gap&quot;: &quot;頻率統計取自原始振動，EnCodec 的離散代碼直接作為模型輸入，LoRA 掛載位置由架構設計固定。真人依振動體驗評分已生成的描述，評分決定離線偏好標籤，屬外部任務監督。DPO 使用事先建立的配對與輸出概似，未見對模型內部計算或推理的解釋讀數參與決策。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;pi&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;M2/input / context&quot;,
+        &quot;relation&quot;: &quot;部分相符&quot;,
+        &quot;reason&quot;: &quot;兩種方法都將振動 token 與指定類別加入 LLaMA 的輸入。這是固定的輸入編碼流程，缺少由解釋讀數決定的介入（§3.2–3.3、圖2–3）。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;部分相符&quot;,
+        &quot;reason&quot;: &quot;主設定以人工評分門檻決定偏好方向，附錄替代設定按兩則描述的相對評分決定偏好。兩者的排序訊號均為外部任務評分（§3.4.2、附錄C、D.1）。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 98,
+        &quot;line_end&quot;: 98,
+        &quot;quote&quot;: &quot;arXiv:2508.06475v2  [cs.CL]  14 Jan 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 282,
+        &quot;line_end&quot;: 283,
+        &quot;quote&quot;: &quot;the Fast Fourier\nTransform (FFT)&quot;
+      },
+      {
+        &quot;line_start&quot;: 322,
+        &quot;line_end&quot;: 322,
+        &quot;quote&quot;: &quot;as haptic tokens for HapticLLaMA&quot;
+      },
+      {
+        &quot;line_start&quot;: 403,
+        &quot;line_end&quot;: 403,
+        &quot;quote&quot;: &quot;Fine-tune HapticLLaMA H with ˆT&quot;
+      },
+      {
+        &quot;line_start&quot;: 448,
+        &quot;line_end&quot;: 448,
+        &quot;quote&quot;: &quot;&lt;vibration, caption, human rating&gt; samples.&quot;
+      },
+      {
+        &quot;line_start&quot;: 490,
+        &quot;line_end&quot;: 490,
+        &quot;quote&quot;: &quot;32.06±1.2 49.56±1.6 59.98±1.8&quot;
+      },
+      {
+        &quot;line_start&quot;: 493,
+        &quot;line_end&quot;: 493,
+        &quot;quote&quot;: &quot;± denotes standard deviation.&quot;
+      },
+      {
+        &quot;line_start&quot;: 583,
+        &quot;line_end&quot;: 583,
+        &quot;quote&quot;: &quot;with over 61% of ratings above 3.5.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1098,
+        &quot;line_end&quot;: 1098,
+        &quot;quote&quot;: &quot;≥ 3.5 and low-rated (negative) group: ratings &lt; 3.5.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1113,
+        &quot;line_end&quot;: 1113,
+        &quot;quote&quot;: &quot;This results in 2,585 preference pairs&quot;
+      },
+      {
+        &quot;line_start&quot;: 1146,
+        &quot;line_end&quot;: 1146,
+        &quot;quote&quot;: &quot;the higher-rated caption as the accepted choice&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁相符（行3–5）。 supplied書目記首次公開年為 2025，所附原文確認為 arXiv:2508.06475v2，日期為 2026-01-14（行98）。v2 日期是預印本更新日期，原文未載正式出版資訊。兩種振動編碼、監督式微調與 DPO 均未建立由解釋讀數驅動的介入。本文提供可重用的 VibRate 偏好資料、振動編碼方法與評測，列為已核候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2508.06475v2&quot;,
+    &quot;source_sha256&quot;: &quot;e5527ee04c8d80d5b0116e65093f9b5bf2f3ef2323cc7beb95bf2a59d1b1d18f&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2508.06475v2&quot;,
+    &quot;research_purpose&quot;: &quot;將振動訊號轉為感官、情緒及聯想三類文字描述，比較頻率式與 EnCodec 編碼，並評估人工偏好微調能否提升描述品質及其與人類觸覺體驗的一致性。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>
