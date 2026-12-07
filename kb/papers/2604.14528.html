@@ -2,7 +2,7 @@
   &quot;id&quot;: &quot;2604.14528&quot;,
   &quot;title&quot;: &quot;Dissecting Failure Dynamics in Large Language Model Reasoning&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2604.14528&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;excluded&quot;,
   &quot;history&quot;: [
     {
@@ -11,5 +11,114 @@
       &quot;former_loop_id&quot;: &quot;x2604.14528&quot;
     }
   ],
-  &quot;source_note&quot;: &quot;criterion-1（loop x2604.14528）：§4、§4.1–§4.2（Eq. 3–5）：GUARD 決定觸發分支（step delimiter 後 token entropy &gt; Quantile_0.9(H_&lt;t)）與選擇續寫（三個 200-token 分支中 mean token entropy 最低者）的唯一訊號是 next-token 分布的 Shannon entropy，原文：&#x27;monitors uncertainty signals computed from the model&#x27;s next-token distribution&#x27;；沒有中間層狀態、注意力或其他內部讀數。§4.3 的末段控制只依預測 token 是否為 &#x27;Wait&#x27; 與剩餘預算比例 ρ_t，也不讀內部狀態。決定寫入的訊號全部只來自最後輸出分布 → §1 收錄條件第 1 條、「不收的判定」(2)、補述第 2 條 → exclude = criterion-1&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;criterion-1（loop x2604.14528）：§4、§4.1–§4.2（Eq. 3–5）：GUARD 決定觸發分支（step delimiter 後 token entropy &gt; Quantile_0.9(H_&lt;t)）與選擇續寫（三個 200-token 分支中 mean token entropy 最低者）的唯一訊號是 next-token 分布的 Shannon entropy，原文：&#x27;monitors uncertainty signals computed from the model&#x27;s next-token distribution&#x27;；沒有中間層狀態、注意力或其他內部讀數。§4.3 的末段控制只依預測 token 是否為 &#x27;Wait&#x27; 與剩餘預算比例 ρ_t，也不讀內部狀態。決定寫入的訊號全部只來自最後輸出分布 → §1 收錄條件第 1 條、「不收的判定」(2)、補述第 2 條 → exclude = criterion-1&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2604.14528&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;GUARD：entropy 分位數觸發的 step-boundary 短程分支（Momentum、Inhibitory、Counterfactual 三分支）、以平均 entropy 選續寫，以及晚期 hesitation token 終止控制；Pass@1 與平均輸出長度評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;生成中的 token-level Shannon entropy 歷史與當前 step delimiter 後 token 的 entropy。&quot;,
+        &quot;output&quot;: &quot;是否觸發短程分支；觸發後三個 200-token 續寫中平均 entropy 最低者被保留。&quot;,
+        &quot;model&quot;: &quot;文字模態；推理型模型 1.5B、7B、32B（表 1）與 Llama-3.1-8B-Instruct（表 2）。&quot;,
+        &quot;timing&quot;: &quot;inference-time，於每個推理步驟邊界評估。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.1–4.2（L78–L104）定義觸發與選擇；表 1、表 2 報告 Pass@1 與平均輸出長度；表 4 報告移除各分支與 q、L 的敏感度分析。&quot;,
+        &quot;missing&quot;: &quot;觸發與選擇訊號只來自最後輸出分布，缺合格 interpretability readout。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;剩餘預算比例 ρ_t 與模型預測的下一個 token。&quot;,
+        &quot;output&quot;: &quot;晚期預測 hesitation token（\&quot;Wait\&quot;）時改寫為 &lt;/think&gt; 以終止推理段。&quot;,
+        &quot;model&quot;: &quot;同上。&quot;,
+        &quot;timing&quot;: &quot;inference-time，ρ_t ≤ ρ_min=0.2 的晚期生成階段。&quot;,
+        &quot;verified&quot;: &quot;§4.3（L105–L118）定義；表 4 報告 ρ_min 敏感度。&quot;,
+        &quot;missing&quot;: &quot;訊號為輸出 token 與長度預算，非內部讀數。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;觸發與選擇訊號只取 next-token distribution 的 entropy，缺合格的內部讀數；若改用中間層狀態作觸發或選擇訊號，論文未實作亦未評測。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;pi1/threshold gate&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;Eq. 3 在 entropy 超過 Quantile_q(H_&lt;t) 且位於 step delimiter 後時觸發分支；Eq. 7 在 ρ_t ≤ ρ_min 且預測 hesitation token 時終止。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;Eq. 5 在三個分支續寫中取平均 entropy 最低者，其餘捨棄。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/select candidate&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§4.2 從已生成的離散候選續寫中選出一條，生成自該續寫繼續。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/stop / exit&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§4.3 將預測的 hesitation token 改為 &lt;/think&gt;，提前結束推理段。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.11&quot;,
+        &quot;relation&quot;: &quot;用途相近&quot;,
+        &quot;reason&quot;: &quot;目標是偵測不確定性高的失敗起點，但特徵只是最後輸出分布的 entropy，不是中間層狀態或其他合格內部訊號。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 2,
+        &quot;line_end&quot;: 2,
+        &quot;quote&quot;: &quot;Dissecting Failure Dynamics in Large Language Model Reasoning&quot;
+      },
+      {
+        &quot;line_start&quot;: 11,
+        &quot;line_end&quot;: 11,
+        &quot;quote&quot;: &quot;arXiv:2604.14528v1 [cs.AI] 16 Apr 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 78,
+        &quot;line_end&quot;: 78,
+        &quot;quote&quot;: &quot;GUARD monitors uncertainty signals computed from the model’s next-token distribution&quot;
+      },
+      {
+        &quot;line_start&quot;: 80,
+        &quot;line_end&quot;: 80,
+        &quot;quote&quot;: &quot;monitor the token-wise Shannon entropy&quot;
+      },
+      {
+        &quot;line_start&quot;: 98,
+        &quot;line_end&quot;: 98,
+        &quot;quote&quot;: &quot;GUARD selects the continuation with the lowest average entropy,&quot;
+      },
+      {
+        &quot;line_start&quot;: 113,
+        &quot;line_end&quot;: 113,
+        &quot;quote&quot;: &quot;GUARD replaces the predicted token with a termination signal,&quot;
+      },
+      {
+        &quot;line_start&quot;: 539,
+        &quot;line_end&quot;: 539,
+        &quot;quote&quot;: &quot;All experiments are conducted on 6 NVIDIA RTX 4090 GPUs using a temperature of 0.0&quot;
+      },
+      {
+        &quot;line_start&quot;: 541,
+        &quot;line_end&quot;: 541,
+        &quot;quote&quot;: &quot;GUARD attains 71.3% Pass@1 using only&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致，首頁標示 arXiv:2604.14528v1，2026-04-16 首次公開，符合年份門檻；正式出版資訊未獲確認。§4.1 以 step delimiter 後的 token-level Shannon entropy 是否超過歷史 entropy 的 q 分位數決定是否觸發分支（Eq. 3），§4.2 從三個 200-token 分支中選平均 entropy 最低者（Eq. 4–5），§4.3 依剩餘預算比例與預測 token 是否為 hesitation token 改寫為 &lt;/think&gt;（Eq. 7）。所有控制訊號皆來自最後的 next-token distribution 或輸出 token，論文未讀取中間層狀態、attention 或其他內部訊號，缺合格 interpretability readout，對應 criterion-1。觸發式分支、依分數選續寫與晚期終止控制在表 1、表 2、表 4 有完整評測，屬可重用元件，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2604.14528v1&quot;,
+    &quot;source_sha256&quot;: &quot;579b92a49bdfb050d1caab433a7cbc109a971b09fe0d4fb7145ef66839f8f471&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2604.14528v1&quot;,
+    &quot;research_purpose&quot;: &quot;分析大型推理模型推理軌跡中錯誤首次出現的時間與動態，並據此設計 inference-time 介入，在高風險轉折處局部分支修正，同時抑制晚期無效延伸，以提升 Pass@1 並減少輸出長度。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.11.html">查有 read.11 · 由內部訊號估計不確定性 的正式 loop</a></p></main></html>
