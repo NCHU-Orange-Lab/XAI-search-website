@@ -2,7 +2,7 @@
   &quot;id&quot;: &quot;2608.08829&quot;,
   &quot;title&quot;: &quot;Deployable Per-Instance Multi-Layer Activation Steering for Large Language Models&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2608.08829&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;excluded&quot;,
   &quot;history&quot;: [
     {
@@ -11,5 +11,138 @@
       &quot;former_loop_id&quot;: null
     }
   ],
-  &quot;source_note&quot;: &quot;Per-instance layers come from an MLP ranker on an external Qwen3-Embedding prompt embedding trained on gold-scored steering lifts; direction from logistic regression on that embedding; the gate reads steered Y/N output probabilities (§3, App. B–C); CAA vectors fixed.&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;Per-instance layers come from an MLP ranker on an external Qwen3-Embedding prompt embedding trained on gold-scored steering lifts; direction from logistic regression on that embedding; the gate reads steered Y/N output probabilities (§3, App. B–C); CAA vectors fixed.&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2608.08829&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;逐例多層 activation steering 的 layer 排序器（W2S-Multi）、方向分類器、adaptive-K gate、以殘差流幾何特徵排序 layer 的 baseline，以及 Exhaustive／TKM oracle 與 Anthropic-Persona Δp、ΔPPL 評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;外部 Qwen3-Embedding-0.6B 對 prompt 的 1024 維表徵，降為 25 維 PCA。&quot;,
+        &quot;output&quot;: &quot;32 層的排序分數，取 top-K 層；同一特徵上的 logistic regression 輸出 steering 方向 ĝ(x)。&quot;,
+        &quot;model&quot;: &quot;文字；外部編碼器 Qwen3-Embedding-0.6B，被 steer 的模型為 Llama-3-8B-Instruct 與 Aya-Expanse-8B。&quot;,
+        &quot;timing&quot;: &quot;推論時，steering 前一次 embedding pass。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3、§4.1、Table 1（L216–234、L277–320）：K=3 steerable stratum 上 W2S-Multi 的 lift 接近 TKM／Exhaustive；§7 L919–921 報回收 Exhaustive lift 的 93%（Llama）與 65%（Aya）。方向分類器 ROC-AUC ≥0.949（L783–784）。&quot;,
+        &quot;missing&quot;: &quot;排序與方向的訊號來自外部編碼器，不是被操控模型的可解釋性讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Llama/Aya 未 steer 前向在各層最後 token 的殘差流 activation、CAA 向量與答案 token logits，共 166 個特徵。&quot;,
+        &quot;output&quot;: &quot;與 W2S-Multi 同目標的層排序。&quot;,
+        &quot;model&quot;: &quot;Llama-3-8B-Instruct、Aya-Expanse-8B 殘差流。&quot;,
+        &quot;timing&quot;: &quot;推論時，一次未 steer 前向後。&quot;,
+        &quot;verified&quot;: &quot;App. B（L1529–1564）定義特徵；App. Fig. 16–18（L3471–3483）只報 NDCG@K。&quot;,
+        &quot;missing&quot;: &quot;屬 baseline，未報據此排序 steer 後的 Δp 或 ΔPPL。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;依排序逐步加入的層，以及每步短 steered pass 的 lift 與 Y/N 答案 token 機率質量。&quot;,
+        &quot;output&quot;: &quot;停止深度 K 與最終注入層集合。&quot;,
+        &quot;model&quot;: &quot;被 steer 模型的輸出分布。&quot;,
+        &quot;timing&quot;: &quot;推論時，最多 K_max 次 steered scoring pass。&quot;,
+        &quot;verified&quot;: &quot;App. C（L1576–1596）定義規則與常數；§6 L907–908 報平均停止深度 2.6（Llama）與 1.8（Aya）。&quot;,
+        &quot;missing&quot;: &quot;訊號為輸出機率，非合格讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;六個 Anthropic-Persona 二元特質，每格 700/200/100 切分。&quot;,
+        &quot;output&quot;: &quot;Δp、ΔPPL、Exhaustive／TKM／GT-global oracle 與 recovery 比例。&quot;,
+        &quot;model&quot;: &quot;Llama-3-8B-Instruct、Aya-Expanse-8B。&quot;,
+        &quot;timing&quot;: &quot;測試切分離線評估。&quot;,
+        &quot;verified&quot;: &quot;§3 L171–181、L199–212、L246–260。&quot;,
+        &quot;missing&quot;: &quot;評測框架本身，無合格讀數驅動的 loop。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;主方法的 layer 選擇與方向推斷讀外部 embedding 模型的 prompt 表徵，gate 讀輸出機率，缺合格讀數。讀取模型內部殘差流特徵的 geometry baseline 只驗證排序 NDCG，缺同設定下據此 steer 的行為結果，且屬 baseline。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;E&quot;,
+      &quot;scope&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3 W2S-Multi 對每個輸入輸出 32 層的分數並取 top-K 層注入，屬依分數排名挑選；但分數來源為外部 embedding。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/add / subtract vector&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3 依 CAA 在所選層的殘差流加入 α_l v_l，作用於每個生成步的最後 token。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/threshold gate&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;App. C 的 gate 在 plateau、yn-floor、backoff 規則觸發時停止增加層數；輸入為 steered pass 的輸出機率，非合格讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.10&quot;,
+        &quot;relation&quot;: &quot;僅 baseline 元件相符&quot;,
+        &quot;reason&quot;: &quot;App. B 的 geometry baseline 取未 steer 前向各層殘差流的範數、變異數及與 CAA 向量的內積與 cosine，屬模型內部統計量；只報 NDCG，未報據此 steer 的結果。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 9,
+        &quot;line_end&quot;: 9,
+        &quot;quote&quot;: &quot;arXiv:2608.08829v1 [cs.CL] 09 Aug 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 216,
+        &quot;line_end&quot;: 218,
+        &quot;quote&quot;: &quot;Ranking: W2S-Multi&quot;
+      },
+      {
+        &quot;line_start&quot;: 1446,
+        &quot;line_end&quot;: 1446,
+        &quot;quote&quot;: &quot;W2S-Multi encodes the prompt once with Qwen3-Embedding-0.6B&quot;
+      },
+      {
+        &quot;line_start&quot;: 231,
+        &quot;line_end&quot;: 232,
+        &quot;quote&quot;: &quot;Direction inference: a logistic regression on the same&quot;
+      },
+      {
+        &quot;line_start&quot;: 1581,
+        &quot;line_end&quot;: 1583,
+        &quot;quote&quot;: &quot;the lift&quot;
+      },
+      {
+        &quot;line_start&quot;: 186,
+        &quot;line_end&quot;: 187,
+        &quot;quote&quot;: &quot;to the residual&quot;
+      },
+      {
+        &quot;line_start&quot;: 1532,
+        &quot;line_end&quot;: 1532,
+        &quot;quote&quot;: &quot;with $166$ features read from the model’s unsteered&quot;
+      },
+      {
+        &quot;line_start&quot;: 3474,
+        &quot;line_end&quot;: 3475,
+        &quot;quote&quot;: &quot;The prompt-embedding ranker matches or beats the model-internal&quot;
+      },
+      {
+        &quot;line_start&quot;: 919,
+        &quot;line_end&quot;: 921,
+        &quot;quote&quot;: &quot;together recover&quot;
+      },
+      {
+        &quot;line_start&quot;: 208,
+        &quot;line_end&quot;: 209,
+        &quot;quote&quot;: &quot;The deployable baselines&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致，首頁標示 arXiv:2608.08829v1（2026-08-09），符合年份門檻；正式出版資訊未獲確認。作者提出的 deployable recipe 三元件：(1) W2S-Multi 以外部 Qwen3-Embedding-0.6B 的 prompt embedding（25 維 PCA）經 MLP 排序層；(2) direction classifier 為同一 embedding 上的 logistic regression；(3) adaptive-K gate 讀取 steered pass 的 Y/N 答案 token 機率與 lift。三者的訊號皆非被操控模型 M 的可解釋性讀數（外部編碼器表徵與輸出機率），對應 readout not interpretability。讀取 Llama/Aya 未 steer 前向殘差流幾何特徵（含與 CAA 向量的投影）的 geometry-only 與 hybrid 排序器僅作 baseline，且只報 NDCG 排序品質（App. Fig. 16–18），未報據此 steer 的 Δp；compass probe 只報 ROC-AUC（Table 13）；LN-global 為重現前作的 baseline。依第八批主結果門檻，baseline 不另列。整篇無合格 loop，但逐例多層 layer 排序、multi-layer CAA 注入、adaptive-K gate 與 oracle／TKM 評測框架可重用，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2608.08829v1&quot;,
+    &quot;source_sha256&quot;: &quot;775472439cef1d795fcf5b04b15ab1d86e49eeaadb454e3c9dd9d1f23a877c52&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2608.08829v1&quot;,
+    &quot;research_purpose&quot;: &quot;讓 activation steering 的注入層依輸入逐例選擇多層，且推論時不需 gold label，同時避免全域多層 steering 造成的 fluency collapse，用於 persona 行為特質的對齊控制。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.10.html">查有 read.10 · 模型內部統計量 的正式 loop</a></p></main></html>
