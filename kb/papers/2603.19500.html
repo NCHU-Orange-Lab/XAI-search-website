@@ -2,8 +2,117 @@
   &quot;id&quot;: &quot;2603.19500&quot;,
   &quot;title&quot;: &quot;Teaching an Agent to Sketch One Part at a Time&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2603.19500&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2603.19500&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;以逐步渲染結果計算 process reward 的多輪 GRPO 訓練流程、ControlSketch-Part 部件標註資料集與多輪 text-to-vector sketch 評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;每一步渲染後的生成畫布與同一組部件的 ground truth 渲染圖，以及最終輸出的路徑數。&quot;,
+        &quot;output&quot;: &quot;逐步獎勵 rdreamsim + λ·rpc（λ=1.0），在每一步內對同組軌跡做標準化後作為 advantage。&quot;,
+        &quot;model&quot;: &quot;影像模態的外部 DreamSim 預訓練模型計算嵌入相似度；被訓練的是 Qwen3-VL-30B-A3B（LoRA rank 64）。&quot;,
+        &quot;timing&quot;: &quot;RL 訓練期間，每一步生成部件後計算。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §4.2、§5.1（L465–505、L584–593）交代獎勵與訓練設定。表 1（L772–780，Qwen2.5-VL-3B 消融）Long-CLIP：single-turn RL 0.281、multi-turn outcome-reward 0.286、multi-turn process-reward 0.298。&quot;,
+        &quot;missing&quot;: &quot;獎勵來自輸出渲染與外部模型，缺被訓練模型的合格 interpretability readout。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;ControlSketch 向量草圖，經 VLM 多階段（proposal、critique、revision）標註流程。&quot;,
+        &quot;output&quot;: &quot;ControlSketch-Part：整體說明、部件描述與完整 path-to-part 對應。&quot;,
+        &quot;model&quot;: &quot;向量草圖與文字；RL 資料以 Gemini 3.0 Pro 標註，SFT 資料以 Gemini 2.5 Flash 標註。&quot;,
+        &quot;timing&quot;: &quot;訓練前的資料建置。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §1、§5.1（L88–94、L580–583）。&quot;,
+        &quot;missing&quot;: &quot;與 interpretability readout 無直接關聯，僅作為資料集與 benchmark 元件。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;各方法依部件描述生成的草圖。&quot;,
+        &quot;output&quot;: &quot;Long-CLIP 餘弦相似度與成對使用者偏好比例。&quot;,
+        &quot;model&quot;: &quot;比較 SketchAgent（Claude Sonnet 4.5）、Gemini 3.1 Pro、SDXL+SwiftSketch 與本文 SFT、SFT+RL。&quot;,
+        &quot;timing&quot;: &quot;訓練後評測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §5.1–5.2、圖 6（L605–674）。圖 6 中 SFT+RL 對 SFT 的逐步品質偏好為 83.1%，最終品質對 SketchAgent 為 77.5%、對 Gemini 3.1 Pro 為 66.1%、對 SDXL+SwiftSketch 為 91.1%，共 3,092 組成對比較。&quot;,
+        &quot;missing&quot;: &quot;圖 5 的 Long-CLIP 數值僅以圖示呈現，未逐字核對數值。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;獎勵訊號來自輸出渲染圖與外部 DreamSim 模型的相似度，缺被訓練模型內部的合格 interpretability readout。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;pi1/becomes objective&quot;,
+        &quot;label_zh&quot;: &quot;納入訓練目標&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§4.2 將 DreamSim 獎勵與路徑數獎勵加權後直接用於 GRPO 的逐步 advantage。正式迴圈資格仍取決於訊號來源。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/gradient update&quot;,
+        &quot;label_zh&quot;: &quot;梯度更新&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§4.2 與 §5.1 以 GRPO 目標對 LoRA 參數做梯度更新。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;criterion-1&quot;,
+        &quot;label_zh&quot;: &quot;收錄條件一：合格 interpretability readout&quot;,
+        &quot;relation&quot;: &quot;不符&quot;,
+        &quot;reason&quot;: &quot;獎勵取自渲染輸出與 ground truth 的外部嵌入相似度及輸出路徑數，非被訓練模型的內部讀數。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Teaching an Agent to Sketch One Part at a Time&quot;
+      },
+      {
+        &quot;line_start&quot;: 54,
+        &quot;line_end&quot;: 54,
+        &quot;quote&quot;: &quot;arXiv:2603.19500v2  [cs.AI]  23 Apr 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 484,
+        &quot;line_end&quot;: 486,
+        &quot;quote&quot;: &quot;render the current canvas with CairoSVG&quot;
+      },
+      {
+        &quot;line_start&quot;: 493,
+        &quot;line_end&quot;: 493,
+        &quot;quote&quot;: &quot;rdreamsim = cos (dreamsim(Igen), dreamsim(Igt))&quot;
+      },
+      {
+        &quot;line_start&quot;: 505,
+        &quot;line_end&quot;: 505,
+        &quot;quote&quot;: &quot;rt g = rdreamsim + λrpc.&quot;
+      },
+      {
+        &quot;line_start&quot;: 584,
+        &quot;line_end&quot;: 585,
+        &quot;quote&quot;: &quot;Qwen3-VL-30B-A3B[2]asthebackbone&quot;
+      },
+      {
+        &quot;line_start&quot;: 668,
+        &quot;line_end&quot;: 671,
+        &quot;quote&quot;: &quot;totalling 3,092 pairwise&quot;
+      },
+      {
+        &quot;line_start&quot;: 778,
+        &quot;line_end&quot;: 780,
+        &quot;quote&quot;: &quot;Multi-turn process-reward (ours) 0.298&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。正文首頁標示 arXiv:2603.19500v2，日期為 2026-04-23，所附來源未確認 v1 日期或正式出版資訊，但年份不早於 2026，符合門檻。主要設定以 SFT 後接 multi-turn process-reward GRPO 訓練 Qwen3-VL-30B-A3B 的逐部件草圖 agent。GRPO 的獎勵是渲染後畫布與 ground truth 渲染圖的 DreamSim 嵌入餘弦相似度，加上最終路徑數獎勵。兩者都取自模型輸出及外部感知模型，不是被訓練模型的 interpretability readout，對應 criterion-1。全文未見讀取被訓練模型內部狀態並驅動介入的設定，因此無合格 loop。逐步 process-reward 訓練流程、ControlSketch-Part 資料集與 Long-CLIP、使用者偏好評測可重用，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2603.19500v2&quot;,
+    &quot;source_sha256&quot;: &quot;40514754aac111eaaad27b8dd8d3b5946cbb3735416bf89581b3f521dee07acc&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2603.19500v2&quot;,
+    &quot;research_purpose&quot;: &quot;以部件標註資料與多輪 process-reward 強化學習，訓練可依文字逐部件生成及局部編輯向量草圖的 VLM agent。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>
