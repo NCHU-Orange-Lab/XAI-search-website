@@ -2,8 +2,141 @@
   &quot;id&quot;: &quot;2605.11746&quot;,
   &quot;title&quot;: &quot;When Reasoning Traces Become Performative: Step-Level Evidence that Chain-of-Thought Is an Imperfect Oversight Channel&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2605.11746&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2605.11746&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;以 logit lens 逐步讀取 answer-commitment proxy、BCA／CTG 時序對齊指標、五類 mismatch 偵測器，以及 direction ablation 與依偵測步驟截斷 CoT 的因果檢驗。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;推理模型每個 CoT 步驟邊界處各層 hidden state。&quot;,
+        &quot;output&quot;: &quot;各步各層 ground-truth 答案 token 機率 p_ans，作為 answer-commitment proxy。&quot;,
+        &quot;model&quot;: &quot;文字模態；九個模型（含 Qwen2.5 與 DeepSeek-R1-Distill 同架構配對、Gemma 3 等）。&quot;,
+        &quot;timing&quot;: &quot;推論後逐步分析。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1（L183–197）、附錄 J.1：與 Patchscopes 一致 75.6%（中層）、tuned lens 一致 ≥99.2%。&quot;,
+        &quot;missing&quot;: &quot;讀數需 ground-truth 答案，未用於控制。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;門檻化 proxy 與 CoT 是否已出現答案的二值標籤。&quot;,
+        &quot;output&quot;: &quot;BCA、CTG 與五類 mismatch（PC、CT、HR、CS、SEC）。&quot;,
+        &quot;model&quot;: &quot;同上，九模型 × 七 benchmark。&quot;,
+        &quot;timing&quot;: &quot;事後分析。&quot;,
+        &quot;verified&quot;: &quot;§3.2–3.3、§5（L199–233、L283–284、L390–392）：平均 BCA 0.619，mismatch 中 58% 為 CS。&quot;,
+        &quot;missing&quot;: &quot;偵測結果未驅動介入以改進輸出。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;目標層 hidden state 與答案 token 的 unembedding 方向。&quot;,
+        &quot;output&quot;: &quot;移除方向後的答案與正誤翻轉率。&quot;,
+        &quot;model&quot;: &quot;Qwen2.5 與 DS-R1-Distill 的 7B、32B 配對。&quot;,
+        &quot;timing&quot;: &quot;推論時，作為因果驗證。&quot;,
+        &quot;verified&quot;: &quot;§3.5（L234–249）、附錄 J.2、Table 6。&quot;,
+        &quot;missing&quot;: &quot;目的為驗證讀數，非改進模型。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;偵測器標出的 CS／HR／CT 特徵步驟。&quot;,
+        &quot;output&quot;: &quot;在該步截斷 CoT 後重新生成答案的正確率，與鄰近步及隨機步截斷比較。&quot;,
+        &quot;model&quot;: &quot;8 個開放權重模型 × 7 benchmark。&quot;,
+        &quot;timing&quot;: &quot;推論時，作為分類的因果檢驗。&quot;,
+        &quot;verified&quot;: &quot;附錄 P、Table 10（L1440–1475）：CS 對隨機截斷 ∆ +0.078（n=2,088）；donor corruption ∆CS −0.002（L1600–1611）。&quot;,
+        &quot;missing&quot;: &quot;原文定位為 intervention-based test；結果只在附錄，且依賴 ground-truth 判定之讀數。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;讀數只用於量測與分類 CoT 的時序不忠實；截斷與消融是驗證實驗，目的不是改進模型或交付輸出。proxy 依賴 ground-truth 答案 token，無法直接在部署時作為 controller 輸入。&quot;,
+    &quot;missing&quot;: [
+      &quot;pi&quot;,
+      &quot;U&quot;,
+      &quot;scope&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;read.09&quot;,
+        &quot;relation&quot;: &quot;相符&quot;,
+        &quot;reason&quot;: &quot;§3.1 將各層 hidden state 經 unembedding 投影成詞彙分布，取 ground-truth 答案 token 機率，屬中間表徵解碼。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/threshold gate&quot;,
+        &quot;relation&quot;: &quot;操作相近&quot;,
+        &quot;reason&quot;: &quot;§3.2–3.3 以 τ=0.3 門檻與偵測器準則判定每步是否 mismatch 及類別；附錄 P 依偵測步驟選截斷點，但只用於因果檢驗。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/ablate&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.5 將答案 token 方向自 hidden state 投影移除，量測正誤翻轉率，用途為驗證讀數因果性。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;criterion-2&quot;,
+        &quot;relation&quot;: &quot;相符&quot;,
+        &quot;reason&quot;: &quot;讀數未用於改進模型或交付輸出；截斷與 donor corruption 為驗證分類的診斷實驗。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;When Reasoning Traces Become Performative:&quot;
+      },
+      {
+        &quot;line_start&quot;: 47,
+        &quot;line_end&quot;: 47,
+        &quot;quote&quot;: &quot;arXiv:2605.11746v1  [cs.AI]  12 May 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 184,
+        &quot;line_end&quot;: 184,
+        &quot;quote&quot;: &quot;using the logit lens [37, 58]. Concretely, we project each layer’s hidden state through the unembedding&quot;
+      },
+      {
+        &quot;line_start&quot;: 186,
+        &quot;line_end&quot;: 186,
+        &quot;quote&quot;: &quot;assigned to the ground-truth answer token&quot;
+      },
+      {
+        &quot;line_start&quot;: 200,
+        &quot;line_end&quot;: 201,
+        &quot;quote&quot;: &quot;τ = 0.3) matches a binary CoT label&quot;
+      },
+      {
+        &quot;line_start&quot;: 236,
+        &quot;line_end&quot;: 236,
+        &quot;quote&quot;: &quot;that detected beliefs causally influence the model’s output. To test causality, we perform direction&quot;
+      },
+      {
+        &quot;line_start&quot;: 283,
+        &quot;line_end&quot;: 284,
+        &quot;quote&quot;: &quot;BCA is 0.619&quot;
+      },
+      {
+        &quot;line_start&quot;: 501,
+        &quot;line_end&quot;: 501,
+        &quot;quote&quot;: &quot;The paired-truncation analysis turns the descriptive taxonomy into an intervention-based test&quot;
+      },
+      {
+        &quot;line_start&quot;: 1468,
+        &quot;line_end&quot;: 1468,
+        &quot;quote&quot;: &quot;CS (pure) 2,088 +0.028 [+0.009, +0.047] 0.0043 +0.078 &lt; 10−16&quot;
+      },
+      {
+        &quot;line_start&quot;: 1609,
+        &quot;line_end&quot;: 1610,
+        &quot;quote&quot;: &quot;by ∆CS = −0.002 (p = 0.78, paired t-test, essentially a null)&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致，首頁標示 arXiv:2605.11746v1（2026-05-12），符合年份門檻；未見正式出版資訊。本文為分析研究：以 logit lens 在每個 CoT 步驟讀取 ground-truth 答案 token 的機率作為 answer-commitment proxy，與 CoT 文字是否已出現答案比較，計算 BCA 並以門檻規則分類五種 mismatch。§3.5 的 direction ablation 與附錄 P 的 paired truncation、donor corruption 是驗證讀數與分類因果意義的實驗，原文稱為 causal validation 與 intervention-based test，屬只為驗證因果的 pure diagnosis，依收錄條件第 2 條不構成以讀數改進模型或輸出的 loop。truncation 結果只在附錄 Table 10 與單段正文，依 T12 亦不另立列。讀數、mismatch 偵測器與 benchmark 可重用，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2605.11746v1&quot;,
+    &quot;source_sha256&quot;: &quot;9c7669ca77d54f197ce7c6d1679ad6841e1960f3a82fe0c8bd1d2a62153f8ea0&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2605.11746v1&quot;,
+    &quot;research_purpose&quot;: &quot;量測推理模型 CoT 與內部答案形成的時序是否一致，評估 CoT 作為 oversight 管道的可靠性。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.09.html">查有 read.09 · 中間表徵解碼 的正式 loop</a></p></main></html>

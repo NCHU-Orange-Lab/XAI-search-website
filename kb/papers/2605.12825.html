@@ -2,8 +2,91 @@
   &quot;id&quot;: &quot;2605.12825&quot;,
   &quot;title&quot;: &quot;Orthrus: Memory-Efficient Parallel Token Generation via Dual-View Diffusion&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2605.12825&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2605.12825&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;Orthrus 的 dual-view 架構（凍結 AR backbone 加可訓練 diffusion head 共用 KV cache）、intra-model consensus 驗證與 KV cache 截斷流程，以及 Qwen3 1.7B/4B/8B 在 GSM8K、MATH-500、AIME24/25、HumanEval、MBPP、Pseudo2code、LiveCodeBench-v5 的 TPF 與 speedup 評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;目前前綴的共用 KV cache 與 anchor token 接上 K−1 個 &lt;mask&gt; token。&quot;,
+        &quot;output&quot;: &quot;K 個候選 token 的平行預測。&quot;,
+        &quot;model&quot;: &quot;文字模態，Qwen3-1.7B/4B/8B 凍結 backbone 加可訓練 diffusion head。&quot;,
+        &quot;timing&quot;: &quot;推論時每個解碼循環。&quot;,
+        &quot;verified&quot;: &quot;§3.3（L343–351）描述單步平行 projection；表 1（L418–433）報告 TPF 與 speedup。&quot;,
+        &quot;missing&quot;: &quot;R：產生候選不依任何 interpretability readout。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;候選 token 與凍結 AR head 在同一 forward 中算出的 pAR。&quot;,
+        &quot;output&quot;: &quot;接受的前綴、AR 修正 token，以及截斷後的 KV cache。&quot;,
+        &quot;model&quot;: &quot;同一模型的 AR head 與共用 KV cache。&quot;,
+        &quot;timing&quot;: &quot;推論時，候選產生後立即驗證。&quot;,
+        &quot;verified&quot;: &quot;§3.3（L352–370）與 Eq. 8；§4 的 acceptance length 分析（L584–589）。&quot;,
+        &quot;missing&quot;: &quot;R：接受訊號為輸出分布的 argmax 或 rejection sampling，非合格內部讀數。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;接受或拒絕候選 token 的依據是 AR head 的輸出分布，缺合格的 interpretability readout；若要形成正式 loop，需以模型內部讀數決定接受長度或 KV cache 截斷，並報告同一設定的效果。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;criterion-1&quot;,
+        &quot;relation&quot;: &quot;不符&quot;,
+        &quot;reason&quot;: &quot;§3.3 Eq. 8 以 AR head 的 argmax 輸出比對候選 token，訊號來自最終輸出分布，非內部表徵讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/threshold gate&quot;,
+        &quot;relation&quot;: &quot;操作相近&quot;,
+        &quot;reason&quot;: &quot;逐位置由左至右比對，首次不一致即停止驗證，屬條件判定後決定是否接受。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/KV cache&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;不一致時將共用 KV cache 截斷到 t+j，接受的 token 的 KV 狀態附加到共用 cache。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;Orthrus: Memory-Efficient Parallel Token Generation&quot;
+      },
+      {
+        &quot;line_start&quot;: 54,
+        &quot;line_end&quot;: 54,
+        &quot;quote&quot;: &quot;arXiv:2605.12825v2  [cs.LG]  17 May 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 361,
+        &quot;line_end&quot;: 362,
+        &quot;quote&quot;: &quot;A projected token ˆyk is retained if and&quot;
+      },
+      {
+        &quot;line_start&quot;: 366,
+        &quot;line_end&quot;: 368,
+        &quot;quote&quot;: &quot;truncates the shared KV cache to step t + j&quot;
+      },
+      {
+        &quot;line_start&quot;: 433,
+        &quot;line_end&quot;: 433,
+        &quot;quote&quot;: &quot;Average 3.89 4.25× 3.65 4.27× 5.04 5.20× 4.72 5.13× 5.39 5.36× 4.43 5.02×&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。L54 標示 arXiv:2605.12825v2，日期 2026-05-17，符合年份門檻；未見正式出版資訊。§3.3 的 inference loop 以 diffusion head 一次 forward 產生 K 個候選 token，再由凍結的 AR head 計算 pAR，候選 token 只有在等於 AR greedy 預測（T&gt;0 時以 rejection sampling）時才保留，不符時截斷共用 KV cache。決定接受與否的訊號是 AR head 的輸出分布與 argmax token，屬輸出層機率比對，不是合格的 interpretability readout，對應 criterion-1。全文未見以內部表徵讀數驅動介入的設定，因此無合格 loop。共用 KV cache 的 dual-view 架構、一致性驗證流程與 8 項 benchmark 的 TPF／speedup 結果可重用，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2605.12825v2&quot;,
+    &quot;source_sha256&quot;: &quot;7ba0e19b223b57ece5ea72da0b34642604c9c96fa90f8b8a5aad975b9476da84&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2605.12825v2&quot;,
+    &quot;research_purpose&quot;: &quot;在不改變基礎 LLM 輸出分布的前提下，以共用 KV cache 的 diffusion head 平行產生多個 token，提升推論速度並維持 O(1) 記憶體額外負擔。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>
