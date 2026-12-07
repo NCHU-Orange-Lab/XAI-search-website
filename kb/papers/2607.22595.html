@@ -2,8 +2,121 @@
   &quot;id&quot;: &quot;2607.22595&quot;,
   &quot;title&quot;: &quot;OrigaMI: An LLM Serving System with First-Class Interpretability Apps&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2607.22595&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2607.22595&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;OrigaMI 的 MI app DSL（Read／Write／Conditional Write primitive、condition、submodule、layer）、可在同一 forward pass 內依 activation 條件觸發 steering 的 compiler/runtime、輸出 attention scores 的 FlashInspect kernel，以及對十個 MI app 的 serving overhead 評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;App #3：layer 12 mlp.post 的 hidden state 與 condition vector。&quot;,
+        &quot;output&quot;: &quot;cosine similarity 超過 θ 時，在 layer 15–23 mlp.post 加入 refusal vector。&quot;,
+        &quot;model&quot;: &quot;文字 LLM：Llama-3.1-8B-Instruct、Qwen3-8B、Mixtral-8x7B-Instruct-v0.1、Mistral-Large-Instruct-123B（vLLM 0.11.1）。&quot;,
+        &quot;timing&quot;: &quot;推論時，同一 forward pass 內先讀後寫。&quot;,
+        &quot;verified&quot;: &quot;§3.2、圖 1（L221–229、L291–308）交代實作；§5.2、圖 3（L617–637）量測 throughput overhead。&quot;,
+        &quot;missing&quot;: &quot;未報告條件式 steering 對輸出或拒答行為的量化效果；無已發表向量的模型使用 random vectors。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;attention 計算中的 query、key 與 scores。&quot;,
+        &quot;output&quot;: &quot;經門檻過濾的 (query, key, score) 清單，供 App #8 jailbreak detection 讀取。&quot;,
+        &quot;model&quot;: &quot;Llama-3.1-8B-Instruct，16K/2K tokens 長上下文。&quot;,
+        &quot;timing&quot;: &quot;推論時，在 FlashAttention 變體內產生。&quot;,
+        &quot;verified&quot;: &quot;§4.2、§5.3、圖 4（L649–660）：mean ITL 增加 4.9%、TTT 降低 5.2%，recomputation 為 22.7% 與 19.9%。&quot;,
+        &quot;missing&quot;: &quot;原文明示 position-specific analysis and prevention 未評估，僅為 Read。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;250 個 ShareGPT V3 prompts，input/output 512/128 tokens。&quot;,
+        &quot;output&quot;: &quot;TTT、ITL、P99 ITL、TTFT 相對 vanilla vLLM 的 overhead；toggling 時間與 SAE 記憶體回收。&quot;,
+        &quot;model&quot;: &quot;上述四個 LLM，App #9 僅 Mixtral。&quot;,
+        &quot;timing&quot;: &quot;serving 負載測試。&quot;,
+        &quot;verified&quot;: &quot;§5.1–5.6（L581–660）：九個 app 的 TTT overhead 調和平均 1.84%。&quot;,
+        &quot;missing&quot;: &quot;只評估系統效能，不評估 MI app 的任務效果。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;App #3 的 readout→threshold→add vector 流程已實作並量測執行成本，但缺同一設定下介入對模型輸出或行為的量化結果；部分模型使用 random steering vectors，其 cosine 條件不構成有意義的讀數。&quot;,
+    &quot;missing&quot;: [
+      &quot;E&quot;,
+      &quot;scope&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;pi1/threshold gate&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.2 與圖 1：App #3 在 cosine similarity 超過門檻 θ 時才執行寫入。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/add / subtract vector&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;App #3 在 layer 15–23 的 mlp.post 加入 refusal vector；App #1 在所有層寫入 refusal direction。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.04&quot;,
+        &quot;relation&quot;: &quot;用途相近&quot;,
+        &quot;reason&quot;: &quot;condition vector 與 refusal vector 來自既有方法（Lee et al., 2025；Arditi et al., 2024）；本文未說明其推導，部分模型以 random vectors 取代。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;criterion-2&quot;,
+        &quot;relation&quot;: &quot;未滿足之條件&quot;,
+        &quot;reason&quot;: &quot;§5 只量測系統效能；原文以一句話說明在 App #1 驗證 steering 產生預期行為，未提供條件式介入對輸出的量化結果。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;ORIGAMI: HIGH-PERFORMANCE SERVING-TIME PLATFORM FOR&quot;
+      },
+      {
+        &quot;line_start&quot;: 66,
+        &quot;line_end&quot;: 66,
+        &quot;quote&quot;: &quot;arXiv:2607.22595v2  [cs.AI]  9 Nov 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 293,
+        &quot;line_end&quot;: 295,
+        &quot;quote&quot;: &quot;it onto a condition vector, and, if the similarity exceeds a&quot;
+      },
+      {
+        &quot;line_start&quot;: 596,
+        &quot;line_end&quot;: 598,
+        &quot;quote&quot;: &quot;out published steering vectors, we use random vectors of&quot;
+      },
+      {
+        &quot;line_start&quot;: 609,
+        &quot;line_end&quot;: 611,
+        &quot;quote&quot;: &quot;verified that steering produces the intended behavior.&quot;
+      },
+      {
+        &quot;line_start&quot;: 627,
+        &quot;line_end&quot;: 628,
+        &quot;quote&quot;: &quot;We observe low overhead for all evaluated cases, with the&quot;
+      },
+      {
+        &quot;line_start&quot;: 657,
+        &quot;line_end&quot;: 659,
+        &quot;quote&quot;: &quot;Extracting the scores via FlashInspect increases mean ITL&quot;
+      },
+      {
+        &quot;line_start&quot;: 256,
+        &quot;line_end&quot;: 258,
+        &quot;quote&quot;: &quot;position-specific analysis and prevention&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文為同篇（首頁題名大寫版本與頁眉題名一致），首頁標示 arXiv:2607.22595v2，編號顯示 2026 年首次公開，符合年份門檻。本文是 LLM serving 系統論文，提出 MI app 的 DSL、compiler、runtime 與 FlashInspect kernel。App #3（Conditional Refusal）在結構上以 layer 12 hidden state 與 condition vector 的 cosine similarity 經門檻 θ 決定是否在 layer 15–23 加入 refusal vector，但 §5 的實驗只量測 throughput、latency、toggling 時間與記憶體回收；無已發表 steering vector 的模型改用 random vectors，且原文只說明在 App #1 上驗證 steering 產生預期行為，未報告任何讀數驅動介入對輸出或行為的量化效果。因此整篇缺可觀察的控制或改善證據（criterion-2 所需的實際改變與效果未被量測），無合格 loop。條件式 steering 的執行基礎設施、FlashInspect 與效能評測可重用，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2607.22595v2&quot;,
+    &quot;source_sha256&quot;: &quot;6b3ff42a70410a20fd1c92278fff03ff945f8bf8a30f69e6bb9e4b793fa7ecdd&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2607.22595v2&quot;,
+    &quot;research_purpose&quot;: &quot;將 mechanistic interpretability 應用（monitoring、steering、jailbreak detection、SAE）整合為 LLM serving 系統的一級元件，降低執行開銷並支援逐 request 啟用與停用。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.04.html">查有 read.04 · 群組對比方向 的正式 loop</a></p></main></html>

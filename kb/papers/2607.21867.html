@@ -2,8 +2,135 @@
   &quot;id&quot;: &quot;2607.21867&quot;,
   &quot;title&quot;: &quot;When Is a Learned Command Adapter Worth It? Closed-Loop Identification and Counterfactual Auditing of Frozen Locomotion Policies&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2607.21867&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2607.21867&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;凍結 locomotion policy 的閉迴路 command-response identification 模型、依預測成本選擇候選 command 的 VGCC controller，以及以 same-state counterfactual replay 與 cluster 重抽樣做 GO/NO-GO/ABSTAIN 判定的 adapter necessity audit。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;凍結 policy 的完整 observation，其中 command 部分替換為候選 command；資料來自 excitation rollouts。&quot;,
+        &quot;output&quot;: &quot;短期位移（∆x、∆y、∆ψ）、effort proxy 與 terrain-relative 高度等六項 response 預測。&quot;,
+        &quot;model&quot;: &quot;MLP（兩層隱藏層、寬 256），外接於 Go2 等機器人的凍結 locomotion policy。&quot;,
+        &quot;timing&quot;: &quot;離線以 excitation rollouts 訓練，部署時對每個候選 command 預測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3、表 1、附錄 A（L205–212、L400–409、L872–875）。表 1 中 ∆x 的 R2 為 0.944，effort proxy 為 0.752，world-frame 高度標籤僅 0.247。&quot;,
+        &quot;missing&quot;: &quot;預測的是外部行為結果，未讀取 policy 內部狀態，缺合格 interpretability readout。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;proportional command 周圍的結構化候選集與 response model 預測。&quot;,
+        &quot;output&quot;: &quot;朝預測成本最低的合格候選做有界修正，否則退回 direct control。&quot;,
+        &quot;model&quot;: &quot;凍結 locomotion policy 的 command 輸入。&quot;,
+        &quot;timing&quot;: &quot;部署時每個 macro step。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §1、§4（L65–69）；原文稱相對 proportional baseline 降低 running cost 與 mechanical work，但未勝過調好的 fixed-scaling frontier。&quot;,
+        &quot;missing&quot;: &quot;選擇依據為外部 surrogate 預測，缺合格讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;same-state exact replay 的候選介入結果、observation-only 或含 response 預測的特徵、source clusters。&quot;,
+        &quot;output&quot;: &quot;Hdep、Halloc、違規率 q 與 GO/NO-GO/ABSTAIN 判定。&quot;,
+        &quot;model&quot;: &quot;Go2（direct、VGCC、MPC 查詢分布）與 H1（direct）。&quot;,
+        &quot;timing&quot;: &quot;離線 audit，每列二十個 source clusters、960 queries、200 次 learner refit。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 表 6（L618–625）：Go2/direct NO-GO，Go2/VGCC 與 Go2/MPC ABSTAIN，H1/direct NO-GO；表 5 的 archived 分析 allocation 增益僅 0.55%（L72–73）。&quot;,
+        &quot;missing&quot;: &quot;audit 本身不涉 interpretability readout；屬評測方法與負結果。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;驅動選擇的訊號來自外部 surrogate 對行為結果的預測與 policy observation，不是對 policy 內部狀態的 interpretability readout；介入只改變輸入的 command，對應正式分類時缺合格讀數。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;criterion-1&quot;,
+        &quot;relation&quot;: &quot;排除條件相符&quot;,
+        &quot;reason&quot;: &quot;§3 明示只觀察 policy 行為，response model 與 audit learner 的特徵為 observation、target 與預測的行為結果，缺合格 interpretability readout。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;VGCC 對 proportional command 周圍的結構化候選集評分，朝預測成本最低的合格候選做有界修正；audit 的 learned selector 亦在離散介入中選擇。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/input / context&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;介入只改變送入凍結 policy 的 velocity command（direct、scale、heading、yaw），policy 權重不變。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;WHEN IS A LEARNED COMMAND ADAPTER WORTH IT?&quot;
+      },
+      {
+        &quot;line_start&quot;: 45,
+        &quot;line_end&quot;: 45,
+        &quot;quote&quot;: &quot;arXiv:2607.21867v1  [cs.AI]  23 Jul 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 149,
+        &quot;line_end&quot;: 149,
+        &quot;quote&quot;: &quot;R1, observation only: weights, reward, and training procedure are unavailable&quot;
+      },
+      {
+        &quot;line_start&quot;: 211,
+        &quot;line_end&quot;: 211,
+        &quot;quote&quot;: &quot;The model receives the full policy observation with its command component replaced by the candidate command&quot;
+      },
+      {
+        &quot;line_start&quot;: 65,
+        &quot;line_end&quot;: 67,
+        &quot;quote&quot;: &quot;a training-free&quot;
+      },
+      {
+        &quot;line_start&quot;: 66,
+        &quot;line_end&quot;: 66,
+        &quot;quote&quot;: &quot;controller that scores a structured candidate set around the proportional command&quot;
+      },
+      {
+        &quot;line_start&quot;: 403,
+        &quot;line_end&quot;: 403,
+        &quot;quote&quot;: &quot;∆x (m) 0.019 0.025 0.944&quot;
+      },
+      {
+        &quot;line_start&quot;: 406,
+        &quot;line_end&quot;: 406,
+        &quot;quote&quot;: &quot;effort proxy (per step) 0.435 0.625 0.752&quot;
+      },
+      {
+        &quot;line_start&quot;: 622,
+        &quot;line_end&quot;: 622,
+        &quot;quote&quot;: &quot;Go2/direct 0.60 [−0.18, 1.22] 0.53 [−0.30, 0.78] 2.08 [0.83, 5.49] NO-GO&quot;
+      },
+      {
+        &quot;line_start&quot;: 623,
+        &quot;line_end&quot;: 623,
+        &quot;quote&quot;: &quot;Go2/VGCC 1.34 [0.63, 2.03] 0.82 [0.09, 1.28] 3.96 [1.78, 6.25] ABSTAIN&quot;
+      },
+      {
+        &quot;line_start&quot;: 625,
+        &quot;line_end&quot;: 625,
+        &quot;quote&quot;: &quot;H1/direct −0.35 [−0.81, 0.71] 0.12 [−0.19, 0.67] 1.67 [0.00, 2.68] NO-GO&quot;
+      },
+      {
+        &quot;line_start&quot;: 72,
+        &quot;line_end&quot;: 73,
+        &quot;quote&quot;: &quot;realizes only 0.55% beyond a frequency-matched mixture&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致，首頁標示 arXiv:2607.21867v1，日期 2026-07-23，符合年份門檻；未見正式出版資訊。論文對凍結的 command-conditioned locomotion policy 只從外部觀察其行為：§3 設計要求明示權重、reward 與訓練程序不可得，一切須由觀察 policy 行動取得。command-response model 是以 policy observation 與候選 command 預測短期位移、mechanical cost 與姿態的外部 supervised surrogate，VGCC 依其預測選擇 command 修正，audit 再以 counterfactual replay 判定 GO/NO-GO/ABSTAIN。各設定均未讀取 policy 內部表徵或其他合格的 interpretability readout，對應 criterion-1，無合格 loop。adapter necessity audit、閉迴路 command-response identification 與 VGCC 屬具體可重用元件，因此列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2607.21867v1&quot;,
+    &quot;source_sha256&quot;: &quot;b1d7eaf06872bf1788017ae9bf3c2c21dd676893bb11a77a523815d9238daf5d&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2607.21867v1&quot;,
+    &quot;research_purpose&quot;: &quot;判斷在凍結的 command-conditioned locomotion policy 外加 learned command adapter 是否值得：區分全域操作點增益、same-state counterfactual headroom 與 state-allocation 增益，並在 Go2 與 H1 上給出 GO/NO-GO/ABSTAIN 判定。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

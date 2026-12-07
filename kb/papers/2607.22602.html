@@ -2,7 +2,7 @@
   &quot;id&quot;: &quot;2607.22602&quot;,
   &quot;title&quot;: &quot;DeepLook: Uncertainty-Guided Branching with Lookahead Confidence for Efficient Reasoning&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2607.22602&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;excluded&quot;,
   &quot;history&quot;: [
     {
@@ -11,5 +11,113 @@
       &quot;former_loop_id&quot;: &quot;x2607.22602&quot;
     }
   ],
-  &quot;source_note&quot;: &quot;criterion-1（loop x2607.22602）：§3、§3.1 Eq. 1–4、§3.2 Eq. 5、Algorithm 1：DeepLook 決定觸發分支（segment confidence ≤ 近窗 10 百分位）、分支排序（ALC）與保留數（Eq. 6）的訊號全部由 next-token 分布的 top-k log-prob 算出（token confidence C_t = −(1/k)Σ log p_t），原文：&#x27;converts token-level top-k log-probability statistics into segment-level confidence&#x27;；沒有中間層狀態、注意力或其他內部讀數，§5 Limitations 也寫只需 token-level log-probabilities。決定寫入的訊號全部只來自最後輸出分布 → §1 收錄條件第 1 條、「不收的判定」(2)、補述第 2 條 → exclude = criterion-1&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;criterion-1（loop x2607.22602）：§3、§3.1 Eq. 1–4、§3.2 Eq. 5、Algorithm 1：DeepLook 決定觸發分支（segment confidence ≤ 近窗 10 百分位）、分支排序（ALC）與保留數（Eq. 6）的訊號全部由 next-token 分布的 top-k log-prob 算出（token confidence C_t = −(1/k)Σ log p_t），原文：&#x27;converts token-level top-k log-probability statistics into segment-level confidence&#x27;；沒有中間層狀態、注意力或其他內部讀數，§5 Limitations 也寫只需 token-level log-probabilities。決定寫入的訊號全部只來自最後輸出分布 → §1 收錄條件第 1 條、「不收的判定」(2)、補述第 2 條 → exclude = criterion-1&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2607.22602&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;DeepLook 的 segment confidence 相對百分位觸發器、lookahead 分支與 ALC 排序、自適應保留與答案合成流程，及 AIME24/25、BRUMO25、HMMT25、GPQA-Diamond 的準確率與 token 成本評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;解碼中每個 segment 的 token-level top-k log-probabilities。&quot;,
+        &quot;output&quot;: &quot;segment confidence，與近期歷史視窗百分位比較後決定是否觸發分支。&quot;,
+        &quot;model&quot;: &quot;文字推理模型 DeepSeek-R1-8B、Qwen3-32B、GPT-OSS-20B、GPT-OSS-120B。&quot;,
+        &quot;timing&quot;: &quot;推論時逐 segment 監測。&quot;,
+        &quot;verified&quot;: &quot;§3、§3.1、Algorithm 1（L66、L71、L131、L759）定義觸發；作者稱其為相關性訊號。&quot;,
+        &quot;missing&quot;: &quot;訊號來自最終輸出分布，缺合格 interpretability readout。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;觸發點的 K 個候選續寫及其 lookahead 期間的信心。&quot;,
+        &quot;output&quot;: &quot;依 ALC 排序並自適應保留的分支，最後合成答案。&quot;,
+        &quot;model&quot;: &quot;同上四個模型的輸出選擇階段。&quot;,
+        &quot;timing&quot;: &quot;推論時，觸發後。&quot;,
+        &quot;verified&quot;: &quot;§3.2、§4、表 1（L143、L356）：相對 DeepConf-low 在 16 個設定中 12 個持平或較高，生成 token 少 87.3%；準確率差異 sign test p=0.118。&quot;,
+        &quot;missing&quot;: &quot;ALC 同樣只由輸出 log-prob 算出。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;GPQA-Diamond 題目。&quot;,
+        &quot;output&quot;: &quot;準確率與 token 成本比較的負結果。&quot;,
+        &quot;model&quot;: &quot;DeepSeek-R1-8B、Qwen3-32B。&quot;,
+        &quot;timing&quot;: &quot;測試評估。&quot;,
+        &quot;verified&quot;: &quot;§4.6、附錄表 5（L388）：DeepLook 64.6%／72.7%，DeepConf-low 71.7%／73.0%。&quot;,
+        &quot;missing&quot;: &quot;非合格讀數驅動。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;控制與介入（分支、排序、剪枝）已在主實驗驗證，但驅動訊號全部來自輸出分布的 top-k log-prob，缺合格讀數。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;pi1/threshold gate&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.1 以 segment confidence 與近期歷史視窗的百分位門檻比較，低於門檻才觸發分支。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.2 依 ALC 由高到低排序 lookahead 分支，再依觀察到的不確定性保留一部分。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/select candidate&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;介入是從生成的候選續寫中保留部分分支並合成最終答案，作用於輸出選擇。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.10&quot;,
+        &quot;relation&quot;: &quot;用途相近&quot;,
+        &quot;reason&quot;: &quot;訊號是 next-token 分布的 top-k log-prob 統計，屬最終輸出分布，不是中間層的模型內部統計量。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 9,
+        &quot;line_end&quot;: 9,
+        &quot;quote&quot;: &quot;arXiv:2607.22602v2 [cs.AI] 21 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 71,
+        &quot;line_end&quot;: 71,
+        &quot;quote&quot;: &quot;It converts token-level top- $k$ log-probability statistics into segment-level confidence&quot;
+      },
+      {
+        &quot;line_start&quot;: 66,
+        &quot;line_end&quot;: 66,
+        &quot;quote&quot;: &quot;over a local history window&quot;
+      },
+      {
+        &quot;line_start&quot;: 143,
+        &quot;line_end&quot;: 143,
+        &quot;quote&quot;: &quot;Branches are ranked by descending ALC and passed to the pruning stage.&quot;
+      },
+      {
+        &quot;line_start&quot;: 392,
+        &quot;line_end&quot;: 392,
+        &quot;quote&quot;: &quot;DeepLook needs white-box access to token-level log-probabilities&quot;
+      },
+      {
+        &quot;line_start&quot;: 356,
+        &quot;line_end&quot;: 356,
+        &quot;quote&quot;: &quot;while generating 87.3% fewer tokens&quot;
+      },
+      {
+        &quot;line_start&quot;: 388,
+        &quot;line_end&quot;: 388,
+        &quot;quote&quot;: &quot;Internal confidence localizes instability, not falsehood.&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致，首頁標示 arXiv:2607.22602v2（2026-10-21），編號顯示首次公開於 2026 年，符合年份門檻。§3、§3.1–3.2 與 Algorithm 1：DeepLook 觸發分支的 segment confidence 與分支排序用的 ALC 都由 next-token 分布的 top-k log-probabilities 算出，沒有中間層狀態、注意力或其他內部讀數；Limitations 也寫明只需 token-level log-probabilities。決定介入的訊號只來自最後輸出分布，缺合格的 interpretability readout，維持舊紀錄 criterion-1 的判斷，無合格 loop。觸發式分支、ALC 排序、依不確定性調整保留數，以及四個數學 benchmark 與 GPQA-Diamond 負結果可重用，依現行 intake 規則列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2607.22602v2&quot;,
+    &quot;source_sha256&quot;: &quot;bb7c050cb2279189d752c528ae8525edaccda2d72cbcd763b5b9d79b118f0c9b&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2607.22602v2&quot;,
+    &quot;research_purpose&quot;: &quot;在推理模型解碼中只於信心下降處分支並做 lookahead 評估，以較少生成 token 維持競賽數學題準確率。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.10.html">查有 read.10 · 模型內部統計量 的正式 loop</a></p></main></html>

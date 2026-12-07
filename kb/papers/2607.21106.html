@@ -2,7 +2,7 @@
   &quot;id&quot;: &quot;2607.21106&quot;,
   &quot;title&quot;: &quot;AttriMem: Attribution-Guided Process Feedback for Agent Memory Construction&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2607.21106&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;excluded&quot;,
   &quot;history&quot;: [
     {
@@ -11,5 +11,131 @@
       &quot;former_loop_id&quot;: &quot;x2607.21106&quot;
     }
   ],
-  &quot;source_note&quot;: &quot;criterion-1（loop x2607.21106）：https://arxiv.org/abs/2607.21106 §3.1–3.2 Eq. 5–8、App. A Eq. 9–11、App. B。Qwen3-4B memory policy 經 GRPO 更新。將建構出的 memory token 從另一個固定 answer model 的輸入移除，只量該模型在 teacher forcing 下對固定答案的最終機率，據以用 LASSO 擬合 token credit。§1 的輸入擾動例外只適用被更新模型自身。&quot;
+  &quot;source_note&quot;: &quot;criterion-1（loop x2607.21106）：https://arxiv.org/abs/2607.21106 §3.1–3.2 Eq. 5–8、App. A Eq. 9–11、App. B。Qwen3-4B memory policy 經 GRPO 更新。將建構出的 memory token 從另一個固定 answer model 的輸入移除，只量該模型在 teacher forcing 下對固定答案的最終機率，據以用 LASSO 擬合 token credit。§1 的輸入擾動例外只適用被更新模型自身。&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2607.21106&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;以外部 answer model 的 context ablation 歸因（ContextCite）作為 memory-construction policy 的 token 級 process reward，搭配 GRPO 訓練，並在 LoCoMo、LongMemEval、PerLTQA 上評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;memory policy 產生的 memory token 所構成的 context、問題 q 與已生成的固定答案。&quot;,
+        &quot;output&quot;: &quot;每個 memory token 的 LASSO surrogate 係數，作為歸因分數。&quot;,
+        &quot;model&quot;: &quot;文字模態。被量測的是另一個固定 answer model（訓練時為 Claude 類模型，§3.1 L153）的最終答案機率。&quot;,
+        &quot;timing&quot;: &quot;RL 訓練中，每條 rollout 完成並產生答案後；ablation mask 數在 RL 步 0、80、200 分別增為 8、16、32。&quot;,
+        &quot;verified&quot;: &quot;arXiv v3 §3.2（L220–236）、附錄 A（L700–753）交代 ablation、teacher forcing 機率、logit 轉換、LASSO 與係數對應。&quot;,
+        &quot;missing&quot;: &quot;只讀另一模型的最終輸出機率，缺合格的 interpretability readout（criterion-1）。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;token 級歸因 reward 與 trajectory 級 outcome reward。&quot;,
+        &quot;output&quot;: &quot;結合 outcome advantage 與 λ 加權 process advantage 的 GRPO 梯度更新。&quot;,
+        &quot;model&quot;: &quot;Qwen3-4B memory-construction policy。&quot;,
+        &quot;timing&quot;: &quot;訓練時；SFT 3,000 步後接 RL 400 步。&quot;,
+        &quot;verified&quot;: &quot;§3.2 Eq. 7–8、附錄 B（L756–767）。&quot;,
+        &quot;missing&quot;: &quot;控制與介入環節已實作，缺合格讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;LongMemEval 訓練；LoCoMo、PerLTQA zero-shot 轉移評測。&quot;,
+        &quot;output&quot;: &quot;問答 accuracy、GPT judge 的中間 memory 勝率、RL reward 曲線。&quot;,
+        &quot;model&quot;: &quot;Qwen3-4B policy；answer model 另以 Claude 4.5 Sonnet、GPT-4.1、Qwen3-4B 比較。&quot;,
+        &quot;timing&quot;: &quot;訓練後評測。&quot;,
+        &quot;verified&quot;: &quot;表 2：SFT+RLTok 在 LoCoMo、LongMemEval、PerLTQA 為 82.48、83.25、84.49，MemBuilder SFT+RL 為 80.01、81.75、83.74。表 4：SFT+RLOut 為 79.46、81.50、83.69，SFT+RLAct 為 81.32、82.00、84.05。表 3 報告不同 answer model 結果。&quot;,
+        &quot;missing&quot;: &quot;作為 benchmark 與負對照可重用；正式收錄仍缺合格讀數。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;歸因訊號只讀另一個固定 answer model 的最終輸出機率，未讀該模型或被訓練 policy 的內部計算；若改為讀被更新模型自身或 answer model 的內部狀態，才可能形成合格讀數。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.01&quot;,
+        &quot;relation&quot;: &quot;操作相近但不合格&quot;,
+        &quot;reason&quot;: &quot;附錄 A 對個別 memory token 做遮蔽並量測輸出變化，形式類似擾動歸因；但量測對象是另一個固定 answer model 的最終答案機率，不是被更新的 policy，依 §1 第 3 條屬 criterion-1。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;criterion-1&quot;,
+        &quot;relation&quot;: &quot;排除依據&quot;,
+        &quot;reason&quot;: &quot;決定 reward 的訊號全部來自另一模型的最終輸出機率。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/becomes objective&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;Eq. 7–8 將歸因係數作為 token 級 process advantage，與 outcome advantage 相加納入 GRPO 目標。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/gradient update&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;以 GRPO 更新 Qwen3-4B memory policy 的參數。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 11,
+        &quot;line_end&quot;: 11,
+        &quot;quote&quot;: &quot;arXiv:2607.21106v3 [cs.AI] 11 Aug 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 153,
+        &quot;line_end&quot;: 153,
+        &quot;quote&quot;: &quot;a separate answer model (e.g., Claude) generates the final answer; neither component is part of the trained policy.&quot;
+      },
+      {
+        &quot;line_start&quot;: 224,
+        &quot;line_end&quot;: 224,
+        &quot;quote&quot;: &quot;measure how counterfactually removing that token from the constructed memory context changes the score of the generated answer&quot;
+      },
+      {
+        &quot;line_start&quot;: 226,
+        &quot;line_end&quot;: 226,
+        &quot;quote&quot;: &quot;which fits a lightweight linear attribution model by randomly ablating contexts.&quot;
+      },
+      {
+        &quot;line_start&quot;: 711,
+        &quot;line_end&quot;: 711,
+        &quot;quote&quot;: &quot;we evaluate the probability of the same generated answer under teacher forcing&quot;
+      },
+      {
+        &quot;line_start&quot;: 730,
+        &quot;line_end&quot;: 730,
+        &quot;quote&quot;: &quot;we fit the surrogate with LASSO&quot;
+      },
+      {
+        &quot;line_start&quot;: 744,
+        &quot;line_end&quot;: 744,
+        &quot;quote&quot;: &quot;We use its ContextCite coefficient directly as the token-level process reward&quot;
+      },
+      {
+        &quot;line_start&quot;: 756,
+        &quot;line_end&quot;: 756,
+        &quot;quote&quot;: &quot;We use Qwen3-4B as the memory-construction policy for all AttriMem variants.&quot;
+      },
+      {
+        &quot;line_start&quot;: 764,
+        &quot;line_end&quot;: 764,
+        &quot;quote&quot;: &quot;the RL stage applies GRPO for 400 update steps&quot;
+      },
+      {
+        &quot;line_start&quot;: 339,
+        &quot;line_end&quot;: 339,
+        &quot;quote&quot;: &quot;AttriMem reaches 82.48, 83.25, and 84.49 after RL, outperforming MemBuilder by 2.47, 1.50, and 0.75 points&quot;
+      },
+      {
+        &quot;line_start&quot;: 403,
+        &quot;line_end&quot;: 403,
+        &quot;quote&quot;: &quot;Table 4: Ablation study on reward granularity.&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文一致。所讀版本為 arXiv v3（2026-08-11），首次公開年 2026，符合年份門檻，正式出版資訊未獲確認。被更新的模型是 Qwen3-4B memory-construction policy，以 GRPO 訓練。§3.2 與附錄 A 的 process reward 來自 ContextCite：把 policy 產生的 memory token 從另一個固定 answer model 的輸入中隨機移除，以 teacher forcing 計算該 answer model 對固定答案的最終機率，再以 LASSO 擬合線性 surrogate，係數直接作為 token reward。依規則包 §1 第 3 條，輸入擾動歸因的 logits 例外僅限被改動模型自身；讀另一個模型時仍須讀其內部計算，只用輸出的擾動歸因不算，故主要設定缺合格 interpretability readout，對應 criterion-1。RLOut、RLAct、RLTok 三種設定皆無其他合格讀數。token 級歸因 reward、memory 建構訓練流程與跨 benchmark、跨 answer model 的評測可重用，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2607.21106v3&quot;,
+    &quot;source_sha256&quot;: &quot;307c170e30f1646fdcd33e28308a20afb0c59570b67727fa68df7c7433839f57&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2607.21106v3&quot;,
+    &quot;research_purpose&quot;: &quot;改善 LLM agent 長期記憶建構的 credit assignment，以 token 級歸因回饋訓練 memory-construction policy，提升長對話問答正確率。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

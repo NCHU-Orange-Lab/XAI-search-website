@@ -2,8 +2,115 @@
   &quot;id&quot;: &quot;2607.20862&quot;,
   &quot;title&quot;: &quot;CSPF: A Constrained Shared-Private Fusion Method for Non-Verifiable Preference Evaluation&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2607.20862&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2607.20862&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;CSPF 的多 reward model hidden-state 擷取與融合評估器，含逐層與 span 讀取比較（表 3）、元件消融（表 2）及 LM-Arena／PPE 評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;prompt 與候選回應輸入三個凍結 reward model（Skywork-V2-8B、OffsetBias-8B、ArmoRM-8B），取其標量分數及指定層 hidden-state。&quot;,
+        &quot;output&quot;: &quot;經正規化、專家別投影、shared/private 編碼與融合後的偏好分數，用於成對比較。&quot;,
+        &quot;model&quot;: &quot;文字模態。三個 8B 級 reward model 骨幹凍結，只訓練投影、adapter 與融合模組。&quot;,
+        &quot;timing&quot;: &quot;離線預先計算分數與 hidden-state，再以 LM-Arena 成對偏好資料訓練融合模組；推論時逐對評分。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1–3.2、§4.5、表 1（L249–285、L470–479、L507–525）。CSPF 的 LM-Arena 驗證準確率 68.04%、PPE off6 61.67%，高於 Skywork-V2 LoRA 的 66.26% 與 59.76%，以及 RM Ensemble 的 56.49% 與 58.93%。&quot;,
+        &quot;missing&quot;: &quot;評估器輸出沒有用於改變任何模型的狀態、訓練、輸入或輸出，缺 controller 與 intervention。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;固定 S+O+A 專家池，改變 hidden-state 讀取層（0.25L 至 L）與 span（last-nonpad、加 response mean、加 all-token mean）。&quot;,
+        &quot;output&quot;: &quot;各讀取設定下的 LM-Arena 驗證準確率、PPE off6 與 O/NT。&quot;,
+        &quot;model&quot;: &quot;同上三個凍結 reward model。&quot;,
+        &quot;timing&quot;: &quot;設計期比較。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5.3、表 3（L620–642、L668–694）。last-nonpad 在 0.625L 的 LM-Arena 準確率 68.28% 為最高；PPE off6 在 last-nonpad + all-token mean 的 0.875L 為 61.70%。&quot;,
+        &quot;missing&quot;: &quot;層與 span 比較只用來選擇評估器的特徵設定，沒有驅動對被讀模型的介入。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;LM-Arena 目標域成對偏好資料與 PPE 六個人類偏好切片。&quot;,
+        &quot;output&quot;: &quot;pairwise accuracy（%）、PPE off6、O/NT 非平手準確率；表 2 為三個 seed 的平均與標準差。&quot;,
+        &quot;model&quot;: &quot;CSPF 與單專家 reward model、rubric judge（Prometheus-2-7B、R3-8B）、標量融合（RM Ensemble、LSC）基線。&quot;,
+        &quot;timing&quot;: &quot;目標域驗證與分布外評估。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.4、表 1–2（L456–469、L507–525、L650–667）。&quot;,
+        &quot;missing&quot;: &quot;作者明示未測 best-of-N、DPO 與 RLHF 等下游設定。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;融合評估器只作靜態成對評估，沒有把其輸出或所讀表徵用於選答、資料篩選或 policy 訓練；缺 controller、intervention 與介入後成效。所用 hidden-state 是作為下游訓練模組的輸入特徵，是否屬合格讀數也未在同一 loop 中驗證。&quot;,
+    &quot;missing&quot;: [
+      &quot;pi&quot;,
+      &quot;U&quot;,
+      &quot;E&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;用途相近&quot;,
+        &quot;reason&quot;: &quot;§3.1 從各凍結 reward model 指定層取最後非 padding token 或平均池化的 hidden-state，經 LayerNorm 與投影後輸入可訓練的融合模組。表徵是當作特徵供另行訓練的評估頭使用，沒有以其數值決定任何寫入。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;作者明示未實作&quot;,
+        &quot;reason&quot;: &quot;Limitations 指出 best-of-N 選擇等下游設定仍待測試，全文只報告成對準確率。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;CSPF: A Constrained Shared-Private Fusion Method for Non-Verifiable&quot;
+      },
+      {
+        &quot;line_start&quot;: 92,
+        &quot;line_end&quot;: 92,
+        &quot;quote&quot;: &quot;arXiv:2607.20862v1  [cs.CL]  23 Jul 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 284,
+        &quot;line_end&quot;: 285,
+        &quot;quote&quot;: &quot;built on these signals are trained.&quot;
+      },
+      {
+        &quot;line_start&quot;: 266,
+        &quot;line_end&quot;: 266,
+        &quot;quote&quot;: &quot;a selected hidden-state readout hk(x, y) ∈ Rdk,h&quot;
+      },
+      {
+        &quot;line_start&quot;: 457,
+        &quot;line_end&quot;: 457,
+        &quot;quote&quot;: &quot;We use pairwise accuracy as the primary evalua-&quot;
+      },
+      {
+        &quot;line_start&quot;: 521,
+        &quot;line_end&quot;: 521,
+        &quot;quote&quot;: &quot;CSPF (ours) hidden states S+O+A 68.04 61.67&quot;
+      },
+      {
+        &quot;line_start&quot;: 673,
+        &quot;line_end&quot;: 673,
+        &quot;quote&quot;: &quot;0.625L 68.28 59.83 66.72&quot;
+      },
+      {
+        &quot;line_start&quot;: 789,
+        &quot;line_end&quot;: 789,
+        &quot;quote&quot;: &quot;work studies CSPF as a static pairwise evaluator,&quot;
+      },
+      {
+        &quot;line_start&quot;: 792,
+        &quot;line_end&quot;: 793,
+        &quot;quote&quot;: &quot;stream settings, including best-of-N selection,&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2607.20862v1，首次公開日為 2026-07-23，符合年份門檻。§3 的 CSPF 從三個凍結 reward model 取指定層的 hidden-state，經正規化、投影與 shared/private 編碼後，以成對人類偏好監督訓練融合模組，輸出偏好判斷。表 1–3 只以 LM-Arena 與 PPE 的 pairwise accuracy 評估這個評估器本身。讀出的表徵沒有回饋去改變被讀的 reward model 或其他模型的狀態、訓練、輸入或輸出；作者在 Limitations 明示 best-of-N、DPO 與 RLHF 等下游用途尚未測試。缺讀數驅動的介入與受影響狀態，無合格 loop。多專家 hidden-state 融合、層與 span 選擇分析及評測設定可重用，因此列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2607.20862v1&quot;,
+    &quot;source_sha256&quot;: &quot;a148b780087c36f10b6fa54e24820fc6433a2821b9b2399ab386e57123d0dad1&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2607.20862v1&quot;,
+    &quot;research_purpose&quot;: &quot;融合多個異質凍結 reward model 的 hidden-state 表徵，提升不可驗證任務（開放對話、創作等）上人類偏好評估的準確率與分布外泛化。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

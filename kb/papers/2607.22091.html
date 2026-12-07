@@ -2,8 +2,130 @@
   &quot;id&quot;: &quot;2607.22091&quot;,
   &quot;title&quot;: &quot;Spectral Prior for Reducing Exposure Bias in Diffusion Models&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2607.22091&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2607.22091&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;SPA 的離線 spectral prior 擬合（參數化功率律模型＋cubic spline 時間插值）、每個去噪步依功率譜偏差做 FFT 梯度 guidance 的控制流程，以及六個擴散／flow-matching 模型上的 FID、KID、HPSv3、ImageReward 評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;訓練資料（CelebA-HQ、ImageNet 或 LAION-Aesthetics V2）的 10K 張乾淨影像經 forward process 加噪後，由預訓練模型單步預測的 ˆx0|τ。&quot;,
+        &quot;output&quot;: &quot;每個 channel、每個 timestep 的參數化功率譜模型 S(t,f) = pt·f^−qt + rt·f + st，經 cubic spline 插值到所有 timestep。&quot;,
+        &quot;model&quot;: &quot;影像生成：DDPM、ADM、SD2.0、SDXL、SD3.5 medium、FLUX.1[dev]；latent 模型在 latent z 上計算。&quot;,
+        &quot;timing&quot;: &quot;離線，每個模型一次。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2、§4.1（L202–288、L382–389）。作者稱 R² 在多數情況超過 0.9，細節在附錄。&quot;,
+        &quot;missing&quot;: &quot;此為 controller 的目標值，本身不是模型內部讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;每個去噪步的 ϵCFG 與 xt，經 Tweedie&#x27;s formula 得 ˆx0|t，取 RAPS 後與 S(t,f) 比較的非對稱 log-spectrum loss。&quot;,
+        &quot;output&quot;: &quot;對 xt 的梯度更新（強度 η，非對稱懲罰 a），再交給一般 sampler 步驟。&quot;,
+        &quot;model&quot;: &quot;同上六個模型；作用位置為去噪步之間的 latent。&quot;,
+        &quot;timing&quot;: &quot;推論時，每個去噪步於 CFG 合成之後、sampler 更新之前。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.3、Algorithm 1、表 1–2（L289–346、L460–537）。ADM（ImageNet）FID 由 Vanilla 9.29 降為 7.81；SDXL（w=7.5）HPSv3 由 8.426 升為 8.829。DDPM 上 FID 48.63，ϵ-rescaling 為 48.53。SDXL 每步額外耗時 0.0952s，對 2.47s 為 +3.86%（L494–498）。&quot;,
+        &quot;missing&quot;: &quot;驅動 guidance 的訊號由 noise prediction 推得，依 S02、R27 屬每步輸出層級，缺合格的可解釋性讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;ˆxtrain0|t 與 ˆxinfer0|t 的平均功率譜比較。&quot;,
+        &quot;output&quot;: &quot;訓練與推論之間依頻率、channel、timestep 而異的 spectral mismatch 觀察（圖 2）。&quot;,
+        &quot;model&quot;: &quot;ADM、SD2.0、SDXL、SD3.5、FLUX。&quot;,
+        &quot;timing&quot;: &quot;分析階段。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2.2（L151–169）、圖 2（L248–255）。&quot;,
+        &quot;missing&quot;: &quot;僅為診斷分析，訊號同屬輸出層級。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;介入與成效已在主結果表驗證，但驅動 guidance 的訊號是由 noise prediction 推得的 ˆx0|t 功率譜，屬輸出層級，缺合格的模型內部讀數。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;pi1/iterative search / optimization&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;Algorithm 1 第 7–8 行在每個去噪步以 spectral loss 對 xt 做梯度更新步，規則包將擴散模型每個去噪步的 gradient guidance 歸入此類。正式資格仍取決於訊號來源。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/reweight decoding&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;介入在去噪步之間修改 latent xt，規則包將擴散模型改 guidance 或在去噪步之間改 latent 歸為 decoding distribution（mech.06）。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.10&quot;,
+        &quot;relation&quot;: &quot;用途相近&quot;,
+        &quot;reason&quot;: &quot;RAPS 是對 ˆx0|t 的統計量，但 ˆx0|t 是 noise prediction 與當步 latent 的固定函數，依 S02、R27 屬每步輸出層級，不算模型內部統計量。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;Spectral Prior for Reducing Exposure Bias in&quot;
+      },
+      {
+        &quot;line_start&quot;: 42,
+        &quot;line_end&quot;: 42,
+        &quot;quote&quot;: &quot;arXiv:2607.22091v1  [cs.CV]  24 Jul 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 332,
+        &quot;line_end&quot;: 332,
+        &quot;quote&quot;: &quot;ˆx0|t ← (xt − σt sg[ϵCFG])/√ ¯αt ▷ Tweedie’s formula&quot;
+      },
+      {
+        &quot;line_start&quot;: 333,
+        &quot;line_end&quot;: 333,
+        &quot;quote&quot;: &quot;yt ← RadialAvg(|F ˆx0|t|2) ▷ Extract RAPS&quot;
+      },
+      {
+        &quot;line_start&quot;: 335,
+        &quot;line_end&quot;: 335,
+        &quot;quote&quot;: &quot;xt ← xt − η ∇xt Lspec ▷ Spectral Alignment&quot;
+      },
+      {
+        &quot;line_start&quot;: 268,
+        &quot;line_end&quot;: 271,
+        &quot;quote&quot;: &quot;we collect reference power spectra via the following procedure:&quot;
+      },
+      {
+        &quot;line_start&quot;: 464,
+        &quot;line_end&quot;: 464,
+        &quot;quote&quot;: &quot;Vanilla 9.29 19.48 1.133 0.5939&quot;
+      },
+      {
+        &quot;line_start&quot;: 468,
+        &quot;line_end&quot;: 468,
+        &quot;quote&quot;: &quot;SPA (Ours) 7.81 10.25 1.226 0.6184&quot;
+      },
+      {
+        &quot;line_start&quot;: 521,
+        &quot;line_end&quot;: 521,
+        &quot;quote&quot;: &quot;Vanilla 8.426 0.791 0.341&quot;
+      },
+      {
+        &quot;line_start&quot;: 525,
+        &quot;line_end&quot;: 525,
+        &quot;quote&quot;: &quot;SPA (Ours) 8.829 0.829 0.341&quot;
+      },
+      {
+        &quot;line_start&quot;: 497,
+        &quot;line_end&quot;: 498,
+        &quot;quote&quot;: &quot;the overhead is only +3.86%&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2607.22091v1，首次公開日為 2026-07-24，符合年份門檻；所附來源只能確認預印本版本。SPA 在每個去噪步以 Tweedie&#x27;s formula 由 noise prediction（ϵCFG）與 xt 算出 ˆx0|t，取其 RAPS 功率譜與預先擬合的 spectral prior 比較，再以梯度更新 xt（Algorithm 1）。決定寫入的訊號只來自每次 denoiser 呼叫輸出的 noise prediction 及當步 latent 的固定函數，依 S02 與 R27 屬每步輸出層級，對應 criterion-1，未構成合格的可解釋性讀數。各設定（ADM、DDPM、SD2.0、SDXL、SD3.5、FLUX.1）都使用同一訊號，全篇無合格 loop。去噪步 spectral guidance、離線擬合的 spectral prior 與 exposure bias 評測可重用，因此列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2607.22091v1&quot;,
+    &quot;source_sha256&quot;: &quot;8581574924e9424eb89c1cc10d36348cc3183d28d357a0752e03caa1b496467d&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2607.22091v1&quot;,
+    &quot;research_purpose&quot;: &quot;降低擴散模型取樣時的 exposure bias，校正訓練與推論之間依頻率而異的功率譜偏差，以提升生成影像品質。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.10.html">查有 read.10 · 模型內部統計量 的正式 loop</a></p></main></html>
