@@ -2,8 +2,139 @@
   &quot;id&quot;: &quot;2606.25010&quot;,
   &quot;title&quot;: &quot;Emergent Capabilities Arise Randomly from Learning Sparse Attention Patterns&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2606.25010&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2606.25010&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;Pythia checkpoint 上以 attention map patching 選出 causal attention heads 的流程、依 ground-truth pattern 對 attention scores 加偏的訓練介入，以及 linear map 與 cellular automata 合成任務。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;單一樣本 prefix；同一 Pythia 初始化 seed 的 post-emergence 與前一個 pre-emergence checkpoint 上各 head 的 attention score matrix。&quot;,
+        &quot;output&quot;: &quot;每個 head 的 Δp（正確 token 機率變化），排除 attention sink 後取 top K = 16 causal heads。&quot;,
+        &quot;model&quot;: &quot;Pythia 14M、31M、70M、160M、410M，各 10 個初始化 seed 的 checkpoints；文字模態。&quot;,
+        &quot;timing&quot;: &quot;訓練完成後對歷史 checkpoints 離線分析。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2.2、附錄 A.1–A.2、表 1（L153–197、L643–691）。表 1 中 Pythia 410m 跨樣本 causal head 集合的平均 IOU 為 0.229，隨機基線平均 0.048。&quot;,
+        &quot;missing&quot;: &quot;讀數只用來驗證因果假說，未驅動部署或訓練中的介入（criterion-2）。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;選出的 K 個 causal heads 在 post-emergence checkpoint 的 attention patterns。&quot;,
+        &quot;output&quot;: &quot;pre-emergence checkpoint 中這些 heads 的 attention pattern 被固定為 post-emergence 值後的正確 token 機率。&quot;,
+        &quot;model&quot;: &quot;Pythia pre-emergence checkpoint 的 attention。&quot;,
+        &quot;timing&quot;: &quot;離線分析，單次前向。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2.2–2.3、圖 2(d)（L177–197、L234–238）。原文稱 K 越大目標 token 機率上升越多；具體數值只見於圖，未逐一核對。&quot;,
+        &quot;missing&quot;: &quot;介入僅作因果驗證，不是改進模型的控制迴圈。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;人為定義的 ground-truth attention pattern（linear map 與 cellular automata 任務）。&quot;,
+        &quot;output&quot;: &quot;加偏後的 attention scores 與訓練 loss 曲線。&quot;,
+        &quot;model&quot;: &quot;單層（linear map）或 4 層（cellular automata）transformer，D = 128、H = 8。&quot;,
+        &quot;timing&quot;: &quot;訓練期間。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3、附錄 B.3、圖 5、圖 9（L345–355、L407–411、L771–775）。s = 8、S = 16 時無介入 10,000 步幾乎無進展，介入後不到 1,000 步收斂。&quot;,
+        &quot;missing&quot;: &quot;加偏訊號不是模型讀數（criterion-1）。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;合成 linear map 與 cellular automata 資料集，變化 context length（state size S）與 sparsity s。&quot;,
+        &quot;output&quot;: &quot;訓練 loss 動態、loss plateau 長度，以及 heads 數、head dimension、MLP-Mixer 等架構比較。&quot;,
+        &quot;model&quot;: &quot;transformer 與 MLP-Mixer。&quot;,
+        &quot;timing&quot;: &quot;訓練實驗。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3–4、圖 5–7（L239–460）。&quot;,
+        &quot;missing&quot;: &quot;無讀數驅動的介入，可作 benchmark 與負結果參考。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;attention patching 的結果只用於因果驗證，未用來改變部署或訓練中的模型；attention bias 介入的訊號是人為定義的 ground-truth pattern，不是由模型讀數決定。&quot;,
+    &quot;missing&quot;: [
+      &quot;pi&quot;,
+      &quot;scope&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.08&quot;,
+        &quot;relation&quot;: &quot;讀數相符&quot;,
+        &quot;reason&quot;: &quot;附錄 A.1 逐一 head 以 post-emergence 的 attention score matrix 取代 pre-emergence 的，量測正確 token 機率變化並排序選出 causal heads，屬元件的因果定位。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/clamp / overwrite&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§2.2 把選出的 K 個 heads 的 attention pattern 固定為 post-emergence 模型的值；但僅用於因果驗證（criterion-2）。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/attention&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;patching 與 §3／附錄 B.3 的 attention bias 皆直接改寫前向計算中的 attention scores。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;criterion-1&quot;,
+        &quot;relation&quot;: &quot;attention bias 設定不符&quot;,
+        &quot;reason&quot;: &quot;附錄 B.3 的加偏依人為定義的 ground-truth attention pattern，不是模型讀數。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;Sparse Attention Patterns&quot;
+      },
+      {
+        &quot;line_start&quot;: 50,
+        &quot;line_end&quot;: 50,
+        &quot;quote&quot;: &quot;arXiv:2606.25010v1  [cs.LG]  23 Jun 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 153,
+        &quot;line_end&quot;: 153,
+        &quot;quote&quot;: &quot;We validate this hypothesis by tracking how each attention&quot;
+      },
+      {
+        &quot;line_start&quot;: 187,
+        &quot;line_end&quot;: 188,
+        &quot;quote&quot;: &quot;and select the top K = 16 heads with the largest change&quot;
+      },
+      {
+        &quot;line_start&quot;: 192,
+        &quot;line_end&quot;: 193,
+        &quot;quote&quot;: &quot;patching the attention heads alone recovers the performance gap between&quot;
+      },
+      {
+        &quot;line_start&quot;: 227,
+        &quot;line_end&quot;: 228,
+        &quot;quote&quot;: &quot;Our causal ablations additionally show that attention pattern learning is a bottleneck for language&quot;
+      },
+      {
+        &quot;line_start&quot;: 649,
+        &quot;line_end&quot;: 650,
+        &quot;quote&quot;: &quot;We select causal heads by applying this ablation to each&quot;
+      },
+      {
+        &quot;line_start&quot;: 689,
+        &quot;line_end&quot;: 689,
+        &quot;quote&quot;: &quot;IOU 0.455 0.185 0.333 0.280 0.143 0.143 0.067 0.229&quot;
+      },
+      {
+        &quot;line_start&quot;: 771,
+        &quot;line_end&quot;: 772,
+        &quot;quote&quot;: &quot;attention pattern (see Figure 3 and Section 3) and artificially increasing a model’s attention scores&quot;
+      },
+      {
+        &quot;line_start&quot;: 773,
+        &quot;line_end&quot;: 774,
+        &quot;quote&quot;: &quot;almost no progress after 10,000 steps, while the intervention enables training convergence in under&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2606.25010v1，日期 2026-06-23，符合年份門檻；正式出版資訊未獲確認。§2.2 與附錄 A.1 對 Pythia 的 pre-emergence checkpoint 逐一 attention head 填入 post-emergence checkpoint 的 attention score matrix，依正確 token 機率變化 Δp 選 top K = 16 個 causal heads，再一起 patch 以顯示 attention patterns 可恢復能力差距。此實驗目的在驗證「學會 attention pattern 是 emergence 的瓶頸」這一因果假說，屬只為驗證因果的 pure diagnosis，依收錄條件第 2 條不收（criterion-2）。§3 與附錄 B.3 的 attention bias 介入依人為定義的 ground-truth attention pattern 加偏，訊號不是模型讀數，對應 criterion-1。其餘為 scaling、架構比較等分析。整篇無合格 loop；causal head 選取流程、attention 介入與合成任務可重用，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2606.25010v1&quot;,
+    &quot;source_sha256&quot;: &quot;d15a9685ddf7b76e6e0d652dbf842ebc85a32953b297eef2d7afc41d882f7051&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2606.25010v1&quot;,
+    &quot;research_purpose&quot;: &quot;解釋語言模型能力突現（emergence）的機制，檢驗突現是否對應學會任務相關的 sparse attention patterns，並研究 context length、sparsity 與架構對學習 attention pattern 難度的影響。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

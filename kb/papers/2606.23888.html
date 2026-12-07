@@ -2,8 +2,125 @@
   &quot;id&quot;: &quot;2606.23888&quot;,
   &quot;title&quot;: &quot;E-MRL: Cross-view Aligned Evidence-driven Multimodal Reinforcement Learning for Reliable 3D Tumor Analysis&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2606.23888&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2606.23888&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;以模型自行輸出的 key evidence slice 經 Verifier 重查所得 cross-view consistency reward，搭配 GRPO 訓練 3D CT 報告生成模型；以及 AbdomenAtlas3.0 上的 B-Acc、屬性準確率與 K-Hit 評測和獎勵消融。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;policy 輸出的 key slice index k、由該切片經 Verifier 以固定 prompt 生成的局部描述 Ylocal，以及 ground-truth 報告與 kgt。&quot;,
+        &quot;output&quot;: &quot;cross-view consistency reward rc：LLM-as-judge 的 size、location、enhancement 屬性分數加權和，減去 λ=0.3 乘以 1−IoU([k−1,k+1],[kgt−1,kgt+1])。&quot;,
+        &quot;model&quot;: &quot;Qwen3-VL-8B（policy 與權重共享的 Verifier），Qwen-235B 作 judge；3D CT 影像與文字。&quot;,
+        &quot;timing&quot;: &quot;RL 訓練期間，每個 rollout 生成後計算。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2–3.3（L221–277）定義流程與算式。表 1 Avg. B-Acc：SFT+GRPO（re, rf）86.95，SFT+E-MRL 87.93；表 2 Avg.：64.76 對 67.53（L372–373、L417–418）。&quot;,
+        &quot;missing&quot;: &quot;訊號為模型輸出文字與標註比對，非 interpretability readout。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Rtotal = 0.3·re + 0.5·rf + 0.2·rc 的 group 內獎勵。&quot;,
+        &quot;output&quot;: &quot;GRPO advantage 與 policy 參數更新。&quot;,
+        &quot;model&quot;: &quot;Qwen3-VL-8B 的 projection layer 與 LLM 參數。&quot;,
+        &quot;timing&quot;: &quot;SFT 之後的 RL 階段，約 2,000 個 SFT 出錯樣本。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.4、§4.1（L278–316）。表 1 Avg. B-Acc：SFT 83.57，SFT+E-MRL 87.93（L370、L373）。&quot;,
+        &quot;missing&quot;: &quot;缺合格讀數驅動獎勵。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;AbdomenAtlas3.0 的胰、腎、肝腫瘤 CT 與報告。&quot;,
+        &quot;output&quot;: &quot;sensitivity、specificity、B-Acc、屬性準確率與 K-Hit。&quot;,
+        &quot;model&quot;: &quot;E-MRL 及商用、2D、3D 醫療 VLM 與 RadGPT 基線。&quot;,
+        &quot;timing&quot;: &quot;測試集評估。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.1–4.2、表 1–2（L302–327、L337–418）。屬性與 K-Hit 以 Qwen-235B 評估，表 2 以 RadGPT 生成報告為參考。&quot;,
+        &quot;missing&quot;: &quot;評測本身不構成 loop。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;獎勵驅動 gradient update 的環節已驗證，但驅動訊號是模型輸出文字與標註的比對，缺合格的 interpretability readout。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;pi1/becomes objective&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.3 將 re、rf、rc 加權為 Rtotal，§3.4 以 GRPO 的 group-normalized advantage 納入訓練目標。正式迴圈資格仍取決於獎勵訊號來源。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/gradient update&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.4 以 GRPO 目標更新 policy；§4.1 記載 RL 階段更新 projection layer 與 LLM 參數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.12&quot;,
+        &quot;relation&quot;: &quot;用途相近&quot;,
+        &quot;reason&quot;: &quot;LLM-as-judge 評讀的是模型最終報告與 Verifier 的局部描述，屬輸出文字與 ground-truth 的比對，並非評讀思維鏈或內部輸出。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 5,
+        &quot;quote&quot;: &quot;E-MRL: Cross-view Aligned Evidence-driven&quot;
+      },
+      {
+        &quot;line_start&quot;: 40,
+        &quot;line_end&quot;: 40,
+        &quot;quote&quot;: &quot;arXiv:2606.23888v1  [eess.IV]  22 Jun 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 228,
+        &quot;line_end&quot;: 229,
+        &quot;quote&quot;: &quot;slice, Ik. Subsequently, Ik is fed into a Verifier (a weight-shared copy of the VLM)&quot;
+      },
+      {
+        &quot;line_start&quot;: 239,
+        &quot;line_end&quot;: 240,
+        &quot;quote&quot;: &quot;γrc, where α, β, γ are empirically tuned coefficients, finally set to (0.3, 0.5, 0.2).&quot;
+      },
+      {
+        &quot;line_start&quot;: 266,
+        &quot;line_end&quot;: 267,
+        &quot;quote&quot;: &quot;judge and imposes a spatial penalty based on intersection-over-union (IoU):&quot;
+      },
+      {
+        &quot;line_start&quot;: 280,
+        &quot;line_end&quot;: 280,
+        &quot;quote&quot;: &quot;network, we employ Group Relative Policy Optimization (GRPO).&quot;
+      },
+      {
+        &quot;line_start&quot;: 315,
+        &quot;line_end&quot;: 315,
+        &quot;quote&quot;: &quot;During RL, both the projection layer and LLM parameters are updated&quot;
+      },
+      {
+        &quot;line_start&quot;: 370,
+        &quot;line_end&quot;: 370,
+        &quot;quote&quot;: &quot;SFT 66.67 71.01 82.74 75.88 79.75 92.97 84.57 86.24 86.57 87.10 90.31 88.58 83.57&quot;
+      },
+      {
+        &quot;line_start&quot;: 373,
+        &quot;line_end&quot;: 373,
+        &quot;quote&quot;: &quot;SFT+E-MRL 78.79 84.06 83.21 82.43 89.74 94.44 83.82 88.23 90.32 92.54 94.81 93.14 87.93&quot;
+      },
+      {
+        &quot;line_start&quot;: 418,
+        &quot;line_end&quot;: 418,
+        &quot;quote&quot;: &quot;SFT+E-MRL 51.96 66.67 52.94 54.90 73.91 76.33 79.71 71.01 79.84 49.61 88.37 65.12 67.53&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2606.23888v1，首次公開日為 2026-06-22，符合年份門檻；正式出版資訊未獲確認。E-MRL 以 GRPO 訓練 Qwen3-VL-8B，獎勵由 tumor existence、LLM-as-judge 屬性評分與 cross-view consistency 組成。cross-view consistency 取模型在輸出文字中自行指定的 key slice index，交給權重共享的 Verifier 重新描述該切片，再以 LLM-as-judge 比對 ground-truth 報告並加上切片 IoU 懲罰。獎勵訊號全部來自模型最終輸出文字（報告、key slice index、局部描述）與標註比對，未讀取模型內部激活、注意力、梯度或其他內部表徵，缺合格的 interpretability readout，對應 criterion-1。整篇無合格 loop。Verifier 重查與 key slice 證據獎勵的設計、AbdomenAtlas3.0 上的 K-Hit 評測與獎勵消融可重用，因此列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2606.23888v1&quot;,
+    &quot;source_sha256&quot;: &quot;26bddb97a912e7a68530c2a7b4b7ef7d7527c2a4401d7f9c2ad2d14b670ca984&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2606.23888v1&quot;,
+    &quot;research_purpose&quot;: &quot;降低 3D CT 腫瘤報告生成中的 visual hallucination，要求模型指出支持診斷的 key evidence slice，並提升腫瘤偵測與屬性描述準確率。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.12.html">查有 read.12 · 評讀模型推理或內部輸出 的正式 loop</a></p></main></html>
