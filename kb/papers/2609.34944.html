@@ -2,8 +2,120 @@
   &quot;id&quot;: &quot;2609.34944&quot;,
   &quot;title&quot;: &quot;Adjoint Guidance Flow: Amortized Critic Guidance for VLA Policies&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2609.34944&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2609.34944&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;AGF 的 adjoint costate 回歸 guidance network、推論期對 flow-based VLA 動作去噪的加性修正，以及多基準與實機成功率評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;VLA 策略 rollout 的觀測、機器人狀態與執行的動作前綴，終端稀疏成功獎勵。&quot;,
+        &quot;output&quot;: &quot;10 個 Q-function 的 ensemble，以 mean − 0.5 std 悲觀彙總的 action-value。&quot;,
+        &quot;model&quot;: &quot;獨立 critic：每員為四層 CNN 編碼器加 MLP，影像與動作模態。&quot;,
+        &quot;timing&quot;: &quot;離線以 SARSA 式 TD 目標訓練後凍結。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2.2、§4.1、附錄 B.2.1（L148–165、L418–423、L913–919）；圖 3 顯示成功 rollout 的預測值高於失敗者。&quot;,
+        &quot;missing&quot;: &quot;critic 不讀取被控 VLA 的內部狀態，非合格 interpretability readout。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;觀測的視覺特徵（重用 critic 編碼器）、flow timestep、機器人狀態與當下動作狀態 at。&quot;,
+        &quot;output&quot;: &quot;近似 costate λt 的 guidance 向量，推論時以 −βt·gϕ 加入每個 flow step。&quot;,
+        &quot;model&quot;: &quot;凍結的 SmolVLA、π0.5、MolmoAct2 flow action expert，加上 FiLM 調變 MLP 的 guidance network。&quot;,
+        &quot;timing&quot;: &quot;guidance network 離線回歸 adjoint 目標；推論時每個 flow step 一次前向。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1–3.2、§4.1、表 2–3（L275–290、L393–410、L424–433、L564–573）。表 2 suite-level 下 AGF 相對 Base 提升 2.6–4.4 個百分點；表 3 實機 pooled 成功率 Base 66.7%、QGF 68.0%、AGF 84.0%，McNemar p=0.007，overhead 11.2 ms/chunk。&quot;,
+        &quot;missing&quot;: &quot;控制訊號來自外部 critic，缺合格讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;base policy 的 N 個候選動作與 critic 分數。&quot;,
+        &quot;output&quot;: &quot;選出 critic 最高者（Q-BoN 基線）。&quot;,
+        &quot;model&quot;: &quot;MolmoAct2 於 LIBERO-Pro。&quot;,
+        &quot;timing&quot;: &quot;推論時。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.1、附錄 C.2、表 7（L437–440、L1130–1157）。N 增加時 ¯Qbest − ¯Qmean 單調上升，Goal 成功率由 10.4% 降至 0.6%。&quot;,
+        &quot;missing&quot;: &quot;屬負結果與基線，訊號同樣非合格讀數。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;介入、作用位置與成效均已驗證，但訊號來源是外部 critic 對動作價值的估計，缺從被控 VLA 內部讀出的合格 interpretability readout。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;U2/add / subtract vector&quot;,
+        &quot;relation&quot;: &quot;操作相近&quot;,
+        &quot;reason&quot;: &quot;式 (12) 在每個 Euler flow step 以 −βt·gϕ 修正 velocity，屬對動作狀態加入向量；作用在 VLA 輸出動作的生成過程而非內部 activation。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;不相符&quot;,
+        &quot;reason&quot;: &quot;critic 以自身 CNN 編碼觀測並估計 Q 值，未讀取被控 VLA 的內部狀態，不屬模型內部統計量。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/select candidate&quot;,
+        &quot;relation&quot;: &quot;僅基線相符&quot;,
+        &quot;reason&quot;: &quot;Q-BoN 基線依 critic 從 N 個候選動作中選最高者，附錄 C.2 報告其過度最佳化負結果。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 5,
+        &quot;quote&quot;: &quot;AMORTIZED CRITIC GUIDANCE FOR VLA POLICIES&quot;
+      },
+      {
+        &quot;line_start&quot;: 65,
+        &quot;line_end&quot;: 65,
+        &quot;quote&quot;: &quot;arXiv:2609.34944v1  [cs.LG]  28 Sep 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 164,
+        &quot;line_end&quot;: 165,
+        &quot;quote&quot;: &quot;every guidance method we compare, AGF included, uses its action gradient.&quot;
+      },
+      {
+        &quot;line_start&quot;: 279,
+        &quot;line_end&quot;: 279,
+        &quot;quote&quot;: &quot;our guidance network gϕ reuses a frozen visual encoder of one critic ensemble member&quot;
+      },
+      {
+        &quot;line_start&quot;: 284,
+        &quot;line_end&quot;: 284,
+        &quot;quote&quot;: &quot;The control ut = −βtgϕ(s, at, t) gives the Euler transition&quot;
+      },
+      {
+        &quot;line_start&quot;: 913,
+        &quot;line_end&quot;: 914,
+        &quot;quote&quot;: &quot;each a four-layer CNN encoder followed by an MLP&quot;
+      },
+      {
+        &quot;line_start&quot;: 429,
+        &quot;line_end&quot;: 429,
+        &quot;quote&quot;: &quot;AGF improves the pretrained VLA by 2.6–4.4 percentage points across&quot;
+      },
+      {
+        &quot;line_start&quot;: 571,
+        &quot;line_end&quot;: 571,
+        &quot;quote&quot;: &quot;Pooled (n=75) 66.7 68.0 (9/8) 84.0 (17/4)&quot;
+      },
+      {
+        &quot;line_start&quot;: 1133,
+        &quot;line_end&quot;: 1134,
+        &quot;quote&quot;: &quot;the actual success rate collapses, which is a&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2609.34944v1，日期 2026-09-28，符合年份門檻；正式出版資訊未獲確認。AGF 以獨立訓練的 critic ensemble（各自的四層 CNN 編碼器加 MLP，以 SARSA 式 TD 目標訓練）估計 action-value，將終端 critic gradient 經凍結的 flow 反傳為 costate，再回歸到輕量 guidance network，推論時以該網路輸出修正 VLA 的 flow 去噪軌跡。驅動介入的訊號是外部 value critic 對觀測與動作的估計，並非從被控 VLA 讀出的 interpretability readout；guidance network 只重用 critic 的視覺編碼器。各主要設定均缺合格讀數，對應 criterion-1。推論期 flow guidance、critic 品質檢驗、Best-of-N 過度最佳化負結果與 LIBERO、RoboCasa、LIBERO-Pro、實機評測可重用，因此列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2609.34944v1&quot;,
+    &quot;source_sha256&quot;: &quot;12883ffdf3c38569af340343e1bcfc41580f204fe7bf87e9852caf9639ac1ea2&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2609.34944v1&quot;,
+    &quot;research_purpose&quot;: &quot;在不微調預訓練 flow-based VLA 的前提下，以 critic guidance 提升長期任務成功率，並降低推論期的 critic 反傳成本。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>
