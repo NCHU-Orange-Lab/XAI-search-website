@@ -2,8 +2,143 @@
   &quot;id&quot;: &quot;2607.27574&quot;,
   &quot;title&quot;: &quot;Policy Gradient Steering: Interventions from Behavioral Objectives&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2607.27574&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2607.27574&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;Policy Gradient Steering：由少量 reward-scored 軌跡累積 activation 梯度得出可縮放、可組合、可移除的加性 steering vector，並以 activation-space Fisher 曲率依 KL 預算校準強度；另含 two-route gridworld、Lichess 戰術題（Maia）、Google Research Football 三組評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;少量以 behavioral reward 計分的 rollouts 或 demonstrations，及其在所選 activation site 的 ∇h log π(a|o)。&quot;,
+        &quot;output&quot;: &quot;單一與狀態無關的 steering vector v_PGS，以及依 KL 預算 ε 由 v⊤Fv 算出的強度 α。&quot;,
+        &quot;model&quot;: &quot;凍結的 policy：gridworld MLP、Maia-1100／1500／1900 西洋棋模型、Google Research Football 團隊 policy。&quot;,
+        &quot;timing&quot;: &quot;部署後擬合一次（一次梯度估計），推論時加到前向計算。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2–3.3、Algorithm 1（L204–269）定義向量、Fisher 校準與介入式 (9)。&quot;,
+        &quot;missing&quot;: &quot;方向由行為目標最佳化得出，缺 interpretability readout 驅動決定。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;two-route gridworld 中凍結 policy 的軌跡或每條路線一個 demonstration。&quot;,
+        &quot;output&quot;: &quot;上路線偏好機率與路徑長度。&quot;,
+        &quot;model&quot;: &quot;MLP policy，PGS 介入 h1_post 與 h2_post，baselines 介入 h2_post。&quot;,
+        &quot;timing&quot;: &quot;推論時。&quot;,
+        &quot;verified&quot;: &quot;表 1（L310–318）：無介入 Top prob. 0.43±0.06，CAA 0.41±0.07，PGS 0.82±0.07，Fine-tuning 0.86±0.13。表 3 兩個 demonstration 時 PGS 仍為 0.82±0.07。§4.3（L360–371）說明 CAA 在分支觀測上的對比為零。&quot;,
+        &quot;missing&quot;: &quot;CAA、COAST、K-Steer 為 baselines，此負結果可作 contrastive steering 的對照資料，不構成作者方法的讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;每個戰術 motif（fork、pin、skewer）40 題 Lichess 訓練題，canonical move 給 reward 1。&quot;,
+        &quot;output&quot;: &quot;held-out 題目上 canonical move NLL 的增益、組合保留率 R_min 與組合 KL。&quot;,
+        &quot;model&quot;: &quot;Maia-1500（另含 1100、1900）六個 residual blocks。&quot;,
+        &quot;timing&quot;: &quot;各 motif 獨立擬合與校準，推論時疊加。&quot;,
+        &quot;verified&quot;: &quot;表 4（L434–441）：PGS 1,152 個 scalars，isolated gain 0.403±0.005，composed gain 0.804±0.014；表 5 跨 checkpoint；表 6 層配置比較，gradient-selected cross-layer 的 min. retention 1.600±0.032 最高、isolated gain 0.356±0.012 最低。&quot;,
+        &quot;missing&quot;: &quot;層配置依梯度範數的條件是否算讀數待裁定（見 issues）。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;group_pressure 等四個 Google Research Football 團隊 policy 的全場比賽軌跡，reward 為完成傳球、奪回球權或射門事件。&quot;,
+        &quot;output&quot;: &quot;傳球嘗試、完成傳球、淨勝球與 KL；跨對手轉移結果。&quot;,
+        &quot;model&quot;: &quot;Song et al. (2024) 釋出的凍結多智能體團隊 policy。&quot;,
+        &quot;timing&quot;: &quot;擬合後於 held-out 比賽推論時套用。&quot;,
+        &quot;verified&quot;: &quot;表 8（L542–551）：同 KL 預算下 PGS 完成傳球 29.80±16.04，基底 6.00±4.58，LoRA 32.00±17.68；表 9–11 跨對手與多目標結果。&quot;,
+        &quot;missing&quot;: &quot;缺 interpretability readout。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;介入方向與強度皆由行為目標的梯度與 Fisher 曲率決定，缺合格的 interpretability readout 驅動介入；表 6 依梯度範數選層的條件是否構成讀數驅動的介入待裁定。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;scope&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;U2/add / subtract vector&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;式 (9) 於推論時對所選 activation 加上 αv_PGS，基底 policy 權重不變。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.01&quot;,
+        &quot;relation&quot;: &quot;用途相近、未構成讀數&quot;,
+        &quot;reason&quot;: &quot;v_PGS 是 log π 對 activation 的梯度，但梯度只用來決定 steering 方向，且被微分的對象是外部指定的 behavioral return，不是方向、probe 或特徵；依規則包 1 節第 4 條屬端到端學出的介入。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Policy Gradient Steering: Interventions from Behavioral Objectives&quot;
+      },
+      {
+        &quot;line_start&quot;: 91,
+        &quot;line_end&quot;: 91,
+        &quot;quote&quot;: &quot;arXiv:2607.27574v1  [cs.LG]  30 Jul 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 219,
+        &quot;line_end&quot;: 222,
+        &quot;quote&quot;: &quot;averages these&quot;
+      },
+      {
+        &quot;line_start&quot;: 224,
+        &quot;line_end&quot;: 225,
+        &quot;quote&quot;: &quot;h ← h + αvPGS. (9)&quot;
+      },
+      {
+        &quot;line_start&quot;: 242,
+        &quot;line_end&quot;: 243,
+        &quot;quote&quot;: &quot;we use the activation-space Fisher&quot;
+      },
+      {
+        &quot;line_start&quot;: 307,
+        &quot;line_end&quot;: 309,
+        &quot;quote&quot;: &quot;PGS instead shifts the route preference in the&quot;
+      },
+      {
+        &quot;line_start&quot;: 317,
+        &quot;line_end&quot;: 317,
+        &quot;quote&quot;: &quot;PGS (ours) 0.42 ± 0.11 0.82 ± 0.07 0.83 ± 0.07 4.54 ± 0.13&quot;
+      },
+      {
+        &quot;line_start&quot;: 313,
+        &quot;line_end&quot;: 313,
+        &quot;quote&quot;: &quot;CAA 0.11 ± 0.08 0.41 ± 0.07 0.52 ± 0.08 4.33 ± 0.08&quot;
+      },
+      {
+        &quot;line_start&quot;: 438,
+        &quot;line_end&quot;: 438,
+        &quot;quote&quot;: &quot;PGS (ours) 1,152 0.403 ± 0.005 0.804 ± 0.014 1.528 ± 0.011 0.689 ± 0.019&quot;
+      },
+      {
+        &quot;line_start&quot;: 477,
+        &quot;line_end&quot;: 477,
+        &quot;quote&quot;: &quot;the combined gradient-norm criterion&quot;
+      },
+      {
+        &quot;line_start&quot;: 490,
+        &quot;line_end&quot;: 490,
+        &quot;quote&quot;: &quot;Gradient-selected cross-layer 192 0.356 ± 0.012 0.754 ± 0.022 1.600 ± 0.032 0.644 ± 0.021&quot;
+      },
+      {
+        &quot;line_start&quot;: 548,
+        &quot;line_end&quot;: 548,
+        &quot;quote&quot;: &quot;PGS (ours) 64.00 ± 30.98 29.80 ± 16.04 −0.40 ± 1.14 0.12 ± 0.01&quot;
+      },
+      {
+        &quot;line_start&quot;: 625,
+        &quot;line_end&quot;: 626,
+        &quot;quote&quot;: &quot;does not by itself establish a semantic or mechanistic inter-&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2607.27574v1，日期 2026-07-30，符合年份門檻；所附來源只能確認預印本版本。PGS 以 policy gradient 對所選 activation 求行為目標 return 加權的 log-likelihood 梯度，平均成單一 steering vector，再以 Fisher 曲率決定強度後加到 activation（§3.2–3.3）。向量完全由外部指定的 behavioral reward 經最佳化得出，作者亦表明行為效果不代表 fitted vector 有語意或機制解釋；沒有 interpretability 讀數參與決定，依規則包 1 節第 4 條（端到端學出的介入）記 criterion-4，主方法不收。CAA、COAST、K-Steer 屬作者明列的 activation steering baselines，依拆列條件不另列。表 6 的 gradient-selected cross-layer 以 fit-side gradient norm 指派各 motif 的層，屬層配置比較條件，見 issues。activation steering 算子、gridworld／chess／football 評測與負結果可重用，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2607.27574v1&quot;,
+    &quot;source_sha256&quot;: &quot;7b23fc2c10a3363e1f25b998ec998afa12d3578db0bd04b9551f231d89eeb058&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2607.27574v1&quot;,
+    &quot;research_purpose&quot;: &quot;在不重訓、不改動基底 policy 權重的條件下，把臨時指定的行為目標轉成可縮放、可組合、可移除的 activation 介入，並檢驗 contrastive activation steering 在決策分支上失效的原因。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.01.html">查有 read.01 · 梯度或擾動歸因 的正式 loop</a></p></main></html>
