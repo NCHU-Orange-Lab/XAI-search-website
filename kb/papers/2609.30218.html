@@ -2,8 +2,125 @@
   &quot;id&quot;: &quot;2609.30218&quot;,
   &quot;title&quot;: &quot;Minimally Invasive Steering of Language Models&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2609.30218&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2609.30218&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;pre-logit steering vector 的推論期最佳化（MISVO）、由 LM head 與 reference token 分布導出的 Fisher-quadratic 正則項，以及 SHP、MBPP+ 上的 reward、diversity、coherence 與 KL 偏移評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;prompt、目前 steering vector 下抽樣的 K 個回應，以及外部 reward（SHP 用 Skywork-Reward-V2-Qwen3-0.6B 分數，MBPP+ 用 held-out unit test 通過比例）。&quot;,
+        &quot;output&quot;: &quot;逐位置更新後的 steering vector u_1:T，以及最佳化過程中 reward 最高的回應。&quot;,
+        &quot;model&quot;: &quot;文字模態。LFM2.5-1.2B-Instruct、Gemma3-4B-IT、Llama-3-8B-Instruct、Phi-4（14B），模型參數全部凍結，介入位置是 LM head 前的 hidden state。&quot;,
+        &quot;timing&quot;: &quot;推論時，逐 prompt 迭代 N 步。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §2–3.1、Algorithm 1（L101–112、L171–218）定義介入與更新。表 1（L389–410）SHP 上 MISVO 的 reward 為 LFM2.5 9.29±0.04、Gemma3 9.56±0.04、Llama3 10.80±0.35、Phi-4 10.25±0.14，BoN 分別為 8.70±0.11、9.10±0.11、9.78±0.08、9.81±0.08。表 2（L445–464）MBPP+ 通過率 MISVO 為 73.9±2.7、76.1±2.1、73.3±1.4，BoN 為 70.3±1.3、73.9±1.0、73.3±1.4。數值為 3 個 seed 的 mean±std。&quot;,
+        &quot;missing&quot;: &quot;驅動更新的訊號是外部 reward 與最後輸出分布，缺合格的 interpretability readout。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;凍結 LM head 權重 W，以及 u=0 時第一步 rollout 的 reference token 分布。&quot;,
+        &quot;output&quot;: &quot;逐位置 Fisher cost matrix ¯F_t，作為 steering vector 的二次正則項，梯度為 ¯F_t u_t。&quot;,
+        &quot;model&quot;: &quot;同上四個凍結 LLM 的 LM head。&quot;,
+        &quot;timing&quot;: &quot;推論時於第一步估計一次，之後整個最佳化過程重用。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §4.1（L226–253）推導與定義；§5.1（L433–435）說明估計方式。表 3（L535–543）LFM2.5-1.2B／SHP 100 個 prompt：MISVO reward 9.60±3.38、Final KL 47.5±12.9；unregularized steering 為 9.31±3.30、162.2±38.3；hidden-space ℓ2 為 8.39±2.86、0.92±1.1；± 為跨 prompt 變異。&quot;,
+        &quot;missing&quot;: &quot;Fisher 矩陣只由 LM head 與最後輸出分布算出，用於限制偏移而非讀取中間層表徵，依現行規則不算讀數。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;介入、控制流程與成效都有原文證據，但決定 steering vector 的訊號是外部 reward 與最後輸出分布的 Fisher 矩陣，缺合格的 interpretability readout。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;U2/add / subtract vector&quot;,
+        &quot;label_zh&quot;: &quot;加入或減去向量&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§2 將 steering vector u_t 直接加到 LM head 前的 hidden state，改變下一 token 分布。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/iterative search / optimization&quot;,
+        &quot;label_zh&quot;: &quot;迭代搜尋與最佳化&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;Algorithm 1 每輪抽 K 個 rollout、計算 reward 梯度與正則項梯度後更新 u，共 N 輪，最後回傳最高 reward 的回應。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.10&quot;,
+        &quot;label_zh&quot;: &quot;模型內部統計量&quot;,
+        &quot;relation&quot;: &quot;用途相近&quot;,
+        &quot;reason&quot;: &quot;Fisher 矩陣以 LM head 權重 W 與 reference policy 的 token 分布計算，並對 reference prefix 取平均；其內容是最後輸出分布對 steering 的敏感度，未讀取中間層狀態，依 1 節第 1 條不算讀數。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Minimally Invasive Steering of Language Models&quot;
+      },
+      {
+        &quot;line_start&quot;: 47,
+        &quot;line_end&quot;: 48,
+        &quot;quote&quot;: &quot;40th Conference on Neural Information Processing Systems (NeurIPS 2026).&quot;
+      },
+      {
+        &quot;line_start&quot;: 48,
+        &quot;line_end&quot;: 48,
+        &quot;quote&quot;: &quot;arXiv:2609.30218v2  [cs.LG]  14 Nov 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 99,
+        &quot;line_end&quot;: 100,
+        &quot;quote&quot;: &quot;An external evaluator assigns a terminal reward R(x, y) ∈ R, which may be non-differentiable or&quot;
+      },
+      {
+        &quot;line_start&quot;: 111,
+        &quot;line_end&quot;: 112,
+        &quot;quote&quot;: &quot;The transformer backbone and&quot;
+      },
+      {
+        &quot;line_start&quot;: 204,
+        &quot;line_end&quot;: 206,
+        &quot;quote&quot;: &quot;ascent direction combines a REINFORCE estimate of the reward gradient with the analytic gradient&quot;
+      },
+      {
+        &quot;line_start&quot;: 244,
+        &quot;line_end&quot;: 244,
+        &quot;quote&quot;: &quot;is the Fisher information matrix of the token distribution with respect to the steering vector ut.&quot;
+      },
+      {
+        &quot;line_start&quot;: 251,
+        &quot;line_end&quot;: 253,
+        &quot;quote&quot;: &quot;Because ¯Ft is computed under the reference policy, it can be estimated&quot;
+      },
+      {
+        &quot;line_start&quot;: 433,
+        &quot;line_end&quot;: 435,
+        &quot;quote&quot;: &quot;We estimate it from the first-step&quot;
+      },
+      {
+        &quot;line_start&quot;: 472,
+        &quot;line_end&quot;: 473,
+        &quot;quote&quot;: &quot;MISVO achieves the highest reported mean reward in six of the&quot;
+      },
+      {
+        &quot;line_start&quot;: 538,
+        &quot;line_end&quot;: 538,
+        &quot;quote&quot;: &quot;MISVO 9.60 ± 3.38 339.9 ± 22.4 47.5 ± 12.9&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2609.30218v2，日期 2026-11-14，並註明 NeurIPS 2026，符合 2024 年起的年份門檻。MISVO 在凍結 LLM 的 LM head 前 hidden state 加入逐位置 steering vector，於推論時以 REINFORCE 估計的 reward 梯度反覆更新。驅動更新的 reward 來自外部 reward model 或 unit test，屬任務輸出分數。Fisher 正則項的 cost matrix 由 LM head 權重與 reference policy 的最後 token 分布算出，作用是限制分布偏移，計算基礎是最後輸出分布的局部 KL 幾何；依 RULEPACK 1 節第 1 條，loop 中決定寫入的訊號全部只來自外部輸出分數與最後輸出分布，不算 interpretability readout，對應 criterion-1。pre-logit steering 的介入與最佳化流程、Fisher 正則項及 SHP、MBPP+ 評測可重用，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2609.30218v2&quot;,
+    &quot;source_sha256&quot;: &quot;bd8e577e2ac392f1a306667942fc5a02a7a422ffdbb82ac84396681b0795e572&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2609.30218v2&quot;,
+    &quot;research_purpose&quot;: &quot;在不更新模型參數的前提下做 test-time alignment，提高外部 reward，同時以 Fisher 正則項限制 steering 造成的輸出分布偏移（oversteering）。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.10.html">查有 read.10 · 模型內部統計量 的正式 loop</a></p></main></html>
