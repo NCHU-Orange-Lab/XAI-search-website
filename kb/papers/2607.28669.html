@@ -2,8 +2,109 @@
   &quot;id&quot;: &quot;2607.28669&quot;,
   &quot;title&quot;: &quot;LARA: Lightweight Adapters in the Residual Stream for Composable Adaptation and Alignment&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2607.28669&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2607.28669&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;LARA residual-stream 低秩 adapter、推論時強度係數 γ、讀 hidden state 的逐 token 線性 router，以及與 LoRA 同參數量的 fine-tuning／DPO 比較。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;凍結基礎模型指定層的 hidden state（經 LayerNorm）。&quot;,
+        &quot;output&quot;: &quot;低秩修正量，乘 γ、α 後加回 residual stream。&quot;,
+        &quot;model&quot;: &quot;文字模態，Qwen2.5 1.5B Instruct；六層或單層中段 bridge。&quot;,
+        &quot;timing&quot;: &quot;訓練以任務 loss（code fine-tuning、UltraFeedback DPO）學得，推論時每個位置施加。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2、§3.1、表 2（L161–163、L241–246）：DPO reward accuracy LARA 0.625（2.39M）、LoRA 0.613（2.18M），frozen base 0.55。&quot;,
+        &quot;missing&quot;: &quot;寫入映射只以任務目標訓練，非合格讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;研究者指定的係數 γ（0 至 3）。&quot;,
+        &quot;output&quot;: &quot;縮放後的 adapter 修正量。&quot;,
+        &quot;model&quot;: &quot;同上。&quot;,
+        &quot;timing&quot;: &quot;推論時，不需重訓。&quot;,
+        &quot;verified&quot;: &quot;§3.2、表 3（L232–281）：六層設定 perplexity 由 γ=0 的 5.34 降至 γ=1 的 1.71，γ=3 為 219.37；單層 bridge γ=3 為 5.51。&quot;,
+        &quot;missing&quot;: &quot;γ 為固定設定的掃描，未由讀數決定。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;某一層的基礎 hidden state。&quot;,
+        &quot;output&quot;: &quot;每個 token 對七種行為的分布，用於加權混合各行為修正量。&quot;,
+        &quot;model&quot;: &quot;約 11k 參數的 linear router，七組 LARA 模組共用凍結基礎模型。&quot;,
+        &quot;timing&quot;: &quot;推論時逐 token。&quot;,
+        &quot;verified&quot;: &quot;§3.3、表 4（L286–324）：fine-tuned 行為 recovery 0.87–0.99，preference 1.00；math、medical own weight 0.96、0.94。&quot;,
+        &quot;missing&quot;: &quot;router 訓練目標未寫明，屬路由目標的 learned controller，缺合格讀數。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;adapter 與 router 都只以任務或路由目標學得，缺以讀數目標標籤監督或另外算出的合格 interpretability 讀數驅動寫入；γ 由研究者固定設定，未依讀數逐單位決定。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;U2/affine map / adapter / flow&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§2 式 (2) 把低秩映射的輸出乘上 γ 後加回指定層的 residual stream，屬 adapter 形式的激活寫入。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/scale / mask / reweight&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.2 以 γ 縮放 adapter 修正量，§3.3 以 router 分布對七組修正量加權混合。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 5,
+        &quot;quote&quot;: &quot;Residual Stream for Composable Adaptation and&quot;
+      },
+      {
+        &quot;line_start&quot;: 41,
+        &quot;line_end&quot;: 41,
+        &quot;quote&quot;: &quot;arXiv:2607.28669v1  [cs.LG]  25 Jul 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 13,
+        &quot;line_end&quot;: 14,
+        &quot;quote&quot;: &quot;LARA reads the hidden state at a&quot;
+      },
+      {
+        &quot;line_start&quot;: 161,
+        &quot;line_end&quot;: 161,
+        &quot;quote&quot;: &quot;hℓ ← hℓ + γ α r W↑W↓ LN(hℓ), (2)&quot;
+      },
+      {
+        &quot;line_start&quot;: 163,
+        &quot;line_end&quot;: 163,
+        &quot;quote&quot;: &quot;training γ = 1 throughout, and it is introduced only as a control at evaluation.&quot;
+      },
+      {
+        &quot;line_start&quot;: 291,
+        &quot;line_end&quot;: 292,
+        &quot;quote&quot;: &quot;linear router, about 11k parameters, reads the base hidden state at one layer and&quot;
+      },
+      {
+        &quot;line_start&quot;: 246,
+        &quot;line_end&quot;: 246,
+        &quot;quote&quot;: &quot;LARA (ours) 2.39M 0.625 +0.600 0.7627&quot;
+      },
+      {
+        &quot;line_start&quot;: 320,
+        &quot;line_end&quot;: 320,
+        &quot;quote&quot;: &quot;math FT 1.38 1.41 0.98 0.96&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致，首頁標示 arXiv:2607.28669v1（2026-07-25），符合年份門檻；正式出版資訊未見。LARA 在凍結的 Qwen2.5 1.5B Instruct 少數層讀取 hidden state，經以任務 loss（fine-tuning 或 DPO）訓練的低秩映射把修正量加回 residual stream。這個 adapter 本身是以任務目標學得的寫入映射，原始激活只作為學得映射的輸入，依 RULEPACK 第 22 條 (2) 與 T38 不算讀數。§3.2 的 γ 是推論時固定縮放係數，作者逐值掃描 perplexity，依掃描不是讀數條文屬超參數調整。§3.3 的 linear router 讀一層 hidden state 產生每個 token 對七種行為的分布，原文未寫其訓練目標；其目標屬路由目標，依第十批決定 U01 視為 learned controller，沒有其他 interpretability 讀數。全篇無合格 loop（criterion-4），但 residual-stream adapter、推論時強度縮放與逐 token 路由多行為的元件與比較結果可重用，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2607.28669v1&quot;,
+    &quot;source_sha256&quot;: &quot;58fa0621561ddf184bda8f2bda89d8c898e8e81a5c2e9c43061d756e7b4ca6c5&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2607.28669v1&quot;,
+    &quot;research_purpose&quot;: &quot;在不改動基礎權重的前提下，以 residual stream 上的低秩修正達成與 LoRA 相當的參數效率適應，提供推論時可調的適應強度，並在單一凍結模型上常駐並逐 token 路由多種行為。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>
