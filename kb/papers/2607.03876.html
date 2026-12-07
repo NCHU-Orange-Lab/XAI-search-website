@@ -2,8 +2,125 @@
   &quot;id&quot;: &quot;2607.03876&quot;,
   &quot;title&quot;: &quot;AdaptiveSD A Stability-Aware, Runtime-Adaptive Speculative Decoding Framework with Multi-Policy Orchestration for CPU-Constrained LLM Inference&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2607.03876&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2607.03876&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;AdaptiveSD 的執行時監測器、十一條規則的 draft depth 門檻控制器、heuristic／UCB bandit／EMA 政策 ensemble、KV cache 協調層，以及 Wasted Compute Fraction 與 ITL CV 評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;每個解碼步的 21 個純量：TPS、acceptance ratio、CPU 使用率、RSS、記憶體頻寬估計、context length、token entropy、ITL 與 P95/P99 latency。&quot;,
+        &quot;output&quot;: &quot;InferenceSnapshot 遙測快照，經 EMA 平滑後供控制器使用。&quot;,
+        &quot;model&quot;: &quot;文字模態；Qwen3.5-2B 目標模型與 Qwen3.5-0.8B draft 模型（GGUF 量化），另有統計模擬層。&quot;,
+        &quot;timing&quot;: &quot;推論時逐解碼步。&quot;,
+        &quot;verified&quot;: &quot;§3.1（L170–200）定義各訊號與計算式。&quot;,
+        &quot;missing&quot;: &quot;token entropy 只取最後輸出 logits，GGUF backend 甚至以 EMA 預設值代替；其餘為系統訊號，缺合格 interpretability readout。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;平滑後遙測訊號。&quot;,
+        &quot;output&quot;: &quot;draft depth 調整或停用 speculation（Disabled／Conservative／Normal／Aggressive），以及 heuristic、UCB bandit、EMA 政策依信心加權的深度建議。&quot;,
+        &quot;model&quot;: &quot;speculative decoding 的 draft 排程。&quot;,
+        &quot;timing&quot;: &quot;推論時，受 cooldown 與 hysteresis 限制。&quot;,
+        &quot;verified&quot;: &quot;§3.2–3.3、§4、表 4（L250–259、L586–598、L1095–1122）。GGUF 實機：speculative efficiency 78.5–81.6%，WCF 18.4–21.5%。表 4 中 ensemble speedup 0.653x、WCF 10.3%，fixed_depth 基線 0.664x、WCF 10.8%，p=0.460。&quot;,
+        &quot;missing&quot;: &quot;缺合格讀數；所有方法 speedup 皆低於 1。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;draft 位置的 KV entry 與 accept/reject 結果。&quot;,
+        &quot;output&quot;: &quot;INT8 shadow buffer 的提交、回退與驅逐。&quot;,
+        &quot;model&quot;: &quot;draft 模型 KV cache。&quot;,
+        &quot;timing&quot;: &quot;每個 speculative 步驟驗證後。&quot;,
+        &quot;verified&quot;: &quot;§3.4、Fig. 5（L296–320、L710–713），兩 backend 的 shadow buffer hit rate 皆為 100%。&quot;,
+        &quot;missing&quot;: &quot;觸發依驗證結果，非讀數驅動。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;控制訊號只有系統遙測、acceptance ratio 與最後輸出 entropy，缺合格的模型內部讀數；介入只改 draft depth（解碼排程），且表 4 實機結果中 ensemble 的 speedup 低於固定深度基線。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;pi1/threshold gate&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.2 的 Rules 4–8 將記憶體頻寬、ITL、CPU 使用率、token entropy、acceptance ratio 與固定門檻比較，據此將 draft depth 減一，並有 cooldown 機制。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/KV cache&quot;,
+        &quot;relation&quot;: &quot;元件相符&quot;,
+        &quot;reason&quot;: &quot;§3.4 的 KV Cache Coordination Layer 以 INT8 shadow buffer 保存 draft 位置的 KV，依 accept/reject 結果提交或驅逐項目；但觸發來自 acceptance 結果，非讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.11&quot;,
+        &quot;relation&quot;: &quot;用途相近&quot;,
+        &quot;reason&quot;: &quot;token entropy 用作不確定度訊號，但只取目標模型最後輸出 logits；read.11 要求由中間層狀態估計不確定性。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;AdaptiveSD: A Stability-Aware, Runtime-Adaptive Speculative Decoding&quot;
+      },
+      {
+        &quot;line_start&quot;: 172,
+        &quot;line_end&quot;: 175,
+        &quot;quote&quot;: &quot;current context length, token entropy, an L1 cache miss proxy derived from inter-token latency variance&quot;
+      },
+      {
+        &quot;line_start&quot;: 185,
+        &quot;line_end&quot;: 185,
+        &quot;quote&quot;: &quot;Token entropy is computed from the target model&#x27;s output logit vector&quot;
+      },
+      {
+        &quot;line_start&quot;: 189,
+        &quot;line_end&quot;: 189,
+        &quot;quote&quot;: &quot;In the GGUF backend where logit vectors are not exposed, entropy defaults to a rolling EMA&quot;
+      },
+      {
+        &quot;line_start&quot;: 256,
+        &quot;line_end&quot;: 257,
+        &quot;quote&quot;: &quot;nats, or acceptance ratio drops below&quot;
+      },
+      {
+        &quot;line_start&quot;: 299,
+        &quot;line_end&quot;: 300,
+        &quot;quote&quot;: &quot;than 𝑃𝑐𝑜𝑚𝑚𝑖𝑡𝑡𝑒𝑑 − 𝐵𝑠ℎ𝑎𝑑𝑜𝑤 where 𝐵𝑠ℎ𝑎𝑑𝑜𝑤= 64 is the shadow buffer look-back window&quot;
+      },
+      {
+        &quot;line_start&quot;: 457,
+        &quot;line_end&quot;: 457,
+        &quot;quote&quot;: &quot;using a Qwen3.5-2B (UD-Q4_K_XL quantization) target model and Qwen3.5-0.8B (Q4_0&quot;
+      },
+      {
+        &quot;line_start&quot;: 592,
+        &quot;line_end&quot;: 592,
+        &quot;quote&quot;: &quot;efficiency was 78.5–81.6%, up from the 68.4–68.8% seen in simulation&quot;
+      },
+      {
+        &quot;line_start&quot;: 1107,
+        &quot;line_end&quot;: 1107,
+        &quot;quote&quot;: &quot;15 3.20 0.653x 10.3% 0.642 0.212 37.3% 0.460&quot;
+      },
+      {
+        &quot;line_start&quot;: 1113,
+        &quot;line_end&quot;: 1113,
+        &quot;quote&quot;: &quot;15 3.25 0.664x 10.8% 0.747 0.163 46.3% ref&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。所附原文未見 arXiv 版本戳記或日期，arXiv 編號 2607 對應 2026 年 7 月首次公開，符合年份門檻；正式出版資訊未獲確認。§3 的 Runtime Monitoring Engine 收集 tokens-per-second、acceptance ratio、CPU 使用率、RSS 估計的記憶體頻寬、context length、inter-token latency 與 token entropy，Adaptive Draft Controller 以固定門檻規則調整 speculative decoding 的 draft depth。這些訊號中唯一來自模型的是由目標模型最後輸出 logits 算出的 token entropy，依規則包屬只用最後輸出分布的量，不算 interpretability readout（criterion-1）；且原文說明 GGUF backend 不提供 logits，entropy 改用固定初值的 EMA 替代，而所有實機結果都在 GGUF backend 上取得。其餘為系統遙測與 acceptance 統計，不是模型內部讀數。全篇無合格 loop。閉環 draft depth 控制、多政策 ensemble、KV cache shadow buffer 與 WCF、ITL CV 等評測指標及表 4 的負結果可重用，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2607.03876&quot;,
+    &quot;source_sha256&quot;: &quot;8f7cf294ab4c86af2bad454104becd808d30ad5a7b1e243ac6383fb29c815383&quot;,
+    &quot;source_version&quot;: &quot;sha256:8f7cf294ab4c86af2bad454104becd808d30ad5a7b1e243ac6383fb29c815383&quot;,
+    &quot;research_purpose&quot;: &quot;在僅有 CPU、記憶體頻寬受限的裝置上，以執行時回饋動態調整 speculative decoding 的 draft depth，降低浪費的 draft 計算與 inter-token latency 變異，維持穩定推論。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.11.html">查有 read.11 · 由內部訊號估計不確定性 的正式 loop</a></p></main></html>
