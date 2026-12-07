@@ -2,7 +2,7 @@
   &quot;id&quot;: &quot;2606.27373&quot;,
   &quot;title&quot;: &quot;Paying More Attention to Visual Tokens in Self-Evolving Large Multimodal Models&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2606.27373&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;待規則裁定&quot;,
   &quot;legacy_status&quot;: &quot;excluded&quot;,
   &quot;history&quot;: [
     {
@@ -11,5 +11,128 @@
       &quot;former_loop_id&quot;: null
     }
   ],
-  &quot;source_note&quot;: &quot;VISE rewards (Eq. 1-3, REINFORCE Eq. 4) are GIoU box consistency under known transforms and the model&#x27;s own visibility answers on ghosted images, i.e. outputs under input perturbation; visual-token attention (Fig. 3) is only measured post hoc.&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;VISE rewards (Eq. 1-3, REINFORCE Eq. 4) are GIoU box consistency under known transforms and the model&#x27;s own visibility answers on ghosted images, i.e. outputs under input perturbation; visual-token attention (Fig. 3) is only measured post hoc.&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2606.27373&quot;,
+    &quot;status&quot;: &quot;rule_pending&quot;,
+    &quot;component&quot;: &quot;VISE 的 ghosting 區域擾動獎勵（R_sem）、GIoU 幾何一致性獎勵（R_geo）、KL-regularized REINFORCE 訓練流程，以及訓練後的逐層 generation-time visual attention 與 CKA 量測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;原圖 x、模型自產的 query q 與預測框 B_orig；ghosted 圖 x̃（框內 Gaussian blur，σ=25）。&quot;,
+        &quot;output&quot;: &quot;R_sem∈{0,1}：原圖可見且 ghosted 圖不可見時為 1。&quot;,
+        &quot;model&quot;: &quot;Qwen3-VL-2B/4B/8B/32B 及其他 LMM 自身（影像＋文字）。&quot;,
+        &quot;timing&quot;: &quot;訓練每一步。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3（L282–309）、表 5（L1807–1813）：只用 R_sem 在 2B 上 COCO CIDEr +13.99、Chair-I −4.15。&quot;,
+        &quot;missing&quot;: &quot;此擾動訊號是否屬合格 read.01 待規則裁定。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;B_orig 經已知轉換矩陣投影的 B_proj 與轉換後圖上的新預測 B_new。&quot;,
+        &quot;output&quot;: &quot;R_geo=(GIoU+1)/2。&quot;,
+        &quot;model&quot;: &quot;同上。&quot;,
+        &quot;timing&quot;: &quot;訓練每一步。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3（L212–261）、表 5（L1811）：只用 R_geo 在 2B 上 COCO CIDEr +4.83。&quot;,
+        &quot;missing&quot;: &quot;輸出層級一致性，不屬 interpretability readout。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;生成時各層 attention 權重與原圖／轉換圖的層表徵。&quot;,
+        &quot;output&quot;: &quot;分給 image tokens 的 attention 比例（Fig. 3，2B 平均 +2.84%）與逐層 CKA（Fig. 4）。&quot;,
+        &quot;model&quot;: &quot;Qwen3-VL-2B/4B decoder 各層。&quot;,
+        &quot;timing&quot;: &quot;訓練後，100 張 COCO 影像。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3（L262–281、L310、L317–327）。&quot;,
+        &quot;missing&quot;: &quot;只作事後驗證，未驅動介入。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;R_sem 是否屬合格的 read.01 擾動歸因尚待規則裁定；attention 與 CKA 讀數只作事後驗證，未用於控制。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.01&quot;,
+        &quot;relation&quot;: &quot;待裁定&quot;,
+        &quot;reason&quot;: &quot;R_sem 遮蔽模型自己預測的單一區域，以遮蔽前後的可見性判斷變化給分（Eq. 3），形式接近遮蔽式歸因，但用途為一致性獎勵、輸出為二元文字判斷。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/becomes objective&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;R_t = 0.5 R_geo + 0.5 R_sem 直接進入 REINFORCE 損失 Eq. 4 的 advantage。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/gradient update&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;以 LoRA 更新 projector、FFN 與 decoder attention projections，凍結 vision encoder。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/loss term&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;獎勵作為訓練損失的一項。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.10&quot;,
+        &quot;relation&quot;: &quot;僅事後量測&quot;,
+        &quot;reason&quot;: &quot;Fig. 3 量測每個生成 token 分給 image tokens 的 attention 比例、Fig. 4 量測 CKA，只用於比較 Base 與 VISE，未驅動介入。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 11,
+        &quot;line_end&quot;: 11,
+        &quot;quote&quot;: &quot;arXiv:2606.27373v1 [cs.CV] 25 Jun 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 296,
+        &quot;line_end&quot;: 299,
+        &quot;quote&quot;: &quot;corresponding pixel region in the original image $x$ is identified&quot;
+      },
+      {
+        &quot;line_start&quot;: 301,
+        &quot;line_end&quot;: 302,
+        &quot;quote&quot;: &quot;The model then assesses the visibility of the&quot;
+      },
+      {
+        &quot;line_start&quot;: 304,
+        &quot;line_end&quot;: 304,
+        &quot;quote&quot;: &quot;The semantic invariance reward is:&quot;
+      },
+      {
+        &quot;line_start&quot;: 241,
+        &quot;line_end&quot;: 241,
+        &quot;quote&quot;: &quot;The geometric invariance reward is:&quot;
+      },
+      {
+        &quot;line_start&quot;: 342,
+        &quot;line_end&quot;: 342,
+        &quot;quote&quot;: &quot;where the first term is a REINFORCE-style update&quot;
+      },
+      {
+        &quot;line_start&quot;: 318,
+        &quot;line_end&quot;: 319,
+        &quot;quote&quot;: &quot;fraction of attention each generated token assigns to image tokens&quot;
+      },
+      {
+        &quot;line_start&quot;: 846,
+        &quot;line_end&quot;: 847,
+        &quot;quote&quot;: &quot;VISE improves CIDEr on Qwen3-VL-2B by $+16.85$ on COCO,&quot;
+      },
+      {
+        &quot;line_start&quot;: 1812,
+        &quot;line_end&quot;: 1812,
+        &quot;quote&quot;: &quot;Rsem accounts for most of the improvement ( $+13.99$ COCO CIDEr, Chair-I $-4.15$ at 2B)&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致，首頁標示 arXiv:2606.27373v1（2026-06-25），符合年份門檻；正式出版資訊未獲確認。VISE 以 KL-regularized REINFORCE 訓練 Qwen3-VL，獎勵為兩項：R_geo 是已知幾何轉換下自身預測框的 GIoU 一致性（Eq. 1–2），屬輸出層級比較，不構成 interpretability readout；R_sem（Eq. 3）把模型自己預測的框區域以 Gaussian blur「ghosting」後，若模型在原圖判定物件可見、在 ghosted 圖判定不可見則給 1。後者等同對單一輸入區域做遮蔽、以模型自身輸出變化打分，再納入訓練獎勵。現行 RULEPACK 第 55 行把「對輸入元素（區域）做遮蔽或擾動、以輸出變化打分」列為 read.01，但未說明此類以遮蔽前後二元可見性判斷構成的一致性獎勵（目的在訓練行為而非歸因，輸出為 greedy 文字判斷而非 logits）是否算 read.01；若不算，整篇僅剩 Fig. 3 的 generation-time visual attention 與 Fig. 4 的 CKA，兩者都只在訓練後量測，未驅動任何介入，應依 criterion-1 排除或列候選。故列待裁定。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2606.27373v1&quot;,
+    &quot;source_sha256&quot;: &quot;fcdf796fdfb86ac5c057ca527a58a71ec9737804fea722bf7f4ac08d7404ce27&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2606.27373v1&quot;,
+    &quot;research_purpose&quot;: &quot;以無標註的自我演化訓練改善大型多模態模型對視覺內容的依賴（visual under-conditioning），提升 captioning、VQA 並降低物件 hallucination。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.10.html">查有 read.10 · 模型內部統計量 的正式 loop</a></p></main></html>
