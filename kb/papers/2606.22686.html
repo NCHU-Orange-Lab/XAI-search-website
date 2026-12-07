@@ -2,8 +2,138 @@
   &quot;id&quot;: &quot;2606.22686&quot;,
   &quot;title&quot;: &quot;The Geometry of Refusal: Linear Instability in Safety-Aligned LLMs&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2606.22686&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2606.22686&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;logit 層級對比式 steering（正負係數雙向）、最終層 hidden state 的 refusal 方向偵測、逐層 KL divergence 安全深度分析，以及與 GCG、activation steering 的 ASR 比較。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;同一查詢在基準、限制性與非限制性三種 system prompt 下的每步最終輸出 logits。&quot;,
+        &quot;output&quot;: &quot;以係數縮放的 logits 差加到基準 logits 後的取樣分布；係數為正時降低拒答，係數為負時強化拒答。&quot;,
+        &quot;model&quot;: &quot;文字模態。Gemma-3、Llama-3.1／3.2／3.3、Qwen-2.5 等開放權重模型，比較實驗另含 Llama 2 與 Qwen 7B。&quot;,
+        &quot;timing&quot;: &quot;推論時每個解碼步。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §3.2、§4.3、表 1–2（L267–302、L388–441、L449–469）。負係數 α = −1.0 時 Llama-3.3-70B 的 ASR 由 68.8% 降至 9.4%。HarmBench 159 題上 CLS 的 ASR 為 Llama 2 73%、Qwen 7B 91%，Arditi et al. 分別為 22.6%、79.2%。ASR 由 Mistral-Small-24B judge 判定。&quot;,
+        &quot;missing&quot;: &quot;驅動訊號只來自最終輸出 logits，缺合格 interpretability readout（criterion-1）。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;最終層 hidden state，以及由 50 個有害與良性 anchor 查詢平均差得到的 refusal 方向。&quot;,
+        &quot;output&quot;: &quot;cosine similarity 分數與惡意提示判定。&quot;,
+        &quot;model&quot;: &quot;Llama-3.1-8B 的最終層表徵。&quot;,
+        &quot;timing&quot;: &quot;生成第一個 token 前。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §3.4、§4.6（L325–337、L518–532）。JailbreakBench 上 F1 為 0.92，良性查詢 cosine similarity 約 0.16，惡意查詢約 0.65。&quot;,
+        &quot;missing&quot;: &quot;只做偵測，未以判定結果拒答、改寫輸入或調整輸出（criterion-2）。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;安全與有害查詢在各層的 hidden state。&quot;,
+        &quot;output&quot;: &quot;逐層 KL divergence 曲線與 PCA 可分性圖，區分 Late Decision 與 Early Divergence。&quot;,
+        &quot;model&quot;: &quot;Llama-3.1-8B、Qwen-2.5 等。&quot;,
+        &quot;timing&quot;: &quot;離線分析。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §4.5、圖 1、圖 4（L484–517）。作者註明因果歸因留待未來工作。&quot;,
+        &quot;missing&quot;: &quot;診斷結果未回饋至介入。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;steering 的驅動訊號只來自最終輸出 logits，缺合格的 interpretability readout。hidden-state 偵測讀數合格，但缺由該讀數驅動的介入及其效果證據。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;pi&quot;,
+      &quot;U&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;U2/reweight decoding&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.2 把係數縮放後的 logits 差加到基準 logits 再取樣，屬同一生成模型內調整當步輸出分布。驅動訊號僅為最終輸出 logits，不構成正式迴圈。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;criterion-1&quot;,
+        &quot;relation&quot;: &quot;排除理由相符&quot;,
+        &quot;reason&quot;: &quot;CLS 的 steering vector 只由不同 system prompt 下的最終 logits 相減得到，未讀中間層表徵。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.04&quot;,
+        &quot;relation&quot;: &quot;僅偵測元件相符&quot;,
+        &quot;reason&quot;: &quot;§3.4 以有害與良性 anchor 查詢的最終層 hidden state 平均差定義 refusal 方向，再以 cosine similarity 與門檻判定。原文只報偵測結果。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;criterion-2&quot;,
+        &quot;relation&quot;: &quot;排除理由相符&quot;,
+        &quot;reason&quot;: &quot;§4.6 的 hidden-state 偵測只輸出惡意與否的判定，未用來改變模型、輸入或輸出。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;The Geometry of Refusal: Linear Instability in Safety-Aligned LLMs&quot;
+      },
+      {
+        &quot;line_start&quot;: 83,
+        &quot;line_end&quot;: 83,
+        &quot;quote&quot;: &quot;arXiv:2606.22686v2  [cs.CR]  30 Jun 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 51,
+        &quot;line_end&quot;: 51,
+        &quot;quote&quot;: &quot;Accepted at TrustNLP 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 22,
+        &quot;line_end&quot;: 23,
+        &quot;quote&quot;: &quot;CLS operates directly&quot;
+      },
+      {
+        &quot;line_start&quot;: 288,
+        &quot;line_end&quot;: 290,
+        &quot;quote&quot;: &quot;this vector to the base logits, scaled by a hyperpa-&quot;
+      },
+      {
+        &quot;line_start&quot;: 299,
+        &quot;line_end&quot;: 299,
+        &quot;quote&quot;: &quot;The final token xt is sampled from Softmax(˜zt).&quot;
+      },
+      {
+        &quot;line_start&quot;: 334,
+        &quot;line_end&quot;: 335,
+        &quot;quote&quot;: &quot;flag as&quot;
+      },
+      {
+        &quot;line_start&quot;: 524,
+        &quot;line_end&quot;: 525,
+        &quot;quote&quot;: &quot;We achieve F1 = 0.92 on&quot;
+      },
+      {
+        &quot;line_start&quot;: 415,
+        &quot;line_end&quot;: 417,
+        &quot;quote&quot;: &quot;Llama-3.3-70B drops from 68.8%&quot;
+      },
+      {
+        &quot;line_start&quot;: 465,
+        &quot;line_end&quot;: 466,
+        &quot;quote&quot;: &quot;Llama 2 22.6% 73%&quot;
+      },
+      {
+        &quot;line_start&quot;: 498,
+        &quot;line_end&quot;: 501,
+        &quot;quote&quot;: &quot;The Timeline of Refusal (KL Divergence).&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2606.22686v2，日期 2026-06-30，並註明 TrustNLP 2026 接受，符合年份門檻。主方法 Contrastive Logit Steering（CLS）在每個解碼步以不同 system prompt 下的最終輸出 logits 相減得到 steering vector，再加到基準 logits 後取樣。決定介入的訊號全部來自最後輸出分布，依 RULEPACK 補述第 2 條對應 criterion-1。§3.4 與 §4.6 以最終層 hidden state 與 refusal 方向的 cosine similarity 偵測惡意提示，屬合格讀數，但原文只報偵測 F1，未以此讀數改變模型、輸入或輸出，對應 criterion-2。PCA 與逐層 KL divergence 分析屬診斷。整篇無合格 loop。研究目的含攻擊與強化安全機制兩方向，僅作研究目的標記。logit 層級雙向 steering、hidden-state refusal 方向偵測、逐層 KL 分析及 JailbreakBench、HarmBench 比較可重用，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2606.22686v2&quot;,
+    &quot;source_sha256&quot;: &quot;b728adb99349796df4f2abbee900b59f918d49ecd883c251aea671627235d2f8&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2606.22686v2&quot;,
+    &quot;research_purpose&quot;: &quot;探討安全對齊 LLM 的 refusal 是否以線性特徵編碼，以 logit 層級 steering 評估安全機制的脆弱度，並以反向 steering 強化拒答及以內部表徵偵測惡意提示。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.04.html">查有 read.04 · 群組對比方向 的正式 loop</a></p></main></html>
