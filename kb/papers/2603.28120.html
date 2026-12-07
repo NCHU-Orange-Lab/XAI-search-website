@@ -2,8 +2,119 @@
   &quot;id&quot;: &quot;2603.28120&quot;,
   &quot;title&quot;: &quot;MedLoc-R1: Performance-Aware Curriculum Reward Scheduling for GRPO-Based Medical Visual Grounding&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2603.28120&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2603.28120&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;以滑動視窗 reward 與 IoU 統計驅動的多條件門檻控制，逐步提高 GRPO 的 IoU reward 門檻；以及 HAM10000、HEEL、TN3K 三個醫學 visual grounding 評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;最近 N=30 個訓練步中，每步 G=8 個預測框與 ground-truth 框的 IoU，及當前門檻下的二元 reward。&quot;,
+        &quot;output&quot;: &quot;視窗平均 reward、reward 標準差、IoU margin 三項統計，以及是否觸發門檻更新的布林判定（式 (9)）。&quot;,
+        &quot;model&quot;: &quot;影像加文字模態。Qwen2.5-VL-3B／7B／32B-Instruct 經 SFT 後以 GRPO 微調。&quot;,
+        &quot;timing&quot;: &quot;GRPO 訓練期間逐步計算。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2.2–3.2.3、§4.1（L353–413、L430–447、L508–528）交代指標定義與門檻設定。&quot;,
+        &quot;missing&quot;: &quot;訊號全部來自任務輸出 IoU 與外部標註，缺合格的 interpretability readout。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;式 (9) 的觸發判定與當前 IoU 門檻 τk。&quot;,
+        &quot;output&quot;: &quot;依 piecewise、linear 或 cosine 排程提高的新門檻 τk+1，改變 GRPO reward 函數。&quot;,
+        &quot;model&quot;: &quot;Qwen2.5-VL 的 GRPO 訓練目標。&quot;,
+        &quot;timing&quot;: &quot;訓練期間，條件成立時更新。&quot;,
+        &quot;verified&quot;: &quot;表 1（L537–556）：HAM10000 上 MedLoc-R1-3B piecewise 的 A@0.5 為 94.46±0.89、A@0.8 為 76.02±1.43，Raw-IoU-3B 分別為 92.86±3.17、69.25±3.15；三組隨機種子並以配對 t 檢定比較。表 2–4 與圖 7 為更新條件、排程策略與視窗大小的消融。&quot;,
+        &quot;missing&quot;: &quot;驅動排程的訊號非合格讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;HAM10000（皮膚鏡）、HEEL（X 光）、TN3K（超音波）由分割遮罩或區域標註推得的 bounding box，8:2 隨機切分。&quot;,
+        &quot;output&quot;: &quot;A@0.5、A@0.8 與 0.5–0.95 十個門檻的 pseudo-mAP。&quot;,
+        &quot;model&quot;: &quot;Zero-shot、SFT、Raw-IoU、VLM-R1 固定門檻、V-Triune 分段門檻等基線。&quot;,
+        &quot;timing&quot;: &quot;訓練第 1000 步評估。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.1、附錄 A（L499–507、L529–533、L648–671、L1171–1216）。&quot;,
+        &quot;missing&quot;: &quot;評測資料與基線本身不含 loop 元件。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;控制器輸入只有任務輸出 IoU 與 reward 統計，缺合格的 interpretability readout。若將此控制器改由模型內部讀數驅動，才可能形成正式 loop。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;criterion-1&quot;,
+        &quot;relation&quot;: &quot;不符&quot;,
+        &quot;reason&quot;: &quot;§3.2.2 的三項指標由預測框與 ground-truth 框的 IoU 計算，屬任務輸出分數，非模型內部讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/threshold gate&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;式 (9) 將三項統計分別與門檻比較，條件全部成立時才觸發 IoU 門檻更新。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/loss term&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;式 (10)–(11) 更新的是 GRPO reward 函數中的 IoU 門檻，改變訓練目標，作用位置對應訓練損失或獎勵。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;MedLoc-R1: Performance-Aware Curriculum Reward Scheduling for&quot;
+      },
+      {
+        &quot;line_start&quot;: 94,
+        &quot;line_end&quot;: 94,
+        &quot;quote&quot;: &quot;arXiv:2603.28120v1  [cs.CV]  30 Mar 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 355,
+        &quot;line_end&quot;: 356,
+        &quot;quote&quot;: &quot;collect prediction results and corresponding rewards gen-&quot;
+      },
+      {
+        &quot;line_start&quot;: 366,
+        &quot;line_end&quot;: 366,
+        &quot;quote&quot;: &quot;the reward function is binary (IoU exceeds τk or not)&quot;
+      },
+      {
+        &quot;line_start&quot;: 431,
+        &quot;line_end&quot;: 431,
+        &quot;quote&quot;: &quot;Ck := (¯rk ≥ Pτk ) ∧ (σr,k ≤ Sτk ) ∧ ( ¯mk ≥ ∆), (9)&quot;
+      },
+      {
+        &quot;line_start&quot;: 447,
+        &quot;line_end&quot;: 447,
+        &quot;quote&quot;: &quot;ing IoU threshold updates using:&quot;
+      },
+      {
+        &quot;line_start&quot;: 501,
+        &quot;line_end&quot;: 501,
+        &quot;quote&quot;: &quot;HAM10000 (dermoscopy), HEEL (X-ray), and TN3K (ul-&quot;
+      },
+      {
+        &quot;line_start&quot;: 549,
+        &quot;line_end&quot;: 549,
+        &quot;quote&quot;: &quot;MedLoc-R1-3Bpiecewise 94.46±0.89 76.02±1.43 73.91±1.12&quot;
+      },
+      {
+        &quot;line_start&quot;: 548,
+        &quot;line_end&quot;: 548,
+        &quot;quote&quot;: &quot;Raw-IoU-3B 92.86±3.17 69.25±3.15 66.71±3.01&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2603.28120v1，日期 2026 年 3 月 30 日，符合年份門檻；所附來源未確認正式出版資訊。§3.2.2–3.2.3 的控制訊號是滑動視窗內預測框與 ground-truth 框的 IoU 及二元 reward 統計（平均 reward、reward 標準差、IoU margin），由多條件門檻決定是否提高 GRPO 的 IoU reward 門檻。這些訊號全部來自任務輸出與外部標註比對的分數，未讀取模型內部計算，依規則包「只用外部標籤、人寫的資料或任務輸出分數的不算」，對應 criterion-1。整篇無合格 loop。其績效驅動的門檻控制、reward 排程與三個醫學 visual grounding 評測設定可重用，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2603.28120v1&quot;,
+    &quot;source_sha256&quot;: &quot;bad50b67c9caac437963d4204a5b299c51fb0da17284f07c387094c1ada8a373&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2603.28120v1&quot;,
+    &quot;research_purpose&quot;: &quot;緩解 GRPO 用於醫學影像 visual grounding 時的 reward 稀疏問題，依模型訓練表現逐步收緊 IoU reward 門檻，提升定位準確度與訓練穩定性。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

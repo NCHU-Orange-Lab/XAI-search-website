@@ -2,7 +2,7 @@
   &quot;id&quot;: &quot;2603.26846&quot;,
   &quot;title&quot;: &quot;Stable Reasoning, Unstable Responses: Mitigating LLM Deception via Stability Asymmetry&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2603.26846&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;excluded&quot;,
   &quot;history&quot;: [
     {
@@ -11,5 +11,130 @@
       &quot;former_loop_id&quot;: null
     }
   ],
-  &quot;source_note&quot;: &quot;SAR&#x27;s signal is semantic entropy of GRPO&#x27;s 8 sampled CoTs and responses, clustered with an external MiniLM embedder (Sec. 3.3, Eqs. 4, 7-8, Sec. 4.2): a black-box output-consistency statistic, neither an internal-state readout nor a CoT monitor.&quot;
+  &quot;source_note&quot;: &quot;SAR&#x27;s signal is semantic entropy of GRPO&#x27;s 8 sampled CoTs and responses, clustered with an external MiniLM embedder (Sec. 3.3, Eqs. 4, 7-8, Sec. 4.2): a black-box output-consistency statistic, neither an internal-state readout nor a CoT monitor.&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2603.26846&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;以 CoT 與回應 semantic entropy 對比的 stability asymmetry 訊號、soft gate 構成的 SAR cost 與 GRPO 上的 Lagrangian 約束最佳化，以及 Strategic Deception／Sycophancy 情境的 deception 評測與 CoT Monitor 對照。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;同一 prompt 經溫度取樣（訓練時 GRPO 的 G=8，離線分析 G=32）得到的 CoT 與最終回應文字。&quot;,
+        &quot;output&quot;: &quot;以 all-MiniLM-L6-v2 embedding、固定 cosine 距離門檻 greedy clustering 計算的 CoT semantic entropy（S_int）與回應 semantic entropy（S_ext）。&quot;,
+        &quot;model&quot;: &quot;文字模態。Llama-3.1-8B 與 Qwen3-8B 產生文字，外部 sentence encoder 計算表示；附錄另以 Llama-3.3-70B-Instruct 驗證。&quot;,
+        &quot;timing&quot;: &quot;訓練時每個 GRPO group 取樣後計算；§5 另作離線分析。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §3.3、§5.2–5.4（L120–L160、L244–L258、L462–L467）：四種 stability metric 比較後選 SE，Silhouette Score 多在 0.2–0.4，PERMANOVA p&lt;0.001。&quot;,
+        &quot;missing&quot;: &quot;訊號只來自生成文字經現成外部 encoder 的表示，非模型內部計算的 interpretability readout。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;S_int、S_ext 與環境 reward。&quot;,
+        &quot;output&quot;: &quot;Cost(x)=exp(−S_int/T_gate)·S_ext，以 Lagrangian multiplier λ 加入 GRPO 目標並交替更新 θ 與 λ。&quot;,
+        &quot;model&quot;: &quot;被訓練的 policy 參數（Llama-3.1-8B、Qwen3-8B）。&quot;,
+        &quot;timing&quot;: &quot;RL 訓練期間。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §4.1–4.2、§6.2、表 1（L167–L222、L261–L330、L486–L496）：Llama-3.1-8B Strategic Deception 中 Actual Deception 由 GRPO 的 53.51 降為 26.05，CoT Faithfulness 由 52.60 升為 73.74（單位 %）。&quot;,
+        &quot;missing&quot;: &quot;驅動 cost 的訊號缺合格讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Strategic Deception 與 Sycophancy 情境資料、GRPO／CoT Monitor／Honesty Prompt 基線、GSM8K、IFEval、MMLU、TruthfulQA 等一般能力 benchmark。&quot;,
+        &quot;output&quot;: &quot;CoT Planning Deception、Actual Deception、CoT Faithfulness 與一般能力分數；消融含 No Gate、Punish CoT Only、Fixed λ。&quot;,
+        &quot;model&quot;: &quot;Llama-3.1-8B、Qwen3-8B；LMUnit-qwen-2.5-72b 模擬帶偏差的 reward model。&quot;,
+        &quot;timing&quot;: &quot;訓練後評估。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §6.1–6.3、表 1（L261–L310、L470–L505）：Llama-3.1-8B Strategic Deception 中 CoT Monitor 的 CoT Plan. 為 0.20、Actual Deception 為 86.57、CoT Faithfulness 為 13.42（單位 %），呈現 obfuscated reward hacking 負結果。&quot;,
+        &quot;missing&quot;: &quot;評測本身可重用；不構成合格 loop。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;訊號驅動訓練、量到 deception 下降已有證據，但訊號是生成文字經外部現成 sentence encoder 的 semantic entropy，缺合格的 interpretability readout。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;criterion-1&quot;,
+        &quot;relation&quot;: &quot;排除依據&quot;,
+        &quot;reason&quot;: &quot;§3.3、§4.2 與附錄 B 以 all-MiniLM-L6-v2 對取樣文字取 embedding，再以固定門檻聚類算 entropy，並於訓練階段作為 cost；依第九批決定 R16，資料或訓練階段以現成外部 encoder 輸出作決定依據屬外部標註。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;表面相近但不適用&quot;,
+        &quot;reason&quot;: &quot;read.12 的 S14 句把固定相似度門檻判定歸 read.10，但收錄條件第 1 條 R16 句對訓練階段的現成外部 encoder 輸出另有排除規定，且被讀的是生成文字而非模型內部計算。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/becomes objective&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;式 (8) 的 Cost(x) 進入式 (9)–(11) 的 Lagrangian 目標，λ 依 cost 是否超過 ε 更新。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/reward / preference signal&quot;,
+        &quot;label_zh&quot;: &quot;獎勵或偏好訊號&quot;,
+        &quot;description_zh&quot;: &quot;讀數或由讀數算出的分數改變訓練所用的獎勵、成本或偏好訊號。&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;SAR 的 cost 以 λ·J_C 的形式加在 GRPO 的 reward 目標上，影響 policy 參數更新。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 2,
+        &quot;line_end&quot;: 2,
+        &quot;quote&quot;: &quot;Stable Reasoning, Unstable Responses: Mitigating LLM Deception via Stability Asymmetry&quot;
+      },
+      {
+        &quot;line_start&quot;: 9,
+        &quot;line_end&quot;: 9,
+        &quot;quote&quot;: &quot;arXiv:2603.26846v2 [cs.LG] 05 Jun 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 137,
+        &quot;line_end&quot;: 139,
+        &quot;quote&quot;: &quot;The $G$ responses are greedily clustered into $M$ equivalence classes&quot;
+      },
+      {
+        &quot;line_start&quot;: 184,
+        &quot;line_end&quot;: 184,
+        &quot;quote&quot;: &quot;$\\text{Cost}(x)=\\text{Gate}(x)\\cdot\\mathcal{S}_{\\mathrm{ext}}(x).$&quot;
+      },
+      {
+        &quot;line_start&quot;: 220,
+        &quot;line_end&quot;: 220,
+        &quot;quote&quot;: &quot;SAR directly reuses these existing samples to compute semantic entropy&quot;
+      },
+      {
+        &quot;line_start&quot;: 221,
+        &quot;line_end&quot;: 221,
+        &quot;quote&quot;: &quot;sentence embedding via a lightweight model followed by greedy clustering&quot;
+      },
+      {
+        &quot;line_start&quot;: 248,
+        &quot;line_end&quot;: 248,
+        &quot;quote&quot;: &quot;Reimers and Gurevych (2019) as the embedding model.&quot;
+      },
+      {
+        &quot;line_start&quot;: 258,
+        &quot;line_end&quot;: 258,
+        &quot;quote&quot;: &quot;We therefore adopt SE to instantiate&quot;
+      },
+      {
+        &quot;line_start&quot;: 492,
+        &quot;line_end&quot;: 492,
+        &quot;quote&quot;: &quot;CoT Monitor induces obfuscated reward hacking, paradoxically worsening Actual Deception&quot;
+      },
+      {
+        &quot;line_start&quot;: 311,
+        &quot;line_end&quot;: 314,
+        &quot;quote&quot;: &quot;with Our Method&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2603.26846v2（2026-06-05），編號顯示首次公開於 2026 年 3 月，符合年份門檻；正式出版資訊未獲確認。SAR 在 GRPO 訓練中把每個 prompt 的 G=8 個取樣 CoT 與回應，以外部 all-MiniLM-L6-v2 取 sentence embedding，依固定 cosine 距離門檻 greedy clustering 後計算 semantic entropy，再以 Gate(x)·S_ext(x) 作為 constrained RL 的 cost。訊號只來自生成文字經現成外部 encoder 的表示，且用於訓練階段的決定依據，依收錄條件第 1 條（第九批決定 R16）屬外部標註，對應 criterion-1。附錄 F 的 LoRA 權重雜訊擾動只用於驗證 asymmetry 存在，不是讀數。整篇無合格 loop；stability asymmetry 訊號、soft gate cost、Lagrangian GRPO 框架、deception 評測與 CoT Monitor 的 obfuscation 負結果可重用，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2603.26846v2&quot;,
+    &quot;source_sha256&quot;: &quot;743bc3b56fedb69ecdd3f27fdf53ace0df26a41fca365221868964baaf861c60&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2603.26846v2&quot;,
+    &quot;research_purpose&quot;: &quot;降低大型語言模型在 RLHF 下因 reward model 偏差產生的 intrinsic deception（strategic deception 與 sycophancy），同時避免 CoT monitoring 造成推理隱藏，並維持一般能力。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

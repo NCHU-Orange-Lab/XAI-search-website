@@ -2,8 +2,134 @@
   &quot;id&quot;: &quot;2603.29492&quot;,
   &quot;title&quot;: &quot;Calibrated Confidence Expression for Radiology Report Generation&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2603.29492&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2603.29492&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;ConRad 的報告級與句級 verbalized confidence 校準（GRPO＋logarithmic scoring rule 獎勵）、依信心門檻過濾句子的評測，以及 hidden-state probe 信心估計基線與 50 份報告的臨床評估。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;MIMIC-CXR 研究的所有胸部 X 光與 Indication 段落；GREEN 或 Precision GREEN 對照參考報告給出的正確性分數。&quot;,
+        &quot;output&quot;: &quot;報告後單一或每句後的 0–10 整數 verbalized confidence。&quot;,
+        &quot;model&quot;: &quot;4-bit 量化 medgemma-4b-it，以 LoRA 只微調語言模型元件，loss 遮罩於信心 token。&quot;,
+        &quot;timing&quot;: &quot;訓練時以 GRPO 最佳化；推論時隨報告一次生成。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §2.2–2.3、§3、表 1–2（L173–213、L217–229、L251–336、L350–358）。報告級 ECE 由 Verbalize Base 0.642 降為 0.106，句級由 0.438 降為 0.239，GREEN 維持 0.252 與 0.262。&quot;,
+        &quot;missing&quot;: &quot;信心為模型文字輸出，獎勵正確性來自外部 GREEN，缺合格 interpretability readout。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;句級 verbalized confidence 與門檻。&quot;,
+        &quot;output&quot;: &quot;保留信心達門檻的句子。&quot;,
+        &quot;model&quot;: &quot;ConRad 微調後的 MedGemma-4B 輸出。&quot;,
+        &quot;timing&quot;: &quot;生成完成後過濾。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §4、表 3（L386–410）。ConRad 在信心 ≥8 時保留 2106 句、Precision GREEN 0.560，全部句子為 0.421；整體 GREEN 由 0.262 降至 0.097（信心 =10）。&quot;,
+        &quot;missing&quot;: &quot;驅動過濾的訊號是輸出信心，不是合格讀數；作者建議標記複核而非自動移除。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;第 35 層 hidden states。&quot;,
+        &quot;output&quot;: &quot;報告正確性預測（信心）。&quot;,
+        &quot;model&quot;: &quot;MLP probe，3000 樣本訓練 10 epochs。&quot;,
+        &quot;timing&quot;: &quot;生成後估計。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §3、表 1（L226、L250、L334–336）。ECE 0.121、相關係數 0.372。&quot;,
+        &quot;missing&quot;: &quot;只作為校準基線，未用於門檻過濾、重生成或訓練，缺 π 與 U。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;50 份報告、3 位評分者的逐句 5 點 Likert 評分；IU-Xray 測試切分。&quot;,
+        &quot;output&quot;: &quot;與臨床判斷的 Spearman 相關、AUROC、ECE；OOD ECE。&quot;,
+        &quot;model&quot;: &quot;ConRad 與 Verbalize Base。&quot;,
+        &quot;timing&quot;: &quot;測試時評估。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §4、表 4（L411–443）。Mean aggregation 下 ConRad 相關 0.268、AUROC 0.644、ECE 0.099；IU-Xray ECE 由 0.310 降為 0.034。&quot;,
+        &quot;missing&quot;: &quot;評估信心品質，無讀數驅動的介入。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;所有設定的信心訊號均為模型文字輸出或外部 GREEN 評分，缺合格 readout。hidden-state probe 有讀數但只評估校準，缺由該讀數驅動的介入及成效證據。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;scope&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;pi1/threshold gate&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§4 Confidence-Based Flagging 與表 3 以 verbalized confidence ≥6、≥8、=10 門檻決定保留哪些句子。訊號來源為輸出文字，不構成合格讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/becomes objective&quot;,
+        &quot;relation&quot;: &quot;用途相近&quot;,
+        &quot;reason&quot;: &quot;§2.3 的獎勵將預測信心與 GREEN 正確性代入 logarithmic scoring rule。代入的是輸出信心與外部評分，不是讀數值。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.05&quot;,
+        &quot;relation&quot;: &quot;僅基線元件相符&quot;,
+        &quot;reason&quot;: &quot;§3 的 Trained Probe 以第 35 層 hidden states 訓練 MLP 預測正確性，表 1 只報其 ECE 0.121 與相關係數 0.372，未驅動輸出或訓練的改變。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;Calibrated Confidence Expression for Radiology&quot;
+      },
+      {
+        &quot;line_start&quot;: 45,
+        &quot;line_end&quot;: 45,
+        &quot;quote&quot;: &quot;arXiv:2603.29492v2  [cs.CL]  22 Sep 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 201,
+        &quot;line_end&quot;: 201,
+        &quot;quote&quot;: &quot;RR(r, ˆp, s) = λ · [s log(ˆp) + (1 − s) log(1 − ˆp)] (2)&quot;
+      },
+      {
+        &quot;line_start&quot;: 250,
+        &quot;line_end&quot;: 250,
+        &quot;quote&quot;: &quot;Trained Probe (MLP predicts correctness from hidden states of the LLM [2])&quot;
+      },
+      {
+        &quot;line_start&quot;: 226,
+        &quot;line_end&quot;: 226,
+        &quot;quote&quot;: &quot;Trained Probe [2] 0.121 [0.110, 0.135] 0.372 [0.318, 0.422] 0.299 [0.287, 0.312]&quot;
+      },
+      {
+        &quot;line_start&quot;: 229,
+        &quot;line_end&quot;: 229,
+        &quot;quote&quot;: &quot;ConRad 0.106 [0.093, 0.118] 0.431 [0.372, 0.487] 0.252 [0.240, 0.264]&quot;
+      },
+      {
+        &quot;line_start&quot;: 326,
+        &quot;line_end&quot;: 328,
+        &quot;quote&quot;: &quot;As a correctness signal s, we use GREEN [18]&quot;
+      },
+      {
+        &quot;line_start&quot;: 388,
+        &quot;line_end&quot;: 389,
+        &quot;quote&quot;: &quot;we filter sentences&quot;
+      },
+      {
+        &quot;line_start&quot;: 400,
+        &quot;line_end&quot;: 400,
+        &quot;quote&quot;: &quot;Confidence ≥ 8 5128 0.447 2106 0.560&quot;
+      },
+      {
+        &quot;line_start&quot;: 442,
+        &quot;line_end&quot;: 442,
+        &quot;quote&quot;: &quot;Mean aggregation Verbalize Base 0.069 0.519 0.537 ConRad 0.268 0.644 0.099&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2603.29492v2，編號顯示首次公開於 2026 年 3 月，符合年份門檻；所附來源為預印本 v2，正式出版資訊未獲確認。ConRad 以 GRPO 搭配 logarithmic scoring rule 獎勵微調 MedGemma-4B，使其在報告後或每句後輸出 verbalized confidence；獎勵的正確性訊號來自 GREEN（LLM-as-a-judge 對照參考報告）。verbalized confidence 是模型的文字輸出，GREEN 是外部輸出品質評分，兩者都不是 interpretability readout，對應 criterion-1。表 3 依 verbalized confidence 門檻過濾句子並報告 Precision GREEN 上升，形成以輸出信心為訊號的門檻控制，但訊號來源同樣不合格。Trained Probe（以第 35 層 hidden states 訓練 MLP 預測正確性）只作為信心估計基線，表 1 僅報 ECE 與相關係數，未用來驅動任何介入。信心校準方法、句級門檻過濾評測與臨床評估可重用，因此列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2603.29492v2&quot;,
+    &quot;source_sha256&quot;: &quot;7c0987bc67960a0806411dabf62c1f082caf99b0fb7f5b9d5dfe85ad866f58f1&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2603.29492v2&quot;,
+    &quot;research_purpose&quot;: &quot;讓醫學 LVLM 在生成放射科報告時同時輸出校準良好的報告級或句級信心，供臨床人員選擇性複核低信心報告或句子。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.05.html">查有 read.05 · 用標籤判讀模型表徵 的正式 loop</a></p></main></html>
