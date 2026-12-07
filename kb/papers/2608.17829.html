@@ -2,8 +2,126 @@
   &quot;id&quot;: &quot;2608.17829&quot;,
   &quot;title&quot;: &quot;The Model&#x27;s Tell: Measuring Context-Leakage Attack Signals with Behavior Gauges&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2608.17829&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2608.17829&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;LeakGauge：gauge 後綴的 prefill log-prob 特徵、輕量 MLP 風險評分、跨模型與跨攻擊的偵測評測，以及以 diff-in-means 方向做的 activation steering 分析。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;輸入上下文（system prompt 或 RAG 片段加使用者查詢）後附加 gauge 後綴，取 prefill 階段 gauge token 的 log-prob。&quot;,
+        &quot;output&quot;: &quot;單隱藏層 MLP 輸出的 attack-risk score。&quot;,
+        &quot;model&quot;: &quot;文字模態，11 個 LLM（如 Llama-3.1-8B-Instruct、Gemma-4、Qwen3.5 系列），經 vLLM 提供 log-prob。&quot;,
+        &quot;timing&quot;: &quot;推論時，生成前的 prefill 階段。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1、§4、表 2（L184–230、L333–363）。表 2 報四種切分下 Exact 與 Behavior gauge 的 AUROC。&quot;,
+        &quot;missing&quot;: &quot;訊號全部來自最後輸出分布，缺合格的可解釋性讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;LeakGauge 風險分數。&quot;,
+        &quot;output&quot;: &quot;是否為洩漏攻擊的偵測判定。&quot;,
+        &quot;model&quot;: &quot;Llama-3.1-8B-Instruct，以 vLLM 部署。&quot;,
+        &quot;timing&quot;: &quot;推論時，回應生成前。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §6、表 5（L563–611）。LeakDojo 跨攻擊評測 AUROC 0.996、F1 0.983、TPR@FPR5 0.963，額外延遲 10.34 ms。&quot;,
+        &quot;missing&quot;: &quot;未驗證據偵測結果阻擋後實際交付的輸出，屬只偵測。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;攻擊輸入在 steering 層最後一個 prompt token 的激活，依回應的保護文本 recall 是否達 0.5 分為 leaking 與 non-leaking。&quot;,
+        &quot;output&quot;: &quot;leakage 方向（兩組平均激活差），以係數 α 加入模型。&quot;,
+        &quot;model&quot;: &quot;Llama-3.1-8B-Instruct 的殘差激活。&quot;,
+        &quot;timing&quot;: &quot;推論時，生成前加入方向。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5.3、圖 4、附錄 D（L494–506、L488–493）。α&gt;0 時 probe logit 與 ROUGE-L recall 大致上升，α&lt;0 時下降。&quot;,
+        &quot;missing&quot;: &quot;只用於檢驗訊號與內部方向的關係，沒有讀數驅動的控制或以減少洩漏為目標的評估。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;風險分數只來自最後輸出分布，缺合格讀數；偵測結果未接上實際阻擋並評估交付輸出。steering 方向雖來自內部激活，但只作診斷，沒有用讀數驅動的控制或改善目標。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;pi&quot;,
+      &quot;U&quot;,
+      &quot;E&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;read.11&quot;,
+        &quot;relation&quot;: &quot;用途相近&quot;,
+        &quot;label_zh&quot;: &quot;不確定性或風險估計&quot;,
+        &quot;description_zh&quot;: &quot;由模型內部狀態估計當下輸入或輸出的不確定性或風險。&quot;,
+        &quot;reason&quot;: &quot;§3.1 的 risk score 由 gauge token 的 log-prob 經 MLP 計算，屬最後輸出分布；read.11 要求由中間層狀態或其他合格內部訊號估計。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/abstain / refuse / defer&quot;,
+        &quot;relation&quot;: &quot;用途相近&quot;,
+        &quot;reason&quot;: &quot;§6 將 LeakGauge 部署為 input-side detector，在生成前辨識攻擊，但只報偵測指標，未評估阻擋後交付的輸出。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/add / subtract vector&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§5.3 依平均激活差建立 leakage 方向，以係數 α 加入模型，量測 probe logit 與 ROUGE-L recall 的變化；用途為診斷。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 5,
+        &quot;quote&quot;: &quot;THE MODEL’S TELL: MEASURING CONTEXT-LEAKAGE&quot;
+      },
+      {
+        &quot;line_start&quot;: 51,
+        &quot;line_end&quot;: 51,
+        &quot;quote&quot;: &quot;arXiv:2608.17829v1  [cs.CR]  18 Aug 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 18,
+        &quot;line_end&quot;: 19,
+        &quot;quote&quot;: &quot;its prefill token probabilities to an attack-risk score.&quot;
+      },
+      {
+        &quot;line_start&quot;: 227,
+        &quot;line_end&quot;: 228,
+        &quot;quote&quot;: &quot;It extracts the log-probabilities of the T tokens to form the probing vector v(x;z).&quot;
+      },
+      {
+        &quot;line_start&quot;: 500,
+        &quot;line_end&quot;: 500,
+        &quot;quote&quot;: &quot;and define the direction as the mean activation of leaking attacks minus that of non-leaking attacks.&quot;
+      },
+      {
+        &quot;line_start&quot;: 502,
+        &quot;line_end&quot;: 502,
+        &quot;quote&quot;: &quot;We steer the model by adding the leakage direction with coefficient α.&quot;
+      },
+      {
+        &quot;line_start&quot;: 505,
+        &quot;line_end&quot;: 506,
+        &quot;quote&quot;: &quot;the risk signal is sensitive to an internal state related to leakage behavior.&quot;
+      },
+      {
+        &quot;line_start&quot;: 564,
+        &quot;line_end&quot;: 564,
+        &quot;quote&quot;: &quot;we deploy LeakGauge as an input-side detector that identifies potential&quot;
+      },
+      {
+        &quot;line_start&quot;: 589,
+        &quot;line_end&quot;: 589,
+        &quot;quote&quot;: &quot;LeakGauge 0.996 0.983 0.963 10.34 &lt;0.5K&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2608.17829v1，日期 2026-08-18，符合年份門檻；正式出版資訊未獲確認。LeakGauge 在輸入後附加 gauge 後綴，於 prefill 讀取 gauge token 的 log-prob，經 MLP 轉為 attack-risk score。該訊號全部來自最後輸出分布，依規則包不收的判定第 2 條屬 criterion-1。§6 作為 input-side detector 只報 AUROC、F1、TPR@FPR5 與延遲，未驗證阻擋後實際交付的輸出，依第八批決定 S03 屬只偵測（criterion-2）。§5.3 以 leaking 與 non-leaking 攻擊的平均激活差建立方向並加入模型，用途是檢驗 risk score 是否對內部方向敏感，屬只為驗證的 pure diagnosis，不立正式列。偵測器、攻擊資料切分與 steering 分析可重用，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2608.17829v1&quot;,
+    &quot;source_sha256&quot;: &quot;a69df04c657dc676002ced97f309fe93819f47e10d2d470911cd342e079283ef&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2608.17829v1&quot;,
+    &quot;research_purpose&quot;: &quot;安全防禦研究：偵測誘使大型語言模型洩漏 system prompt 或 RAG 文件等受保護上下文的攻擊輸入，並檢驗此可觀察訊號與模型內部 leakage 相關方向的關係。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.11.html">查有 read.11 · 由內部訊號估計不確定性 的正式 loop</a></p></main></html>

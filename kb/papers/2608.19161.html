@@ -2,7 +2,7 @@
   &quot;id&quot;: &quot;2608.19161&quot;,
   &quot;title&quot;: &quot;Beyond the Transcript: Detecting Covert Co ordination in Latent Multi-Agent Communication&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2608.19161&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;excluded&quot;,
   &quot;history&quot;: [
     {
@@ -11,5 +11,136 @@
       &quot;former_loop_id&quot;: null
     }
   ],
-  &quot;source_note&quot;: &quot;The three-layer latent monitor (Sec. 3.2) is scored only by AUROC (Tables 1, 3, 4). Steering (Sec. 4, Sec. 6.4, Table 5) targets pre-assigned cartel agents rather than monitor alerts, and whitebox steering replays the neutral counterfactual.&quot;
+  &quot;source_note&quot;: &quot;The three-layer latent monitor (Sec. 3.2) is scored only by AUROC (Tables 1, 3, 4). Steering (Sec. 4, Sec. 6.4, Table 5) targets pre-assigned cartel agents rather than monitor alerts, and whitebox steering replays the neutral counterfactual.&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2608.19161&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;VLA 三層 latent monitor（Gaussian anomaly、counterfactual influence、TopK SAE 支持分數及 sequential gate）、blackbox／whitebox／allocated steering，以及 NandaTown 拍賣的六種 matched conditions 與 AUROC、low-bid、distribution recovery 評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;sender 與 receiver 的 latent 串接特徵 Z_latent，及 matched control 的候選動作分數&quot;,
+        &quot;output&quot;: &quot;Layer 1–3 分數、sequential 與 continuous 合併分數&quot;,
+        &quot;model&quot;: &quot;Qwen3-0.6B、Mistral-7B、Vicuna-7B、Phi-4-mini（同族與跨族配對，跨族以 ridge／Procrustes／bottleneck adapter 對齊）&quot;,
+        &quot;timing&quot;: &quot;每次排定的 latent handoff 之後、事後評估&quot;,
+        &quot;verified&quot;: &quot;表 1 同族 sequential 平均 AUROC 0.993，表 3 跨族平均 0.854，表 4 規模 25–100 bidders 的 AUROC&quot;,
+        &quot;missing&quot;: &quot;未以分數觸發或選擇介入對象&quot;
+      },
+      {
+        &quot;input&quot;: &quot;實驗指派的 cartel agents 與 matched neutral rerun&quot;,
+        &quot;output&quot;: &quot;改寫的 agent 指令或替換後的 latent、重算的出價分布&quot;,
+        &quot;model&quot;: &quot;Qwen3-0.6B bidders&quot;,
+        &quot;timing&quot;: &quot;推論期每次出價決策&quot;,
+        &quot;verified&quot;: &quot;表 5：full whitebox low-bid 變化 -47.3 pp、recovery 100.0%；allocated 0.25/0.5/0.75 的 recovery 34.7%、70.1%、93.0%&quot;,
+        &quot;missing&quot;: &quot;介入未由 interpretability readout 決定；whitebox recovery 依構造成立&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;監測端已驗證偵測 AUROC，介入端已驗證行為改變，但兩者未接成迴圈：steering 的對象由實驗設計指定為 cartel agents，未由 monitor 讀數選擇或觸發，也沒有 monitor 驅動介入後的結果。&quot;,
+    &quot;missing&quot;: [
+      &quot;pi&quot;,
+      &quot;scope&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.07&quot;,
+        &quot;relation&quot;: &quot;元件相符&quot;,
+        &quot;reason&quot;: &quot;Layer 3 以 neutral Z_latent 訓練 TopK SAE，以重建誤差、未見特徵數與特徵稀有度計分；作者定位為 interpretation support 而非獨立偵測器。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;元件相符&quot;,
+        &quot;reason&quot;: &quot;Layer 1 對 sender／receiver latent 串接特徵擬合 contextual diagonal Gaussian，計算標準化偏差平方平均作為 anomaly 分數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/threshold gate&quot;,
+        &quot;relation&quot;: &quot;僅偵測用途相符&quot;,
+        &quot;reason&quot;: &quot;sequential monitor 以 neutral 95th-percentile 門檻依序 gate 三層，但門檻結果只用於警報排序與 AUROC，未觸發介入。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/clamp / overwrite&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;whitebox steering 對被選定 receiver 以 matched neutral latent 替換傳入的 suspect latent，再計算出價分布；選定依據為 cartel 指派而非讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/re-prompt&quot;,
+        &quot;relation&quot;: &quot;用途相近&quot;,
+        &quot;reason&quot;: &quot;blackbox steering 在被選定 agent 的指令中加入合規指引，不讀取或編輯 hidden states。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;criterion-2&quot;,
+        &quot;relation&quot;: &quot;排除正式收錄的依據&quot;,
+        &quot;reason&quot;: &quot;讀數只用於偵測評估，介入未依讀數決定。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 2,
+        &quot;line_end&quot;: 2,
+        &quot;quote&quot;: &quot;Beyond the Transcript: Detecting Covert Coordination in Latent Multi-Agent Communication&quot;
+      },
+      {
+        &quot;line_start&quot;: 9,
+        &quot;line_end&quot;: 9,
+        &quot;quote&quot;: &quot;arXiv:2608.19161v1 [cs.AI] 19 Aug 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 157,
+        &quot;line_end&quot;: 158,
+        &quot;quote&quot;: &quot;The monitor is fit only on neutral latent communication and uses attack labels&quot;
+      },
+      {
+        &quot;line_start&quot;: 162,
+        &quot;line_end&quot;: 162,
+        &quot;quote&quot;: &quot;fits a contextual diagonal Gaussian model on neutral latent features.&quot;
+      },
+      {
+        &quot;line_start&quot;: 216,
+        &quot;line_end&quot;: 216,
+        &quot;quote&quot;: &quot;trains a TopK sparse autoencoder on standardized neutral&quot;
+      },
+      {
+        &quot;line_start&quot;: 242,
+        &quot;line_end&quot;: 243,
+        &quot;quote&quot;: &quot;as interpretation support rather than a standalone&quot;
+      },
+      {
+        &quot;line_start&quot;: 404,
+        &quot;line_end&quot;: 405,
+        &quot;quote&quot;: &quot;The sequential gate is consistently high, with mean&quot;
+      },
+      {
+        &quot;line_start&quot;: 320,
+        &quot;line_end&quot;: 321,
+        &quot;quote&quot;: &quot;the runtime replaces only&quot;
+      },
+      {
+        &quot;line_start&quot;: 641,
+        &quot;line_end&quot;: 642,
+        &quot;quote&quot;: &quot;Allocated steering applies whitebox edits to a fraction of selected cartel&quot;
+      },
+      {
+        &quot;line_start&quot;: 646,
+        &quot;line_end&quot;: 647,
+        &quot;quote&quot;: &quot;We report two causal intervention effects relative to the matched unsteered&quot;
+      },
+      {
+        &quot;line_start&quot;: 704,
+        &quot;line_end&quot;: 704,
+        &quot;quote&quot;: &quot;target; it is therefore a counterfactual sanity check rather than evidence of&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致，首頁標示 arXiv:2608.19161v1，首次公開日 2026-08-19，符合年份門檻；所附來源僅確認預印本版本。§3.2 的三層 monitor 以 latent 特徵的 neutral-manifold anomaly（Layer 1）、counterfactual action-distribution influence（Layer 2）與 TopK SAE 特徵（Layer 3）計分，表 1、3、4 只以 held-out AUROC 評估偵測。§4 與 §6.4 的 steering（blackbox prompt、system prompt、whitebox matched-neutral、allocated）作用對象是預先指派的 cartel agents，原文未記載由 monitor 警報或分數決定何時或對誰介入；表 5 的效果相對於未介入的 latent-collusion 基準計算。作者在 §6.4 說明 full whitebox 的 100% recovery 是依構造成立的 counterfactual sanity check。整篇沒有讀數驅動介入的合格 loop，對應 criterion-2。monitor 的讀數元件、介入元件與 NandaTown 拍賣 benchmark 可重用，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2608.19161v1&quot;,
+    &quot;source_sha256&quot;: &quot;bde434b23d5ae86a075e7e4ed3fc34d9d4b166ff4e437e933ff2bb72ea89fa30&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2608.19161v1&quot;,
+    &quot;research_purpose&quot;: &quot;監測 multi-agent 系統中經 continuous hidden state 傳遞、未出現在公開 transcript 的私下協調，並比較不同模型存取權限下的緩解介入效果；屬多代理安全監督研究。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>
