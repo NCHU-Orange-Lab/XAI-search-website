@@ -2,8 +2,117 @@
   &quot;id&quot;: &quot;2604.05445&quot;,
   &quot;title&quot;: &quot;Learning What Matters: Dynamic Dimension Selection and Aggregation for Interpretable Vision-Language Reward Modeling&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2604.05445&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2604.05445&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;VL-MDR 多維度 vision-language reward model（instruction 端 Top-k 維度遮罩、response 端逐維度打分、masked softmax 加權）、321k 條 21 維偏好標註資料集，以及以其分數挑選 DPO 偏好配對的下游實驗。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;多模態 instruction 與候選回答，經 Qwen2.5-VL-7B backbone 取 query 末 token 表徵 hq 與 response 末 token 表徵 hr。&quot;,
+        &quot;output&quot;: &quot;K 維相關性 logits、Top-k 維度遮罩、K 維逐維度分數與遮罩後 softmax 權重，加總為最終 reward。&quot;,
+        &quot;model&quot;: &quot;vision-language；Qwen2.5-VL-7B-Instruct，凍結 vision tower 與 projector，微調 LLM 與三個 reward head。&quot;,
+        &quot;timing&quot;: &quot;訓練後推論時，每筆 instruction–response 一次 forward pass。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2、§4.1、表 2（L374–420、L497–502、L528–556）。VL-RewardBench Overall Acc 73.06、Macro Acc 71.84，Skywork-VL-Reward 為 72.98、68.82。&quot;,
+        &quot;missing&quot;: &quot;維度分數為整個微調 reward model 的輸出，依規則不算 interpretability 讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;LLaVA-RLHF 的 image-question prompt，以及 LLaVA-OneVision-7B 以溫度 0.7 取樣的六個候選回答與 VL-MDR 分數。&quot;,
+        &quot;output&quot;: &quot;每個 prompt 一組最高分 chosen／最低分 rejected 配對，約 14,000 對，用於 DPO 微調 OV-7B。&quot;,
+        &quot;model&quot;: &quot;被訓練模型為 LLaVA-OneVision-7B；打分者為外部 VL-MDR。&quot;,
+        &quot;timing&quot;: &quot;離線資料建構，之後 DPO 訓練三個 epoch。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.5、表 6、附錄 C（L698–728、L1152–1185）。OV-7B 基線 LLaVABench 90.3、WildVision 54.9、LLaVABenchWilder 67.8、MMHal 3.2；w/ VL-MDR 為 101.9、68.3、77.9、4.2，與 Skywork-VL 等基線相近。&quot;,
+        &quot;missing&quot;: &quot;挑選依據是外部 reward model 分數（R3），缺來自被控制模型或合格讀數的訊號。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;維度分數是整個微調 reward model 的輸出，不是對被控制模型（LLaVA-OneVision-7B）內部狀態的 interpretability 讀數；DPO 實驗由 reward model 分數挑選樣本，依現行規則屬 R3 目標規格，缺合格讀數。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;pi&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;U2/select / filter data&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;附錄 C.1 對每個 prompt 的六個候選回答，以 VL-MDR 分數取最高者為 chosen、最低者為 rejected，組成約 14,000 對 DPO 資料；但打分來源是外部 reward model，不是合格讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;依 reward 分數排序選出最高與最低分回答；正式迴圈資格取決於分數來源，此處缺合格讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.06&quot;,
+        &quot;relation&quot;: &quot;用途相近&quot;,
+        &quot;reason&quot;: &quot;三個 head 為 backbone 最後隱藏狀態上的 MLP 層，以維度相關性與偏好標籤監督；但 backbone 同時微調，依規則包第 22 條屬模型輸出，不按 probe 分類。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;Learning What Matters: Dynamic Dimension Selection and Aggregation&quot;
+      },
+      {
+        &quot;line_start&quot;: 106,
+        &quot;line_end&quot;: 106,
+        &quot;quote&quot;: &quot;arXiv:2604.05445v1  [cs.CL]  7 Apr 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 404,
+        &quot;line_end&quot;: 407,
+        &quot;quote&quot;: &quot;with the largest probabilities.&quot;
+      },
+      {
+        &quot;line_start&quot;: 410,
+        &quot;line_end&quot;: 412,
+        &quot;quote&quot;: &quot;scalar scores s ∈ RK :&quot;
+      },
+      {
+        &quot;line_start&quot;: 498,
+        &quot;line_end&quot;: 501,
+        &quot;quote&quot;: &quot;and projector while fine-tuning the LLM and re-&quot;
+      },
+      {
+        &quot;line_start&quot;: 556,
+        &quot;line_end&quot;: 556,
+        &quot;quote&quot;: &quot;VL-MDR (Ours) 7B 71.27 75.17 69.09 73.06 71.84&quot;
+      },
+      {
+        &quot;line_start&quot;: 703,
+        &quot;line_end&quot;: 703,
+        &quot;quote&quot;: &quot;OV-7B 90.3 54.9 67.8 3.2&quot;
+      },
+      {
+        &quot;line_start&quot;: 711,
+        &quot;line_end&quot;: 711,
+        &quot;quote&quot;: &quot;w/ VL-MDR (Ours) 101.9 68.3 77.9 4.2&quot;
+      },
+      {
+        &quot;line_start&quot;: 1167,
+        &quot;line_end&quot;: 1170,
+        &quot;quote&quot;: &quot;designating the response with the highest reward&quot;
+      },
+      {
+        &quot;line_start&quot;: 1171,
+        &quot;line_end&quot;: 1172,
+        &quot;quote&quot;: &quot;dataset comprising approximately 14,000 pairs.&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致，首頁標示 arXiv:2604.05445v1，日期為 2026-04-07，符合年份門檻；所附來源只確認預印本版本。VL-MDR 以 Qwen2.5-VL-7B 為 backbone，凍結 vision tower 與 projector，微調 LLM 與三個 reward head（dimension prediction、scoring、weighting），輸出 21 個維度的分數並加權成最終 reward。依規則包第 22 條，把整個模型微調後的輸出分數屬模型輸出，不是 probe；給被訓練或被選取的樣本打分的 reward model 屬 R3（producer model），不是讀數。RQ4 以 VL-MDR 分數為 LLaVA-OneVision-7B 的六個候選選出最高與最低分回答組成 DPO 配對，屬外部 reward model 打分驅動的資料挑選，缺合格的 interpretability readout，對應 criterion-1／criterion-4 的相鄰情形，不另立正式列。多維度 reward model、321k 條 21 維標註偏好資料與 DPO 比較實驗可重用，因此列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2604.05445v1&quot;,
+    &quot;source_sha256&quot;: &quot;fb103c9ed52ee9f25625fd1b959208286dcacf34dc41bf80df957b1cca6005fd&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2604.05445v1&quot;,
+    &quot;research_purpose&quot;: &quot;建立兼具可解釋維度與判別式效率的 vision-language reward model，並以其分數建構 DPO 偏好資料，減少 LVLM 的視覺 hallucination。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.06.html">查有 read.06 · 非線性探測 的正式 loop</a></p></main></html>
