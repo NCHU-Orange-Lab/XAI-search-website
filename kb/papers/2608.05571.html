@@ -2,8 +2,135 @@
   &quot;id&quot;: &quot;2608.05571&quot;,
   &quot;title&quot;: &quot;Align-RAG: Alignment Is All You Need for TSFM In-Context Learning&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2608.05571&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2608.05571&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;檢索範例的輸入空間振幅與相位對齊、MMR 範例挑選與分層上下文配置，以及 ρGD 與 decoder cross-attention 的機制診斷。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;查詢過去窗口 q 與檢索得到的過去–未來窗口對（每查詢通道 20 個）及檢索距離。&quot;,
+        &quot;output&quot;: &quot;每對窗口的 Wiener 式收縮仿射係數（M=5）與整數相位位移，套用於過去與未來兩段。&quot;,
+        &quot;model&quot;: &quot;時間序列，輸入空間運算；不讀取模型內部。&quot;,
+        &quot;timing&quot;: &quot;推論時，tokenization 之前。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1–3.2、演算法 1（L149–177、L207–219）。表 2（L262–270）中 ranked retriever 對齊後平均 MSE 相對 zero-shot 為 −3.65%，不對齊為 +22.12%。&quot;,
+        &quot;missing&quot;: &quot;對齊參數由輸入統計決定，缺合格 interpretability readout。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;對齊後的範例與查詢窗口。&quot;,
+        &quot;output&quot;: &quot;以 MMR 挑出的 10 個範例、分層 token 配置的上下文，以及與檢索未來加權混合的預測。&quot;,
+        &quot;model&quot;: &quot;凍結的 Chronos-Bolt、Chronos-2、TimesFM-2.0、Moirai、Toto。&quot;,
+        &quot;timing&quot;: &quot;推論時單次前向，另加一次無範例前向。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.2、§4.4、表 1、表 3（L243–255、L295–312）。表 1 Chronos-Bolt 上 7/7 資料集 MSE 低於 TS-RAG，平均 −3.75%。表 3 五個 backbone 平均 MSE 變化 −2.45% 至 −13.73%。&quot;,
+        &quot;missing&quot;: &quot;介入決定不依模型內部讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;有無對齊範例時的模型預測、對同一範例的 closed-form ridge 預測，以及 decoder cross-attention。&quot;,
+        &quot;output&quot;: &quot;ρGD cosine 與 cross-attention 對範例區比例；future-shuffle 對照。&quot;,
+        &quot;model&quot;: &quot;Chronos-Bolt，附錄另有 Chronos-2。&quot;,
+        &quot;timing&quot;: &quot;事後分析，每資料集 200 個測試窗口。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5、圖 2（L376–409）。ρGD 平均由未對齊 0.30 升至對齊 0.45，7/7 資料集 bootstrap 排除零；cross-attention 在 6/7 資料集上升。ETTm1 的 future shuffle 使 −4.2% 增益變為 +12.2%。&quot;,
+        &quot;missing&quot;: &quot;診斷結果未回饋驅動介入；作者亦稱機制證據為相關性。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;介入由輸入序列統計量決定，缺合格的 interpretability readout。cross-attention 與 ρGD 屬內部或行為診斷，未驅動任何介入。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;criterion-1&quot;,
+        &quot;relation&quot;: &quot;未達&quot;,
+        &quot;reason&quot;: &quot;§3.1–3.2 的縮放係數與位移量由查詢與檢索窗口的平均數、標準差與樣本 cross-correlation 算出，均為輸入資料統計，不是模型內部讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;criterion-2&quot;,
+        &quot;relation&quot;: &quot;僅診斷&quot;,
+        &quot;reason&quot;: &quot;§5 與圖 2 量測 decoder cross-attention 對範例區的比例及 ρGD，僅用於解釋對齊為何有效，未作為控制輸入。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/input / context&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;對齊後的過去–未來窗口作為 in-context demonstrations 放入凍結 backbone 的上下文，backbone 參數不變。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/select in-context examples&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.3 以 MMR（λ=0.3）從 20 個檢索結果中挑出 10 個範例，依據為輸入相似度與多樣性。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;僅診斷元件相符&quot;,
+        &quot;reason&quot;: &quot;圖 2b 的 decoder cross-attention 對範例區比例屬內部統計量，但只在機制分析中報告。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Align-RAG: Alignment Is All You Need for TSFM&quot;
+      },
+      {
+        &quot;line_start&quot;: 46,
+        &quot;line_end&quot;: 46,
+        &quot;quote&quot;: &quot;arXiv:2608.05571v1  [cs.LG]  6 Aug 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 149,
+        &quot;line_end&quot;: 150,
+        &quot;quote&quot;: &quot;The first rescales the retrieved past so its first and second moments agree with the query’s,&quot;
+      },
+      {
+        &quot;line_start&quot;: 172,
+        &quot;line_end&quot;: 172,
+        &quot;quote&quot;: &quot;We shift the rescaled neighbour by the integer lag that maximises its sample cross-correlation&quot;
+      },
+      {
+        &quot;line_start&quot;: 181,
+        &quot;line_end&quot;: 181,
+        &quot;quote&quot;: &quot;Goldstein, 1998] with λ=0.3 to select K=10 neighbours from a retrieval pool of 20&quot;
+      },
+      {
+        &quot;line_start&quot;: 255,
+        &quot;line_end&quot;: 255,
+        &quot;quote&quot;: &quot;Wins / avg 7/7 MSE (avg −3.75%); 6/7 MAE (avg −0.93%)&quot;
+      },
+      {
+        &quot;line_start&quot;: 268,
+        &quot;line_end&quot;: 268,
+        &quot;quote&quot;: &quot;Ranked retriever, no align 0.3656 0.3131 0.3008 0.2121 0.1515 0.1271 0.1130 +22.12%&quot;
+      },
+      {
+        &quot;line_start&quot;: 312,
+        &quot;line_end&quot;: 312,
+        &quot;quote&quot;: &quot;avg ∆% −4.14 −3.83 −5.53 −13.73 −2.45 −5.96&quot;
+      },
+      {
+        &quot;line_start&quot;: 396,
+        &quot;line_end&quot;: 396,
+        &quot;quote&quot;: &quot;Cross-attention to the demonstration region rises&quot;
+      },
+      {
+        &quot;line_start&quot;: 496,
+        &quot;line_end&quot;: 496,
+        &quot;quote&quot;: &quot;The mechanism evidence is correlational&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2608.05571v1，日期 2026-08-06，符合年份門檻，正式出版資訊未獲確認。主方法 Align-RAG 依檢索窗口與查詢窗口在輸入空間的平均數、標準差與 cross-correlation 計算仿射縮放與相位位移，再把對齊後的範例放入凍結 TSFM 的上下文。決定介入的訊號全部來自輸入時間序列本身，未讀取模型內部狀態，對應 criterion-1。§5 量測模型預測位移與 ridge 預測位移的 cosine（ρGD）及 decoder cross-attention 對範例區的比例，只作機制診斷，未回饋用於選擇或改變介入，對應 criterion-2。上下文對齊流程、跨五個 TSFM 的 benchmark 與 future-shuffle 對照可重用，因此列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2608.05571v1&quot;,
+    &quot;source_sha256&quot;: &quot;7c7cc40a5b73780ed353c5f06919bd1cf600697bfa3220d0b2c854b50f85a1e5&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2608.05571v1&quot;,
+    &quot;research_purpose&quot;: &quot;以免訓練的檢索範例對齊方法，讓凍結的時間序列 foundation model 透過 in-context learning 利用檢索結果，並分析對齊後模型行為是否近似 ridge regression。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

@@ -2,8 +2,135 @@
   &quot;id&quot;: &quot;2608.05168&quot;,
   &quot;title&quot;: &quot;Woodpecker Distillation: Weak Models Diagnose Reasoning Bugs in Strong Models&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2608.05168&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2608.05168&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;Woodpecker Distillation：弱模型在強模型推理前綴後插入短 patch，依 verifier 正誤分成正負集合，對比參考模型的輸出分布建構 soft teacher，並以 JS divergence 門檻加權 cross-entropy 蒸餾回強模型。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;強模型 Qwen3-4B-Instruct-2507 的推理前綴 cs，以及弱模型 Gemma-3-4B-IT 產生的 K 個短 patch。&quot;,
+        &quot;output&quot;: &quot;依 math-verify 正誤分成成功集合 B+ 與失敗集合 B−；兩者皆非空的插入位置才保留。&quot;,
+        &quot;model&quot;: &quot;文字模態，強模型續寫 patched context，外部 verifier 判定最終答案。&quot;,
+        &quot;timing&quot;: &quot;訓練資料建構階段，強模型續寫完成後。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.2–4.3（L259–290）。§3 表 1（L208–215）報告 A–B–A patched continuation 整體 Pass@16 由 24.21 升至 26.16（+1.95 個百分點），僅限基模型 greedy 失敗的題目。&quot;,
+        &quot;missing&quot;: &quot;訊號為最終答案正誤，非 interpretability readout。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;凍結參考模型 Aref 在各 patch 下於未來視窗 Ws 的下一 token 分布，及未加 patch 時的分布 p0。&quot;,
+        &quot;output&quot;: &quot;以 clip 後的 log p+ − log p− 重加權 p0 得到 soft teacher qτ；JS(p+, p−)/τjs 截斷至 [0,1] 為位置權重 mτ；以加權 cross-entropy 訓練 Aθ。&quot;,
+        &quot;model&quot;: &quot;Qwen3-4B-Instruct-2507 的輸出層分布；作用於訓練損失與參數。&quot;,
+        &quot;timing&quot;: &quot;訓練時。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.4、§5.3–5.4、表 2–3（L291–364、L407–471、L437–449）。表 2 平均準確率由基模型 53.4 升至 54.8，高於 Self-rejection SFT 的 53.8；表 3 去除負介入降至 22.1，去除 JS gate 降至 53.0，改用同模型 probe 為 53.4。數值為 greedy decoding 準確率（%），平均依各資料集題數加權。&quot;,
+        &quot;missing&quot;: &quot;teacher 與 gate 皆由輸出 token 分布計算，未使用模型內部表徵。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;五個數學推理 benchmark：MATH-500、Olympiad-test、Omni-Hard、AIME 2024、AIME 2025；訓練題來自 Skywork-OR1-RL-Data。&quot;,
+        &quot;output&quot;: &quot;greedy pass@1 準確率、不同 seed 與 probe 模型的穩健性，及每步運算時間分解。&quot;,
+        &quot;model&quot;: &quot;強模型 Qwen3-4B-Instruct-2507；probe 模型 Gemma-3-4B-IT 或 Mistral-7B-Instruct-v0.3。&quot;,
+        &quot;timing&quot;: &quot;訓練後評估。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5.1、§5.5–5.6、表 4、圖 3（L373–387、L478–530）。表 4 三組設定平均為 54.7、54.8、54.6；圖 3 顯示 verification 每步 1182 秒，占 86.4%。&quot;,
+        &quot;missing&quot;: &quot;評測本身不涉及 interpretability readout。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;控制訊號來自最終正誤與輸出層 token 分布，缺合格的 interpretability readout；若要形成正式 loop，需以內部表徵讀數決定插入位置、patch 選擇或位置權重。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;criterion-1&quot;,
+        &quot;relation&quot;: &quot;不符&quot;,
+        &quot;reason&quot;: &quot;§4.3–4.4 的訊號為 verifier 正誤與參考模型輸出 token 分布，未讀取模型內部表徵。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/becomes objective&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§4.4 由正負 patch 誘發分布的 log 比值建構 qτ，並以 JS 值 mτ 作為 cross-entropy 損失權重；但訊號來源不是合格讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/gradient update&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§4.4 在未加 patch 的原始上下文上以 LWD 梯度更新可訓練模型 Aθ。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/loss term&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;介入作用於訓練損失：teacher 分布 qτ 與 JS gate mτ 組成 LWD。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;Woodpecker Distillation: Weak Models Diagnose Reasoning Bugs in Strong&quot;
+      },
+      {
+        &quot;line_start&quot;: 75,
+        &quot;line_end&quot;: 75,
+        &quot;quote&quot;: &quot;arXiv:2608.05168v1  [cs.AI]  27 May 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 280,
+        &quot;line_end&quot;: 281,
+        &quot;quote&quot;: &quot;The completed solution&quot;
+      },
+      {
+        &quot;line_start&quot;: 281,
+        &quot;line_end&quot;: 281,
+        &quot;quote&quot;: &quot;is judged by an external verifier.&quot;
+      },
+      {
+        &quot;line_start&quot;: 298,
+        &quot;line_end&quot;: 300,
+        &quot;quote&quot;: &quot;we compare how successful and&quot;
+      },
+      {
+        &quot;line_start&quot;: 342,
+        &quot;line_end&quot;: 342,
+        &quot;quote&quot;: &quot;use a Jensen–Shannon gate:&quot;
+      },
+      {
+        &quot;line_start&quot;: 360,
+        &quot;line_end&quot;: 360,
+        &quot;quote&quot;: &quot;Thus, Aθ never observes the weak-model patch&quot;
+      },
+      {
+        &quot;line_start&quot;: 441,
+        &quot;line_end&quot;: 441,
+        &quot;quote&quot;: &quot;Woodpecker Distillation 63.3 43.3 86.4 58.3 20.6 54.8&quot;
+      },
+      {
+        &quot;line_start&quot;: 447,
+        &quot;line_end&quot;: 447,
+        &quot;quote&quot;: &quot;w/o negative interventions 3.3 6.7 46.8 16.6 7.8 22.1&quot;
+      },
+      {
+        &quot;line_start&quot;: 448,
+        &quot;line_end&quot;: 448,
+        &quot;quote&quot;: &quot;w/o JS gate 56.7 36.7 84.8 56.1 19.9 53.0&quot;
+      },
+      {
+        &quot;line_start&quot;: 209,
+        &quot;line_end&quot;: 209,
+        &quot;quote&quot;: &quot;Overall Pass@16 24.21 26.16 +1.95&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致，首頁標示 arXiv:2608.05168v1，日期 2026-05-27，符合年份門檻；所附來源僅確認預印本版本。§4.2–4.4 的訊號是外部 verifier 對插入弱模型 patch 後續寫結果的正誤判定，以及凍結參考模型在 patched context 下的下一個 token 輸出分布；soft teacher 與 Jensen–Shannon gate 都由輸出分布計算，未讀取隱藏層、注意力或其他內部表徵。文中的 weak probe model 是產生文字 patch 的生成模型，不是 interpretability probe。全部設定缺合格的 interpretability readout，對應 criterion-1，無正式 loop。弱模型 patch 介入、正負介入分布對比、JS 門檻加權與數學推理評測及消融負結果可重用，因此列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2608.05168v1&quot;,
+    &quot;source_sha256&quot;: &quot;5d1ff7a7681100add3baf174d6626c9f27e00519bc0d714d0e3b7c9c93a1f8d0&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2608.05168v1&quot;,
+    &quot;research_purpose&quot;: &quot;以較弱模型產生的局部 patch 診斷並修復強模型數學推理中的局部錯誤，並將修復效果以分布蒸餾方式內化到強模型。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

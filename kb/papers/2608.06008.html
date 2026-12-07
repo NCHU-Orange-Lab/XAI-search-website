@@ -2,7 +2,7 @@
   &quot;id&quot;: &quot;2608.06008&quot;,
   &quot;title&quot;: &quot;Adaptive-WAM: Quality-Guided Early-Exit Planning from Intermediate Video-Diffusion Features&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2608.06008&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;excluded&quot;,
   &quot;history&quot;: [
     {
@@ -11,5 +11,85 @@
       &quot;former_loop_id&quot;: null
     }
   ],
-  &quot;source_note&quot;: &quot;早退控制器用外部 DINOv2 評分器評輸出軌跡，未讀模型內部狀態（§4）&quot;
+  &quot;source_note&quot;: &quot;早退控制器用外部 DINOv2 評分器評輸出軌跡，未讀模型內部狀態（§4）&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2608.06008&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;多出口軌跡解碼（中間 DiT block 接獨立 trajectory head）、以預測規劃品質門檻決定提早結束層計算的控制流程、跨 exit 候選軌跡選擇，以及 NAVSIM PDMS 與 A100 延遲評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;當前前視影像與某 exit 解碼的候選軌跡&quot;,
+        &quot;output&quot;: &quot;NC、DAC、DDC、TTC、EP、Comf 子分數與組合品質分數&quot;,
+        &quot;model&quot;: &quot;DINOv2-Small scorer；backbone 為 Wan2.2-TI2V-5B&quot;,
+        &quot;timing&quot;: &quot;推論時每個嘗試的 exit 後&quot;,
+        &quot;verified&quot;: &quot;以預測分數門檻提早結束並選軌跡；A100 上 PDMS 由 90.62 升至 90.79，平均 170 ms&quot;,
+        &quot;missing&quot;: &quot;scorer 不讀模型內部狀態，缺合格 interpretability readout&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;控制所用的品質分數來自外部影像編碼器加軌跡輸入的 scorer，未讀取 backbone 內部狀態，也非以讀數目標標籤在模型激活上學出；缺合格 R。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;pi1/threshold gate&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;式 (6) 後，controller 在第一個預測品質達門檻 η 的 exit 終止。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/stop / exit&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;提早結束 backbone 層計算，未達門檻時繼續到更深 exit。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/select candidate&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;在已嘗試 exit 解碼出的軌跡中取預測分數最高者回傳。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 9,
+        &quot;line_end&quot;: 9,
+        &quot;quote&quot;: &quot;arXiv:2608.06008v2 [cs.RO] 30 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 20,
+        &quot;line_end&quot;: 20,
+        &quot;quote&quot;: &quot;a lightweight trajectory-quality scorer terminates inference once the best trajectory decoded so far satisfies a quality threshold&quot;
+      },
+      {
+        &quot;line_start&quot;: 1806,
+        &quot;line_end&quot;: 1807,
+        &quot;quote&quot;: &quot;It uses only the current front image and the candidate trajectory; ego state&quot;
+      },
+      {
+        &quot;line_start&quot;: 1644,
+        &quot;line_end&quot;: 1645,
+        &quot;quote&quot;: &quot;The scorer uses evaluator-provided component labels on detached generated&quot;
+      },
+      {
+        &quot;line_start&quot;: 325,
+        &quot;line_end&quot;: 326,
+        &quot;quote&quot;: &quot;the controller terminates at the first exit satisfying&quot;
+      },
+      {
+        &quot;line_start&quot;: 26,
+        &quot;line_end&quot;: 26,
+        &quot;quote&quot;: &quot;adaptive routing improves PDMS from 90.62 to 90.79&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致，首頁標示 arXiv:2608.06008v2，日期 2026-10-30，符合年份門檻。Adaptive-WAM 在 Wan2.2-5B 的六個中間 DiT block 接 trajectory diffusion head，每個嘗試的 exit 解碼一條軌跡，再由 DINOv2-Small scorer 預測 NAVSIM 子分數；最佳預測分數達門檻即停止，否則從快取的 hidden state 繼續到更深 exit。scorer 的輸入只有當前前視影像與候選軌跡（附錄 H.1），不讀 Wan 的內部激活；其訓練標籤是 evaluator 提供的規劃子分數，屬外部分數衍生的任務目標（RULEPACK 第十批決定 U01）。因此控制訊號不是合格的 interpretability readout，對應 criterion-4。門檻停止、跨 exit 選最佳軌跡與延遲／PDMS 評測可重用，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2608.06008v2&quot;,
+    &quot;source_sha256&quot;: &quot;346d541f89c5c54683149d71c71be7a6b258c8d9a867cf3da5ae54e16ebb3b24&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2608.06008v2&quot;,
+    &quot;research_purpose&quot;: &quot;降低 video world-action model 在自駕規劃部署時的計算量，依軌跡品質動態分配 DiT 深度並維持規劃表現。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

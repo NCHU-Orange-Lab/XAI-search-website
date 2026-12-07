@@ -2,8 +2,118 @@
   &quot;id&quot;: &quot;2608.03929&quot;,
   &quot;title&quot;: &quot;Latent Reward Registers for Diffusion Preference Alignment&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2608.03929&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2608.03929&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;凍結 DiT 上的 Latent Reward Registers（中間噪聲 latent 的偏好打分器）、以其梯度做逐步 on-policy distillation（RG-OPD）與推論時 Reward-Guided Sampling（RGS），以及四個偏好 benchmark 的成對準確率與對齊、效率比較。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;前向加噪的 latent z_t、prompt 與 t；凍結 DiT 前 L 個 block 的 image/text hidden states（SD3-Medium 12/38、FLUX.1-dev 8/19 double blocks）。&quot;,
+        &quot;output&quot;: &quot;每個 reward objective 的 latent 分數 r(m)，保留 endpoint reward 的排序而非校準值。&quot;,
+        &quot;model&quot;: &quot;影像生成，凍結 SD3-Medium 與 FLUX.1-dev；只訓練 32 個 register、共享 query projection、融合 readout 與 reward heads。&quot;,
+        &quot;timing&quot;: &quot;離線訓練後，於任一去噪步評分。&quot;,
+        &quot;verified&quot;: &quot;arXiv v3 §3.2、§4.1、表 1、表 6（L278–324、L443–459、L866–885）。以 t=0.8 高噪聲下四個 benchmark 共 54,170 對的成對偏好準確率比較其他 latent reward model。&quot;,
+        &quot;missing&quot;: &quot;訓練目標為 HPSv3、ImageReward 誘導的排序，屬外部分數衍生的任務目標，缺合格讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;register reward 對 latent 的梯度。&quot;,
+        &quot;output&quot;: &quot;RG-OPD 的逐步蒸餾目標（訓練時更新生成器）；RGS 的加法 latent 修正（推論時、不更新參數）。&quot;,
+        &quot;model&quot;: &quot;SD3-Medium、FLUX.1-dev 的去噪軌跡。&quot;,
+        &quot;timing&quot;: &quot;RG-OPD 於訓練時在當前生成器訪問的狀態；RGS 於取樣早、中段（τ&gt;0.2）。&quot;,
+        &quot;verified&quot;: &quot;arXiv v3 §4.2–4.3、表 2、表 3、圖 6（L538–583、L642–648）。SD3-Medium 上 RG-OPD +HPS 的 HPSv3 為 11.57，Base+CFG 為 8.55；RGS +HPS 為 10.70。RG-OPD 達 Flow-GRPO 同等 HPSv3 的 GPU hours 快 14.0×–33.2×。&quot;,
+        &quot;missing&quot;: &quot;驅動梯度的打分器不是合格讀數。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;打分器以 endpoint reward model 的排序訓練，屬外部分數衍生的任務目標，缺合格的 interpretability readout；控制與介入（梯度修正 latent、蒸餾目標）已有實驗證據。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;read.06&quot;,
+        &quot;relation&quot;: &quot;結構相近但不合格&quot;,
+        &quot;reason&quot;: &quot;register 經 attention 讀凍結 DiT 激活並接兩層 MLP，結構近非線性 probe；但訓練目標是 endpoint reward model 的排序，依 U01 與 T38 屬任務目標，不構成讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/becomes objective&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;RG-OPD 把 register reward 的梯度轉成逐步蒸餾目標，打分出現在訓練目標中。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/add / subtract vector&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;RGS 在取樣時把經 unit-RMS 正規化的 reward 梯度以加法修正 latent 軌跡，不更新參數。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;DIFFUSION PREFERENCE ALIGNMENT&quot;
+      },
+      {
+        &quot;line_start&quot;: 51,
+        &quot;line_end&quot;: 51,
+        &quot;quote&quot;: &quot;arXiv:2608.03929v3  [cs.LG]  14 Aug 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 287,
+        &quot;line_end&quot;: 288,
+        &quot;quote&quot;: &quot;RK×dh as global readouts, where dh is the hidden width of the frozen DiT.&quot;
+      },
+      {
+        &quot;line_start&quot;: 316,
+        &quot;line_end&quot;: 316,
+        &quot;quote&quot;: &quot;where h(m) ϕ is a reward-specific two-layer MLP.&quot;
+      },
+      {
+        &quot;line_start&quot;: 318,
+        &quot;line_end&quot;: 319,
+        &quot;quote&quot;: &quot;The loss penalizes disagreement with the ranking induced by the corresponding end-&quot;
+      },
+      {
+        &quot;line_start&quot;: 874,
+        &quot;line_end&quot;: 874,
+        &quot;quote&quot;: &quot;Endpoint reward objectives HPSv3, ImageReward&quot;
+      },
+      {
+        &quot;line_start&quot;: 21,
+        &quot;line_end&quot;: 23,
+        &quot;quote&quot;: &quot;Sampling (RGS) steers trajectories with magnitude-matched reward-gradient cor-&quot;
+      },
+      {
+        &quot;line_start&quot;: 554,
+        &quot;line_end&quot;: 554,
+        &quot;quote&quot;: &quot;Latent Reward Registers (OPD) +HPS 11.57 1.336 74.9 0.726 12.38 1.229 74.4 0.648&quot;
+      },
+      {
+        &quot;line_start&quot;: 581,
+        &quot;line_end&quot;: 581,
+        &quot;quote&quot;: &quot;Latent Reward Registers +HPS 10.70 1.347 75.0 0.728 11.03 1.212 73.3 0.715&quot;
+      },
+      {
+        &quot;line_start&quot;: 643,
+        &quot;line_end&quot;: 643,
+        &quot;quote&quot;: &quot;lent HPSv3 score while 14.0×–33.2× faster than Flow-GRPO in GPU hours&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致，首頁標示 arXiv:2608.03929v3（2026-08-14），符合年份門檻。Latent Reward Registers 在凍結的 DiT（SD3-Medium、FLUX.1-dev）上附加可學習的 register tokens，經 attention 讀取中間層 image/text hidden states，再接融合 attention 與兩層 MLP reward head，預測終端偏好分數；其梯度用於 RG-OPD 訓練與 RGS 推論時修正 latent。§3.2 寫明各 head 以 Thurstone pairwise-ranking loss 訓練，目標是對應 endpoint reward model（HPSv3、ImageReward）誘導的排序。依 RULEPACK 學出的打分元件條文（第十批決定 U01），由外部分數衍生的目標視為任務目標，此打分頭屬 learned controller，非讀數目標標籤；依 T38 無其他合格讀數，對應 exclude = criterion-4。整篇無合格 loop。latent reward 打分器、reward-gradient 訓練與推論引導、以及偏好準確率與 GPU hours 比較屬具體可重用元件，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2608.03929v3&quot;,
+    &quot;source_sha256&quot;: &quot;6c59ecdf80a5a052be7242c2efe656000af3af73bb5fc7bbc75009ceef4c5fa4&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2608.03929v3&quot;,
+    &quot;research_purpose&quot;: &quot;以中間噪聲 latent 估計終端人類偏好，緩解擴散模型偏好對齊的時間信用分配問題，並降低訓練成本、提供免訓練的推論時對齊。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.06.html">查有 read.06 · 非線性探測 的正式 loop</a></p></main></html>

@@ -2,8 +2,110 @@
   &quot;id&quot;: &quot;2608.03893&quot;,
   &quot;title&quot;: &quot;Cross-Model KV Cache Transfer in LLM Families: A Closed-Form Linear Mapping for Prefill Reuse&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2608.03893&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;待規則裁定&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2608.03893&quot;,
+    &quot;status&quot;: &quot;rule_pending&quot;,
+    &quot;component&quot;: &quot;跨模型 KV cache 轉移：逐 head 閉式 ridge mapper、以校準 R2 選 top-k 來源層、去除 RoPE 的 content-space 映射，以及 MLP 替代映射與跨 pair 保留率評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;來源模型對當下 prompt 預填出的各層 KV（keys 先去除來源 RoPE）。&quot;,
+        &quot;output&quot;: &quot;目標模型各層各 head 的 KV cache（keys 再套目標 RoPE）。&quot;,
+        &quot;model&quot;: &quot;文字模態；六組 matched-KV pair，含 Qwen3 14B→32B、8B→32B，Llama 3.1 8B→70B，Ministral 3 3B→8B、3B→14B、8B→14B。&quot;,
+        &quot;timing&quot;: &quot;映射在 500 條 FineWeb-Edu 校準序列上離線閉式擬合；推論時於模型切換點套用，取代目標 prefill。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1–3.3、§4.2、表 1（L186–199、L226–262）。Qwen3 14B→32B 在 k=8 下五項 benchmark 平均保留率 97.6%，Ministral 3 8B→14B 為 41.6%。&quot;,
+        &quot;missing&quot;: &quot;來源模型是否屬同一系統、映射覆寫是否構成讀數驅動決定，待規則裁定。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;校準資料上每個來源層對目標層的 head 平均 R2。&quot;,
+        &quot;output&quot;: &quot;每個目標層選用的 top-k 來源層；k 另以 log-likelihood benchmark 平均掃描選定。&quot;,
+        &quot;model&quot;: &quot;同上各 pair。&quot;,
+        &quot;timing&quot;: &quot;設計期離線決定。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2、§4.1、表 2（L188–199、L248–253、L282–293）。Qwen3 14B→32B 去除 cross-layer（k=1）後 GSM8K 由 90.98 降為 0.38。&quot;,
+        &quot;missing&quot;: &quot;R2 是跨模型回歸擬合統計，只決定來源層位置；是否算讀數待裁定。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;若來源模型不屬同一系統，則缺合格 readout（criterion-1）；若屬同一系統，仍須裁定把來源模型整段 KV 映射後覆寫目標 KV 是否構成讀數驅動的控制決定，以及設計期 R2 選層是否屬只決定位置的讀數。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;pi&quot;,
+      &quot;scope&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;可能相符，待裁定&quot;,
+        &quot;reason&quot;: &quot;推論時讀來源模型當下 prompt 的原始 KV 激活並經映射寫入目標模型，形式接近 read.10 的另一模型原始激活拿來覆寫；來源模型是否屬同一系統未明。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/affine map / adapter / flow&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.1 對每個目標 (layer, head) 以閉式 ridge 擬合仿射映射 W 與 b，將來源 KV 轉成目標 KV。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/KV cache&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;映射輸出直接成為目標模型解碼時讀取的 KV cache，取代目標自己的 prefill。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;Cross-Model KV Cache Transfer in LLM Families:&quot;
+      },
+      {
+        &quot;line_start&quot;: 48,
+        &quot;line_end&quot;: 48,
+        &quot;quote&quot;: &quot;arXiv:2608.03893v1  [cs.LG]  4 Aug 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 12,
+        &quot;line_end&quot;: 13,
+        &quot;quote&quot;: &quot;where the receiver reuses the source’s KV cache, skipping prefill.&quot;
+      },
+      {
+        &quot;line_start&quot;: 191,
+        &quot;line_end&quot;: 192,
+        &quot;quote&quot;: &quot;by head-averaged R2 averaged over RoPE-stripped keys and values&quot;
+      },
+      {
+        &quot;line_start&quot;: 198,
+        &quot;line_end&quot;: 198,
+        &quot;quote&quot;: &quot;The number of source layers k is a hyperparameter selected per pair by a sweep&quot;
+      },
+      {
+        &quot;line_start&quot;: 233,
+        &quot;line_end&quot;: 233,
+        &quot;quote&quot;: &quot;Qwen3 14B→32B (8) 97.6% 96.3% 101.0% 97.6% 98.5% 95.0% 95.6%&quot;
+      },
+      {
+        &quot;line_start&quot;: 292,
+        &quot;line_end&quot;: 292,
+        &quot;quote&quot;: &quot;− RoPE − cross-layer (k=1) 27.65 44.81 51.78 26.07 0.38 22.73&quot;
+      },
+      {
+        &quot;line_start&quot;: 26,
+        &quot;line_end&quot;: 27,
+        &quot;quote&quot;: &quot;The mapper runs 2.7–25× faster than re-&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致，首頁標示 arXiv:2608.03893v1，2026-08-04 首次公開，符合年份門檻；正式出版資訊未獲確認。方法在推論時讀取來源模型（例如 Qwen3 14B）對當下 prompt 預填出的 KV cache，經離線擬合的逐 head ridge mapper（§3.1）轉成目標模型（例如 Qwen3 32B）的 KV cache，目標模型略過 prefill 直接解碼。每個目標層的來源層由校準資料上 head 平均 R2 取 top-k 決定（§3.2），k 由 benchmark 掃描選定（§4.1）。表 1、表 2 報告保留率與元件消融。可能對照的條文是 read.10「另一模型、另一次前向的原始激活本身（拿來覆寫或內插）」與 1 節收錄條件第 1 條「推論期對當下單位在另一個模型內部計算上的讀取仍算讀取」，但同一條也限定另一模型須屬同一系統（同 backbone 衍生 checkpoint、前身 checkpoint、教師或參考變體），且 R13 句把直接取用的現成模型讀數記 criterion-1。本文來源模型是同家族、獨立訓練的不同尺寸現成模型，是否屬「同一系統」無明文；另外整段 KV 經映射直接取代目標 prefill，讀數是否驅動任何決定（π）也有疑義。依規則歧義交使用者裁定，不自行判定收錄或排除。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2608.03893v1&quot;,
+    &quot;source_sha256&quot;: &quot;d55db6d978056203b195564a486a7bd8aebd29cb293b801c7b9d8e94e4116b0f&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2608.03893v1&quot;,
+    &quot;research_purpose&quot;: &quot;在同家族不同尺寸模型切換（cascading、對話中切換、routing）時重用來源模型的 KV cache，省去目標模型重新 prefill 的成本，並分析保留率差異的原因。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

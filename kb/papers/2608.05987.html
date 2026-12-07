@@ -2,8 +2,126 @@
   &quot;id&quot;: &quot;2608.05987&quot;,
   &quot;title&quot;: &quot;AgentOPSD: Recursive Self-Distillation for Agentic Reinforcement Learning&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2608.05987&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2608.05987&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;以 teacher–student log-probability 差估計 turn-level evidence 的遞迴 Bayesian belief 更新、依 belief 修正量重加權 GRPO advantage 的有界乘數，以及 ALFWorld、WebShop、Search-QA 上的比較與消融結果。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;同一 policy 對學生生成的每個 action token，分別在有與沒有 training-only retrieved skill c+ 的 context 下計算的 log-probability。&quot;,
+        &quot;output&quot;: &quot;每個 turn 的 evidence e_k（token log-prob 差的總和），以及遞迴更新的 belief B_k 與修正量 ΔB_k。&quot;,
+        &quot;model&quot;: &quot;文字模態，Qwen2.5-3B／7B-Instruct，teacher 與 student 共用參數。&quot;,
+        &quot;timing&quot;: &quot;訓練期，每批 rollout 完成後計算，訊號 detached。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2.2–2.3（L229–281）定義 δ、e_k、B_k 與 ΔB_k。&quot;,
+        &quot;missing&quot;: &quot;訊號只來自最後輸出 log-prob 在兩種 prompt 條件下的差，缺合格的 interpretability readout。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;turn credit q_k = sign(A_seq)·ΔB_k 與 trajectory-level GRPO advantage。&quot;,
+        &quot;output&quot;: &quot;每個 turn 有界重加權後的 advantage，代入 PPO-clip 形式的 policy loss。&quot;,
+        &quot;model&quot;: &quot;Qwen2.5-3B／7B-Instruct 的 GRPO 訓練。&quot;,
+        &quot;timing&quot;: &quot;訓練期，每次 policy 更新。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2.4、表 1–2（L285–326、L346–377、L403–417）。Qwen2.5-7B ALFWorld 平均成功率 AgentOPSD 89.1，GRPO 81.2。消融中以 raw e_k 取代 ΔB_k 為 82.8，拿掉 outcome sign 為 80.5。&quot;,
+        &quot;missing&quot;: &quot;控制與成效已驗證，正式收錄所缺的是驅動重加權的合格讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;ALFWorld、WebShop 與七個 Search-QA 資料集上的訓練與評測。&quot;,
+        &quot;output&quot;: &quot;成功率、準確率與 WebShop Score／Acc，以及與 GRPO、OPSD 系列 baseline 的比較。&quot;,
+        &quot;model&quot;: &quot;Qwen2.5-3B／7B-Instruct。&quot;,
+        &quot;timing&quot;: &quot;訓練後評測，推論時不使用 skill。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1–3.2、表 1、圖 1（L329–401）。圖 1(b) 每多一個 turn 的成功率下降：AgentOPSD −0.54，GRPO −2.91，RLSD −3.59。&quot;,
+        &quot;missing&quot;: &quot;可作 benchmark 與 baseline 參考，本身不構成 loop。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;訓練期讀數到 advantage 的控制流程已驗證，但讀數只來自最後輸出 log-prob 在有無 privileged context 時的差，缺模型內部計算的合格讀數。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;pi1/becomes objective&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§2.4 式 (11)–(12) 把由 log-prob 差算出的 turn credit 轉成乘數，直接乘在 RL 目標的 advantage 上。正式資格仍取決於訊號來源。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/scale / mask / reweight&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;有界乘數 w 依 turn credit 放大或縮小各 turn 的 advantage，不改變 GRPO 更新方向。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;用途相近但不相符&quot;,
+        &quot;reason&quot;: &quot;訊號是同一模型兩次前向的最後輸出 log-prob 差，屬規則包所列只用最後輸出分布的情形，不是內部統計量。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;AGENTOPSD: RECURSIVE SELF-DISTILLATION FOR&quot;
+      },
+      {
+        &quot;line_start&quot;: 77,
+        &quot;line_end&quot;: 77,
+        &quot;quote&quot;: &quot;arXiv:2608.05987v1  [cs.AI]  6 Aug 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 236,
+        &quot;line_end&quot;: 236,
+        &quot;quote&quot;: &quot;c+ is a training-only retrieved skill describing&quot;
+      },
+      {
+        &quot;line_start&quot;: 240,
+        &quot;line_end&quot;: 240,
+        &quot;quote&quot;: &quot;δk,t = log πθ (yk,t | h+ k,t) − log πθ (yk,t | hk,t). (5)&quot;
+      },
+      {
+        &quot;line_start&quot;: 271,
+        &quot;line_end&quot;: 271,
+        &quot;quote&quot;: &quot;The importance of turn k is its marginal support revision:&quot;
+      },
+      {
+        &quot;line_start&quot;: 293,
+        &quot;line_end&quot;: 293,
+        &quot;quote&quot;: &quot;The raw credit qk only modulates the magnitude of the verifier-derived advantage.&quot;
+      },
+      {
+        &quot;line_start&quot;: 326,
+        &quot;line_end&quot;: 326,
+        &quot;quote&quot;: &quot;the detached self-teacher signal acts only through eA.&quot;
+      },
+      {
+        &quot;line_start&quot;: 369,
+        &quot;line_end&quot;: 369,
+        &quot;quote&quot;: &quot;GRPO 91.2 87.5 96.2 81.0 65.0 57.9 81.2&quot;
+      },
+      {
+        &quot;line_start&quot;: 377,
+        &quot;line_end&quot;: 377,
+        &quot;quote&quot;: &quot;AgentOPSD 91.2 87.5 100 90.5 75.0 84.2 89.1&quot;
+      },
+      {
+        &quot;line_start&quot;: 411,
+        &quot;line_end&quot;: 411,
+        &quot;quote&quot;: &quot;Recursive state revision (8) raw local gap ek in place of ∆Bk 82.8&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2608.05987v1，首次公開日為 2026-08-06，符合年份門檻。所附來源只能確認預印本版本。AgentOPSD 的訊號是同一 policy 在有無 privileged skill context 兩種條件下，對同一個學生生成 action 的 token log-probability 差，彙總成 turn-level evidence 後遞迴更新 belief，再用來重加權 GRPO advantage。這個訊號只來自兩次前向的最後輸出分布，兩次前向之間只差 prompt 中加入的 skill 條件，沒有對個別輸入元素做遮蔽擾動，也沒有內部介入。依規則包 criterion-1 條文（含 T29 的整段條件比較不屬 read.01），此訊號不是合格的 interpretability readout，整篇沒有合格 loop。turn-level credit assignment、advantage 重加權方式與三個 agentic benchmark 的比較結果可以重用，因此列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2608.05987v1&quot;,
+    &quot;source_sha256&quot;: &quot;50735fc6a9c007350d5de5df58aae2513ce7ef9f1f687b0bdb19ba6500fc19d5&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2608.05987v1&quot;,
+    &quot;research_purpose&quot;: &quot;在長 horizon、多輪 agentic RL 中，把 sparse outcome reward 轉成 turn-level credit，找出影響結果的關鍵 turn，以提升 agent 的成功率。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>
