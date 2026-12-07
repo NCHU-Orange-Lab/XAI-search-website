@@ -2,8 +2,117 @@
   &quot;id&quot;: &quot;2603.01783&quot;,
   &quot;title&quot;: &quot;GAM-RAG: Gain-Adaptive Memory for Evolving Retrieval in Retrieval-Augmented Generation&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2603.01783&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2603.01783&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;GAM-RAG 的句子記憶狀態與 perplexity 不確定度、依 LLM judge 回饋的 Kalman 式增益更新、記憶門控的實體到句子傳播，以及 2Wiki 等五個 QA 基準的多輪記憶與效率評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;每次檢索後，LLM judge 對被選句子給出的二元回饋 yi，以及查詢 embedding（all-mpnet-base-v2）。&quot;,
+        &quot;output&quot;: &quot;更新後的句子記憶向量 m_task、m_time 與其 perplexity 不確定度；增益 K = π/(π+R)，對負回饋使用較大的觀測噪聲。&quot;,
+        &quot;model&quot;: &quot;外部檢索記憶（階層式 entity–sentence 索引）；生成模型為 Llama-3.3-70B-Instruct。&quot;,
+        &quot;timing&quot;: &quot;推論時，每次檢索回合結束後線上更新，無訓練。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.3.1 式 (10)–(13)（L396–437）。&quot;,
+        &quot;missing&quot;: &quot;回饋來自 LLM judge 的輸出判定，缺合格的 interpretability readout。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;句子記憶狀態、perplexity 與查詢 embedding 的 cosine 相似度。&quot;,
+        &quot;output&quot;: &quot;句子傳播權重與檢索排序，決定送入生成模型的 top-5 上下文。&quot;,
+        &quot;model&quot;: &quot;檢索階段；作用於生成模型的輸入上下文。&quot;,
+        &quot;timing&quot;: &quot;推論時，每次查詢的檢索迭代中。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3 式 (4)–(5)（L301–313）、§4 實作（L533–535）。表 1 中 GAM-RAG 於 2Wiki GPT-Acc 為 64.20，w/ 2-turn memorization 為 67.80。&quot;,
+        &quot;missing&quot;: &quot;排序依據為外部嵌入相似度與記憶變數，非被控模型的內部讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;2Wiki、HotpotQA、MuSiQue、TimeQA、Medical 五個 QA 基準，相同、相似、不同查詢三種情境。&quot;,
+        &quot;output&quot;: &quot;GPT-Acc、Contain-Acc／F1、索引 token 與時間、線上延遲。&quot;,
+        &quot;model&quot;: &quot;Llama-3.3-70B-Instruct 搭配各 RAG 基線。&quot;,
+        &quot;timing&quot;: &quot;多輪記憶（0、1、2、5 輪）評估。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 表 1（L477–498）、表 2（L567–580）。表 2 中 2Wiki 相同查詢 5 輪記憶後 GPT-Acc 71.80、延遲 3.11 s，未記憶為 65.30、7.43 s。&quot;,
+        &quot;missing&quot;: &quot;評測本身完整；所缺為迴圈的合格讀數。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;回饋訊號來自 LLM judge 的輸出判定，記憶相似度來自外部 embedding 模型，均非從被控模型讀出的合格 interpretability readout。若改以合格讀數取代 yi 或門控權重，才可能構成正式迴圈。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;criterion-1&quot;,
+        &quot;label_zh&quot;: &quot;收錄條件一：合格 interpretability readout&quot;,
+        &quot;relation&quot;: &quot;缺少&quot;,
+        &quot;reason&quot;: &quot;§3.3.1 的觀測 yi 由 LLM judge 判定句子是否為有效證據，perplexity 是記憶向量附帶的不確定度變數，皆非模型內部讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/input / context&quot;,
+        &quot;label_zh&quot;: &quot;輸入或上下文&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;記憶更新改變後續查詢的句子傳播權重與檢索結果，最終作用於送入 Llama-3.3-70B-Instruct 的檢索上下文。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;label_zh&quot;: &quot;挑選或排序&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;式 (4)–(5) 依記憶門控權重為句子打分，取 top-5 候選段落或節點；排序依據為外部嵌入相似度與記憶狀態。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;GAM-RAG: Gain-Adaptive Memory for Evolving Retrieval&quot;
+      },
+      {
+        &quot;line_start&quot;: 99,
+        &quot;line_end&quot;: 99,
+        &quot;quote&quot;: &quot;arXiv:2603.01783v1  [cs.AI]  2 Mar 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 271,
+        &quot;line_end&quot;: 271,
+        &quot;quote&quot;: &quot;The perplexity terms are initialized to 1.&quot;
+      },
+      {
+        &quot;line_start&quot;: 396,
+        &quot;line_end&quot;: 397,
+        &quot;quote&quot;: &quot;yi ∈ {0, 1} for selected sentences via an LLM judge&quot;
+      },
+      {
+        &quot;line_start&quot;: 303,
+        &quot;line_end&quot;: 304,
+        &quot;quote&quot;: &quot;with memory perplexities controlling the gating&quot;
+      },
+      {
+        &quot;line_start&quot;: 533,
+        &quot;line_end&quot;: 535,
+        &quot;quote&quot;: &quot;we use Llama-3.3-70B-Instruct as&quot;
+      },
+      {
+        &quot;line_start&quot;: 496,
+        &quot;line_end&quot;: 496,
+        &quot;quote&quot;: &quot;GAM-RAG 64.20 71.80 74.90 72.50 43.30 38.00 49.45 51.35 65.47 58.98&quot;
+      },
+      {
+        &quot;line_start&quot;: 580,
+        &quot;line_end&quot;: 580,
+        &quot;quote&quot;: &quot;-5-turn Memorization / / 71.80 3.11 71.00 3.27 69.80 3.61&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2603.01783v1，首次公開日為 2026-03-02，符合年份門檻；正式出版資訊未獲確認。§3.3 的記憶更新以 LLM judge 給出的句子層級二元回饋 yi 為觀測，§3.3.1 的 perplexity 是每個句子記憶向量自身維護的不確定度變數（初始化為 1，依 Kalman gain 遞減），並非讀自語言模型的內部狀態；檢索加權使用外部 embedding 模型的 cosine 相似度。整個迴圈的控制輸入是 LLM judge 的輸出判定與外部嵌入相似度，缺合格的 interpretability readout，對應 criterion-1。依回饋更新檢索記憶並改變後續檢索上下文的流程、Kalman 式自適應增益與多輪記憶評測可重用，因此列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2603.01783v1&quot;,
+    &quot;source_sha256&quot;: &quot;14db05eb081c2a4b3382dd8e682dc26e1ac3efb5614bce5409d8fc948940580a&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2603.01783v1&quot;,
+    &quot;research_purpose&quot;: &quot;讓 RAG 的檢索索引隨重複或相似查詢累積檢索經驗，在含噪回饋下兼顧穩定與適應，以提升多跳問答正確率並降低推論延遲。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

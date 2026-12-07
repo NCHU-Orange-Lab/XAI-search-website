@@ -2,8 +2,109 @@
   &quot;id&quot;: &quot;2603.03131&quot;,
   &quot;title&quot;: &quot;Joint Training Across Multiple Activation Sparsity Regimes&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2603.03131&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2603.03131&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;以訓練準確率門檻觸發 keep ratio 重設的兩種 adaptive keep-ratio controller、多處 global top-k 激活遮罩，以及 CIFAR-10 無資料增強下 WRN-28-4 的 dense baseline 比較。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;每個 epoch 的訓練準確率（Strategy 1 以 EMA 係數 0.9 平滑，Strategy 2 以 0.5 平滑）及目前 keep ratio r。&quot;,
+        &quot;output&quot;: &quot;下一個 epoch 所有 top-k 模組共用的 r：Strategy 1 每 epoch 減 0.01，Strategy 2 每 epoch 乘 0.98；觸發門檻時重設為 1。&quot;,
+        &quot;model&quot;: &quot;影像模態，WRN-28-4（RMSNorm2d、無 dropout）。&quot;,
+        &quot;timing&quot;: &quot;訓練期間逐 epoch 更新。&quot;,
+        &quot;verified&quot;: &quot;§2.6（L114–132）交代兩種控制規則與門檻：Strategy 1 為平滑訓練準確率較前一 epoch 下降 0.01，Strategy 2 為低於歷史最佳 0.2 以上。&quot;,
+        &quot;missing&quot;: &quot;控制訊號是訓練準確率，缺合格的可解釋性讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;每個樣本在各激活位置經 ReLU 後的特徵圖，攤平成 D = C×H×W 個元素。&quot;,
+        &quot;output&quot;: &quot;只保留最大的 ceil(r×D) 個激活，其餘設為零。&quot;,
+        &quot;model&quot;: &quot;WRN-28-4 每個殘差塊的兩個激活位置及分類頭前一個激活位置。&quot;,
+        &quot;timing&quot;: &quot;訓練期間每次前向傳遞。&quot;,
+        &quot;verified&quot;: &quot;§2.4（L90–105）。&quot;,
+        &quot;missing&quot;: &quot;依激活大小的固定稀疏化運算，未作為讀數解讀模型狀態。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;CIFAR-10 官方切分、無資料增強，SGD Nesterov、cosine annealing、500 epochs、seed 3407。&quot;,
+        &quot;output&quot;: &quot;最佳測試準確率：dense baseline 0.869，Strategy 1 為 0.8797（epoch 295），Strategy 2 為 0.8802（epoch 164）。&quot;,
+        &quot;model&quot;: &quot;WRN-28-4。&quot;,
+        &quot;timing&quot;: &quot;訓練後於測試集評估。&quot;,
+        &quot;verified&quot;: &quot;§2.1、§2.5、§3、圖 1–3（L58–65、L107–112、L135–156）。&quot;,
+        &quot;missing&quot;: &quot;單次執行，無重複實驗或誤差範圍；作者於 §6 表示須跨重複執行驗證。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;控制訊號為訓練準確率而非可解釋性讀數；top-k 只依激活大小篩選，未讀出或解讀內部表徵。結果為單次執行，作者自述須重複驗證。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;pi1/threshold gate&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§2.6 兩個策略皆以平滑後訓練準確率下降量或與歷史最佳的差距比較門檻，決定是否把 r 重設為 1。但門檻比較的訊號不是合格讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/scale / mask / reweight&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§2.4 的 top-k 把保留以外的激活位置設為零，屬遮罩操作，作用於多個殘差塊與分類頭前的中間表徵。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.10&quot;,
+        &quot;relation&quot;: &quot;用途相近&quot;,
+        &quot;reason&quot;: &quot;top-k 依激活值大小排序，但僅作為固定的稀疏化運算，論文未把激活統計量讀出作為控制訊號；控制器實際讀取的是訓練準確率。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Joint Training Across Multiple Activation Sparsity Regimes&quot;
+      },
+      {
+        &quot;line_start&quot;: 99,
+        &quot;line_end&quot;: 99,
+        &quot;quote&quot;: &quot;only the largest ceil(r x D) activations are retained&quot;
+      },
+      {
+        &quot;line_start&quot;: 120,
+        &quot;line_end&quot;: 120,
+        &quot;quote&quot;: &quot;accuracy is smoothed using an exponential moving average with factor 0.9&quot;
+      },
+      {
+        &quot;line_start&quot;: 127,
+        &quot;line_end&quot;: 127,
+        &quot;quote&quot;: &quot;training accuracy, the current sparsity level is considered too strong&quot;
+      },
+      {
+        &quot;line_start&quot;: 135,
+        &quot;line_end&quot;: 135,
+        &quot;quote&quot;: &quot;the dense baseline model achieves a best test&quot;
+      },
+      {
+        &quot;line_start&quot;: 147,
+        &quot;line_end&quot;: 147,
+        &quot;quote&quot;: &quot;With Strategy 2, the best test accuracy further reaches 0.8802&quot;
+      },
+      {
+        &quot;line_start&quot;: 211,
+        &quot;line_end&quot;: 211,
+        &quot;quote&quot;: &quot;validate this effect across repeated runs&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。arXiv 編號 2603.03131 對應 2026 年 3 月首次公開，參考文獻存取日期為 2026 年 3 月 2 日，符合年份門檻；正式出版資訊未獲確認。§2.4 以 ReLU 後的 global top-k 保留每層最大的 ceil(r×D) 個激活，§2.6 的兩個 adaptive keep-ratio controller 依 EMA 平滑後的訓練準確率決定何時把 keep ratio r 重設為 1。驅動決定的訊號是訓練準確率，top-k 依激活大小逐樣本固定運算，不是可解釋性讀數，也沒有對內部表徵的解讀，對應 criterion-1，無合格 loop。門檻式重設控制器、多稀疏度聯合訓練流程及 CIFAR-10／WRN-28-4 比較結果可重用，因此列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2603.03131&quot;,
+    &quot;source_sha256&quot;: &quot;083e34b6bbf47714143996dc57cf11e509c8ab81f7bcb5ac3385271ec5c43244&quot;,
+    &quot;source_version&quot;: &quot;sha256:083e34b6bbf47714143996dc57cf11e509c8ab81f7bcb5ac3385271ec5c43244&quot;,
+    &quot;research_purpose&quot;: &quot;檢驗讓同一模型在多種激活稀疏度之間反覆切換訓練，是否能改善影像分類的泛化表現。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.10.html">查有 read.10 · 模型內部統計量 的正式 loop</a></p></main></html>
