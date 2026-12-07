@@ -2,8 +2,128 @@
   &quot;id&quot;: &quot;2605.04072&quot;,
   &quot;title&quot;: &quot;Sparse Autoencoder Decomposition of Clinical Sequence Model Representations: Feature Complexity, Task Specialisation, and Mortality Prediction&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2605.04072&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2605.04072&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;臨床序列模型 residual stream 上的 TopK SAE 特徵字典、delta-mode SAE 特徵介入算子（只加入修改量、避免重建雜訊），以及 INSPECT、MIMIC-IV、eICU-CRD 的 leakage-safe mortality probe 評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;FlatASCEND（14.5M 參數 autoregressive 臨床序列模型）在 INSPECT 與 MIMIC-IV 上的 residual stream activations；eICU-CRD 另訓練 SAE 字典（base model zero-shot）。&quot;,
+        &quot;output&quot;: &quot;各層 TopK SAE 特徵；layer 0 特徵近似 token detector，layer 6 特徵跨約 30 種 token。&quot;,
+        &quot;model&quot;: &quot;FlatASCEND，coded EHR 序列模態，10 個 residual stream 位置。&quot;,
+        &quot;timing&quot;: &quot;模型訓練完成後離線抽取與訓練 SAE。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 摘要與 §2.1（L18–35、L98、L178）：layer-0 singleton 45.7%、layer-6 0.5%；跨三個隨機種子的特徵重現率為 21%。&quot;,
+        &quot;missing&quot;: &quot;讀數未被用於改變模型、訓練、輸入或輸出。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;SAE 特徵與 dense 表徵在 24 小時、48 小時與全序列觀察窗的 linear probe。&quot;,
+        &quot;output&quot;: &quot;mortality AUC 比較，例如 eICU-CRD 48 小時 SAE 0.871 對 dense 0.880，MIMIC-IV 0.836 對 0.914。&quot;,
+        &quot;model&quot;: &quot;FlatASCEND 表徵加 simple linear probe。&quot;,
+        &quot;timing&quot;: &quot;離線評測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 摘要、§2.3、表 5（L25–31、L84–85、L258–276）。&quot;,
+        &quot;missing&quot;: &quot;probe 結果只是讀數驗證，沒有讀數決定的介入。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;依 top-token 關聯（LAB:INR:Q4、Q5）選出的高 INR SAE 特徵。&quot;,
+        &quot;output&quot;: &quot;以 forward hook 將特徵歸零或縮放後的生成軌跡，以及 warfarin → INR 的 ∆DiD；與同數量隨機特徵對照。&quot;,
+        &quot;model&quot;: &quot;FlatASCEND layer 6 與 layer 9 的 hidden state，經 delta-mode 公式寫入。&quot;,
+        &quot;timing&quot;: &quot;推論生成時。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2.4、§4.4、表 7（L327–366、L525–539）：layer 9 attenuation×5 的 targeted ∆DiD 為 −0.140、random mean −0.055；delta-mode 將雜訊下限由 ±0.43 降至 ±0.005（odds ratio 單位）；4 個條件中 3 個大於隨機對照，但沒有任一落在隨機分布之外。&quot;,
+        &quot;missing&quot;: &quot;介入只用於診斷特徵因果角色，缺以讀數驅動、以改進模型或輸出為目標的控制器與成效評估。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;已有 SAE 讀數與特徵 ablation／attenuation 介入，但介入只用於檢驗特徵與 warfarin → INR 關聯的因果角色，沒有由讀數驅動、以改進模型或輸出為目標的控制決策；作者報告效應未達正式顯著。&quot;,
+    &quot;missing&quot;: [
+      &quot;pi&quot;,
+      &quot;E&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;read.07&quot;,
+        &quot;label_zh&quot;: &quot;稀疏字典特徵&quot;,
+        &quot;relation&quot;: &quot;元件相符&quot;,
+        &quot;reason&quot;: &quot;§2.1 在 FlatASCEND 全部 10 個 residual stream 位置訓練 TopK SAE，並以 top-token 關聯辨識高 INR 概念特徵。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/scale / mask / reweight&quot;,
+        &quot;label_zh&quot;: &quot;縮放、遮罩或重加權&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§4.4 以遮罩向量 m 將目標特徵歸零，或以 m_i = 1 − α·σ_i 縮放特徵，再經 delta-mode 加回 hidden state。介入僅用於診斷。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Sparse Autoencoder Decomposition of Clinical&quot;
+      },
+      {
+        &quot;line_start&quot;: 41,
+        &quot;line_end&quot;: 41,
+        &quot;quote&quot;: &quot;arXiv:2605.04072v1  [cs.LG]  13 Apr 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 20,
+        &quot;line_end&quot;: 21,
+        &quot;quote&quot;: &quot;at all 10 residual stream extraction points on INSPECT (outpatient) and&quot;
+      },
+      {
+        &quot;line_start&quot;: 328,
+        &quot;line_end&quot;: 329,
+        &quot;quote&quot;: &quot;we tested whether specific SAE features are associated&quot;
+      },
+      {
+        &quot;line_start&quot;: 334,
+        &quot;line_end&quot;: 335,
+        &quot;quote&quot;: &quot;setting their SAE activations to zero via a forward hook&quot;
+      },
+      {
+        &quot;line_start&quot;: 352,
+        &quot;line_end&quot;: 352,
+        &quot;quote&quot;: &quot;Layer 6 delta Delta-mode −0.010 +0.037 opposite&quot;
+      },
+      {
+        &quot;line_start&quot;: 354,
+        &quot;line_end&quot;: 354,
+        &quot;quote&quot;: &quot;Layer 9 attenuation×5 Scaled −0.140 −0.055 2.5×&quot;
+      },
+      {
+        &quot;line_start&quot;: 358,
+        &quot;line_end&quot;: 360,
+        &quot;quote&quot;: &quot;the targeted effect fall strictly outside the distribution of random feature ablation effects&quot;
+      },
+      {
+        &quot;line_start&quot;: 529,
+        &quot;line_end&quot;: 529,
+        &quot;quote&quot;: &quot;Our delta-mode intervention adds only the modification effect to the original hidden state&quot;
+      },
+      {
+        &quot;line_start&quot;: 533,
+        &quot;line_end&quot;: 534,
+        &quot;quote&quot;: &quot;reduced the noise floor by approximately 86× relative to the reconstruct mode&quot;
+      },
+      {
+        &quot;line_start&quot;: 29,
+        &quot;line_end&quot;: 29,
+        &quot;quote&quot;: &quot;eICU-CRD 48-hour AUC: SAE 0.871&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2605.04072v1，日期 2026-04-13，符合年份門檻；所附來源只確認預印本版本。論文在 FlatASCEND 的 10 個 residual stream 位置訓練 TopK SAE，以 linear probe 比較 SAE 特徵與 dense 表徵的 mortality／length of stay 預測，屬讀數本身的驗證，沒有讀數決定的介入（依收錄條件第 2 條 T21 句不另立列）。§2.4 以 forward hook 將高 INR 概念的 SAE 特徵歸零或縮放，量測 warfarin → INR 效應的 ∆DiD 並與隨機特徵對照；這是為檢驗特徵因果角色的 pure diagnosis，沒有用讀數改進模型、訓練、輸入或交付輸出，依收錄條件第 2 條不收。SAE 字典、delta-mode 介入算子與多資料集 leakage-safe 評測可重用，因此列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2605.04072v1&quot;,
+    &quot;source_sha256&quot;: &quot;93322e20385127e43f37ccce7b35ed22474ed0b207648e19591aef1edd5e5d06&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2605.04072v1&quot;,
+    &quot;research_purpose&quot;: &quot;以 SAE 分解 EHR foundation model 的內部表徵，描述各層特徵複雜度與任務特化，評估 SAE 特徵在 leakage-safe 觀察窗下的 mortality 預測，並以特徵擾動檢驗特徵與藥物–生物標記關聯的因果角色。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.07.html">查有 read.07 · 稀疏字典特徵 的正式 loop</a></p></main></html>

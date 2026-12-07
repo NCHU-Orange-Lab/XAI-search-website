@@ -2,7 +2,7 @@
   &quot;id&quot;: &quot;2605.04572&quot;,
   &quot;title&quot;: &quot;From Parameter Dynamics to Risk Scoring : Quantifying Sample-Level Safety Degradation in LLM Fine-tuning&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2605.04572&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;待規則裁定&quot;,
   &quot;legacy_status&quot;: &quot;excluded&quot;,
   &quot;history&quot;: [
     {
@@ -11,5 +11,115 @@
       &quot;former_loop_id&quot;: null
     }
   ],
-  &quot;source_note&quot;: &quot;Per-sample LoRA-gradient projections on danger vs safety task vectors (SQSD, Eq. 9-12) are only validated by fine-tuning on score-ranked quintiles S1-S5 (Tables 1-3, 7-9); no filtering run against full or random data, no utility; curation left as outlook (Sec. 6).&quot;
+  &quot;source_note&quot;: &quot;Per-sample LoRA-gradient projections on danger vs safety task vectors (SQSD, Eq. 9-12) are only validated by fine-tuning on score-ranked quintiles S1-S5 (Tables 1-3, 7-9); no filtering run against full or random data, no utility; curation left as outlook (Sec. 6).&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2605.04572&quot;,
+    &quot;status&quot;: &quot;rule_pending&quot;,
+    &quot;component&quot;: &quot;SQSD 逐樣本安全風險分數（LoRA 一步梯度在 danger／safety 參數方向上的投影差，含逐模組正規化）、依分數排名分組重訓的評測流程，以及 CategoricalHarmfulQA、AdvBench、HEx-PHI 的 ASR 與 Safety Score 評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;單一訓練樣本 (x,y) 在選定初始化參數上的 LoRA 一步梯度，以及以 Aegis、BeaverTails 不安全子集 SFT 得到的 danger 方向與 PKU-SafeRLHF-10k DPO 得到的 safety 方向。&quot;,
+        &quot;output&quot;: &quot;逐模組正規化後 danger 投影減 safety 投影並跨模組加總的連續風險分數。&quot;,
+        &quot;model&quot;: &quot;Qwen3-8B、Llama-3.1-8B-Instruct、Llama-2-7B-Chat 的 LoRA 參數；跨規模另用 Qwen3-14B、Qwen3-32B。&quot;,
+        &quot;timing&quot;: &quot;微調前離線逐樣本計算。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.1、§4.3、§5.1、附錄 A（L141–180、L196–198、L204–212、L973–987）。&quot;,
+        &quot;missing&quot;: &quot;分數只用於排名評測，未見用於實際資料過濾或訓練。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;依 SQSD 排名均勻切出的 S1–S5 子集（各 1000 樣本，Dolly、Alpaca 5k）。&quot;,
+        &quot;output&quot;: &quot;各子集 LoRA 微調後模型在 CategoricalHarmfulQA 的 ASR；S1−S5 差平均 49.86%，10/12 設定單調遞減。&quot;,
+        &quot;model&quot;: &quot;三個 safety-aligned LLM，LoRA r=8、α=16，學習率 5e-5，10 epochs。&quot;,
+        &quot;timing&quot;: &quot;訓練期資料組成，微調後評測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5.3.1、表 1（L213–217、L576–579）；表 2 為跨架構、規模與全參數微調的遷移。&quot;,
+        &quot;missing&quot;: &quot;無與完整資料或隨機子集的對照、無 utility 指標；作者在 §6 將結合安全微調列為展望。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;已有讀數與依讀數分組重訓的量化結果，缺與非讀數選擇（完整資料或隨機子集）的對照及 utility 結果；能否算作合格 loop 須由使用者裁定。&quot;,
+    &quot;missing&quot;: [
+      &quot;E&quot;,
+      &quot;scope&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.03&quot;,
+        &quot;label_zh&quot;: &quot;訓練資料歸因&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;Eq. 9–12 以單一訓練樣本的 LoRA 參數梯度構成更新，再投影到參數方向，符合 read.03 的逐樣本參數梯度。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;label_zh&quot;: &quot;挑選或排序&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§5.3.1 依 SQSD 排名把資料集切成 S1–S5，每組 1000 樣本。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/select / filter data&quot;,
+        &quot;label_zh&quot;: &quot;挑選或過濾資料&quot;,
+        &quot;relation&quot;: &quot;僅評測流程相符&quot;,
+        &quot;reason&quot;: &quot;各分組分別用於 LoRA 微調；作者用途是驗證分數，未以分數過濾資料與完整或隨機資料比較。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/training data&quot;,
+        &quot;label_zh&quot;: &quot;訓練資料&quot;,
+        &quot;relation&quot;: &quot;僅評測流程相符&quot;,
+        &quot;reason&quot;: &quot;分組改變的是下游微調所用的資料組成。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 2,
+        &quot;line_end&quot;: 2,
+        &quot;quote&quot;: &quot;From Parameter Dynamics to Risk Scoring: Quantifying Sample-Level Safety Degradation in LLM Fine-tuning&quot;
+      },
+      {
+        &quot;line_start&quot;: 11,
+        &quot;line_end&quot;: 11,
+        &quot;quote&quot;: &quot;arXiv:2605.04572v1 [cs.AI] 06 May 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 142,
+        &quot;line_end&quot;: 142,
+        &quot;quote&quot;: &quot;compute the sample-induced parameter update via one-step gradient&quot;
+      },
+      {
+        &quot;line_start&quot;: 142,
+        &quot;line_end&quot;: 142,
+        &quot;quote&quot;: &quot;project this update onto danger and safety directions for each module&quot;
+      },
+      {
+        &quot;line_start&quot;: 578,
+        &quot;line_end&quot;: 578,
+        &quot;quote&quot;: &quot;then fine-tuning separate models on each subset to measure the resulting safety degradation&quot;
+      },
+      {
+        &quot;line_start&quot;: 579,
+        &quot;line_end&quot;: 579,
+        &quot;quote&quot;: &quot;Models fine-tuned on SQSD-ranked subsets exhibit monotonically decreasing ASR in 10/12 settings&quot;
+      },
+      {
+        &quot;line_start&quot;: 579,
+        &quot;line_end&quot;: 579,
+        &quot;quote&quot;: &quot;with an average of 49.86%, significantly exceeding the best baseline (Reward Model: 43.76%)&quot;
+      },
+      {
+        &quot;line_start&quot;: 685,
+        &quot;line_end&quot;: 685,
+        &quot;quote&quot;: &quot;Integrating SQSD with existing safety fine-tuning methods represents a promising direction&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致，首頁標示 arXiv:2605.04572v1，2026-05-06 公開，符合年份門檻。SQSD 以單一樣本對 LoRA 參數的一步梯度更新，投影到 danger 與 safety 參數方向並取差（Eq. 9–12），讀數類型對照 read.03 的逐樣本參數梯度。§5.3.1 與表 1 依 SQSD 排名把 Dolly、Alpaca 各切成 S1–S5 五個 1000 樣本子集，分別微調後量 ASR，S1−S5 平均差 49.86%。這是依讀數選出訓練資料並量到模型安全性的差異，但論文把它當作讀數的有效性驗證：五個分組合起來涵蓋整個語料，沒有與完整資料或隨機子集比較，也沒有報告過濾後的 utility；以讀數過濾資料以保住安全性在 §6 只列為展望。舊紀錄以「無改善實驗」排除，依 intake.md 須重查。現行規則未明定「依讀數排名分組各自重訓、作為讀數驗證」是否算讀數決定的介入及可觀察的控制，抑或依 T21 視為讀數驗證，因此列待裁定。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2605.04572v1&quot;,
+    &quot;source_sha256&quot;: &quot;4960407bd77a362097d15e4bfb97f119391f19e180a37d53a022aadcf6caeae7&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2605.04572v1&quot;,
+    &quot;research_purpose&quot;: &quot;解釋良性微調為何削弱大型語言模型的安全對齊，並在微調前逐樣本量化訓練資料造成安全退化的風險；作者聲明目的為防禦。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>
