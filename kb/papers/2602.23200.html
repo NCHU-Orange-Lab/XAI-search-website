@@ -2,8 +2,102 @@
   &quot;id&quot;: &quot;2602.23200&quot;,
   &quot;title&quot;: &quot;InnerQ: Hardware-Aware Tuning-Free Quantization of KV Cache for Large Language Models&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2602.23200&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;待規則裁定&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2602.23200&quot;,
+    &quot;status&quot;: &quot;rule_pending&quot;,
+    &quot;component&quot;: &quot;InnerQ 的 inner-dimension group-wise KV cache 量化、依群組重建誤差選擇 symmetric／asymmetric 的 hybrid quantization、prefill 期 key 逐 channel normalization 折進權重、sink 與 recent 高精度窗口，以及 Jetson 上的 fused dequantize-GEMV latency 評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;value cache 每個量化群組（inner dimension，G=32）的 cache 值。&quot;,
+        &quot;output&quot;: &quot;二值 mask M 指定該群組用 symmetric 或 asymmetric 量化，以及對應 scale 與 zero-point。&quot;,
+        &quot;model&quot;: &quot;文字模態；Llama 3.2-1B／3B、Llama 3.1-8B、Llama 2-7B／13B、Mistral 7B v0.3 的 value cache。&quot;,
+        &quot;timing&quot;: &quot;推論 decode 期，token 從 recent 高精度窗口移出、被量化時逐群計算。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §4.1.2、圖 3、§5.1 表 1–2、§6.2–6.3 表 6–7（L335–353、L454–504、L841–878）。表 7 的 K:3,V:2 設定，Llama 2-7B 的 GSM8K 分數 V:Sym 為 0.45、V:Hybrid 為 11.30。&quot;,
+        &quot;missing&quot;: &quot;量化器自身誤差統計是否屬合格讀數待使用者裁定。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;prefill 結束時的 key 矩陣各 channel 值。&quot;,
+        &quot;output&quot;: &quot;逐 channel normalization 因子，折進 WQ 與 WK。&quot;,
+        &quot;model&quot;: &quot;同上各模型的 key cache 與 attention 投影權重。&quot;,
+        &quot;timing&quot;: &quot;每次輸入的 prefill 結束時算一次。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §4.3（L371–378），全部 InnerQ 變體使用（L417–418）。&quot;,
+        &quot;missing&quot;: &quot;未見單獨消融或成效比較；讀數資格同上待裁定。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;設定 (1) 已有讀數驅動逐群寫入與評測分數，正式收錄與否取決於量化器自身誤差統計是否屬 read.10。設定 (2) 缺單獨的成效比較。高精度窗口大小固定，不由讀數決定。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;read.10&quot;,
+        &quot;relation&quot;: &quot;待裁定&quot;,
+        &quot;reason&quot;: &quot;§4.1.2 以群組內 cache 值分別做 symmetric 與 asymmetric 量化後比較重建誤差；§4.3 以 key 各 channel 的最大絕對值算 normalization 因子。兩者屬激活大小統計，但也是量化器本身的計算。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;mech.08&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;逐群選擇量化模式與 scale／zero-point，寫入存回 KV cache 的量化表示，對應 KV quantize。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;圖 3 以 comparator 選重建誤差較低的模式，為固定規則的二選一。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;InnerQ: Hardware-Aware Tuning-Free Quantization&quot;
+      },
+      {
+        &quot;line_start&quot;: 46,
+        &quot;line_end&quot;: 46,
+        &quot;quote&quot;: &quot;arXiv:2602.23200v2  [cs.LG]  20 May 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 341,
+        &quot;line_end&quot;: 342,
+        &quot;quote&quot;: &quot;we determine Mi,j,g by finding the quantization&quot;
+      },
+      {
+        &quot;line_start&quot;: 376,
+        &quot;line_end&quot;: 378,
+        &quot;quote&quot;: &quot;The vector normK is computed once at the end of the prefill stage&quot;
+      },
+      {
+        &quot;line_start&quot;: 835,
+        &quot;line_end&quot;: 835,
+        &quot;quote&quot;: &quot;K:Sym,V :Hybrid 23.12 47.31 11.30 33.89&quot;
+      },
+      {
+        &quot;line_start&quot;: 486,
+        &quot;line_end&quot;: 487,
+        &quot;quote&quot;: &quot;strategy used in InnerQHybrid reduces the average gap to InnerQBase to 1.7 points&quot;
+      },
+      {
+        &quot;line_start&quot;: 641,
+        &quot;line_end&quot;: 642,
+        &quot;quote&quot;: &quot;all InnerQ variants achieve a comparable average speedup of 2.7×&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致，所讀版本為 arXiv v2（2026-05-20），首次公開年 2026，符合年份門檻。論文提出 KV cache 量化方法 InnerQ，主要目標為降低 decode latency。可能構成 loop 的設定有二：(1) InnerQHybrid 依每個 value cache 量化群組的 symmetric 與 asymmetric 重建誤差逐群選擇量化模式（§4.1.2、圖 3），表 1、表 2、表 7 量到評測分數；(2) 全部變體在 prefill 結束時以各 key channel 的最大絕對值算出 normalization 因子並折進 WQ、WK（§4.3），但未見單獨消融。若把量化器對被量化張量本身算的重建誤差或 max 統計視為 read.10 的內部統計，設定 (1) 可依 B13 記為 inference、mech.08 的 KV quantize 正式列；若視為量化器的內建步驟（等同任何 dynamic quantization 的 scale 計算），則缺合格讀數。現行條文 4.3 量化列只寫「讀數決定量化參數」，未界定量化器對被量化張量本身的統計是否算讀數，屬規則歧義，交使用者裁定。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2602.23200v2&quot;,
+    &quot;source_sha256&quot;: &quot;120e052e810bd05b42ec5976396d52f58c0a40a087c1b3180c2daefc5e6f57eb&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2602.23200v2&quot;,
+    &quot;research_purpose&quot;: &quot;降低大型語言模型 decode 階段的 KV cache 記憶體存取與延遲，同時在低位元 KV cache 量化下維持評測分數。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.10.html">查有 read.10 · 模型內部統計量 的正式 loop</a></p></main></html>

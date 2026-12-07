@@ -2,8 +2,138 @@
   &quot;id&quot;: &quot;2602.23653&quot;,
   &quot;title&quot;: &quot;ProtoDCS: Towards Robust and Efficient Open-Set Test-Time Adaptation for Vision-Language Models&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2602.23653&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2602.23653&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;ProtoDCS 的 openness score 雙門檻過濾、GMM 機率式 csID/csOOD 判定、文字與視覺原型殘差更新（evidential uncertainty-aware loss），以及開放集 TTA 評測協定。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;測試影像經 CLIP 影像編碼器得到的 visual embedding，與各已知類別文字原型的 cosine logit。&quot;,
+        &quot;output&quot;: &quot;openness score（1 減最大 logit），以及依 Θa、Θb 分流：進入視覺快取的 confident 樣本、需再檢查的 trustworthy 樣本。&quot;,
+        &quot;model&quot;: &quot;CLIP ViT-B/16（主）與 ResNet-50（補充），backbone 凍結；影像模態。&quot;,
+        &quot;timing&quot;: &quot;線上非 episodic 測試串流，逐樣本執行。&quot;,
+        &quot;verified&quot;: &quot;arXiv v3 §IV-A（L441–485）、§V-A（L797–810）。表 V 第 1 列停用 First-Check 時 CIFAR-100-C AUROC 為 71.88%，完整方法為 76.56%（L989–994、L1001–1002）。&quot;,
+        &quot;missing&quot;: &quot;分數只來自 CLIP 最終輸出 logit，缺合格 interpretability readout。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;100 個樣本滑動視窗內的 openness score（trustworthy 樣本以暫時原型重算）。&quot;,
+        &quot;output&quot;: &quot;兩成分 GMM 的 csOOD 後驗機率，大於 Θp=0.5 判為 csOOD。&quot;,
+        &quot;model&quot;: &quot;外接於 CLIP 輸出的 GMM，以 K-means 初始化並用 EM 擬合。&quot;,
+        &quot;timing&quot;: &quot;推論時逐樣本，視窗資料足夠時才啟用，否則使用 fallback 門檻 Θc。&quot;,
+        &quot;verified&quot;: &quot;arXiv v3 §IV-C（L609–656）、§V-A（L806–807）；表 V 第 2 列移除 Final-Verification 的 AUROC 為 76.33%，FPR 75.20%（L991）。&quot;,
+        &quot;missing&quot;: &quot;同上，GMM 的輸入是最終輸出分數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;trustworthy 樣本與凍結的文字、視覺原型。&quot;,
+        &quot;output&quot;: &quot;殘差矩陣 ΔPt、ΔPv 經一步 AdamW 更新，產生暫時原型；確認為 csID 後以 CMA 更新文字原型並更新視覺快取。&quot;,
+        &quot;model&quot;: &quot;CLIP 分類頭的文字與視覺原型（非 backbone 權重）；loss 為 evidential uncertainty loss 加 cross-modal alignment。&quot;,
+        &quot;timing&quot;: &quot;推論時逐樣本。&quot;,
+        &quot;verified&quot;: &quot;arXiv v3 §IV-B（L526–560）、§IV-D（L690–720）。表 I CIFAR-10-C 的 ProtoDCS Acc 67.37±0.53、AUROC 95.44±0.02，CLIP (ViT) 為 66.39、81.63（L777、L789）；表 IV 比較 entropy 與 evidence loss（L946–977）。&quot;,
+        &quot;missing&quot;: &quot;更新由輸出 logit 驅動，缺合格讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;CIFAR-10-C、CIFAR-100-C（csOOD 為 SVHN-C）、Tiny-ImageNet-C（csOOD 為 ImageNet-O-C），corruption severity 5。&quot;,
+        &quot;output&quot;: &quot;Acc、AUROC、FPR@TPR95、OSCR，15 種 corruption 平均、三次隨機執行。&quot;,
+        &quot;model&quot;: &quot;CLIP ViT-B/16 與 ResNet-50；比較 TENT、SAR、EATA、TPT、TDA、DPE、UniEnt、STAMP、CLIPTTA 等。&quot;,
+        &quot;timing&quot;: &quot;線上逐樣本、不重設參數。&quot;,
+        &quot;verified&quot;: &quot;arXiv v3 §V-A–B、表 I–II（L744–810、L772–789、L870–893）。&quot;,
+        &quot;missing&quot;: &quot;評測協定可重用；正式收錄仍缺合格讀數。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;控制流程（門檻、GMM 判定）與介入（樣本過濾、原型更新）都有實驗驗證，但驅動決策的分數是 CLIP 最終 cosine logit，缺從模型內部計算讀出的合格讀數。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;criterion-1&quot;,
+        &quot;relation&quot;: &quot;排除依據&quot;,
+        &quot;reason&quot;: &quot;式 2–3 的 openness score 只用 CLIP 輸出 logit（影像與文字原型的 cosine similarity），屬只用最後輸出的訊號。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/threshold gate&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§IV-A 以 Θa、Θb 兩個動態門檻（滑動視窗第 30 與第 60 百分位）分流樣本，§IV-C 以 GMM 後驗機率大於 Θp=0.5 判為 csOOD。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/select / filter data&quot;,
+        &quot;relation&quot;: &quot;用途相近&quot;,
+        &quot;reason&quot;: &quot;依門檻決定測試樣本是否進入視覺快取或參與原型更新；作用於線上測試串流而非訓練資料集。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/gradient update&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;以 AdamW 單步更新文字與視覺原型的殘差矩陣，backbone 凍結。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 5,
+        &quot;quote&quot;: &quot;ProtoDCS: Towards Robust and Efficient Open-Set Test-Time&quot;
+      },
+      {
+        &quot;line_start&quot;: 104,
+        &quot;line_end&quot;: 104,
+        &quot;quote&quot;: &quot;arXiv:2602.23653v3  [cs.CV]  1 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 449,
+        &quot;line_end&quot;: 449,
+        &quot;quote&quot;: &quot;Sopen(x) = 1 − max k∈{1,...,K} zk, (2)&quot;
+      },
+      {
+        &quot;line_start&quot;: 450,
+        &quot;line_end&quot;: 450,
+        &quot;quote&quot;: &quot;with zk the output logit of CLIP:&quot;
+      },
+      {
+        &quot;line_start&quot;: 483,
+        &quot;line_end&quot;: 484,
+        &quot;quote&quot;: &quot;Samples satisfying Sopen &lt;&quot;
+      },
+      {
+        &quot;line_start&quot;: 617,
+        &quot;line_end&quot;: 618,
+        &quot;quote&quot;: &quot;Model (GMM) to characterize the openness score distribution,&quot;
+      },
+      {
+        &quot;line_start&quot;: 528,
+        &quot;line_end&quot;: 528,
+        &quot;quote&quot;: &quot;not by direct modification but by optimizing learnable residual&quot;
+      },
+      {
+        &quot;line_start&quot;: 804,
+        &quot;line_end&quot;: 805,
+        &quot;quote&quot;: &quot;the 30th and 60th percentiles of a 100-sample sliding window.&quot;
+      },
+      {
+        &quot;line_start&quot;: 789,
+        &quot;line_end&quot;: 789,
+        &quot;quote&quot;: &quot;ProtoDCS 67.37 ± 0.53 95.44 ± 0.02 24.34 ± 0.07 65.95 ± 0.47&quot;
+      },
+      {
+        &quot;line_start&quot;: 1001,
+        &quot;line_end&quot;: 1002,
+        &quot;quote&quot;: &quot;1) causes a sharp decline in AUROC (71.88% vs. 76.56%),&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。所附來源為 arXiv:2602.23653v3（2026-10-01），arXiv 編號顯示首次公開於 2026 年，符合年份門檻；正式出版資訊未獲確認。§IV 的 openness score 定義為 1 減去 CLIP 對各類別文字原型的最大 cosine logit（式 2–3），First-Check 的雙門檻與 Final-Verification 的 GMM 都只作用於這個分數；殘差原型的最佳化使用 adapted logits 的 evidential loss。決定過濾與更新的訊號全部來自最終輸出 logit 或最終 embedding 的相似度，缺合格 interpretability readout，對應 criterion-1。開放集 TTA 的雙重檢查分離、原型殘差更新與 CIFAR-10/100-C、Tiny-ImageNet-C 開放集評測可重用，因此列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2602.23653&quot;,
+    &quot;source_sha256&quot;: &quot;82762c9ad25a2d35b6a93de653e1f46417d72050503ac44a017bad6ae914a447&quot;,
+    &quot;source_version&quot;: &quot;sha256:82762c9ad25a2d35b6a93de653e1f46417d72050503ac44a017bad6ae914a447&quot;,
+    &quot;research_purpose&quot;: &quot;在測試串流同時含有 covariate-shifted 已知類別與未知類別樣本時，讓 CLIP 類 vision-language model 進行開放集 test-time adaptation，兼顧已知類別準確率、OOD 偵測與計算成本。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

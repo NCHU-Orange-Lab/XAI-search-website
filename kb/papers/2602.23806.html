@@ -2,8 +2,120 @@
   &quot;id&quot;: &quot;2602.23806&quot;,
   &quot;title&quot;: &quot;See, Act, Adapt: Active Perception for Unsupervised Cross-Domain Visual Adaptation via Personalized VLM-Guided Agent&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2602.23806&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2602.23806&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;以凍結 perception module 的輸出 confidence 變化與幾何訊號作 RL reward，訓練 VLM 輸出相機 pose 動作的主動感知迴圈，以及 ReplicaCAD、HM3D 上三項感知任務評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;目前相機視角的 RGB 影像（3D 任務另用 depth）與任務描述，送入凍結的 GroundingDINO、SAM 與 3D box estimator。&quot;,
+        &quot;output&quot;: &quot;預測（2D box、mask 或 3D box）與 [0,1] 的 scalar confidence；segmentation 與 3D 任務的 confidence 為多模組分數的固定加權組合。&quot;,
+        &quot;model&quot;: &quot;視覺模態，外部凍結 perception module。&quot;,
+        &quot;timing&quot;: &quot;每一步動作後對新視角推論。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1、§4.1（L250–256、L306–312、L524–540）說明介面與 confidence 組成。&quot;,
+        &quot;missing&quot;: &quot;confidence 為輸出層分數，未讀取模型內部狀態，缺合格 interpretability readout。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;相鄰步 confidence 差值、預測 mask 面積與中心位置、輸出格式。&quot;,
+        &quot;output&quot;: &quot;GRPO 總 reward，用於更新 VLM pose controller（InternVL3.5-2B、Qwen3VL-2B）。&quot;,
+        &quot;model&quot;: &quot;VLM 作為 low-level pose controller，先以規則探索軌跡 SFT，再以 RL 精修。&quot;,
+        &quot;timing&quot;: &quot;訓練時。&quot;,
+        &quot;verified&quot;: &quot;§3.3 式 (2)–(4)（L374–414、L440–468）。表 4 消融：只用 Format+Confidence 時 ReplicaCAD VG mAPavg 0.6339（-10.62%），加 Geometric 後 0.7841（+10.56%），基準為 PPM 0.7092。&quot;,
+        &quot;missing&quot;: &quot;驅動 reward 的訊號缺合格讀數；其餘連結已驗證。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;ReplicaCAD 與 HM3D 室內場景中的目標描述。&quot;,
+        &quot;output&quot;: &quot;VG mAP、segmentation IoU／Dice、3D box IoU／Center Score。&quot;,
+        &quot;model&quot;: &quot;PPM 搭配 Forward、Random、Heuristic、Shortest Path（oracle）、未訓練 VLM 與 Sea2 policy。&quot;,
+        &quot;timing&quot;: &quot;推論時評測。&quot;,
+        &quot;verified&quot;: &quot;表 1（L504–519）：Qwen3VL-2B 版 Sea2 VG mAPavg 0.8052（+13.54%）、segmentation IoU 0.6516（+15.92%）、3D IoU 0.3380（+27.68%），相對 PPM 0.7092、0.5621、0.2648；表 2 為 HM3D。&quot;,
+        &quot;missing&quot;: &quot;無。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;迴圈的 controller、intervention 與成效均已驗證，但訊號來自 perception module 的最終輸出 confidence 與預測幾何，不是模型內部表徵的 interpretability readout。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;criterion-1&quot;,
+        &quot;relation&quot;: &quot;不符&quot;,
+        &quot;reason&quot;: &quot;式 (4) 的 reward 取 perception module 相鄰步的輸出 confidence 差值，§4.1 說明 confidence 由偵測器、mask 與幾何訊號組合而成，屬輸出層分數，非內部讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/becomes objective&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.3 式 (2) 把 confidence reward 與 geometric reward 加權納入 GRPO 的總 reward。正式資格仍取決於訊號來源。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/gradient update&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;GRPO 依 reward 更新 VLM pose controller 參數；perception module 全程凍結。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 82,
+        &quot;line_end&quot;: 82,
+        &quot;quote&quot;: &quot;arXiv:2602.23806v1  [cs.CV]  27 Feb 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 253,
+        &quot;line_end&quot;: 254,
+        &quot;quote&quot;: &quot;confidence score cm t ∈ [0, 1] indicating result reliability.&quot;
+      },
+      {
+        &quot;line_start&quot;: 311,
+        &quot;line_end&quot;: 312,
+        &quot;quote&quot;: &quot;all modules remain frozen, treating them as black-box&quot;
+      },
+      {
+        &quot;line_start&quot;: 411,
+        &quot;line_end&quot;: 413,
+        &quot;quote&quot;: &quot;the change in the perception module’s confidence score be-&quot;
+      },
+      {
+        &quot;line_start&quot;: 440,
+        &quot;line_end&quot;: 440,
+        &quot;quote&quot;: &quot;rc = cm t − cm t−1 (4)&quot;
+      },
+      {
+        &quot;line_start&quot;: 538,
+        &quot;line_end&quot;: 540,
+        &quot;quote&quot;: &quot;and geometric signals (e.g., point count, filtering retention,&quot;
+      },
+      {
+        &quot;line_start&quot;: 519,
+        &quot;line_end&quot;: 519,
+        &quot;quote&quot;: &quot;PPM + Ours (Qwen3VL-2B) 0.8725 (+9.63%) 0.7378 (+18.53%) 0.8052 (+13.54%)&quot;
+      },
+      {
+        &quot;line_start&quot;: 650,
+        &quot;line_end&quot;: 650,
+        &quot;quote&quot;: &quot;Format + Confidence 0.7115 (-10.60%) 0.5562 (-10.65%) 0.6339 (-10.62%)&quot;
+      },
+      {
+        &quot;line_start&quot;: 720,
+        &quot;line_end&quot;: 720,
+        &quot;quote&quot;: &quot;dence alone (Format+Confidence) is unstable&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2602.23806v1，日期 2026-02-27，符合年份門檻；未見正式出版資訊。Sea2 以凍結 perception module（GroundingDINO、SAM、3D box estimator）的預測與輸出 confidence score 建構 GRPO reward，訓練 VLM pose controller 移動相機視角。驅動訊號是外部模組的最終輸出信心與幾何量（mask 面積、中心位置），原文未讀取任何模型的內部表徵，缺合格 interpretability readout，對應 criterion-1。主動感知流程、以輸出信心變化作 reward 的設計與 ReplicaCAD／HM3D 評測可重用，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2602.23806v1&quot;,
+    &quot;source_sha256&quot;: &quot;0dd8abbcd505b68a29a9b36bf5f4b6163db7ad333729c60bb5b8b9b3ca7df0c0&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2602.23806v1&quot;,
+    &quot;research_purpose&quot;: &quot;在不微調 perception module、不使用下游標註的前提下，讓 VLM agent 主動調整相機視角，改善室內場景的 visual grounding、segmentation 與 3D box estimation。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>
