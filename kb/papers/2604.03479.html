@@ -2,8 +2,137 @@
   &quot;id&quot;: &quot;2604.03479&quot;,
   &quot;title&quot;: &quot;Contextual Control without Memory Growth in a Context-Switching Task&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2604.03479&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2604.03479&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;context-indexed 加性 latent-state 介入算子（I 模型）、9×9 maze 的 context-switching benchmark（AB25、BA30），以及固定 latent state 下的條件互資訊 I(C; O | S) 評估探針。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;LSTM 產生的共享 pre-intervention latent state z_t，以及環境提供的二元 context token c_t ∈ {A, B}。&quot;,
+        &quot;output&quot;: &quot;z′_t = z_t + αW_{c_t} z_t，送入 policy 與 value heads；α 固定為 0.1。&quot;,
+        &quot;model&quot;: &quot;以 LSTM 為 backbone 的強化學習 agent，輸入為 9×9 maze 中的 3×3 局部觀測。&quot;,
+        &quot;timing&quot;: &quot;每個時間步推論時套用；W_A、W_B 隨訓練學得，訓練 300k 步。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §Model definitions、表 II（L210–240、L409–423）。I 模型在 AB25 與 BA30 分別有 9/10 與 7/10 個 seed 解完兩階段，phase-1 平均成功率為 0.90 與 0.70；最佳記憶基線 M16 為 10/10、9/10，phase-1 為 1.00、0.90。&quot;,
+        &quot;missing&quot;: &quot;選擇算子的訊號是外部 context token，缺合格 interpretability readout。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;固定 latent state S 下的 context C 與 phase-1 結果 O（target hit 或 goal3）。&quot;,
+        &quot;output&quot;: &quot;條件互資訊 I(C; O | S) 的估計值（bits），10 個 seed 的平均 ± 標準誤。&quot;,
+        &quot;model&quot;: &quot;L、I、M16 三個代表模型。&quot;,
+        &quot;timing&quot;: &quot;訓練完成後的事後評估。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §Information-theoretic analysis、表 III（L457–483）。target hit 下 I 模型在 AB25 為 0.0341 ± 0.0066 bits，BA30 為 0.0462 ± 0.0194 bits。&quot;,
+        &quot;missing&quot;: &quot;估計值只用於診斷，未回饋給 controller 或介入。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;9×9 maze、一個起點與兩個候選目標 G1、G2，每個 episode 內有一次 context 切換。&quot;,
+        &quot;output&quot;: &quot;兩階段成功的 seed 數與 phase-1 成功率。&quot;,
+        &quot;model&quot;: &quot;L、M8、M16、M32、M64、I 六種設定。&quot;,
+        &quot;timing&quot;: &quot;訓練後評估。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §Problem setting、表 II（L131–137、L409–418）。&quot;,
+        &quot;missing&quot;: &quot;benchmark 本身不含 interpretability readout 驅動的介入。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;介入已實作並以表 II 驗證成效，但選擇算子的訊號是外部 context token，缺合格的 interpretability readout 作為 controller 輸入。I(C; O | S) 是對 latent state 的事後分析，未用於驅動任何介入。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;pi&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;U2/affine map / adapter / flow&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§Model definitions 的 I 模型以可學習的 bias-free 線性映射 W_{c_t} 對 latent state 做殘差式加性變換，再送入 policy 與 value heads。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;criterion-1&quot;,
+        &quot;relation&quot;: &quot;不符合&quot;,
+        &quot;reason&quot;: &quot;選擇算子的 c_t 是環境在每一步提供的二元 context token，不是由模型內部狀態取得的讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;criterion-4&quot;,
+        &quot;relation&quot;: &quot;相符&quot;,
+        &quot;reason&quot;: &quot;介入算子 W_A、W_B 為端到端訓練的參數，初始化為零，沒有 interpretability 讀數參與決定。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;criterion-2&quot;,
+        &quot;relation&quot;: &quot;相符&quot;,
+        &quot;reason&quot;: &quot;I(C; O | S) 以固定 latent state 估計 context 對 phase-1 結果的條件互資訊，只用於事後診斷，未改變模型或輸出。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;Contextual Control without Memory Growth in a&quot;
+      },
+      {
+        &quot;line_start&quot;: 9,
+        &quot;line_end&quot;: 9,
+        &quot;quote&quot;: &quot;arXiv:2604.03479v1  [cs.AI]  3 Apr 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 135,
+        &quot;line_end&quot;: 136,
+        &quot;quote&quot;: &quot;local 3 × 3 observation around its current position together with a binary context token&quot;
+      },
+      {
+        &quot;line_start&quot;: 211,
+        &quot;line_end&quot;: 212,
+        &quot;quote&quot;: &quot;As in M, the recurrent core does not directly receive the context token:&quot;
+      },
+      {
+        &quot;line_start&quot;: 219,
+        &quot;line_end&quot;: 219,
+        &quot;quote&quot;: &quot;where Dct is a context-dependent linear operator and α is a scalar intervention strength.&quot;
+      },
+      {
+        &quot;line_start&quot;: 227,
+        &quot;line_end&quot;: 227,
+        &quot;quote&quot;: &quot;The modulated state z′ t, rather than zt, is then passed to the policy and value heads.&quot;
+      },
+      {
+        &quot;line_start&quot;: 231,
+        &quot;line_end&quot;: 231,
+        &quot;quote&quot;: &quot;where WA, WB ∈ Rd×d are trainable parameters.&quot;
+      },
+      {
+        &quot;line_start&quot;: 414,
+        &quot;line_end&quot;: 414,
+        &quot;quote&quot;: &quot;I 9/10 7/10 0.90 0.70&quot;
+      },
+      {
+        &quot;line_start&quot;: 416,
+        &quot;line_end&quot;: 416,
+        &quot;quote&quot;: &quot;M16 10/10 9/10 1.00 0.90&quot;
+      },
+      {
+        &quot;line_start&quot;: 457,
+        &quot;line_end&quot;: 458,
+        &quot;quote&quot;: &quot;which we use as an operational&quot;
+      },
+      {
+        &quot;line_start&quot;: 477,
+        &quot;line_end&quot;: 477,
+        &quot;quote&quot;: &quot;target hit I 0.0341 ± 0.0066 0.0462 ± 0.0194&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2604.03479v1，首次公開日為 2026-04-03，符合年份門檻。所附來源可確認預印本版本，正式出版資訊未獲確認。本文的 I 模型以環境提供的二元 context token c_t 選擇可學習線性算子 W_A 或 W_B，於推論時對 LSTM latent state 做加性介入 z′_t = z_t + αW_{c_t} z_t。決定介入的是外部任務標籤，不是由模型內部狀態取得的合格 interpretability readout，對應 criterion-1。算子權重以端到端訓練學得，也對應 criterion-4。條件互資訊 I(C; O | S) 只作事後評估探針，未回饋給 controller 或模型，對應 criterion-2。整篇無合格 loop。context-indexed 的 latent-state 介入算子與 context-switching benchmark、I(C; O | S) 評估可重用，因此列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2604.03479v1&quot;,
+    &quot;source_sha256&quot;: &quot;437c1506c0de1882ec91a0a27b732337bfbfd141ed34956e8ce4420b38c296d2&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2604.03479v1&quot;,
+    &quot;research_purpose&quot;: &quot;在部分可觀測的 context-switching 序列決策任務中，測試不擴大 recurrent memory、也不把 context 串接進 recurrent 更新時，以對共享 latent state 的 context-indexed 介入實現情境依賴控制。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>
