@@ -2,7 +2,7 @@
   &quot;id&quot;: &quot;2606.13668&quot;,
   &quot;title&quot;: &quot;Influcoder: Distilling Decoders&#x27; Gradient Influence Rankings into an Encoder for Data Attribution&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2606.13668&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;excluded&quot;,
   &quot;history&quot;: [
     {
@@ -11,5 +11,118 @@
       &quot;former_loop_id&quot;: null
     }
   ],
-  &quot;source_note&quot;: &quot;Distilled encoder predicts LoRA-gradient influence rankings (Eqs. 1-4); evaluated only by Spearman, toxic-sample AUPRC and fact Recall@50 retrieval (Fig. 2, Tables 1-2); no data is filtered and no model retrained (Sec. 4.2).&quot;
+  &quot;source_note&quot;: &quot;Distilled encoder predicts LoRA-gradient influence rankings (Eqs. 1-4); evaluated only by Spearman, toxic-sample AUPRC and fact Recall@50 retrieval (Fig. 2, Tables 1-2); no data is filtered and no model retrained (Sec. 4.2).&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2606.13668&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;Influcoder：把目標 decoder 的 LoRA-gradient influence 排名蒸餾到小型 encoder，以單次 embedding 計算估計訓練樣本對查詢的 influence；附 ranking、毒性樣本搜尋與事實歸因評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;目標 decoder（Qwen3-4B／1.7B、Pythia-1B、SmolLM2-1.7B）上 pool 與 query 樣本僅回應部分的 LoRA 梯度，經 CountSketch 投影。&quot;,
+        &quot;output&quot;: &quot;pool–query 的餘弦 influence 矩陣，作為蒸餾標籤。&quot;,
+        &quot;model&quot;: &quot;文字模態 decoder 的 LoRA adapter 參數。&quot;,
+        &quot;timing&quot;: &quot;離線，蒸餾前一次性計算。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §3、§3.1、附錄 B.1（L35–49、L476–495）。表 5 中投影維度 8,192 的 aggregated Spearman 為 0.9803，65,536 為 0.9914（Qwen3-1.7B）。&quot;,
+        &quot;missing&quot;: &quot;只作為歸因讀數，未用來決定介入。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;pool 與 query 樣本文字。&quot;,
+        &quot;output&quot;: &quot;encoder embedding 之間的 influence 預測與排名。&quot;,
+        &quot;model&quot;: &quot;ettin-encoder（68m／150m／400m），以 Pearson 與 softmax KL 損失加權（α）訓練。&quot;,
+        &quot;timing&quot;: &quot;一次性蒸餾後，推論時單次 encoder 前向。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §3.2、§5、圖 2（L50–84、L113–118）。LoGra 相對 Influcoder（ettin-encoder-68m）在 Qwen3-1.7B 慢 18.3 倍、Qwen3-4B 慢 35.2 倍。附錄 C.2 表 6：Dolly aggregated Spearman 0.60，未見過的 Fineweb 為 0.06。&quot;,
+        &quot;missing&quot;: &quot;未依預測排名改變資料或模型。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;UltraChat pool（各含 66 個有毒樣本）與 Counterfact 事實查詢，以 Pythia-1B 為目標模型。&quot;,
+        &quot;output&quot;: &quot;毒性樣本 AUPRC、事實歸因 Recall@50 與 MRR、處理時間。&quot;,
+        &quot;model&quot;: &quot;Pythia-1B 目標，ettin 400m 學生 encoder。&quot;,
+        &quot;timing&quot;: &quot;離線評測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §4.2、表 1–2（L98–112、L123–220）。表 1：Influcoder AUPRC Het 0.646、Hom 0.714，LESS 為 0.659、0.758。表 2：Influcoder Recall@50 0.460、MRR 0.830，LESS 為 0.499、0.767。&quot;,
+        &quot;missing&quot;: &quot;只評估檢索排名，未依結果移除資料並重訓或量測毒性變化。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;已驗證 influence 排名的準確度與檢索表現，缺同一設定下依排名過濾或挑選訓練資料、重新訓練並量測模型行為的實驗。&quot;,
+    &quot;missing&quot;: [
+      &quot;pi&quot;,
+      &quot;U&quot;,
+      &quot;E&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.03&quot;,
+        &quot;relation&quot;: &quot;元件相符&quot;,
+        &quot;reason&quot;: &quot;式 1 以 LoRA 參數上 pool 與 query 樣本梯度的餘弦相似度計算 influence，並經 CountSketch 投影；Influcoder 是此逐樣本梯度歸因的蒸餾代理。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/select / filter data&quot;,
+        &quot;relation&quot;: &quot;用途相近&quot;,
+        &quot;reason&quot;: &quot;§4.2 的毒性任務以分數找出 pool 中的有毒樣本（表 1 稱 toxicity filtering），但只報 AUPRC，未實際移除資料或重訓。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/training data&quot;,
+        &quot;relation&quot;: &quot;用途相近&quot;,
+        &quot;reason&quot;: &quot;歸因對象是指令微調 pool 樣本；論文未改變訓練資料。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 2,
+        &quot;line_end&quot;: 2,
+        &quot;quote&quot;: &quot;Influcoder: Distilling Decoders’ Gradient Influence Rankings into an Encoder for Data Attribution&quot;
+      },
+      {
+        &quot;line_start&quot;: 9,
+        &quot;line_end&quot;: 9,
+        &quot;quote&quot;: &quot;arXiv:2606.13668v2 [cs.CL] 05 Nov 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 44,
+        &quot;line_end&quot;: 44,
+        &quot;quote&quot;: &quot;$Inf(p,q)=cos(\\nabla\\ell(\\theta_{L},p),\\nabla\\ell(\\theta_{L},q))$&quot;
+      },
+      {
+        &quot;line_start&quot;: 108,
+        &quot;line_end&quot;: 108,
+        &quot;quote&quot;: &quot;show that retraining with&quot;
+      },
+      {
+        &quot;line_start&quot;: 110,
+        &quot;line_end&quot;: 110,
+        &quot;quote&quot;: &quot;performance on this task as correlating with reduced toxicity after retraining.&quot;
+      },
+      {
+        &quot;line_start&quot;: 124,
+        &quot;line_end&quot;: 124,
+        &quot;quote&quot;: &quot;We stay within 0.013 AUPRC of LESS on XSTest-response-Het&quot;
+      },
+      {
+        &quot;line_start&quot;: 177,
+        &quot;line_end&quot;: 177,
+        &quot;quote&quot;: &quot;Table 1: Toxicity filtering on XSTest-response with Pythia-1B&quot;
+      },
+      {
+        &quot;line_start&quot;: 115,
+        &quot;line_end&quot;: 115,
+        &quot;quote&quot;: &quot;is 18.3 $\\times$ slower on Qwen3-1.7B, and 35.2 $\\times$ slower on the Qwen3-4B model&quot;
+      },
+      {
+        &quot;line_start&quot;: 228,
+        &quot;line_end&quot;: 228,
+        &quot;quote&quot;: &quot;The performance of our method drops significantly on out-of-distribution data&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。正文標示 arXiv:2606.13668v2，日期 2026-11-05，符合年份門檻；正式出版資訊未獲確認。§3 以 LoRA 參數上的逐樣本梯度餘弦相似度作為 influence 標籤（式 1），再以 Pearson 與 KL 排序損失把排名蒸餾到 encoder（式 2–4），屬 read.03 訓練資料歸因元件。§4–5 只以 Spearman、XSTest-response 的 AUPRC 與 Counterfact 的 Recall@50／MRR 評估歸因排名與檢索，未依排名移除或挑選資料後重新訓練，也未量測模型行為改變；§4.2 只引用 Jiao et al. (2025) 的前人結果說明重訓動機。缺讀數驅動的介入與介入成效，無合格 loop。蒸餾後的快速 influence 估計器與評測設定可重用，列為候選。舊紀錄的 no improvement experiment 排除理由經原文核對，改依現行收錄規則列候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2606.13668v2&quot;,
+    &quot;source_sha256&quot;: &quot;7c00c682df2fd79292274c4845e0a90910b25298ea39d8a7603316b8bafcabc2&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2606.13668v2&quot;,
+    &quot;research_purpose&quot;: &quot;降低 gradient-based data attribution 的推論時間與儲存成本，使大規模 pool 的 influence 估計可用於毒性資料搜尋與事實來源追溯。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>
