@@ -2,8 +2,123 @@
   &quot;id&quot;: &quot;2605.08298&quot;,
   &quot;title&quot;: &quot;What Cohort INRs Encode and Where to Freeze Them&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2605.08298&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2605.08298&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;cohort INR 的 weight stable rank 逐層診斷、test-time freeze depth sweep 與 freeze protocol，以及 INR activation 的 SAE 分解與單一 atom ablation。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;cohort-trained 5-layer encoder 各層權重矩陣（SIREN 與 FFMLP，source 為 CelebA-HQ、OASIS-MRI、Kodak）。&quot;,
+        &quot;output&quot;: &quot;逐層 weight stable rank sr(Wℓ) 與 activation stable rank sr(Hℓ)，以及最大值所在層。&quot;,
+        &quot;model&quot;: &quot;影像 INR（SIREN、FFMLP），coordinate MLP。&quot;,
+        &quot;timing&quot;: &quot;cohort 訓練後、test-time 擬合前，只用 encoder 計算。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2、§4.1、表 1（L181–215、L262–290、L308–311）。sr(Wℓ) 最大層與 sweep 所得 τ⋆ 在 6 個設定都一致，sr(Hℓ) 只有 4 個一致。&quot;,
+        &quot;missing&quot;: &quot;沒有以 stable rank 先選層再凍結的獨立實驗；一致性為事後比對。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;cohort encoder 初始化與 freeze boundary τ ∈ {0,…,L−1}。&quot;,
+        &quot;output&quot;: &quot;每個 τ 的 test-time PSNR，最佳 τ⋆（SIREN 為 1、FFMLP 為 0）。&quot;,
+        &quot;model&quot;: &quot;SIREN、FFMLP；target 為 CelebA-HQ、OASIS-MRI、Kodak，500 iteration 擬合，三個 seed。&quot;,
+        &quot;timing&quot;: &quot;test-time 擬合新訊號時。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.1、表 1（L250–258、L262–301）。跨組合平均 PSNR：SIREN no freeze 40.69 dB、τ=1 為 43.80 dB；FFMLP no freeze 34.66 dB、τ=0 為 35.91 dB。Kodak target 上 SIREN 增加 8–10 dB。&quot;,
+        &quot;missing&quot;: &quot;凍結深度由 sweep 的 PSNR 選定，不是由 interpretability readout 決定。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;中間層 ℓ2 的 INR activation 與其 SAE dictionary atoms。&quot;,
+        &quot;output&quot;: &quot;atom-activation map 與單一 atom ablation 後的 PSNR 下降及誤差分布。&quot;,
+        &quot;model&quot;: &quot;cohort SIREN 與 cohort FFMLP 的 SAE（dictionary 大小含 4096）。&quot;,
+        &quot;timing&quot;: &quot;訓練後分析。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.3、§4.3、圖 5（L242–243、L432–466）。FFMLP 單一 atom 可使 PSNR 下降至多 10.6 dB 且誤差遍及全圖，SIREN 的影響限於 atom 發火區域。&quot;,
+        &quot;missing&quot;: &quot;ablation 只作因果驗證，沒有依 atom 讀數控制或改善模型輸出（L484–487 明示 steering 留待未來）。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;weight stable rank 與最佳 freeze depth 的一致性是事後比對；缺少由該讀數先行選層、再凍結並量測結果的同一設定。SAE ablation 是驗證用介入，無改善目標。&quot;,
+    &quot;missing&quot;: [
+      &quot;pi&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;label_zh&quot;: &quot;模型內部統計量&quot;,
+        &quot;relation&quot;: &quot;元件相符&quot;,
+        &quot;reason&quot;: &quot;§3.2 以 cohort-trained encoder 各層權重矩陣的 stable rank 作為逐層統計量，只由 encoder 計算。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/initialization&quot;,
+        &quot;label_zh&quot;: &quot;初始化&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.1 與 §4.1 將 cohort encoder 作為新訊號的初始化，並凍結到 τ 為止的層；凍結深度由 sweep 決定，不是由讀數決定。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/clamp / overwrite&quot;,
+        &quot;label_zh&quot;: &quot;固定或覆寫&quot;,
+        &quot;relation&quot;: &quot;僅驗證用介入相符&quot;,
+        &quot;reason&quot;: &quot;§4.3 對 SAE 的 top-2 atom 做單一 atom ablation 並量測 PSNR 下降，用於因果驗證，不是讀數驅動的改善介入。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;What Cohort INRs Encode and Where to Freeze Them&quot;
+      },
+      {
+        &quot;line_start&quot;: 48,
+        &quot;line_end&quot;: 48,
+        &quot;quote&quot;: &quot;arXiv:2605.08298v1  [cs.LG]  8 May 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 154,
+        &quot;line_end&quot;: 155,
+        &quot;quote&quot;: &quot;we sweep a freeze boundary at test time and find the optimum coincides with&quot;
+      },
+      {
+        &quot;line_start&quot;: 122,
+        &quot;line_end&quot;: 123,
+        &quot;quote&quot;: &quot;the optimal freeze depth is identifiable a priori from the&quot;
+      },
+      {
+        &quot;line_start&quot;: 293,
+        &quot;line_end&quot;: 293,
+        &quot;quote&quot;: &quot;we sweep the freeze boundary τ ∈ {0, 1, . . . , L − 1} and fit each configuration to each&quot;
+      },
+      {
+        &quot;line_start&quot;: 308,
+        &quot;line_end&quot;: 308,
+        &quot;quote&quot;: &quot;Weight stable rank aligns with τ ⋆ in all 6 (source, architecture) configurations (Tab. 1).&quot;
+      },
+      {
+        &quot;line_start&quot;: 290,
+        &quot;line_end&quot;: 290,
+        &quot;quote&quot;: &quot;Mean across combinations 40.69 43.80 34.66 35.91&quot;
+      },
+      {
+        &quot;line_start&quot;: 436,
+        &quot;line_end&quot;: 436,
+        &quot;quote&quot;: &quot;We ablate the top-2 atoms by mean magnitude choosing an intermediate layer&quot;
+      },
+      {
+        &quot;line_start&quot;: 88,
+        &quot;line_end&quot;: 89,
+        &quot;quote&quot;: &quot;with single atoms causing PSNR drops of&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2605.08298v1，日期 2026-05-08，符合年份門檻；所附來源只確認預印本版本，正式出版資訊未獲確認。§4.1 的 freeze depth 是以 test-time sweep 對每個 τ 實際擬合後取 PSNR 最佳者決定，作者事後報告最佳深度與 encoder 的 weight stable rank 最大層在 6 個（source, architecture）設定中都一致（表 1）。論文沒有以 weight stable rank 單獨選定 freeze depth 的實驗設定，表 1 的 τ=1／τ=0 來自 sweep 結果，因此讀數驅動決定的連結未經驗證。§4.3 的 SAE 單一 atom ablation 只用來驗證 dictionary 對輸出的因果作用，沒有依讀數控制模型以達成改善目標。整篇缺合格 loop，但 weight stable rank 的層級診斷、freeze protocol 與 SAE atom 分析可重用，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2605.08298v1&quot;,
+    &quot;source_sha256&quot;: &quot;9adcab23a55ca6a2c1801d795ab31b3ff2f754c1e76efc180a57a7ad230e73bf&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2605.08298v1&quot;,
+    &quot;research_purpose&quot;: &quot;找出 cohort-trained INR 中哪一層的表徵可轉移到新訊號、說明該層編碼的內容，並比較 SIREN 與 FFMLP 學到的 SAE dictionary。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

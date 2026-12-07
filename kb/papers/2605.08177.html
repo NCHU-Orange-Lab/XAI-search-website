@@ -2,8 +2,134 @@
   &quot;id&quot;: &quot;2605.08177&quot;,
   &quot;title&quot;: &quot;Echo-LoRA: Parameter-Efficient Fine-Tuning via Cross-Layer Representation Injection&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2605.08177&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2605.08177&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;Echo-LoRA／Echo-DoRA 的訓練期跨層表徵注入：深層 answer-boundary hidden state 平均、學得的 projection 與 gating、answer-only mask、stochastic routing、masked distillation，以及八個 commonsense reasoning 與 GSM8K、HumanEval、MMLU 評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;訓練樣本在 Echo-off 前向中，source layers [−8, −7, −6, −5] 於 answer 前一位置的 hidden states。&quot;,
+        &quot;output&quot;: &quot;跨層平均後經 Norm、projection（瓶頸 64）與 sigmoid gate 得到的注入向量，以 stop-gradient 條件加到 target layers [4, 5, 6, 7] 的 q_proj、v_proj 輸出，只作用於 answer 位置。&quot;,
+        &quot;model&quot;: &quot;文字模態，LLaMA-7B、LLaMA2-7B、LLaMA3-8B，延伸實驗含 LLaMA2-13B。&quot;,
+        &quot;timing&quot;: &quot;只在訓練期、routing 啟用的步驟執行第二次 Echo-on 前向；部署時關閉。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2–3.5、§4.1（L102–133、L184–189、L199–205）交代式 (2)–(12) 與預設設定。&quot;,
+        &quot;missing&quot;: &quot;注入值由任務 loss 端到端訓練的映射產生，缺合格讀數；層與位置為固定設計。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;訓練步數 k 與線性衰減的啟用機率 p_start=1.0、p_end=0.2。&quot;,
+        &quot;output&quot;: &quot;每步一個 Bernoulli 變數，決定是否啟用 Echo 路徑與附加的 L_on、L_kd。&quot;,
+        &quot;model&quot;: &quot;同上。&quot;,
+        &quot;timing&quot;: &quot;訓練期每步。&quot;,
+        &quot;verified&quot;: &quot;§3.4、§4.4、表 4、表 7（L149–157、L241–269、L320–331）。LLaMA3-8B 上完整 Echo-LoRA 平均 87.5，w/o Stochastic Routing 為 78.7，重現的 LoRA 基線為 84.7；表 4 與表 7 對 A-1 至 A-9 的編號順序不同，數值相同。&quot;,
+        &quot;missing&quot;: &quot;routing 由固定排程決定，不依讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;八個 commonsense reasoning 資料集（混合訓練、分別測試）與 GSM8K、HumanEval、MMLU。&quot;,
+        &quot;output&quot;: &quot;準確率（HumanEval 為 pass@1）。&quot;,
+        &quot;model&quot;: &quot;上列 LLaMA 模型，LoRA/DoRA rank 16。&quot;,
+        &quot;timing&quot;: &quot;訓練後以 Echo-off 模型評測。&quot;,
+        &quot;verified&quot;: &quot;表 2、表 3、表 5、表 6（L217–233、L270–273、L302–319）。對文獻報告的 LoRA 平均提升 5.1、5.4、6.7 點；對重現 LoRA 平均提升 6.2、0.8、1.9 點；Echo-DoRA 對 DoRA 平均提升 2.9、4.0、1.2 點。表 2、3、5 的基線值引自 DoRA 與 Flat-LoRA 論文。&quot;,
+        &quot;missing&quot;: &quot;比較不涉及讀數驅動的介入。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;注入值由端到端學得映射產生，缺合格讀數與讀數驅動的決定；hidden state 的選取位置與層為固定設計，未以讀數分數挑選。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;pi&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;U2/affine map / adapter / flow&quot;,
+        &quot;relation&quot;: &quot;操作相近&quot;,
+        &quot;reason&quot;: &quot;式 (4)–(7) 以學得的 projection 與 gate 把深層表徵映射成加到目標模組輸出的向量，屬學得的 adapter 式寫入。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.10&quot;,
+        &quot;relation&quot;: &quot;不成立&quot;,
+        &quot;reason&quot;: &quot;原始 hidden state 只作為學得映射的輸入，依 U02、T38 句不算 read.10 讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/loss term&quot;,
+        &quot;relation&quot;: &quot;元件相符&quot;,
+        &quot;reason&quot;: &quot;式 (11)–(12) 在 answer 位置加入 Echo-on 與 Echo-off 之間的 KL distillation loss，但該 loss 的訊號是模型輸出分布，不是 interpretability 讀數。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;Echo-LoRA: Parameter-Efficient Fine-Tuning via Cross-Layer&quot;
+      },
+      {
+        &quot;line_start&quot;: 48,
+        &quot;line_end&quot;: 48,
+        &quot;quote&quot;: &quot;arXiv:2605.08177v1  [cs.LG]  5 May 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 102,
+        &quot;line_end&quot;: 103,
+        &quot;quote&quot;: &quot;collect hidden states at answer-boundary positions from deeper source layers&quot;
+      },
+      {
+        &quot;line_start&quot;: 123,
+        &quot;line_end&quot;: 123,
+        &quot;quote&quot;: &quot;map the deep representation into the target-module output space&quot;
+      },
+      {
+        &quot;line_start&quot;: 160,
+        &quot;line_end&quot;: 161,
+        &quot;quote&quot;: &quot;Lt = Loff + rt (Lon + λkdLkd)&quot;
+      },
+      {
+        &quot;line_start&quot;: 187,
+        &quot;line_end&quot;: 187,
+        &quot;quote&quot;: &quot;Echo modules are training-only components.&quot;
+      },
+      {
+        &quot;line_start&quot;: 203,
+        &quot;line_end&quot;: 203,
+        &quot;quote&quot;: &quot;the default source layers are [−8, −7, −6, −5], the default target layers are [4, 5, 6, 7]&quot;
+      },
+      {
+        &quot;line_start&quot;: 227,
+        &quot;line_end&quot;: 227,
+        &quot;quote&quot;: &quot;LLaMA3-8B LoRA 70.8 85.2 79.9 91.7 84.3 84.2 71.2 79.0 80.8 Echo-LoRA 75.6 90.2 82.5 96.6 89.8 93.6 82.5 89.2 87.5&quot;
+      },
+      {
+        &quot;line_start&quot;: 260,
+        &quot;line_end&quot;: 260,
+        &quot;quote&quot;: &quot;A-0 Reproduced LoRA baseline 84.7&quot;
+      },
+      {
+        &quot;line_start&quot;: 261,
+        &quot;line_end&quot;: 261,
+        &quot;quote&quot;: &quot;A-1 w/o Stochastic Routing 78.7&quot;
+      },
+      {
+        &quot;line_start&quot;: 262,
+        &quot;line_end&quot;: 263,
+        &quot;quote&quot;: &quot;A-2 Deep → Deep 84.8&quot;
+      },
+      {
+        &quot;line_start&quot;: 272,
+        &quot;line_end&quot;: 272,
+        &quot;quote&quot;: &quot;LLaMA2-7B GSM8K 56.25 58.61 HumanEval 24.56 25.78&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致，首頁標示 arXiv:2605.08177v1，首次公開日為 2026-05-05，符合年份門檻。§3.2 在訓練時取較深 source layers 在 answer-boundary 位置的 hidden states 取平均，經 Norm 後送入以任務 loss 端到端訓練的 projection 與 gating networks，再把輸出加到淺層 LoRA/DoRA 的 q_proj、v_proj 輸出。原始激活只作為學得映射的輸入，沒有直接覆寫或內插，也沒有以讀數目標標籤監督的打分元件；依規則包「學出的打分元件」(2) 與 T38、U02 句，此設定沒有合格 interpretability 讀數，對應 criterion-4。Echo-DoRA 與延伸任務使用同一機制，同樣不成立。跨層 hidden state 注入、stochastic routing、masked distillation 與 commonsense reasoning 評測可重用，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2605.08177v1&quot;,
+    &quot;source_sha256&quot;: &quot;d106d1278ee6f8067ce50445eb2b63505cc92df3fcbac72d8f6f8eb94be8fba3&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2605.08177v1&quot;,
+    &quot;research_purpose&quot;: &quot;讓淺層 LoRA/DoRA 模組在微調時取得深層語意表徵作為輔助條件，以提升 parameter-efficient fine-tuning 在常識推理、數學、程式與多任務知識上的準確率，且部署時不增加推論參數與計算。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.10.html">查有 read.10 · 模型內部統計量 的正式 loop</a></p></main></html>

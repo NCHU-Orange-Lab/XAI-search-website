@@ -2,8 +2,132 @@
   &quot;id&quot;: &quot;2605.09121&quot;,
   &quot;title&quot;: &quot;A Communication-Theoretic Framework for LLM Agents: Cost-Aware Adaptive Reliability&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2605.09121&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2605.09121&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;cost-aware semantic-nearest-neighbor router（λ 控制品質與成本權衡）、六類 reliability operator 的實作與評測，以及以平均 token log-probability 做權重、erasure 標記或難度分流的 soft-output 變體。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;任務 prompt 經 BAAI/bge-large-en-v1.5 編碼的 embedding，以及校準快取中各技術的歷史品質與成本。&quot;,
+        &quot;output&quot;: &quot;每個任務選定一個 reliability 技術（19 種技術加 uncoded baseline）。&quot;,
+        &quot;model&quot;: &quot;文字模態；Ollama-cloud 三模型組合生成，外部 embedding 模型與 LLM judge 提供訊號與評分。&quot;,
+        &quot;timing&quot;: &quot;推論前，依任務最近鄰查表後分派。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §4、§5.4、表 3（L372–390、L465–497）。λ=3 時 q 為 0.874，FB-CV 為 0.818，配對 Wilcoxon p&lt;10−17；λ=38 時品質與 FB-CV 相當，正規化成本低 55.7%。q 為 judge 給的品質分數。&quot;,
+        &quot;missing&quot;: &quot;訊號來自外部模型的輸入表徵與歷史成效，缺受控模型的內部讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;生成結果的平均 token log-probability，或短 pilot probe 的平均 log-probability。&quot;,
+        &quot;output&quot;: &quot;MRC 合併權重、fountain 的 erasure 標記，或 ACM 的保護等級選擇。&quot;,
+        &quot;model&quot;: &quot;支援 logprob 的本地後端（Ollama、vLLM、OpenAI）。&quot;,
+        &quot;timing&quot;: &quot;推論時，生成後或正式生成前的 probe。&quot;,
+        &quot;verified&quot;: &quot;附錄 V.10（L2648–2663）描述三個 soft-output 變體的運作方式。&quot;,
+        &quot;missing&quot;: &quot;訊號為最終輸出機率；本次查核未定位到這些變體相對 judge 版本的量化結果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;MMLU、GSM8K、HumanEval 300 題困難切分上的 23 種技術輸出。&quot;,
+        &quot;output&quot;: &quot;以 judge 與不使用 LLM judge 的正確性評分比較品質與成本。&quot;,
+        &quot;model&quot;: &quot;六種本地與雲端通道配置。&quot;,
+        &quot;timing&quot;: &quot;離線評測。&quot;,
+        &quot;verified&quot;: &quot;摘要與 §5.5（L25–31、L498–500）：6,900 筆輸出以 judge-free 方式評分，檢查 judge 與正確性的對應。&quot;,
+        &quot;missing&quot;: &quot;評測資料可重用，本身不構成讀數驅動的 loop。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;router 的訊號是外部 embedding 模型對輸入 prompt 的表徵與歷史成效快取，judge 分數來自另一個 LLM；soft-output 變體只用最終輸出的平均 log-probability。缺受控模型內部的合格讀數；log-probability 變體也缺可定位的成效結果。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;E&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;pi1:conditional routing&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;式 (3) 依最近鄰任務的平均品質減去 λ 乘正規化成本，選出要執行的 reliability 技術；附錄 V.9 的 ACM 依難度區間選擇 profile。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/select candidate&quot;,
+        &quot;relation&quot;: &quot;部分相符&quot;,
+        &quot;reason&quot;: &quot;judge 或 voter 從多個已生成答案中選擇或彙整輸出；router 本身選的是處理技術而非單一答案。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.10&quot;,
+        &quot;relation&quot;: &quot;用途相近&quot;,
+        &quot;reason&quot;: &quot;router 使用 embedding 相似度，但 embedding 由外部編碼模型對輸入 prompt 計算，不是受控生成模型的內部統計量。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.11&quot;,
+        &quot;relation&quot;: &quot;用途相近&quot;,
+        &quot;reason&quot;: &quot;soft-output 變體以平均 token log-probability 估計信心或難度，屬最終輸出機率，非中間層狀態的不確定性讀數。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;A Communication-Theoretic Framework for LLM&quot;
+      },
+      {
+        &quot;line_start&quot;: 47,
+        &quot;line_end&quot;: 47,
+        &quot;quote&quot;: &quot;arXiv:2605.09121v2  [cs.LG]  7 Nov 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 373,
+        &quot;line_end&quot;: 373,
+        &quot;quote&quot;: &quot;Each task x is embedded with BAAI/bge-large-en-v1.5&quot;
+      },
+      {
+        &quot;line_start&quot;: 374,
+        &quot;line_end&quot;: 375,
+        &quot;quote&quot;: &quot;the per-technique mean quality ¯qi(x) and cost ¯ci(x) over the k = 20 nearest tasks in a calibration&quot;
+      },
+      {
+        &quot;line_start&quot;: 188,
+        &quot;line_end&quot;: 189,
+        &quot;quote&quot;: &quot;we implement q as a separate large language model&quot;
+      },
+      {
+        &quot;line_start&quot;: 472,
+        &quot;line_end&quot;: 472,
+        &quot;quote&quot;: &quot;Router, λ=3 0.874 [0.859, 0.888] $0.00695 160.2 6.20× +26.0 +0.056∗∗∗ +0.050&quot;
+      },
+      {
+        &quot;line_start&quot;: 475,
+        &quot;line_end&quot;: 475,
+        &quot;quote&quot;: &quot;Cross-validated fixed-best (FB-CV) 0.818 [0.800, 0.838] $0.00698 143.6 6.13× +18.0 (FB-CV) −0.006&quot;
+      },
+      {
+        &quot;line_start&quot;: 2651,
+        &quot;line_end&quot;: 2651,
+        &quot;quote&quot;: &quot;c = exp(ℓ) where ℓ is the mean token log-probability of the generation&quot;
+      },
+      {
+        &quot;line_start&quot;: 2655,
+        &quot;line_end&quot;: 2655,
+        &quot;quote&quot;: &quot;logprob reflects the model’s own uncertainty, not output correctness&quot;
+      },
+      {
+        &quot;line_start&quot;: 2662,
+        &quot;line_end&quot;: 2662,
+        &quot;quote&quot;: &quot;high logprob → easy channel → light protection; low logprob → hard channel → heavy protection.&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。arXiv 編號 2605.09121 表示首次公開於 2026 年 5 月，所附 v2 頁首標示 NeurIPS 2026，符合年份門檻。論文把 LLM 視為隨機通道，比較 retry、voting、self-refine 等 reliability operator，主要控制是 §4 的 cost-aware semantic-nearest-neighbor router：以外部 BAAI/bge-large-en-v1.5 對任務 prompt 取 embedding，查 20 個最近鄰任務的歷史品質與成本後選擇技術。此 embedding 來自另一個編碼模型、描述的是輸入任務，並非受控生成模型的內部狀態。品質分數 q 主要來自外部 LLM judge。附錄 V.10 的 soft-output 變體使用生成的平均 token log-probability 作為權重或難度訊號，屬最終輸出機率，且附錄未見與主表同等的量化結果定位。各設定缺合格的 interpretability readout，對應 criterion-1。路由、成本-品質權衡與 judge-free 驗證資料可重用，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2605.09121v2&quot;,
+    &quot;source_sha256&quot;: &quot;a9599ed474bd37e4ab101d1a42ee73494120d00bdced3e7b9ca1729d2fd3071b&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2605.09121v2&quot;,
+    &quot;research_purpose&quot;: &quot;以通訊理論統一 LLM agent 的 reliability 技術，給出可事先檢查的設計規則，並以成本感知路由在品質與成本之間取捨。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.10.html">查有 read.10 · 模型內部統計量 的正式 loop</a></p><p><a href="../class-read.11.html">查有 read.11 · 由內部訊號估計不確定性 的正式 loop</a></p></main></html>

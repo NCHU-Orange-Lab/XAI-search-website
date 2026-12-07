@@ -2,8 +2,126 @@
   &quot;id&quot;: &quot;2605.08156&quot;,
   &quot;title&quot;: &quot;LAGO: Language-Guided Adaptive Object-Region Focus for Zero-Shot Visual-Text Alignment&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2605.08156&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2605.08156&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;LAGO 的兩階段區域搜尋：class-agnostic 初始化、由中間預測建 soft text prototype、依 confidence 調節語意引導強度，以及 object-context 雙通道彙整與受控機制實驗。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;影像 crop 的 CLIP 嵌入、全圖嵌入與類別描述文字嵌入；FastSAM 產生的最多五個 proposal seed。&quot;,
+        &quot;output&quot;: &quot;Stage 1 依 p(b) 選出的 crop 集合、由前十個 crop 平均嵌入算出的 intermediate logits、soft text prototype 與 confidence c。&quot;,
+        &quot;model&quot;: &quot;凍結 CLIP ViT-B/32、B/16、L/14；FastSAM 為外部 proposal 產生器。&quot;,
+        &quot;timing&quot;: &quot;推論時，每張影像逐一執行。&quot;,
+        &quot;verified&quot;: &quot;§3.2–3.3、Algorithm 1、附錄 A.2（L152–225、L650–668）交代分數與流程。&quot;,
+        &quot;missing&quot;: &quot;訊號全部來自 CLIP 最終嵌入相似度與類別 logits，缺中間層或其他合格內部讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;confidence c、prototype wtext 與 Stage 1 頂端 boxes。&quot;,
+        &quot;output&quot;: &quot;以 S(2)(b) = (1 − γ)p(b) + γq(b) 引導的 Stage 2 搜尋軌跡與最終 120 個 crop。&quot;,
+        &quot;model&quot;: &quot;同上，介入作用於輸入影像區域選擇。&quot;,
+        &quot;timing&quot;: &quot;推論時，Stage 1 之後。&quot;,
+        &quot;verified&quot;: &quot;§4.3（L382–388）：1,000 張 CUB 子集、ViT-B/16 上，directed discovery 對 post-hoc reranking 準確率 60.60% → 61.40%（+0.80，paired 95% CI [+0.20, +1.50]，exact McNemar p = 0.0215）。adaptive 與 fixed guidance 差 0.25 點，Holm 校正後不顯著（L389–399）。&quot;,
+        &quot;missing&quot;: &quot;缺合格讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;六個標準 benchmark 與四個 ImageNet 分布偏移資料集。&quot;,
+        &quot;output&quot;: &quot;與 WCA 等基線的準確率比較。&quot;,
+        &quot;model&quot;: &quot;CLIP ViT-B/32、B/16、L/14。&quot;,
+        &quot;timing&quot;: &quot;評估。&quot;,
+        &quot;verified&quot;: &quot;表 1（L295–303）固定 target-label-free 設定：Places365 ViT-B/32 WCA 40.66 → LAGO 44.32（+3.66）；DTD 差異不顯著。表 2 為各資料集調參的上限比較。&quot;,
+        &quot;missing&quot;: &quot;缺合格讀數。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;控制流程與輸入介入（選擇 crop）已有量化驗證，但驅動決策的訊號只來自 CLIP 最終嵌入相似度與類別 logits，缺合格的內部讀數。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;pi1/threshold gate&quot;,
+        &quot;relation&quot;: &quot;用途相近&quot;,
+        &quot;reason&quot;: &quot;§3.3 以 γ = ψ(c) 將 confidence 映射成連續的語意引導權重，屬依訊號調整強度，而非嚴格門檻；附錄說明分 low／medium confidence 區段。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/iterative search / optimization&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;附錄 A.2 從 proposal seed 做 coarse-to-fine 局部搜尋，依分數 S(2)(b) 決定下一個鄰域。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/input / context&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;介入改變送入 CLIP 影像編碼器的 crop 集合，編碼器與 prompt 不變。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.11&quot;,
+        &quot;relation&quot;: &quot;用途相近&quot;,
+        &quot;reason&quot;: &quot;confidence 用來調節介入強度，但其來源是最終類別 logits，read.11 要求中間層狀態的不確定性。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 6,
+        &quot;quote&quot;: &quot;OBJECT-REGION FOCUS FOR ZERO-SHOT&quot;
+      },
+      {
+        &quot;line_start&quot;: 51,
+        &quot;line_end&quot;: 51,
+        &quot;quote&quot;: &quot;arXiv:2605.08156v2  [cs.CV]  26 Sep 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 660,
+        &quot;line_end&quot;: 660,
+        &quot;quote&quot;: &quot;p(b) = sim(v(b), vfull) , q(b) = sim(v(b), wtext) , (18)&quot;
+      },
+      {
+        &quot;line_start&quot;: 667,
+        &quot;line_end&quot;: 667,
+        &quot;quote&quot;: &quot;The top-ten Stage 1 crop features are aggregated to obtain vens&quot;
+      },
+      {
+        &quot;line_start&quot;: 218,
+        &quot;line_end&quot;: 220,
+        &quot;quote&quot;: &quot;S(2)(b) = (1 − γ) Svisual(b) + γ Stext(b). (8)&quot;
+      },
+      {
+        &quot;line_start&quot;: 158,
+        &quot;line_end&quot;: 158,
+        &quot;quote&quot;: &quot;using FastSAM as an off-the-shelf, class-agnostic proposal generator&quot;
+      },
+      {
+        &quot;line_start&quot;: 273,
+        &quot;line_end&quot;: 274,
+        &quot;quote&quot;: &quot;with no encoder updates&quot;
+      },
+      {
+        &quot;line_start&quot;: 386,
+        &quot;line_end&quot;: 387,
+        &quot;quote&quot;: &quot;improves accuracy from 60.60% to 61.40% (+0.80 points,&quot;
+      },
+      {
+        &quot;line_start&quot;: 302,
+        &quot;line_end&quot;: 302,
+        &quot;quote&quot;: &quot;Places365 (36,500) ViT-B/32 40.66 44.32 +3.66 [+3.45, +3.87]†&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2605.08156v2，日期 2026-09-26，arXiv 編號顯示首次公開於 2026 年，符合年份門檻。正式出版資訊未獲確認。LAGO 以凍結 CLIP 做 training-free zero-shot 辨識：Stage 1 依 crop 與全圖 CLIP 嵌入的 cosine 相似度搜尋區域，再由前十個 crop 的平均嵌入算出 intermediate class logits，從 logits 得到 soft text prototype 與 confidence，confidence 決定 Stage 2 搜尋中語意分數的權重 γ。決定搜尋與權重的訊號全部是 CLIP 編碼器最終輸出嵌入的相似度及由其算出的類別 logits／confidence，屬最終輸出層級，沒有讀取中間層激活、注意力或梯度；候選區域由外部 FastSAM 產生。依收錄條件第 1 條與不收的判定 (2)，缺合格 interpretability readout，對應 criterion-1。語言引導的區域搜尋、confidence 調節的兩階段控制，以及 directed discovery 對 post-hoc reranking 的受控比較可重用，因此列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2605.08156v2&quot;,
+    &quot;source_sha256&quot;: &quot;3fa489759aef552a9a25d7e3126b94d291f8e489090ca2411b9694880bba86bb&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2605.08156v2&quot;,
+    &quot;research_purpose&quot;: &quot;在不訓練的條件下，讓類別語意主動引導影像區域搜尋，以改善 CLIP zero-shot 細粒度與分布偏移辨識。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.11.html">查有 read.11 · 由內部訊號估計不確定性 的正式 loop</a></p></main></html>
