@@ -2,8 +2,131 @@
   &quot;id&quot;: &quot;2608.29622&quot;,
   &quot;title&quot;: &quot;AgenticRag-R1: Agentic Reinforcement Learning with Stack Memory for Multi-Step Reasoning, Retrieval and Memorizing&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2608.29622&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2608.29622&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;以 reward 統計量對 batch 內 rollout 排序與篩選的 Information-Aware Trajectories Rejection、含 summary/backtrack 等記憶動作的 action space，以及附錄的層級神經元激活 importance 分析。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;每個訓練步 mini-batch 中各輸入的 K 個 rollout 及其 aggregated scalar reward。&quot;,
+        &quot;output&quot;: &quot;每個 rollout 的 information-aware score（同輸入 reward 變異數乘 rollout reward 加平均），全 batch 排序後保留前 p 比例。&quot;,
+        &quot;model&quot;: &quot;Qwen2.5 1.5B/3B/7B，GRPO 訓練的文字 policy。&quot;,
+        &quot;timing&quot;: &quot;RL 訓練中，每步 rollout 生成後、policy 更新前。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2.2（L588–642）、§3.3 表 2（L867–877）：移除 rejection（w/o Reject）時平均分數由 33.55% 降至 25.43%；圖 4（L888–915）報告不同門檻下的 F1 與被拒樣本數。&quot;,
+        &quot;missing&quot;: &quot;驅動篩選的訊號是 reward 統計量，缺合格 interpretability readout。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;推理軌跡中的動作 token。&quot;,
+        &quot;output&quot;: &quot;think、search、summary、backtrack、plan、conclusion 等動作，以及 pop-based attention mask 對記憶 stack 的修改。&quot;,
+        &quot;model&quot;: &quot;Qwen2.5 policy 與 Wikipedia 檢索工具。&quot;,
+        &quot;timing&quot;: &quot;推論與訓練 rollout 時逐步產生。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.3 表 2（L867–872）：w/o MemAction 時 2Wiki 由 32.92% 降至 27.54%、HotpotQA 由 44.00% 降至 28.77%。&quot;,
+        &quot;missing&quot;: &quot;動作由 policy 端到端產生，無讀數參與決定。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;正確答案軌跡中每個動作 token 在各 transformer 層的隱藏表徵。&quot;,
+        &quot;output&quot;: &quot;各層 ReLU 後正激活神經元數的 importance 分數及動作間差異熱圖。&quot;,
+        &quot;model&quot;: &quot;Qwen2.5（2048 維表徵）。&quot;,
+        &quot;timing&quot;: &quot;訓練後事後分析。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 附錄（L2048–2100）描述計算方式與圖 6 的定性比較。&quot;,
+        &quot;missing&quot;: &quot;只作診斷描述，未用於控制或介入，也無量化驗證。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;HotpotQA、2Wiki、MusiQue、Bamboogle、NQ、TriviaQA、FRAMES。&quot;,
+        &quot;output&quot;: &quot;以 F1 比較 No-RAG、Naive RAG、Agentic RAG 與 RL-based 基線。&quot;,
+        &quot;model&quot;: &quot;Qwen2.5 1.5B/3B/7B。&quot;,
+        &quot;timing&quot;: &quot;訓練後評測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1–3.2、表 1（L661–760）；例如 1.5B 的平均 F1 為 27.65，最強基線 ReSearch 為 24.38。&quot;,
+        &quot;missing&quot;: &quot;無讀數相關的比較。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;rollout 篩選有消融證據，但驅動訊號是 reward 而非合格讀數。神經元激活統計是合格類型的內部讀數，但未被用來決定任何介入。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;pi&quot;,
+      &quot;U&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§2.2 依 information-aware score 對全 batch rollout 排序，只保留前 p 比例。資格取決於分數來源，本文分數由 reward 計算。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/select / filter data&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;未被選中的 rollout 被丟棄、不參與 policy optimization，等同篩選訓練樣本。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;label_zh&quot;: &quot;模型內部統計量&quot;,
+        &quot;relation&quot;: &quot;僅分析元件相符&quot;,
+        &quot;reason&quot;: &quot;附錄計算各層隱藏表徵經 ReLU 後的正激活神經元數，作為各 action 的層級 importance，只用於事後比較。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;AGENTICRAG-R1: Agentic Reinforcement Learning with Stack Memory&quot;
+      },
+      {
+        &quot;line_start&quot;: 77,
+        &quot;line_end&quot;: 77,
+        &quot;quote&quot;: &quot;arXiv:2608.29622v1  [cs.MA]  30 Aug 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 612,
+        &quot;line_end&quot;: 612,
+        &quot;quote&quot;: &quot;˜r(b,i) = (σ(b))2 · r(b,i) + µ(b), (8)&quot;
+      },
+      {
+        &quot;line_start&quot;: 613,
+        &quot;line_end&quot;: 614,
+        &quot;quote&quot;: &quot;where r(b,i) denotes the aggregated scalar reward of&quot;
+      },
+      {
+        &quot;line_start&quot;: 632,
+        &quot;line_end&quot;: 633,
+        &quot;quote&quot;: &quot;tain only the top fraction p ∈ (0, 1]. Rollouts not&quot;
+      },
+      {
+        &quot;line_start&quot;: 636,
+        &quot;line_end&quot;: 636,
+        &quot;quote&quot;: &quot;selected are discarded and do not participate in pol-&quot;
+      },
+      {
+        &quot;line_start&quot;: 873,
+        &quot;line_end&quot;: 874,
+        &quot;quote&quot;: &quot;duces the average score from 33.55% to 25.43%,&quot;
+      },
+      {
+        &quot;line_start&quot;: 2054,
+        &quot;line_end&quot;: 2056,
+        &quot;quote&quot;: &quot;we extract its hidden representation&quot;
+      },
+      {
+        &quot;line_start&quot;: 2056,
+        &quot;line_end&quot;: 2056,
+        &quot;quote&quot;: &quot;neurons with positive activations after the ReLU&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2608.29622v1，首次公開日為 2026-08-30，符合年份門檻；正式出版資訊未獲確認。§2.2 的 Information-Aware Trajectories Rejection 依 rollout 的 reward 及同一輸入下 reward 的平均與變異數計分，排序後只保留前 p 比例的 rollout 參與 policy optimization。此訊號來自外部 reward，不是合格的 interpretability readout，對應 criterion-1。附錄的 action-specific importance 分析讀取各層隱藏表徵中正激活神經元數，屬模型內部統計量，但只用於事後描述各 action 的激活分布，未回饋改變模型、訓練或輸出，對應 criterion-2。整篇無合格 loop。rollout 篩選流程、memory stack 動作空間、process-level reward 與多個 QA benchmark 的比較可重用，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2608.29622v1&quot;,
+    &quot;source_sha256&quot;: &quot;31e71dfa92bccd1b15d672369f20884c4675952032850255cce3050d08ed7c92&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2608.29622v1&quot;,
+    &quot;research_purpose&quot;: &quot;以強化學習訓練 LLM 在多步推理中結合檢索與可回溯的記憶操作，並以細粒度 reward 和 rollout 篩選改善長程推理。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

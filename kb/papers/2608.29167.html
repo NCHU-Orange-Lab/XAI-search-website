@@ -2,8 +2,144 @@
   &quot;id&quot;: &quot;2608.29167&quot;,
   &quot;title&quot;: &quot;Feature-Spectral Fragility in Segmentation: Dataset Dependence, Architecture-Specific Localization, and Spectral Correlates&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2608.29167&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2608.29167&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;Feature-domain 理想圓形 low-pass 介入（forward hook，2-D DFT）、逐 stage 敏感度定位、native feature 頻帶能量量測，以及 CVC-ClinicDB／ISIC2018 上三種架構的 Dice 評測與負結果。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;CVC-ClinicDB／ISIC2018 test 影像經 ResNet50-UNet、VM-UNet、Swin-UNETR 前向傳播的 semantic feature。&quot;,
+        &quot;output&quot;: &quot;去除 cutoff ρ 以上頻率後的 feature 及對應分割結果；ρ=0.25 時 CVC Dice 下降 100%、73.2%、30.9%，ISIC 下降 9.4%、10.3%、0.6%。&quot;,
+        &quot;model&quot;: &quot;影像 segmentation（CNN、SSM、Transformer）。&quot;,
+        &quot;timing&quot;: &quot;推論時，post-training，參數不變。&quot;,
+        &quot;verified&quot;: &quot;§2.3、§3.1、表 1（L103–108、L144–157、L186–191）；跨資料集差異附 bootstrap 95% CI。&quot;,
+        &quot;missing&quot;: &quot;介入未由 readout 驅動，cutoff 與位置為預設掃描，缺 controller。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;單一 semantic stage 的 feature。&quot;,
+        &quot;output&quot;: &quot;逐 stage ΔDice 與最敏感 stage；CNN/CVC 為 enc.block2（−0.537），SSM/CVC 為 enc.stage1（−0.190）。&quot;,
+        &quot;model&quot;: &quot;ResNet50-UNet、VM-UNet。&quot;,
+        &quot;timing&quot;: &quot;推論時 post-training。&quot;,
+        &quot;verified&quot;: &quot;§2.3、§3.2、表 2（L109–120、L168–183、L194–201）。&quot;,
+        &quot;missing&quot;: &quot;定位結果未用於後續介入或模型修改。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;無介入時各 stage clean output。&quot;,
+        &quot;output&quot;: &quot;低／中／高頻能量比例；CVC 16×16 高頻能量 CNN 0.071 &lt; SSM 0.102 &lt; Transformer 0.107。&quot;,
+        &quot;model&quot;: &quot;三種架構，於 16×16 解析度比較。&quot;,
+        &quot;timing&quot;: &quot;推論時，無介入。&quot;,
+        &quot;verified&quot;: &quot;§2.3、§3.3（L121–129、L206–221）；作者明示僅三個架構層級觀察，屬 hypothesis-generating，ISIC 上 CNN/SSM 排序不一致。&quot;,
+        &quot;missing&quot;: &quot;讀數只作相關分析，未驅動介入。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;SSM 訓練時的 Fourier augmentation。&quot;,
+        &quot;output&quot;: &quot;input-domain low-pass 退化由 −6.2% 降至 −1.1%，feature-domain 退化仍為 −73.2%（負結果）。&quot;,
+        &quot;model&quot;: &quot;VM-UNet，CVC。&quot;,
+        &quot;timing&quot;: &quot;訓練時。&quot;,
+        &quot;verified&quot;: &quot;§3.1（L158–166）。&quot;,
+        &quot;missing&quot;: &quot;擴增為固定設計，未依 readout 決定。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;已有介入與其效果量測，也有內部頻譜統計量，但兩者未連成 loop：頻譜讀數未用來選擇介入位置、強度或時機，也未用來改善模型。&quot;,
+    &quot;missing&quot;: [
+      &quot;pi&quot;,
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;U2/scale / mask / reweight&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§2.3 在 feature 的 2-D DFT 上將 cutoff 以上頻率設為零，屬對內部表徵的遮罩操作；但 cutoff 與作用 stage 為預設掃描，非讀數驅動。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;元件相符&quot;,
+        &quot;reason&quot;: &quot;§2.3 與 §3.3 計算各 stage clean output 的 FFT power spectrum 低／中／高頻能量比例，屬模型內部統計量；只用於與 fragility 的相關比較。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.08&quot;,
+        &quot;relation&quot;: &quot;用途相近&quot;,
+        &quot;reason&quot;: &quot;§3.2 以逐 stage 介入的 ΔDice 定位最敏感的 encoder stage，類似元件因果定位；結果未回饋為任何控制決策。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;criterion-2&quot;,
+        &quot;relation&quot;: &quot;未滿足&quot;,
+        &quot;reason&quot;: &quot;讀數未實際改變模型或輸出；所有介入為固定設計的分析性擾動。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;FEATURE-SPECTRAL FRAGILITY IN SEGMENTATION: DATASET DEPENDENCE,&quot;
+      },
+      {
+        &quot;line_start&quot;: 85,
+        &quot;line_end&quot;: 85,
+        &quot;quote&quot;: &quot;arXiv:2608.29167v2  [cs.CV]  3 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 103,
+        &quot;line_end&quot;: 104,
+        &quot;quote&quot;: &quot;Forward hooks are placed on semantic&quot;
+      },
+      {
+        &quot;line_start&quot;: 107,
+        &quot;line_end&quot;: 108,
+        &quot;quote&quot;: &quot;All inter-&quot;
+      },
+      {
+        &quot;line_start&quot;: 108,
+        &quot;line_end&quot;: 108,
+        &quot;quote&quot;: &quot;ventions are post-training; model parameters are unchanged.&quot;
+      },
+      {
+        &quot;line_start&quot;: 121,
+        &quot;line_end&quot;: 121,
+        &quot;quote&quot;: &quot;Native spectral energy: With no intervention, we com-&quot;
+      },
+      {
+        &quot;line_start&quot;: 146,
+        &quot;line_end&quot;: 146,
+        &quot;quote&quot;: &quot;0.960 to 0.000 for the CNN (−100%), while the SSM and&quot;
+      },
+      {
+        &quot;line_start&quot;: 163,
+        &quot;line_end&quot;: 164,
+        &quot;quote&quot;: &quot;yet feature-&quot;
+      },
+      {
+        &quot;line_start&quot;: 171,
+        &quot;line_end&quot;: 171,
+        &quot;quote&quot;: &quot;encoder.block2 on CVC (∆Dice = −0.537) and at&quot;
+      },
+      {
+        &quot;line_start&quot;: 213,
+        &quot;line_end&quot;: 214,
+        &quot;quote&quot;: &quot;therefore provides a can-&quot;
+      },
+      {
+        &quot;line_start&quot;: 243,
+        &quot;line_end&quot;: 244,
+        &quot;quote&quot;: &quot;hypothesis-generating&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致，正文標示 arXiv:2608.29167v2（2026-10-03），首次公開年 2026，符合年份門檻。§2.3 對三種 segmentation 架構的內部 feature 施加固定 cutoff 的 post-training low-pass 遮罩（whole-network 與 single-stage），並另以無介入的 native spectral energy 作為 fragility 的候選相關量。介入強度與位置由實驗設計預先指定，未依任何 readout 決定何時或如何介入；native spectral energy 只用於事後相關分析，未驅動介入或改變模型、訓練、輸入或輸出。Fourier augmentation 是固定的訓練資料擴增，亦非由讀數驅動。整篇無合格 loop，對應 criterion-2。feature-domain 頻域介入、逐 stage 敏感度定位、頻帶能量量測與 CVC／ISIC 評測可重用，因此列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2608.29167v2&quot;,
+    &quot;source_sha256&quot;: &quot;0413efa43ffafcc1edc3e4e5ecc57e6d286caa6b2e1038dd114133abffa2b545&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2608.29167v2&quot;,
+    &quot;research_purpose&quot;: &quot;分析 segmentation 模型對內部 feature 頻率內容的依賴程度、敏感度在網路中的位置，以及 native 頻譜能量是否為 fragility 的相關量。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>
