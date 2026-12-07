@@ -2,8 +2,127 @@
   &quot;id&quot;: &quot;2605.19218&quot;,
   &quot;title&quot;: &quot;Rotation-Aligned Key Channel Pruning for Efficient Vision-Language Model Inference&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2605.19218&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;待規則裁定&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2605.19218&quot;,
+    &quot;status&quot;: &quot;rule_pending&quot;,
+    &quot;component&quot;: &quot;以單一輸入的 query 加權 Key covariance 做 online PCA，決定每個 head 的旋轉基底與保留的 k 個方向，將 visual Key 以低維投影存入 KV cache，並配合 token pruning（FastV、VisionZip）與 Triton sparse-channel attention kernel。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;當下輸入在 prefill 時的 visual Key states，以及最近 W = 32 個 prefill query 的逐通道 ℓ2 norm。&quot;,
+        &quot;output&quot;: &quot;每個 attention head 的旋轉矩陣 R 與其前 k 欄 Rk（依特徵值排序）。&quot;,
+        &quot;model&quot;: &quot;LLaVA-NeXT-8B 與 Qwen2.5-VL-7B-Instruct 的各層各 head Key。&quot;,
+        &quot;timing&quot;: &quot;推論時，每次 prefill 結束計算一次，之後所有 decode step 重用。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2–3.3（L233–L238、L291–L310、L319–L342）；附錄 D.1 比較 query 加權與不加權 PCA。&quot;,
+        &quot;missing&quot;: &quot;無；讀數屬 read.10。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Rk 與 visual Key。&quot;,
+        &quot;output&quot;: &quot;存入 KV cache 的 k 維旋轉 Key；decode 時 query 以 Rk 投影，並補回 mean 偏差項。&quot;,
+        &quot;model&quot;: &quot;KV cache 中 visual token 的 Key；prompt／text token 維持完整通道。&quot;,
+        &quot;timing&quot;: &quot;prefill 寫入 cache，decode 讀取。&quot;,
+        &quot;verified&quot;: &quot;表 1（L437–L453）：Qwen2.5-VL-7B 在 KV cache 0.25× 時，FastV token only 平均 69.17，FastV + ThinK 73.79，FastV + RotateK 76.63；表 2（L533–L549）開放式生成亦較 token only 與 ThinK 為高；圖 7 報告 decode latency 與 throughput。&quot;,
+        &quot;missing&quot;: &quot;介入的 M2／U2 代號待使用者裁定。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;loop 的讀數、控制與成效證據齊備；尚缺的是規則對『KV cache 中 Key 的讀數驅動旋轉與低秩截斷』應記哪一個 M2／U2 代號的裁定。&quot;,
+    &quot;missing&quot;: [
+      &quot;U&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;label_zh&quot;: &quot;模型內部統計量&quot;,
+        &quot;relation&quot;: &quot;相符&quot;,
+        &quot;reason&quot;: &quot;§3.2 在當下輸入的 visual Key 上算 mean-centered covariance，再以近期 32 個 prefill query 的逐通道 ℓ2 norm 加權後做特徵分解，屬單一組資料上的 PCA／covariance。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;label_zh&quot;: &quot;挑選或排序&quot;,
+        &quot;relation&quot;: &quot;相符&quot;,
+        &quot;reason&quot;: &quot;特徵向量依特徵值由大到小排序，保留前 k 個欄作為 Rk；k 由通道稀疏率預先設定。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/KV cache&quot;,
+        &quot;label_zh&quot;: &quot;KV 快取&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;§3.2 寫明 prefill 時以截斷後的旋轉 Key 取代完整 Key 存入 cache，解碼時讀取。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/scale / mask / reweight&quot;,
+        &quot;label_zh&quot;: &quot;縮放、遮罩或重加權&quot;,
+        &quot;relation&quot;: &quot;部分相符，待裁定&quot;,
+        &quot;reason&quot;: &quot;在旋轉基底上以 head-wise mask 丟棄後段通道，近似遮罩；但寫入同時包含由讀數決定的正交旋轉，mech.08 允許值中沒有 rotation 或 projection。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;Vision-Language Model Inference&quot;
+      },
+      {
+        &quot;line_start&quot;: 48,
+        &quot;line_end&quot;: 48,
+        &quot;quote&quot;: &quot;arXiv:2605.19218v1  [cs.CV]  19 May 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 233,
+        &quot;line_end&quot;: 234,
+        &quot;quote&quot;: &quot;RotateK computes a rotation matrix R (R⊤R = Id) once at the&quot;
+      },
+      {
+        &quot;line_start&quot;: 242,
+        &quot;line_end&quot;: 242,
+        &quot;quote&quot;: &quot;At prefill, RotateK caches the truncated rotated keys&quot;
+      },
+      {
+        &quot;line_start&quot;: 297,
+        &quot;line_end&quot;: 297,
+        &quot;quote&quot;: &quot;We capture this intuition by weighting each Key channel according to the typical magnitude of recent&quot;
+      },
+      {
+        &quot;line_start&quot;: 305,
+        &quot;line_end&quot;: 306,
+        &quot;quote&quot;: &quot;are eigenvectors of Cq ordered by decreasing eigenvalue magnitude. The first k columns are retained&quot;
+      },
+      {
+        &quot;line_start&quot;: 349,
+        &quot;line_end&quot;: 350,
+        &quot;quote&quot;: &quot;calibration-free mode, recomputing the PCA-based rotation matrix during each prefill stage.&quot;
+      },
+      {
+        &quot;line_start&quot;: 450,
+        &quot;line_end&quot;: 450,
+        &quot;quote&quot;: &quot;FastV + RotateK 0.40× 0.25× 0.25× 82.38 65.79 77.40 87.28 70.32 76.63&quot;
+      },
+      {
+        &quot;line_start&quot;: 448,
+        &quot;line_end&quot;: 448,
+        &quot;quote&quot;: &quot;FastVtoken only 0.25× 1.00× 0.25× 81.49 52.76 67.44 75.04 69.13 69.17&quot;
+      },
+      {
+        &quot;line_start&quot;: 681,
+        &quot;line_end&quot;: 682,
+        &quot;quote&quot;: &quot;RotateK employs a custom Triton-based attention kernel that directly operates on sparse-&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2605.19218v1，日期 2026-05-19，符合年份門檻；所附來源未見正式出版資訊。RotateK 在每次 prefill 結束時，對當下輸入的 visual Key states 計算以近期 query 逐通道 ℓ2 norm 加權的 covariance，取其特徵向量組成各 attention head 的旋轉矩陣，保留前 k 個主成分方向，並只把投影後的 k 維 Key 存入 KV cache；解碼時 query 以同一矩陣投影。讀數屬單一組資料上的 PCA／covariance（read.10），由排序取前 k 個方向，寫入作用於 KV cache，表 1、表 2 與圖 6、圖 7 量測準確率與延遲，形成 L1 的效率設定，B06 依現行推導應為 below threshold。待裁定處在介入代號：現行 M2 = KV cache（mech.08）的 U2 允許值只有 scale／mask／reweight、KV select／evict、KV budget、KV quantize、KV merge、KV recompute and overwrite，未涵蓋對存入 cache 的 Key 做由讀數決定的正交旋轉並截斷成低維投影；rotation 與 projection 類算子只列於 mech.05。依規則，歧義交使用者裁定，暫不產生正式列。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2605.19218v1&quot;,
+    &quot;source_sha256&quot;: &quot;44b94ef456ad861d15efc47719a33ff8646db7f2bd4d3ebfc80ba3bb4486061a&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2605.19218v1&quot;,
+    &quot;research_purpose&quot;: &quot;在固定 KV cache 記憶體預算下，以 Key 通道壓縮搭配 token pruning，提升 vision-language model 推論的準確率與解碼效率。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

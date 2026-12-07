@@ -2,8 +2,130 @@
   &quot;id&quot;: &quot;2605.18113&quot;,
   &quot;title&quot;: &quot;iPOE: Interpretable Prompt Optimization via Explanations&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2605.18113&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2605.18113&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;iPOE 的解釋轉 guideline 生成流程、以 F1 接受與否的 guideline set 迭代搜尋（add／remove／replace／merge／shuffle），以及以 SHAP 對 guideline 貢獻做的事後分析與人機一致度評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;訓練資料的實例、gold label，以及人寫或 LLM 生成的解釋（natural language explanation 或以 prompt 要求列出的關鍵詞 feature attribution）。&quot;,
+        &quot;output&quot;: &quot;每個實例一條規則式 guideline，組成 guideline pool。&quot;,
+        &quot;model&quot;: &quot;文字模態。Llama-3.1-8B-Instruct、Qwen3-4B-Instruct-2507、Qwen3-30B-A3B-Instruct-2507。&quot;,
+        &quot;timing&quot;: &quot;最佳化開始前，以取樣解碼生成。&quot;,
+        &quot;verified&quot;: &quot;arXiv v3 §3、§4.1、表 1、附錄 A.1（L303–312、L457–461、L486–492、L1285–1310）。&quot;,
+        &quot;missing&quot;: &quot;解釋為生成文字或人工標註，未讀取模型內部計算。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;目前 guideline set、每次取樣的 3 條 guideline，以及訓練切分上的 F1-macro。&quot;,
+        &quot;output&quot;: &quot;接受或拒絕更新後的 guideline set，最後以驗證集最佳者組成 prompt。&quot;,
+        &quot;model&quot;: &quot;上述三個 LLM 的輸入 prompt。&quot;,
+        &quot;timing&quot;: &quot;每回合 300 次迭代，共五回合，取驗證集最高者在測試集評估。&quot;,
+        &quot;verified&quot;: &quot;arXiv v3 §3、§4.1–4.2、表 4（L315–336、L508–511、L580–595、L621–638）。例如 HealthFC／Qwen3-4B 的 F1 由 vanilla .60 升至 iPOE-h .84。&quot;,
+        &quot;missing&quot;: &quot;接受更新的訊號是任務輸出 F1，缺合格 interpretability readout。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;最佳化後的 guideline set 與 LLM 預測；人類標註者選出的 guideline。&quot;,
+        &quot;output&quot;: &quot;SHAP 對各 guideline 的貢獻，以及人機 Cohen&#x27;s kappa（crowd-enVent .56–.68、HealthFC .65–.80、HateXplain .81–.95）。&quot;,
+        &quot;model&quot;: &quot;上述三個 LLM，三位作者擔任標註者。&quot;,
+        &quot;timing&quot;: &quot;最佳化完成後的事後分析。&quot;,
+        &quot;verified&quot;: &quot;arXiv v3 §4.1、§4.2、表 6（L541–561、L784–817）。&quot;,
+        &quot;missing&quot;: &quot;SHAP 讀數未回饋決定 guideline 增刪，缺讀數驅動的介入與其成效。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;介入（編輯 prompt 中的 guideline）與輸出改善已在表 4 量到，但驅動接受更新的是任務 F1，guideline 來源是生成文字的解釋。SHAP 對 guideline 的歸因若用來決定保留或移除 guideline，可對照 read.01，但原文只作事後分析，未量到由該讀數驅動的最佳化結果。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;U2/optimize prompt&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3 以 add、remove、replace、merge、shuffle 編輯 prompt 中的 guideline set，作用位置對應 M2 的 input / context。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/iterative search / optimization&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;Algorithm 1 每次迭代比較各操作的 F1，只有 F1 提升時接受新 guideline set，執行 300 次迭代。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.01&quot;,
+        &quot;relation&quot;: &quot;僅事後分析元件相符&quot;,
+        &quot;reason&quot;: &quot;§4.1 與 §4.2 以 SHAP 分析哪些 guideline 對 LLM 預測有貢獻，結果只用於與人類選擇比較 Cohen&#x27;s kappa，未決定 guideline 的增刪。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.12&quot;,
+        &quot;relation&quot;: &quot;用途相近&quot;,
+        &quot;reason&quot;: &quot;LLM 讀取解釋文字產生 guideline，但讀的是對 gold label 的事後解釋，而非判斷被控模型當下的推理；最終接受與否由 F1 決定。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;iPOE: Interpretable Prompt Optimization via Explanations&quot;
+      },
+      {
+        &quot;line_start&quot;: 88,
+        &quot;line_end&quot;: 88,
+        &quot;quote&quot;: &quot;arXiv:2605.18113v3  [cs.CL]  7 Sep 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 264,
+        &quot;line_end&quot;: 264,
+        &quot;quote&quot;: &quot;R ← LLM(D) ▷ generate guidelines pool&quot;
+      },
+      {
+        &quot;line_start&quot;: 272,
+        &quot;line_end&quot;: 274,
+        &quot;quote&quot;: &quot;S′ &gt; S then&quot;
+      },
+      {
+        &quot;line_start&quot;: 318,
+        &quot;line_end&quot;: 320,
+        &quot;quote&quot;: &quot;we compute the performance scores evaluated on&quot;
+      },
+      {
+        &quot;line_start&quot;: 501,
+        &quot;line_end&quot;: 502,
+        &quot;quote&quot;: &quot;evaluated with F1-macro measure for both training&quot;
+      },
+      {
+        &quot;line_start&quot;: 1286,
+        &quot;line_end&quot;: 1287,
+        &quot;quote&quot;: &quot;Highlight the words or phrases in the text that contribute most&quot;
+      },
+      {
+        &quot;line_start&quot;: 556,
+        &quot;line_end&quot;: 559,
+        &quot;quote&quot;: &quot;analysis based on the SHAP (Lundberg and Lee,&quot;
+      },
+      {
+        &quot;line_start&quot;: 627,
+        &quot;line_end&quot;: 627,
+        &quot;quote&quot;: &quot;Qwen3-4B .60 .46 .65 .62 .62 .67 .69 .84 .83 .80 .84&quot;
+      },
+      {
+        &quot;line_start&quot;: 800,
+        &quot;line_end&quot;: 802,
+        &quot;quote&quot;: &quot;Average Cohen’s kappa scores between hu-&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。所附來源為 arXiv v3，頁首標示 2026-09-07，arXiv 編號 2605 表示首次公開於 2026 年 5 月，符合年份門檻。iPOE 先以 LLM 把標註解釋（人寫或 LLM 生成的 natural language explanation 或 feature attribution 文字）轉成 guideline pool，再以 add、remove、replace、merge、shuffle 等操作編輯 prompt 中的 guideline set，只有訓練資料上的 F1-macro 提升時才接受更新（§3、Algorithm 1）。決定介入的訊號是任務輸出的 F1，屬最後輸出層級的表現量測；LLM 生成的 feature attribution 是以 prompt 要求模型列出關鍵詞的生成文字（附錄 A.1），並非讀取模型內部計算；解釋文字是對 gold label 的事後說明，用來產生 guideline 候選，未由監控器對當下推理作判斷後決定介入。SHAP 只用於事後 explainability study，與人類選擇的 guideline 比對 Cohen&#x27;s kappa（表 6），未回饋最佳化。故主要設定缺合格 interpretability readout，對應 criterion-1。prompt 最佳化流程、guideline 操作集合、四個資料集與三個 LLM 的比較，以及 SHAP 對 guideline 貢獻的分析可重用，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2605.18113v3&quot;,
+    &quot;source_sha256&quot;: &quot;381ed922998b0a3c888d24f1949701d80c58bc3b1d84667138e952846838f2d6&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2605.18113v3&quot;,
+    &quot;research_purpose&quot;: &quot;從人寫或 LLM 生成的標註解釋自動產生可讀的 annotation guideline，並以迭代操作最佳化 prompt，使分類任務的 LLM 決策過程與最佳化過程較透明。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

@@ -2,8 +2,145 @@
   &quot;id&quot;: &quot;2605.17433&quot;,
   &quot;title&quot;: &quot;VISTA: Variance-Gated Inter-Sequence Test-Time Adaptation for Multi-Sequence MRI Segmentation&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2605.17433&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2605.17433&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;ISIG 跨序列擾動 view（LFCCS 低頻頻譜互換、UGPS 高 entropy 區域 patch 互換）、CDPL 以跨 view prediction variance 為門檻的 pseudo-label gate，以及 BraTS-GLI-Pre 至 BraTS-SSA／BraTS-PED 的 online continual TTA 評測與消融。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;teacher 在原始 view x(0)、LFCCS view x(1)、UGPS view x(2) 上的 voxel-wise sigmoid 機率 p(k)。&quot;,
+        &quot;output&quot;: &quot;每個 voxel、每個類別通道的跨 view variance Vc(v)，與 τvar=0.05 比較後成為 pseudo-label loss 的遮罩。&quot;,
+        &quot;model&quot;: &quot;3D U-Net（MONAI），多序列 MRI 影像分割；teacher 為 student 的 EMA。&quot;,
+        &quot;timing&quot;: &quot;推論期 online continual TTA，每個目標 volume 進行 10 次梯度更新。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §2.3、§3.1、表 2（L212–252、L316–320、L398–405）。PED 上 PL + CONS (no gate) Dice 41.43±0.94，加入 variance gate 的完整方法 42.03±1.14，No TTA 為 39.21±1.78。&quot;,
+        &quot;missing&quot;: &quot;variance 只來自最後輸出機率，且擾動未對個別輸入元素給分，缺合格 interpretability readout。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;teacher 原始 view 的 predictive entropy map U。&quot;,
+        &quot;output&quot;: &quot;U ≥ q=0.95 分位並經 15×15×15 dilation 的二值遮罩，用來在一對隨機選出的序列間互換 patch。&quot;,
+        &quot;model&quot;: &quot;同上 3D U-Net 的輸入端，產生 UGPS 擾動 view。&quot;,
+        &quot;timing&quot;: &quot;每次前向時重新計算。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §2.2、§3.1、表 2（L182–206、L317–319、L403）。移除 UGPS 時 PED Dice 為 40.92±1.29。&quot;,
+        &quot;missing&quot;: &quot;entropy 只取自最後輸出分布，依不收的判定 (2) 不算讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;BraTS-GLI-Pre（1251 例）訓練的來源模型，BraTS-SSA（60 例）與 BraTS-PED（261 例）目標資料流。&quot;,
+        &quot;output&quot;: &quot;ET／TC／WT 的 macro Dice、Sensitivity、HD95，與 Tent、EATA、COME、VPTTA、PASS、TestFit、MemBN、SmaRT 比較。&quot;,
+        &quot;model&quot;: &quot;3D U-Net，僅更新 BN 的 γ、β。&quot;,
+        &quot;timing&quot;: &quot;目標資料逐 volume 的 online continual 部署，各重複三次。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §3.1–3.2、表 1（L283–302、L353–367）。SSA Dice：No TTA 78.42、VISTA 80.31；PED Dice：No TTA 39.21、VISTA 42.03。&quot;,
+        &quot;missing&quot;: &quot;可作 TTA benchmark 與比較基線；缺合格讀數。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;門檻控制、loss 遮罩與 BN affine 參數的梯度更新均已實作並以 Dice 驗證，但驅動門檻的訊號只來自最後輸出機率（entropy 與跨 view 機率 variance），缺模型內部計算的合格讀數。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;pi1/threshold gate&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;式 (4) 以 1[Vc(v) ≤ τvar] 與信心門檻決定每個 voxel 是否計入 pseudo-label loss；UGPS 以 entropy 分位門檻產生遮罩。正式迴圈資格仍取決於訊號來源。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/loss term&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;variance gate 直接作用在 LPL 的逐 voxel 項，總目標 L = LPL + λLCONS，再以梯度更新 student 的 BN affine 參數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.01&quot;,
+        &quot;relation&quot;: &quot;用途相近&quot;,
+        &quot;reason&quot;: &quot;方法以輸入擾動後的輸出變化衡量穩定度，但每個 view 同時擾動整個序列頻譜或多個區域，得到的是每個輸出 voxel 的 variance，未對個別輸入元素給分，依 T29 不屬 read.01。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.11&quot;,
+        &quot;relation&quot;: &quot;用途相近&quot;,
+        &quot;reason&quot;: &quot;entropy map 與跨 view variance 都是不確定度估計，但只用最後輸出機率；read.11 要求由中間層或其他內部訊號估計。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 5,
+        &quot;quote&quot;: &quot;VISTA: Variance-Gated Inter-Sequence&quot;
+      },
+      {
+        &quot;line_start&quot;: 42,
+        &quot;line_end&quot;: 42,
+        &quot;quote&quot;: &quot;arXiv:2605.17433v2  [cs.CV]  20 Jun 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 190,
+        &quot;line_end&quot;: 192,
+        &quot;quote&quot;: &quot;compute the voxel-wise entropy map U&quot;
+      },
+      {
+        &quot;line_start&quot;: 193,
+        &quot;line_end&quot;: 193,
+        &quot;quote&quot;: &quot;thresholding U at its q-th quantile&quot;
+      },
+      {
+        &quot;line_start&quot;: 216,
+        &quot;line_end&quot;: 218,
+        &quot;quote&quot;: &quot;we compute the disagreement&quot;
+      },
+      {
+        &quot;line_start&quot;: 222,
+        &quot;line_end&quot;: 222,
+        &quot;quote&quot;: &quot;denotes the variance calculated across the three generated views&quot;
+      },
+      {
+        &quot;line_start&quot;: 233,
+        &quot;line_end&quot;: 233,
+        &quot;quote&quot;: &quot;ance gate to filter out structurally contradictory evidence&quot;
+      },
+      {
+        &quot;line_start&quot;: 314,
+        &quot;line_end&quot;: 315,
+        &quot;quote&quot;: &quot;we restrict the gradient updates exclusively to the affine parameters&quot;
+      },
+      {
+        &quot;line_start&quot;: 319,
+        &quot;line_end&quot;: 319,
+        &quot;quote&quot;: &quot;the variance gate threshold is set to τvar = 0.05&quot;
+      },
+      {
+        &quot;line_start&quot;: 358,
+        &quot;line_end&quot;: 358,
+        &quot;quote&quot;: &quot;No TTA 78.42 78.41 21.34 39.21 55.91 54.77&quot;
+      },
+      {
+        &quot;line_start&quot;: 367,
+        &quot;line_end&quot;: 367,
+        &quot;quote&quot;: &quot;VISTA (Ours) 80.31 82.87 20.15 42.03 57.39 50.88&quot;
+      },
+      {
+        &quot;line_start&quot;: 402,
+        &quot;line_end&quot;: 402,
+        &quot;quote&quot;: &quot;PL + CONS (no gate) ✓ ✓ ✓ ✓ 41.43±0.94&quot;
+      },
+      {
+        &quot;line_start&quot;: 405,
+        &quot;line_end&quot;: 405,
+        &quot;quote&quot;: &quot;Ours (Full) ✓ ✓ ✓ ✓ ✓ 42.03±1.14&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2605.17433v2，日期 20 Jun 2026，編號顯示首次公開於 2026 年，符合年份門檻；正式出版資訊未獲確認。§2.2–2.3 的決定訊號有兩個：UGPS 以 teacher 最後輸出的 voxel-wise predictive entropy 取 q=0.95 分位門檻定出換 patch 區域；CDPL 以 teacher 在原始 view 與兩個 ISIG 擾動 view 上 sigmoid 機率的跨 view variance 作 variance gate，決定 pseudo-label loss 納入哪些 voxel。兩者都只取自最後輸出分布。ISIG 擾動一次改動整個序列的低頻頻譜或多個高 entropy 區域，variance 是每個輸出 voxel 的穩定度，沒有對個別輸入元素給分，依 RULEPACK 不收的判定 (2)(3) 及第八批決定 T29 不屬 read.01，整篇缺合格 interpretability readout，對應 criterion-1。variance-gated pseudo-labeling、跨序列擾動 view 及 BraTS-SSA／BraTS-PED 的 TTA 比較可重用，因此列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2605.17433v2&quot;,
+    &quot;source_sha256&quot;: &quot;3cd861f6063d92a2dbb838b9cf3dedabd4cbe96bb5a77b45534c719fd3923e68&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2605.17433v2&quot;,
+    &quot;research_purpose&quot;: &quot;在 source-free、online continual 的 test-time adaptation 中，處理多序列 MRI 腫瘤分割從成人資料轉到非洲低場與兒童資料時的 per-modality 與 modality-interaction shift，以可靠的 pseudo-label 自訓練避免適應崩潰。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.01.html">查有 read.01 · 梯度或擾動歸因 的正式 loop</a></p><p><a href="../class-read.11.html">查有 read.11 · 由內部訊號估計不確定性 的正式 loop</a></p></main></html>
