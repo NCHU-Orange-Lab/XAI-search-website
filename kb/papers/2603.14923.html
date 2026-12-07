@@ -2,8 +2,140 @@
   &quot;id&quot;: &quot;2603.14923&quot;,
   &quot;title&quot;: &quot;Directional Routing in Transformers&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2603.14923&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2603.14923&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;每個 attention head 的學得 suppression 方向與共用 router 構成的 directional routing 架構，搭配 direction 的 vocabulary projection 標註、routing／head knockout 分析與 perplexity、benchmark 評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;每層的 residual stream 向量，經 mean-pooling 成單一序列表示。&quot;,
+        &quot;output&quot;: &quot;每個 head 的 K=4 個 routing 權重，值域 [0,1]，溫度 T=5.0 的 sigmoid 輸出。&quot;,
+        &quot;model&quot;: &quot;文字模態，433M 參數、12 層、每層 12 個 head 的 routed transformer，於 FineWeb 約 2.5B token 訓練。&quot;,
+        &quot;timing&quot;: &quot;訓練與推論的每次前向，在 attention 輸出之後套用 suppression。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2.1–2.2（L46–83）說明架構與訓練。表 5 的整體 perplexity 為 routed 20.6、baseline 42.7（−51.8%）。§5.3 的 7 個 benchmark 中 routed 模型勝 1 負 6，作者稱六項差異落在約 95% CI 內。&quot;,
+        &quot;missing&quot;: &quot;router 只以語言模型目標端到端學得，輸入是只經固定 pooling 的原始激活，缺合格讀數。全部結果來自單一訓練 run。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;576 個學得的 direction 向量，經 attention output matrix 與 LM head 投影。&quot;,
+        &quot;output&quot;: &quot;每個 direction 的前 10 個詞彙標籤，以及依關鍵字清單的自動分類比例。&quot;,
+        &quot;model&quot;: &quot;同上 routed transformer。&quot;,
+        &quot;timing&quot;: &quot;訓練完成後的事後分析。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §6.1（L256–270）。自動分類為 88.2% content token、4.3% article、2.4% punctuation 等。覆寫 25 個 article 方向的 routing 權重後，held-out 文字（n=50 序列）上 P(article) 變化 −6.2%。&quot;,
+        &quot;missing&quot;: &quot;覆寫只量測下一 token 的類別機率，未報覆寫強度，也未量測實際生成或任務指標，屬讀數驗證。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;8 個 factual prompt 與 induction 測試，以及逐層停用 routing 的設定。&quot;,
+        &quot;output&quot;: &quot;Logit(Paris)、P(target)、induction accuracy 與逐層 PPL 變化。&quot;,
+        &quot;model&quot;: &quot;同上 routed transformer。&quot;,
+        &quot;timing&quot;: &quot;推論時對已訓練模型做 knockout 與權重替換。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3、§4.2、§7，表 1–4（L91–171、L188–209、L279–284）。routing OFF 時 Logit(Paris) 由 +4.73 降至 −6.21，induction accuracy 由 93.4% 降至 0.0%。停用 Layer 9 routing 使 PPL 增加 42.6。固定權重 w=0.6 時 PPL 為 3,575，動態 routing 為 15.0。&quot;,
+        &quot;missing&quot;: &quot;均為改動後只量測的診斷分析，結果未用來決定後續寫入。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;router 端到端學得，缺合格的 interpretability readout 決定 suppression。§6.1 的 vocabulary projection 讀數雖用來選出覆寫對象，但只量測下一 token 的類別機率，缺實際輸出的任務指標或改進目的。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;pi&quot;,
+      &quot;E&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;criterion-4&quot;,
+        &quot;relation&quot;: &quot;相符&quot;,
+        &quot;reason&quot;: &quot;§2.1–2.2 的 router 由 mean-pooled residual stream 經學得 MLP 產生權重，只以語言模型目標訓練，無讀數目標標籤。&quot;,
+        &quot;label_zh&quot;: &quot;收錄條件四：端到端學得的介入&quot;,
+        &quot;description_zh&quot;: &quot;介入由端到端學得的元件決定，且沒有任何 interpretability 讀數參與決定時，列為相鄰、不收。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.09&quot;,
+        &quot;relation&quot;: &quot;僅分析元件相符&quot;,
+        &quot;reason&quot;: &quot;§6.1 將每個 direction 經 attention output matrix 與 LM head 投影到詞彙，取前 10 個 token 標註。此讀數只用於標註與一次驗證性覆寫。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/scale / mask / reweight&quot;,
+        &quot;relation&quot;: &quot;操作相近&quot;,
+        &quot;reason&quot;: &quot;式 (2) 依 routing 權重沿學得方向移除 head output 的分量，是對推論期激活的縮放型改動，但權重來自 learned controller。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/clamp / overwrite&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§6.1 對 25 個 article 方向覆寫 routing 權重，§3.1 將所有 routing 權重設為 0、0.5 或 1 做比較。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/ablate&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3 與表 4 的 head knockout 與逐層停用 routing 屬分析用消融，結果未用來挑元件或決定寫入。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Directional Routing in Transformers&quot;
+      },
+      {
+        &quot;line_start&quot;: 41,
+        &quot;line_end&quot;: 41,
+        &quot;quote&quot;: &quot;arXiv:2603.14923v1  [cs.LG]  16 Mar 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 34,
+        &quot;line_end&quot;: 35,
+        &quot;quote&quot;: &quot;the router learns purely from the language modeling objective.&quot;
+      },
+      {
+        &quot;line_start&quot;: 52,
+        &quot;line_end&quot;: 53,
+        &quot;quote&quot;: &quot;A 4-layer MLP, shared across all heads within each layer, produces routing weights from a&quot;
+      },
+      {
+        &quot;line_start&quot;: 66,
+        &quot;line_end&quot;: 66,
+        &quot;quote&quot;: &quot;Mean-pooling yields a single routing decision per sequence.&quot;
+      },
+      {
+        &quot;line_start&quot;: 264,
+        &quot;line_end&quot;: 266,
+        &quot;quote&quot;: &quot;project through the attention output matrix Wout, and compute dot products&quot;
+      },
+      {
+        &quot;line_start&quot;: 267,
+        &quot;line_end&quot;: 269,
+        &quot;quote&quot;: &quot;the 25 article-encoding directions shifts P (article as next token) by −6.2% on held-out text (n=50&quot;
+      },
+      {
+        &quot;line_start&quot;: 169,
+        &quot;line_end&quot;: 171,
+        &quot;quote&quot;: &quot;Accuracy drops from 93.4% to 0.0% when routing is disabled&quot;
+      },
+      {
+        &quot;line_start&quot;: 225,
+        &quot;line_end&quot;: 225,
+        &quot;quote&quot;: &quot;Routing reduces perplexity by 31–56% relative to the baseline across all four domains (Table 5).&quot;
+      },
+      {
+        &quot;line_start&quot;: 243,
+        &quot;line_end&quot;: 243,
+        &quot;quote&quot;: &quot;BoolQ, LAMBADA), the routed model&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2603.14923v1，日期 2026 年 3 月 16 日，符合年份門檻，正式出版資訊未見。主要方法以每層共用的 4 層 MLP router 讀取 mean-pooled residual stream，輸出各 head 的 suppression 權重。router 只以 next-token prediction loss 端到端訓練、無讀數目標標籤，輸入為只經固定 pooling 的原始激活，依規則包「學出的打分元件」(2) 與 T38 句屬 learned controller，不是合格讀數，對應 criterion-4。§6.1 以 vocabulary projection 標出 25 個 article 方向後覆寫其 routing 權重，只報告 P(article) 的變化，屬讀數驗證，依 B01 與 U06 句視為 pure diagnosis。§3 與 §7 的 routing OFF、head knockout 與固定權重替換都是改動後只量測的分析。全篇無合格 loop，但 directional suppression 架構、direction 的 vocabulary projection 標註、knockout 分析與評測設定可重用，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2603.14923v1&quot;,
+    &quot;source_sha256&quot;: &quot;def0ce180fd3aa52a3e036ea0fa96a2340df2e6e145cca8d3c33ad629bb6f63b&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2603.14923v1&quot;,
+    &quot;research_purpose&quot;: &quot;提出 directional routing 架構，分析訓練後的模型如何依賴 routing 完成 factual recall 與 induction，並評估 perplexity、benchmark 與運算成本。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.09.html">查有 read.09 · 中間表徵解碼 的正式 loop</a></p></main></html>
