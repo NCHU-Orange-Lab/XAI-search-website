@@ -2,8 +2,130 @@
   &quot;id&quot;: &quot;2609.04893&quot;,
   &quot;title&quot;: &quot;Reasoning Without Inference Cost: Latent Semantic Scaffolding for Robot VLA Policies&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2609.04893&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2609.04893&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;LSS（Pooled／Dense）reasoning-text embedding 對齊 auxiliary loss、backbone action-token 表徵的 per-phase silhouette probe，以及 RoboTwin 2.0 三任務的消融階梯與遷移評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;Stage 2 的 500 筆 adjust_bottle human demonstrations（48-D 手部動作與前視 RGB），每筆附 Gemini-3-flash 離線生成的 causal rationale 及 phase 分段，經凍結 T5-XXL 編碼並快取。&quot;,
+        &quot;output&quot;: &quot;加在 flow-matching loss 上的 cosine 對齊項（λ=0.1）；Pooled 對齊整集平均 embedding，Dense 將每個 action token 對齊到所屬 phase 的 embedding，跨 phase 邊界的 token 遮掉。&quot;,
+        &quot;model&quot;: &quot;H-RDT 2B diffusion-transformer backbone 的 16 個 action token（2176 維），經 LSAHead（2176→2176→4096 MLP）投影到 T5 空間；推論時移除投影頭與 T5。&quot;,
+        &quot;timing&quot;: &quot;訓練期（Stage 2 LSS human pretrain），之後 Stage 3 robot finetune。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §III-C–E、Algorithm 1、§IV-C 表 I（L186–253、L326–338）。adjust_bottle 成功率：Pooled LSS 85%、Dense LSS 90%、AVP-only 79%、對齊到 trivial instruction text 58%，各 100 rollouts。&quot;,
+        &quot;missing&quot;: &quot;對齊目標來自外部文字編碼器與 VLM 標註，沒有模型內部讀數決定寫入，缺合格 R 與讀數驅動的 π。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;adjust_bottle human-pretraining 資料上 backbone 的 action-token hidden states（非投影頭），以及 phase 標籤。&quot;,
+        &quot;output&quot;: &quot;LSS 造成的表徵變化依 phase 的 silhouette score。&quot;,
+        &quot;model&quot;: &quot;H-RDT backbone 內部表徵。&quot;,
+        &quot;timing&quot;: &quot;訓練後的事後分析。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §IV-E、Fig. 5（L359–390）。相對 AVP-only 基線，Dense 0.047、Pooled 0.021；相對 H-RDT 基線，Dense 0.037、Pooled 0.016。&quot;,
+        &quot;missing&quot;: &quot;作者明示為輔助證據，數值未回饋任何訓練或推論決定，缺 π 與 U 的連結。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;RoboTwin 2.0 aloha-agilex 14-DOF 的 adjust_bottle、shake_bottle、move_can_pot，各 Stage 3 finetune 使用 50 episodes／22,000 steps。&quot;,
+        &quot;output&quot;: &quot;四個 Stage 2 backbone（R1–R4）的成功率（%，100 rollouts）。&quot;,
+        &quot;model&quot;: &quot;H-RDT 系列 VLA policy。&quot;,
+        &quot;timing&quot;: &quot;Stage 3 finetune 後評估。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §IV-A、§IV-D、表 II（L273–278、L339–377）。shake_bottle：34／45／39／54；move_can_pot：9.1／20／19／26（R1–R4）。&quot;,
+        &quot;missing&quot;: &quot;評測只比較訓練目標，不涉及讀數驅動的介入。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;訓練目標的寫入（loss term）由外部 T5 文字 embedding 與固定 phase 分段決定，沒有來自模型內部計算的讀數參與決定。silhouette probe 是模型內部表徵的讀數，但只用於事後分析，未驅動任何介入。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;pi&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;M2/loss term&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;式 (1)、(2) 以 λ=0.1 把 cosine 對齊項加進 flow-matching loss，寫入面屬 auxiliary loss；但對齊目標是外部文字 embedding，不是讀數值或由讀數決定的項，因此不構成正式 loop。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.10&quot;,
+        &quot;relation&quot;: &quot;僅分析元件相近&quot;,
+        &quot;reason&quot;: &quot;§IV-E 對 backbone action-token hidden states 依 phase 計算 silhouette score，屬內部表徵統計，但只作為事後輔助證據，未決定任何寫入。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;Reasoning Without Inference Cost: Latent Semantic&quot;
+      },
+      {
+        &quot;line_start&quot;: 92,
+        &quot;line_end&quot;: 92,
+        &quot;quote&quot;: &quot;arXiv:2609.04893v1  [cs.RO]  4 Sep 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 180,
+        &quot;line_end&quot;: 180,
+        &quot;quote&quot;: &quot;only as the alignment target—it never conditions the&quot;
+      },
+      {
+        &quot;line_start&quot;: 193,
+        &quot;line_end&quot;: 193,
+        &quot;quote&quot;: &quot;Ltotal = Lflow + λ LLSS, (1)&quot;
+      },
+      {
+        &quot;line_start&quot;: 246,
+        &quot;line_end&quot;: 246,
+        &quot;quote&quot;: &quot;At inference: discard gϕ and ET 5; deploy fθ alone&quot;
+      },
+      {
+        &quot;line_start&quot;: 255,
+        &quot;line_end&quot;: 256,
+        &quot;quote&quot;: &quot;Per-trajectory rationales are generated offline by Gemini-&quot;
+      },
+      {
+        &quot;line_start&quot;: 338,
+        &quot;line_end&quot;: 338,
+        &quot;quote&quot;: &quot;G Dense LSS (proposed) ✓ ✓ 90&quot;
+      },
+      {
+        &quot;line_start&quot;: 376,
+        &quot;line_end&quot;: 376,
+        &quot;quote&quot;: &quot;shake_bottle 34 45 39 54&quot;
+      },
+      {
+        &quot;line_start&quot;: 377,
+        &quot;line_end&quot;: 377,
+        &quot;quote&quot;: &quot;move_can_pot 9.1 20 19 26&quot;
+      },
+      {
+        &quot;line_start&quot;: 364,
+        &quot;line_end&quot;: 364,
+        &quot;quote&quot;: &quot;tional change separates by phase, using a silhouette score.&quot;
+      },
+      {
+        &quot;line_start&quot;: 366,
+        &quot;line_end&quot;: 366,
+        &quot;quote&quot;: &quot;Pooled LSS (silhouette 0.047 vs. 0.021 against the AVP-only&quot;
+      },
+      {
+        &quot;line_start&quot;: 389,
+        &quot;line_end&quot;: 389,
+        &quot;quote&quot;: &quot;We treat this as supporting, not primary, evidence;&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2609.04893v1，日期 2026-09-04，符合年份門檻；所附來源只能確認預印本版本，未見正式出版資訊。§III 的 LSS 在 Stage 2 human pretraining 加入 auxiliary loss（Ltotal = Lflow + λ LLSS），以兩層 MLP 投影頭把 action token hidden states 對齊到 Gemini 生成的 physical-reasoning rationale 經凍結 T5-XXL 編碼的 embedding（Pooled 為整集平均、Dense 為各 manipulation phase）。對齊目標來自外部文字編碼器，loss 本身是端到端以梯度學出的訓練目標，沒有任何 interpretability readout 以其數值決定寫入的位置、方向、強度或要不要寫入，缺合格讀數與讀數驅動的 controller，對應 criterion-1。§IV-E 的 silhouette probe 在訓練後量測 backbone action-token hidden states 的 per-phase separability，作者明示只作為輔助證據，數值未回饋到訓練或部署。對齊式訓練目標、表徵分離度 probe 與 RoboTwin 2.0 的消融及遷移評測可重用，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2609.04893&quot;,
+    &quot;source_sha256&quot;: &quot;eb17042980e4273ad026fb2bb21da6050416c2a7d20e054312f29ce2366ce874&quot;,
+    &quot;source_version&quot;: &quot;sha256:eb17042980e4273ad026fb2bb21da6050416c2a7d20e054312f29ce2366ce874&quot;,
+    &quot;research_purpose&quot;: &quot;在訓練期把 physical-reasoning 監督注入 robot VLA policy 的表徵，部署時移除對齊模組，以零額外推論成本改善操作成功率與對未見任務的遷移，並比較 episode 平均與逐 phase 對齊的粒度差異。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.10.html">查有 read.10 · 模型內部統計量 的正式 loop</a></p></main></html>
