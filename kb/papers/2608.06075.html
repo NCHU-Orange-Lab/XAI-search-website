@@ -2,8 +2,136 @@
   &quot;id&quot;: &quot;2608.06075&quot;,
   &quot;title&quot;: &quot;Domain-Grounded Candidate Selection for Agentic Image Editing: A Shadow Removal Case&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2608.06075&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2608.06075&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;Guided probe、major-failure evaluator、依 evaluator feedback 的 retry、多候選過濾與 minor-quality selector，以及 shadow-formation grounding 提示；附 SRR benchmark 上的 CDD 與非陰影區 RMSE 評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;輸入影像、shadow mask 與去陰影指令；generic 或 physics-oriented 兩種提示設定。&quot;,
+        &quot;output&quot;: &quot;一個 guided probe 編輯結果；被拒時另以 evaluator feedback 生成三個 retry 候選，通過時再生成兩個 guided 候選。&quot;,
+        &quot;model&quot;: &quot;GPT-image-2 作為候選生成器，經 OpenAI API 呼叫，影像模態。&quot;,
+        &quot;timing&quot;: &quot;推論時逐張影像執行，每例最多四次影像編輯呼叫。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2–§3（L104–135）說明流程與實作。&quot;,
+        &quot;missing&quot;: &quot;生成器只以 API 呼叫，未讀取其內部狀態。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;已生成的候選編輯影像。&quot;,
+        &quot;output&quot;: &quot;major-failure 通過或拒絕判定；多候選時由 minor-quality selector 選出最終影像，無候選通過時由 fallback selector 選出。&quot;,
+        &quot;model&quot;: &quot;GPT-5-mini 作為 multimodal evaluator 與 selector。&quot;,
+        &quot;timing&quot;: &quot;每次候選生成之後。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.3 表 2（L193–206）：Generic 設定 Probe 平均 CDD×10³ 為 12.07、Selected 為 10.33；Physics 設定 Probe 為 9.19、Selected 為 7.45；兩設定各跑兩次取平均（L159–160）。&quot;,
+        &quot;missing&quot;: &quot;判定依據是外部模型對輸出影像的評估，缺合格 interpretability readout。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;SRR benchmark 正規化至 512×512 的影像與 mask，共 399 例（1 例被 API 拒絕）。&quot;,
+        &quot;output&quot;: &quot;CDD（陰影邊界顏色分布差異，越低越好）及遮罩外 RGB RMSE（越低越好）。&quot;,
+        &quot;model&quot;: &quot;比較 SID、ShadowFormer、ShadowDiffusion、Inpaint4Shadow、SRR 與本文兩種設定。&quot;,
+        &quot;timing&quot;: &quot;完整 benchmark 評測，每次約 14 小時。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 表 1（L143–154）：Ours-Physics 平均 CDD×10³ 為 7.45，SRR 為 14.06；表 3（L234–246）：遮罩外 RMSE 平均 Ours-Physics 28.79、SRR 7.55，本文方法在非陰影區保留上較差。&quot;,
+        &quot;missing&quot;: &quot;無內部讀數相關比較。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;控制訊號是外部 VLM 對輸出影像的判斷，缺取自生成模型內部的合格讀數；若要形成正式 loop，需以生成器內部訊號驅動篩選或 retry，並在同一設定報告成效。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;scope&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;criterion-1&quot;,
+        &quot;relation&quot;: &quot;不符&quot;,
+        &quot;reason&quot;: &quot;§2 以 multimodal evaluator 評判完成的編輯影像，屬輸出層級評估，未讀取生成器內部訊號。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;多個候選通過時，minor-quality selector 依去陰影與場景保留的平衡選出最終輸出；皆未通過時以 fallback selector 選出最不差者。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/select candidate&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;表 2 比較 Probe、Major-retry、Selector-worst 與 Selected，介入作用於已生成候選的輸出選擇。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/re-prompt&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;probe 被拒時，以 evaluator feedback 產生三個 retry 候選，改變後續生成呼叫的輸入。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;Agentic Image Editing: A Shadow Removal Case&quot;
+      },
+      {
+        &quot;line_start&quot;: 41,
+        &quot;line_end&quot;: 41,
+        &quot;quote&quot;: &quot;arXiv:2608.06075v1  [cs.CV]  6 Aug 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 103,
+        &quot;line_end&quot;: 103,
+        &quot;quote&quot;: &quot;and a multimodal evaluator as the agentic controller.&quot;
+      },
+      {
+        &quot;line_start&quot;: 118,
+        &quot;line_end&quot;: 118,
+        &quot;quote&quot;: &quot;didates; otherwise, we generate three retry candidates using evaluator feedback.&quot;
+      },
+      {
+        &quot;line_start&quot;: 120,
+        &quot;line_end&quot;: 121,
+        &quot;quote&quot;: &quot;candidates pass, a minor-quality selector chooses the final output by balancing&quot;
+      },
+      {
+        &quot;line_start&quot;: 131,
+        &quot;line_end&quot;: 132,
+        &quot;quote&quot;: &quot;and GPT-5-mini from the GPT-5 family [11] for multimodal evaluation and&quot;
+      },
+      {
+        &quot;line_start&quot;: 154,
+        &quot;line_end&quot;: 154,
+        &quot;quote&quot;: &quot;Ours-Physics 7.45 20.65 0.01 200.19&quot;
+      },
+      {
+        &quot;line_start&quot;: 152,
+        &quot;line_end&quot;: 152,
+        &quot;quote&quot;: &quot;SRR [5] 14.06 26.08 0.24 215.40&quot;
+      },
+      {
+        &quot;line_start&quot;: 198,
+        &quot;line_end&quot;: 198,
+        &quot;quote&quot;: &quot;Probe 12.07 35.08 0.02 362.31&quot;
+      },
+      {
+        &quot;line_start&quot;: 201,
+        &quot;line_end&quot;: 201,
+        &quot;quote&quot;: &quot;Selected 10.33 28.72 0.01 298.38&quot;
+      },
+      {
+        &quot;line_start&quot;: 246,
+        &quot;line_end&quot;: 246,
+        &quot;quote&quot;: &quot;Ours-Physics 28.79 11.44 27.06&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2608.06075v1，日期 2026-08-06，符合年份門檻；所附來源只確認預印本版本。§2 的流程由 GPT-5-mini 作為 multimodal evaluator，檢視 GPT-image-2 產生的去陰影候選影像，拒絕重大錯誤、觸發 retry，並在候選中選出最終輸出。驅動決定的訊號是外部模型對完成輸出影像的評判，未讀取生成模型的內部表徵、注意力或歸因，缺合格 interpretability readout，對應 criterion-1。候選生成、失敗篩選、retry 與選擇流程，以及 SRR benchmark 的 CDD 比較與消融結果可重用，因此列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2608.06075v1&quot;,
+    &quot;source_sha256&quot;: &quot;a4a3cc7beb20d240e298adc54936cb843e957c751c0ba84da35f6098e0a6a78e&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2608.06075v1&quot;,
+    &quot;research_purpose&quot;: &quot;以商用生成式影像編輯器處理去陰影任務，透過候選生成、失敗篩選與選擇流程，以及陰影形成物理的提示，降低幻覺與錯誤編輯並提升陰影邊界一致性。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

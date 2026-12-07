@@ -2,8 +2,135 @@
   &quot;id&quot;: &quot;2608.07895&quot;,
   &quot;title&quot;: &quot;Auditing Instruction-Trajectory Mismatches in Multimodal Robot Demonstrations&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2608.07895&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2608.07895&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;MMPF 多模態標籤後驗估計與 entropy 可靠度加權 product of experts、依後驗過濾或重新標記示範資料的流程，以及 LIBERO 注入雜訊、CF-Object 與兩組真實機器人資料的評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;每個 episode 的頭部相機、腕部相機軌跡 embedding（Cosmos-Embed1）與 robot state 軌跡 embedding（作者另訓的四層 Transformer encoder，凍結後使用），以及可能錯誤的任務標籤。&quot;,
+        &quot;output&quot;: &quot;每個 modality 的 kNN 與 prototype 標籤分布、entropy 可靠度分數，以及融合後的任務標籤後驗與預測標籤。&quot;,
+        &quot;model&quot;: &quot;多模態（影像、影片與機器人狀態）。外部 encoder 與被訓練的 VLA policy 不同。&quot;,
+        &quot;timing&quot;: &quot;資料階段，policy 訓練之前離線執行。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §III、§IV-A（L180–298、L336–356）交代公式與 encoder。表 I（L551–558）報告 LIBERO 偵測 F1／AUROC／AUPRC，例如 LIBERO-10 instance-dependent noise 下 MMPF 為 88.9 / 99.0 / 98.0。&quot;,
+        &quot;missing&quot;: &quot;訊號來自現成外部 encoder 或另建 encoder，不是被改動模型或同一系統模型的內部計算，對應 criterion-1。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;MMPF 標記的 ITM episode 與建議標籤。&quot;,
+        &quot;output&quot;: &quot;移除被標記示範後的訓練集，或將錯誤指令改為建議指令的訓練集。&quot;,
+        &quot;model&quot;: &quot;下游 instruction-conditioned robot policy 的訓練資料。&quot;,
+        &quot;timing&quot;: &quot;policy 訓練之前。&quot;,
+        &quot;verified&quot;: &quot;表 III（L639–647）LIBERO-Goal 成功率 MMPF 77.5、無過濾 58.7；LIBERO-Spatial 76.7 對 70.3；三個訓練種子的平均與 95% Student-t 信賴區間。表 VII 真實機器人 Table 資料集重新標記後平均成功率 90.0%，無過濾 73.8%（L619–622）。&quot;,
+        &quot;missing&quot;: &quot;過濾與重新標記的決定缺合格讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;LIBERO 四個 suite 注入 30% 指令雜訊、CF-Object 反事實變體與兩組真實機器人資料。&quot;,
+        &quot;output&quot;: &quot;ITM 偵測與修正正確率，以及下游 policy 成功率。&quot;,
+        &quot;model&quot;: &quot;與 Confident Learning、Retrieval、LEMoN 基線比較。&quot;,
+        &quot;timing&quot;: &quot;離線稽核後評估，再訓練 policy 評估。&quot;,
+        &quot;verified&quot;: &quot;§IV-A、§IV-C、表 I–III（L315–373、L440–470、L551–647）。&quot;,
+        &quot;missing&quot;: &quot;評測資料與流程可重用，本身不構成 loop。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;過濾與重新標記已驗證能改善下游 policy 成功率，但驅動決定的訊號來自外部 encoder 的 embedding，不是被訓練 policy 或同一系統模型的內部計算。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;U2/select / filter data&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§IV-D 與表 III 將被標記為 ITM 的示範移除後再訓練 policy，屬於決定完整樣本是否納入訓練資料。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/augment data&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;表 VII 的 correction-based cleaning 將偵測到的錯誤指令改成建議的任務指令，屬於重新標記訓練資料。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;用途相近&quot;,
+        &quot;reason&quot;: &quot;MMPF 以融合後驗的 argmax 與既有標籤不一致來標記 ITM，並以 AUROC／AUPRC 評估排序；訊號來源不屬合格讀數。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 5,
+        &quot;quote&quot;: &quot;Multimodal Robot Demonstrations&quot;
+      },
+      {
+        &quot;line_start&quot;: 103,
+        &quot;line_end&quot;: 103,
+        &quot;quote&quot;: &quot;arXiv:2608.07895v1  [cs.RO]  8 Aug 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;PREPRINT VERSION. ACCEPTED JULY, 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 340,
+        &quot;line_end&quot;: 341,
+        &quot;quote&quot;: &quot;Trajectory embeddings are computed with Cosmos-&quot;
+      },
+      {
+        &quot;line_start&quot;: 343,
+        &quot;line_end&quot;: 344,
+        &quot;quote&quot;: &quot;we train a lightweight trajectory&quot;
+      },
+      {
+        &quot;line_start&quot;: 285,
+        &quot;line_end&quot;: 286,
+        &quot;quote&quot;: &quot;we use entropy-derived reliability&quot;
+      },
+      {
+        &quot;line_start&quot;: 291,
+        &quot;line_end&quot;: 291,
+        &quot;quote&quot;: &quot;The final task prediction is then represented as:&quot;
+      },
+      {
+        &quot;line_start&quot;: 500,
+        &quot;line_end&quot;: 501,
+        &quot;quote&quot;: &quot;filter out the flagged demonstrations, train a&quot;
+      },
+      {
+        &quot;line_start&quot;: 504,
+        &quot;line_end&quot;: 505,
+        &quot;quote&quot;: &quot;improves success substantially on LIBERO-Goal (77.5 vs. 58.7&quot;
+      },
+      {
+        &quot;line_start&quot;: 647,
+        &quot;line_end&quot;: 647,
+        &quot;quote&quot;: &quot;MMPF (ours) 51.2 [39.9,62.4] 77.5 [71.8,83.2] 76.7 [62.7,90.6]&quot;
+      },
+      {
+        &quot;line_start&quot;: 620,
+        &quot;line_end&quot;: 621,
+        &quot;quote&quot;: &quot;detected instruction errors are relabelled rather than removed,&quot;
+      },
+      {
+        &quot;line_start&quot;: 456,
+        &quot;line_end&quot;: 456,
+        &quot;quote&quot;: &quot;dependent noise, MMPF reaches 99.0 AUROC and 98.0&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2608.07895v1，日期 2026-08-08，並註明 IEEE RA-L 於 2026 年 7 月接受，符合年份門檻。MMPF 在資料階段以 Cosmos-Embed1 現成 video encoder 的軌跡 embedding，以及作者為產生證據另訓的 robot state encoder 特徵，計算 kNN 與 prototype 標籤分布，據此過濾或重新標記示範資料，再訓練另一個 policy。依 RULEPACK §1 第 1 條（第九批決定 R16、第十批決定 U04），資料階段把現成外部 encoder 輸出當決定依據，或使用為產生證據另建的 encoder 系統，均記 exclude = criterion-1，缺合格的 interpretability readout。資料過濾／重新標記流程、ITM 偵測評測與 CF-Object 反事實評測可重用，因此列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2608.07895&quot;,
+    &quot;source_sha256&quot;: &quot;28b21f12bd575010df54995eaa386eb444b3e0f3abab4c8ffeb1741940e949ff&quot;,
+    &quot;source_version&quot;: &quot;sha256:28b21f12bd575010df54995eaa386eb444b3e0f3abab4c8ffeb1741940e949ff&quot;,
+    &quot;research_purpose&quot;: &quot;對已標註的多模態機器人示範資料做事後稽核，找出行為正確但指令錯配的 episode 並提出修正標籤，以改善 instruction-conditioned policy 的學習。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>
