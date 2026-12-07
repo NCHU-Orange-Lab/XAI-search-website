@@ -2,8 +2,144 @@
   &quot;id&quot;: &quot;2605.20772&quot;,
   &quot;title&quot;: &quot;VIHD: Visual Intervention-based Hallucination Detection for Medical Visual Question Answering&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2605.20772&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2605.20772&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;Visual Dependency Probing 的層級 visual attention 統計、Visual Intervention Decoding 的 attention-guided visual token masking，以及以 Calibrated Semantic Entropy 偵測醫學 VQA hallucination 的評測設定。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;醫學影像與文字問題輸入 MLLM 後，各 decoder 層中生成 token 對 visual token 的 attention 權重。&quot;,
+        &quot;output&quot;: &quot;各層 visual dependency s(l)，以及視窗寬度 w 的連續 visually dominant layers [l*, l*+w−1]。&quot;,
+        &quot;model&quot;: &quot;影像加文字模態；Hulu-4B 與 Lingshu-7B 的 LLM decoder。&quot;,
+        &quot;timing&quot;: &quot;推論時，生成回應期間讀取 attention。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §2.1、§3.3、圖 2（L169–212、L391–437）。圖 2 中 VQA-RAD 的 Open AUC，全層為 79.97、Top-k 層為 80.67、連續層為 83.13。&quot;,
+        &quot;missing&quot;: &quot;選層只決定遮罩位置，不改變交付輸出。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;選定層中每個生成步驟的生成 token 對 visual token 的平均 attention。&quot;,
+        &quot;output&quot;: &quot;遮罩 top-ρ（預設 10%）高 attention visual token 後取樣得到的 intervened responses。&quot;,
+        &quot;model&quot;: &quot;同上兩個醫學 MLLM 的 decoder 層與 visual token 表示。&quot;,
+        &quot;timing&quot;: &quot;推論時，每個生成步驟；M = 10 次取樣。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §2.2、§3.1、§3.3、表 2、圖 3（L213–231、L288–291、L320–321、L342–348、L438–445）。表 2 在 Hulu-4B／VQA-RAD 加入 VID 後 All AUC 由 49.48 升為 67.85；圖 3 高 attention 遮罩的 All AUC 為 78.23，隨機遮罩為 70.92。&quot;,
+        &quot;missing&quot;: &quot;intervened responses 只用於計算偵測分數，作者未將其作為交付答案，也未依偵測結果改變輸出。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;M 個 normal responses 與 M 個 intervened responses，經 DeBERTa-Large-MNLI 分成語意等價群。&quot;,
+        &quot;output&quot;: &quot;依兩分布餘弦相似度與門檻 τ 選擇互補或對比融合後的 Calibrated Semantic Entropy。&quot;,
+        &quot;model&quot;: &quot;MLLM 取樣輸出與外接 NLI 分群模型。&quot;,
+        &quot;timing&quot;: &quot;推論時，取樣完成後。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §2.3、§3.2、表 1、表 3（L232–265、L295–319、L330–379、L415–430）。表 1 Hulu-4B／VQA-RAD All AUC 為 VIHD 78.23、VASE 66.23。&quot;,
+        &quot;missing&quot;: &quot;CSE 只用於偵測評分，未接上改變輸出的決策。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;VQA-RAD、SLAKE、VQA-Med-2019 測試集與 GREEN 模型產生的 hallucination 標籤。&quot;,
+        &quot;output&quot;: &quot;AUC 與 AUG 偵測指標，以及與七種 introspective 方法的比較。&quot;,
+        &quot;model&quot;: &quot;Hulu-4B、Lingshu-7B。&quot;,
+        &quot;timing&quot;: &quot;離線評估。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §3.1–3.2（L268–291、L325–328）。GREEN &lt; 1.0 標為 hallucinated。&quot;,
+        &quot;missing&quot;: &quot;評測只量測偵測表現，未量測交付輸出的改善。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;attention 讀數已驅動選層與遮罩，並改變輔助生成的 intervened responses，但這些回應只用於計算偵測分數；缺由讀數改變實際交付答案（例如拒答、改答或重新生成）並驗證交付輸出的設定。&quot;,
+    &quot;missing&quot;: [
+      &quot;U&quot;,
+      &quot;E&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;read.10&quot;,
+        &quot;label_zh&quot;: &quot;模型內部統計量&quot;,
+        &quot;relation&quot;: &quot;相符&quot;,
+        &quot;reason&quot;: &quot;§2.1 式 (3) 將各 head 與各生成 token 對 visual token 的 attention 權重加總平均，得到層級 visual dependency s(l)；§2.2 式 (5) 逐步計算生成 token 對 visual token 的 attention。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;label_zh&quot;: &quot;挑選或排序&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;式 (4) 以滑動視窗平均取 argmax 選出 w 個連續層；§2.2 依 attention 排名挑出 top-ρ 的 visual token。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/scale / mask / reweight&quot;,
+        &quot;label_zh&quot;: &quot;縮放、遮罩或重加權&quot;,
+        &quot;relation&quot;: &quot;操作相符，但不改變交付輸出&quot;,
+        &quot;reason&quot;: &quot;§2.2 在選定層遮罩高 attention 的 visual token 以抑制其貢獻，產生 intervened response r′；r′ 只進入 §2.3 的語意分布融合與熵計算。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.11&quot;,
+        &quot;label_zh&quot;: &quot;由內部訊號估計不確定性&quot;,
+        &quot;relation&quot;: &quot;用途相近&quot;,
+        &quot;reason&quot;: &quot;CSE 以 DeBERTa-Large-MNLI 對 normal 與 intervened 取樣回應分群後計算語意熵，作為這一次回應的 hallucination 訊號；不確定性本身由輸出文字分群算出，內部 attention 只決定擾動位置。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;Detection for Medical Visual Question Answering&quot;
+      },
+      {
+        &quot;line_start&quot;: 42,
+        &quot;line_end&quot;: 42,
+        &quot;quote&quot;: &quot;arXiv:2605.20772v2  [cs.CV]  25 May 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 190,
+        &quot;line_end&quot;: 192,
+        &quot;quote&quot;: &quot;visual dependency s(l) by aggregating the attention weights assigned to visual&quot;
+      },
+      {
+        &quot;line_start&quot;: 201,
+        &quot;line_end&quot;: 202,
+        &quot;quote&quot;: &quot;we localize a window of w consecutive layers with the strongest visual&quot;
+      },
+      {
+        &quot;line_start&quot;: 224,
+        &quot;line_end&quot;: 225,
+        &quot;quote&quot;: &quot;We then mask the top-ρ fraction of visual tokens with the highest attention&quot;
+      },
+      {
+        &quot;line_start&quot;: 259,
+        &quot;line_end&quot;: 260,
+        &quot;quote&quot;: &quot;we calculate the calibrated semantic entropy to&quot;
+      },
+      {
+        &quot;line_start&quot;: 264,
+        &quot;line_end&quot;: 265,
+        &quot;quote&quot;: &quot;serving as a robust indicator of hallucination.&quot;
+      },
+      {
+        &quot;line_start&quot;: 283,
+        &quot;line_end&quot;: 284,
+        &quot;quote&quot;: &quot;Performance is quantified using&quot;
+      },
+      {
+        &quot;line_start&quot;: 308,
+        &quot;line_end&quot;: 308,
+        &quot;quote&quot;: &quot;VIHD 83.13 72.01 78.23 80.82 79.94 81.11 78.91 84.96 78.65 59.64 78.10 60.39&quot;
+      },
+      {
+        &quot;line_start&quot;: 438,
+        &quot;line_end&quot;: 441,
+        &quot;quote&quot;: &quot;high-attention&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2605.20772v2，日期 2026-05-25，符合 2024 年起的年份門檻；所附來源未確認正式出版資訊。VIHD 讀取 decoder 層對 visual token 的 attention 比例（read.10）選出 visually dominant layers，再於這些層依 attention 遮罩 top-ρ 的 visual token，產生 intervened responses，最後與 normal responses 融合計算 Calibrated Semantic Entropy 作為 hallucination 分數。被遮罩後產生的回應只用來計算偵測分數，交付給使用者的 primary response 沒有改變，表 1–3 也只報告偵測的 AUC 與 AUG。依收錄條件第 2 條「只偵測、不改變這次產生內容的不收」及 T21，整篇沒有合格 loop，對應 criterion-2。attention-guided visual token masking、層定位方法與醫學 VQA 幻覺偵測評測可重用，因此列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2605.20772v2&quot;,
+    &quot;source_sha256&quot;: &quot;814d28f900a17d33877b5b06fab82368b0af18e6b80d607fd41908ace03ea9f2&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2605.20772v2&quot;,
+    &quot;research_purpose&quot;: &quot;在不額外訓練、不依賴外部工具的情況下，偵測醫學多模態大型語言模型在 visual question answering 中缺乏影像證據的 hallucinated responses。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.10.html">查有 read.10 · 模型內部統計量 的正式 loop</a></p><p><a href="../class-read.11.html">查有 read.11 · 由內部訊號估計不確定性 的正式 loop</a></p></main></html>
