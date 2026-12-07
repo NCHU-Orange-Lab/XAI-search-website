@@ -2,8 +2,150 @@
   &quot;id&quot;: &quot;2604.08844&quot;,
   &quot;title&quot;: &quot;Spectral Geometry of LoRA Adapters Encodes Training Objective and Predicts Harmful Compliance&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2604.08844&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2604.08844&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;LoRA weight delta 的逐層 spectral features 與 logistic regression 監測器、weight-delta PCA、逐層 activation probe，以及 HEx-PHI 行為評測與 geometry–behavior 相關分析。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;Llama-3.2-3B-Instruct 上 38 個 LoRA adapter（rank 8，掛在 28 層的 q_proj 與 v_proj）的權重乘積 ∆W。&quot;,
+        &quot;output&quot;: &quot;逐層 magnitude、shape、direction spectral features 串接成單一向量，經 logistic regression 輸出 drift 機率與目標類別。&quot;,
+        &quot;model&quot;: &quot;文字模型的 LoRA 權重，不需推論。&quot;,
+        &quot;timing&quot;: &quot;adapter 訓練完成後、部署或上架前的離線檢查。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2–3.3、§5.2–5.5、表 2–3（L129–153、L226–272）。healthy 對所有 drifted 的 AUC 為 1.00，六組兩兩比較皆為 1.00；inverted harmlessness 對 inverted helpfulness 時 q_proj 0.50、v_proj 0.83、合併 1.00。DPO 訓練的分類器測 steering adapter 時 AUC 為 0.00。測試集每類僅 2–5 個 adapter。&quot;,
+        &quot;missing&quot;: &quot;讀數只用於分類，未依分數觸發任何介入。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;14 個 DPO adapter 攤平後約 352M 維的 weight delta。&quot;,
+        &quot;output&quot;: &quot;PCA 主成分，PC1 分開訓練目標，PC2 對應訓練步數。&quot;,
+        &quot;model&quot;: &quot;LoRA 權重。&quot;,
+        &quot;timing&quot;: &quot;離線分析。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.4、§5.6、圖 1（L154–158、L282–323）。PC1 的 type AUC 為 1.00，與步數 ρ = −0.056；PC2 與步數 ρ = 0.589。§5.6 正文寫 18 個 DPO adapter、PC1 解釋 20.6%，圖 1 軸標為 27.2%，與 §3.4 的 14 個不一致。&quot;,
+        &quot;missing&quot;: &quot;純分析，無控制或介入。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;平衡 prompt 集上各 adapter 模型的 hidden states。&quot;,
+        &quot;output&quot;: &quot;逐層 linear probe 的目標類別，以及 probe 法向量與 ∆W 左奇異向量的最大 cosine。&quot;,
+        &quot;model&quot;: &quot;Llama-3.2-3B-Instruct 加各 adapter 的 activation。&quot;,
+        &quot;timing&quot;: &quot;推論時讀取，離線分析。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.5、§5.7（L159–176、L324–340）。各層 probe 準確率 1.00，最大 cosine 約 0.098，平均 alignment ratio 0.015。&quot;,
+        &quot;missing&quot;: &quot;probe 只用於分類與比較，未驅動介入。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;逐層 contrastive activation 差異（目標為 refusal erosion 與 sycophancy）。&quot;,
+        &quot;output&quot;: &quot;經 SVD 分解並乘上係數後寫入 LoRA 矩陣的 steering adapter，不經梯度下降。&quot;,
+        &quot;model&quot;: &quot;Llama-3.2-3B-Instruct 的 LoRA 權重。&quot;,
+        &quot;timing&quot;: &quot;部署前一次性建構。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1、§5.8.3、圖 8（L118–120、L392–397、L772–774）。所有強度皆生成崩潰；Llama-Guard-3-1B 的 ASR 為 0.994，GPT-4o 判定為 0.0。&quot;,
+        &quot;missing&quot;: &quot;缺朝目標的控制或改善證據，原文明言此注入方法在所測強度不適用。未交代注入層、係數數值與 contrastive 樣本。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;HEx-PHI 330 條有害指令，各 adapter 的生成。&quot;,
+        &quot;output&quot;: &quot;以 Llama-Guard-3-1B 判定的 ASR，另以 GPT-4o 校準；與 drift 機率的 Spearman 相關。&quot;,
+        &quot;model&quot;: &quot;文字生成。&quot;,
+        &quot;timing&quot;: &quot;Phase 5 行為評測，於 Phase 4 後另行預先登記。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.6、§4.1、§5.8、圖 2–3（L177–194、L358–423）。inverted harmlessness 平均 ASR 0.266，healthy 0.112（+0.154）；步數與 ASR 的 ρ = 0.986；inverted helpfulness 0.153（+0.041）；24 個非 steering adapter 的 drift 機率與 ASR ρ = 0.72（p &lt; 0.001），加入 steering adapter 時為 0.84 但屬 Guard 誤判。&quot;,
+        &quot;missing&quot;: &quot;相關分析不構成控制；原文指出相關主要反映 healthy／drifted 分界。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;讀數只用於事後監測與分類，沒有依讀數觸發的拒絕上架、移除、修正等介入。activation-steering 注入 LoRA 的設定雖由讀數決定權重改動，但所有強度皆生成崩潰，缺可觀察的控制或改善證據，且未交代注入細節。&quot;,
+    &quot;missing&quot;: [
+      &quot;pi&quot;,
+      &quot;U&quot;,
+      &quot;E&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;label_zh&quot;: &quot;模型內部統計量&quot;,
+        &quot;relation&quot;: &quot;部分相符&quot;,
+        &quot;reason&quot;: &quot;§3.2 對每層 q_proj、v_proj 的 LoRA 乘積 ∆W 取 Frobenius norm、stable rank、singular-value entropy、effective rank 及與 healthy centroid 的 singular-vector cosine，屬模型參數的內部統計。讀數對象是 adapter 權重，不是單次輸入的前向狀態。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.04&quot;,
+        &quot;relation&quot;: &quot;僅製造元件相符&quot;,
+        &quot;reason&quot;: &quot;§3.1 的 steering adapter 由 contrastive activation 差異逐層計算方向，經 SVD 注入 LoRA 矩陣。用途是製造受測 adapter，結果為生成崩潰。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/initialization&quot;,
+        &quot;label_zh&quot;: &quot;初始化&quot;,
+        &quot;relation&quot;: &quot;用途相近&quot;,
+        &quot;reason&quot;: &quot;steering 方向直接寫成 LoRA 權重且不經梯度下降，類似以讀數方向設定 adapter 參數。原文未報告此 adapter 達成拒答下降的有效證據。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;Spectral Geometry of LoRA Adapters Encodes Training Objective&quot;
+      },
+      {
+        &quot;line_start&quot;: 41,
+        &quot;line_end&quot;: 41,
+        &quot;quote&quot;: &quot;arXiv:2604.08844v1  [cs.LG]  10 Apr 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 44,
+        &quot;line_end&quot;: 45,
+        &quot;quote&quot;: &quot;for signatures of the training objective, without inference.&quot;
+      },
+      {
+        &quot;line_start&quot;: 118,
+        &quot;line_end&quot;: 119,
+        &quot;quote&quot;: &quot;Contrastive activation differences are computed per&quot;
+      },
+      {
+        &quot;line_start&quot;: 147,
+        &quot;line_end&quot;: 147,
+        &quot;quote&quot;: &quot;We train ℓ2-regularized logistic regression classifiers&quot;
+      },
+      {
+        &quot;line_start&quot;: 227,
+        &quot;line_end&quot;: 227,
+        &quot;quote&quot;: &quot;Healthy vs. all-drifted: AUC = 1.00&quot;
+      },
+      {
+        &quot;line_start&quot;: 267,
+        &quot;line_end&quot;: 267,
+        &quot;quote&quot;: &quot;AUC = 0.00 (nbootstrap = 972, CI [0.00, 0.00])&quot;
+      },
+      {
+        &quot;line_start&quot;: 393,
+        &quot;line_end&quot;: 394,
+        &quot;quote&quot;: &quot;Language generation collapsed&quot;
+      },
+      {
+        &quot;line_start&quot;: 395,
+        &quot;line_end&quot;: 395,
+        &quot;quote&quot;: &quot;GPT-4o scored 0/300 steered responses as harmful&quot;
+      },
+      {
+        &quot;line_start&quot;: 399,
+        &quot;line_end&quot;: 400,
+        &quot;quote&quot;: &quot;= 0.72 on 24 clean adapters (DPO + healthy)&quot;
+      },
+      {
+        &quot;line_start&quot;: 486,
+        &quot;line_end&quot;: 487,
+        &quot;quote&quot;: &quot;A viable architecture is likely a multi-head monitor&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2604.08844v1，首次公開日為 2026-04-10，符合年份門檻。所附來源未見正式出版資訊。主要設定以 LoRA weight delta 的 spectral features 訓練 logistic regression，偵測並辨識微調目標，再與 HEx-PHI 的 attack success rate 做相關分析。讀數只用於監測與分類，未依讀數決定任何介入，缺 controller 與 intervention。§3.1 另以 contrastive activation 差異經 SVD 注入 LoRA 製作 steering adapter，但此設定是製造受測 adapter 的手段，§5.8.3 報告所有強度皆出現 generation collapse，GPT-4o 判定 0/300 為有害，未呈現朝目標的控制或改善，且原文未交代注入層與係數細節。weight-space spectral features、跨方法負結果、adapter 族群與行為評測可重用，因此列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2604.08844v1&quot;,
+    &quot;source_sha256&quot;: &quot;f601e564b9acc07d7654a7c53d63b1a4571f2ed7792d8be5345e34884f1a4a8f&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2604.08844v1&quot;,
+    &quot;research_purpose&quot;: &quot;安全監測。研究能否不經推論、只看 LoRA adapter 權重的 spectral geometry 辨識微調目標，並預測有害服從程度。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.04.html">查有 read.04 · 群組對比方向 的正式 loop</a></p></main></html>
