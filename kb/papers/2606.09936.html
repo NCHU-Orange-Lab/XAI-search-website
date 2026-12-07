@@ -2,8 +2,125 @@
   &quot;id&quot;: &quot;2606.09936&quot;,
   &quot;title&quot;: &quot;One Lens, Many Worlds : A Capability-Typed Interface for World-Model Interpretability&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2606.09936&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2606.09936&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;WorldModelLens 的 capability-typed adapter、具時間索引的 hook／cache 與 intervention replay 層，以及 I-JEPA predictor 上 integrated gradients 與 attention 排名一致性的分析流程。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;I-JEPA predictor 的 context patch 嵌入與 cache 中的 attention pattern。&quot;,
+        &quot;output&quot;: &quot;每個 predictor 層上 integrated gradients 與 attention 兩種 patch 重要性排名，以及兩者的 top-k Jaccard 與 Spearman 相關。&quot;,
+        &quot;model&quot;: &quot;影像模態，I-JEPA（vision transformer predictor）。&quot;,
+        &quot;timing&quot;: &quot;離線分析，以 mean-embedding 為基準，沿 50 步路徑積分。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5.2、圖 4（L364–405）。只有 layer 2 呈現小幅正相關，其餘三層與零無顯著差異或為負值。&quot;,
+        &quot;missing&quot;: &quot;讀數只用於診斷比較，沒有 controller 依讀數介入，也沒有控制成效。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;已記錄的軌跡，以及在指定 (hook 名稱, 時間步) 安裝的覆寫函數。&quot;,
+        &quot;output&quot;: &quot;介入後模型的預測未來或輸出，用於 activation patching、ablation 與 causal tracing。&quot;,
+        &quot;model&quot;: &quot;DreamerV1–V3、PlaNet、TD-MPC2、IRIS、Decision Transformer、I-JEPA、Ha-Schmidhuber 等 adapter（表 1）。&quot;,
+        &quot;timing&quot;: &quot;推論時重播已記錄的軌跡，或在想像中的 rollout 內執行。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2–3.3、§4、演算法 1、表 1（L242–291、L334–363）。原文只描述介面與覆蓋範圍，沒有報告 intervention replay 的量化結果。&quot;,
+        &quot;missing&quot;: &quot;沒有由讀數決定介入的 controller，也沒有介入效果的實驗數據。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;I-JEPA adapter 在三種 instrumentation 條件下的每步執行。&quot;,
+        &quot;output&quot;: &quot;每步延遲：bare adapter 202.5 ms、hook 已掛載但未啟用 227.4 ms（+12.3%）、完整 run_with_cache 1360.4 ms（6.7×）。&quot;,
+        &quot;model&quot;: &quot;I-JEPA。&quot;,
+        &quot;timing&quot;: &quot;推論時。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5.3、表 2（L392–414）。作者註明硬體與平均方式尚待補定。&quot;,
+        &quot;missing&quot;: &quot;只量測 telemetry 成本，沒有在 training 或 control loop 中實際使用讀數。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;已實作讀數（attention、integrated gradients、probe、SAE、KL surprise）及覆寫激活的介入原語，但兩者只用於診斷分析。缺少由讀數決定介入的 controller，也缺少閉環控制或改善的實驗證據。&quot;,
+    &quot;missing&quot;: [
+      &quot;pi&quot;,
+      &quot;E&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;元件相符&quot;,
+        &quot;reason&quot;: &quot;§5.2 從 cache 的 attn.hook_pattern 直接讀取 predictor 的 self-attention 權重，作為 context patch 的重要性。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.01&quot;,
+        &quot;relation&quot;: &quot;元件相符&quot;,
+        &quot;reason&quot;: &quot;§5.2 以 integrated gradients 估計各 context patch 對 predictor 重建損失的貢獻。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/clamp / overwrite&quot;,
+        &quot;relation&quot;: &quot;操作相符但未受讀數驅動&quot;,
+        &quot;reason&quot;: &quot;§3.2 的 run_with_hooks 在指定位置以函數覆寫激活，涵蓋 ablation、加入雜訊與恢復 clean 值。原文只用於 patching 分析，沒有讀數決定何時或如何覆寫。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;criterion-2&quot;,
+        &quot;relation&quot;: &quot;未滿足&quot;,
+        &quot;reason&quot;: &quot;讀數只用於診斷與比較，沒有被用來改變模型、訓練、輸入或這一次的輸出。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;One Lens, Many Worlds&quot;
+      },
+      {
+        &quot;line_start&quot;: 42,
+        &quot;line_end&quot;: 42,
+        &quot;quote&quot;: &quot;arXiv:2606.09936v1  [cs.LG]  7 Jun 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 23,
+        &quot;line_end&quot;: 24,
+        &quot;quote&quot;: &quot;We present WorldModelLens, an open-&quot;
+      },
+      {
+        &quot;line_start&quot;: 33,
+        &quot;line_end&quot;: 34,
+        &quot;quote&quot;: &quot;which makes always-on interpretability telemetry practical&quot;
+      },
+      {
+        &quot;line_start&quot;: 254,
+        &quot;line_end&quot;: 255,
+        &quot;quote&quot;: &quot;run_with_hooks replaces the activation at a chosen site by a function&quot;
+      },
+      {
+        &quot;line_start&quot;: 372,
+        &quot;line_end&quot;: 373,
+        &quot;quote&quot;: &quot;importance reads the predictor self-attention weights directly from the cached attn.hook_pattern&quot;
+      },
+      {
+        &quot;line_start&quot;: 399,
+        &quot;line_end&quot;: 400,
+        &quot;quote&quot;: &quot;Agreement is weak throughout and is statistically&quot;
+      },
+      {
+        &quot;line_start&quot;: 396,
+        &quot;line_end&quot;: 396,
+        &quot;quote&quot;: &quot;Hook points mounted, inactive 227.4 +12.3%&quot;
+      },
+      {
+        &quot;line_start&quot;: 413,
+        &quot;line_end&quot;: 414,
+        &quot;quote&quot;: &quot;Reported numbers are to be finalized&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2606.09936v1，日期 2026-06-07，符合年份門檻，正式出版資訊未獲確認。本文提出 world model 的 interpretability 工具 WorldModelLens，提供 hook、cache、intervention replay、probing、activation patching、SAE 與 attribution 等分析。§5 的評估只有三項：§5.1 表 1 列出各 backend 宣告的能力，§5.2 在 I-JEPA predictor 比較 integrated gradients 與 attention 排名的 Spearman 相關，§5.3 表 2 量測 hook 層的延遲。原文沒有任何設定以讀數驅動 controller，再改變模型、訓練、輸入或輸出，並量測控制或改善成效。摘要提到 always-on telemetry 可用於 training 與 control loop，但只是可行性主張，作者沒有實作此 loop。依 criterion-2 不列正式收錄。工具介面、讀數實作與 overhead 量測可重用，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2606.09936v1&quot;,
+    &quot;source_sha256&quot;: &quot;74e8668395a78a0c340fc05a474ea7a7b4f7ca430950a141a229a023e5531a07&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2606.09936v1&quot;,
+    &quot;research_purpose&quot;: &quot;為架構不同的 world model（RSSM、transformer-token、joint-embedding）提供統一的 interpretability 介面，使 probing、activation patching、SAE 等分析只需撰寫一次，並評估 hook 層的執行成本。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

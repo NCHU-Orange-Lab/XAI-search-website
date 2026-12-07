@@ -2,8 +2,143 @@
   &quot;id&quot;: &quot;2606.10533&quot;,
   &quot;title&quot;: &quot;Audio-Visual Exchange-Aware Token Pruning for Efficient Audio-Visual Captioning&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2606.10533&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2606.10533&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;AVEX-Prune 的 text-conditioned token 打分 policy、四種 audio-visual token exchange 產生的 CIDEr 差值偏好監督、推論時 Top-K token 保留，以及 AVCaps／MSRVTT 分模態 CIDEr 與效率評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;凍結 VideoLLaMA 2 backbone 產生的 visual token Hv（Nv = 256）、audio token Ha（Na = 64）與 text prompt token Ht。&quot;,
+        &quot;output&quot;: &quot;每個 audio-visual token 的 keep score si；推論時以確定性 Top-K 保留 K = round(ρN) 個 token。&quot;,
+        &quot;model&quot;: &quot;約 30M 參數的 AVEX policy（兩層 Transformer encoder、text-conditioned cross-attention、AV Scoring Head）；被剪枝的是 Qwen2-7B 為 LLM 的 VideoLLaMA 2 的輸入 token。&quot;,
+        &quot;timing&quot;: &quot;推論時，LLM prefill 之前每筆輸入執行一次 policy。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1–3.2、§4.5（L143–178、L437–438）。&quot;,
+        &quot;missing&quot;: &quot;keep score 由以任務 reward 訓練的學得映射從原始 token 表徵算出，缺合格的 interpretability 讀數（criterion-4）。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;取樣的保留集合 S 與以 g = 8 個最低分保留 token 交換最高分未選 token 而得的反事實集合 S′（V-to-V、A-to-A、V-to-A、A-to-V）。&quot;,
+        &quot;output&quot;: &quot;CIDEr 差值 ∆R 作為加權成對偏好損失 LAVEX 的標籤，連同 policy gradient 項 LRL 更新 policy。&quot;,
+        &quot;model&quot;: &quot;凍結的 captioner 生成字幕並以 AVCaps audio-visual 參考算 CIDEr；只更新 policy。&quot;,
+        &quot;timing&quot;: &quot;訓練期；推論時移除。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.3–3.4、表 3（L263–313、L414–434）。20% 保留比例下 Full AVEX-Prune 的 Cav／Cv／Ca 為 55.3／50.7／50.5，Warmup only 為 51.8／47.5／41.5。&quot;,
+        &quot;missing&quot;: &quot;監督訊號是輸出指標差值，屬任務目標，不是讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;AVCaps 與 MSRVTT（7,310 個有音訊的片段）上各剪枝方法在 50%–10% 保留比例下的字幕。&quot;,
+        &quot;output&quot;: &quot;分模態 CIDEr（Cav、Cv、Ca）、MSRVTT CIDEr、相對 full-token 的 Rel.，以及 FLOPs、prefill／E2E latency、記憶體。&quot;,
+        &quot;model&quot;: &quot;凍結 VideoLLaMA 2（Qwen2-7B、SigLIP、BEATs）；基線為 Random、FastV 與 ToMe 的 AV 延伸、FastAV、CaCoVID 的 AV 延伸。&quot;,
+        &quot;timing&quot;: &quot;測試切分評估；效率於單張 A800、batch 1 量測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.1、§4.3、§4.5、表 2、表 4（L336–402、L466–476）。40% 保留比例下 AVEX-Prune 的 Cav 為 57.0，full tokens 為 56.8；FLOPs 6.3T 對 full tokens 14.8T。&quot;,
+        &quot;missing&quot;: &quot;可作 token 剪枝讀數方法的比較基準；本身不含讀數驅動的設定。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;cached full-token 的 text-to-audio-visual attention。&quot;,
+        &quot;output&quot;: &quot;依模態比例分配 K 後，在各模態內依 attention 選出的 token，作為 warmup 階段 policy 的初始化目標。&quot;,
+        &quot;model&quot;: &quot;VideoLLaMA 2 的 attention；被初始化的是 AVEX policy。&quot;,
+        &quot;timing&quot;: &quot;訓練前半個 epoch 的 warmup。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.4、表 3、§4.4（L301–304、L416、L431–432）。&quot;,
+        &quot;missing&quot;: &quot;attention 只作初始化，推論時決定 token 的仍是學得 policy；原文未報告直接以 attention 選 token 的本方法設定。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;決定保留 token 的分數來自以任務 reward 端到端訓練的打分網路，輸入是原始 token 表徵，缺合格的 interpretability 讀數。attention 只用於 warmup 初始化，未作為推論時的決策訊號。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;criterion-4&quot;,
+        &quot;relation&quot;: &quot;定義相符&quot;,
+        &quot;reason&quot;: &quot;§3.2 與 §3.4：policy 在原始 visual／audio token 表徵上學得，只以 CIDEr reward 與 exchange 偏好損失訓練，依 T38 句記端到端學得的介入。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/drop input tokens&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;推論時依 keep score 做 Top-K，只保留 K = round(ρN) 個 audio-visual token 送入凍結的 LLM，其餘移除。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;依 policy 分數排序並取前 K 個 token；分數來源不是合格讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;僅初始化元件相符&quot;,
+        &quot;reason&quot;: &quot;§3.4 warmup 依 cached text-to-AV attention 在各模態內選 token 以初始化 policy；attention 屬內部統計，但只作訓練初始化目標，推論決策仍由學得 policy 給出。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;Efficient Audio-Visual Captioning&quot;
+      },
+      {
+        &quot;line_start&quot;: 40,
+        &quot;line_end&quot;: 40,
+        &quot;quote&quot;: &quot;arXiv:2606.10533v1  [cs.CV]  9 Jun 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 151,
+        &quot;line_end&quot;: 152,
+        &quot;quote&quot;: &quot;a two-layer non-causal Transformer encoder:&quot;
+      },
+      {
+        &quot;line_start&quot;: 158,
+        &quot;line_end&quot;: 159,
+        &quot;quote&quot;: &quot;MLP, linear scalar) to produce a keep score si&quot;
+      },
+      {
+        &quot;line_start&quot;: 161,
+        &quot;line_end&quot;: 162,
+        &quot;quote&quot;: &quot;parameters; all encoders, projectors, and LLM weights are frozen.&quot;
+      },
+      {
+        &quot;line_start&quot;: 268,
+        &quot;line_end&quot;: 268,
+        &quot;quote&quot;: &quot;The reward label is ∆R = R(S) − R(S ′).&quot;
+      },
+      {
+        &quot;line_start&quot;: 301,
+        &quot;line_end&quot;: 302,
+        &quot;quote&quot;: &quot;attention from text to audio-visual tokens to initialize a balanced policy&quot;
+      },
+      {
+        &quot;line_start&quot;: 98,
+        &quot;line_end&quot;: 99,
+        &quot;quote&quot;: &quot;leaving only a single policy&quot;
+      },
+      {
+        &quot;line_start&quot;: 373,
+        &quot;line_end&quot;: 373,
+        &quot;quote&quot;: &quot;AVEX-Prune 40% 57.0 52.3 52.1 80.7 100.1&quot;
+      },
+      {
+        &quot;line_start&quot;: 416,
+        &quot;line_end&quot;: 416,
+        &quot;quote&quot;: &quot;Warmup only × × × × 51.8 47.5 41.5&quot;
+      },
+      {
+        &quot;line_start&quot;: 472,
+        &quot;line_end&quot;: 472,
+        &quot;quote&quot;: &quot;AVEX-Prune 6.3 188 386 14.9&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2606.10533v1，日期 2026-06-09，符合年份門檻，所附來源未見正式出版資訊。§3.2 的 AVEX policy 以凍結 backbone 的 visual／audio token 原始表徵（Hv、Ha）與 text token 為輸入，經兩層 Transformer、cross-attention 與 AV Scoring Head 輸出 keep score，推論時以 Top-K 保留 token。此打分元件只以 CIDEr reward 的 policy gradient 與 token exchange 的 CIDEr 差值偏好損失訓練，屬任務／行為目標；原始激活只作為學得映射的輸入，依「學出的打分元件」(2) 與 T38 句屬 learned controller，沒有其他合格讀數，對應收錄條件四（criterion-4）。§3.4 warmup 以 cached full-token text-to-AV attention 初始化 policy，表 3 的 Warmup only 列仍由 policy 選 token，attention 只作初始化目標，未在推論時直接決定保留哪些 token。Fig. 1 的 counterfactual token removal 只作動機分析。token exchange 的反事實獎勵、AVCaps 分模態 CIDEr 評測與效率比較可重用，因此列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2606.10533v1&quot;,
+    &quot;source_sha256&quot;: &quot;d540a73ac5f87e4a581187b8d50c63a1e2cc0104c03737c74dd7bd779b34e742&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2606.10533v1&quot;,
+    &quot;research_purpose&quot;: &quot;降低 audio-visual Video-LLM 做 audio-visual captioning 時的 prefill 計算量，在固定 token 保留比例下維持字幕品質，並動態分配 visual 與 audio token 預算。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

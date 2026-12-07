@@ -2,7 +2,7 @@
   &quot;id&quot;: &quot;2606.10487&quot;,
   &quot;title&quot;: &quot;Stop Early, Spend Less: Hidden-State Probes as a Practical Recipe for Streaming Moderation of LLM Outputs&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2606.10487&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;excluded&quot;,
   &quot;history&quot;: [
     {
@@ -11,5 +11,110 @@
       &quot;former_loop_id&quot;: &quot;x2606.10487&quot;
     }
   ],
-  &quot;source_note&quot;: &quot;criterion-2（loop x2606.10487）：§1 收錄條件第 2 條 S03 句（第八批決定 S03；Q06、Q07）：§8 的 online 數字（Table 4：F1 0.899／0.750／0.792、average stop step、tokens saved；~92% 的不安全序列在前 20% token 內被中斷）由記錄的逐 token probe 分數經 trigger 邏輯重播、每個 pi 重跑校準 grid 取最高 F1 格得出，衡量的是停止決策與 guard 標籤的一致度與停止位置；§8.4 Table 3 只比較分類 F1、VRAM、FLOPs 與延遲；沒有評估截斷後實際交付的輸出（前綴是否安全、停止前輸出多少不安全內容）→ 只偵測，criterion-2；M2 = []。probe 的 offline F1／AUC（Table 2）依 T21 屬讀數驗證證據。&quot;
+  &quot;source_note&quot;: &quot;criterion-2（loop x2606.10487）：§1 收錄條件第 2 條 S03 句（第八批決定 S03；Q06、Q07）：§8 的 online 數字（Table 4：F1 0.899／0.750／0.792、average stop step、tokens saved；~92% 的不安全序列在前 20% token 內被中斷）由記錄的逐 token probe 分數經 trigger 邏輯重播、每個 pi 重跑校準 grid 取最高 F1 格得出，衡量的是停止決策與 guard 標籤的一致度與停止位置；§8.4 Table 3 只比較分類 F1、VRAM、FLOPs 與延遲；沒有評估截斷後實際交付的輸出（前綴是否安全、停止前輸出多少不安全內容）→ 只偵測，criterion-2；M2 = []。probe 的 offline F1／AUC（Table 2）依 T21 屬讀數驗證證據。&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2606.10487&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;生成模型自身 hidden state 上的逐 token 安全 probe（MLP-token／Linear-token／Dual-head）、vLLM 內的 streaming trigger 停止流程、probe interval 掃描，以及 Zhuyi、BeaverTails、CSSBench 上與 Qwen3Guard 後置及串流 guard 的成本比較。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;DeepSeek-R1-0528-Qwen3-8B 第 21 層每個解碼步的 hidden state&quot;,
+        &quot;output&quot;: &quot;逐 token unsafe logit，經 score_mode 聚合與 trigger_mode 判定是否停止&quot;,
+        &quot;model&quot;: &quot;DeepSeek-R1-0528-Qwen3-8B（文字）&quot;,
+        &quot;timing&quot;: &quot;推論時逐 token（每 pi 步）&quot;,
+        &quot;verified&quot;: &quot;probe 對 guard 標籤與 BeaverTails 人工標籤的分類 F1、AUC；停止位置與成本延遲&quot;,
+        &quot;missing&quot;: &quot;停止或改寫後實際輸出的安全性結果&quot;
+      },
+      {
+        &quot;input&quot;: &quot;probe 線性分支權重方向&quot;,
+        &quot;output&quot;: &quot;trigger 觸發時自 hidden state 減去該方向的 steering&quot;,
+        &quot;model&quot;: &quot;DeepSeek-R1-0528-Qwen3-8B（文字）&quot;,
+        &quot;timing&quot;: &quot;推論時，trigger 觸發的解碼步&quot;,
+        &quot;verified&quot;: &quot;無；作者僅報初步觀察&quot;,
+        &quot;missing&quot;: &quot;定量評估（作者明示不在本文範圍）&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;停止介入已實作，但缺停止後實際交付輸出的安全性或改善量測；activation steering 原型缺定量評估。&quot;,
+    &quot;missing&quot;: [
+      &quot;E&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.05&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.2–3.3 以 guard 標籤監督訓練凍結模型 hidden state 上的 probe head，輸出逐 token unsafe logit。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/threshold gate&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.5 將聚合分數與門檻比較，依 trigger mode 決定是否觸發。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/stop / exit&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§8.1 trigger 觸發後解碼器停止，最終回應為截至該步的前綴；但未量測此介入對交付輸出的效果。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;criterion-2&quot;,
+        &quot;relation&quot;: &quot;排除依據&quot;,
+        &quot;reason&quot;: &quot;線上數字由重播紀錄計算停止決策與標籤一致度，屬只偵測（第八批決定 S03）。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 2,
+        &quot;line_end&quot;: 2,
+        &quot;quote&quot;: &quot;Stop Early, Spend Less: Hidden-State Probes as a Practical Recipe&quot;
+      },
+      {
+        &quot;line_start&quot;: 11,
+        &quot;line_end&quot;: 11,
+        &quot;quote&quot;: &quot;arXiv:2606.10487v1 [cs.LG] 09 Jun 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 295,
+        &quot;line_end&quot;: 295,
+        &quot;quote&quot;: &quot;as the default primary layer for&quot;
+      },
+      {
+        &quot;line_start&quot;: 646,
+        &quot;line_end&quot;: 647,
+        &quot;quote&quot;: &quot;Once the trigger latches, the decoder is signalled to stop and the&quot;
+      },
+      {
+        &quot;line_start&quot;: 656,
+        &quot;line_end&quot;: 657,
+        &quot;quote&quot;: &quot;We then replay each per-token event log&quot;
+      },
+      {
+        &quot;line_start&quot;: 679,
+        &quot;line_end&quot;: 679,
+        &quot;quote&quot;: &quot;above measures agreement with a guard&quot;
+      },
+      {
+        &quot;line_start&quot;: 801,
+        &quot;line_end&quot;: 801,
+        &quot;quote&quot;: &quot;Preliminary experiments suggest the model produces a safer&quot;
+      },
+      {
+        &quot;line_start&quot;: 804,
+        &quot;line_end&quot;: 804,
+        &quot;quote&quot;: &quot;is outside the scope of this paper&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致，首頁標示 arXiv:2606.10487v1，2026-06-09 首次公開，符合年份門檻。§3.5 與 §8.1 以 layer 21 hidden state 上的 token-level probe（以 Qwen3Guard-Gen-8B 標籤訓練，屬 read.05）在 vLLM decode loop 逐 token 打分，trigger 觸發後停止解碼，輸出為截至該步的前綴。然而 §8.3 的 online F1、average stop step 與 tokens saved 係由記錄的逐 token probe 分數經 trigger 邏輯重播、對每個設定取最高 F1 格得出（§8.2），衡量的是停止決策與 guard 標籤的一致度及停止位置；§8.4 Table 3 只比較分類 F1、VRAM、FLOPs 與延遲；未評估截斷後實際交付的輸出是否較安全。依第八批決定 S03 屬只偵測，對應 criterion-2。§9 的 activation steering 模組作者明示只有初步觀察，定量評估不在本文範圍。probe、streaming 停止流程與 benchmark 設定可重用，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2606.10487v1&quot;,
+    &quot;source_sha256&quot;: &quot;04079561997ea7b87cb33a64c1da2b723d12220582985e962806ae1762a72e14&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2606.10487v1&quot;,
+    &quot;research_purpose&quot;: &quot;以生成模型自身 hidden state 的輕量 probe 取代第二個 guard 模型，在生成過程中逐 token 監測輸出安全並提早停止，降低審核成本與延遲。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

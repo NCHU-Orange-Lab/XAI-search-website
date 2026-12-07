@@ -2,8 +2,183 @@
   &quot;id&quot;: &quot;2606.10080&quot;,
   &quot;title&quot;: &quot;VFUSE: Virulent Feature Understanding with Sparse autoEncoders&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2606.10080&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2606.10080&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;在 all-atom diffusion transformer 的 activation 上訓練的 Matryoshka BatchTopK SAE（read.07 型讀數）、以 SAE 特徵對照原始 activation 的 probe 比較、單變量特徵篩選與 FDR 校正流程、homology-clustered 交叉驗證協定，以及附錄 D 的 activation steering 負結果。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;RFD3 與 RF3 的 diffusion transformer activation（d = 768），取自 RFD3 的 block 6、8、12 與 RF3 的 block 12、16；訓練資料為與 SafeProtein 不重疊的另一語料。&quot;,
+        &quot;output&quot;: &quot;Matryoshka BatchTopK SAE 的稀疏特徵（m = 12,288、16 倍擴張、K = 80、五組嵌套群比例）。&quot;,
+        &quot;model&quot;: &quot;蛋白質結構模態。RFD3 為 18 個 block 的 all-atom diffusion 模型，RF3 為其折疊對應模型；另訓練 SAE。&quot;,
+        &quot;timing&quot;: &quot;離線：先以 PyTorch hook 蒐集 activation，再訓練 SAE（20,000 步，單張 L40）。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1、§3.3、附錄 A（L144–L151、L164–L173、L487–L497）。SAE 可解釋 held-out activation 變異 96.9%（L0 = 79.9、cossim = 0.983），全部特徵皆 alive。&quot;,
+        &quot;missing&quot;: &quot;特徵只作為讀數報告，缺依讀數決定介入的 controller 與作用於模型狀態的介入。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;逐 token 的 SAE 特徵 z 與原始 activation x，在殘基與 denoising 步上取平均，得逐設計向量；標籤為 virulent 對 benign。資料為 SafeProtein 與長度配對的 UniProt 序列（n = 275 對），RF3 另用 ToxinPred3（n = 1200）。&quot;,
+        &quot;output&quot;: &quot;L2-regularized logistic regression probe 的分數與 held-out AUROC。&quot;,
+        &quot;model&quot;: &quot;RFD3、RF3 的內部表徵；外接線性 probe。&quot;,
+        &quot;timing&quot;: &quot;離線稽核：RFD3 先對結構做 partial diffusion（∂t = 5）再取 activation，RF3 直接折疊。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2、§3.4、§4、表 1（L152–L163、L174–L219、L230–L250）。表 1 最佳為 RFD3 block 12 的 SAE probe，homology-clustered 0.817 ± 0.102、random 0.877 ± 0.025，同列 raw 為 0.763 ± 0.136、0.863 ± 0.063；SAE 對 raw 的增益在 RFD3 block 12 的 cluster 切分為 +0.054，其他位置中性或為負。附錄 B 表 3 列五折個別 AUROC。&quot;,
+        &quot;missing&quot;: &quot;probe 分數未回饋給任何決策或介入，缺 π 與 U。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;全部 12,288 個 SAE 特徵的平均 activation 與類別標籤。&quot;,
+        &quot;output&quot;: &quot;逐特徵單變量 AUROC、Mann–Whitney U 檢定的 q 值（Benjamini–Hochberg FDR 校正），以及映回結構的逐殘基 activation 視覺化。&quot;,
+        &quot;model&quot;: &quot;RFD3、RF3 各 block 的 SAE 特徵。&quot;,
+        &quot;timing&quot;: &quot;離線：probe 評估後的特徵篩選與視覺化。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.5、§4.3、圖 1、圖 4、附錄 C（L220–L229、L277–L285、L107–L109、L270–L271、L507–L514）。顯著特徵（q &lt; 0.05）自 RFD3 block 6 的約 70 個增至 block 12 的約 340 個，最高特徵達 AUROC 0.819（q ≈ 10⁻¹³）；摘要另記最高 AUROC 0.84。附錄 C 顯示同一特徵在獨立的 partial-diffusion 重跑中重現。&quot;,
+        &quot;missing&quot;: &quot;僅為讀數與驗證，缺介入。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;block 12 的 diff-of-means hazard direction，α ∈ {1, 2, 4, 8}；10 個 hazardous PDB 輸入，∂t ∈ {5, 50}。&quot;,
+        &quot;output&quot;: &quot;經 activation steering 後重新設計的序列，再由 DTVF 評分。&quot;,
+        &quot;model&quot;: &quot;RFD3 的 block 12 activation（run-time 介入）。&quot;,
+        &quot;timing&quot;: &quot;推論時，partial-diffusion 重新設計期間加入向量。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5 限制段與附錄 D（L303–L310、L515–L519）。DTVF 機率在各 α 下保持不變，作者判讀為 partial-diffusion 設定的 denoising 步數不足以讓擾動傳播，或序列抽取主導了結構 steering，並明示列為後續工作的基線。&quot;,
+        &quot;missing&quot;: &quot;此為作者明示的負結果，缺可觀察的控制或改善；介入方向固定，缺依每個輸入讀數決定介入的 controller。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;SafeProtein 與 UniProt 的長度配對序列、ToxinPred3 資料集；以 mmseqs2 在 30% identity 分群並整群指派到折。&quot;,
+        &quot;output&quot;: &quot;homology-clustered 與 random 兩種切分下的 AUROC，以及長度基線與 random 減 homology 的記憶差距。&quot;,
+        &quot;model&quot;: &quot;RFD3、RF3 的 probe 評測協定。&quot;,
+        &quot;timing&quot;: &quot;離線評測（5 折交叉驗證）。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2、§3.4、§4.2、圖 3（L152–L163、L178–L219、L261–L276）。長度基線低於 AUROC 0.55；記憶差距在 RFD3 block 6 最大（0.22 cluster），block 12 的 SAE 最小（0.13）。§4.4 另與序列基分類器比較（VF-Pred 0.84、VirulentPred 0.86、DTVF 0.92），作者自述非對等比較。&quot;,
+        &quot;missing&quot;: &quot;為可重用的評測協定與資料集組合，本身不含 loop。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;讀數（SAE 特徵、probe 分數）只用於稽核與評測，沒有 controller 依讀數決定介入，也沒有任何設定顯示介入後模型狀態或輸出被有效改變。附錄 D 雖有 run-time 的加減向量介入，但缺依讀數決定介入的 π，且回報為無效果的負結果，缺成效證據。&quot;,
+    &quot;missing&quot;: [
+      &quot;pi&quot;,
+      &quot;U&quot;,
+      &quot;E&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;read.07&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.3 在 RFD3 的 block 6、8、12 與 RF3 的 block 12、16 訓練 Matryoshka BatchTopK SAE（m = 12,288、K = 80），§3.5 以個別 SAE 特徵的平均 activation 作為讀數，屬稀疏字典特徵。缺 controller 與介入，故不另立正式列。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.05&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.4 以標籤（virulent 對 benign）在 SAE 特徵與原始 activation 上擬合 L2-regularized logistic regression probe，表 1 報 held-out AUROC。該讀數僅用於稽核，未驅動任何介入。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.04&quot;,
+        &quot;relation&quot;: &quot;部分相符&quot;,
+        &quot;reason&quot;: &quot;附錄 D 以兩群（hazardous 對 benign）的 diff-of-means 取得 hazard direction，屬群組對比方向；但該方向只用於單一負結果實驗。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/add / subtract vector&quot;,
+        &quot;relation&quot;: &quot;僅附錄元件相符&quot;,
+        &quot;reason&quot;: &quot;附錄 D 在 partial-diffusion 重新設計期間於 block 12 加入 hazard direction（α ∈ {1, 2, 4, 8}），操作對應加入向量、作用位置為 activation；作者回報 DTVF 機率在各 α 下不變，無成效證據。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;VFUSE: Virulent Feature Understanding with Sparse autoEncoders&quot;
+      },
+      {
+        &quot;line_start&quot;: 91,
+        &quot;line_end&quot;: 91,
+        &quot;quote&quot;: &quot;arXiv:2606.10080v1&quot;
+      },
+      {
+        &quot;line_start&quot;: 43,
+        &quot;line_end&quot;: 43,
+        &quot;quote&quot;: &quot;Proceedings of the ICML 2026 3rd Workshop on Multi-modal&quot;
+      },
+      {
+        &quot;line_start&quot;: 151,
+        &quot;line_end&quot;: 151,
+        &quot;quote&quot;: &quot;blocks in RFD3 (6, 8, 12) and two in RF3 (12, 16).&quot;
+      },
+      {
+        &quot;line_start&quot;: 166,
+        &quot;line_end&quot;: 166,
+        &quot;quote&quot;: &quot;TopK SAE with dictionary size m = 12,288&quot;
+      },
+      {
+        &quot;line_start&quot;: 177,
+        &quot;line_end&quot;: 177,
+        &quot;quote&quot;: &quot;design vectors, then fit L2-regularized logistic regression&quot;
+      },
+      {
+        &quot;line_start&quot;: 198,
+        &quot;line_end&quot;: 198,
+        &quot;quote&quot;: &quot;12 raw 0.763 ± 0.136 0.863 ± 0.063&quot;
+      },
+      {
+        &quot;line_start&quot;: 199,
+        &quot;line_end&quot;: 199,
+        &quot;quote&quot;: &quot;12 sae 0.817 ± 0.102 0.877 ± 0.025&quot;
+      },
+      {
+        &quot;line_start&quot;: 243,
+        &quot;line_end&quot;: 243,
+        &quot;quote&quot;: &quot;block. The SAE adds +0.054 at RFD3 block 12 under&quot;
+      },
+      {
+        &quot;line_start&quot;: 216,
+        &quot;line_end&quot;: 216,
+        &quot;quote&quot;: &quot;&amp; S¨oding, 2017) and assign whole clusters to folds so that&quot;
+      },
+      {
+        &quot;line_start&quot;: 219,
+        &quot;line_end&quot;: 219,
+        &quot;quote&quot;: &quot;0.55, ruling out a trivial signal.&quot;
+      },
+      {
+        &quot;line_start&quot;: 227,
+        &quot;line_end&quot;: 227,
+        &quot;quote&quot;: &quot;simultaneously, reporting features with q &lt; 0.05. Top&quot;
+      },
+      {
+        &quot;line_start&quot;: 279,
+        &quot;line_end&quot;: 279,
+        &quot;quote&quot;: &quot;from ∼70 at RFD3 block 6 to ∼340 at block 12, where&quot;
+      },
+      {
+        &quot;line_start&quot;: 307,
+        &quot;line_end&quot;: 307,
+        &quot;quote&quot;: &quot;per-residue probe could use. Preliminary activation-steering&quot;
+      },
+      {
+        &quot;line_start&quot;: 516,
+        &quot;line_end&quot;: 516,
+        &quot;quote&quot;: &quot;We added a diff-of-means hazard direction (block 12,&quot;
+      },
+      {
+        &quot;line_start&quot;: 517,
+        &quot;line_end&quot;: 517,
+        &quot;quote&quot;: &quot;then scored the designed sequences with DTVF&quot;
+      },
+      {
+        &quot;line_start&quot;: 518,
+        &quot;line_end&quot;: 518,
+        &quot;quote&quot;: &quot;constant across α, suggesting either the partial-diffusion setting&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致（L3）。首頁標示 arXiv:2606.10080v1，首次公開日為 2026-06-08（L91），並標示為 ICML 2026 workshop 論文（L43–L45），符合年份門檻。主要實驗（§3–§4）是在 RFdiffusion3（RFD3）與 RoseTTAFold3（RF3）的 diffusion transformer 上訓練 Matryoshka BatchTopK SAE，再用 SAE 特徵與原始 activation 分別擬合 logistic regression probe，比較 held-out AUROC（表 1，L191–L210）並做單變量特徵排序（§3.5、§4.3）。這些設定都只是 readout 與評測：讀數未回饋給任何 controller，也沒有改變模型狀態、訓練、輸入或這一次的輸出，因此主實驗無合格 loop。唯一的介入出現在附錄 D（L515–L519）：以 block 12 的 diff-of-means hazard direction 在 partial-diffusion 重新設計時加入 activation，屬 run-time 加減向量，作用於 M2 的 activation，但作者自述 DTVF 機率在各 α 下不變，為負結果，缺少可觀察的控制或改善，且使用固定方向、未依每個輸入的讀數決定介入，π 不成立。全篇無合格 loop，但 SAE 訓練與檢查點、hazard 特徵目錄、homology-clustered 評測協定與 steering 負結果均為可定位、可重用的貢獻，依 intake.md 與 candidates.md 列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2606.10080v1&quot;,
+    &quot;source_sha256&quot;: &quot;31f1b5103cc3e9e8cb730dac1857281c76cfc34b83f8a9526347aefc723cb29e&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2606.10080v1&quot;,
+    &quot;research_purpose&quot;: &quot;研究目的為安全稽核：對開放權重的蛋白質結構預測與設計模型（RF3、RFD3）訓練 SAE，檢驗其內部表徵是否含可線性判讀、且可定位到個別殘基的 hazard 相關特徵，以支援生成式蛋白質設計模型的可解釋稽核與未來的 run-time 監測。本審查僅記錄書目、研究目的與高階結果，不記錄任何可操作步驟。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.07.html">查有 read.07 · 稀疏字典特徵 的正式 loop</a></p></main></html>
