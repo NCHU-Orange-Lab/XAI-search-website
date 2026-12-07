@@ -2,8 +2,83 @@
   &quot;id&quot;: &quot;2608.02560&quot;,
   &quot;title&quot;: &quot;Structured Memory for Edge Language Models: Persistent Context and Corpus Retrieval via O(1) SSM State Injection&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2608.02560&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2608.02560&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;PRECOG：離線預先編碼 chunk 的 24 層 SSM hidden state，查詢時依外部嵌入檢索並把最佳 state 注入為 recurrent state 初始值；SMC：以 state injection 實作的階層式持久記憶。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;chunk 文字經 TENNs-LLM 產生的 24 層 hidden state；query 與 chunk 的 all-MiniLM-L12-v2 嵌入&quot;,
+        &quot;output&quot;: &quot;以 top-1 stored state 初始化的 recurrent state，模型僅處理 query&quot;,
+        &quot;model&quot;: &quot;TENNs-LLM 1.2B gated-SSM，文字問答&quot;,
+        &quot;timing&quot;: &quot;state 離線預先計算；查詢時檢索與注入&quot;,
+        &quot;verified&quot;: &quot;表 3：SQuAD v1.1 dev 1,000 題，PRECOG top-1 EM 58.0／F1 73.4，in-context RAG 58.2／73.6&quot;,
+        &quot;missing&quot;: &quot;選擇注入 state 的訊號來自外部 encoder，缺受控模型的 interpretability readout&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;介入（state 初始化寫入）與效果評測已具備，但決定注入哪個 state 的訊號來自外部 sentence encoder 的 cosine similarity，缺受控模型內部的 interpretability readout。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;M2/initialization&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;式 (2) 以檢索到的 stored hidden state 初始化 SSM 各層 recurrent state。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;查詢時依 cosine similarity 取 top-k chunk，再取 top-1 state 注入；排序訊號不是合格讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/clamp / overwrite&quot;,
+        &quot;relation&quot;: &quot;用途相近&quot;,
+        &quot;reason&quot;: &quot;以預先計算的 state 直接取代 recurrent state 初始值；寫入值是快取的模型狀態，不由讀數決定。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 191,
+        &quot;line_end&quot;: 192,
+        &quot;quote&quot;: &quot;ϕ (all-MiniLM-L12-v2, 384-dim) produces the retrieval key ki = ϕ(ci)&quot;
+      },
+      {
+        &quot;line_start&quot;: 197,
+        &quot;line_end&quot;: 198,
+        &quot;quote&quot;: &quot;chunks by cosine similarity (k = 3 default), and demand-loads the corresponding states from flash&quot;
+      },
+      {
+        &quot;line_start&quot;: 199,
+        &quot;line_end&quot;: 199,
+        &quot;quote&quot;: &quot;The SSM’s recurrent state is then initialized from the top-1 stored hidden state:&quot;
+      },
+      {
+        &quot;line_start&quot;: 394,
+        &quot;line_end&quot;: 394,
+        &quot;quote&quot;: &quot;TENNs-LLM, PRECOG top-1 (ours) 58.0 73.4&quot;
+      },
+      {
+        &quot;line_start&quot;: 28,
+        &quot;line_end&quot;: 29,
+        &quot;quote&quot;: &quot;reducing prefill&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致，首頁標示 arXiv:2608.02560v1（2026-08-03），符合年份門檻。PRECOG 以外部 sentence encoder（all-MiniLM-L12-v2）對 chunk 文字與 query 編碼，依 cosine similarity 取回 chunk，再把離線預先計算的 SSM hidden state 寫入模型的 recurrent state 作為初始狀態。檢索訊號來自外部編碼器對文字的嵌入，不是受控模型的 interpretability readout；被注入的 hidden state 是預先計算的上下文快取，沒有被讀數分析後決定寫入參數。整篇缺合格讀數，對應 criterion-1。SSM state injection 機制、SMC 記憶整併與 SQuAD、HotpotQA、Natural Questions 的評測可重用，因此列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2608.02560v1&quot;,
+    &quot;source_sha256&quot;: &quot;f1c38dc0ecdffda1d2947079358faa5427cc6734c81f7fb1bef80f17b397c255&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2608.02560v1&quot;,
+    &quot;research_purpose&quot;: &quot;在邊緣裝置上以 SSM state injection 取代 in-context RAG 的 prefill，將 context 攝入成本降為 O(1)，並維持答題品質。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>
