@@ -2,8 +2,121 @@
   &quot;id&quot;: &quot;2603.10071&quot;,
   &quot;title&quot;: &quot;Dissecting Chronos: Sparse Autoencoders Reveal Causal Feature Hierarchies in Time Series Foundation Models&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2603.10071&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2603.10071&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;Chronos-T5-Large 各層 TopK SAE 特徵、以合成診斷資料相關性建立的時間序列概念分類，以及以 CRPS 量測的單一特徵與漸進消融協定。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;Chronos-T5-Large 在 encoder block 5、11、23，decoder block 11、23 殘差流及 decoder block 11 cross-attention 輸出的激活。&quot;,
+        &quot;output&quot;: &quot;每層 8,192 個 TopK（k=64）SAE 稀疏特徵。&quot;,
+        &quot;model&quot;: &quot;時間序列模態，Chronos-T5-Large（710M 參數）。&quot;,
+        &quot;timing&quot;: &quot;離線以約 100,000 個時間序列窗口抽取的激活訓練。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2、附錄 B（L62–80、L275–277）交代抽取點、SAE 結構與訓練設定。&quot;,
+        &quot;missing&quot;: &quot;特徵未被用來驅動任何介入決定。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;SAE 特徵在合成診斷資料（趨勢、季節性、水準位移、頻率掃描、異質變異雜訊）上的激活。&quot;,
+        &quot;output&quot;: &quot;十一類時間概念標籤；最大相關低於門檻者標為 unknown。&quot;,
+        &quot;model&quot;: &quot;同上 SAE 特徵。&quot;,
+        &quot;timing&quot;: &quot;離線分析。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2、§3.2、表 2（L85–89、L121–158）。49,152 個特徵中 8,462 個（17.2%）獲非 unknown 標籤，encoder block 23 的標記比例為 59.8%。&quot;,
+        &quot;missing&quot;: &quot;作者稱分類器為 heuristic，82.8% 特徵未標記；未用於控制。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;ETT 的 256 個 context window（prediction length 64、4 個 forecast sample）；延伸設定為 1,024 個窗口、8 個樣本、200 個特徵。&quot;,
+        &quot;output&quot;: &quot;單一特徵歸零後的 ΔCRPS，以及依 decoder-norm 排序累積消融 1–64 個特徵後的 CRPS。&quot;,
+        &quot;model&quot;: &quot;Chronos-T5-Large 三個 encoder 層的 SAE 特徵，歸零後解碼並 patch 回前向計算。&quot;,
+        &quot;timing&quot;: &quot;推論時 hook 式消融，只作量測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2、§3.1、§3.3、表 1、圖 1（L90–97、L100–119、L171–175）。392 次單一特徵消融的 ΔCRPS 皆為正，block 11 最大 38.61。漸進消融 block 11 的 CRPS 由 2.61 升至 25.32，block 23 由 3.62 降至 2.73；延伸設定由 3.59 至 3.58。&quot;,
+        &quot;missing&quot;: &quot;消融結果只作診斷，未依讀數選擇介入並以改善為目的比較；block 23 的 CRPS 下降未與隨機或其他對照比較。只用 ETT 與單一模型。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;消融只用於診斷特徵因果重要性，缺以讀數決定介入並以改善或控制為目的的設定與比較。block 23 漸進消融降低 CRPS 的結果未被作為介入方法評估，也無對照。&quot;,
+    &quot;missing&quot;: [
+      &quot;pi&quot;,
+      &quot;scope&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;read.07&quot;,
+        &quot;relation&quot;: &quot;元件相符&quot;,
+        &quot;reason&quot;: &quot;§2 以 TopK SAE 分解殘差流激活，得到稀疏字典特徵。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.08&quot;,
+        &quot;relation&quot;: &quot;用途相近&quot;,
+        &quot;reason&quot;: &quot;§2 以單一特徵歸零後的 ΔCRPS 量測特徵因果貢獻，但結果未被用來挑選元件或決定寫入，只作診斷。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/clamp / overwrite&quot;,
+        &quot;relation&quot;: &quot;操作相近&quot;,
+        &quot;reason&quot;: &quot;消融把 SAE 特徵碼設為 0 後解碼並 patch 回前向計算；此操作只用於量測，不屬讀數驅動的正式介入。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;DISSECTING CHRONOS: SPARSE AUTOENCODERS RE-&quot;
+      },
+      {
+        &quot;line_start&quot;: 51,
+        &quot;line_end&quot;: 51,
+        &quot;quote&quot;: &quot;arXiv:2603.10071v1  [cs.LG]  10 Mar 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 69,
+        &quot;line_end&quot;: 70,
+        &quot;quote&quot;: &quot;We train TopK sparse autoencoders (Cunningham et al., 2024) on the&quot;
+      },
+      {
+        &quot;line_start&quot;: 87,
+        &quot;line_end&quot;: 87,
+        &quot;quote&quot;: &quot;Classification uses Pearson correlations&quot;
+      },
+      {
+        &quot;line_start&quot;: 91,
+        &quot;line_end&quot;: 92,
+        &quot;quote&quot;: &quot;we zero each feature’s sparse code (zj ← 0), decode to produce modified activations,&quot;
+      },
+      {
+        &quot;line_start&quot;: 94,
+        &quot;line_end&quot;: 94,
+        &quot;quote&quot;: &quot;sorted by decoder-norm contribution (1, 2, 4, . . . , 64 features) and measure CRPS at each checkpoint.&quot;
+      },
+      {
+        &quot;line_start&quot;: 117,
+        &quot;line_end&quot;: 117,
+        &quot;quote&quot;: &quot;Enc. block 11 64 5.15 1.26 38.61 6.95 1.00 30.5×&quot;
+      },
+      {
+        &quot;line_start&quot;: 173,
+        &quot;line_end&quot;: 173,
+        &quot;quote&quot;: &quot;At encoder block 23, however, CRPS decreases from 3.62 to 2.73&quot;
+      },
+      {
+        &quot;line_start&quot;: 178,
+        &quot;line_end&quot;: 178,
+        &quot;quote&quot;: &quot;ablating them functions as implicit domain adaptation&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2603.10071v1，首次公開日為 2026-03-10，符合年份門檻；頁首標示 ICLR 2026 TSALM workshop，所附來源未另確認正式出版資訊。§2 在 Chronos-T5-Large 六個抽取點訓練 TopK SAE，以合成診斷資料的 Pearson 相關為特徵貼上時間序列概念標籤。§2 與 §3 的單一特徵消融與漸進消融把 SAE 特徵歸零後 patch 回前向計算，只量測 CRPS 變化，用於驗證特徵的因果重要性，屬 B01 pure diagnosis。漸進消融的順序依 decoder-norm 排序，作者將 block 23 的 CRPS 下降解讀為可能的隱性領域調適，但未把這項改動作為方法套用或比較，因此不形成合格 loop。SAE 特徵、概念分類器與消融協定可重用，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2603.10071v1&quot;,
+    &quot;source_sha256&quot;: &quot;29bdf092b9d90105476ef8d03cec3ff0f9835e462bc3ba9d6c29d5445a7e7178&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2603.10071v1&quot;,
+    &quot;research_purpose&quot;: &quot;以 sparse autoencoder 分析時間序列 foundation model 的內部表徵，檢驗特徵的因果重要性及各層時間概念的分布。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.07.html">查有 read.07 · 稀疏字典特徵 的正式 loop</a></p><p><a href="../class-read.08.html">查有 read.08 · 元件的因果定位 的正式 loop</a></p></main></html>
