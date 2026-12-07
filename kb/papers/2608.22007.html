@@ -2,8 +2,122 @@
   &quot;id&quot;: &quot;2608.22007&quot;,
   &quot;title&quot;: &quot;The Communication Map of a Transformer&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2608.22007&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2608.22007&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;以權重計算的 coupling coefficient 與全模型 communication map、head community 劃分、RW-PCA pooled coupling 子空間選擇、mean-ablation 與子空間投影刪除的介入套件，以及 induction gain 評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;模型權重：各 attention head、MLP neuron、embedding、positional 與 unembedding 的讀寫矩陣。&quot;,
+        &quot;output&quot;: &quot;每一對有序 writer–reader 的 coupling coefficient、相對 chance level 的顯著性，以及 head 圖的 community 劃分。&quot;,
+        &quot;model&quot;: &quot;GPT-2 small／medium／large、GPT-Neo-125M、Pythia-160m／2.8B／6.9B。&quot;,
+        &quot;timing&quot;: &quot;離線，只用權重（rotary 模型另以隨機 token 激活估計 positional matrix）。&quot;,
+        &quot;verified&quot;: &quot;arXiv v3 摘要與 §1、§3.5（L9–20、L61–67、L394–419）。map 從最強 head-to-head coupling 找回已知 induction circuit。&quot;,
+        &quot;missing&quot;: &quot;讀數只用於分析與選出要驗證的對象，未用於改進模型。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;map 的 induction community，或 pooled coupling 選出的二維 RW-PCA 子空間。&quot;,
+        &quot;output&quot;: &quot;mean-ablation 後的 head 輸出，或投影移除子空間後的 residual stream。&quot;,
+        &quot;model&quot;: &quot;§3.5 六個模型（GPT-2 small 至 Pythia-2.8B）；§4 六個模型至 Pythia-6.9B（GPT-Neo 除外）。&quot;,
+        &quot;timing&quot;: &quot;推論時以 hook 套用。&quot;,
+        &quot;verified&quot;: &quot;§3.5、§4.3、表 2、表 11（L409–417、L477–482、L502–507、L525–533）。GPT-2 small community 消融摧毀 94.7% induction gain，隨機對照中位數 1.9%；RW-PCA 刪除摧毀 82–96%，隨機子空間接近 0。&quot;,
+        &quot;missing&quot;: &quot;介入只用於驗證因果重要性，量到的是 induction 能力被破壞，屬 pure diagnosis。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;BOS 加 128 個均勻隨機 token 再完整重複的 prompt，以及 Pile 自然文本樣本。&quot;,
+        &quot;output&quot;: &quot;induction gain（第一與第二區塊平均 next-token loss 差）與自然文本 loss 上升（nats）。&quot;,
+        &quot;model&quot;: &quot;同上。&quot;,
+        &quot;timing&quot;: &quot;介入前後評估。&quot;,
+        &quot;verified&quot;: &quot;§3.5 式 (6)、附錄 B（L402–412、L1203–1204）。&quot;,
+        &quot;missing&quot;: &quot;評測針對能力移除，未有改進或控制的任務指標。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;讀數已驅動元件或子空間的選擇與刪除，但介入只用於驗證所選對象對 induction 的因果重要性，量到的是能力被破壞；缺以讀數驅動改動來改進模型或控制輸出的設定與結果。&quot;,
+    &quot;missing&quot;: [
+      &quot;E&quot;,
+      &quot;scope&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;read.10&quot;,
+        &quot;relation&quot;: &quot;元件相符&quot;,
+        &quot;reason&quot;: &quot;coupling coefficient 以 writer 寫入矩陣與 reader 讀取矩陣的 Frobenius 範數比計算，屬由模型權重算出的內部統計。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§4.1 從十個 pooled coupling 特徵向量中依 PosRatio 取最高的兩個方向；§3.5 依 map 的 community 劃分選出要消融的 head 集合。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/ablate&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.5 與附錄 C.4 對 head 集合做 mean-ablation，並與大小和逐層數量相符的隨機集合比較，用於量測所選元件的效應。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/scale / mask / reweight&quot;,
+        &quot;relation&quot;: &quot;操作相近&quot;,
+        &quot;reason&quot;: &quot;§4.3 在每層輸入與 unembedding 前以 x−VV⊤x 投影移除二維子空間，作用於 residual stream 激活；目的仍是量測，不是改進。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;The Communication Map of a Transformer&quot;
+      },
+      {
+        &quot;line_start&quot;: 48,
+        &quot;line_end&quot;: 48,
+        &quot;quote&quot;: &quot;arXiv:2608.22007v3  [cs.LG]  7 Nov 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 9,
+        &quot;line_end&quot;: 10,
+        &quot;quote&quot;: &quot;charts every\npotential communication channel from the geometry of the model’s weights alone&quot;
+      },
+      {
+        &quot;line_start&quot;: 394,
+        &quot;line_end&quot;: 394,
+        &quot;quote&quot;: &quot;3.5 Validation by ablation&quot;
+      },
+      {
+        &quot;line_start&quot;: 412,
+        &quot;line_end&quot;: 413,
+        &quot;quote&quot;: &quot;freezing the full\nthirty-head community’s outputs destroys 94.7% of the model’s induction gain&quot;
+      },
+      {
+        &quot;line_start&quot;: 455,
+        &quot;line_end&quot;: 456,
+        &quot;quote&quot;: &quot;we thus select as the induction-critical pair the two most position-specific bands&quot;
+      },
+      {
+        &quot;line_start&quot;: 479,
+        &quot;line_end&quot;: 480,
+        &quot;quote&quot;: &quot;by replacing the residual stream’s activation x by x−VV⊤x&quot;
+      },
+      {
+        &quot;line_start&quot;: 525,
+        &quot;line_end&quot;: 525,
+        &quot;quote&quot;: &quot;Deleting the two RW-PCA directions destroys 82–96% of the induction gain on every&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致，首頁標示 arXiv:2608.22007v3（2026-11-07），arXiv 編號顯示首次公開於 2026 年，符合年份門檻。本文從權重幾何計算每一對 writer–reader 的 coupling coefficient，建立整個 transformer 的 communication map（對照 read.10）。兩個介入實驗都是讀數選出對象後只量測其效應：§3.5 標題為 Validation by ablation，mean-ablate map 劃出的 induction community，量 induction gain 被摧毀的比例；§4 以 pooled coupling 的特徵向量與 PosRatio 選出二維 residual subspace，投影刪除後量 induction gain 與自然文本 loss 上升。兩者都在刪除能力後只做量測，未以讀數驅動的改動改進模型或示範對輸出的控制，依 B01 pure diagnosis 不收正式列。map、coupling 統計與介入套件已公開，可重用，因此列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2608.22007v3&quot;,
+    &quot;source_sha256&quot;: &quot;a2a41c190f3fff50f513b81aa11dae8e1b38a4902e4d506c27f7c2269c4a6651&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2608.22007v3&quot;,
+    &quot;research_purpose&quot;: &quot;從權重建立整個 transformer 各元件之間的 communication map，回答哪些元件經由 residual stream 互相溝通，並以消融與子空間刪除驗證 map 找出的 induction 機制。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.10.html">查有 read.10 · 模型內部統計量 的正式 loop</a></p></main></html>
