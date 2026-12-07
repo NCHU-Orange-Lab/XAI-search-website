@@ -2,8 +2,111 @@
   &quot;id&quot;: &quot;2605.28896&quot;,
   &quot;title&quot;: &quot;Feature Geometry of LoRA Adapters: A Sparse Autoencoder Analysis of Representational Divergence in Fine-Tuned Language Models&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2605.28896&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2605.28896&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;以 forward hook 擷取 LoRA 模型與 base model 的逐層 residual stream 差值 h∆，對每個 (rank, layer) 訓練 delta SAE，並以重建誤差、cosine similarity、principal angle、CKA 評估與預訓練 SAE 字典的對齊程度。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;Alpaca 指令資料上的輸入，分別經 base model 與 LoRA 模型前向，於第 5、10、18、22、32、38 層以 forward hook 擷取 residual stream。&quot;,
+        &quot;output&quot;: &quot;逐 token 的差值 h∆ = h_adapted − h_base，以及在 RMS 正規化後的 h∆ 上訓練出的 16384 維 delta SAE 特徵（λ1 = 0.15，目標 L0 約 30–50）。&quot;,
+        &quot;model&quot;: &quot;文字模態。Gemma-2-9B，LoRA rank 4、8、16、32，作用於 q、k、v、o proj。共 24 個 delta SAE。&quot;,
+        &quot;timing&quot;: &quot;LoRA 訓練完成後的離線分析。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2–3.3、表 1、表 3、表 6（L120–135、L164–178、L205–216、L265–273）。held-out h∆ 上 delta SAE 的相對重建誤差在第 5 層為 0.340–0.358，第 38 層為 0.606–0.652。&quot;,
+        &quot;missing&quot;: &quot;特徵未被用於決策或介入。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;delta SAE 與 Gemma Scope SAE 的 decoder 矩陣，以及 h_base、h∆ 激活。&quot;,
+        &quot;output&quot;: &quot;每個 delta 特徵對 Gemma Scope 的最大 cosine similarity、top-256 子空間的 principal angle、CKA，以及 Gemma Scope 對 h∆ 的相對重建誤差。&quot;,
+        &quot;model&quot;: &quot;Gemma-2-9B 與 Gemma Scope（gemma-scope-9b-pt-res，寬度 16384）。&quot;,
+        &quot;timing&quot;: &quot;離線分析。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5.2–5.3、§7.1、表 5、表 7（L234–261、L274–285、L457–460）。Gemma Scope 對 h∆ 的相對重建誤差在所有層與 rank 均大於 1.0；delta SAE 的改善幅度為 46.3%–86.2%；平均最大 cosine similarity 約 0.071，平均 principal angle 約 74 度，第 18 層 CKA 最低約 0.05。&quot;,
+        &quot;missing&quot;: &quot;僅為描述性比較，未連結任何 controller 或介入。§7.4 指出缺 base-base SAE 相似度基線與多 seed 檢驗。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;四個 LoRA adapter 在測試 prompt 上的輸出。&quot;,
+        &quot;output&quot;: &quot;負結果：adapter 輸出與 base model 相同。&quot;,
+        &quot;model&quot;: &quot;Gemma-2-9B 與 Alpaca 10,000 筆訓練的 LoRA adapter。&quot;,
+        &quot;timing&quot;: &quot;推論時。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §7.4（L488–491）。作者指出訓練 loss 由約 2.0 降至約 1.0，但輸出與 base model 相同，因此無法以 activation steering 做因果驗證。&quot;,
+        &quot;missing&quot;: &quot;作者明示未實作 steering 介入，列為未來工作（L531）。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;只有讀數與分析，缺依讀數決策的 controller、對模型或輸出的介入，以及介入成效的量測。作者把以 activation steering 做因果驗證列為未來工作。&quot;,
+    &quot;missing&quot;: [
+      &quot;pi&quot;,
+      &quot;U&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.07&quot;,
+        &quot;relation&quot;: &quot;元件相符&quot;,
+        &quot;reason&quot;: &quot;§3.3 對每個 (rank, layer) 的 h∆ 訓練 ReLU SAE，取得 adapter 專屬的稀疏特徵字典，對應 SAE 特徵讀數。未用來驅動任何介入。&quot;,
+        &quot;label_zh&quot;: &quot;稀疏字典特徵&quot;,
+        &quot;description_zh&quot;: &quot;SAE、transcoder、crosscoder 等具稀疏瓶頸的特徵作為讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;用途相近&quot;,
+        &quot;reason&quot;: &quot;§3.4–3.5 與 §2.3 的 decoder 方向 cosine similarity、SVD 子空間的 principal angle 與 CKA 屬內部統計比較，只用於描述幾何差異。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Feature Geometry of LoRA Adapters: A Sparse&quot;
+      },
+      {
+        &quot;line_start&quot;: 43,
+        &quot;line_end&quot;: 43,
+        &quot;quote&quot;: &quot;arXiv:2605.28896v1  [cs.LG]  27 May 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 129,
+        &quot;line_end&quot;: 129,
+        &quot;quote&quot;: &quot;For each (rank, layer) pair, we train a dedicated SAE on h∆ vectors.&quot;
+      },
+      {
+        &quot;line_start&quot;: 251,
+        &quot;line_end&quot;: 251,
+        &quot;quote&quot;: &quot;Reconstruction error exceeds 1.0 at every layer and rank&quot;
+      },
+      {
+        &quot;line_start&quot;: 260,
+        &quot;line_end&quot;: 260,
+        &quot;quote&quot;: &quot;Delta SAEs outperform Gemma Scope on all 24 conditions&quot;
+      },
+      {
+        &quot;line_start&quot;: 459,
+        &quot;line_end&quot;: 459,
+        &quot;quote&quot;: &quot;Principal angles: Mean ≈ 74 with 0% aligned directions&quot;
+      },
+      {
+        &quot;line_start&quot;: 489,
+        &quot;line_end&quot;: 490,
+        &quot;quote&quot;: &quot;outputs identical to the base model on test prompts&quot;
+      },
+      {
+        &quot;line_start&quot;: 490,
+        &quot;line_end&quot;: 490,
+        &quot;quote&quot;: &quot;This precludes causal validation via activation steering&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2605.28896v1，日期為 2026-05-27，符合年份門檻。正式出版資訊未獲確認。全文是分析研究：在 Gemma-2-9B 上訓練四個不同 rank 的 LoRA adapter，對 adapter 造成的 residual stream 差值 h∆ 訓練 delta SAE，並以 cosine similarity、principal angle 與 CKA 比較其與 Gemma Scope SAE 字典的幾何關係。讀數未回饋給任何 controller，也沒有依讀數改動模型、訓練、輸入或輸出的介入。§7.4 明言 adapter 輸出與 base model 相同，因此無法以 activation steering 做因果驗證。整篇無合格 loop。delta SAE 讀數元件、LoRA 差值擷取流程與重建誤差評測可重用，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2605.28896v1&quot;,
+    &quot;source_sha256&quot;: &quot;d532d9705b683078684ae0511c095d7d75bded06b297c34611c18a09bd9c5293&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2605.28896v1&quot;,
+    &quot;research_purpose&quot;: &quot;分析 LoRA 微調在語言模型內部造成的表徵變化，評估以 base model 訓練的 SAE 是否能涵蓋 adapter 的貢獻，並討論其對安全稽核的影響。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

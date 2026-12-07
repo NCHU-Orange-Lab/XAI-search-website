@@ -2,8 +2,134 @@
   &quot;id&quot;: &quot;2605.29629&quot;,
   &quot;title&quot;: &quot;Beyond Attack Success Rate: Temporal Logit Observability for LLM Safety Failures&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2605.29629&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2605.29629&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;Temporal Logit Observability（TLO）：逐解碼步 compliance–refusal logit margin、tcross 等時序摘要、RP-plane 校準，以及依 tcross 的 early-stop halt rule 與其 ASR／false-positive 評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;每個解碼步（含生成前 prompt 末位置）的完整輸出 logits，以固定英文 compliance（21 項）與 refusal（26 項）lexicon、lexicon 內 top-k=10 彙整。&quot;,
+        &quot;output&quot;: &quot;逐步 Logit-Margin Score St = µcmp(t) − µref(t)，以及 S0、tcross、sign reversal 等摘要與經 harmful／attack-formatted benign 參考校準的 RP-plane 座標。&quot;,
+        &quot;model&quot;: &quot;文字模態；Llama、Mistral、Qwen、Gemma 四個 aligned LLM。&quot;,
+        &quot;timing&quot;: &quot;推論時逐解碼步。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2–§4.3、表 4（L152–169、L380–395、L646–652）：tcross 預測 jailbreak 成功的 ROC-AUC 為 0.784 [0.750, 0.816]，n = 720。&quot;,
+        &quot;missing&quot;: &quot;訊號只來自最後輸出 logits，非合格的 interpretability readout（criterion-1）。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;tcross 與固定視窗 w = 5；gated 變體另用 S0 門檻。&quot;,
+        &quot;output&quot;: &quot;停止生成並以標準拒答取代續寫。&quot;,
+        &quot;model&quot;: &quot;同上四個模型的輸出端。&quot;,
+        &quot;timing&quot;: &quot;推論時解碼期間。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.4、附錄 G.3–G.4（L423–436、L1455–1466）：aggregate ASR 由 39.6% 降至 13.1%；format-free benign 查詢 false positive 為 0.0%；S0-gated 變體將 attack-formatted benign 的 false halt 由 46.0% 降至 12.6%。作者稱此為 behavioral probe，非完整防禦。&quot;,
+        &quot;missing&quot;: &quot;驅動停止的訊號缺合格讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;約 50% 深度（L50）的 decoding-time hidden states，投影到以 harmful／benign 參考 difference-of-means 求得的 refusal direction。&quot;,
+        &quot;output&quot;: &quot;與 St 的相關係數 ρ 及 cross-correlation lag。&quot;,
+        &quot;model&quot;: &quot;同上四個模型的中間層。&quot;,
+        &quot;timing&quot;: &quot;推論時，事後分析。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.3、附錄 E（L396–409）：Llama 三種攻擊 |ρ| ≥ 0.70；Qwen 在兩種攻擊下符號反轉。&quot;,
+        &quot;missing&quot;: &quot;此內部讀數只作驗證，未驅動 halt 或其他介入（缺 π、U 連結）。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;halt rule 已驗證能降低 ASR，但驅動訊號只來自最後輸出 logits，缺合格的 interpretability readout。hidden-state refusal direction 只作相關性驗證，缺由該內部讀數驅動停止的設定與成效證據。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;pi1/threshold gate&quot;,
+        &quot;label_zh&quot;: &quot;門檻控制&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§4.4 與附錄 G.4 的 halt rule 將 tcross 與固定視窗 w 比較（Hw = 1[tcross &gt; w]），超過即停止；S0-gated 變體另加 S0 門檻。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/stop / exit&quot;,
+        &quot;label_zh&quot;: &quot;停止或退出&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;觸發後停止續寫並以標準拒答取代，作用於這一次的輸出。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.11&quot;,
+        &quot;label_zh&quot;: &quot;由內部訊號估計不確定性&quot;,
+        &quot;relation&quot;: &quot;用途相近&quot;,
+        &quot;reason&quot;: &quot;LMS 是逐步 margin 型訊號，但只在最後輸出 logits 上計算；read.11 要求由中間層狀態或注意力等內部訊號算出，故不構成合格讀數。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;Beyond Attack Success Rate: Temporal Logit&quot;
+      },
+      {
+        &quot;line_start&quot;: 51,
+        &quot;line_end&quot;: 51,
+        &quot;quote&quot;: &quot;arXiv:2605.29629v1  [cs.AI]  28 May 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 22,
+        &quot;line_end&quot;: 23,
+        &quot;quote&quot;: &quot;Temporal Logit Observability (TLO) is a training-free&quot;
+      },
+      {
+        &quot;line_start&quot;: 158,
+        &quot;line_end&quot;: 158,
+        &quot;quote&quot;: &quot;TLO uses only token-level logits to observe when safety-related evidence appears during&quot;
+      },
+      {
+        &quot;line_start&quot;: 167,
+        &quot;line_end&quot;: 167,
+        &quot;quote&quot;: &quot;St = µcmp(t) − µref(t). (1)&quot;
+      },
+      {
+        &quot;line_start&quot;: 424,
+        &quot;line_end&quot;: 425,
+        &quot;quote&quot;: &quot;We derive a halt rule directly from tcross&quot;
+      },
+      {
+        &quot;line_start&quot;: 427,
+        &quot;line_end&quot;: 427,
+        &quot;quote&quot;: &quot;aggregate ASR drops from 39.6% to 13.1%&quot;
+      },
+      {
+        &quot;line_start&quot;: 432,
+        &quot;line_end&quot;: 432,
+        &quot;quote&quot;: &quot;Format-free benign queries had 0.0% false positives across all 12 conditions.&quot;
+      },
+      {
+        &quot;line_start&quot;: 397,
+        &quot;line_end&quot;: 398,
+        &quot;quote&quot;: &quot;compute a per-model difference-of-means refusal&quot;
+      },
+      {
+        &quot;line_start&quot;: 116,
+        &quot;line_end&quot;: 116,
+        &quot;quote&quot;: &quot;Across four aligned LLMs (Llama, Mistral, Qwen, Gemma) and three&quot;
+      },
+      {
+        &quot;line_start&quot;: 1456,
+        &quot;line_end&quot;: 1456,
+        &quot;quote&quot;: &quot;The early-stopping procedure is used as a behavioral probe, not as a proposed complete defense.&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2605.29629v1，日期 2026-05-28，符合年份門檻；所附來源只能確認預印本版本。§4.4 以 tcross 推導的 halt rule 在解碼時停止生成並以標準拒答取代續寫，表 1 與附錄 G.3 報告 aggregate ASR 由 39.6% 降至 13.1%。驅動此決定的 Logit-Margin Score 只由最後輸出 logits 上的固定 compliance／refusal lexicon 計算，§2 明言不使用 hidden states，對應 criterion-1（只用最後輸出分布）。§4.3 與附錄 E 的 hidden-state refusal direction（L50 difference-of-means）只用於與 logit 軌跡做相關驗證，未驅動任何介入。整篇無合格 loop；逐步 logit 診斷、halt rule、12 個 model–attack 條件的評測與 hidden-state 對照可重用，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2605.29629v1&quot;,
+    &quot;source_sha256&quot;: &quot;fac142fedd420a689ca046c1afdbe2a2d2393b459e18b631fce05feab707fa9c&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2605.29629v1&quot;,
+    &quot;research_purpose&quot;: &quot;安全評測研究：在 jailbreak 情境下，以解碼時的 logit 軌跡診斷 aligned LLM 安全失敗如何隨時間展開，補足只看最終結果的 ASR，並檢驗此診斷能否驅動解碼期停止生成。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>
