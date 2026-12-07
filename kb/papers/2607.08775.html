@@ -2,8 +2,125 @@
   &quot;id&quot;: &quot;2607.08775&quot;,
   &quot;title&quot;: &quot;HALO: Hybrid Adaptive Latent Reasoning for Language Models&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2607.08775&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2607.08775&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;HALO 的逐 token keep gate（logit 特徵＋stability check）、budgeted monotonic token halting、selected-token latent refinement，以及 MMLU-Pro／GPQA-Diamond 與 average applied refine steps 的品質–compute 評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;refinement 各步的當前 logits，以及（若有）與前一步 logits 的變化所算出的 token-level gate features。&quot;,
+        &quot;output&quot;: &quot;每個 token 的 keep probability；超過門檻且預測尚未穩定才執行該步 refinement。&quot;,
+        &quot;model&quot;: &quot;文字模態。凍結的 microsoft/Phi-4-mini-instruct 加上可訓練的 refinement／controller 模組。&quot;,
+        &quot;timing&quot;: &quot;推論時（亦用於訓練），每個 refinement 步逐 token 決定。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2.2、§2.4、§4.2（L75–82、L169–177、L319–323）說明 gate 流程；附錄 A.2（L618–623）說明 gate 以 oracle-style controller supervision 等目標學得。&quot;,
+        &quot;missing&quot;: &quot;gate features 的具體算式未說明；gate 為以任務與路由目標訓練的 learned controller，缺合格讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;coarse 階段後的 eligible tokens 及其 learned-gain token score。&quot;,
+        &quot;output&quot;: &quot;前 0.35 比例（至少 8 個）的 token 進入 selected-token latent refinement block，其他 token 跳過後合併。&quot;,
+        &quot;model&quot;: &quot;refinement 模組內的 selected-token 狀態與 latent scratchpad state。&quot;,
+        &quot;timing&quot;: &quot;推論時同一次前向中；monotonic halting，被剔除的 token 不再啟用。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2.2–2.3、附錄 A.1（L83–96、L151–158、L595–604）。&quot;,
+        &quot;missing&quot;: &quot;learned-gain score 的輸入與訓練目標細節未說明，缺合格讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;frozen backbone、fixed-1、fixed-2 與 HALO 在 MMLU-Pro、GPQA-Diamond 及 internal harness 上的結果。&quot;,
+        &quot;output&quot;: &quot;Table 1：HALO 平均 35.66 ± 0.43，fixed-1 35.41 ± 1.01，fixed-2 35.25 ± 0.78，frozen 35.18；MMLU-Pro 以 frozen 38.54 最高。Table 2：HALO token acc. 0.7066 ± 0.0004、average applied refine steps 0.776 ± 0.009，fixed-2 為 0.7067 ± 0.0008、2.000。&quot;,
+        &quot;model&quot;: &quot;Phi-4-mini-instruct 加 refinement 模組，六個 seed。&quot;,
+        &quot;timing&quot;: &quot;訓練後以 lm-eval 及 internal harness 評估。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3、§4.1–4.2、Table 1–2（L182–237、L275–297、L309–324）。&quot;,
+        &quot;missing&quot;: &quot;結果驗證的是 learned controller 的整體效益，無合格讀數驅動的介入可對應。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;gate features 與 learned-gain token score 的輸入未在原文具體定義；gate 與打分以任務、budget 與 oracle-style 路由目標訓練，依 U01／T38 屬 learned controller。若要成為正式 loop，須有明確的合格讀數（例如 refinement 中間步 logit 的 entropy 或層間分布差）並由原文定位。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;U2/stop / exit&quot;,
+        &quot;relation&quot;: &quot;用途相近&quot;,
+        &quot;reason&quot;: &quot;§2.2 與 §2.4：keep probability 低於門檻或預測已穩定的 token 跳過 refinement，被 halting 的 token 不再重新啟用，屬依訊號提前停止該 token 的額外計算；但其他 token 仍續算並於最後合併，非唯一計算提早結束。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§2.2 與附錄 A.1：對 eligible tokens 打分，只取 top-scoring 的 0.35 預算比例（至少 8 個）送入第二階段。打分本身為學得元件，資格仍取決於讀數來源。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;缺證&quot;,
+        &quot;reason&quot;: &quot;gate 輸入為當步 logits 與前一步 logits 變化的特徵，原文未給算式，無法對照 read.09、read.10 或 read.11 的定義。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;HALO: Hybrid Adaptive Latent Reasoning for&quot;
+      },
+      {
+        &quot;line_start&quot;: 47,
+        &quot;line_end&quot;: 47,
+        &quot;quote&quot;: &quot;arXiv:2607.08775v1  [cs.CL]  3 May 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 78,
+        &quot;line_end&quot;: 79,
+        &quot;quote&quot;: &quot;the model computes token-level gate features from the current logits and, when available, the change&quot;
+      },
+      {
+        &quot;line_start&quot;: 80,
+        &quot;line_end&quot;: 80,
+        &quot;quote&quot;: &quot;a token is refined only if that keep probability exceeds threshold and its prediction is not already&quot;
+      },
+      {
+        &quot;line_start&quot;: 86,
+        &quot;line_end&quot;: 86,
+        &quot;quote&quot;: &quot;monotonic halting rule: only the top-scoring fraction of eligible tokens, subject to a minimum token&quot;
+      },
+      {
+        &quot;line_start&quot;: 90,
+        &quot;line_end&quot;: 90,
+        &quot;quote&quot;: &quot;The winning configuration uses a learned-gain token score together with a budget fraction of 0.35&quot;
+      },
+      {
+        &quot;line_start&quot;: 620,
+        &quot;line_end&quot;: 620,
+        &quot;quote&quot;: &quot;gate warm-start/oracle-style controller&quot;
+      },
+      {
+        &quot;line_start&quot;: 284,
+        &quot;line_end&quot;: 284,
+        &quot;quote&quot;: &quot;HALO (adaptive) 38.33 ± 0.37 33.00 ± 0.99 35.66 ± 0.43&quot;
+      },
+      {
+        &quot;line_start&quot;: 295,
+        &quot;line_end&quot;: 295,
+        &quot;quote&quot;: &quot;HALO (adaptive) 0.7066 ± 0.0004 0.0106 ± 0.0004 0.776 ± 0.009&quot;
+      },
+      {
+        &quot;line_start&quot;: 294,
+        &quot;line_end&quot;: 294,
+        &quot;quote&quot;: &quot;Single-state baseline (fixed-2) 0.7067 ± 0.0008 0.0107 ± 0.0008 2.000 ± 0.000&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2607.08775v1，日期 2026-05-03，符合年份門檻；正式出版資訊未獲確認。HALO 在凍結的 Phi-4-mini-instruct 之上加可訓練的 refinement 模組，以 gate head 依當步 logits 與前一步 logits 變化算出的特徵決定逐 token 是否 refine，再以 learned-gain token score 取前 35% 送入第二階段 latent refinement（§2.2、§2.4）。gate head 與 token score 以 next-token 目標、anytime supervision、compute budget 正則與 oracle-style controller supervision 訓練（附錄 A.2），屬以任務或路由目標學得的 learned controller，不是以讀數目標標籤監督的 probe。論文未說明 gate features 的具體算式（例如 entropy、margin 或分布差）與 learned-gain score 的輸入，無法確認是否存在合格的 interpretability readout；決定訊號依原文只來自 refinement 各步的輸出 logits 與學得打分。因整篇缺可定位的合格讀數，不立正式列。逐 token 自適應計算的控制流程、Table 1–2 的品質與 compute 對照可重用，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2607.08775v1&quot;,
+    &quot;source_sha256&quot;: &quot;a044be38f118d46d35d4734ae21b9be98db140783fdc4217ae8f77b51f5fd4db&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2607.08775v1&quot;,
+    &quot;research_purpose&quot;: &quot;在凍結的預訓練語言模型上以少量自適應的額外 latent refinement 計算，改善推理品質與品質–compute 取捨。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>
