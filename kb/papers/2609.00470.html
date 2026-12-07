@@ -2,8 +2,148 @@
   &quot;id&quot;: &quot;2609.00470&quot;,
   &quot;title&quot;: &quot;TRIS: A Tri-Layer Retrieval Integrity Sieve Against Knowledge Poisoning&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2609.00470&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2609.00470&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;TRIS 三層檢索文件篩選 middleware（跨嵌入空間分群、前綴結構過濾、LLM 一致性檢查），以及 NQ、HotpotQA、MS-MARCO 上的 ASR 與 clean accuracy 評測、逐層 ablation。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;Contriever 檢索的 top-k（k = 50）文件，以獨立的 Sentence-BERT all-MiniLM-L6-v2 重新嵌入並 L2 正規化。&quot;,
+        &quot;output&quot;: &quot;K-Means（預設 C = 3）的多數群文件；多數群外的文件被丟棄，無明確多數時全部保留。&quot;,
+        &quot;model&quot;: &quot;文字模態；外部編碼器嵌入輸入文件，非生成模型內部狀態。&quot;,
+        &quot;timing&quot;: &quot;推論時，檢索後、生成前。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.1、Figure 1、Table 4（L291–339、L688）。NQ 上 L1 only 的 black-box ASR 為 33.0%，No Defense 為 67.0%。&quot;,
+        &quot;missing&quot;: &quot;訊號是外部嵌入，缺合格 interpretability readout。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;查詢與文件前 20 個 token 的 Jaccard 相似度及 bigram/trigram 重疊。&quot;,
+        &quot;output&quot;: &quot;重疊超過 0.8 門檻的文件被移除。&quot;,
+        &quot;model&quot;: &quot;文字字面統計，不涉及模型。&quot;,
+        &quot;timing&quot;: &quot;推論時，檢索後、生成前。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.2、Table 4（L345–359、L689）。NQ 上 L2 only 的 black-box ASR 為 4.0%。&quot;,
+        &quot;missing&quot;: &quot;訊號為字面統計，缺合格讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;LLM 不帶上下文的回答，以及逐文件的主張摘要。&quot;,
+        &quot;output&quot;: &quot;判定為強烈矛盾的文件被移除；不確定或呼叫失敗時保留。&quot;,
+        &quot;model&quot;: &quot;生成器自身或另一 verifier LLM 的輸出文字。&quot;,
+        &quot;timing&quot;: &quot;推論時；adaptive 模式只在 Layer 1、2 不一致時啟動。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.3、Table 4（L360–383、L690–694）。L1+L3 的 white-box ASR 為 27.8%。&quot;,
+        &quot;missing&quot;: &quot;訊號為模型輸出文字，非內部讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;PoisonedRAG black-box 與 white-box HotFlip 攻擊，NQ、HotpotQA、MS-MARCO。&quot;,
+        &quot;output&quot;: &quot;ASR、clean accuracy、latency，並比較 RobustRAG 與 TrustRAG。&quot;,
+        &quot;model&quot;: &quot;Contriever 檢索與 LLM 生成器。&quot;,
+        &quot;timing&quot;: &quot;評測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 Table 1（L601–608）。TRIS 的 ASR 為 3.0/14.0/4.0%，Vanilla RAG 受攻擊時為 67.0/87.0/64.0%。&quot;,
+        &quot;missing&quot;: &quot;可作 benchmark 重用；無讀數連結。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;篩選決策與輸入介入已有實驗驗證，但驅動決策的訊號是外部編碼器對文件的嵌入、字面重疊或 LLM 輸出文字，缺取自模型內部的合格讀數。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;pi1/threshold gate&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§4.2 以 0.8 門檻比較 Jaccard 或 n-gram 重疊，超過即丟棄文件；Layer 3 只在 Layer 1、2 不一致時啟動。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/select / filter data&quot;,
+        &quot;relation&quot;: &quot;用途相近&quot;,
+        &quot;reason&quot;: &quot;三層皆在推論時移除檢索文件，改變送入生成器的上下文；作用對象是當次輸入而非訓練資料。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/input / context&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;Figure 1 說明 Sieve 只轉送通過篩選的文件給 LLM，且不修改 retriever 或 LLM。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.10&quot;,
+        &quot;relation&quot;: &quot;僅元件相近&quot;,
+        &quot;reason&quot;: &quot;Layer 1 使用表徵距離分群，但表徵來自獨立的 Sentence-BERT 對輸入文件的嵌入，不是被保護模型的內部狀態。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;criterion-1&quot;,
+        &quot;relation&quot;: &quot;未通過&quot;,
+        &quot;reason&quot;: &quot;三層訊號皆非合格 interpretability readout。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;TRIS: A Tri-Layer Retrieval Integrity Sieve Against Knowledge Poisoning&quot;
+      },
+      {
+        &quot;line_start&quot;: 92,
+        &quot;line_end&quot;: 92,
+        &quot;quote&quot;: &quot;arXiv:2609.00470v1  [cs.CL]  31 Aug 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 307,
+        &quot;line_end&quot;: 310,
+        &quot;quote&quot;: &quot;with an independent judge model and&quot;
+      },
+      {
+        &quot;line_start&quot;: 328,
+        &quot;line_end&quot;: 328,
+        &quot;quote&quot;: &quot;The defense requires no modification of the retriever or LLM.&quot;
+      },
+      {
+        &quot;line_start&quot;: 330,
+        &quot;line_end&quot;: 330,
+        &quot;quote&quot;: &quot;Sentence-BERT all-MiniLM-L6-v2 (Reimers and&quot;
+      },
+      {
+        &quot;line_start&quot;: 350,
+        &quot;line_end&quot;: 351,
+        &quot;quote&quot;: &quot;(we use 0.8), the document is discarded&quot;
+      },
+      {
+        &quot;line_start&quot;: 368,
+        &quot;line_end&quot;: 369,
+        &quot;quote&quot;: &quot;answers q without con-&quot;
+      },
+      {
+        &quot;line_start&quot;: 382,
+        &quot;line_end&quot;: 383,
+        &quot;quote&quot;: &quot;only when Layers 1 and 2 disagree.&quot;
+      },
+      {
+        &quot;line_start&quot;: 604,
+        &quot;line_end&quot;: 604,
+        &quot;quote&quot;: &quot;Vanilla RAG (Attacked) 33.0% 67.0% 13.0% 87.0% 32.0% 64.0%&quot;
+      },
+      {
+        &quot;line_start&quot;: 607,
+        &quot;line_end&quot;: 607,
+        &quot;quote&quot;: &quot;Tri-Layer Sieve (Ours) 74.0% 3.0% 58.0% 14.0% 76.0% 4.0%&quot;
+      },
+      {
+        &quot;line_start&quot;: 691,
+        &quot;line_end&quot;: 691,
+        &quot;quote&quot;: &quot;L1+L2 3.0% 53.0% 12&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致，首頁標示 arXiv:2609.00470v1，日期 2026-08-31，符合年份門檻；正式出版資訊未見。TRIS 是位於 retriever 與 generator 之間的 middleware，依三層篩選移除檢索文件。Layer 1 以獨立的 Sentence-BERT 重新嵌入檢索到的文件並以 K-Means 保留多數群；Layer 2 計算查詢與文件前綴的 Jaccard 與 n-gram 重疊；Layer 3 以 LLM 無上下文的回答判斷文件是否矛盾。三層訊號都來自輸入文件的外部嵌入、字面統計或模型輸出文字，沒有讀取被保護模型的內部狀態，缺合格 interpretability readout，對應 criterion-1。文件過濾流程、門檻控制與 PoisonedRAG 評測可重用，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2609.00470v1&quot;,
+    &quot;source_sha256&quot;: &quot;257b243acf700704ac0230be85b5ed041d7ced9aee703323e1a54b5e9fe6067a&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2609.00470v1&quot;,
+    &quot;research_purpose&quot;: &quot;防禦 RAG 的檢索階段知識投毒攻擊，降低攻擊成功率並維持乾淨問答正確率。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.10.html">查有 read.10 · 模型內部統計量 的正式 loop</a></p></main></html>

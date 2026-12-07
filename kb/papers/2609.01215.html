@@ -2,8 +2,122 @@
   &quot;id&quot;: &quot;2609.01215&quot;,
   &quot;title&quot;: &quot;REFACTOR-VLA: Unsupervised Library Learning of Typed Motor Programs&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2609.01215&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2609.01215&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;以 world model latent rollout 定義的 Behavioral-Equivalence Kernel（BEK）及其 Siamese amortizer、MDL 與 return-preservation 收錄門檻、typed-λ library 改寫訓練目標，以及 LIBERO 四套件的 skill 分群 NMI 評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;LIBERO trajectory fragment（T=16）經凍結 Phase A Mϕ 的 encode_fragment 得到 latent zT。&quot;,
+        &quot;output&quot;: &quot;kχ 的 L2-normalized embedding 與成對 BEK 距離，再以 fixed-k KMeans 分群。&quot;,
+        &quot;model&quot;: &quot;188M DreamerV3-style latent world model Mϕ（凍結 DINOv2-base 視覺編碼器）與 2.4M Siamese amortizer kχ。&quot;,
+        &quot;timing&quot;: &quot;sleep phase，離線。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2、§4.4、表 1–2（L214–247、L286–294、L319–342）。+InfoNCE 的 NMI：object 0.462±0.021、spatial 0.867±0.025、goal 0.915±0.013、libero_10 0.754±0.010（n=3），無 InfoNCE 平均 0.493；對最強已發表基線平均 Δ=+0.184。&quot;,
+        &quot;missing&quot;: &quot;只驗證分群品質（NMI 對 task_index），未接到可量測的控制或改善。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;anti-unification 得到的候選 abstraction、BEK soundness、Kv=32 verifier rollout 的 return 差、MDL gain。&quot;,
+        &quot;output&quot;: &quot;收錄或拒收候選，取前 Kmax=8 個。&quot;,
+        &quot;model&quot;: &quot;library Ft。&quot;,
+        &quot;timing&quot;: &quot;sleep phase 的 library refactor 步驟。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.4、附錄 D.3（L270–279、L1096–1102）。移除 gate 時收錄約 47 個候選（有 gate 為 3 個），held-out NMI 與基線無顯著差異。&quot;,
+        &quot;missing&quot;: &quot;LIBERO 無 reward，return-preservation gate 未啟用；gate 對 policy 表現的影響未量測。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;收錄的 abstraction 與 demonstration 的語言及動作序列。&quot;,
+        &quot;output&quot;: &quot;library-conditioned 的 hierarchical 訓練目標，用於訓練 TPE 與 LCAD。&quot;,
+        &quot;model&quot;: &quot;VLA policy πθ 的 TPE 與 4-layer rectified-flow LCAD。&quot;,
+        &quot;timing&quot;: &quot;wake phase 訓練。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.3、§4.3、§4.7（L263–269、L312–318、L362–369）。改寫 256/256 demonstration、用到 2/3 abstraction，TPE accuracy 1.000、verr=0.084，落在無 library 基線 ±0.02 內；motor subspace 在 5 個 MDL 門檻下皆得 0 個 abstraction。&quot;,
+        &quot;missing&quot;: &quot;作者表示 library conditioning 不改變 action distribution，未報任務成功率或其他改善。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;讀數（BEK 距離與分群）已驗證分群品質，門檻收錄與改寫訓練目標也已實作，但缺少由此介入造成 policy 行為或任務表現改善的量測；return-preservation gate 在 LIBERO 上未啟用。&quot;,
+    &quot;missing&quot;: [
+      &quot;E&quot;,
+      &quot;scope&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;read.10&quot;,
+        &quot;relation&quot;: &quot;元件相符&quot;,
+        &quot;reason&quot;: &quot;§3.2 BEK 為 1 − cosine(kχ(τ), kχ(τ′))，kχ 以 Mϕ.encode_fragment 的 latent 蒸餾，再做無標籤 KMeans；對應另一模組內部表徵的相似度與無標籤聚類。Mϕ 與 policy 同屬 REFACTOR-VLA 系統，但是否符合收錄條件第 1 條的同系統讀取未經主結果檢驗。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/threshold gate&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.4 每個候選 abstraction 須同時通過 BEK soundness、return-preservation（ε=0.05）與 MDL gain &gt; 4 nats 才收錄。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/augment data&quot;,
+        &quot;relation&quot;: &quot;用途相近&quot;,
+        &quot;reason&quot;: &quot;§3.3 以 library 將 demonstration 改寫成 library-conditioned 目標供 wake-phase 訓練，屬重新標記訓練資料；但原文顯示改寫未改變 action distribution，未量到改善。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;REFACTOR-VLA: Unsupervised Library Learning of&quot;
+      },
+      {
+        &quot;line_start&quot;: 49,
+        &quot;line_end&quot;: 49,
+        &quot;quote&quot;: &quot;arXiv:2609.01215v1  [cs.LG]  1 Sep 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 232,
+        &quot;line_end&quot;: 233,
+        &quot;quote&quot;: &quot;Pairwise BEK is 1 − ⟨kχ(τ ), kχ(τ ′)⟩.&quot;
+      },
+      {
+        &quot;line_start&quot;: 276,
+        &quot;line_end&quot;: 276,
+        &quot;quote&quot;: &quot;(i) BEK soundness is within εt, (ii) return-preservation is within ε=0.05 over Kv =32 verifier rollouts&quot;
+      },
+      {
+        &quot;line_start&quot;: 212,
+        &quot;line_end&quot;: 213,
+        &quot;quote&quot;: &quot;LIBERO has no reward column, wret = 0 throughout, so the return-preservation gate (§3.4) is present&quot;
+      },
+      {
+        &quot;line_start&quot;: 269,
+        &quot;line_end&quot;: 269,
+        &quot;quote&quot;: &quot;so library conditioning does not alter the action distribution.&quot;
+      },
+      {
+        &quot;line_start&quot;: 317,
+        &quot;line_end&quot;: 317,
+        &quot;quote&quot;: &quot;and verr = 0.084, within ±0.02 of the no-library baseline&quot;
+      },
+      {
+        &quot;line_start&quot;: 290,
+        &quot;line_end&quot;: 290,
+        &quot;quote&quot;: &quot;object 0.928 0.285 0.462 ± 0.021 0.427 ± 0.030&quot;
+      },
+      {
+        &quot;line_start&quot;: 342,
+        &quot;line_end&quot;: 342,
+        &quot;quote&quot;: &quot;Mean 0.566 0.749 +0.184&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致，首頁標示 arXiv:2609.01215v1，日期 2026-09-01，符合年份門檻；正式出版資訊未獲確認。§3.2–3.4 以 latent world model Mϕ 的 fragment encoding 蒸餾出 Siamese amortizer kχ，用其 cosine 距離（BEK）做 KMeans 分群，再經 BEK soundness、return-preservation 與 MDL gain 三道門檻收錄 abstraction，改寫 demonstration 後訓練 wake-phase policy。讀數可對照 read.10（另一模組內部表徵的相似度與無標籤分群），但主結果（表 1、表 2、表 11）只量 BEK 分群的 NMI，屬讀數品質驗證；介入端（library-conditioned 改寫後訓練 TPE 與 LCAD）只報告 velocity error 落在無 library 基線 ±0.02 內，作者明言 library conditioning 不改變 action distribution，未量到介入帶來的控制或改善。LIBERO 無 reward，return-preservation gate 未啟用。world model latent 是否屬同系統合格讀數也未經任務結果檢驗。整篇無合格 loop，但 BEK、typed-λ library 與 LIBERO 分群評測可重用，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2609.01215v1&quot;,
+    &quot;source_sha256&quot;: &quot;bb8a4cde67104407953d42c2dfd152b7489f5f560d327e68bee14bb0cc36a512&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2609.01215v1&quot;,
+    &quot;research_purpose&quot;: &quot;以 world model 動態定義的行為等價度量自動發現可重用的 typed motor program skill library，改善 VLA 在長時程操作任務的可重用性與可解讀性。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.10.html">查有 read.10 · 模型內部統計量 的正式 loop</a></p></main></html>

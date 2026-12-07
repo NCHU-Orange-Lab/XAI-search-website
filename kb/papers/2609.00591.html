@@ -2,8 +2,120 @@
   &quot;id&quot;: &quot;2609.00591&quot;,
   &quot;title&quot;: &quot;A Glance Is All You Need: Single-Pass Fine-Grained Image Captioning with SimLoss&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2609.00591&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2609.00591&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;SimLoss：以 pooled hidden state 對齊凍結影像嵌入的 InfoNCE 訓練目標、黑箱嵌入 cosine reward 的 GRPO 變體，以及 IIW-400 上的細粒度 caption 評測與延遲比較。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;MS COCO 影像與固定 captioning prompt；Qwen2.5-VL-7B 各 token hidden states 的 mean pool，以及凍結 Qwen3-VL-Embed 的影像嵌入。&quot;,
+        &quot;output&quot;: &quot;批次內 InfoNCE loss，用於更新 LoRA 與兩層 MLP projector。&quot;,
+        &quot;model&quot;: &quot;影像與文字模態。Qwen2.5-VL-7B（LoRA）為受訓模型，Qwen3-VL-Embed 為凍結嵌入模型。&quot;,
+        &quot;timing&quot;: &quot;訓練時；推論時移除 projector、嵌入模型與 loss。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §4.1–4.2、圖 2、§6.1（L373–500、L582–592）。表 3（L645–659）中 SimLoss FFT 的 precision 0.8485、F1 0.7023，plain Qwen2.5-VL-7B 為 0.7884、0.6815；CapMAS F1 為 0.7025。&quot;,
+        &quot;missing&quot;: &quot;進入 loss 的是學得 projector 的輸出，缺合格 interpretability readout。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;取樣的 caption 與影像，經 Gemini 2 Embed 黑箱嵌入。&quot;,
+        &quot;output&quot;: &quot;caption 與影像嵌入的 cosine reward，以 GRPO 更新 policy。&quot;,
+        &quot;model&quot;: &quot;Qwen 7B 級 VLM（LoRA），外部黑箱嵌入模型。&quot;,
+        &quot;timing&quot;: &quot;訓練時。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §4.3、表 3（L501–522、L656）。SimLoss GRPO 的 recall 0.6015、CLAIR 0.858、precision 0.8227、F1 0.6949。&quot;,
+        &quot;missing&quot;: &quot;reward 來自輸出文字的外部嵌入，非受訓模型內部讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;IIW-400 影像、IIW 人工描述與 CapMAS 評測協定。&quot;,
+        &quot;output&quot;: &quot;CLAIR、precision、recall、F1、caption 長度與 A100 每張延遲。&quot;,
+        &quot;model&quot;: &quot;plain Qwen2.5-VL-7B、CapMAS、PAPO、PAPO+YOLO、FeedQuill 與 SimLoss 各變體。&quot;,
+        &quot;timing&quot;: &quot;推論後評測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §3.3、§6.1–6.3、表 3–4（L225–241、L595–598、L645–672）。CapMAS 115.31 秒／張，SimLoss FFT 5.77 秒／張，表列 speedup 20.0×。&quot;,
+        &quot;missing&quot;: &quot;評測元件本身不含 loop。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;訓練目標使用的 hidden state 先經學得的 projector 才進入 loss，未見獨立、可解讀的內部讀數決定介入；GRPO 變體的 reward 只依輸出文字與外部嵌入模型。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;criterion-1&quot;,
+        &quot;relation&quot;: &quot;不符原因&quot;,
+        &quot;reason&quot;: &quot;pooled hidden state 只作為端到端學得 projector 的輸入，再與凍結影像嵌入計算 InfoNCE，依 T11 例外不算合格讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/becomes objective&quot;,
+        &quot;relation&quot;: &quot;操作相近&quot;,
+        &quot;reason&quot;: &quot;§4.1 式 (11) 將投影後表徵與影像嵌入的 cosine 相似度放入訓練 loss；但進入 loss 的是學得映射的輸出。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/gradient update&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§4.2 與圖 2 說明梯度只更新 LoRA 與 projector，推論時移除 projector 與嵌入模型。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;Single-Pass Fine-Grained Image Captioning with SimLoss&quot;
+      },
+      {
+        &quot;line_start&quot;: 72,
+        &quot;line_end&quot;: 72,
+        &quot;quote&quot;: &quot;arXiv:2609.00591v2  [cs.CV]  29 Sep 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 392,
+        &quot;line_end&quot;: 393,
+        &quot;quote&quot;: &quot;sentationproducedbyQwen2.5-VL-7B.Weattachalearned&quot;
+      },
+      {
+        &quot;line_start&quot;: 396,
+        &quot;line_end&quot;: 397,
+        &quot;quote&quot;: &quot;In our implementation, gϕ is a two-layer multilayer percep-&quot;
+      },
+      {
+        &quot;line_start&quot;: 471,
+        &quot;line_end&quot;: 471,
+        &quot;quote&quot;: &quot;The loss updates only LoRA and the projector,&quot;
+      },
+      {
+        &quot;line_start&quot;: 512,
+        &quot;line_end&quot;: 512,
+        &quot;quote&quot;: &quot;rSim(v, ˆy) = cos(zI , zT ). (13)&quot;
+      },
+      {
+        &quot;line_start&quot;: 655,
+        &quot;line_end&quot;: 655,
+        &quot;quote&quot;: &quot;SimLoss FFT Qwen3-VL-Embed 0.844 0.8485 0.5991 0.7023 114.86±13.06&quot;
+      },
+      {
+        &quot;line_start&quot;: 647,
+        &quot;line_end&quot;: 647,
+        &quot;quote&quot;: &quot;Plain Qwen2.5-VL-7B 0.842 0.7884 0.6002 0.6815 347.55±46.82&quot;
+      },
+      {
+        &quot;line_start&quot;: 667,
+        &quot;line_end&quot;: 667,
+        &quot;quote&quot;: &quot;SimLoss FFT (ours) 0.7023 5.77 20.0×&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2609.00591v2，日期 2026-09-29，論文編號顯示首次公開於 2026 年 9 月，符合年份門檻。§4.1–4.2 的 SimLoss FFT 將 Qwen2.5-VL-7B 的 token hidden states 做 mean pool，經端到端學得的兩層 MLP projector 映射到凍結的 Qwen3-VL-Embed 影像嵌入空間，以 InfoNCE 更新 LoRA 與 projector。原始激活只作為學得映射的輸入，屬 T11 例外所列情形，不另算合格 interpretability readout，對應 criterion-1。§4.3 的 SimLoss GRPO 以外部嵌入模型對生成 caption 與影像的 cosine 作 reward，訊號來自輸出文字而非受訓模型內部。表 3、表 4 提供 IIW-400 的 precision、recall、F1、CLAIR 與延遲比較，訓練目標、評測流程與基線可重用，因此列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2609.00591v2&quot;,
+    &quot;source_sha256&quot;: &quot;b7399359faeaba15c59cd0bd0e876ae95b969d533fa7c025a35a305cc7e6352c&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2609.00591v2&quot;,
+    &quot;research_purpose&quot;: &quot;在不使用人工細粒度 caption 或多階段 pipeline 偽標註的情況下，訓練單次推論的細粒度影像 captioner，提升 precision 並降低推論延遲。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

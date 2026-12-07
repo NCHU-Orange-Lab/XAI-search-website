@@ -2,8 +2,141 @@
   &quot;id&quot;: &quot;2609.00816&quot;,
   &quot;title&quot;: &quot;Can Scene Text Recognition Read Rare Compositions?&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2609.00816&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2609.00816&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;以字詞頻率與字元 n-gram 新穎度建立的 5×5 分層診斷、PARSeq 的 layer-wise q5/q5 probe 與 attention-entropy ratio 診斷、16 種 mitigation 的負結果，以及依輸出信心特徵選候選的 AR∪CTC router。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;六個標準英文 STR benchmark 的測試影像與參考語料；非拉丁文字改用字元稀有度與字元 bigram 新穎度。&quot;,
+        &quot;output&quot;: &quot;每張影像落入 5×5 格之一，q5/q5 角落 n = 474，用以比較角落與 q3/q3 中心的準確率。&quot;,
+        &quot;model&quot;: &quot;九個英文 STR 模型及中、日、阿拉伯文模型，共 13 組（語言、模型）。&quot;,
+        &quot;timing&quot;: &quot;評估時，對既有測試集離線分層。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 摘要與 §1（L10–38、L68–89）：九個英文模型角落低於中心 10–18 pt，13/13 組方向一致。&quot;,
+        &quot;missing&quot;: &quot;診斷工具本身不含讀數驅動的介入。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;PARSeq 各 encoder block 與 decoder mean-pool 的 hidden states，以及 decoder 第一層 self/cross attention entropy。&quot;,
+        &quot;output&quot;: &quot;判斷樣本是否位於 q5/q5 的 probe AUC（encoder 0.60–0.70，decoder 0.80），以及 attention-entropy 比值約 0.27 升至 0.44。&quot;,
+        &quot;model&quot;: &quot;PARSeq（影像文字辨識）。&quot;,
+        &quot;timing&quot;: &quot;推論後離線分析。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.4、附錄 G、I（L517–520、L538–549、L1079–1082、L1120–1126）。&quot;,
+        &quot;missing&quot;: &quot;讀數未回饋給 controller，也未驅動任何介入。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;LoRA-AR 與 SVTRv2（3-way 另加 CLIP4STR-Huge）的預測及 21／24 個輸出信心特徵。&quot;,
+        &quot;output&quot;: &quot;每張影像選出預測正確機率最高的模型輸出。&quot;,
+        &quot;model&quot;: &quot;STR 模型輸出選擇階段，router 為 logistic regression。&quot;,
+        &quot;timing&quot;: &quot;推論時，各模型完成預測後。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5.4、表 5、附錄 E（L647–660、L630–631、L1026–1035、L1140–1145）。2-way router q5/q5 為 88.4%，比 SVTRv2 高 0.6 pt，p = 0.43。&quot;,
+        &quot;missing&quot;: &quot;特徵為 max-softmax、entropy、log-prob 等最終輸出信心，缺合格讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;PARSeq 基線與 16 種 inference、loss、data、PEFT 層級的 mitigation。&quot;,
+        &quot;output&quot;: &quot;q5/q5、q3/q3 與總體準確率比較；只有 AR→CTC 架構改變的 +2.5 pt 排除零（p = 0.02）。&quot;,
+        &quot;model&quot;: &quot;PARSeq、SVTRv2、CLIP4STR 等。&quot;,
+        &quot;timing&quot;: &quot;訓練與推論。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5.2–5.3、表 5（L592–646、L621–631）。&quot;,
+        &quot;missing&quot;: &quot;mitigation 未由讀數選擇或驅動。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;probe 與 attention 讀數只作診斷，未驅動介入。router 有選答的決策與成效，但輸入只有輸出信心特徵，缺合格讀數；LoRA-AR 置於 decoder MLP 僅被描述為與 probe 結果一致，未以讀數決定介入。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;pi&quot;,
+      &quot;scope&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§5.4 與附錄 E 的 router 依每個模型預測正確的機率取最大者，但輸入是輸出信心特徵，不是合格讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/select candidate&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;router 從 LoRA-AR 與 SVTRv2（或再加 CLIP4STR-Huge）的已完成預測中選出一個輸出。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;僅診斷元件相近&quot;,
+        &quot;reason&quot;: &quot;§4.4 由 PARSeq hidden states 訓練 linear probe 判斷樣本是否位於 q5/q5，並量測 decoder self/cross attention entropy 比值；兩者均未回饋給 controller。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Can Scene Text Recognition Read Rare Compositions?&quot;
+      },
+      {
+        &quot;line_start&quot;: 96,
+        &quot;line_end&quot;: 96,
+        &quot;quote&quot;: &quot;arXiv:2609.00816v1  [cs.CV]  1 Sep 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 59,
+        &quot;line_end&quot;: 60,
+        &quot;quote&quot;: &quot;We do not propose a new&quot;
+      },
+      {
+        &quot;line_start&quot;: 518,
+        &quot;line_end&quot;: 519,
+        &quot;quote&quot;: &quot;A layer-wise linear probe for “is this sample&quot;
+      },
+      {
+        &quot;line_start&quot;: 538,
+        &quot;line_end&quot;: 538,
+        &quot;quote&quot;: &quot;to AUC 0.80 at the decoder mean-pool (Appendix G)&quot;
+      },
+      {
+        &quot;line_start&quot;: 544,
+        &quot;line_end&quot;: 545,
+        &quot;quote&quot;: &quot;of self- to cross-attention entropy rises monotonically from&quot;
+      },
+      {
+        &quot;line_start&quot;: 593,
+        &quot;line_end&quot;: 594,
+        &quot;quote&quot;: &quot;We next run 16 candidate mitigations spanning four interven-&quot;
+      },
+      {
+        &quot;line_start&quot;: 630,
+        &quot;line_end&quot;: 630,
+        &quot;quote&quot;: &quot;+ 2-way router (LoRA-AR ∪ SVTRv2) ensemble 88.4 +3.2 98.6 96.80&quot;
+      },
+      {
+        &quot;line_start&quot;: 1140,
+        &quot;line_end&quot;: 1142,
+        &quot;quote&quot;: &quot;tures (max-softmax min/mean/geomean, sequence log-prob,&quot;
+      },
+      {
+        &quot;line_start&quot;: 1032,
+        &quot;line_end&quot;: 1033,
+        &quot;quote&quot;: &quot;At inference, the argmax router picks the&quot;
+      },
+      {
+        &quot;line_start&quot;: 659,
+        &quot;line_end&quot;: 659,
+        &quot;quote&quot;: &quot;cally indistinguishable from SVTRv2 (p = 0.43)&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2609.00816v1，首次公開日為 2026-09-01，符合年份門檻；正文另有 AAAI 2026 版權聲明，正式出版資訊未經其他來源確認。§4.4 的 layer-wise linear probe 與 decoder attention-entropy ratio 只用於診斷失敗機制，讀數未回饋給任何 controller。§5 的 16 種 mitigation（temperature、LM rescoring、loss、資料增補、LoRA-AR）未由讀數驅動。§5.4 的 confidence-routed ensemble 依每個預測的 max-softmax、entropy、log-prob 等輸出信心特徵訓練 logistic-regression router 選出候選，特徵屬最終輸出機率，缺合格的 interpretability readout。整篇無合格 loop。兩軸分層診斷、q5/q5 子集、probe 結果與 router 選答可重用，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2609.00816&quot;,
+    &quot;source_sha256&quot;: &quot;e3f01f39330f89c760749f38ca51bd13ff8af12c14cba30c86e48258e044e989&quot;,
+    &quot;source_version&quot;: &quot;sha256:e3f01f39330f89c760749f38ca51bd13ff8af12c14cba30c86e48258e044e989&quot;,
+    &quot;research_purpose&quot;: &quot;檢驗 scene text recognition 在罕見字詞與罕見字元組合上的失敗，定位其機制於 autoregressive decoder 的 lexical prior，並評估既有 mitigation 能回收多少差距。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>
