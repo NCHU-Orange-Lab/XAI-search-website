@@ -2,8 +2,145 @@
   &quot;id&quot;: &quot;2609.17376&quot;,
   &quot;title&quot;: &quot;Large Language Models Develop Belief State Geometry In-Context&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2609.17376&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2609.17376&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;以 linear probe 從 residual stream 解碼 HMM belief state、以 probe 學出的 affine embedding 對 belief subspace 做 steering／patching，以及 6 個開源 LLM × 40 個 HMM 的 in-context 預測與 KL 評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;HMM 產生的 token 序列輸入 LLM 後各層 residual stream 激活，以及由 ground-truth HMM 算出的 belief state。&quot;,
+        &quot;output&quot;: &quot;每層 linear probe 解碼的 belief state 與 R2。&quot;,
+        &quot;model&quot;: &quot;文字模態。Qwen3.5-9B、Qwen3.5-4B、Llama-3.1-8B、Llama-3.2-3B、Gemma-4-E4B、Gemma-4-E2B。&quot;,
+        &quot;timing&quot;: &quot;推論後離線擬合，每層每序列各一個 probe。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §5.2、圖 3（L323–332）：peak R2 0.83–0.99，shuffled beliefs 與 random beliefs 控制 probe 的 R2 極低。附錄 F 另以不同切分檢驗。&quot;,
+        &quot;missing&quot;: &quot;讀數未驅動任何介入決策。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;probe 學出的 affine embedding，實驗者指定的 past-consistent、past-inconsistent 或 random 目標 belief 序列。&quot;,
+        &quot;output&quot;: &quot;最後 k 個位置的 residual stream 被 steering（加差向量）或 patching（覆寫）後的激活與輸出分布。&quot;,
+        &quot;model&quot;: &quot;上列 LLM 的單一層 residual stream。&quot;,
+        &quot;timing&quot;: &quot;推論期，對最後 k∈{1,5,10} 個 token（log-NTP 分析為 k=5,000）。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §6.1–6.2、圖 6–7（L557–594、L631–694）：後三分之一層介入時，相對目標 NTP 的 KL 接近甚至低於未修改模型，random belief 控制無此位移；附錄 I 以 NTP-preserving 方向對照 random 方向。&quot;,
+        &quot;missing&quot;: &quot;目標 belief 非由讀數決定；只量 KL 與 probe R2，無任務指標或行為比率，依 U06 屬 pure diagnosis。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;40 個 HMM（30 個新設計）產生的序列。&quot;,
+        &quot;output&quot;: &quot;以 KL divergence 衡量的 in-context 預測準確度，並與 k-HMM 對照。&quot;,
+        &quot;model&quot;: &quot;上列六個 LLM。&quot;,
+        &quot;timing&quot;: &quot;推論期評測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §3–4、附錄 D、K.1（L104–106、L210–263）。&quot;,
+        &quot;missing&quot;: &quot;屬評測資料，無介入。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;介入目標由實驗者指定，缺讀數驅動的控制決策；介入結果只量 KL divergence 與後續層 probe R2，缺實際輸出任務指標、行為比率或生成品質的控制或改善證據。&quot;,
+    &quot;missing&quot;: [
+      &quot;pi&quot;,
+      &quot;E&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.05&quot;,
+        &quot;label_zh&quot;: &quot;用標籤判讀模型表徵&quot;,
+        &quot;relation&quot;: &quot;元件相符&quot;,
+        &quot;reason&quot;: &quot;§5 以 ground-truth HMM belief state 為標籤，在每層 residual stream 訓練 linear probe，peak R2 為 0.83–0.99，並以 shuffled 與 random belief 控制 probe 對照。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/add / subtract vector&quot;,
+        &quot;label_zh&quot;: &quot;加入或減去向量&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§6.1 的 steering 在 residual stream 加上目標與當前 belief 經 embedding 映射後的差向量。目標由實驗者指定，非讀數決定。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/clamp / overwrite&quot;,
+        &quot;label_zh&quot;: &quot;固定或覆寫&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§6.1 的 patching 以目標 belief 的 embedding 直接取代激活。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;criterion-2&quot;,
+        &quot;label_zh&quot;: &quot;收錄條件二：讀數須實際改變模型或輸出&quot;,
+        &quot;relation&quot;: &quot;排除依據相符&quot;,
+        &quot;reason&quot;: &quot;介入只為驗證 belief subspace 的因果性，輸出端只量 KL divergence，依 B01 與 U06 屬 pure diagnosis。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;Belief State Geometry In-Context&quot;
+      },
+      {
+        &quot;line_start&quot;: 55,
+        &quot;line_end&quot;: 55,
+        &quot;quote&quot;: &quot;40th Conference on Neural Information Processing Systems (NeurIPS 2026).&quot;
+      },
+      {
+        &quot;line_start&quot;: 56,
+        &quot;line_end&quot;: 56,
+        &quot;quote&quot;: &quot;arXiv:2609.17376v2  [cs.LG]  13 Nov 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 27,
+        &quot;line_end&quot;: 28,
+        &quot;quote&quot;: &quot;peak probe R2-values of 0.83–0.99 across HMM and LLM combinations&quot;
+      },
+      {
+        &quot;line_start&quot;: 189,
+        &quot;line_end&quot;: 189,
+        &quot;quote&quot;: &quot;We evaluate six LLMs: Qwen3.5-9B and Qwen3.5-4B&quot;
+      },
+      {
+        &quot;line_start&quot;: 558,
+        &quot;line_end&quot;: 559,
+        &quot;quote&quot;: &quot;identified by linear regression. A unique embedding is trained per layer&quot;
+      },
+      {
+        &quot;line_start&quot;: 567,
+        &quot;line_end&quot;: 567,
+        &quot;quote&quot;: &quot;Steering. Replace activation hℓ,t(x1:N ) with hℓ,t(x1:N ) + ∆ℓ,t&quot;
+      },
+      {
+        &quot;line_start&quot;: 570,
+        &quot;line_end&quot;: 570,
+        &quot;quote&quot;: &quot;Patching. Replace activation hℓ,t(x1:N ) with embℓ(ηtarget,t)&quot;
+      },
+      {
+        &quot;line_start&quot;: 572,
+        &quot;line_end&quot;: 572,
+        &quot;quote&quot;: &quot;In general, the sequence of target belief states (ηtarget,t)N t=N −k+1 is arbitrary.&quot;
+      },
+      {
+        &quot;line_start&quot;: 586,
+        &quot;line_end&quot;: 587,
+        &quot;quote&quot;: &quot;measuring the KL divergence between the intervened&quot;
+      },
+      {
+        &quot;line_start&quot;: 542,
+        &quot;line_end&quot;: 542,
+        &quot;quote&quot;: &quot;we use causal interventions to provide evidence supporting this hypothesis.&quot;
+      },
+      {
+        &quot;line_start&quot;: 689,
+        &quot;line_end&quot;: 689,
+        &quot;quote&quot;: &quot;random-belief control (blue) shows no such shift.&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。arXiv 編號 2609 表示首次公開於 2026-09，正文標示 arXiv:2609.17376v2（2026-11-13）並註明 NeurIPS 2026，符合年份門檻。§5 以 linear probe 從 residual stream 解碼 HMM belief state；§6 以 probe 學出的 embedding 對 belief subspace 做 steering 與 patching。目標 belief 由實驗者依 HMM 取樣序列指定，不是由讀數決定的介入；作者把介入定位為檢驗 belief state 的因果相關性，且輸出效果只以 KL divergence 量測。依 B01 與第十批決定 U06，只量分布距離視為 pure diagnosis，無合格 loop。probe、belief embedding、steering／patching 程序及 40 個 HMM 的測試設定可重用，因此列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2609.17376v2&quot;,
+    &quot;source_sha256&quot;: &quot;91c99d486cb191ef160b33438affa686f871bb29c6ce477c83be4467c697fa54&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2609.17376v2&quot;,
+    &quot;research_purpose&quot;: &quot;檢驗開源 LLM 在 in-context 預測 HMM 資料時，是否於 residual stream 形成 computational mechanics 預測的 belief state 幾何，並以介入檢驗該表徵與 next-token prediction 的因果關係。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

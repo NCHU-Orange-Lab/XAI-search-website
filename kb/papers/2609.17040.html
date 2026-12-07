@@ -2,8 +2,126 @@
   &quot;id&quot;: &quot;2609.17040&quot;,
   &quot;title&quot;: &quot;Sparse MLLM Anchors, Dense Adaptation: Breaking the Self-Referential Loop in Wild Test-Time Adaptation&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2609.17040&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;待規則裁定&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2609.17040&quot;,
+    &quot;status&quot;: &quot;rule_pending&quot;,
+    &quot;component&quot;: &quot;以分類頭前特徵與線上 visual–semantic prototype 記憶的 cosine 相似度檢索原型目標，並以特徵漂移距離觸發凍結 MLLM 的稀疏 anchor 查詢，驅動 normalization-affine 參數的 test-time 梯度更新。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;每個 test 樣本在分類頭前的 L2 正規化特徵 v，以及記憶庫中各 cluster 的 visual centroid、predictive prototype、semantic centroid 與 code set。&quot;,
+        &quot;output&quot;: &quot;式 (17) 的檢索分數 S_ik、選定的 cluster k*、是否納入 I_t 及 ω_proto 權重，並構成 L_proto 的視覺、預測與語意對齊項。&quot;,
+        &quot;model&quot;: &quot;影像分類，ResNet50-GN 與 ViT-Base-LN；Qwen2-VL-2B 產生描述、CLIP ViT-B/16 文字編碼器編碼描述。&quot;,
+        &quot;timing&quot;: &quot;test-time 每批次，預測後、單步梯度更新前。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 方法節式 (17)–(19)、(25)；表 4 移除 prototype loss 後 RN50／ViT 平均準確率由 48.2／64.0 降為 46.5／63.2。&quot;,
+        &quot;missing&quot;: &quot;讀數資格待裁定；未單獨移除 S_ik 中的視覺相似度項。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;最近觀測的特徵到記憶中心的平均 cosine 距離 D_t，以及檢索覆蓋率。&quot;,
+        &quot;output&quot;: &quot;是否觸發凍結 MLLM 對 reliability-ranked、farthest-point 選出的 anchors 重新查詢。&quot;,
+        &quot;model&quot;: &quot;同上。&quot;,
+        &quot;timing&quot;: &quot;test-time，於檢索前觸發。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 式 (11)–(12) 與 L480–484 的 refresh 條件；附錄 D 僅掃描週期性 refresh 間隔。&quot;,
+        &quot;missing&quot;: &quot;讀數資格待裁定；未見移除 D_t 觸發的對照。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;ImageNet-C severity 5／4 的 limited-batch（batch size 1）、mixed-domain 與 time-varying label-shift 串流。&quot;,
+        &quot;output&quot;: &quot;逐 corruption 線上準確率，與 Tent、EATA、SAR、DeYO、ReCAP 等比較。&quot;,
+        &quot;model&quot;: &quot;ResNet50-GN、ViT-Base-LN。&quot;,
+        &quot;timing&quot;: &quot;單次串流、predict-then-adapt。&quot;,
+        &quot;verified&quot;: &quot;表 1 limited-batch 平均準確率 MASA 48.4／66.5，ReCAP 46.4／65.7；表 2 label shift MASA 48.2／64.0，ReCAP 45.8／63.0；表 3 mixed-domain 平均 47.4／63.7。&quot;,
+        &quot;missing&quot;: &quot;無。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;待裁定分類頭前特徵對線上原型記憶的相似度與距離是否屬合格讀數；若屬合格，仍缺單獨移除視覺相似度或 D_t 觸發的對照。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;scope&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;定義上可能相符，待裁定&quot;,
+        &quot;reason&quot;: &quot;式 (11)、(17) 以分類頭前、L2 正規化特徵與記憶 visual centroid 的 cosine 相似度或距離決定 refresh 與 prototype 檢索，形式上屬相似度與距離的內部統計。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;criterion-1&quot;,
+        &quot;relation&quot;: &quot;部分相符&quot;,
+        &quot;reason&quot;: &quot;樣本篩選與 reliability gate 的 RE、RI、margin、transition rate 都由最後輸出分布算出，PLPD 為整圖打亂的整體輸出比較。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/threshold gate&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;S_ik 須超過 τassign 才納入 I_t，D_t 超過 τD 時觸發 anchor refresh。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/gradient update&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;每批以 L_MASA 做一步梯度更新，只更新選定 normalization 層的 affine 參數。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 130,
+        &quot;line_end&quot;: 130,
+        &quot;quote&quot;: &quot;arXiv:2609.17040v1  [cs.AI]  15 Sep 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 182,
+        &quot;line_end&quot;: 183,
+        &quot;quote&quot;: &quot;updates only affine&quot;
+      },
+      {
+        &quot;line_start&quot;: 454,
+        &quot;line_end&quot;: 454,
+        &quot;quote&quot;: &quot;Refresh uses recent feature-to-memory distance to de-&quot;
+      },
+      {
+        &quot;line_start&quot;: 480,
+        &quot;line_end&quot;: 482,
+        &quot;quote&quot;: &quot;or when&quot;
+      },
+      {
+        &quot;line_start&quot;: 641,
+        &quot;line_end&quot;: 641,
+        &quot;quote&quot;: &quot;Sik = v⊤ i µk + p⊤ i ¯pk + ssem ik&quot;
+      },
+      {
+        &quot;line_start&quot;: 409,
+        &quot;line_end&quot;: 411,
+        &quot;quote&quot;: &quot;The gate qi = 1 requires low regional uncertainty and insta-&quot;
+      },
+      {
+        &quot;line_start&quot;: 820,
+        &quot;line_end&quot;: 820,
+        &quot;quote&quot;: &quot;MASA 43.2 44.8 43.4 23.3 25.5 42.8 42.9 55.5 52.6 58.3 73.2 54.0 45.7 60.7 60.1 48.4&quot;
+      },
+      {
+        &quot;line_start&quot;: 912,
+        &quot;line_end&quot;: 913,
+        &quot;quote&quot;: &quot;Full 48.2 64.0 Visual only 46.8 63.3&quot;
+      },
+      {
+        &quot;line_start&quot;: 913,
+        &quot;line_end&quot;: 913,
+        &quot;quote&quot;: &quot;− proto-loss 46.5 63.2 + predictive 47.4 63.6&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2609.17040v1，首次公開日為 2026-09-15，符合年份門檻，正式出版資訊未獲確認。MASA 以 test-time 單步梯度更新 normalization-affine 參數。決定哪些樣本進入 regional loss 的 RE、RI、margin、transition rate 與 reliability gate 皆由輸出機率（RE 另乘固定的 head 權重與 source 特徵變異）算出，PLPD 為整張圖打亂後的輸出差，未對個別輸入元素給分，單獨看屬 criterion-1。另有兩個由分類頭前特徵算出的量：(1) 式 (17) 的 v·µ 與記憶庫 visual centroid 的 cosine 相似度，參與選定 prototype 目標、τassign 門檻與 ω_proto 權重，進入 L_proto；(2) 式 (11) 的特徵到記憶中心 cosine 距離 D_t，超過門檻即觸發 MLLM anchor refresh。依 RULEPACK read.10 定義，激活的相似度與距離屬內部統計，但這兩者是 test-time adaptation 中常見的特徵原型對齊與記憶管理機制，其中 1−v·µ 本身也是 loss 項。現行規則未明定此類以分類頭前特徵對線上原型記憶的相似度作檢索與對齊目標時，是否屬合格 interpretability readout，或應視為一般表徵學習損失（criterion-1／criterion-4）。表 4 的 − proto-loss、− reliability 消融有量化結果，但未單獨移除視覺相似度項或 D_t 觸發。故列待規則裁定。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2609.17040&quot;,
+    &quot;source_sha256&quot;: &quot;18c6c9a18319d6b60de30dd5d4c7a23c14d6264dffec0bb99a835592fb000d15&quot;,
+    &quot;source_version&quot;: &quot;sha256:18c6c9a18319d6b60de30dd5d4c7a23c14d6264dffec0bb99a835592fb000d15&quot;,
+    &quot;research_purpose&quot;: &quot;在小批次、混合 domain 與類別比例隨時間變化的 wild test-time adaptation 中，以凍結 MLLM 的稀疏語意描述補充模型自身的可靠度訊號，降低自我強化的錯誤更新並提升線上分類準確率。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

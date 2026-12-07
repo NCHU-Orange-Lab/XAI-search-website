@@ -2,8 +2,131 @@
   &quot;id&quot;: &quot;2609.15128&quot;,
   &quot;title&quot;: &quot;Omni-Streaming Thinking&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2609.15128&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;待規則裁定&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2609.15128&quot;,
+    &quot;status&quot;: &quot;rule_pending&quot;,
+    &quot;component&quot;: &quot;以凍結骨幹 hidden states 訓練的分模態 claim verifier、依 verdict 在 provenance graph 上傳播的 reliability score 與 attention logit 偏置、verdict 條件的 logit 對比重寫，以及 OST-DiagBench 評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;claim 文字、宣告的驗證模態與其到期區間內保留的音訊、影像或兩者。&quot;,
+        &quot;output&quot;: &quot;分數 s ∈ [0,1]、verdict（CONFIRMED／REFUTED／UNRESOLVED）與 contradiction margin γ。&quot;,
+        &quot;model&quot;: &quot;凍結的 Qwen3-Omni-30B-A3B-Instruct hidden states 上接 2048→512→1 打分頭，policy LoRA 關閉。&quot;,
+        &quot;timing&quot;: &quot;串流推論中，claim 的證據區間結束後的第一個決策 chunk。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.3、附錄 A.3、附錄 B（L276–283、L933–951、L1285–1295）；表 3 移除 typed ownership 時 OST-DiagBench d′ 由 2.95 降至 1.95。&quot;,
+        &quot;missing&quot;: &quot;打分頭標籤是否屬合格讀數目標標籤待裁定。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;verdict 與 γ、provenance graph。&quot;,
+        &quot;output&quot;: &quot;各 span 的 effective reliability ρ̄，以加性 bias 寫入 reasoning attention logits；另以 refutation 前後 logits 對比引導重寫。&quot;,
+        &quot;model&quot;: &quot;同一骨幹的 reasoning-attention 層與解碼輸出分布。&quot;,
+        &quot;timing&quot;: &quot;每個決策 chunk 的 prefill 與解碼。&quot;,
+        &quot;verified&quot;: &quot;§3.3、附錄 A.4（L287–311、L961–990）；表 3 中 claim-only retraction 使 SOVBench-O Recall 由 82.5 降至 73.2，λ0 = 0 使 Video-Holmes Avg. 由 60.0 降至 56.2。&quot;,
+        &quot;missing&quot;: &quot;介入與效果已驗證，所缺為上游讀數資格。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;SOVBench、StreamingBench、Video-Holmes、Daily-Omni、OmniVideoBench 與作者建立的 OST-DiagBench。&quot;,
+        &quot;output&quot;: &quot;串流問答準確率、ANSWER/WAIT 觸發 F1、d′ 與 SWAP attribution 等。&quot;,
+        &quot;model&quot;: &quot;OST 與開源、閉源基線。&quot;,
+        &quot;timing&quot;: &quot;§4 評測。&quot;,
+        &quot;verified&quot;: &quot;§4.1–4.3、表 1–3（L376–387、L523–570）。&quot;,
+        &quot;missing&quot;: &quot;無。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;需裁定以「claim 是否被外部證據支持」標籤訓練、讀取新 forward pass hidden states 的 verifier 打分頭，屬讀數目標標籤（read.06）或任務目標（criterion-4）。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;read.06&quot;,
+        &quot;relation&quot;: &quot;待裁定&quot;,
+        &quot;reason&quot;: &quot;附錄 A.3 的打分頭含學得隱藏層（2048→512→1），輸入為凍結骨幹對 claim 與證據的表示，以 claim 正誤標籤做 BCE 訓練；是否屬讀數目標標籤待裁定。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/threshold gate&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;分數高於上門檻為 CONFIRMED、低於下門檻為 REFUTED，中間為 UNRESOLVED，再決定是否 retraction。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/scale / mask / reweight&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;式 11 把 log ρ̄ 作為加性 bias 加入 reasoning attention logits，降低被駁斥 claim 與其後代的影響。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/attention&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;介入直接改寫 reasoning-attention 層的注意力分數，perceptual attention 不變。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/reweight decoding&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;式 6 以 refutation 前後兩次 logits 的差做 classifier-free guidance 式對比，調整當步輸出分布。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Omni-Streaming Thinking&quot;
+      },
+      {
+        &quot;line_start&quot;: 47,
+        &quot;line_end&quot;: 47,
+        &quot;quote&quot;: &quot;arXiv:2609.15128v1  [cs.LG]  14 Sep 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 939,
+        &quot;line_end&quot;: 939,
+        &quot;quote&quot;: &quot;disabled, a shared 2048 → 512 → 1 scoring head gives&quot;
+      },
+      {
+        &quot;line_start&quot;: 1287,
+        &quot;line_end&quot;: 1287,
+        &quot;quote&quot;: &quot;The frozen backbone’s hidden states are cached, and the scoring head is trained on decisive records&quot;
+      },
+      {
+        &quot;line_start&quot;: 946,
+        &quot;line_end&quot;: 946,
+        &quot;quote&quot;: &quot;Scores above the upper threshold confirm the claim, scores below the lower threshold refute it&quot;
+      },
+      {
+        &quot;line_start&quot;: 294,
+        &quot;line_end&quot;: 295,
+        &quot;quote&quot;: &quot;During decoding, OST adds log ¯ρj to attention logits over span j, reducing&quot;
+      },
+      {
+        &quot;line_start&quot;: 529,
+        &quot;line_end&quot;: 529,
+        &quot;quote&quot;: &quot;OST 82.5 87.8 2.95 81.76 53.1 60.0&quot;
+      },
+      {
+        &quot;line_start&quot;: 539,
+        &quot;line_end&quot;: 539,
+        &quot;quote&quot;: &quot;− Lineage propagation (claim-only retraction) 73.2 85.0 2.84 78.04 47.6 57.0&quot;
+      },
+      {
+        &quot;line_start&quot;: 540,
+        &quot;line_end&quot;: 540,
+        &quot;quote&quot;: &quot;− Verdict-conditioned rewriting (λ0 = 0) 79.4 86.2 2.89 79.02 48.4 56.2&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致，首頁標示 arXiv:2609.15128v1，2026 年 9 月 14 日首次公開，符合年份門檻；未見正式出版資訊。OST 的 verifier 在凍結 Qwen3-Omni 骨幹的 hidden states 上接 2048→512→1 打分頭（附錄 A.3），以 claim 是否被該模態證據支持的正誤標籤訓練（附錄 B 式 19）；判定 REFUTED 時降低 claim 及其後代 span 的 reliability score，並把 log ρ̄ 加到 reasoning attention logits，另以 verdict 條件的 logit 對比引導重寫狀態（§3.3、式 5、式 6、式 11）。表 3 消融顯示移除 lineage propagation 或 rewriting 會降低表現。若此打分頭屬 RULEPACK「學出的打分元件」(1)，可對照 read.06，形成正式 loop；但標籤是「模型草擬的 claim 是否被外部未來證據支持」，打分頭讀的是新一次 forward pass 對 claim 與證據的表示，性質接近 claim verification 任務本身的監督，可能比照 R47／T38 視為任務目標而無合格讀數。此分界現行條文未明示，列待裁定。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2609.15128v1&quot;,
+    &quot;source_sha256&quot;: &quot;ce01a0aba23628a29b790365687155d2fde8ed3d17b2ac56f496529df18c1edf&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2609.15128v1&quot;,
+    &quot;research_purpose&quot;: &quot;減少串流影音模型的 premature cross-modal commitment，讓早期視覺推測在音訊證據到達後被驗證並修正，改善串流問答與聽覺證據使用。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.06.html">查有 read.06 · 非線性探測 的正式 loop</a></p></main></html>

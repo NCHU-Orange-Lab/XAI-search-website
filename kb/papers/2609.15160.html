@@ -2,8 +2,112 @@
   &quot;id&quot;: &quot;2609.15160&quot;,
   &quot;title&quot;: &quot;T-LoopFormer: Token-Level Elastic-Depth Looped Transformers with Dynamic Routing&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2609.15160&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2609.15160&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;依 token 初始嵌入決定 looped Transformer 每個 token 的 recursion depth 的 token-choice router、門檻 0.5 的提前退出規則、recursion-wise KV cache 與 gather-scatter 機制，以及困惑度、zero-shot 準確率、TPOT 與訓練記憶體評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;token 的初始嵌入 h(0)（token embedding 加 position embedding）。&quot;,
+        &quot;output&quot;: &quot;M 個 recursion depth 的 softmax 分布，及每個 loop 的累積繼續機率；大於 0.5 時 token 保持 active。&quot;,
+        &quot;model&quot;: &quot;文字模態，GPT 式 decoder 的 looped Transformer（與約 1B 參數、24 層非 looped 模型做 FLOP 對齊比較），兩層 MLP router。&quot;,
+        &quot;timing&quot;: &quot;訓練與推論時，每個 loop 前逐 token 決定是否繼續。&quot;,
+        &quot;verified&quot;: &quot;arXiv v3 §3.2、§4、§4.2、圖 3a–3b、圖 4c（L246–257、L322–328、L471–478、L597–610）。去除 router 時 FineWeb-Edu 驗證集 PPL 增加 2.12、TPOT 增加 0.70 ms；門檻 0.5 的 PPL 最佳。&quot;,
+        &quot;missing&quot;: &quot;router 輸入為初始嵌入、由端到端訓練決定，缺合格的 interpretability readout。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;各 recursion loop 中 active tokens 的 key 與 value。&quot;,
+        &quot;output&quot;: &quot;每個 loop 獨立的 KV cache，使不同深度的 token 只注意到對應深度的快取狀態。&quot;,
+        &quot;model&quot;: &quot;looped Transformer 的自回歸解碼。&quot;,
+        &quot;timing&quot;: &quot;推論的 prefill 與 decode 階段。&quot;,
+        &quot;verified&quot;: &quot;摘要與 §4.2、圖 3b（L23–26、L599–601）；去除 recursion-wise KV cache 時 TPOT 增加 0.196 ms、PPL 增加 0.58。&quot;,
+        &quot;missing&quot;: &quot;屬效率機制，無讀數驅動的控制。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;提前退出的決定由端到端訓練的 router 產生，router 輸入為初始嵌入，缺合格的 interpretability readout；論文也未以任何解釋方法檢驗 router 訊號的意義。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;criterion-4&quot;,
+        &quot;relation&quot;: &quot;排除理由相符&quot;,
+        &quot;reason&quot;: &quot;§3.2 的 router fθ 為兩層 MLP，與 looped Transformer 一起訓練，再以其輸出機率決定 token 是否繼續 loop；沒有 interpretability 讀數參與決定。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/threshold gate&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;式 (3) 之後規定累積機率 p(i) 大於 0.5 時 token 才執行第 i 個 loop，§4 也寫明門檻設為 0.5，圖 4c 另做門檻敏感度分析。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/stop / exit&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§1 說明 router 決定 token 應提前退出或繼續 recursion，作用是逐 token 停止後續 loop 計算。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/KV cache&quot;,
+        &quot;relation&quot;: &quot;元件相符&quot;,
+        &quot;reason&quot;: &quot;摘要與 §3 的 recursion-wise KV cache 為每個 recursion loop 的 active tokens 各自維護 key-value cache。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;LOOPED TRANSFORMERS WITH DYNAMIC ROUTING&quot;
+      },
+      {
+        &quot;line_start&quot;: 51,
+        &quot;line_end&quot;: 51,
+        &quot;quote&quot;: &quot;arXiv:2609.15160v3  [cs.AI]  14 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 248,
+        &quot;line_end&quot;: 248,
+        &quot;quote&quot;: &quot;We use a two-layer MLP to serve as the lightweight dynamic token-choice router.&quot;
+      },
+      {
+        &quot;line_start&quot;: 253,
+        &quot;line_end&quot;: 253,
+        &quot;quote&quot;: &quot;maps the initial hidden state to a distribution over recursion depths&quot;
+      },
+      {
+        &quot;line_start&quot;: 328,
+        &quot;line_end&quot;: 328,
+        &quot;quote&quot;: &quot;and token τ executes loop i (i.e., remains active) only if p(i) τ &gt; 0.5&quot;
+      },
+      {
+        &quot;line_start&quot;: 471,
+        &quot;line_end&quot;: 471,
+        &quot;quote&quot;: &quot;we compare a 24-layer, ∼1B-parameter non-looped Transformer&quot;
+      },
+      {
+        &quot;line_start&quot;: 598,
+        &quot;line_end&quot;: 599,
+        &quot;quote&quot;: &quot;without router, PPL in-&quot;
+      },
+      {
+        &quot;line_start&quot;: 601,
+        &quot;line_end&quot;: 601,
+        &quot;quote&quot;: &quot;without router, TPOT increases 0.70 ms&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2609.15160v3，日期 2026-10-14，符合 2024 年起的年份門檻；正式出版資訊未獲確認。§3.2 的 token-choice router 是兩層 MLP，輸入為 token 的初始嵌入 h(0)，輸出各 recursion depth 的 softmax 分布，累積機率大於 0.5 時該 token 繼續執行下一個 loop。router 與模型端到端訓練，決定所依據的是學得的 router 輸出，不是合格的 interpretability readout，對應 criterion-4（端到端學得的介入，列相鄰、不收）。整篇無合格 loop。token-level 動態深度、recursion-wise KV cache、gather-scatter 機制及 FineWeb-Edu／OpenWebText 困惑度、十項 zero-shot 任務與延遲評測可重用，因此列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2609.15160v3&quot;,
+    &quot;source_sha256&quot;: &quot;2f0bc35683c9aef01975180b2f61fa1dea4925ca48e8a616b492f9630c1971e9&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2609.15160v3&quot;,
+    &quot;research_purpose&quot;: &quot;讓 looped Transformer 的每個 token 依自身狀態決定 loop 次數，以改善生成準確度並降低訓練記憶體與解碼延遲。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>
