@@ -2,8 +2,116 @@
   &quot;id&quot;: &quot;2607.14157&quot;,
   &quot;title&quot;: &quot;Certified Domain Consistency for Multi-Domain Retrieval: Label-Free Per-Domain Contamination Control with Conformal Risk Guarantees&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2607.14157&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2607.14157&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;C3R 控制層：查詢 domain probe、posterior overlap mismatch 分數、兩段式 conformal 校準的 per-domain 剔除門檻與 abstain 機制；BEIR-MIX 等多領域 contamination 測試集。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;查詢文字經凍結 BGE-base encoder 得到的 query embedding；文件端離線以同一 probe 評分。&quot;,
+        &quot;output&quot;: &quot;domain posterior p(·|q) 與推論 domain ĝ(q)，posterior 不集中時歸入 ambig 組。&quot;,
+        &quot;model&quot;: &quot;文字模態；現成 BGE-base encoder 加作者訓練的 temperature-scaled logistic head（消融另有 MLP）。&quot;,
+        &quot;timing&quot;: &quot;probe 在獨立資料池上離線訓練；推論時每個查詢讀一次。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5、§6 Setup（L276–284、L329–333）。&quot;,
+        &quot;missing&quot;: &quot;讀取對象是現成 retriever 的最終輸出 embedding，非被改動模型的內部計算，缺合格讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;凍結檢索堆疊（BM25、BGE-base、RRF、cross-encoder reranker）回傳的候選文件，以及查詢與文件的 domain posterior。&quot;,
+        &quot;output&quot;: &quot;剔除 mismatch 分數 m(q,d) 超過 τ_ĝ(q) 的候選後的檢索清單；預算不可行的領域 abstain。&quot;,
+        &quot;model&quot;: &quot;檢索輸出清單；encoder 與 reranker 不重新訓練。&quot;,
+        &quot;timing&quot;: &quot;推論時每個查詢一次；τ 由兩段式 conformal 校準（D1 估 router 錯誤率，D2 定門檻）事先決定。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5、§6 C1–C2、表 6、圖 4（L285–308、L348–352、L398–404）。BEIR-MIX 上 1000 次重抽校準中 C3R 零違反，marginal conformal risk control 對 SciFact 違反 100%、NFCorpus 53%；SciFact 在 α=0.4 時 Recall@10 為 0.12，最強 cascade 為 0.02。&quot;,
+        &quot;missing&quot;: &quot;控制與成效已驗證；所缺為合格的可解釋性讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;BEIR-MIX、Mix-C、Mix-D 與由美國聯邦法規建構的 Sector-Bench。&quot;,
+        &quot;output&quot;: &quot;per-domain contamination、CSCR 指標、Recall@10 與違反率比較。&quot;,
+        &quot;model&quot;: &quot;上列凍結檢索堆疊，另測 Qwen3-Reranker-8B。&quot;,
+        &quot;timing&quot;: &quot;離線評估。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3、§6、表 2–3（L65–74、L421–458）。&quot;,
+        &quot;missing&quot;: &quot;無。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;讀數是現成 retriever 輸出 embedding 上的分類器，缺被改動模型內部計算的合格可解釋性讀數；控制與介入（依門檻剔除候選文件）與成效（contamination 與 Recall@10）已有原文驗證。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.05&quot;,
+        &quot;relation&quot;: &quot;用途相近&quot;,
+        &quot;reason&quot;: &quot;§5 的 domain probe 是在凍結 embedding 上訓練的 logistic head，形式像 probe，但讀取對象是現成 BGE-base 的最終輸出 query embedding，不是被改動模型的內部激活。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/threshold gate&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;式 (4) 的 mismatch 分數超過依推論 domain 校準的門檻 τ 時剔除該候選文件；posterior 不夠集中時改用最嚴格預算的 ambig 組。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/select candidate&quot;,
+        &quot;relation&quot;: &quot;用途相近&quot;,
+        &quot;reason&quot;: &quot;介入是從凍結檢索堆疊回傳的候選文件中剔除部分文件後再輸出清單，作用在檢索結果而非生成模型的候選輸出。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;Certified Domain-Consistency for Multi-Domain Retrieval: Label-Free&quot;
+      },
+      {
+        &quot;line_start&quot;: 42,
+        &quot;line_end&quot;: 42,
+        &quot;quote&quot;: &quot;arXiv:2607.14157v1  [cs.LG]  14 Jul 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 276,
+        &quot;line_end&quot;: 276,
+        &quot;quote&quot;: &quot;A lightweight probe maps a frozen query embedding to a domain posterior&quot;
+      },
+      {
+        &quot;line_start&quot;: 290,
+        &quot;line_end&quot;: 290,
+        &quot;quote&quot;: &quot;the layer demotes (excludes from the served list) any candidate with&quot;
+      },
+      {
+        &quot;line_start&quot;: 329,
+        &quot;line_end&quot;: 329,
+        &quot;quote&quot;: &quot;a frozen BGE-base encoder [59], RRF fusion (𝑘=60), and an MS-MARCO&quot;
+      },
+      {
+        &quot;line_start&quot;: 330,
+        &quot;line_end&quot;: 331,
+        &quot;quote&quot;: &quot;The domain probe is a temperature-scaled logistic&quot;
+      },
+      {
+        &quot;line_start&quot;: 348,
+        &quot;line_end&quot;: 349,
+        &quot;quote&quot;: &quot;On BEIR-MIX, C3R incurs zero certificate violations&quot;
+      },
+      {
+        &quot;line_start&quot;: 401,
+        &quot;line_end&quot;: 401,
+        &quot;quote&quot;: &quot;C3R retains up to ∼ 6× more Recall@10 than the strongest cascade&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致，首頁標示 arXiv:2607.14157v1，日期 2026-07-14，符合年份門檻；所附來源只確認預印本版本。C3R 以 temperature-scaled logistic probe 讀取凍結 BGE-base encoder 對查詢輸出的 embedding，得到 domain posterior，再以 posterior overlap mismatch 分數與 conformal 校準的門檻剔除候選文件（§5、§6）。BGE-base 是現成直接取用的 dense retriever，probe 讀的是其最終輸出的 query embedding，也就是檢索任務本身使用的輸出表徵，不是被改動系統的中間層激活或其他內部計算；依 RULEPACK 收錄條件第 1 條，現成外部 encoder 的輸出 → criterion-1。被剔除的是檢索結果清單，沒有讀取或改動 reranker、encoder 的內部狀態。整篇缺合格的可解釋性讀數，因此沒有合格 loop。per-domain contamination 的 conformal 控制層、BEIR-MIX 與 Sector-Bench 測試集、CSCR 指標及控制與比較實驗可重用，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2607.14157v1&quot;,
+    &quot;source_sha256&quot;: &quot;f9c3aac4818feb0943b8f33489bc2f124c9f8de5b5073df9474d12f054ea37e6&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2607.14157v1&quot;,
+    &quot;research_purpose&quot;: &quot;在混合多領域語料的檢索中，於查詢沒有領域標籤時，對每個領域的錯誤領域文件比例（contamination）提供 conformal 風險保證，並在保證不可行時 abstain。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

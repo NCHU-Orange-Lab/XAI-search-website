@@ -2,8 +2,148 @@
   &quot;id&quot;: &quot;2607.14070&quot;,
   &quot;title&quot;: &quot;Screening of Biosecurity Features in Metagenomic Data with Evo 2 Probes&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2607.14070&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2607.14070&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;frozen Evo 2 layer-26 activations 上的 token 級 linear probe 與 region 級單頭 attention probe、per-drug-class 一對其餘 probe 及三組 transfer 負樣本評測、InSilicoSeq 模擬短讀評估流程，以及 Goodfire／Arc Institute 釋出之 Evo 2 SAE 的 region-level 平均激活比較。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;Evo 2 7B 第 26 層對 MGnify MAG 衍生 CDS 區段（含 ±2 kb 側翼）的 token 級激活；標籤為 CDS 級 AMR 註記，負樣本依 CDS 長度（±20%）與 GC 含量（±0.05）配對並排除其他功能元件。&quot;,
+        &quot;output&quot;: &quot;逐 token logit，mean-pool 成 region 分數（linear probe）；或以學得的單頭 attention 權重加總成 region logit（attention probe）。決策門檻取 validation 上使 F1 最大的值。&quot;,
+        &quot;model&quot;: &quot;DNA 序列模態。Evo 2 7B 全程凍結，probe 只在 layer-26 激活上訓練（binary cross-entropy、Adam，依 validation ROC-AUC 選最佳 epoch）。&quot;,
+        &quot;timing&quot;: &quot;事後（post-hoc）讀出：先取激活再訓練 probe，評估在以 MAG 為單位切分的 held-out test set。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1–3.3、§4.1.1 與表 2（L241–314、L368–416）。AMR binary 的 region-level ROC-AUC 為 linear probe 0.888（F1 0.823）、attention probe 0.977（F1 0.923）；bacterial virulence linear probe 0.833（F1 0.774）。F1 門檻取自 validation split 再套用於 test split。&quot;,
+        &quot;missing&quot;: &quot;probe 分數只用於評測，未依分數對模型、訓練、輸入或輸出採取介入，缺 π 與 U。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;五個最常見 AMR 藥物類別（glycopeptide、macrolide、beta-lactam、aminoglycoside、phenicol）的 in-CDS token 激活，一對其餘設定下以其他四類作負樣本。&quot;,
+        &quot;output&quot;: &quot;各類別一個 linear probe 的 token 級分數，並在 in-distribution 與 NEG、STRESS、VIRULENCE 三個 transfer 負樣本流上評估。&quot;,
+        &quot;model&quot;: &quot;同一凍結 Evo 2 7B 的 layer-26 激活；五個獨立線性 probe。&quot;,
+        &quot;timing&quot;: &quot;事後訓練與評估，transfer 負樣本池只用於評估、未參與訓練。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.1.1 與表 3（L417–444）。各類別 in-distribution AUC 皆大於 0.98，transfer AUC 多數高於 0.95；beta-lactam 對 bacterial virulence 為 0.783。作者指出 STRESS 與 VIRULENCE transfer 池僅 47 與 31 筆，對應的不確定度較大。&quot;,
+        &quot;missing&quot;: &quot;同樣只有讀出與評測，無讀數驅動的介入。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;以 InSilicoSeq 的 MiSeq 誤差模型自多生物體 AMR 正負 CDS 模擬出的平均約 301 bp paired-end 短讀，共 1,340 筆（670 正、670 負；來自 335 個 CDS 各 2 讀）。&quot;,
+        &quot;output&quot;: &quot;直接套用未改動的 AMR binary linear probe 權重所得的讀級分數，門檻改以 validation CDS 的 301 bp 片段選定。&quot;,
+        &quot;model&quot;: &quot;凍結 Evo 2 7B，與全長區段相同的 layer-26 嵌入與 pooling 流程；短讀不含基因體上下文，故與 region 分數不在同一尺度。&quot;,
+        &quot;timing&quot;: &quot;推論時評估既訓練好的 probe，無任何重新訓練。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.4、§4.1.1 與表 2（L315–353、L445–452）。讀級 ROC-AUC 0.898，與 mean-pool 全長結果 0.888 相當；長度匹配門檻校正後在含雜訊模擬測試讀上 F1 為 0.809。&quot;,
+        &quot;missing&quot;: &quot;缺真實 metagenomic 樣本驗證（作者列為後續工作），且無介入環節。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;binary AMR 資料集各序列在 layer-26 的 token 級激活，送入 Goodfire 與 Arc Institute 釋出的 Evo 2 SAE（4096 維輸入對 32,768 維稀疏 latent），並對區段內所有 token 取平均。&quot;,
+        &quot;output&quot;: &quot;與 AMR 註記群組分離程度較大的候選稀疏維度（依分離幅度與一致性挑選，未設固定數值門檻）。&quot;,
+        &quot;model&quot;: &quot;凍結 Evo 2 7B 加外部預訓練 SAE。&quot;,
+        &quot;timing&quot;: &quot;事後分析，特徵挑選與視覺化在同一資料集上進行。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.5、§4.2 與摘要（L354–399、L600 前後；摘要 L20–21 稱 SAE 分析取得可解釋的 resistance 相關特徵但一致性低於監督 probe）。作者明示所得維度只能解讀為描述性候選關聯，未獨立驗證。&quot;,
+        &quot;missing&quot;: &quot;未獨立驗證特徵，也未依特徵值對模型或輸出採取介入。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;讀數（R）、模型與讀取位置（M）、實驗（E）與驗證（V）齊備，但沒有依讀數決定的控制流程（π）與作用於模型、訓練、輸入或輸出的介入（U），也沒有介入前後的成效量測。&quot;,
+    &quot;missing&quot;: [
+      &quot;pi&quot;,
+      &quot;U&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.05&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.2 與表 2 的主要讀數是在 frozen layer-26 activations 上以標籤擬合的線性 probe，逐 token 輸出 logit 後 mean-pool 成 region 分數，屬學得參數只有一個線性映射的打分元件。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.06&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;AMR binary 另有單頭 attention probe，以學得的 attention pooling 把 token logits 彙總成 region logit（第 405–408 行），依 read.06 對含學得 attention pooling 的 probe 的定義。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.07&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.5 使用 Goodfire／Arc Institute 的 Evo 2 SAE，把 layer-26 的 4096 維激活映到 32,768 維稀疏 latent，再比較 annotation 群組間的 region-level 平均激活，屬稀疏字典特徵讀數。作者註明該分析因特徵挑選與視覺化同用一套資料，只能視為描述性關聯。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Screening of Biosecurity Features in Metagenomic Data with Evo 2 Probes&quot;
+      },
+      {
+        &quot;line_start&quot;: 68,
+        &quot;line_end&quot;: 68,
+        &quot;quote&quot;: &quot;arXiv:2607.14070v1  [q-bio.GN]  15 Jul 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 9,
+        &quot;line_end&quot;: 9,
+        &quot;quote&quot;: &quot;training minimal linear and attention probes on frozen Evo 2 layer-26 activations&quot;
+      },
+      {
+        &quot;line_start&quot;: 291,
+        &quot;line_end&quot;: 291,
+        &quot;quote&quot;: &quot;MGnify MAG (AMR) AMR CDS 4,458 (2,229 + 2,229) MAG CDS&quot;
+      },
+      {
+        &quot;line_start&quot;: 374,
+        &quot;line_end&quot;: 375,
+        &quot;quote&quot;: &quot;AMR binary Linear 0.888 0.823&quot;
+      },
+      {
+        &quot;line_start&quot;: 375,
+        &quot;line_end&quot;: 375,
+        &quot;quote&quot;: &quot;AMR binary Attention 0.977 0.923&quot;
+      },
+      {
+        &quot;line_start&quot;: 376,
+        &quot;line_end&quot;: 377,
+        &quot;quote&quot;: &quot;AMR binary short read Linear 0.898 0.809&quot;
+      },
+      {
+        &quot;line_start&quot;: 377,
+        &quot;line_end&quot;: 377,
+        &quot;quote&quot;: &quot;Bacterial virulence (BV) Linear 0.833 0.774&quot;
+      },
+      {
+        &quot;line_start&quot;: 383,
+        &quot;line_end&quot;: 383,
+        &quot;quote&quot;: &quot;nomic annotations of interest, we applied the SAE to the&quot;
+      },
+      {
+        &quot;line_start&quot;: 398,
+        &quot;line_end&quot;: 398,
+        &quot;quote&quot;: &quot;interpreted as descriptive candidate associations rather than&quot;
+      },
+      {
+        &quot;line_start&quot;: 434,
+        &quot;line_end&quot;: 434,
+        &quot;quote&quot;: &quot;All classes achieve in-distribution AUC &gt; 0.98&quot;
+      },
+      {
+        &quot;line_start&quot;: 446,
+        &quot;line_end&quot;: 446,
+        &quot;quote&quot;: &quot;changed AMR binary-probe weights to simulated short&quot;
+      },
+      {
+        &quot;line_start&quot;: 616,
+        &quot;line_end&quot;: 616,
+        &quot;quote&quot;: &quot;reads directly from frozen activations, probes for many dif-&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文第 3 行標題一致。第 68 行標示 arXiv:2607.14070v1，2026-07-15 首次公開，符合年份門檻；第 46 行標為 Preprint，正式出版資訊未獲確認。全篇在 frozen Evo 2 7B 的 layer-26 activations 上訓練 linear probe 與單頭 attention probe，並另以既有 SAE 取稀疏特徵，用途是讀出 AMR 與 bacterial virulence 訊號並評估其判別力（§3.1–3.5、§4.1）。所有設定只有讀出與評測：probe 分數只用於計算 ROC-AUC、F1 與分布比較，沒有依讀數對 Evo 2 的參數、激活、訓練資料、輸入或這一次的輸出採取任何介入，第 611–615 行明示不對底層模型做 fine-tuning，第 445–447 行的 short-read 評估也是直接套用未改動的 probe 權重。因此整篇無合格 loop，缺 π 與 U，對應 criterion-2／criterion-3 類的缺口。probe 設定、配對負樣本資料集、per-drug-class transfer 評測與 SAE 特徵分析屬具體可重用貢獻，依收錄規則列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2607.14070v1&quot;,
+    &quot;source_sha256&quot;: &quot;8f841205a343d6c4feceabc7d9686916111b30ee822934da28cc2480fee15dcb&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2607.14070v1&quot;,
+    &quot;research_purpose&quot;: &quot;量測 genomic foundation model Evo 2 的表徵中有多少 biosecurity 相關訊號可線性讀出，並評估以輕量 probe 作為 metagenomic biosurveillance 第一層篩檢（AMR、AMR 藥物類別細分、bacterial virulence）的判別力與限制，屬防護性篩檢評估研究。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>
