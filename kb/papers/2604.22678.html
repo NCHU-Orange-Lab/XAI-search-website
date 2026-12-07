@@ -2,8 +2,135 @@
   &quot;id&quot;: &quot;2604.22678&quot;,
   &quot;title&quot;: &quot;BERAG: Bayesian Ensemble Retrieval-Augmented Generation for Knowledge-based Visual Question Answering&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2604.22678&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2604.22678&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;BERAG 的逐 token document posterior、依 posterior 累積質量剪除文件分支的 Top-P pruning（vLLM-BERAG 實作）、以 z0 posterior 判定 deflection 的規則，以及 E-VQA、Infoseek 上的延遲與 VQA 評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;查詢 x 與 K 篇檢索文件，各文件條件下已生成前綴的 token likelihood；document prior 由最後一層 &lt;EOS&gt; embedding 經兩層 MLP 算出。&quot;,
+        &quot;output&quot;: &quot;逐 token 更新的 document posterior（Eq.3–4）。&quot;,
+        &quot;model&quot;: &quot;Qwen2-VL、Qwen3-VL-8B-Instruct、LLaVA-Llama 等 VLM，以 BEFT 端到端訓練。&quot;,
+        &quot;timing&quot;: &quot;推論時每個解碼步。&quot;,
+        &quot;verified&quot;: &quot;§3（L195–240）、附錄 F（L1591–1598）給出公式與 prior head 設定。&quot;,
+        &quot;missing&quot;: &quot;posterior 是生成機制的 mixture 權重，缺合格 interpretability readout。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;當步 document posterior。&quot;,
+        &quot;output&quot;: &quot;保留累積質量超過 P = 1 − 1/(2K) 的最少文件，其餘文件分支與 KV cache 移除。&quot;,
+        &quot;model&quot;: &quot;vLLM-BERAG 推論引擎。&quot;,
+        &quot;timing&quot;: &quot;推論時每個解碼步。&quot;,
+        &quot;verified&quot;: &quot;§4、表 3（L620–654）：K=50 時 InfoSeek P90 TPOT 由 BERAG 35.7 ms（1.43×）降為 17.2 ms（0.68×），VQA 分數 42.4 對 42.9；E-VQA 為 19.5 ms 對 14.4 ms，VQA 72.3 對 72.1。表 10（L1892–1900）E-VQA 512 例 K=50 時 470.2 對 44.4 ms/tok。&quot;,
+        &quot;missing&quot;: &quot;驅動訊號不屬合格 readout。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;含空白偽文件 z0 的 document posterior。&quot;,
+        &quot;output&quot;: &quot;z0 posterior 最高時 deflect（不作答）。&quot;,
+        &quot;model&quot;: &quot;BEFT[w/z0] 變體。&quot;,
+        &quot;timing&quot;: &quot;推論時。&quot;,
+        &quot;verified&quot;: &quot;附錄 H、表 4、表 7（L1643–1660、L709–716、L1720–1730）：Infoseek 256 例檢索成敗預測 K=1 時 93.2%。&quot;,
+        &quot;missing&quot;: &quot;同上，缺合格 readout。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;控制與介入已驗證：posterior 驅動文件剪除並量測 TPOT 與 VQA 分數。缺合格的 interpretability readout：posterior 來自輸出 likelihood 與作為模型組件訓練的 prior MLP。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;pi1/threshold gate&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§4 每個解碼步保留累積 posterior 質量超過 P = 1 − 1/(2K) 的最少文件，屬門檻控制；分數來源不合格。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/KV select / evict&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§4 指出被剪除文件的 KV cache 不再保存與運算，對應 KV 快取選擇或驅逐。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/abstain / refuse / defer&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;附錄 H 與表 7 在 z0 posterior 最高時 deflect，不經提示。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.10&quot;,
+        &quot;relation&quot;: &quot;用途相近&quot;,
+        &quot;reason&quot;: &quot;posterior 讀取的是各文件條件下的輸出 likelihood 與 prior head 分數，屬生成機制本身的權重，不是讀取內部數值或統計量的 readout。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;BERAG: Bayesian Ensemble Retrieval-Augmented Generation for&quot;
+      },
+      {
+        &quot;line_start&quot;: 93,
+        &quot;line_end&quot;: 93,
+        &quot;quote&quot;: &quot;arXiv:2604.22678v2  [cs.CL]  26 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 215,
+        &quot;line_end&quot;: 216,
+        &quot;quote&quot;: &quot;computed via Bayes’ rule&quot;
+      },
+      {
+        &quot;line_start&quot;: 231,
+        &quot;line_end&quot;: 232,
+        &quot;quote&quot;: &quot;last-layer embedding for the&quot;
+      },
+      {
+        &quot;line_start&quot;: 234,
+        &quot;line_end&quot;: 235,
+        &quot;quote&quot;: &quot;trainable two-layer&quot;
+      },
+      {
+        &quot;line_start&quot;: 623,
+        &quot;line_end&quot;: 624,
+        &quot;quote&quot;: &quot;such that their cumulative document posterior mass&quot;
+      },
+      {
+        &quot;line_start&quot;: 627,
+        &quot;line_end&quot;: 628,
+        &quot;quote&quot;: &quot;KV cache associated with dropped documents no&quot;
+      },
+      {
+        &quot;line_start&quot;: 647,
+        &quot;line_end&quot;: 647,
+        &quot;quote&quot;: &quot;BERAG[TopP] 10.5 (0.30×) 17.2 (0.68×) 42.9&quot;
+      },
+      {
+        &quot;line_start&quot;: 646,
+        &quot;line_end&quot;: 646,
+        &quot;quote&quot;: &quot;BERAG 10.5 (0.30×) 35.7 (1.43×) 42.4&quot;
+      },
+      {
+        &quot;line_start&quot;: 1726,
+        &quot;line_end&quot;: 1726,
+        &quot;quote&quot;: &quot;tion is issued when z0 has the highest posterior (Eq.3),&quot;
+      },
+      {
+        &quot;line_start&quot;: 1896,
+        &quot;line_end&quot;: 1896,
+        &quot;quote&quot;: &quot;w/Top-P 44.8 69.1 45.6 71.9 44.4 70.7&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致，首頁標示 arXiv:2604.22678v2（2026-10-26），編號顯示首次公開於 2026 年，符合年份門檻。§3 的 BERAG 以 Bayes&#x27; rule 計算 document posterior：由各文件條件下的輸出 token likelihood 與 document prior 相乘再正規化，prior 由最後一層 &lt;EOS&gt; embedding 經可訓練兩層 MLP 算出（Eq.5），並以 BEFT 與生成目標端到端訓練。§4 的 Top-P pruning 依 posterior 累積質量移除文件分支與其 KV cache；附錄 H 依空白偽文件 z0 的 posterior 判定是否 deflect。驅動這些決定的訊號是模型自身生成機制的 mixture 權重，即輸出 likelihood 加上與生成器一起訓練的 prior head，並非對模型內部狀態的 interpretability readout，對應 criterion-1。Top-P pruning、KV cache 移除與效率評測可重用，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2604.22678v2&quot;,
+    &quot;source_sha256&quot;: &quot;c04b2eb1039063515c09867c846e6f8c1c04fe598b869585509624f6be1730ef&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2604.22678v2&quot;,
+    &quot;research_purpose&quot;: &quot;以逐文件條件生成並用 Bayesian posterior 加權的 ensemble RAG 改善 knowledge-based VQA，支援深檢索清單、避免 lost-in-the-middle，並以 posterior 剪枝加速推論及預測檢索是否成功。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.10.html">查有 read.10 · 模型內部統計量 的正式 loop</a></p></main></html>

@@ -2,8 +2,126 @@
   &quot;id&quot;: &quot;2604.23452&quot;,
   &quot;title&quot;: &quot;From Edges to Depth: Probing the Spatial Hierarchy in Vision Transformers&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2604.23452&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2604.23452&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;凍結 ViT-B/16 的逐層 linear／MLP probe（邊界與深度），隨機權重對照，以 probe 權重方向做 projection ablation 與 targeted activation patching 的因果驗證協定。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;ViT-B/16（預訓練與隨機初始化）13 層、每張影像 196 個 patch 的 768 維 hidden state，以及 BSDS500 邊界與 NYU Depth V2 深度的 patch 標籤。&quot;,
+        &quot;output&quot;: &quot;每個 patch 的邊界機率或正規化深度預測。&quot;,
+        &quot;model&quot;: &quot;影像模態，凍結的 google/vit-base-patch16-224-in21k；另訓 linear probe（769 參數）與 MLP probe（197K 參數）。&quot;,
+        &quot;timing&quot;: &quot;離線，對凍結模型抽取特徵後訓練 probe。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1–3.3、表 3–5、§4–5（L113–120、L135–136、L147–156、L199–208、L188–191、L224–227）。邊界 linear probe 最佳 AP 為 0.833（第 5 層），深度 linear probe 最佳 MAE 為 0.0875（第 8 層，正規化單位，×10 為公尺）；隨機權重深度基線 MAE 約 0.107。&quot;,
+        &quot;missing&quot;: &quot;只讀出與評測讀數，沒有據此決定任何介入。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;深度 linear probe 的權重方向，以及 10 個隨機方向對照。&quot;,
+        &quot;output&quot;: &quot;移除該方向後的 probe MAE，以及 α 從 0 到 1 的 dose-response 曲線。&quot;,
+        &quot;model&quot;: &quot;同上 ViT-B/16 的各層 hidden state。&quot;,
+        &quot;timing&quot;: &quot;離線分析。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.4、表 6、§7.1（L170–176、L268–275、L300–302）。第 5 層原 MAE 0.0875，消融後 0.2291（+162%），隨機方向 0.0874±0.001。&quot;,
+        &quot;missing&quot;: &quot;介入後只量 probe 解碼誤差，未量模型任務輸出；作者於 L425–428 說明未證明模型將深度用於分類。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;20 組深度差異最大的影像對，於第 L 層只替換 probe 方向分量。&quot;,
+        &quot;output&quot;: &quot;下游層 T≥L 的 patch effect 矩陣。&quot;,
+        &quot;model&quot;: &quot;同上 ViT-B/16。&quot;,
+        &quot;timing&quot;: &quot;離線分析。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.4 式 (2)、表 7、§7.2（L177–186、L318–324、L333–342）。L=8 時 T=L+1 的效應為 0.764，L=1 時 T=L+1 為 0.121。&quot;,
+        &quot;missing&quot;: &quot;屬因果診斷，無讀數驅動的模型改進或輸出控制。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;讀數驅動的方向消融與 patching 只量 probe 解碼誤差，沒有以讀數決定的介入改變模型的任務輸出或訓練，也未量到輸出控制或改善。§9 的壓縮、遷移與故障診斷應用只是建議，未實作。&quot;,
+    &quot;missing&quot;: [
+      &quot;pi&quot;,
+      &quot;E&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.05&quot;,
+        &quot;relation&quot;: &quot;相符&quot;,
+        &quot;reason&quot;: &quot;§3.3 以標籤在凍結的逐層 hidden state 上訓練 linear probe，預測每個 patch 的邊界類別或深度值。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.06&quot;,
+        &quot;relation&quot;: &quot;相符&quot;,
+        &quot;reason&quot;: &quot;表 2 另訓 768→256→1 的 MLP probe 作為非線性對照。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.08&quot;,
+        &quot;relation&quot;: &quot;相符&quot;,
+        &quot;reason&quot;: &quot;§3.4 以 probe 方向消融與單方向 activation patching 量測該方向對深度解碼的貢獻及下游持續程度。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/ablate&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;式 (1) 把 probe 權重方向自每個 hidden state 投影移除，並以 10 個隨機方向對照；介入後只量 probe MAE，屬 B01 pure diagnosis。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;criterion-2&quot;,
+        &quot;relation&quot;: &quot;未符合&quot;,
+        &quot;reason&quot;: &quot;讀數決定的介入未用來改變這次任務輸出或改進模型，只做量測。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;Probing the Spatial Hierarchy&quot;
+      },
+      {
+        &quot;line_start&quot;: 46,
+        &quot;line_end&quot;: 46,
+        &quot;quote&quot;: &quot;arXiv:2604.23452v1  [cs.CV]  25 Apr 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 113,
+        &quot;line_end&quot;: 113,
+        &quot;quote&quot;: &quot;We probe google/vit-base-patch16-224-in21k (ViT-B/16, 86M parameters).&quot;
+      },
+      {
+        &quot;line_start&quot;: 170,
+        &quot;line_end&quot;: 171,
+        &quot;quote&quot;: &quot;the single axis the probe reads. We project it out of every hidden state:&quot;
+      },
+      {
+        &quot;line_start&quot;: 180,
+        &quot;line_end&quot;: 180,
+        &quot;quote&quot;: &quot;the depth-direction component at layer L:&quot;
+      },
+      {
+        &quot;line_start&quot;: 268,
+        &quot;line_end&quot;: 269,
+        &quot;quote&quot;: &quot;Probe-direction ablation increases MAE by 49–165%&quot;
+      },
+      {
+        &quot;line_start&quot;: 323,
+        &quot;line_end&quot;: 323,
+        &quot;quote&quot;: &quot;8 1.000 0.764 0.399 0.181 0.181&quot;
+      },
+      {
+        &quot;line_start&quot;: 426,
+        &quot;line_end&quot;: 428,
+        &quot;quote&quot;: &quot;the experiment proves the&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2604.23452v1，首次公開日為 2026-04-25，符合年份門檻。所附來源只確認預印本版本，未見正式出版資訊。本文以 linear probe 與 MLP probe 逐層讀取凍結 ViT-B/16 的 patch 表徵，預測 BSDS500 邊界與 NYU Depth V2 深度。§3.4、§7 的 probe-direction ablation 與 targeted activation patching 由 probe 權重方向決定介入，但介入後只量 depth probe 的 MAE 與 patch effect，用以驗證讀數的因果性，未用來改進模型或控制分類輸出。作者在限制段明言此實驗只證明方向對 probe 是 load-bearing。依 RULEPACK B01 屬 pure diagnosis，全篇無合格 loop。逐層 probe 協定、隨機權重對照、方向消融與單方向 patching 可重用，因此列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2604.23452v1&quot;,
+    &quot;source_sha256&quot;: &quot;658302155865c49835a79efa2e2f919c6114eea96de5e73aef9536f1396180fb&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2604.23452v1&quot;,
+    &quot;research_purpose&quot;: &quot;探究僅以影像分類訓練的 ViT 在哪些層、以何種形式編碼邊界與深度等空間資訊，並以方向消融與 activation patching 驗證深度方向的因果角色。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

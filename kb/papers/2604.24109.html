@@ -2,8 +2,136 @@
   &quot;id&quot;: &quot;2604.24109&quot;,
   &quot;title&quot;: &quot;SemiSAM-O1: Pushing the Boundary of Annotation-Efficient Medical Image Segmentation with Generalist Knowledge Fusion&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2604.24109&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2604.24109&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;以 softmax entropy 分組、以凍結 foundation model 全域特徵 KNN 加權投票改寫高不確定樣本 pseudo-label 的迭代半監督分割流程，以及 LA、PET、RT-EC 等資料集上的比較與消融。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;每輪最佳 specialist（3D U-Net）對未標註 volume 的 softmax 預測。&quot;,
+        &quot;output&quot;: &quot;每個樣本的平均 voxel-wise entropy，依分位數 qunc=0.9 分成 certain 與 uncertain 兩組。&quot;,
+        &quot;model&quot;: &quot;3D 醫學影像，specialist 為 3D U-Net（搭配 MT、UA-MT 等 SSL backbone）。&quot;,
+        &quot;timing&quot;: &quot;每輪訓練結束後、下一輪開始前。&quot;,
+        &quot;verified&quot;: &quot;§3 Eq. 10、§4.2（L456–501、L599–601）；§4.10 以 voxel 層級 entropy 分析支持樣本層級分組（L867–939）。&quot;,
+        &quot;missing&quot;: &quot;訊號只取最後輸出分布，缺合格的內部讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;SAM-Med3D-turbo image encoder 對所有 volume 事先抽取一次的 global feature，以及 certain 組的 raw pseudo-label。&quot;,
+        &quot;output&quot;: &quot;uncertain 樣本以 K=5 個最相似 certain 鄰居加權投票得到的 refined pseudo-label，作為下一輪訓練資料。&quot;,
+        &quot;model&quot;: &quot;現成、未微調的 SAM-Med3D-turbo encoder 提供特徵，改寫作用於 specialist 的訓練資料。&quot;,
+        &quot;timing&quot;: &quot;訓練前離線抽特徵；各輪之間改寫 pseudo-label。&quot;,
+        &quot;verified&quot;: &quot;§3 Eq. 5–6、Eq. 11、§4.7、Fig. 7（L347–361、L502–515、L751–778）。LA／MT 下有 refinement 時 Dice 由 R1 72.0% 升至 R2 76.8%，移除 refinement 後停在約 45–46%。&quot;,
+        &quot;missing&quot;: &quot;相似度來自現成外部 encoder，非被改動模型或同系統參考模型的內部計算。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;LA、PET 與 RT-EC 等資料集、單一標註 template 及各 SSL backbone。&quot;,
+        &quot;output&quot;: &quot;Dice、Jaccard、95HD、ASD 比較，以及 K、qunc、template 選擇與 foundation model 替換的消融。&quot;,
+        &quot;model&quot;: &quot;3D U-Net specialist 與多種醫學 foundation model。&quot;,
+        &quot;timing&quot;: &quot;測試集評估。&quot;,
+        &quot;verified&quot;: &quot;表 1（L402–420）：LA／MT 下 SSL Baseline Dice 40.64±23.82，SemiSAM+ 48.91±22.79，SemiSAM-O1 R2 76.78±8.02。表 3–6 為消融與相容性分析。&quot;,
+        &quot;missing&quot;: &quot;無合格讀數驅動的設定可對照。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;gate 訊號只來自 specialist 最後輸出分布；改寫值所用的相似度來自現成外部 encoder，非被訓練模型或其同系統參考模型的內部讀數。若改以 specialist 中間層表徵或內部不確定度驅動同一改寫，才可能形成合格 loop。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3 Eq. 10 之後以不確定度分位數 qunc 把未標註樣本分成 certain 與 uncertain 兩組，只改寫 uncertain 組。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/augment data&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;Eq. 11 以 K 個確定鄰居的加權投票重新標記高不確定樣本的 pseudo-label，供下一輪從頭訓練使用。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/training data&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;改寫的對象是下一輪 specialist 訓練所用的 pseudo-label。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.10&quot;,
+        &quot;relation&quot;: &quot;用途相近&quot;,
+        &quot;reason&quot;: &quot;KNN 依表徵距離（global feature 餘弦相似度）決定改寫值，但表徵來自現成外部 encoder SAM-Med3D-turbo，不是被訓練模型的內部讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.11&quot;,
+        &quot;relation&quot;: &quot;用途相近&quot;,
+        &quot;reason&quot;: &quot;以不確定度決定改寫對象，但不確定度取自最後 softmax 輸出的 entropy，非中間層訊號。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;arXiv:2604.24109v2  [cs.CV]  5 Aug 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 8,
+        &quot;line_end&quot;: 9,
+        &quot;quote&quot;: &quot;SemiSAM-O1: Pushing the Boundary of Annotation-Efficient Medical Image&quot;
+      },
+      {
+        &quot;line_start&quot;: 460,
+        &quot;line_end&quot;: 461,
+        &quot;quote&quot;: &quot;the average voxel-wise entropy of the softmax prediction as the&quot;
+      },
+      {
+        &quot;line_start&quot;: 502,
+        &quot;line_end&quot;: 503,
+        &quot;quote&quot;: &quot;est neighbors fromDcert U using cosine similarity in the foun-&quot;
+      },
+      {
+        &quot;line_start&quot;: 513,
+        &quot;line_end&quot;: 515,
+        &quot;quote&quot;: &quot;For certain samples, the raw pseudo-labels are retained un-&quot;
+      },
+      {
+        &quot;line_start&quot;: 575,
+        &quot;line_end&quot;: 575,
+        &quot;quote&quot;: &quot;model is the latest version SAM-Med3D-turbo (Wang et al.,&quot;
+      },
+      {
+        &quot;line_start&quot;: 518,
+        &quot;line_end&quot;: 520,
+        &quot;quote&quot;: &quot;model serves solely as an offline feature extractor for initial&quot;
+      },
+      {
+        &quot;line_start&quot;: 409,
+        &quot;line_end&quot;: 409,
+        &quot;quote&quot;: &quot;SemiSAM-O1 (R1) 72.02±10.42 57.27±12.28 28.25±13.43 8.87±4.45&quot;
+      },
+      {
+        &quot;line_start&quot;: 407,
+        &quot;line_end&quot;: 407,
+        &quot;quote&quot;: &quot;SSL Baseline 40.64±23.82 28.42±19.77 38.92±14.64 15.85±7.19&quot;
+      },
+      {
+        &quot;line_start&quot;: 766,
+        &quot;line_end&quot;: 766,
+        &quot;quote&quot;: &quot;out refinement, the Dice remains stagnant around&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2604.24109v2（2026-08-05），並標示 Medical Image Analysis (2026)，符合年份門檻。SemiSAM-O1 在各輪間以 specialist（3D U-Net）softmax 預測的平均 voxel-wise entropy 分出高不確定樣本，再以 SAM-Med3D-turbo encoder 的 global feature 餘弦相似度找 K 個確定樣本，加權投票改寫其 pseudo-label，作為下一輪訓練資料。決定是否改寫的 gate 只來自最後輸出分布（entropy），依不收的判定 (2) 屬 criterion-1；決定改寫內容的相似度來自直接取用、未經訓練或微調的現成外部 encoder SAM-Med3D-turbo，依收錄條件第 1 條 R13 句同屬 criterion-1。Round 0 的 prototype 傳播也只用同一現成 encoder 特徵。整篇無合格 loop。uncertainty-gated KNN pseudo-label 改寫流程、迭代訓練框架與 LA 等多模態分割 benchmark 及消融結果可重用，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2604.24109v2&quot;,
+    &quot;source_sha256&quot;: &quot;3145b0e2ad27641131d5de67e05b9d39bb057ea1f49a819dafcd0f9af29f068d&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2604.24109v2&quot;,
+    &quot;research_purpose&quot;: &quot;在只有一個標註樣本的情況下改善 3D 醫學影像半監督分割，並降低線上 foundation model 推論的計算成本。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.10.html">查有 read.10 · 模型內部統計量 的正式 loop</a></p><p><a href="../class-read.11.html">查有 read.11 · 由內部訊號估計不確定性 的正式 loop</a></p></main></html>
