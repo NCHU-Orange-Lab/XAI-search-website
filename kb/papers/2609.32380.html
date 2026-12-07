@@ -2,8 +2,131 @@
   &quot;id&quot;: &quot;2609.32380&quot;,
   &quot;title&quot;: &quot;Traceprop: Training Data Attribution in a Single Pass&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2609.32380&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2609.32380&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;Traceprop：訓練時以 forward/backward hook 重建逐樣本梯度、以 Kronecker-factored sparse-JL 投影壓縮，並在同一 pass 累積 sketch-space K-FAC covariance 的訓練資料歸因儲存；附帶 source-file lineage 與 provenance-guided unlearning 介面。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;訓練 backward pass 中 tracked linear layer 的 activation 與輸出梯度。&quot;,
+        &quot;output&quot;: &quot;Kronecker-factored sparse-JL 投影後的逐樣本梯度 sketch 與 sketch-space K-FAC covariance，供查詢時計算 influence。&quot;,
+        &quot;model&quot;: &quot;Pythia-160M、1B、6.9B LoRA fine-tune 與小型 from-scratch LoRA transformer；附錄另含線性／logistic 模型與 frozen-backbone CIFAR-2 head。&quot;,
+        &quot;timing&quot;: &quot;訓練當下（inline），查詢於訓練後。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 摘要、§5.1–5.2：Pythia-1B overhead 2.6% 對 LogIX random-init 10.7%，6.9B 為 11.3% 對 27.0%；小型 transformer 上 pooled LDS 差 +0.0022，95% CI [−0.0038, +0.0075]（L6–17）。&quot;,
+        &quot;missing&quot;: &quot;讀數本身未驅動任何介入。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;attribution-identified 或 provenance predicate 選出的 forget set。&quot;,
+        &quot;output&quot;: &quot;一階 gradient-ascent 修正後的模型權重。&quot;,
+        &quot;model&quot;: &quot;Adult Income、Covertype 表格資料上的模型。&quot;,
+        &quot;timing&quot;: &quot;訓練後收到刪除要求時。&quot;,
+        &quot;verified&quot;: &quot;附錄 D.2（L953–961）只敘述 10 個 seed 上與隨機 forget set 有分離；附錄 C（L862–877）schema 範例列出 forget_loss 3.2253→4.7946。&quot;,
+        &quot;missing&quot;: &quot;forget set 是否由歸因分數選出前後描述不一；未報告實驗數值表，schema 範例數字無法確認為實驗結果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;逐樣本 influence score 與 source-table 對應。&quot;,
+        &quot;output&quot;: &quot;per-source-table 稽核判定（SAB v1）。&quot;,
+        &quot;model&quot;: &quot;COMPAS、Home Credit、Lending Club、Bank Marketing 表格資料。&quot;,
+        &quot;timing&quot;: &quot;訓練後查詢。&quot;,
+        &quot;verified&quot;: &quot;附錄 D.1、表 4（L928–936）：macro-P@1 SS 對 GMAG，COMPAS +16.4 pp，Bank Marketing −2.2 pp。&quot;,
+        &quot;missing&quot;: &quot;僅稽核輸出，無介入。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;planted-backdoor 與 mislabel 偵測任務。&quot;,
+        &quot;output&quot;: &quot;負結果：gradient attribution 未勝過 gradient norm 或 representation similarity。&quot;,
+        &quot;model&quot;: &quot;§5.3 所述設定。&quot;,
+        &quot;timing&quot;: &quot;訓練後。&quot;,
+        &quot;verified&quot;: &quot;摘要 L14–16 與貢獻 (4) L92–96。&quot;,
+        &quot;missing&quot;: &quot;負結果，無介入。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;讀數（read.03）已有 LDS 品質驗證；缺同一設定下以歸因分數選出 forget set、驅動權重更新並報告量化效果的證據。D.2 的 forget set 來源（歸因或 provenance predicate）不明，結果未給數值。&quot;,
+    &quot;missing&quot;: [
+      &quot;pi&quot;,
+      &quot;U&quot;,
+      &quot;E&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;read.03&quot;,
+        &quot;relation&quot;: &quot;定義相符&quot;,
+        &quot;reason&quot;: &quot;§3 記錄低秩投影的逐樣本參數梯度並以 K-FAC 前置後計算 influence，正合 read.03 的逐樣本參數梯度（含低秩投影）。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;僅附錄敘述相符&quot;,
+        &quot;reason&quot;: &quot;D.2 寫以歸因找出 forget set，但 D 節開頭寫由 provenance predicates 選出，選擇規則與門檻未說明。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/parameter / optimizer reset&quot;,
+        &quot;relation&quot;: &quot;用途相近&quot;,
+        &quot;reason&quot;: &quot;unlearning 以一階 gradient-ascent 修正改寫權重，並非重設；只記為相近作用位置，正式對照待有實驗證據時再定。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;TRACEPROP: TRAINING DATA ATTRIBUTION IN A SINGLE PASS&quot;
+      },
+      {
+        &quot;line_start&quot;: 72,
+        &quot;line_end&quot;: 72,
+        &quot;quote&quot;: &quot;arXiv:2609.32380v2  [cs.LG]  5 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 8,
+        &quot;line_end&quot;: 9,
+        &quot;quote&quot;: &quot;training backward pass itself&quot;
+      },
+      {
+        &quot;line_start&quot;: 13,
+        &quot;line_end&quot;: 14,
+        &quot;quote&quot;: &quot;pooled LDS&quot;
+      },
+      {
+        &quot;line_start&quot;: 16,
+        &quot;line_end&quot;: 17,
+        &quot;quote&quot;: &quot;The contribution here is systems, not a new estimator&quot;
+      },
+      {
+        &quot;line_start&quot;: 907,
+        &quot;line_end&quot;: 908,
+        &quot;quote&quot;: &quot;selecting forget sets from provenance&quot;
+      },
+      {
+        &quot;line_start&quot;: 954,
+        &quot;line_end&quot;: 956,
+        &quot;quote&quot;: &quot;Given an attribution-identified forget set, Traceprop applies&quot;
+      },
+      {
+        &quot;line_start&quot;: 955,
+        &quot;line_end&quot;: 957,
+        &quot;quote&quot;: &quot;verifies separa-&quot;
+      },
+      {
+        &quot;line_start&quot;: 884,
+        &quot;line_end&quot;: 884,
+        &quot;quote&quot;: &quot;Listing 1. Compliance report (key fields).&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2609.32380v2，日期 2026-10-05，符合年份門檻；所附來源未見正式出版資訊。主體貢獻是在訓練 backward pass 內記錄投影後的逐樣本梯度與 K-FAC covariance，以 overhead 與 LDS 評估，屬 read.03 訓練資料歸因的讀數建置，主實驗沒有讀數驅動的介入。附錄 D.2 提到以歸因找出 forget set 後做一階 gradient-ascent unlearning，但同段與 D 節開頭對 forget set 來源的描述不一致（一處寫 attribution-identified，一處寫由 provenance predicates 選出），且只敘述與隨機 forget set 有分離，沒有報告數值；附錄 C 的 forget loss 數字出現在 compliance report schema 範例中，無法確認是實驗結果。因此不立正式列，記為候選，保留可重用的單次訓練內歸因紀錄元件與 unlearning 應用的缺口。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2609.32380v2&quot;,
+    &quot;source_sha256&quot;: &quot;e5c832feabc0d25ea176c34ff4b1758f2ca1689b7c69f3c0ded18722e44ecbdb&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2609.32380v2&quot;,
+    &quot;research_purpose&quot;: &quot;降低訓練資料歸因的建置成本，在訓練當下一次完成逐樣本梯度與 covariance 記錄，並支援稽核追溯與 unlearning 等下游用途。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.03.html">查有 read.03 · 訓練資料歸因 的正式 loop</a></p></main></html>
