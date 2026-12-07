@@ -2,8 +2,131 @@
   &quot;id&quot;: &quot;2607.01774&quot;,
   &quot;title&quot;: &quot;Subliminal Clocks: Latent Time Modelling in Diffusion Language Models&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2607.01774&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2607.01774&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;擴散語言模型（LLaDA-1.5、Dream）residual stream 中去噪進度 τ 的逐層 MLP／線性 probe、依 τ 分箱的 mean activation vector steering 及其低維子空間投影，以及 entropy、confidence、KL 與 GSM8K／HumanEval／StrategyQA 的評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;LLaDA-1.5（32 層）與 Dream（28 層）回應窗口內各 token 的單一 residual stream 隱藏狀態，標籤為該步的未遮罩比例 τ。&quot;,
+        &quot;output&quot;: &quot;每層一個 probe 對 τ 的預測。&quot;,
+        &quot;model&quot;: &quot;文字模態的 masked diffusion language model。&quot;,
+        &quot;timing&quot;: &quot;推論過程中逐去噪步讀取隱藏狀態，離線訓練 probe。&quot;,
+        &quot;verified&quot;: &quot;§3、圖 2（L211–242）：LLaDA 各層 MLP probe 的 R2 均大於 0.5；附錄 C 圖 15（L1460–1463）：線性 probe 在最後幾層降到 mean-τ 基線。&quot;,
+        &quot;missing&quot;: &quot;probe 讀數只作診斷，未用來決定任何介入。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;依 τ 分成 100 個 bin 的平均隱藏狀態 µ_t,l，當前 bin t 與研究者指定的目標 bin。&quot;,
+        &quot;output&quot;: &quot;式 (4) 的 steering 後隱藏狀態，以及式 (7) 投影到前 k 個主成分或其正交補的版本。&quot;,
+        &quot;model&quot;: &quot;LLaDA 第 29 層、Dream 第 25 層等多層 residual stream。&quot;,
+        &quot;timing&quot;: &quot;推論時每個去噪步對所有 token 施加。&quot;,
+        &quot;verified&quot;: &quot;§4.1–4.3、圖 4、圖 7（L288–337、L473–523、L653–710）：朝較大 τ steering 時 confidence 上升、entropy 下降，KL 約隨 bin 距離成比例增加；norm 相同的隨機擾動 KL 約為其一半。§4.1 probe 對 mean vector 的預測與 bin 序號的相關係數 LLaDA 為 0.976 Pearson／0.980 Spearman。&quot;,
+        &quot;missing&quot;: &quot;目標 bin 為固定實驗變因，缺讀數驅動的控制決策；結果只量分布量，屬因果驗證。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;GSM8K、HumanEval、StrategyQA 上的生成結果，比較未 steering 與目標 bin 1、25、50、75、100。&quot;,
+        &quot;output&quot;: &quot;各基準的任務分數。&quot;,
+        &quot;model&quot;: &quot;LLaDA-1.5 第 29 層與 Dream-7B 第 25 層 steering。&quot;,
+        &quot;timing&quot;: &quot;推論時。&quot;,
+        &quot;verified&quot;: &quot;附錄 C 表 1（L1438–1477）：LLaDA 各基準均在基線數分之內；Dream GSM8K 由 68.8 降至目標 bin 100 時的 23.1，作者歸因於過早輸出 EOS。&quot;,
+        &quot;missing&quot;: &quot;只檢查效能是否維持，未見讀數驅動的輸出改善。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;讀數（probe 與 mean vector）未用來決定任何寫入；steering 目標為固定的實驗變因。主結果屬因果驗證，下游任務只量效能是否維持。作者於 Limitations 明示尚未探討以 τ 訊號改進解碼或 remasking。&quot;,
+    &quot;missing&quot;: [
+      &quot;pi&quot;,
+      &quot;E&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;read.05&quot;,
+        &quot;relation&quot;: &quot;相符&quot;,
+        &quot;reason&quot;: &quot;§3 以 τ 為標籤，對每層 residual stream 隱藏狀態訓練 MLP probe 回歸 τ，附錄 C 另訓練線性 probe。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.04&quot;,
+        &quot;relation&quot;: &quot;操作相近&quot;,
+        &quot;reason&quot;: &quot;§4.1 依去噪進度 bin 分組平均隱藏狀態，§4.2 以兩組 mean vector 的差值作為 steering 方向。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/add / subtract vector&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;式 (4) 對所有 token 的隱藏狀態減去當前 bin 的 mean vector、加上目標 bin 的 mean vector。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/threshold gate&quot;,
+        &quot;relation&quot;: &quot;不相符&quot;,
+        &quot;reason&quot;: &quot;目標 bin 為研究者固定的實驗變因，未見依 probe 讀數決定是否或如何介入。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;Latent Time Modelling in Diffusion Language Models&quot;
+      },
+      {
+        &quot;line_start&quot;: 91,
+        &quot;line_end&quot;: 91,
+        &quot;quote&quot;: &quot;arXiv:2607.01774v3  [cs.AI]  3 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 212,
+        &quot;line_end&quot;: 214,
+        &quot;quote&quot;: &quot;we train MLP probes to&quot;
+      },
+      {
+        &quot;line_start&quot;: 235,
+        &quot;line_end&quot;: 236,
+        &quot;quote&quot;: &quot;The probes maintain an R2 &gt; 0.5 across all layers&quot;
+      },
+      {
+        &quot;line_start&quot;: 329,
+        &quot;line_end&quot;: 330,
+        &quot;quote&quot;: &quot;we next assess its causal relevance by&quot;
+      },
+      {
+        &quot;line_start&quot;: 332,
+        &quot;line_end&quot;: 333,
+        &quot;quote&quot;: &quot;We use the computed activations to steer the model&quot;
+      },
+      {
+        &quot;line_start&quot;: 485,
+        &quot;line_end&quot;: 488,
+        &quot;quote&quot;: &quot;the model becomes more confident and its entropy&quot;
+      },
+      {
+        &quot;line_start&quot;: 1439,
+        &quot;line_end&quot;: 1440,
+        &quot;quote&quot;: &quot;We observe that steering does not lead to a collapse in performance across the range of&quot;
+      },
+      {
+        &quot;line_start&quot;: 1472,
+        &quot;line_end&quot;: 1472,
+        &quot;quote&quot;: &quot;GSM8K 68.8 51.6 61.5 59.5 56.9 23.1&quot;
+      },
+      {
+        &quot;line_start&quot;: 1004,
+        &quot;line_end&quot;: 1006,
+        &quot;quote&quot;: &quot;be exploited at inference time to enable more ef-&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。正文首頁標示 arXiv:2607.01774v3，日期 2026-10-03；arXiv 編號顯示首次公開於 2026 年，符合年份門檻。所附來源未見正式出版資訊。本文以逐層 MLP probe 從 residual stream 解碼去噪進度 τ，並以依去噪進度分箱的 mean activation vector 差值做 steering。steering 的目標 bin 由研究者事先固定，當前 bin 依實際遮罩比例決定，沒有由讀數決定寫入的控制決策。作者明言以 steering 評估該訊號的因果相關性，主結果只量 entropy、confidence 與 KL，依 B01 與第十批決定 U06 屬 pure diagnosis。附錄表 1 的下游任務分數只檢查 steering 後效能未崩潰，沒有讀數驅動的輸出控制或改善。整篇無合格 loop；probe、mean-vector steering 與評測設計可重用，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2607.01774v3&quot;,
+    &quot;source_sha256&quot;: &quot;551f120dbe73444c3d9bfa5049a3e38dc541db9a6ccdbaa6c88e61a02153f243&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2607.01774v3&quot;,
+    &quot;research_purpose&quot;: &quot;解釋擴散語言模型是否在內部表徵去噪進度、該訊號對生成計算的因果作用，以及其在激活空間中的幾何結構。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.05.html">查有 read.05 · 用標籤判讀模型表徵 的正式 loop</a></p><p><a href="../class-read.04.html">查有 read.04 · 群組對比方向 的正式 loop</a></p></main></html>
