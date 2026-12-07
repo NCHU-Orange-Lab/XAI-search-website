@@ -2,8 +2,157 @@
   &quot;id&quot;: &quot;2606.08147&quot;,
   &quot;title&quot;: &quot;Biological Reasoning-Informed Regression for Interpretable Regulatory DNA Activity Prediction&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2606.08147&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2606.08147&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;Regulatory Context Card（FIMO/JASPAR motif 證據＋GC content＋grammar tag 的確定性 prompt 編譯）、CRE-ReasonBench 機制推理軌跡資料集、stage-1 CoT generator 與 stage-2 reason-conditioned regressor 的兩階段訓練配方，以及三個 cell type 的 regression 比較、stage-1 診斷與 rationale shuffling 檢驗。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;單條 200 bp DNA 序列與實驗情境（cell type）。以 JASPAR 2026 的 human PPM 與 motif metadata，用 FIMO 掃描並保留 p &lt; 5×10⁻⁵ 的顯著 hit，同家族重疊時只留最高分者。&quot;,
+        &quot;output&quot;: &quot;RCC prompt：motif 證據表（約每序列 10–15 個 hit，含 TF 名稱、family、score、strand、位置）、GC content 等序列統計、由 motif 排列導出的 grammar tag、cell type 與原序列。&quot;,
+        &quot;model&quot;: &quot;DNA 序列模態的確定性前處理，不涉及任何模型內部狀態。&quot;,
+        &quot;timing&quot;: &quot;訓練與推論前的資料前處理。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2（L320–L331、L336–L337）與 §4.1（L646–L658）記載式 1 的組成與 FIMO/JASPAR 參數。表 4（L901–L902）顯示 K562 上直接回歸由 raw sequence prompt 的 Pearson rho 0.3919 提升至 RCC prompt 0.6886（同一 backbone、同一 anchor 設定）。&quot;,
+        &quot;missing&quot;: &quot;motif 證據來自外部工具對序列的掃描，不是從被改動模型讀出的訊號，故不構成合格讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;RCC prompt x = RCC(S,c)，配對 CRE-ReasonBench 合成的機制 rationale 與離散活性 level ℓ = τ(y)（ℓ ∈ {0,1,2,3}）。&quot;,
+        &quot;output&quot;: &quot;stage-1 generator g_θ 產生含 &lt;think&gt; 區塊的逐步推理文字與結論 level。&quot;,
+        &quot;model&quot;: &quot;Qwen3-Instruct backbone，以 teacher-forced language-modeling 目標（式 2）微調。&quot;,
+        &quot;timing&quot;: &quot;第一階段訓練，之後於訓練切分上對每個 prompt 產生 rationale。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.4（L554–L570）、§4.3 與表 3（L728–L742、L849–L852）。表 3 為大型訓練切分的 stage-1 診斷：format-valid rate 98.81%（K562）、97.82%（HepG2）、96.43%（SK-N-SH）；level accuracy 41.84%／43.23%／42.12%；level MAE 0.8256／0.7772／0.8196（越低越好）。圖 2(a) 的 Acc@1 = Pr(|Δ|≤1) 為 78.58%（K562）、78.37%（SKNSH）、81.14%（HepG2）。&quot;,
+        &quot;missing&quot;: &quot;rationale 是生成文字，未用來改變模型、訓練或輸出；缺 readout 與 intervention。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;concat(RCC prompt, stage-1 自生 rationale)，並移除含離散 level 的結論行。&quot;,
+        &quot;output&quot;: &quot;連續活性分數 ŷ = Proj(h_a)，取指定 anchor 位置的 hidden state。&quot;,
+        &quot;model&quot;: &quot;同一 LLM backbone 加可訓練 LoRA adapter 與回歸頭，以 MSE（式 4）訓練。&quot;,
+        &quot;timing&quot;: &quot;第二階段訓練與推論；訓練資料為自生 rationale，僅依語法合法性過濾（保留 97.69%）。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.4（L571–L611）、§4.2 與表 2（L690–L727）。表 2 為三個 enhancer cell type 的 Pearson rho（越高越好）與 RMSE（越低越好），K562／SK-N-SH／HepG2：R3LM（Format-only; Generated-CoT）rho 0.8246／0.7927／0.8025、RMSE 0.6782／0.6821／0.6771；Enformer rho 0.7990／0.8339／0.8001、RMSE 0.7398／0.6467／0.6536，SK-N-SH 上 Enformer 仍較強。oracle-gated（依標籤篩選，非主方法）rho 0.8992／0.8844／0.9111。表 4 顯示 K562 的 anchor 選擇：last non-pad token 0.6886、&lt;REG&gt; 0.6537、EOS 0.5943。&quot;,
+        &quot;missing&quot;: &quot;回歸頭只是監督式預測輸出，沒有依內部讀數決定的介入；分數未在本文用於任何序列最佳化。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;K562、SK-N-SH、HepG2 的 MPRA enhancer 資料，依 chromosome 切分，測試集為 held-out 染色體上固定抽樣的 100 條序列（沿用 regLM 切分）；另有 GPT-5.2 的 raw-sequence 零樣本成對探測。&quot;,
+        &quot;output&quot;: &quot;Pearson rho 與 RMSE 的模型比較、stage-1 診斷、ablation，以及 rationale shuffling 與 motif coverage 等檢驗。&quot;,
+        &quot;model&quot;: &quot;DNABert2、Enformer、Nucleotide Transformer、Qwen 基線與 R3LM；§3.1 的探測另用 GPT-5.2。&quot;,
+        &quot;timing&quot;: &quot;訓練後於測試切分評估。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1 與表 1（L262–L299）：成對探測隨機水準為 50%，LLM 只讀 raw DNA 時 cell-type discrimination 49%、within-cell ranking 38%，加入 motif 與 GC context 後 within-cell ranking 74%，Enformer 為 68%／94%。§4.5（L898–L913）在 Generated-CoT 下跨測試樣本隨機置換 rationale、固定 RCC prompt，K562 的 Pearson rho 由 0.8246 降至 0.0198。§4.1（L640–L645、L683–L689）記載切分與指標定義。&quot;,
+        &quot;missing&quot;: &quot;這些評測衡量預測品質與 rationale 的依賴程度，未評測任何讀數驅動的介入成效。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;全篇沒有從模型內部讀出的合格 readout，也沒有依讀數進行的 intervention；rationale 僅作為 regressor 的文字輸入，最終產物是活性分數預測。作者說明可作為 reward model 供序列最佳化使用，但本文未實作該下游最佳化迴圈。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;pi&quot;,
+      &quot;U&quot;,
+      &quot;scope&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;read.12&quot;,
+        &quot;relation&quot;: &quot;用途相近&quot;,
+        &quot;reason&quot;: &quot;§3.4 stage-2 由另一個模型實例（LoRA 微調的 regressor）讀 stage-1 生成的 rationale 文字並輸出 scalar 分數，形式近似讀 CoT 的判斷；但該分數是本任務的預測輸出，未用於任何介入，且 §4.5 指出 rationale 屬 model-generated proxy。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;操作不符&quot;,
+        &quot;reason&quot;: &quot;stage-2 只取 anchor 位置 hidden state 經線性 Proj 當成回歸頭輸出（式 3，L586–L589），屬一般監督式預測頭，不是讀取內部統計量後據以決策。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/select / filter data&quot;,
+        &quot;relation&quot;: &quot;操作不符&quot;,
+        &quot;reason&quot;: &quot;§3.4 的 format-only filtering 只檢查 &lt;think&gt; 區塊與分隔符的語法合法性，§4.2 的 oracle-gated 依 ground-truth 離散 level 篩選訓練樣本，皆非依讀數挑選資料。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;Biological Reasoning-Informed Regression for&quot;
+      },
+      {
+        &quot;line_start&quot;: 109,
+        &quot;line_end&quot;: 109,
+        &quot;quote&quot;: &quot;arXiv:2606.08147v1  [q-bio.GN]  6 Jun 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 70,
+        &quot;line_end&quot;: 70,
+        &quot;quote&quot;: &quot;KDD 2026, Jeju Island, Republic of Korea.&quot;
+      },
+      {
+        &quot;line_start&quot;: 321,
+        &quot;line_end&quot;: 322,
+        &quot;quote&quot;: &quot;(e.g., cell type), RCC is a deterministic transformation&quot;
+      },
+      {
+        &quot;line_start&quot;: 650,
+        &quot;line_end&quot;: 651,
+        &quot;quote&quot;: &quot;and retain statistically significant hits with&quot;
+      },
+      {
+        &quot;line_start&quot;: 573,
+        &quot;line_end&quot;: 573,
+        &quot;quote&quot;: &quot;to produce a self-generated rationale&quot;
+      },
+      {
+        &quot;line_start&quot;: 586,
+        &quot;line_end&quot;: 587,
+        &quot;quote&quot;: &quot;LLM with trainable LoRA adapters and extract the hidden state at&quot;
+      },
+      {
+        &quot;line_start&quot;: 601,
+        &quot;line_end&quot;: 602,
+        &quot;quote&quot;: &quot;generated outputs only by syntactic validity&quot;
+      },
+      {
+        &quot;line_start&quot;: 608,
+        &quot;line_end&quot;: 609,
+        &quot;quote&quot;: &quot;This format-only policy preserves&quot;
+      },
+      {
+        &quot;line_start&quot;: 713,
+        &quot;line_end&quot;: 713,
+        &quot;quote&quot;: &quot;R3LM (Format-only; Generated-CoT) 0.8246 0.6782 0.7927 0.6821 0.8025 0.6771&quot;
+      },
+      {
+        &quot;line_start&quot;: 706,
+        &quot;line_end&quot;: 706,
+        &quot;quote&quot;: &quot;Enformer [1] 0.7990 0.7398 0.8339 0.6467 0.8001 0.6536&quot;
+      },
+      {
+        &quot;line_start&quot;: 851,
+        &quot;line_end&quot;: 851,
+        &quot;quote&quot;: &quot;Level accuracy (%) 41.84 43.23 42.12&quot;
+      },
+      {
+        &quot;line_start&quot;: 911,
+        &quot;line_end&quot;: 912,
+        &quot;quote&quot;: &quot;performance should drop substantially. We observe a decrease from&quot;
+      },
+      {
+        &quot;line_start&quot;: 944,
+        &quot;line_end&quot;: 946,
+        &quot;quote&quot;: &quot;reasoning traces improve transparency, they are model-generated&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致（L3–L4）。首頁標示 arXiv:2606.08147v1，首次公開日為 2026-06-06，並標示 KDD 2026 正式出版，符合年份門檻。全篇逐設定核對後，沒有任何設定以模型內部的 interpretability readout 驅動介入。§3.2 的 Regulatory Context Card 由 FIMO 掃描 JASPAR motif、GC content 與規則式 grammar tag 組成，屬外部 bioinformatics 工具對 DNA 序列的分析，不是從被改動模型讀出的訊號。§3.4 stage-1 的 chain-of-thought 是生成文字，stage-2 regressor 以 concat(RCC prompt, 生成 rationale) 為輸入、取 anchor 位置 hidden state 經 Proj 得分數，rationale 只是文字條件，整個流程的輸出就是活性預測值，沒有依讀數改變模型、訓練、輸入或這一次輸出的 intervention。stage-2 的樣本過濾只看 &lt;think&gt; 區塊等語法合法性（format-only，保留 97.69%），屬確定性規則；§4.2 的 oracle-gated 上界依 ground-truth 標籤篩選，兩者都不是讀數驅動。因此對應 criterion-1，缺合格讀數與介入。RCC 格式、CRE-ReasonBench 推理軌跡資料集、兩階段訓練配方與 rationale shuffling 等診斷實驗可重用，故列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2606.08147v1&quot;,
+    &quot;source_sha256&quot;: &quot;5174a5d58ad97b324e75775e22a7d98480debe5c5ed88916a680cd1b74b4b019&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2606.08147v1&quot;,
+    &quot;research_purpose&quot;: &quot;讓 LLM 以結構化生物知識（motif 證據、序列統計、grammar tag）進行 reasoning-informed regression，預測 regulatory DNA（enhancer）的活性分數，同時輸出可供生物學家檢視的機制說明，目標是作為可解釋的 reward model 協助 CRE 設計。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.12.html">查有 read.12 · 評讀模型推理或內部輸出 的正式 loop</a></p></main></html>
