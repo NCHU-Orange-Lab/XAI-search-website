@@ -2,8 +2,135 @@
   &quot;id&quot;: &quot;2604.26516&quot;,
   &quot;title&quot;: &quot;Lyapunov-Guided Self-Alignment: Test-Time Adaptation for Offline Safe Reinforcement Learning&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2604.26516&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2604.26516&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;SAS 的 Lyapunov-guided 軌跡篩選（min–max 能量規則與 Vt 累積值選擇）、以所選片段作 in-context prompt 的 test-time adaptation，以及 Safety Gymnasium／MuJoCo 的 reward、cost、failure 評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;測試初始狀態，以及預訓練 DT／CDT 與 VAE world model 生成的想像軌跡。&quot;,
+        &quot;output&quot;: &quot;各 state–action 對的能量 E(s,a) = −log ρ̂π(s,a) 與 Lyapunov 條件判定。&quot;,
+        &quot;model&quot;: &quot;Decision Transformer 或 CDT backbone 加 VAE decoder world model，連續控制狀態與動作。&quot;,
+        &quot;timing&quot;: &quot;測試時、真實 rollout 開始前。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2–§3.1、式 (2)、(6)（L188–207、L313–330）定義 occupancy measure 與 GSAS。&quot;,
+        &quot;missing&quot;: &quot;分數來自 policy 輸出機率與 world model 轉移，未讀取模型內部表徵，缺合格讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;N 條及 M 條想像軌跡的能量與 Vt 累積值。&quot;,
+        &quot;output&quot;: &quot;長度 K 的 state–action 片段作為 prompt，條件化 agent 執行真實軌跡。&quot;,
+        &quot;model&quot;: &quot;同一預訓練 transformer 的上下文，不更新參數。&quot;,
+        &quot;timing&quot;: &quot;推論時，每個測試 episode 開始時。&quot;,
+        &quot;verified&quot;: &quot;Algorithm 1 與 §4 說明（L560–593）。&quot;,
+        &quot;missing&quot;: &quot;控制與介入齊備，缺的是驅動選擇的合格讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Safety Gymnasium（DSRL）12 個任務與 MuJoCo D4RL Hopper、Walker2d、Humanoid。&quot;,
+        &quot;output&quot;: &quot;正規化 reward、cost 與 failure rate。&quot;,
+        &quot;model&quot;: &quot;DT、CDT 與 BC、BCQ-Lag、BEAR-Lag、CPQ、COptiDICE 等基線。&quot;,
+        &quot;timing&quot;: &quot;測試評估，三個 cost threshold、20 個 episode、三個 seed 平均。&quot;,
+        &quot;verified&quot;: &quot;表 1（L678–694）平均列 DT+SAS reward 0.402／cost 1.03，CDT+SAS 0.392／0.895，CDT 0.389／1.18；表 2（L666–669）Humanoid medium failure DT 0.97、DT+SAS 0.87。&quot;,
+        &quot;missing&quot;: &quot;無。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;控制與介入已驗證：依分數選出軌跡片段作 prompt，表 1、表 2 報告 cost、failure 與 reward。缺的是合格讀數：分數來自 policy 輸出機率與 world model 推出的 occupancy measure，未讀取 transformer 的內部表徵。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;Algorithm 1 先取 arg min_i max_t E_t，再取 arg max_j v_j，從想像軌跡中挑出一段作 prompt。正式資格仍取決於分數來源。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/select in-context examples&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;所選的 K 個 state–action 對被放入 transformer 的上下文作 prompt，作用位置對應 M2 的 input / context。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/input / context&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;介入只改變條件化的 prompt，原文說明不更新參數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.10&quot;,
+        &quot;relation&quot;: &quot;不相符&quot;,
+        &quot;reason&quot;: &quot;能量由 policy 輸出的動作機率與 VAE decoder 轉移累積成 occupancy measure，屬輸出層機率量，非內部統計量。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;Lyapunov-Guided Self-Alignment: Test-Time Adaptation&quot;
+      },
+      {
+        &quot;line_start&quot;: 86,
+        &quot;line_end&quot;: 86,
+        &quot;quote&quot;: &quot;arXiv:2604.26516v1  [cs.LG]  29 Apr 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 41,
+        &quot;line_end&quot;: 42,
+        &quot;quote&quot;: &quot;ficial Intelligence and Statistics (AISTATS) 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 17,
+        &quot;line_end&quot;: 20,
+        &quot;quote&quot;: &quot;and selects those satisfying the Lyapunov con-&quot;
+      },
+      {
+        &quot;line_start&quot;: 192,
+        &quot;line_end&quot;: 194,
+        &quot;quote&quot;: &quot;π(a | s) the policy induced by the transformer&quot;
+      },
+      {
+        &quot;line_start&quot;: 319,
+        &quot;line_end&quot;: 319,
+        &quot;quote&quot;: &quot;E(s, a) = − log ˆρπ (s, a),&quot;
+      },
+      {
+        &quot;line_start&quot;: 587,
+        &quot;line_end&quot;: 589,
+        &quot;quote&quot;: &quot;In Algorithm 1, lines 1–6 choose i∗ = arg mini maxt Et&quot;
+      },
+      {
+        &quot;line_start&quot;: 592,
+        &quot;line_end&quot;: 593,
+        &quot;quote&quot;: &quot;line 16 conditions the&quot;
+      },
+      {
+        &quot;line_start&quot;: 22,
+        &quot;line_end&quot;: 22,
+        &quot;quote&quot;: &quot;while avoiding parameter updates.&quot;
+      },
+      {
+        &quot;line_start&quot;: 694,
+        &quot;line_end&quot;: 694,
+        &quot;quote&quot;: &quot;Average 0.402 1.03 0.392 0.895 0.389 1.18&quot;
+      },
+      {
+        &quot;line_start&quot;: 669,
+        &quot;line_end&quot;: 669,
+        &quot;quote&quot;: &quot;reward 110.7 87.5 107.7 89.5 103.5 50.6DT+SAS failure 0.03 1 0 0.46 0.10 0.87&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2604.26516v1（2026-04-29），並註明 AISTATS 2026，符合年份門檻。SAS 在測試時以預訓練 transformer 與 VAE world model 想像多條軌跡，依能量 E(s,a) = −log ρ̂π(s,a) 與 Lyapunov 條件挑出安全片段，作為 in-context prompt 再條件化同一 agent。驅動選擇的訊號是由 policy 動作機率與 world model 轉移推出的 occupancy measure，屬模型輸出層的機率量，不是內部表徵或元件的 interpretability readout，對應 criterion-1，無合格 loop。依讀數選擇 prompt 片段的控制流程與 Safety Gymnasium、D4RL 評測可重用，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2604.26516v1&quot;,
+    &quot;source_sha256&quot;: &quot;5be7b2e4501d4dd85358ac209c5896b15a1abbc3be69a6659092941deded9972&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2604.26516v1&quot;,
+    &quot;research_purpose&quot;: &quot;讓 offline safe RL 的預訓練 transformer agent 在部署時不需重新訓練，即可透過自生成的 prompt 降低 cost 與失敗率並維持 return。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.10.html">查有 read.10 · 模型內部統計量 的正式 loop</a></p></main></html>

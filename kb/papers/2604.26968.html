@@ -2,8 +2,140 @@
   &quot;id&quot;: &quot;2604.26968&quot;,
   &quot;title&quot;: &quot;Predictive Multi-Tier Memory Management for KV Cache in Large-Scale GPU Inference&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2604.26968&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2604.26968&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;六層 KV cache 記憶體階層、Bayesian reuse predictor、head-granular EMA eviction、RoPE-aware prefetching，以及 ShareGPT／LMSYS-Chat-1M／agentic trace replay 命中率評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;每個 KV cache block 的 block type 與 transition type，以及過去的重用或未命中事件。&quot;,
+        &quot;output&quot;: &quot;16 個 (block-type, transition-type) 組合的 Beta 後驗重用機率，與滑動視窗經驗頻率依信心分數混合後的重用估計。&quot;,
+        &quot;model&quot;: &quot;系統層統計模型，不讀取 LLM 內部狀態；服務對象為 Llama-3-70B、DeepSeek-V3 等。&quot;,
+        &quot;timing&quot;: &quot;推論服務期間逐次存取線上更新。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §III-C、§IV-E、表 V（L322–356、L572–596）。trace replay 命中率：ShareGPT LRU 59.5±1.2%、Bayesian 69.8±0.8%；LMSYS-Chat-1M 77.8±0.9%、84.2±0.5%；Agentic 66.5±1.5%、80.5±0.7%，± 為 5 次 replay 的標準差。&quot;,
+        &quot;missing&quot;: &quot;輸入是存取統計，不是 interpretability readout。TTFT 降幅為推算值。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;每個 (layer, head) 的 EMA importance 分數；GQA 取共享 KV head 群組內最大值，MLA 收斂為每層一值。&quot;,
+        &quot;output&quot;: &quot;加權彙總 importance 最低的 block 被驅逐。&quot;,
+        &quot;model&quot;: &quot;MHA、GQA、MQA、MLA 架構的 KV cache。&quot;,
+        &quot;timing&quot;: &quot;原文稱每個 attention step 更新分數，記憶體滿時驅逐。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §III-D、表 VIII（L357–376、L646–654）。表 VIII 移除此元件的吞吐量下降為 DSV3 −3.2%、L3-70B −8.9%、Agentic −11.4%，屬分析推算。&quot;,
+        &quot;missing&quot;: &quot;原文只說分數納入 recency 與 positional distance decay，未證實取自 attention 權重等內部狀態；無實測模型推論結果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;目前解碼位置 n 與依層調整的視窗 w。&quot;,
+        &quot;output&quot;: &quot;對位置 [n, n+w] 的 blocks 發出非同步升級請求。&quot;,
+        &quot;model&quot;: &quot;使用 RoPE 的模型之多層 KV cache。&quot;,
+        &quot;timing&quot;: &quot;解碼期間。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §III-E（L377–393）稱與 Bayesian 預測合用時比 LRU 降低 25% miss rate。&quot;,
+        &quot;missing&quot;: &quot;觸發只依位置，未使用模型內部讀數；25% 數字在該節無對應表格與實驗設定。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;驅逐與放置決策的輸入是存取統計、recency 與位置距離，原文未證實取自模型內部狀態。評測只在 trace replay 量命中率，未在實際模型推論中量測輸出或延遲，端到端結果均為分析推算。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;E&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;U2/KV select / evict&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§III-D 依跨 head 加權 importance 最低者選擇驅逐的 cache block，§III-C 的重用估計決定各層之間的升降級放置。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/KV cache&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;介入對象為各請求的 KV cache blocks 及其所在記憶體層。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;驅逐時選取 importance 分數最低的 block；放置依預測存取機率決定是否升至較快層。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;未證實&quot;,
+        &quot;reason&quot;: &quot;per-head importance 矩陣按 attention head 組織，但原文只描述 recency 與 positional distance decay 的 EMA，未寫出使用 attention 分數等內部統計，無法對應。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Predictive Multi-Tier Memory Management for KV&quot;
+      },
+      {
+        &quot;line_start&quot;: 8,
+        &quot;line_end&quot;: 8,
+        &quot;quote&quot;: &quot;v1: April 19, 2026; v2: revised August 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 99,
+        &quot;line_end&quot;: 99,
+        &quot;quote&quot;: &quot;arXiv:2604.26968v2  [cs.AR]  7 Aug 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 323,
+        &quot;line_end&quot;: 324,
+        &quot;quote&quot;: &quot;We model KV cache block reuse as a Bayesian inference&quot;
+      },
+      {
+        &quot;line_start&quot;: 360,
+        &quot;line_end&quot;: 361,
+        &quot;quote&quot;: &quot;using an exponential moving average (EMA) that incorporates&quot;
+      },
+      {
+        &quot;line_start&quot;: 361,
+        &quot;line_end&quot;: 361,
+        &quot;quote&quot;: &quot;both recency and positional distance decay&quot;
+      },
+      {
+        &quot;line_start&quot;: 370,
+        &quot;line_end&quot;: 370,
+        &quot;quote&quot;: &quot;Eviction selects the block with the lowest weighted aggregate&quot;
+      },
+      {
+        &quot;line_start&quot;: 575,
+        &quot;line_end&quot;: 575,
+        &quot;quote&quot;: &quot;dictor processes block access sequences extracted from the&quot;
+      },
+      {
+        &quot;line_start&quot;: 578,
+        &quot;line_end&quot;: 578,
+        &quot;quote&quot;: &quot;TTFT reduction is projected, as actual TTFT&quot;
+      },
+      {
+        &quot;line_start&quot;: 596,
+        &quot;line_end&quot;: 596,
+        &quot;quote&quot;: &quot;Agentic 66.5±1.5% 66.5±1.3% 80.5±0.7% 2.1×&quot;
+      },
+      {
+        &quot;line_start&quot;: 654,
+        &quot;line_end&quot;: 654,
+        &quot;quote&quot;: &quot;Head-granular eviction −3.2% −8.9% −11.4%&quot;
+      },
+      {
+        &quot;line_start&quot;: 673,
+        &quot;line_end&quot;: 674,
+        &quot;quote&quot;: &quot;We project the impact of removing each component by ana-&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2604.26968v2，並記 v1 為 2026-04-19，符合年份門檻；正式出版資訊未獲確認。§III-C 的 Bayesian reuse predictor 依 block type 與 transition type 的命中紀錄估計重用機率，屬系統層存取統計，不是模型內部狀態的讀數。§III-D 的 head-granular eviction 為每個 (layer, head) 維護 EMA importance，原文只寫其納入 recency 與 positional distance decay，未說明以 attention weights 或其他內部激活計算，無法確認為合格 interpretability readout（criterion-1）。表 V 的命中率來自從對話紀錄抽出的 block 存取序列 trace replay，未執行模型；head-granular eviction 的效果只見表 VIII 的分析推算。整篇無可證實的合格 loop。多層 KV cache 放置、重用預測、驅逐策略與 trace replay 評測可重用，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2604.26968&quot;,
+    &quot;source_sha256&quot;: &quot;16a5f075bc5090fa9359e680d775b39c394ca8d4e2e474cab4fd0b0beccadbdd&quot;,
+    &quot;source_version&quot;: &quot;sha256:16a5f075bc5090fa9359e680d775b39c394ca8d4e2e474cab4fd0b0beccadbdd&quot;,
+    &quot;research_purpose&quot;: &quot;以跨架構 KV cache 尺寸計算、多層記憶體階層與預測式放置及驅逐，提高大型 GPU 推論服務的快取命中率、吞吐量並降低成本。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>
