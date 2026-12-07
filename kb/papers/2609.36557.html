@@ -2,8 +2,121 @@
   &quot;id&quot;: &quot;2609.36557&quot;,
   &quot;title&quot;: &quot;How Medical VLMs Underutilize Their Vision Encoders: A Dermatology Perspective&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2609.36557&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;待規則裁定&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2609.36557&quot;,
+    &quot;status&quot;: &quot;rule_pending&quot;,
+    &quot;component&quot;: &quot;以 VLM 自身 vision encoder 上的 few-shot linear probe 產生 top-5 診斷候選並注入 prompt 的 Top-5-to-Top-1 推論流程；以及 Vision Attention Ratio 的注意力分析。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;MedGemma-4B 的 vision encoder MedSigLIP 對當下影像的凍結特徵；8-shot 標註支援集。&quot;,
+        &quot;output&quot;: &quot;每張影像的診斷類別分數與 top-5 候選。&quot;,
+        &quot;model&quot;: &quot;vision-language；MedGemma-4B（SkinVL 另用其自身 vision encoder 的 probe）。&quot;,
+        &quot;timing&quot;: &quot;推論時，每張影像一次。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3、§4.3（L149–151、L320–326）。表 1 的 8-shot LP 在 Derm7pt 為 28.66%。&quot;,
+        &quot;missing&quot;: &quot;probe 標籤即任務診斷類別，是否算合格讀數待裁定。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;probe 給出的 top-5 候選與診斷 prompt（可另加 clinical descriptions、DtD）。&quot;,
+        &quot;output&quot;: &quot;VLM 從候選中選出的最終診斷。&quot;,
+        &quot;model&quot;: &quot;凍結的 MedGemma-4B、SkinVL、InternVL3-4B、InternVL3.5-4B、biomed-Qwen2.5-VL-3B。&quot;,
+        &quot;timing&quot;: &quot;推論時。&quot;,
+        &quot;verified&quot;: &quot;表 3（L342–354）：Derm7pt 上 DA 16.46%，top-5 to top-1 為 35.10%，all combined 為 38.27%。表 1 的 Fitzpatrick17k 上 reranking 37.82% 低於 LP 38.43%。表 4、表 5 報告其他 backbone。&quot;,
+        &quot;missing&quot;: &quot;InternVL3、InternVL3.5、biomed-Qwen 設定未寫明 probe 所用 encoder。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;生成時各層 head 平均後的 attention 分布。&quot;,
+        &quot;output&quot;: &quot;Vision Attention Ratio 與 attention entropy。&quot;,
+        &quot;model&quot;: &quot;MedGemma-4B，34 層，六種醫學影像資料集各 100 張。&quot;,
+        &quot;timing&quot;: &quot;事後分析。&quot;,
+        &quot;verified&quot;: &quot;§5、圖 4、表 14–15（L413–439）：Fitz17k 上 DA 為 2.85%，DtD 為 3.98%。&quot;,
+        &quot;missing&quot;: &quot;讀數未用於決定任何介入，缺 π 與 U。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;loop 結構完整，待裁定的是以下游任務標籤訓練、直接預測答案的 linear probe 是否屬合格 interpretability readout。InternVL3、InternVL3.5、biomed-Qwen 的 Top-5 設定未寫明 probe 所用 encoder。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.05&quot;,
+        &quot;relation&quot;: &quot;形式相符、資格待裁定&quot;,
+        &quot;reason&quot;: &quot;§3 與 §4.3 的 linear probe 在凍結 MedSigLIP 特徵上以標註支援集擬合，屬 read.05 的線性 probe；但標籤即任務診斷類別。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§4.3 依 probe 分數對每張影像取前 5 個候選。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/re-prompt&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;候選寫入 prompt，要求 VLM 只從縮減後的集合作答，對應 mech.07。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/input / context&quot;,
+        &quot;relation&quot;: &quot;相符&quot;,
+        &quot;reason&quot;: &quot;VLM 參數凍結，改動位置是輸入 prompt。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 53,
+        &quot;line_end&quot;: 53,
+        &quot;quote&quot;: &quot;arXiv:2609.36557v1  [cs.CV]  29 Sep 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 150,
+        &quot;line_end&quot;: 150,
+        &quot;quote&quot;: &quot;route trains a lightweight linear probe on a small labeled support set to shortlist candidates&quot;
+      },
+      {
+        &quot;line_start&quot;: 323,
+        &quot;line_end&quot;: 323,
+        &quot;quote&quot;: &quot;encoder with a few-shot linear probe to identify the top-5 most likely diagnosis candidates&quot;
+      },
+      {
+        &quot;line_start&quot;: 325,
+        &quot;line_end&quot;: 325,
+        &quot;quote&quot;: &quot;candidates to the full VLM and prompt it to make the final diagnosis from only that reduced set&quot;
+      },
+      {
+        &quot;line_start&quot;: 350,
+        &quot;line_end&quot;: 350,
+        &quot;quote&quot;: &quot;Derm7pt 16.46 (± 0.17) 26.72 (± 0.82) 30.98 (± 1.37) 35.10 (± 1.95) 38.27 (± 0.81)&quot;
+      },
+      {
+        &quot;line_start&quot;: 171,
+        &quot;line_end&quot;: 171,
+        &quot;quote&quot;: &quot;Fitzpatrick17k 16.73 28.37 20.72 38.43 37.82&quot;
+      },
+      {
+        &quot;line_start&quot;: 505,
+        &quot;line_end&quot;: 505,
+        &quot;quote&quot;: &quot;Few-shot linear probe accuracy (%) on frozen MedSigLIP features&quot;
+      },
+      {
+        &quot;line_start&quot;: 413,
+        &quot;line_end&quot;: 413,
+        &quot;quote&quot;: &quot;We define the Vision Attention Ratio (VAR) as the fraction of attention&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2609.36557v1，日期 2026-09-29，符合年份門檻，未見正式出版資訊。主要方法 Top-5-to-Top-1 在 MedGemma-4B 的 vision encoder MedSigLIP 凍結特徵上，以少量標註訓練 linear probe，對每張影像取前 5 個診斷候選，再放入 prompt 由凍結的 VLM 做最終判定；表 1、表 3 量測 Top-1 accuracy。依 RULEPACK read.05，在激活上以標籤擬合的線性分類器屬 trained probe，且讀取對象是被介入系統自身的 vision encoder，可構成 R（read.05）→ π（top-5 排序）→ U（re-prompt，M2 input / context）的 loop。但此 probe 的標籤就是下游任務本身的診斷類別，實質上是一個 few-shot 任務分類器，其輸出直接作為答案候選；現行規則未明示以下游任務標籤訓練、直接預測任務答案的 probe 是否仍算 interpretability readout，故列待裁定。DtD 的 Vision Attention Ratio 與 attention heatmap 只用於事後分析，未決定任何寫入，不構成讀數。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2609.36557v1&quot;,
+    &quot;source_sha256&quot;: &quot;6156ff7f7efabac44e94d50523bdf3f113be7bbe52a773f5e086f80ca3994e14&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2609.36557v1&quot;,
+    &quot;research_purpose&quot;: &quot;分析醫學 VLM 在皮膚科診斷中未充分利用 vision encoder 的原因，並以不微調 VLM 的推論策略提高診斷正確率。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>
