@@ -2,8 +2,128 @@
   &quot;id&quot;: &quot;2606.05145&quot;,
   &quot;title&quot;: &quot;Failed Reasoning Traces Tell You What Is Fixable (But Not by Reading Them)&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2606.05145&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2606.05145&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;由失敗推理軌跡的逐 token 輸出分布算出三個問題層級特徵，以 training-free 的 argmax 規則把每題路由到 DL、SL-G 或 Tloc 等 test-time operator，並以 Steerable-Hard 子集的 rescue rate 評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;每題 k=10 條失敗 rollout 的逐 token specialist 與 ancestor（Qwen3 lineage 預訓練 checkpoint）輸出分布、top-k logprobs。&quot;,
+        &quot;output&quot;: &quot;三個問題層級特徵：deformation spread、junction concentration、junction steerability Vt⋆，以及 routing key（trajectory-mean Vt）。&quot;,
+        &quot;model&quot;: &quot;文字推理模型：Qwen3 0.6B／1.7B／4B 的 SFT 與 GRPO specialist，另有 R1-Distill-Qwen-Math-1.5B 與 Phi-4-mini-reasoning 跨家族測試。&quot;,
+        &quot;timing&quot;: &quot;推論時，原始 rollout 失敗後由保存的 logprobs 計算。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2.1、附錄 C Box 3（L272–284、L1344–1388）定義特徵；§5 以 k-means 分出四個 regime。&quot;,
+        &quot;missing&quot;: &quot;特徵全來自最後輸出分布，不屬合格 interpretability readout。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;三特徵的 z 分數，或 regime 標籤與 Vt H/L 分格。&quot;,
+        &quot;output&quot;: &quot;每題選定一個 test-time operator（DL、SL-G、Tloc=1.5；dispatch 另可選 SL-R）。&quot;,
+        &quot;model&quot;: &quot;推論時的 operator 選擇，作用於 specialist 的解碼分布。&quot;,
+        &quot;timing&quot;: &quot;推論時，每個失敗題目一次。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3–§4、表 2–3（L515–533、L610–633、L649–662）。表 3 中 Feature-only 規則在全部 1,423 題的 rescue 為 0.373（retry 0.372），Steerable-Hard 子集 n=528 由 0.163 升至 0.285（+12.2 pp）；非 SH 子集下降 7.2 pp。&quot;,
+        &quot;missing&quot;: &quot;缺合格讀數驅動此路由。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;specialist 與 ancestor 的 logits、指定位置（偵測到的 junction、隨機位置或全部位置）。&quot;,
+        &quot;output&quot;: &quot;以 α=0.7 的 logit mixing（SL-G、SL-R、DL）或局部溫度（Tloc）改寫後的解碼結果；retry 為重新取樣。&quot;,
+        &quot;model&quot;: &quot;specialist 的輸出 logits。&quot;,
+        &quot;timing&quot;: &quot;推論時，repair@3 的單位置注入嘗試。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2、表 1（L204–225）；附錄 H、I 報告 α 範圍。&quot;,
+        &quot;missing&quot;: &quot;操作本身已驗證，缺合格讀數作為控制依據。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;CruxEval、GSM8K、GPQA 上 10 個 (model, task) cell 的失敗題目及各 operator 結果。&quot;,
+        &quot;output&quot;: &quot;Steerable-Hard 子集定義（Eq. 2）、rescue rate、dispatch score S=U·R^0.5 與 oracle 對照。&quot;,
+        &quot;model&quot;: &quot;上列 specialist。&quot;,
+        &quot;timing&quot;: &quot;離線評測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2、§3、表 2–3（L298–303、L352–370、L569–585）。dispatch 的 ΣS 為 693.4，retry 為 657.7。&quot;,
+        &quot;missing&quot;: &quot;評測框架可重用，正式收錄所缺為讀數。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;驅動路由的特徵只來自 specialist 與 ancestor 的最後輸出分布（logits／logprobs），缺合格的中間層或其他內部 interpretability readout。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;criterion-1&quot;,
+        &quot;relation&quot;: &quot;排除依據&quot;,
+        &quot;reason&quot;: &quot;Box 3 與 §4 的特徵與 routing key 全由輸出 token 分布（logit delta、logprob 變異數）計算，屬只用最後輸出分布的訊號。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1:conditional routing&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;Eq. 3 依 z-normalised 三特徵的 argmax 將每個失敗題目分派到 DL、SL-G 或 Tloc=1.5；§3 的 dispatch 依 regime 與 Vt H/L 分格選 operator。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/reweight decoding&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;SL-G、SL-R、DL 以 zα = αzS + (1−α)zA（α=0.7）在指定位置混合 specialist 與 ancestor logits；Tloc 為局部溫度調整，皆改變解碼分布。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.11&quot;,
+        &quot;relation&quot;: &quot;用途相近&quot;,
+        &quot;reason&quot;: &quot;Vt 衡量輸出分布在該位置是否仍可被溫度移動，近似不確定度訊號，但僅算自最後輸出分布，read.11 要求中間層或合格內部訊號。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;Failed Reasoning Traces Tell You What Is Fixable&quot;
+      },
+      {
+        &quot;line_start&quot;: 93,
+        &quot;line_end&quot;: 93,
+        &quot;quote&quot;: &quot;arXiv:2606.05145v1  [cs.LG]  3 Jun 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 70,
+        &quot;line_end&quot;: 71,
+        &quot;quote&quot;: &quot;The signal we read is distributional, the per-token&quot;
+      },
+      {
+        &quot;line_start&quot;: 217,
+        &quot;line_end&quot;: 218,
+        &quot;quote&quot;: &quot;ing zα = αzS +(1−α)zA at α=0.7 (an e-geodesic&quot;
+      },
+      {
+        &quot;line_start&quot;: 630,
+        &quot;line_end&quot;: 631,
+        &quot;quote&quot;: &quot;tion is O(Ntokens) arithmetic on top-k logprobs that&quot;
+      },
+      {
+        &quot;line_start&quot;: 638,
+        &quot;line_end&quot;: 640,
+        &quot;quote&quot;: &quot;Hard subset (§2.1; 37.1% of pids), the rule lifts&quot;
+      },
+      {
+        &quot;line_start&quot;: 659,
+        &quot;line_end&quot;: 659,
+        &quot;quote&quot;: &quot;Feature-only winner-take-all over 3 trajectory features; no training no 1.4 0.373 +0.000 0.285 +0.122&quot;
+      },
+      {
+        &quot;line_start&quot;: 1347,
+        &quot;line_end&quot;: 1348,
+        &quot;quote&quot;: &quot;combines the specialist–ancestor&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2606.05145v1，日期 2026-06-03，符合年份門檻；所附來源未見正式出版資訊。§2.1、§4 與附錄 Box 3 的三個 trajectory features（deformation spread、junction concentration、junction steerability）及 routing key 全由失敗 rollout 的逐 token 輸出分布算出：junction signal 結合 specialist 與 ancestor checkpoint 的 logit delta 和 coverage gap，Vt 為 specialist 最後輸出分布對數機率的變異數。作者明言讀的是 per-token probability signature，且特徵取自 vLLM 保存的 top-k logprobs。依 RULEPACK 1 節第 1 條，loop 中決定寫入的訊號全部只來自最後輸出分布不算讀數，記 criterion-1。路由規則、五種 test-time operator（含 logit mixing）、Steerable-Hard 子集與 rescue 評測可重用，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2606.05145v1&quot;,
+    &quot;source_sha256&quot;: &quot;c6a05db2d6074fcfd38d31c8b1ae500d3e2b13b825222c521b3801d83a0ec69e&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2606.05145v1&quot;,
+    &quot;research_purpose&quot;: &quot;診斷推理模型失敗軌跡可被哪類 test-time intervention 救回，據此在推論時分配運算並分析不同 post-training 方法的失敗分布。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.11.html">查有 read.11 · 由內部訊號估計不確定性 的正式 loop</a></p></main></html>
