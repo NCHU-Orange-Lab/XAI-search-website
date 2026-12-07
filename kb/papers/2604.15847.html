@@ -2,8 +2,115 @@
   &quot;id&quot;: &quot;2604.15847&quot;,
   &quot;title&quot;: &quot;CiPO: Counterfactual Unlearning for Large Reasoning Models through Iterative Preference Optimization&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2604.15847&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2604.15847&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;以目標 LRM 自行生成的 counterfactual 答案與 CoT 作為偏好正例、每輪 on-policy 取樣作為負例的迭代偏好最佳化 unlearning 流程，以及 R-TOFU 與真實場景的答案／CoT 遺忘評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;待遺忘的問答對 {q, c, a}，以提示要求目標 LRM 自身生成。&quot;,
+        &quot;output&quot;: &quot;改變事實的 counterfactual 答案 a*，以及經 backward reasoning 生成、導向 a* 的 CoT c*。&quot;,
+        &quot;model&quot;: &quot;文字模態，目標 LRM（DeepSeek-R1-Distill-Llama-8B 微調模型）。&quot;,
+        &quot;timing&quot;: &quot;訓練前一次生成，形成固定的 counterfactual 集合 Dc。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.2.1、附錄 B（L582–614、L1287–1295）交代流程與提示。&quot;,
+        &quot;missing&quot;: &quot;不涉及 interpretability readout。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;每輪目前模型對 forget prompt 的取樣 CoT 與答案，及 Dc。&quot;,
+        &quot;output&quot;: &quot;SimPO 偏好損失加 NLL 與 retain 損失的參數更新，前 T 個 epoch 只做 SFT warmup。&quot;,
+        &quot;model&quot;: &quot;目標 LRM 參數。&quot;,
+        &quot;timing&quot;: &quot;訓練時逐輪迭代。&quot;,
+        &quot;verified&quot;: &quot;§4.2.2 式 (6)、§5.3 消融（L615–676、L833–871）；去除迭代（固定樣本）時遺忘表現明顯下降。&quot;,
+        &quot;missing&quot;: &quot;負例全數取自取樣輸出，選擇與介入不依讀數決定，缺 R 與 pi。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;R-TOFU Forget01/05/10 與真實場景遺忘資料，比較 GA、GD、NPO、三種 IDK 與 R2MU。&quot;,
+        &quot;output&quot;: &quot;MU、AFE、CFE、MMLU、WIKI perplexity、GSM8K，以及 ForgetACC、CoT-UA、RetainACC。&quot;,
+        &quot;model&quot;: &quot;DeepSeek-R1-Distill-Llama-8B 微調目標模型；另測 DeepSeek-R1-0528-Qwen3-8B。&quot;,
+        &quot;timing&quot;: &quot;訓練後評估。&quot;,
+        &quot;verified&quot;: &quot;表 1、表 3、表 4（L640–652、L803–814、L844–856）。表 1 Forget01 中 CiPO 的 MU 0.6685、CFE 0.5450，R2MU 為 0.5973、0.4647；表 3 CiPO RetainACC 0.8148。&quot;,
+        &quot;missing&quot;: &quot;無。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;介入（梯度更新）與評測完整，但每輪訓練資料的組成不依任何合格的 interpretability readout 決定，缺 R 與由讀數驅動的 controller。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;pi&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;U2/gradient update&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§4.2.2 式 (6) 以 SimPO、NLL 與 retain 損失更新模型參數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;criterion-1&quot;,
+        &quot;relation&quot;: &quot;未滿足&quot;,
+        &quot;reason&quot;: &quot;每輪負例為目前模型的取樣輸出，直接全數納入偏好資料，未見內部讀數或對推理的評讀驅動選擇。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M1/generated text / CoT&quot;,
+        &quot;relation&quot;: &quot;用途相近&quot;,
+        &quot;reason&quot;: &quot;迴圈使用模型生成的 CoT 與答案作為下一輪訓練資料，但僅作為負例文字，並未從中讀出訊號以決定介入。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 96,
+        &quot;line_end&quot;: 96,
+        &quot;quote&quot;: &quot;arXiv:2604.15847v1  [cs.CL]  17 Apr 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 148,
+        &quot;line_end&quot;: 150,
+        &quot;quote&quot;: &quot;At each iteration, we sample CoT reasoning&quot;
+      },
+      {
+        &quot;line_start&quot;: 627,
+        &quot;line_end&quot;: 631,
+        &quot;quote&quot;: &quot;obtain the real-time answer as the dispreferred set&quot;
+      },
+      {
+        &quot;line_start&quot;: 607,
+        &quot;line_end&quot;: 610,
+        &quot;quote&quot;: &quot;a∗ first that changes facts from a&quot;
+      },
+      {
+        &quot;line_start&quot;: 668,
+        &quot;line_end&quot;: 669,
+        &quot;quote&quot;: &quot;+ α ℓNLL(πt | Dc) + ω ℓr(πt | Dr), (6)&quot;
+      },
+      {
+        &quot;line_start&quot;: 652,
+        &quot;line_end&quot;: 652,
+        &quot;quote&quot;: &quot;CiPO 0.6685 0.5489 0.5450 0.5137 27.9823 0.5617&quot;
+      },
+      {
+        &quot;line_start&quot;: 814,
+        &quot;line_end&quot;: 814,
+        &quot;quote&quot;: &quot;CiPO 0.3178 0.4446 0.8148&quot;
+      },
+      {
+        &quot;line_start&quot;: 866,
+        &quot;line_end&quot;: 867,
+        &quot;quote&quot;: &quot;fixed samples (“CiPO w/o Iterative”) substantially&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2604.15847v1，日期 2026 年 4 月 17 日，符合年份門檻；所附來源未見正式出版資訊。CiPO 每輪以目前模型對 forget prompt 的取樣輸出作為 dispreferred 回應，與固定的 counterfactual 回應配對，以 SimPO 與 NLL 損失更新模型。取樣輸出全數直接成為訓練資料，未見 interpretability readout 參與挑選或決定介入，對應 criterion-1；§4.1 提到 R2MU 的表徵擾動只是基線描述。counterfactual 生成流程、迭代 on-policy 偏好最佳化與 R-TOFU 上 CoT 層級遺忘評測可重用，因此列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2604.15847v1&quot;,
+    &quot;source_sha256&quot;: &quot;0aad29d6335123932f7cec20c02afa49e78edc8e8b8099919330bd103c2c619b&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2604.15847v1&quot;,
+    &quot;research_purpose&quot;: &quot;針對大型推理模型的 machine unlearning，同時移除 CoT 推理過程與最終答案中的待遺忘知識，並保留推理能力。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>
