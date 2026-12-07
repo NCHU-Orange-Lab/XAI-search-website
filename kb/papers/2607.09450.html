@@ -2,8 +2,125 @@
   &quot;id&quot;: &quot;2607.09450&quot;,
   &quot;title&quot;: &quot;Robustifying Vision-Language Models via Test-Time Prompt Adaptation&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2607.09450&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2607.09450&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;依輸出 entropy 門檻挑選 augmented views 寫入逐類 cache、以 optimal transport 對齊 view 分布與多 prompt 文字原型並結合 cache 距離做分類的 test-time 防禦流程，以及 PGD 等攻擊下 8 個細粒度資料集與 ImageNet 變體的 clean／robust accuracy 評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;對抗樣本的 N=64 個 augmented views 的 CLIP image embedding，與每類 M 個 prompt 的 text embedding。&quot;,
+        &quot;output&quot;: &quot;每個 view 的類別分布 entropy；低於 γ 的 view 以 pseudo-label 寫入逐類 cache，cache 滿時取代 entropy 最高者。&quot;,
+        &quot;model&quot;: &quot;影像–文字模態；凍結的 CLIP ViT-B/32、ViT-B/16（附錄另有 RN50、EVA-CLIP、OpenCLIP）。&quot;,
+        &quot;timing&quot;: &quot;推論時，依測試串流逐樣本更新。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.3 式 8–9、§4.1、Algorithm 1（L368–401、L507–509、L1349–1352）。表 10（ViT-B/32）中只用 dOT 的 fine-grained robust accuracy 為 49.4，加上 dcOT 為 55.0。&quot;,
+        &quot;missing&quot;: &quot;門檻訊號只來自最終 image-text 相似度的 softmax entropy，缺合格 interpretability readout。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;view 分布與多 prompt 文字原型分布、以及經 Orthogonal Procrustes 對齊的 cache 特徵分布。&quot;,
+        &quot;output&quot;: &quot;以 dOT 加 α 倍 dcOT 最小者作為預測類別。&quot;,
+        &quot;model&quot;: &quot;凍結 CLIP backbone；prompt context 向量以 AdamW 每樣本更新一步。&quot;,
+        &quot;timing&quot;: &quot;推論時，逐測試樣本。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2–3.3、§4.2 表 1（L334–360、L402–442、L533–551）。ViT-B/16 的 8 資料集平均：RITA clean 62.0、robust 52.7，CLIP clean 53.2、robust 1.8，R-TPT clean 61.1、robust 50.5（ϵ=1.0）。&quot;,
+        &quot;missing&quot;: &quot;OT cost 使用的是最終輸出 embedding 的 cosine，屬預測規則本身；prompt 更新的目標式原文未寫明。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;8 個細粒度資料集、ImageNet 與 4 個 OOD 變體，PGD 等多種攻擊與不同 ϵ。&quot;,
+        &quot;output&quot;: &quot;clean accuracy 與 robust accuracy，並與 TPT、C-TPT、MTA、R-TPT、Ensemble 及 TeCoA、PMG、FARE 對抗微調模型比較。&quot;,
+        &quot;model&quot;: &quot;CLIP 系列 backbone 與對抗微調 CLIP。&quot;,
+        &quot;timing&quot;: &quot;逐樣本 test-time adaptation 協定下評估。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.1–4.3、表 1–3、附錄表 5–10（L475–523、L533–605、L1170–1278）。&quot;,
+        &quot;missing&quot;: &quot;評測本身可重用；缺合格讀數驅動的介入。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;cache 寫入與類別決定的訊號都來自 CLIP 最終 image-text 相似度或其 softmax entropy，缺讀取中間層激活、注意力或歸因等合格讀數驅動介入的設定。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;criterion-1&quot;,
+        &quot;relation&quot;: &quot;排除依據相符&quot;,
+        &quot;reason&quot;: &quot;式 9 以 view 的類別分布 entropy 與門檻 γ=0.8 比較決定是否寫入 cache，該分布由最終 embedding 的 cosine affinity 經 softmax 算出，屬最後輸出分布。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/threshold gate&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;Algorithm 1 第 5 步以 entropy 低於 γ 決定 view 是否進入 cache，cache 滿時以較低 entropy 取代最高 entropy 樣本。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.10&quot;,
+        &quot;relation&quot;: &quot;用途相近&quot;,
+        &quot;reason&quot;: &quot;OT cost 使用 embedding 間 cosine 距離，形式上是表徵距離；但所用 embedding 是 CLIP 的最終輸出表徵，cosine 即分類 logit，且距離直接作為預測規則而非決定介入的讀數。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Robustifying Vision-Language Models via Test-Time Prompt Adaptation&quot;
+      },
+      {
+        &quot;line_start&quot;: 87,
+        &quot;line_end&quot;: 87,
+        &quot;quote&quot;: &quot;arXiv:2607.09450v1  [cs.CV]  10 Jul 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 44,
+        &quot;line_end&quot;: 45,
+        &quot;quote&quot;: &quot;Learning, Seoul, South Korea. PMLR 306, 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 353,
+        &quot;line_end&quot;: 353,
+        &quot;quote&quot;: &quot;matrix is defined by the cosine distance&quot;
+      },
+      {
+        &quot;line_start&quot;: 387,
+        &quot;line_end&quot;: 388,
+        &quot;quote&quot;: &quot;and retain confident views:&quot;
+      },
+      {
+        &quot;line_start&quot;: 508,
+        &quot;line_end&quot;: 509,
+        &quot;quote&quot;: &quot;threshold to γ = 0.8&quot;
+      },
+      {
+        &quot;line_start&quot;: 498,
+        &quot;line_end&quot;: 499,
+        &quot;quote&quot;: &quot;we update only the prompt parameters while&quot;
+      },
+      {
+        &quot;line_start&quot;: 1349,
+        &quot;line_end&quot;: 1349,
+        &quot;quote&quot;: &quot;5: Cache Update: For each view ˆxn t with entropy H(pn t ) &lt; γ&quot;
+      },
+      {
+        &quot;line_start&quot;: 551,
+        &quot;line_end&quot;: 551,
+        &quot;quote&quot;: &quot;RITA 93.8 88.5 89.8 77.3 64.2 47.1 71.6 61.3 26.2 19.2 51.5 44.7 33.4 27.6 65.5 55.8 62.0 52.7&quot;
+      },
+      {
+        &quot;line_start&quot;: 1340,
+        &quot;line_end&quot;: 1340,
+        &quot;quote&quot;: &quot;57.9 55.0 64.8 52.7&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2607.09450v1，首次公開日為 2026-07-10，頁首另載 ICML 2026（PMLR 306），符合年份門檻。RITA 在推論時對對抗樣本的多個 augmented views 取 CLIP 影像與文字 embedding，以 cosine cost 的 entropy-regularized optimal transport 距離決定類別（式 7、式 12）。寫入 cache 的決定只看每個 view 由 cosine affinity 經 softmax 得到的類別分布 entropy 是否低於門檻 γ（式 8–9），屬最後輸出分布，依規則包「只用最後輸出分布」記 criterion-1。CLIP 的 image-text cosine 本身就是式 1 的分類 logit，OT 距離是預測規則本身，不是另外讀出、用來決定介入的內部訊號。prompt 參數以 AdamW 每樣本更新一步，但原文未寫明此更新所用的目標式，無合格讀數參與。整篇缺合格 interpretability readout，但 entropy 門檻 cache、OT 分布對齊與對抗攻擊下的 test-time adaptation 評測可重用，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2607.09450v1&quot;,
+    &quot;source_sha256&quot;: &quot;f7dd027395c225432a233a769f81ebac760693e10db79a68069377f6b53ab25d&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2607.09450v1&quot;,
+    &quot;research_purpose&quot;: &quot;提升 CLIP 類 vision-language model 在對抗擾動下的 zero-shot 分類 robustness，同時維持 clean accuracy，屬防禦目的。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.10.html">查有 read.10 · 模型內部統計量 的正式 loop</a></p></main></html>
