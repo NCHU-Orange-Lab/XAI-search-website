@@ -2,8 +2,135 @@
   &quot;id&quot;: &quot;2606.21249&quot;,
   &quot;title&quot;: &quot;Does RoPE Prevent or Degrade Retrieval Heads? A Mechanistic Analysis Across Model Families&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2606.21249&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2606.21249&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;attention-argmax retrieval-head 偵測器、head-masking knockout 與低頻 RoPE 維度歸零 patch（含隨機 head、隨機維度、layer-matched 非 retrieval head 對照），以及 paired-seed NIAH 評測協定。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;NIAH 樣本（PG-19 haystack 中嵌入 5 字元隨機 passphrase）推論時各 head 在答案位置的 attention。&quot;,
+        &quot;output&quot;: &quot;每個 head 的 argmax retrieval score 與 needle 上的 attention mass；超過門檻 0.1 者標為 retrieval head。&quot;,
+        &quot;model&quot;: &quot;文字模態。LLaMA-2、LLaMA-3.1、Qwen2.5、OLMo-2 等 7–14B 開放權重模型，8-bit 推論。&quot;,
+        &quot;timing&quot;: &quot;推論時單次前向偵測，介入前完成。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2–3.3（L168–190）；§6 以 teacher-forced copy score 重新定義 heads 作 detector 穩健性檢查（L569–576、表 8）。&quot;,
+        &quot;missing&quot;: &quot;偵測結果只用來選擇消融對象，不驅動改進模型或輸出的控制。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;偵測出的 retrieval heads 與同數量隨機非 retrieval heads。&quot;,
+        &quot;output&quot;: &quot;歸零 head 輸出後的 NIAH exact-match recall。&quot;,
+        &quot;model&quot;: &quot;OLMo-2-7B（87 heads）與 Qwen2.5-7B（58 heads）的 attention head 輸出，forward hook，權重不變。&quot;,
+        &quot;timing&quot;: &quot;推論時，context 1024–4096。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §6、表 3（L393–406、L418–424）。OLMo-2 recall 1.00→0.00，隨機 heads 維持 1.00；Qwen2.5 1.00→0.58，隨機 heads 維持 1.00。&quot;,
+        &quot;missing&quot;: &quot;介入只造成 recall 下降以驗證因果性（pure diagnosis），沒有讀數驅動的改進或輸出控制。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;所選 retrieval heads 中依 RoPE 頻率或 L1-norm utility 選出的 k 個維度，對照為隨機維度與 layer-matched 非 retrieval heads。&quot;,
+        &quot;output&quot;: &quot;歸零維度後的 NIAH recall 與 dose-response。&quot;,
+        &quot;model&quot;: &quot;OLMo-2-7B 為主，另含 Qwen2.5-7B/14B、Gemma-2-9B、Mistral-7B 的 query/key RoPE 維度。&quot;,
+        &quot;timing&quot;: &quot;推論時，4096 token context 為主。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §6、表 4–5、表 7（L425–436、L461–481、L559–562）。OLMo-2 top-30 heads 歸零 16 個最低頻維度 recall 為 0.885，k=32 時為 0.175，同數量隨機維度為 0.98。&quot;,
+        &quot;missing&quot;: &quot;目的為定位 recall 依賴的頻率軸，只量測退化，沒有以此改進模型的設定。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;四至五個模型的 paired-seed NIAH 樣本與 layer-clustered permutation test。&quot;,
+        &quot;output&quot;: &quot;跨模型的 retrieval head 數、utility–retrieval 效應量（Cohen&#x27;s d）與 BH 校正後顯著性。&quot;,
+        &quot;model&quot;: &quot;§3.1 表 1 所列 7–8B 模型及延伸的 14B 模型。&quot;,
+        &quot;timing&quot;: &quot;離線分析，另含 OLMo-2 訓練 checkpoint 的動態分析（§5）。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 摘要與 §3.5–3.6、§4（L14–30、L236–273）。&quot;,
+        &quot;missing&quot;: &quot;純分析設定，沒有 controller 與介入。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;讀數（retrieval score）已選出 heads，並以 ablation／dimension zeroing 介入，但介入只用來降低 recall 以驗證因果性，沒有以讀數驅動的介入改進模型或控制輸出的設定。&quot;,
+    &quot;missing&quot;: [
+      &quot;pi&quot;,
+      &quot;scope&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;label_zh&quot;: &quot;模型內部統計量&quot;,
+        &quot;relation&quot;: &quot;元件相符&quot;,
+        &quot;reason&quot;: &quot;§3.3 對每個 head 計算答案位置的 attention argmax 落在 needle 上的頻率，超過門檻 0.1 即標為 retrieval head，屬由模型內部 attention 以固定公式算出的統計量。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/ablate&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§6 以 forward hook 將所選 heads 的輸出歸零，並在所選 heads 中歸零最低頻的 k 個 RoPE 維度；但只用於量測 recall 下降，屬診斷。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/attention&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;介入作用於 attention head 輸出與 head 內 query/key 的 RoPE 維度。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;DOES ROPE PREVENT OR DEGRADE RETRIEVAL HEADS?&quot;
+      },
+      {
+        &quot;line_start&quot;: 44,
+        &quot;line_end&quot;: 44,
+        &quot;quote&quot;: &quot;arXiv:2606.21249v1  [cs.LG]  19 Jun 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 184,
+        &quot;line_end&quot;: 184,
+        &quot;quote&quot;: &quot;We adopt a single-pass attention-argmax proxy of the retrieval-head score of Wu et al. (2025).&quot;
+      },
+      {
+        &quot;line_start&quot;: 187,
+        &quot;line_end&quot;: 188,
+        &quot;quote&quot;: &quot;A head is labelled retrieval if its mean score exceeds a&quot;
+      },
+      {
+        &quot;line_start&quot;: 394,
+        &quot;line_end&quot;: 395,
+        &quot;quote&quot;: &quot;its output through a forward hook (model weights are never modified)&quot;
+      },
+      {
+        &quot;line_start&quot;: 393,
+        &quot;line_end&quot;: 393,
+        &quot;quote&quot;: &quot;To confirm that the detected heads are causally necessary for recall,&quot;
+      },
+      {
+        &quot;line_start&quot;: 423,
+        &quot;line_end&quot;: 423,
+        &quot;quote&quot;: &quot;OLMo-2-7B (MHA) 87 1.00 0.00 (−1.00) 1.00 (−0.00)&quot;
+      },
+      {
+        &quot;line_start&quot;: 424,
+        &quot;line_end&quot;: 424,
+        &quot;quote&quot;: &quot;Qwen2.5-7B (GQA) 58 1.00 0.58 (−0.42) 1.00 (−0.00)&quot;
+      },
+      {
+        &quot;line_start&quot;: 467,
+        &quot;line_end&quot;: 467,
+        &quot;quote&quot;: &quot;32 0.175 0.98 0.825&quot;
+      },
+      {
+        &quot;line_start&quot;: 559,
+        &quot;line_end&quot;: 560,
+        &quot;quote&quot;: &quot;gives a significant negative frequency effect in all five models across four lineages&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2606.21249v1，日期 2026-06-19，符合年份門檻；正式出版資訊未獲確認。§3.3 以 attention-argmax proxy 偵測 retrieval heads，§6 以 forward hook 將所選 heads 的輸出歸零（head-masking knockout），並在所選 heads 上歸零低頻 RoPE 維度（population-level patch），兩者都只量測 NIAH recall 的下降，用來檢驗讀數所選 heads 與 RoPE 頻率軸的因果角色。作者明示模型權重不被修改，介入目的不是改進模型或控制輸出，而是診斷，屬 B01 pure diagnosis，對應 criterion-2。全文沒有讀數驅動、以改進或控制為目的的介入，故無合格 loop。retrieval head 偵測程序、隨機 head 與隨機維度對照的消融設計、paired-seed NIAH 協定及 head-coverage dose-response 可重用，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2606.21249v1&quot;,
+    &quot;source_sha256&quot;: &quot;40fa761b0a5e70bb6cad7017490d017e7b0a3c663d030a9f054e744ed7fecde9&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2606.21249v1&quot;,
+    &quot;research_purpose&quot;: &quot;檢驗 RoPE 及其 base θ 是否阻止 retrieval heads 形成或削弱其功能，並以因果 ablation 定位 long-context recall 依賴的 RoPE 頻率維度。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

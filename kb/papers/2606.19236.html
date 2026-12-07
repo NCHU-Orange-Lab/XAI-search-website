@@ -2,7 +2,7 @@
   &quot;id&quot;: &quot;2606.19236&quot;,
   &quot;title&quot;: &quot;STARE: Surprisal-Guided Token-Level Advantage Reweighting for Policy Entropy Stability&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2606.19236&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;excluded&quot;,
   &quot;history&quot;: [
     {
@@ -11,5 +11,104 @@
       &quot;former_loop_id&quot;: &quot;x2606.19236&quot;
     }
   ],
-  &quot;source_note&quot;: &quot;criterion-1（loop x2606.19236）：criterion-1（§1 收錄條件第 1 條、「不收的判定」(2)；補述第 2 條）：§2 Preliminaries 與 §4 定義的兩個訊號都只來自最後輸出分布——token surprisal 𝔰 = −ln π_θ(v|c)（next-token 分布的 log-prob）與 batch 平均 next-token policy entropy H̄_k；STARE 依 batch 內 surprisal 分位挑 token 並重設 advantage 權重，再以 1[H̄_k &lt; H_tgt] 開關，全文沒有讀任何中間層、激活、注意力或 probe（App. B.9 的 gate 粒度比較也只換 entropy 的聚合層級）。決定寫入的訊號全部只來自最後輸出分布 → 不收&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;criterion-1（loop x2606.19236）：criterion-1（§1 收錄條件第 1 條、「不收的判定」(2)；補述第 2 條）：§2 Preliminaries 與 §4 定義的兩個訊號都只來自最後輸出分布——token surprisal 𝔰 = −ln π_θ(v|c)（next-token 分布的 log-prob）與 batch 平均 next-token policy entropy H̄_k；STARE 依 batch 內 surprisal 分位挑 token 並重設 advantage 權重，再以 1[H̄_k &lt; H_tgt] 開關，全文沒有讀任何中間層、激活、注意力或 probe（App. B.9 的 gate 粒度比較也只換 entropy 的聚合層級）。決定寫入的訊號全部只來自最後輸出分布 → 不收&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2606.19236&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;以 batch 內 surprisal 分位挑選 entropy-critical token 的選擇規則、token 層級 advantage 重加權（W、P）、以 batch 平均 entropy 對 H_tgt 的二元 closed-loop gate，以及 1.5B–32B、Short CoT／Long CoT／Tool Use 的 AIME 等評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;rollout 各 token 的 surprisal（輸出 log-prob）與 advantage 正負&quot;,
+        &quot;output&quot;: &quot;top-P% 高 surprisal token 子集及其 advantage 權重 W 或 1/W 類調整&quot;,
+        &quot;model&quot;: &quot;Qwen2.5／Qwen3／R1-Distill 1.5B–32B LLM&quot;,
+        &quot;timing&quot;: &quot;RL 訓練每步&quot;,
+        &quot;verified&quot;: &quot;Fig. 11 與 Table 8 驗證分位代理及相對固定門檻的增益&quot;,
+        &quot;missing&quot;: &quot;訊號非合格 interpretability readout&quot;
+      },
+      {
+        &quot;input&quot;: &quot;batch 平均 policy entropy H̄_k 與目標 H_tgt&quot;,
+        &quot;output&quot;: &quot;二元 gate，開啟或關閉重加權&quot;,
+        &quot;model&quot;: &quot;同上&quot;,
+        &quot;timing&quot;: &quot;RL 訓練每步&quot;,
+        &quot;verified&quot;: &quot;Table 3 開環 36.7%/18.9% 對閉環 38.0%/20.0%（AIME24/25）；Table 5、6 消融&quot;,
+        &quot;missing&quot;: &quot;訊號只來自最後輸出分布&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;控制與介入環節已驗證（gate 消融與 Table 3、5、6），但驅動決定的訊號只來自最後輸出分布的 log-prob 與 entropy，缺合格的模型內部讀數。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;criterion-1&quot;,
+        &quot;relation&quot;: &quot;排除依據&quot;,
+        &quot;reason&quot;: &quot;surprisal 與 policy entropy 均由 next-token 輸出分布計算，未讀中間層或內部狀態。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/threshold gate&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§4.3 以 g_k=1[H̄_k&lt;H_tgt] 開關重加權，entropy 回升後還原為 GRPO。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/scale / mask / reweight&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§4.1–4.2 對高 surprisal token 子集放大或衰減有效 advantage 權重。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/loss term&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;重加權作用於 GRPO clipped surrogate 目標中的逐 token 權重。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.10&quot;,
+        &quot;relation&quot;: &quot;用途相近&quot;,
+        &quot;reason&quot;: &quot;entropy 與 surprisal 是統計量，但取自最後輸出分布而非模型內部狀態，不符合 read.10 的內部訊號要求。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 9,
+        &quot;line_end&quot;: 9,
+        &quot;quote&quot;: &quot;arXiv:2606.19236v1 [cs.LG] 17 Jun 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 123,
+        &quot;line_end&quot;: 123,
+        &quot;quote&quot;: &quot;tokens are ranked in descending order of surprisal&quot;
+      },
+      {
+        &quot;line_start&quot;: 151,
+        &quot;line_end&quot;: 151,
+        &quot;quote&quot;: &quot;as a closed-loop feedback signal via a binary gate&quot;
+      },
+      {
+        &quot;line_start&quot;: 28,
+        &quot;line_end&quot;: 28,
+        &quot;quote&quot;: &quot;selectively amplifying the effective advantage of positive-advantage high-surprisal tokens&quot;
+      },
+      {
+        &quot;line_start&quot;: 1128,
+        &quot;line_end&quot;: 1128,
+        &quot;quote&quot;: &quot;open-loop STARE attains&quot;
+      },
+      {
+        &quot;line_start&quot;: 1205,
+        &quot;line_end&quot;: 1205,
+        &quot;quote&quot;: &quot;a batch-level gate that makes a unified decision based on the batch-average entropy&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致，首頁標示 arXiv:2606.19236v1，2026-06-17 首次公開，符合年份門檻；正式出版資訊未見。STARE 在 GRPO 訓練中依 token surprisal（−ln π_θ，即最後輸出的 next-token log-prob）的 batch 內分位挑選 token、重設 advantage 權重，並以 batch 平均 policy entropy 是否低於 H_tgt 作 closed-loop gate。決定訓練更新的兩個訊號都只來自最後輸出分布，全文未讀取中間層、激活、注意力或 probe；附錄比較的 token／sample／batch gate 也只改 entropy 聚合層級。各設定均缺合格 interpretability readout，對應 criterion-1，無合格 loop。訊號驅動的門檻控制、token 層級 advantage 重加權與長程 RL 評測屬具體可重用元件，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2606.19236v1&quot;,
+    &quot;source_sha256&quot;: &quot;2c8a6478c42b6a97dca1af8cde03b2960202069c271d64c2d8df9608f79b6854&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2606.19236v1&quot;,
+    &quot;research_purpose&quot;: &quot;緩解 GRPO 類 RLVR 訓練中的 policy entropy collapse，維持探索與利用平衡，延長可訓練步數並提升數學推理準確率。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.10.html">查有 read.10 · 模型內部統計量 的正式 loop</a></p></main></html>
