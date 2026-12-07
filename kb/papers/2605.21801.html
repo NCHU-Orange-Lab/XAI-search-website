@@ -2,7 +2,7 @@
   &quot;id&quot;: &quot;2605.21801&quot;,
   &quot;title&quot;: &quot;Why Semantic Entropy Fails: Geometry-Aware and Calibrated Uncertainty for Policy Optimization&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2605.21801&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;excluded&quot;,
   &quot;history&quot;: [
     {
@@ -11,5 +11,126 @@
       &quot;former_loop_id&quot;: null
     }
   ],
-  &quot;source_note&quot;: &quot;§3 與附錄 E.3 以外部 encoder 編碼生成文字並加權&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;§3 與附錄 E.3 以外部 encoder 編碼生成文字並加權&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2605.21801&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;GCPO 的 query 層級 advantage 調權（幾何不確定性權重乘以獎勵離散度權重），以及不確定性訊號與樣本 gradient variance 的相關分析。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;同一 query 的 G 個 rollout 抽出答案（數學任務用完整解答）文字，經 all-MiniLM-L6-v2 編碼並 L2 正規化；BoT 另以 roberta-large-mnli 依蘊含機率貪婪分群。&quot;,
+        &quot;output&quot;: &quot;Cosine Dispersion 或 Barycentric Transport 分數，轉成 clip(1-α_G·score², 0, 1) 的幾何權重。&quot;,
+        &quot;model&quot;: &quot;文字模態；外部現成 sentence encoder 與 NLI 模型，被訓練模型為 Qwen2.5-1.5B-Instruct。&quot;,
+        &quot;timing&quot;: &quot;GRPO 訓練中每個 rollout 群組生成後。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1–3.2、附錄 E（L96–122、L883–887）交代計算方式與所用模型。&quot;,
+        &quot;missing&quot;: &quot;訊號來自現成外部 encoder 對生成文字的編碼，依收錄條件第 1 項屬外部標註，缺合格讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;同一 query 的 rollout 獎勵。&quot;,
+        &quot;output&quot;: &quot;Reward Dispersion 權重 1+α_G·RD，介於 [1, 1+α_G]。&quot;,
+        &quot;model&quot;: &quot;任務獎勵（F1、EM 等），非模型內部訊號。&quot;,
+        &quot;timing&quot;: &quot;訓練中每個 rollout 群組計分後。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.3、附錄 F.1（L125–130、L928）。&quot;,
+        &quot;missing&quot;: &quot;任務輸出分數不算可解釋性讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;GRPO 的 normalized advantage 與上述兩項權重。&quot;,
+        &quot;output&quot;: &quot;調權後的 advantage，改變各 query 對策略梯度的貢獻。&quot;,
+        &quot;model&quot;: &quot;Qwen2.5-1.5B-Instruct（QA）；數學實驗以 Qwen2.5-Math-1.5B 為對照列。&quot;,
+        &quot;timing&quot;: &quot;訓練階段，每個更新步。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.4、§4.2、表 1（L132–227、L273）。NarrativeQA Acc：GRPO 66.23±1.53，加 BoT 73.77±0.16，加 CD 72.59±0.48，加 SE 71.76±0.47。&quot;,
+        &quot;missing&quot;: &quot;控制與介入已有成效數據，缺合格讀數驅動。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;NarrativeQA、Qasper 與數學資料上的不確定性分數及樣本 gradient variance、成功率。&quot;,
+        &quot;output&quot;: &quot;Spearman 相關與 bootstrap 比較。&quot;,
+        &quot;model&quot;: &quot;Entropy、SE、CD、BoT 四種訊號。&quot;,
+        &quot;timing&quot;: &quot;離線統計分析。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2、表 3–4、附錄 D（L51、L296–325、L854–865）。表 4 Math 的相關係數：Entropy 0.285、SE 0.406、CD 0.578、BoT 0.610；Olympiad 上 Entropy 為 -0.066（p&gt;0.05）。&quot;,
+        &quot;missing&quot;: &quot;屬分析，不構成 loop。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;驅動調權的訊號來自現成外部 encoder 與 NLI 模型對生成文字的編碼，以及任務獎勵，缺被訓練模型本身或同系統模型的合格可解釋性讀數。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;read.10&quot;,
+        &quot;relation&quot;: &quot;用途相近&quot;,
+        &quot;reason&quot;: &quot;CD 與 BoT 在嵌入空間計算當下 rollout 群組的成對餘弦距離或對重心的偏離，但嵌入取自現成外部 encoder，不是被訓練模型的內部狀態，依收錄條件第 1 項記 criterion-1。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/gradient update&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.4 以 query 權重乘上 GRPO advantage，改變各 query 對梯度更新的貢獻；正式資格仍取決於權重來源。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 9,
+        &quot;line_end&quot;: 9,
+        &quot;quote&quot;: &quot;arXiv:2605.21801v1 [cs.LG] 20 May 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 96,
+        &quot;line_end&quot;: 96,
+        &quot;quote&quot;: &quot;which measures semantic disagreement directly in embedding space&quot;
+      },
+      {
+        &quot;line_start&quot;: 125,
+        &quot;line_end&quot;: 125,
+        &quot;quote&quot;: &quot;We define Reward Dispersion (RD) to quantify reward informativeness.&quot;
+      },
+      {
+        &quot;line_start&quot;: 132,
+        &quot;line_end&quot;: 132,
+        &quot;quote&quot;: &quot;We integrate the above components into a unified modulation of GRPO updates:&quot;
+      },
+      {
+        &quot;line_start&quot;: 883,
+        &quot;line_end&quot;: 883,
+        &quot;quote&quot;: &quot;we use all-MiniLM-L6-v2 as the embedding function&quot;
+      },
+      {
+        &quot;line_start&quot;: 883,
+        &quot;line_end&quot;: 883,
+        &quot;quote&quot;: &quot;The entailment model is roberta-large-mnli.&quot;
+      },
+      {
+        &quot;line_start&quot;: 228,
+        &quot;line_end&quot;: 228,
+        &quot;quote&quot;: &quot;Performance comparison on NarrativeQA, Qasper, and HotpotQA on Qwen2.5-1.5b-instruct.&quot;
+      },
+      {
+        &quot;line_start&quot;: 211,
+        &quot;line_end&quot;: 211,
+        &quot;quote&quot;: &quot;73.77 $\\pm$ 0.16&quot;
+      },
+      {
+        &quot;line_start&quot;: 148,
+        &quot;line_end&quot;: 148,
+        &quot;quote&quot;: &quot;66.23 $\\pm$ 1.53&quot;
+      },
+      {
+        &quot;line_start&quot;: 325,
+        &quot;line_end&quot;: 325,
+        &quot;quote&quot;: &quot;Table 4: Correlation with Gradient Variance.&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2605.21801v1，日期 2026 年 5 月 20 日，符合年份門檻；正式出版資訊未獲確認。GCPO 在 GRPO 訓練中以 query 層級權重縮放 advantage，權重來自兩項：以現成外部 sentence encoder（all-MiniLM-L6-v2）編碼生成答案後計算的 Cosine Dispersion 或 Barycentric Transport，以及 rollout 獎勵的 Reward Dispersion。BoT 的分群另用現成 NLI 模型 roberta-large-mnli。依 RULEPACK 收錄條件第 1 項，訓練階段把現成外部 encoder 輸出當決定依據屬外部標註，記 criterion-1；獎勵離散度屬任務輸出分數，也不算讀數。整篇無合格 loop。query 層級 advantage 調權機制、不確定性訊號與 gradient variance 對齊的分析流程及 QA／數學 benchmark 設定可重用，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2605.21801v1&quot;,
+    &quot;source_sha256&quot;: &quot;e87816864903f34bca4266cf83ba1a8ad2ed3cc474d960dd3087f971d9a06ac1&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2605.21801v1&quot;,
+    &quot;research_purpose&quot;: &quot;分析回應層級不確定性訊號如何影響 GRPO 類後訓練的 gradient variance 與學習訊號品質，並提出結合幾何不確定性與獎勵校準的調權方法以改善 QA 與數學推理訓練。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.10.html">查有 read.10 · 模型內部統計量 的正式 loop</a></p></main></html>
