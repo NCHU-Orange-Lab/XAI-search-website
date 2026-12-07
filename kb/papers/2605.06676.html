@@ -2,8 +2,139 @@
   &quot;id&quot;: &quot;2605.06676&quot;,
   &quot;title&quot;: &quot;LKV: End-to-End Learning of Head-wise Budgets and Token Selection for LLM KV Cache Eviction&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2605.06676&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2605.06676&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;LKV-H 全域 head 預算分配、LKV-T 由 key/value 預測 token 重要度的 query-agnostic 驅逐、可微分 Soft-TopK 運算子，以及 LongBench、RULER 上的 KV 壓縮評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;每個 KV head 的可學習 embedding 與目標全域保留比例 R。&quot;,
+        &quot;output&quot;: &quot;各 head 的保留比例 r(l,h)，推論時預算為 ⌊r(l,h)·t⌋。&quot;,
+        &quot;model&quot;: &quot;Llama-3.1-8B-Instruct 與 Qwen3-8B 的 KV head；文字模態。&quot;,
+        &quot;timing&quot;: &quot;訓練時以 Soft-TopK 學得，推論前預先算好並凍結。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.3（L388–426）。表 2（L713–728）在 Llama-3.1-8B-Instruct、15% 預算下，LKV-T 搭配 Uniform、AdaKV、LKV-H 預算的平均分數分別為 39.74、43.45、46.73。&quot;,
+        &quot;missing&quot;: &quot;預算來自只以 distillation loss 學得的靜態 embedding，推論時不讀模型狀態，缺合格讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;每個 token 在各 KV head 的 key 與 value 串接向量。&quot;,
+        &quot;output&quot;: &quot;token 重要度分數 u，推論時以 Hard Top-K 保留 b 個 token，其餘驅逐。&quot;,
+        &quot;model&quot;: &quot;每個 KV head 一個輕量 MLP，接在凍結的 LLM backbone 上。&quot;,
+        &quot;timing&quot;: &quot;推論 prefill 壓縮上下文時，question-agnostic 設定。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.4–3.5、§4.1–4.2、表 1（L441–502、L546–548、L611–618）。LongBench 15% 預算下 LKV 平均 46.73，Full Cache 47.48，Ada-SnapKV 39.06。&quot;,
+        &quot;missing&quot;: &quot;打分 MLP 只以 self-distillation 目標端到端訓練，沒有讀數目標標籤，依 T38 記 criterion-4。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;LongBench 16 個子任務與 RULER，在多種保留比例下比較。&quot;,
+        &quot;output&quot;: &quot;任務分數與 prefill 延遲。&quot;,
+        &quot;model&quot;: &quot;Llama-3.1-8B-Instruct、Qwen3-8B；基線 SnapKV、PyramidKV、DuoAttention、Ada-SnapKV、ExpAttn。&quot;,
+        &quot;timing&quot;: &quot;推論評測；延遲於 A100-80G、200k context 量測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.1–4.5、表 1–3（L524–548、L611–618、L713–728、L749–758）。200k context 下 Full Cache prefill 82.40s，LKV 88.76s。&quot;,
+        &quot;missing&quot;: &quot;評測可重用；表 2 中 SnapKV、ExpAttn 以注意力相關分數選 token 的組合屬引用的既有 selector，不構成本文的正式設定。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;介入（KV 驅逐）與成效證據完整，但驅動驅逐的分數來自只以 distillation loss 端到端訓練的 MLP，缺合格的 interpretability readout。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;U2/KV select / evict&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.4 推論時依 LKV-T 分數做 Hard Top-K，保留每個 KV head 的 b 個 token，其餘自 KV cache 驅逐。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/KV cache&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;§3.1 的二元保留 mask 作用在每個 KV head 的 KV cache 項目上。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;LKV-T 依分數排序取 Top-K；LKV-H 以 Soft-TopK 在全部 head 間分配預算。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;criterion-4&quot;,
+        &quot;relation&quot;: &quot;排除依據&quot;,
+        &quot;reason&quot;: &quot;§3.5 只以 self-distillation 目標訓練 LKV 參數，打分 MLP 沒有讀數目標標籤，依「學出的打分元件」(2) 與 T38 屬 learned controller。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;LKV: End-to-End Learning of Head-wise Budgets and Token Selection for LLM&quot;
+      },
+      {
+        &quot;line_start&quot;: 89,
+        &quot;line_end&quot;: 89,
+        &quot;quote&quot;: &quot;arXiv:2605.06676v1  [cs.LG]  22 Apr 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 388,
+        &quot;line_end&quot;: 390,
+        &quot;quote&quot;: &quot;A shared\nMLP maps these embeddings to scalar importance scores&quot;
+      },
+      {
+        &quot;line_start&quot;: 423,
+        &quot;line_end&quot;: 424,
+        &quot;quote&quot;: &quot;learned ratios r depend solely on static embeddings, they\nare pre-computed once and frozen&quot;
+      },
+      {
+        &quot;line_start&quot;: 447,
+        &quot;line_end&quot;: 449,
+        &quot;quote&quot;: &quot;This scoring is query-agnostic, meaning the importance\nis derived solely from the KV states themselves&quot;
+      },
+      {
+        &quot;line_start&quot;: 485,
+        &quot;line_end&quot;: 486,
+        &quot;quote&quot;: &quot;We perform a deterministic Hard Top-K\nselection on the raw scores u to retain exactly b tokens&quot;
+      },
+      {
+        &quot;line_start&quot;: 492,
+        &quot;line_end&quot;: 493,
+        &quot;quote&quot;: &quot;We train LKV via self-distillation while\nkeeping the LLM backbone entirely frozen.&quot;
+      },
+      {
+        &quot;line_start&quot;: 611,
+        &quot;line_end&quot;: 611,
+        &quot;quote&quot;: &quot;Table 1. Main Results on LongBench (Llama-3.1-8B-Instruct). Evaluated under 15% KV budget (R = 0.15).&quot;
+      },
+      {
+        &quot;line_start&quot;: 613,
+        &quot;line_end&quot;: 613,
+        &quot;quote&quot;: &quot;Full Cache 47.48 43.57 45.41 28.89 65.43 53.48 51.42&quot;
+      },
+      {
+        &quot;line_start&quot;: 618,
+        &quot;line_end&quot;: 618,
+        &quot;quote&quot;: &quot;LKV (Ours) 46.73 41.66 42.79 28.76 66.30 53.38 51.25&quot;
+      },
+      {
+        &quot;line_start&quot;: 617,
+        &quot;line_end&quot;: 617,
+        &quot;quote&quot;: &quot;Ada-SnapKV 39.06 27.38 35.46 23.29 59.28 43.77 50.56&quot;
+      },
+      {
+        &quot;line_start&quot;: 755,
+        &quot;line_end&quot;: 757,
+        &quot;quote&quot;: &quot;compared\nto the Full Cache baseline (82.40s), LKV incurs roughly\na 7.7% increase in latency (88.76s)&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2605.06676v1，日期 2026-04-22，符合年份門檻；所附來源只能確認預印本版本。LKV 由兩個元件組成：LKV-H 為每個 KV head 指派可學習 embedding，經共用 MLP 與 Soft-TopK 得出全域預算比例，訓練後凍結，推論時不讀當下狀態；LKV-T 以每個 head 的 MLP 讀取 token 的 key 與 value，輸出重要度分數，推論時以 Hard Top-K 保留 b 個 token。兩者都只以凍結教師的 self-distillation loss（KL 加 hidden state MSE）端到端訓練，沒有讀數目標標籤。依規則包「學出的打分元件」(2) 與 T38，只以任務或行為 loss 端到端訓練的打分 head 屬 learned controller，不是合格讀數，記 exclude = criterion-4。表 2 中與 SnapKV、ExpAttn 的組合使用的是引用的既有 selector，依第九批決定 R32 不另拆列。KV 預算分配與 token 驅逐流程、LongBench 與 RULER 評測可重用，因此列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2605.06676v1&quot;,
+    &quot;source_sha256&quot;: &quot;a2b03180a240b4afef5411de30ae9543ef16cf6a7426733bc3049a9dd77677d6&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2605.06676v1&quot;,
+    &quot;research_purpose&quot;: &quot;以端到端學習取代啟發式的 KV cache 預算分配與 token 選擇，降低長上下文推論的 KV 記憶體用量並維持任務表現。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

@@ -2,8 +2,121 @@
   &quot;id&quot;: &quot;2605.07447&quot;,
   &quot;title&quot;: &quot;Sparse Autoencoders as Plug-and-Play Firewalls for Adversarial Attack Detection in VLMs&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2605.07447&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2605.07447&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;SAEgis：插入 VLM 的 SAE feature 讀數、以群組平均差選出的 attack-relevant features、以乾淨資料分位數校準的門檻偵測器，以及 in-domain、cross-domain、cross-attack 評測設定。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;圖像與固定提示 \&quot;Describe this image.\&quot; 輸入 Qwen2.5-VL-3B-Instruct 後，SAE 在 image tokens 上的 sparse latent 活化。SAE 以 FineVision 50 萬樣本重建目標訓練，latent 維度 32,768、top-K sparsity 64。&quot;,
+        &quot;output&quot;: &quot;每個 feature 的 attack_score（對抗組平均分數減乾淨組平均分數），取前 K=256 個為 attack-relevant features。&quot;,
+        &quot;model&quot;: &quot;視覺語言模型；SAE 分別插於 vision-block0、vision-block10、projection-mlp2 等九個位置，主實驗單層用 projection-mlp2。&quot;,
+        &quot;timing&quot;: &quot;部署前，以 800 張乾淨與 100 張對抗訓練圖像做特徵選擇。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1、§4.1.2、§4.2、圖 2（L149–181、L235–240、L262–296）。圖 2b 顯示至少 128 個 features 才得到穩定 recall。&quot;,
+        &quot;missing&quot;: &quot;讀數只用於下游偵測，未用於改變模型。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;單層 N(x) 或三層平均的 N̄(x)。&quot;,
+        &quot;output&quot;: &quot;以乾淨開發集 (1−α) 分位數為門檻（α=0.02）的對抗／乾淨二元判定。&quot;,
+        &quot;model&quot;: &quot;外接於 VLM 的門檻判定器。&quot;,
+        &quot;timing&quot;: &quot;推論時，對每張輸入圖像判定。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2–3.3、§4.3、表 1–4（L182–214、L297–420）。表 4 中 SAEgis (Ensemble) cross-domain 的 P、R、F1 為 93.1、96.2、94.4，Dense 基線為 67.8、92.5、75.1；cross-attack 的 ∆F1 為 +0.1。&quot;,
+        &quot;missing&quot;: &quot;作者以 firewall 定位，但未實作或評估依判定阻擋輸入、拒答或改變輸出，缺 U 與介入後的成效證據。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;NIPS17、LLaVA-Instruct-150K、Medical Multimodal Evaluation Data 三資料集，SSA-CWA、M-Attack、FOA-Attack 三種攻擊。&quot;,
+        &quot;output&quot;: &quot;in-domain、cross-domain、cross-attack 三種評測設定下的 precision、recall、F1，對照 Dense、Dense (Ensemble)、PIP 基線。&quot;,
+        &quot;model&quot;: &quot;Qwen2.5-VL-3B-Instruct。&quot;,
+        &quot;timing&quot;: &quot;保留測試集（各 100 張乾淨與 100 張對抗圖像）。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.1.1–4.1.4、表 1–4（L217–261、L327–420）。&quot;,
+        &quot;missing&quot;: &quot;評測只涵蓋偵測表現，未含模型輸出品質或攻擊成功率在加入防禦後的變化。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;已驗證讀數與門檻判定的離線偵測表現。缺少依偵測結果實際改變模型輸入、輸出或狀態的介入，以及介入後交付輸出的評估。&quot;,
+    &quot;missing&quot;: [
+      &quot;U&quot;,
+      &quot;E&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;read.04&quot;,
+        &quot;relation&quot;: &quot;用途相近&quot;,
+        &quot;reason&quot;: &quot;§3.1 以對抗與乾淨圖像兩組的 SAE feature 分數平均差（difference-of-means）排序並選出 top-K features，屬比較有標籤群組的表徵差異；選出的是 SAE feature 集合，不是單一方向。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/threshold gate&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.2 以 N(x) 與乾淨開發集的 (1−α) 分位數門檻比較，超過即判為對抗輸入。論文只報分類結果，未把判定接到後續操作。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/abstain / refuse / defer&quot;,
+        &quot;relation&quot;: &quot;僅構想相符&quot;,
+        &quot;reason&quot;: &quot;標題與引言把方法定位為 firewall，圖 1 標示 Attack Detected，但實驗未實作或評估阻擋、拒答後的交付輸出。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;criterion-2&quot;,
+        &quot;relation&quot;: &quot;排除正式收錄的依據&quot;,
+        &quot;reason&quot;: &quot;讀數只用於偵測並報告 precision、recall、F1，未改變這一次的模型輸出。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;Sparse Autoencoders as Plug-and-Play Firewalls for&quot;
+      },
+      {
+        &quot;line_start&quot;: 48,
+        &quot;line_end&quot;: 48,
+        &quot;quote&quot;: &quot;arXiv:2605.07447v1  [cs.CV]  8 May 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 179,
+        &quot;line_end&quot;: 179,
+        &quot;quote&quot;: &quot;we adopt this simple difference-of-means&quot;
+      },
+      {
+        &quot;line_start&quot;: 196,
+        &quot;line_end&quot;: 196,
+        &quot;quote&quot;: &quot;At inference time, an input is classified as adversarial if N (x) &gt; τ&quot;
+      },
+      {
+        &quot;line_start&quot;: 218,
+        &quot;line_end&quot;: 218,
+        &quot;quote&quot;: &quot;we formulate adversarial detection as an image-only binary classification task&quot;
+      },
+      {
+        &quot;line_start&quot;: 264,
+        &quot;line_end&quot;: 264,
+        &quot;quote&quot;: &quot;Qwen2.5-VL-3B-Instruct (Bai et al., 2025b) is adopted&quot;
+      },
+      {
+        &quot;line_start&quot;: 420,
+        &quot;line_end&quot;: 420,
+        &quot;quote&quot;: &quot;SAEgis (Ensemble) 97.7 97.0 97.3 93.1 96.2 94.4 +1.3 -1.0 +0.1&quot;
+      },
+      {
+        &quot;line_start&quot;: 416,
+        &quot;line_end&quot;: 416,
+        &quot;quote&quot;: &quot;Dense 98.3 88.4 93.0 67.8 92.5 75.1 -1.7 -43.3 -40.9&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2605.07447v1，首次公開日為 2026-05-08，符合年份門檻；正式出版資訊未獲確認。SAEgis 在 Qwen2.5-VL-3B-Instruct 內插入以重建目標訓練的 SAE，以乾淨與對抗圖像的 SAE feature 分數差選出 top-K attack-relevant features，再以活化數量與乾淨開發集分位數門檻判定輸入是否為對抗樣本。§4.1.1 將任務定為 image-only 二元分類，表 1–4 只報告偵測的 precision、recall、F1，未報告依偵測結果阻擋輸入、拒答或改變 VLM 輸出的實驗。依 RULEPACK 收錄條件二與第八批決定 T21、S03，只偵測的結果視為讀數驗證，對應 criterion-2，整篇無合格 loop。SAE 讀數、門檻判定與跨領域、跨攻擊評測可重用，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2605.07447v1&quot;,
+    &quot;source_sha256&quot;: &quot;1680c0c16cd96bb6e38f1dc81f6046d5370139838c836601f7e25003ea670d20&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2605.07447v1&quot;,
+    &quot;research_purpose&quot;: &quot;偵測輸入 VLM 的圖像是否遭對抗擾動，作為防禦對抗攻擊的安全機制，並檢驗偵測在跨資料領域與跨攻擊方法下的泛化。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.04.html">查有 read.04 · 群組對比方向 的正式 loop</a></p></main></html>
