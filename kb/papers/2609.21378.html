@@ -2,8 +2,130 @@
   &quot;id&quot;: &quot;2609.21378&quot;,
   &quot;title&quot;: &quot;ArenaFlow: From Trajectory Ranking to Hierarchical Credit Propagation for Open-Ended Agent RL&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2609.21378&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2609.21378&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;以 judge 結構化回饋把 trajectory-level advantage 傳播到 pivotal steps 的 step credit 機制、以使用歸因估計 utility 的 skill memory 更新、剪除與 utility-aware 檢索，以及 Open-Travel、Open-DeepResearch、DeepResearch Bench 評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;同組 N=16 條軌跡經 tournament 成對比較後，judge 在每個勝出回合標出的 pivotal success steps 與回合深度。&quot;,
+        &quot;output&quot;: &quot;式 (4)–(7) 的深度加權步驟 credit，與 trajectory-level advantage 結合為逐步 advantage。&quot;,
+        &quot;model&quot;: &quot;文字 agent。policy 為 Qwen3-8B，judge 為 Qwen3-Max。&quot;,
+        &quot;timing&quot;: &quot;RL 訓練期間，每組 rollout 評比後。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.3、§4.3、表 3（L329–354、L511–545）。Open-Travel 平均分完整方法 55.4，w/o Step Credit 為 48.6，w/o Depth Weight 為 51.1。&quot;,
+        &quot;missing&quot;: &quot;credit 訊號來自外部 judge 的文字判斷，缺 policy 模型的合格可解釋性讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;judge 抽取的 skills 與 skill 使用歸因。&quot;,
+        &quot;output&quot;: &quot;skill memory 的 utility 估計、式 (11) 的剪除，以及式 (12) 的 utility-aware 重排與 top-3 檢索，注入 system prompt。&quot;,
+        &quot;model&quot;: &quot;policy 模型的輸入上下文；另以 LLM 彙整 meta skill。&quot;,
+        &quot;timing&quot;: &quot;訓練中跨步累積；每個查詢 rollout 前檢索。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.4–3.5、表 3（L359–420、L534–543）。w/o Skill Memory 平均分 41.2，w/o Skill Credit 為 50.7，完整方法 55.4。&quot;,
+        &quot;missing&quot;: &quot;utility 來自 judge 歸因，非模型內部讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Open-Travel、Open-DeepResearch 任務及 DeepResearch Bench 遷移評測。&quot;,
+        &quot;output&quot;: &quot;表 1 Overall：ArenaFlow 62.3，ArenaRL 45.3，Pref-GRPO 39.8。表 2 DeepResearch Bench Overall：ArenaFlow 43.2，ArenaRL 37.6。&quot;,
+        &quot;model&quot;: &quot;Qwen3-8B 與多個閉源模型及 RL 基線。&quot;,
+        &quot;timing&quot;: &quot;訓練後評測，LLM-as-a-Judge 成對比較。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.1–4.2、表 1–2、表 4（L447–530、L587）。&quot;,
+        &quot;missing&quot;: &quot;評測本身不涉及可解釋性讀數。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;驅動 credit 分配與 skill 檢索的訊號是外部 LLM judge 對輸出軌跡的評語，缺 policy 模型的合格可解釋性讀數。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;M2/loss term&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.3 式 (7) 以 pivotal-step credit 放大正向軌跡中關鍵步驟的 advantage，改變 RL 目標中各步驟的權重。驅動訊號來自外部 judge，不是合格讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/gradient update&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§4.1 以調整後的 advantage 對 Qwen3-8B 做 RL 更新，120 個訓練步。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.5 先以 cosine similarity 召回 top-2k skills，再以 Sim(x,s)+λ·U_s 重排取 top-k。排序依據是 judge 歸因累積的 utility，不是模型內部讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/input / context&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.4 將檢索到的 skills 注入 policy 模型的 system prompt。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;ArenaFlow: From Trajectory Ranking to Hierarchical Credit Propa-&quot;
+      },
+      {
+        &quot;line_start&quot;: 49,
+        &quot;line_end&quot;: 49,
+        &quot;quote&quot;: &quot;arXiv:2609.21378v1  [cs.CL]  18 Sep 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 316,
+        &quot;line_end&quot;: 316,
+        &quot;quote&quot;: &quot;J produces not only a preference decision, but also structured diagnostic feedback.&quot;
+      },
+      {
+        &quot;line_start&quot;: 351,
+        &quot;line_end&quot;: 351,
+        &quot;quote&quot;: &quot;Ak i = Ai + max(Ai, 0) · gk i (7)&quot;
+      },
+      {
+        &quot;line_start&quot;: 372,
+        &quot;line_end&quot;: 372,
+        &quot;quote&quot;: &quot;and injects them into the system prompt of policy model.&quot;
+      },
+      {
+        &quot;line_start&quot;: 420,
+        &quot;line_end&quot;: 420,
+        &quot;quote&quot;: &quot;ϕret(x, s) = Sim(x, s) + λ · Us (12)&quot;
+      },
+      {
+        &quot;line_start&quot;: 486,
+        &quot;line_end&quot;: 486,
+        &quot;quote&quot;: &quot;ArenaFlow uses Qwen3-Max Yang et al. (2025) as the judge for&quot;
+      },
+      {
+        &quot;line_start&quot;: 483,
+        &quot;line_end&quot;: 483,
+        &quot;quote&quot;: &quot;ArenaFlow 43.3 72.9 45.1 64.1 51.6 55.4 76.8 87.9 82.3 58.1 65.2 59.1 54.0 69.1 (99.0) 62.3&quot;
+      },
+      {
+        &quot;line_start&quot;: 534,
+        &quot;line_end&quot;: 534,
+        &quot;quote&quot;: &quot;w/o Step Credit 36.8 65.5 38.7 53.2 48.8 48.6&quot;
+      },
+      {
+        &quot;line_start&quot;: 536,
+        &quot;line_end&quot;: 536,
+        &quot;quote&quot;: &quot;w/o Skill Memory 31.8 58.4 29.6 44.1 42.3 41.2&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2609.21378v1，日期 2026-09-18，符合年份門檻，正式出版資訊未見。§3 的訊號全部來自外部 judge 模型（Qwen3-Max）對成對軌跡的比較與結構化文字回饋：tournament 排名、pivotal success steps、可重用 skills 及 skill 使用歸因。這些訊號不讀取 policy 模型的內部表徵、注意力、梯度或其他合格的可解釋性讀數，因此各設定都缺合格 R，對應 criterion-1。step-level credit 調整 advantage、utility-aware skill 記憶與檢索均已驗證可改善結果，且 benchmark 可重用，因此列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2609.21378v1&quot;,
+    &quot;source_sha256&quot;: &quot;bcfaf26d26c3ed58cacea46688f566fa1b792fec289b70f6f14a3cba91d78529&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2609.21378v1&quot;,
+    &quot;research_purpose&quot;: &quot;改善開放式 agent 任務的強化學習，把 judge 的比較回饋細分為步驟層級 credit 與可重用 skills，以提升旅遊規劃與深度研究任務表現。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

@@ -2,7 +2,7 @@
   &quot;id&quot;: &quot;2609.20734&quot;,
   &quot;title&quot;: &quot;On-Demand Attention: Language Models Know When to Recall&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2609.20734&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;excluded&quot;,
   &quot;history&quot;: [
     {
@@ -11,5 +11,122 @@
       &quot;former_loop_id&quot;: &quot;x2609.20734&quot;
     }
   ],
-  &quot;source_note&quot;: &quot;criterion-1（loop x2609.20734）：Recall head 用當下激活回歸 Full–Local NLL gain 並扣除調用成本，所得 utility 直接決定 routing。未有獨立 interpretability readout，依 U03 以 criterion-1 優先。&quot;
+  &quot;source_note&quot;: &quot;criterion-1（loop x2609.20734）：Recall head 用當下激活回歸 Full–Local NLL gain 並扣除調用成本，所得 utility 直接決定 routing。未有獨立 interpretability readout，依 U03 以 criterion-1 優先。&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2609.20734&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;ODA 的 local-first 解碼：以凍結 backbone 的 Local 後狀態訓練 recall head，依門檻決定是否以 Full attention 重算該步；附 Random、Local entropy 對照與 RULER、LongBench、vLLM 效率量測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;凍結 backbone 在 Local 計算後的 final normalized hidden state、前一步選定的 hidden state、當下輸入 token 的 embedding。&quot;,
+        &quot;output&quot;: &quot;recall 分數 q_t；訓練目標為 signed-log 轉換後的 Full–Local NLL gain 減調用懲罰 λ。&quot;,
+        &quot;model&quot;: &quot;文字模態；Qwen3、Qwen3.5、Gemma 等 backbone，含 hybrid attention backbone；只訓練 FP32 recall head。&quot;,
+        &quot;timing&quot;: &quot;每個解碼步驟 Local 計算之後、Full 計算之前。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §2.1、§2.2、附錄 A.2（L106–124、L209–219、L1204–1215）交代輸入、架構與 Huber 回歸目標。固定參考紀錄上，40% 預算時 recall head 每個參考位置取得 0.150 nats 淨 gain，為 Random 期望值的 2.81 倍，Local entropy 為 0.065（L764–766）。&quot;,
+        &quot;missing&quot;: &quot;輸入是原始 hidden state，監督是任務衍生的 NLL gain，屬 learned controller，缺合格 interpretability readout。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;recall 分數與門檻 θ。&quot;,
+        &quot;output&quot;: &quot;接受 Local 結果，或以同一 pre-step 歷史用 Full attention 重算當下步驟並提交其 KV。&quot;,
+        &quot;model&quot;: &quot;原生 full-history attention 層的存取範圍；完整歷史 KV cache 保留。&quot;,
+        &quot;timing&quot;: &quot;推論解碼時逐步。&quot;,
+        &quot;verified&quot;: &quot;§2.1（L122–130）；RULER16K 五項任務自由生成中，ODA 約 41% Full 調用得 88.96，Random 在相近調用率得 32.79（L766–768）；表 1、表 2 報 RULER 4K–64K 與 LongBench v1 結果。&quot;,
+        &quot;missing&quot;: &quot;控制已驗證，所缺為驅動控制的合格讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;固定 continuation 與指定的 Full 調用率。&quot;,
+        &quot;output&quot;: &quot;vLLM 中相對 Full 的 decode throughput 與主要 decode FLOPs 比例。&quot;,
+        &quot;model&quot;: &quot;Qwen3-1.7B 於 vLLM，BF16 backbone 與 KV、FP32 recall head。&quot;,
+        &quot;timing&quot;: &quot;解碼階段（不含 prefill）。&quot;,
+        &quot;verified&quot;: &quot;圖 1(b)(c) 與附錄 B.7（L47–56）。&quot;,
+        &quot;missing&quot;: &quot;效率量測與合格讀數無關。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;路由決定的訊號是以 Full–Local NLL gain 監督、讀原始 hidden state 的端到端學得打分頭，屬 learned controller，缺合格 interpretability readout。附錄以 Local entropy 作為對照排序，但未以其為方法本身驅動 Full 調用的主要設定。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;criterion-1&quot;,
+        &quot;relation&quot;: &quot;排除依據相符&quot;,
+        &quot;reason&quot;: &quot;recall head 的目標由 Full 與 Local 的參考 token NLL 差及調用懲罰構成，屬任務／路由目標；依 U01、T38 為 learned controller，依 U03 先記 criterion-1。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/threshold gate&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§2.1 以 q_t &gt; θ（預設 θ = 0）決定是否以 Full 重算當下步驟。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/attention&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;介入改變原生 full-history attention 層在當下步驟的存取範圍（Local 視窗或完整歷史），預訓練權重凍結。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;criterion-4&quot;,
+        &quot;relation&quot;: &quot;同時成立&quot;,
+        &quot;reason&quot;: &quot;recall head 端到端以任務衍生目標學得並直接驅動路由；依 U03 不另記，只作說明。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 9,
+        &quot;line_end&quot;: 9,
+        &quot;quote&quot;: &quot;arXiv:2609.20734v2 [cs.CL] 26 Sep 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 79,
+        &quot;line_end&quot;: 81,
+        &quot;quote&quot;: &quot;A recall head reads&quot;
+      },
+      {
+        &quot;line_start&quot;: 116,
+        &quot;line_end&quot;: 116,
+        &quot;quote&quot;: &quot;is the final normalized Local hidden state and&quot;
+      },
+      {
+        &quot;line_start&quot;: 122,
+        &quot;line_end&quot;: 124,
+        &quot;quote&quot;: &quot;ODA recomputes the current step with Full from the same&quot;
+      },
+      {
+        &quot;line_start&quot;: 209,
+        &quot;line_end&quot;: 209,
+        &quot;quote&quot;: &quot;We regress the gain after subtracting the call penalty,&quot;
+      },
+      {
+        &quot;line_start&quot;: 216,
+        &quot;line_end&quot;: 216,
+        &quot;quote&quot;: &quot;The head learns this target with Huber regression&quot;
+      },
+      {
+        &quot;line_start&quot;: 1205,
+        &quot;line_end&quot;: 1207,
+        &quot;quote&quot;: &quot;an independent RMSNorm&quot;
+      },
+      {
+        &quot;line_start&quot;: 764,
+        &quot;line_end&quot;: 766,
+        &quot;quote&quot;: &quot;At a 40% budget, the recall head captures 0.150 nats of net gain per reference&quot;
+      },
+      {
+        &quot;line_start&quot;: 767,
+        &quot;line_end&quot;: 768,
+        &quot;quote&quot;: &quot;RULER16K tasks, ODA scores 88.96 at approximately 41% Full calls, comparable&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致，首頁標示 arXiv:2609.20734v2（2026-09-26），符合 2024 起的年份門檻；正式出版資訊未見。ODA 每步先做 Local attention，再由 recall head 讀取 Local 後的 final normalized hidden state、前一步 hidden state 與輸入 token embedding（§2.1，L106–121），輸出分數 q_t 超過門檻 θ 時以 Full attention 重算該步（L122–124）。recall head 是含 RMSNorm、2048→1024 投影、SiLU 與交互融合的非線性網路（附錄 A.2，L1204–1215），以 Full 與 Local 在參考 token 上的 NLL 差扣除調用懲罰 λ 為目標做 Huber 回歸（L209–219）。依「學出的打分元件」(2) 與 U01 句，由輸出 NLL 差與路由目標衍生的監督屬任務／行為目標，原始激活只作為學得映射的輸入（T38），recall head 屬 learned controller，本身不是 interpretability readout；論文未另用其他內部讀數決定路由。criterion-1 與 criterion-4 同時成立時，依 U03 取 criterion-1。整篇無合格 loop，但有可重用的 local-first 條件式 Full attention 路由、與 Local entropy 和 Random 的對照、RULER／LongBench 評測與 vLLM 執行效率量測，因此列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2609.20734v2&quot;,
+    &quot;source_sha256&quot;: &quot;be4798906ff4dd84ceda7da7e20e4a83753200288698372feceece108eedb168&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2609.20734v2&quot;,
+    &quot;research_purpose&quot;: &quot;在長上下文解碼中只在需要時調用 global attention，以減少完整歷史讀取並保持生成品質，同時檢驗凍結預訓練模型的 Local 後狀態是否含有預測 global attention 效益的資訊。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>
