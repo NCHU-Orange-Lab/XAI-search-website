@@ -2,7 +2,7 @@
   &quot;id&quot;: &quot;2608.17095&quot;,
   &quot;title&quot;: &quot;Inference-Time Attention Steering for Vision-Language-Action Driving Models&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2608.17095&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;excluded&quot;,
   &quot;history&quot;: [
     {
@@ -11,5 +11,127 @@
       &quot;former_loop_id&quot;: null
     }
   ],
-  &quot;source_note&quot;: &quot;只量測外部偵測器注意力偏置對軌跡的位移傳播，無改進實驗（§1、§4）&quot;
+  &quot;source_note&quot;: &quot;只量測外部偵測器注意力偏置對軌跡的位移傳播，無改進實驗（§1、§4）&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2608.17095&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;推論時於 VLA 駕駛模型 Qwen3-VL backbone 的 attention logit 加上有上限的 additive pre-softmax bias（forward pre-hook、不改權重），加上逐呼叫 exposure audit、paired zero-bias 對照與 layer-subset ablation。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;外部 YOLO11-nano 在前視相機最新影格（576×320）上的前車 bounding box，經 patch grid 與 spatial merge factor 對應到 visual token 索引。&quot;,
+        &quot;output&quot;: &quot;目標 visual token 集合，逐次與 tokenizer 的 video-token span 核對。&quot;,
+        &quot;model&quot;: &quot;影像模態，外部 detector；與 Alpamayo-R1 共用輸入座標。&quot;,
+        &quot;timing&quot;: &quot;推論前，每個情境一次。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2、圖 2（L162–173）。&quot;,
+        &quot;missing&quot;: &quot;訊號來自外部偵測器對輸入的判讀，非模型內部讀數；作者明示 detector 不屬貢獻。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;目標 token 集合、head_scale λ、clamp β、sink guard、layer subset。&quot;,
+        &quot;output&quot;: &quot;加在 attention logit 上的 bias，改變 diffusion action decoder 的軌跡。&quot;,
+        &quot;model&quot;: &quot;Alpamayo-R1-10B 的 Qwen3-VL backbone self-attention；CoC 路徑使用無 mask 的 fused kernel，未受擾動。&quot;,
+        &quot;timing&quot;: &quot;推論時，forward pre-hook。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1、§3.3、§5.1–5.3、表 1（L120–161、L226–238、L296–311、L353–395）。50 個 lane-change 情境；λ=4 時 mean displacement 約 17 cm；layer ablation 的 mean ADE 由 first_8 的 2.0 cm 到 all_layers 的 67.6 cm。&quot;,
+        &quot;missing&quot;: &quot;λ 與層由人工設定掃描，缺讀數驅動的 controller；只量測位移，未評估駕駛品質改善。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;每次 hook 呼叫的推論階段、mask 是否存在、欄數與越界索引。&quot;,
+        &quot;output&quot;: &quot;介入實際擾動的前向集合（exposure）。&quot;,
+        &quot;model&quot;: &quot;Alpamayo-R1 serving path。&quot;,
+        &quot;timing&quot;: &quot;推論時逐呼叫記錄。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.3、§5.1、§5.5（L226–234、L296–304、L469）。每案 40 次 biased attention call，全部發生在 diffusion action decoder。&quot;,
+        &quot;missing&quot;: &quot;屬驗證工具，不驅動介入。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;介入位置由外部物件偵測器決定，缺由模型內部讀數驅動的 controller；亦未報告以介入改善駕駛表現的結果，只量測軌跡位移。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;pi&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;U2/scale / mask / reweight&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;式 2 對目標 visual tokens 的 attention logit 加上 min(λ,β) 的 bias，屬推論時重加權注意力。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/attention&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;§3.1 的 bias 直接改寫前向計算中的 attention logit，經 4D additive mask 作用於 diffusion action decoder 的前向。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;criterion-1&quot;,
+        &quot;relation&quot;: &quot;未達&quot;,
+        &quot;reason&quot;: &quot;目標 token 由外部 YOLO11-nano 對輸入影像的偵測框決定，非模型內部讀數。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 9,
+        &quot;line_end&quot;: 9,
+        &quot;quote&quot;: &quot;arXiv:2608.17095v1 [cs.CV] 17 Aug 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 10,
+        &quot;line_end&quot;: 10,
+        &quot;quote&quot;: &quot;Inference-Time Attention Steering for Vision-Language-Action Driving Models&quot;
+      },
+      {
+        &quot;line_start&quot;: 19,
+        &quot;line_end&quot;: 19,
+        &quot;quote&quot;: &quot;It is applied as a fail open forward pre-hook with no weight changes.&quot;
+      },
+      {
+        &quot;line_start&quot;: 52,
+        &quot;line_end&quot;: 53,
+        &quot;quote&quot;: &quot;[9] detector run at the model&quot;
+      },
+      {
+        &quot;line_start&quot;: 55,
+        &quot;line_end&quot;: 56,
+        &quot;quote&quot;: &quot;We make no claim that the resulting displacement constitutes better driving.&quot;
+      },
+      {
+        &quot;line_start&quot;: 139,
+        &quot;line_end&quot;: 140,
+        &quot;quote&quot;: &quot;is the head_scale parameter controlling bias magnitude&quot;
+      },
+      {
+        &quot;line_start&quot;: 169,
+        &quot;line_end&quot;: 169,
+        &quot;quote&quot;: &quot;The detector is not part of the contribution&quot;
+      },
+      {
+        &quot;line_start&quot;: 232,
+        &quot;line_end&quot;: 233,
+        &quot;quote&quot;: &quot;exposure (the set of forward passes it actually perturbs)&quot;
+      },
+      {
+        &quot;line_start&quot;: 300,
+        &quot;line_end&quot;: 301,
+        &quot;quote&quot;: &quot;the audit confirms 40 biased attention calls per&quot;
+      },
+      {
+        &quot;line_start&quot;: 355,
+        &quot;line_end&quot;: 357,
+        &quot;quote&quot;: &quot;cases. Mean ADE: first_8 2.0&quot;
+      },
+      {
+        &quot;line_start&quot;: 365,
+        &quot;line_end&quot;: 365,
+        &quot;quote&quot;: &quot;Table 1: Layer-subset ablation.&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2608.17095v1，日期 2026-08-17，符合年份門檻。§3.1–3.2 以外部 YOLO11-nano detector 在輸入影像上定位前車，將 bounding box 對應到 Qwen3-VL 的 visual tokens，再於 attention logit 加上固定上限的 pre-softmax bias。決定 bias 位置的訊號來自外部 detector 對輸入影像的偵測，並非讀取模型內部狀態，缺合格 interpretability readout，對應 criterion-1。bias 大小 head_scale 與 layer subset 為人工設定的掃描變因，不由讀數決定。§5.3 的 layer ablation 與 §3.3 的 exposure audit 為分析，不驅動介入。作者明示研究對象是介入的傳播，不主張改善駕駛。attention steering 操作、逐呼叫 exposure audit、paired zero-bias 對照協定與 layer ablation 可重用，因此列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2608.17095v1&quot;,
+    &quot;source_sha256&quot;: &quot;18c82d7c762cc94a211e73ec6c19936ad01d5dedb1ec56c664b5c5fcf4f211d3&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2608.17095v1&quot;,
+    &quot;research_purpose&quot;: &quot;檢驗推論時 attention steering 能否、在哪些層、以多大幅度傳播到 VLA 駕駛模型的軌跡輸出與 Chain-of-Causation 推理文字。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

@@ -2,8 +2,118 @@
   &quot;id&quot;: &quot;2608.15555&quot;,
   &quot;title&quot;: &quot;RigidBench: Evaluating Rigid-Body Physics in Video Generation Models&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2608.15555&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2608.15555&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;以模擬器狀態為標籤、在 Wan 2.2 DiT 各層 residual stream 上訓練的 linear／MLP probe；INLP 位置子空間移除介入；RigidBench 的十項分離指標（含 ATE-3D、IdDrift、BGDrift）與 5,000 支附模擬器狀態的訓練影片。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;加噪的參考 latent 經 Wan 2.2 TI2V-5B 前向，取每個 DiT block 後的 residual stream，以模擬器 mask 對同一 actor 與 latent time slot 的 token 取平均。&quot;,
+        &quot;output&quot;: &quot;各層、各 noise level 的位置（R2）、接觸（AUC）等物理狀態 probe 分數。&quot;,
+        &quot;model&quot;: &quot;影片模態；base Wan、選定的 full fine-tuning checkpoint 與隨機初始化 DiT。&quot;,
+        &quot;timing&quot;: &quot;teacher forcing 下離線擷取與擬合，依影片切分訓練／測試。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5.2、圖 5（L333–341、L363–392）。位置與接觸從第一個 block 起即可線性讀出，fine-tuning 後變強；速度、方向、角速度與接觸法向仍弱。&quot;,
+        &quot;missing&quot;: &quot;probe 結果未被用來決定任何改變生成輸出或訓練的介入。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;INLP 擬合的位置子空間方向 B 與 hidden state h。&quot;,
+        &quot;output&quot;: &quot;移除子空間後的 hidden state，以及 flow-matching loss 變化 ΔL。&quot;,
+        &quot;model&quot;: &quot;Wan 2.2 DiT 的 residual stream，經剩餘 blocks 或直接由 output head 讀出。&quot;,
+        &quot;timing&quot;: &quot;teacher forcing 下的分析實驗。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5.2 式 4、圖 6（L393–426）。移除位置子空間造成的 loss 增加遠大於同 rank 隨機子空間與變異數匹配 PC 兩種對照。&quot;,
+        &quot;missing&quot;: &quot;只量 loss，未量生成影片的輸出控制或改善，屬 pure diagnosis。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;模擬器 reference rollout 的首幀與運動描述，以及生成的續接影片。&quot;,
+        &quot;output&quot;: &quot;十項分離指標，含 ATE-3D、IdDrift、BGDrift 與 SSIM 等。&quot;,
+        &quot;model&quot;: &quot;八個 video generation model；Wan 2.2 TI2V-5B 另做 LoRA 與 full fine-tuning。&quot;,
+        &quot;timing&quot;: &quot;固定 100 例評測集。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 摘要、§5.1、圖 3（L15–22、L302–332）。full fine-tuning 的 ATE-3D 約比 base Wan 低五分之一，SSIM 幾乎不變。&quot;,
+        &quot;missing&quot;: &quot;fine-tuning 以模擬器資料直接監督，無 interpretability readout 參與。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;probe 讀數已用於決定移除的子空間，且有隨機與變異數匹配對照，但介入後只量 flow-matching loss，沒有用讀數決定的介入去控制或改善生成影片的物理正確性；fine-tuning 的改善則沒有讀數參與。&quot;,
+    &quot;missing&quot;: [
+      &quot;pi&quot;,
+      &quot;E&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;read.05&quot;,
+        &quot;relation&quot;: &quot;元件相符&quot;,
+        &quot;reason&quot;: &quot;§5.2 以模擬器位置與接觸標籤，在每個 DiT block 與 noise level 對 actor 對齊的 hidden state 擬合 linear probe，並以打亂標籤的 control task 對照。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.06&quot;,
+        &quot;relation&quot;: &quot;元件相符&quot;,
+        &quot;reason&quot;: &quot;§5.2 同時擬合 MLP probe；作者指出 MLP 在隨機初始化 DiT 上也能恢復空間結構，線性讀數較能區分學到的特徵。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U1/ablate subspace&quot;,
+        &quot;relation&quot;: &quot;操作相符但目的為診斷&quot;,
+        &quot;label_zh&quot;: &quot;子空間移除&quot;,
+        &quot;description_zh&quot;: &quot;以讀數擬合的方向投影移除激活中的子空間。&quot;,
+        &quot;reason&quot;: &quot;式 4 以 INLP 方向投影移除位置子空間（α = 1），只用來量 loss 變化以檢驗 Wan 是否使用該訊號，屬 B01 pure diagnosis，不構成正式 loop。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;RigidBench: Evaluating Rigid-Body Physics in Video Generation&quot;
+      },
+      {
+        &quot;line_start&quot;: 44,
+        &quot;line_end&quot;: 44,
+        &quot;quote&quot;: &quot;arXiv:2608.15555v1  [cs.CV]  16 Aug 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 336,
+        &quot;line_end&quot;: 340,
+        &quot;quote&quot;: &quot;fitting linear&quot;
+      },
+      {
+        &quot;line_start&quot;: 393,
+        &quot;line_end&quot;: 394,
+        &quot;quote&quot;: &quot;A successful probe establishes that a signal can be decoded, but not that Wan uses it in its own&quot;
+      },
+      {
+        &quot;line_start&quot;: 394,
+        &quot;line_end&quot;: 395,
+        &quot;quote&quot;: &quot;We therefore fit an Iterative Nullspace Projection position subspace at each layer and&quot;
+      },
+      {
+        &quot;line_start&quot;: 397,
+        &quot;line_end&quot;: 399,
+        &quot;quote&quot;: &quot;The first control removes a random subspace of the&quot;
+      },
+      {
+        &quot;line_start&quot;: 421,
+        &quot;line_end&quot;: 421,
+        &quot;quote&quot;: &quot;Figure 6. Wan depends on position-aligned directions. Mean loss increase after subspace removal&quot;
+      },
+      {
+        &quot;line_start&quot;: 326,
+        &quot;line_end&quot;: 327,
+        &quot;quote&quot;: &quot;reaches an ATE-3D about one fifth below base Wan&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2608.15555v1，日期 2026-08-16，符合年份門檻；正式出版資訊未見於原文。論文主體是 rigid-body 物理的 video generation benchmark（§1–4），並以 5,000 支模擬影片對 Wan 2.2 TI2V-5B 做 LoRA 與 full fine-tuning（§5.1）；fine-tuning 以模擬器監督資料直接訓練，沒有 interpretability readout 決定訓練內容。§5.2 以 linear／MLP probe 讀取 residual stream 的物理狀態，再以 INLP 位置子空間移除（式 4）並與隨機子空間及變異數匹配 PC 對照，只量測 flow-matching loss 增加（圖 6），屬 RULEPACK B01 pure diagnosis：介入後只做量測，未量到生成輸出的控制或改善，對應收錄條件第 2 條。整篇無合格 loop。probe 流程、INLP 介入與 benchmark 指標可重用，因此列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2608.15555v1&quot;,
+    &quot;source_sha256&quot;: &quot;2ae7760ce9c64bec4fb8a98fde953a5c9a914c2236e2c04b88ee3a4e6ece4410&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2608.15555v1&quot;,
+    &quot;research_purpose&quot;: &quot;建立以模擬器為基準、逐項分離量測物體運動的 video generation benchmark，並分析 fine-tuning 對軌跡誤差的影響及 Wan 2.2 內部是否表徵並使用物體位置。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.05.html">查有 read.05 · 用標籤判讀模型表徵 的正式 loop</a></p><p><a href="../class-read.06.html">查有 read.06 · 非線性探測 的正式 loop</a></p></main></html>
