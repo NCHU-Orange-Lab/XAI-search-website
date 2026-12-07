@@ -2,8 +2,123 @@
   &quot;id&quot;: &quot;2604.17866&quot;,
   &quot;title&quot;: &quot;Latent Abstraction for Retrieval-Augmented Generation&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2604.17866&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2604.17866&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;LAnR 的 [PRED] hidden state latent query、同模型文件表示的 dense 檢索、讀 hidden state 的 MLP retrieval control head（停止／繼續），以及五個 QA benchmark 的 EM、recall、檢索次數與延遲評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;[PRED] token 的最後一層 hidden state q(r)，以及同一模型對每份文件 last-token pooling 的 hidden state。&quot;,
+        &quot;output&quot;: &quot;以 cosine similarity 取 top-K 文件附加至 context；MLP control head 輸出 ŷ(r)，以 0.5 為門檻決定繼續檢索或停止並生成答案。&quot;,
+        &quot;model&quot;: &quot;文字模態。Qwen2.5 3B／7B（Base 與 Instruct），全參數微調並加入 [PRED] token 與 MLP control head；知識來源為 2018 Wikipedia dump。&quot;,
+        &quot;timing&quot;: &quot;推論時逐檢索輪次（最多 R = 4 輪），每輪一次前向取得 q(r)。&quot;,
+        &quot;verified&quot;: &quot;§2–§3（L158–345）交代 latent query、control head 標籤與推論流程。表 1 報告五個 QA benchmark 的 EM，表 2–3 報告 recall，圖 4–5 與圖 2 報告檢索次數、token 與延遲，表 4 報告移除 control head 改用固定 5 文件預算的消融（Avg 下降 0.068）。附錄 E.1 圖 8 報告 control head 的 ROC AUC。&quot;,
+        &quot;missing&quot;: &quot;control head 以 retrieval coverage（任務／exit 目標）標籤訓練，latent query 與文件表示以對比式 retrieval loss 端到端訓練，缺合格的 interpretability readout。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;附錄 C：未微調 Qwen-2.5 Instruct 3B／7B 在給定 k 份 gold 文件時，[PRED] 位置經 LM head 的第一個答案 token 分布。&quot;,
+        &quot;output&quot;: &quot;predictive entropy Hk 隨 k 單調下降的觀察（圖 7）。&quot;,
+        &quot;model&quot;: &quot;文字模態，Qwen-2.5 Instruct 3B 與 7B，未微調。&quot;,
+        &quot;timing&quot;: &quot;離線分析。&quot;,
+        &quot;verified&quot;: &quot;附錄 C（L975–1004）與圖 7 報告四個 benchmark 上的 entropy 分布。&quot;,
+        &quot;missing&quot;: &quot;只用最終輸出分布的 entropy，且只作動機分析，未驅動任何介入或控制。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;停止決定由以 retrieval coverage 標籤（任務／exit 目標）訓練的 control head 做出，檢索相似度來自以對比式 retrieval loss 端到端微調的表示，兩者都不是合格讀數。附錄 C 的輸出 entropy 只作相關分析，未用於決定介入。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;pi1/threshold gate&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3 Inference 以 ŷ(r) ≥ 0.5 決定繼續檢索，&lt; 0.5 停止檢索並生成答案。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/trigger retrieval&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;每輪以 latent query 從 Wikipedia 文件索引取 top-K 文件附加到 context，對應 mech.07 的 trigger retrieval，M2 為 input / context。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/input / context&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;檢索文件附加至累積 context c(r)，最終答案依該 context 生成。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.06&quot;,
+        &quot;relation&quot;: &quot;形式相近但不成立&quot;,
+        &quot;reason&quot;: &quot;control head 是讀 hidden state 的 MLP，形式近似非線性 probe；但標籤由 gold 文件是否全被檢索導出，依學出打分元件 (2) 的 U01 與 R47 句屬任務或 exit 目標，記 learned controller，exclude = criterion-4。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.10&quot;,
+        &quot;relation&quot;: &quot;形式相近但不成立&quot;,
+        &quot;reason&quot;: &quot;檢索使用 [PRED] hidden state 與文件 hidden state 的 cosine similarity，但兩者由整個模型以對比式 retrieval loss 端到端微調，依 U02 與 R47 句不算合格讀數。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;Latent Abstraction for Retrieval-Augmented&quot;
+      },
+      {
+        &quot;line_start&quot;: 48,
+        &quot;line_end&quot;: 48,
+        &quot;quote&quot;: &quot;arXiv:2604.17866v4  [cs.CL]  27 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 20,
+        &quot;line_end&quot;: 22,
+        &quot;quote&quot;: &quot;using a lightweight MLP control head&quot;
+      },
+      {
+        &quot;line_start&quot;: 300,
+        &quot;line_end&quot;: 300,
+        &quot;quote&quot;: &quot;the label is 0 (stop) when all positive documents have been successfully retrieved&quot;
+      },
+      {
+        &quot;line_start&quot;: 1010,
+        &quot;line_end&quot;: 1011,
+        &quot;quote&quot;: &quot;uses these annotations both for the contrastive retrieval objective and to derive the stopping label&quot;
+      },
+      {
+        &quot;line_start&quot;: 164,
+        &quot;line_end&quot;: 164,
+        &quot;quote&quot;: &quot;all parameters of the backbone are fine-tuned&quot;
+      },
+      {
+        &quot;line_start&quot;: 338,
+        &quot;line_end&quot;: 339,
+        &quot;quote&quot;: &quot;the top-K documents are appended to the context, and the next turn begins&quot;
+      },
+      {
+        &quot;line_start&quot;: 614,
+        &quot;line_end&quot;: 614,
+        &quot;quote&quot;: &quot;w/o ctrl head 0.459 0.592 0.342 0.266 0.095 0.351 −0.068&quot;
+      },
+      {
+        &quot;line_start&quot;: 1001,
+        &quot;line_end&quot;: 1001,
+        &quot;quote&quot;: &quot;so entropy-based stopping decisions can, in principle, be inferred from hk alone&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。正文首頁標示 arXiv:2604.17866v4，並標註 NeurIPS 2026，首次公開年依 arXiv 編號為 2026，符合年份門檻。LAnR 以 [PRED] token 的最後一層 hidden state 作為 latent query，與同一模型 last-token pooling 的文件表示算 cosine similarity 做檢索，並以 MLP retrieval control head 讀同一 hidden state 決定繼續檢索或停止。control head 的標籤由 gold 文件是否全被檢索到（Eq. 5）導出，作者說明與 retriever 訓練使用同一 relevance 標註；依現行規則，retrieval relevance 標籤與 exit／停止目標屬任務目標，以其訓練的打分頭是 learned controller，不是讀數。latent query 與文件表示也由整個模型以對比式 retrieval loss 端到端微調，屬只以任務 loss 訓練的學得映射。附錄 C 的 entropy 與證據充分度的相關只作動機分析，未在任何設定中驅動介入。整篇缺合格的 interpretability readout，對應 criterion-4。latent 檢索、停止控制頭、多跳 QA 評測與消融結果可重用，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2604.17866v4&quot;,
+    &quot;source_sha256&quot;: &quot;1b8738f1e6eb2b5811531ab022f1217dddaf86043021a693aceffbfc94b7334c&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2604.17866v4&quot;,
+    &quot;research_purpose&quot;: &quot;讓單一 LLM 在自身 latent space 內同時完成文件編碼、檢索與生成，以 hidden state 決定何時停止多跳檢索，提升 QA 準確率並減少檢索次數、生成 token 與延遲。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.06.html">查有 read.06 · 非線性探測 的正式 loop</a></p><p><a href="../class-read.10.html">查有 read.10 · 模型內部統計量 的正式 loop</a></p></main></html>

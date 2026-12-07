@@ -2,8 +2,131 @@
   &quot;id&quot;: &quot;2604.18235&quot;,
   &quot;title&quot;: &quot;Negative Advantages Is a Double-Edged Sword: Calibrating advantages in GRPO for Search Agents&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2604.18235&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;待規則裁定&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2604.18235&quot;,
+    &quot;status&quot;: &quot;rule_pending&quot;,
+    &quot;component&quot;: &quot;CalibAdv：依步驟 correctness score 縮小負 advantage 的 soft penalization、最終答案步驟正負 advantage rebalancing、&lt;think&gt; token 前置；以及附錄 D 的 LLM judge 步驟評分替代版本與七個 QA benchmark 的 F1 與 collapse point 評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;同題正確 rollout 檢索到的文件（silver documents）與各中間步驟檢索到的文件。&quot;,
+        &quot;output&quot;: &quot;步驟 correctness score cs 與縮放後的負 advantage。&quot;,
+        &quot;model&quot;: &quot;文字模態，Qwen2.5-7B、Qwen2.5-3B、Llama-3.2-3B-Instruct search agent，GRPO 訓練。&quot;,
+        &quot;timing&quot;: &quot;訓練時每組 rollout 完成後、policy update 前。&quot;,
+        &quot;verified&quot;: &quot;arXiv v3 §3.2、式 3–5（L486–555）。表 1（L610–633）Qwen2.5-7B 平均 F1 56.70，Search-R1 為 49.15 且於 58/205 步崩潰。&quot;,
+        &quot;missing&quot;: &quot;cs 來自檢索文件重疊的確定性規則，缺合格讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;每組最終答案步驟的正、負 advantage。&quot;,
+        &quot;output&quot;: &quot;以 rg=|A−|/A+ 縮放後的正 advantage。&quot;,
+        &quot;model&quot;: &quot;同上。&quot;,
+        &quot;timing&quot;: &quot;訓練時每組 policy update 前。&quot;,
+        &quot;verified&quot;: &quot;§3.3 式 6–7（L556–584）；表 2 消融（L760–766）加入 AdvReb 後 Training Collapse 欄為 0.00。&quot;,
+        &quot;missing&quot;: &quot;訊號為 reward 衍生的 advantage 大小，非 interpretability readout。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;中間步驟的推理段與 search query 文字。&quot;,
+        &quot;output&quot;: &quot;DeepSeek-V3.2 給的 1.0／0.5／0 helpful 分數，取代 cs。&quot;,
+        &quot;model&quot;: &quot;DeepSeek-V3.2 作 judge，被訓練模型為 Qwen2.5-7B。&quot;,
+        &quot;timing&quot;: &quot;訓練時。&quot;,
+        &quot;verified&quot;: &quot;附錄 D、表 3（L1242–1245、L1284–1296）。平均 F1 56.74，silver doc 版 56.70；每步時間 1351 s 對 809 s。&quot;,
+        &quot;missing&quot;: &quot;是否算合格 read.12 讀數待使用者裁定。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;主方法訊號為檢索文件重疊與 advantage 大小，缺合格讀數。唯一可能合格的 LLM judge 評讀推理步驟設定，是否算 read.12 合格讀數（相對於一般 process reward）待規則裁定；若算合格，需另立正式列。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;read.12&quot;,
+        &quot;relation&quot;: &quot;僅附錄元件相符&quot;,
+        &quot;reason&quot;: &quot;附錄 D 的替代版本由 DeepSeek-V3.2 評讀每個中間步驟（推理段與檢索 query）並給 helpful 分數，作為 cs。主方法的 silver document proxy 為確定性規則，不屬本類。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/becomes objective&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;cs 以 1−cs 乘入負 advantage（式 5），直接進入 GRPO 訓練目標。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/scale / mask / reweight&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;逐步驟縮放負 advantage，並以 rg 比值縮放最終答案步驟的正 advantage（式 6–7）。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/loss term&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;介入作用於 policy gradient 的 advantage 權重，改變訓練中的參數更新。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Negative Advantage Is a Double-Edged Sword:&quot;
+      },
+      {
+        &quot;line_start&quot;: 112,
+        &quot;line_end&quot;: 112,
+        &quot;quote&quot;: &quot;arXiv:2604.18235v3  [cs.CL]  12 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 494,
+        &quot;line_end&quot;: 496,
+        &quot;quote&quot;: &quot;the documents retrieved&quot;
+      },
+      {
+        &quot;line_start&quot;: 520,
+        &quot;line_end&quot;: 520,
+        &quot;quote&quot;: &quot;cs = |Ds ∩ Dsilver q | |Ds| , cs ∈ [0, 1]. (4)&quot;
+      },
+      {
+        &quot;line_start&quot;: 549,
+        &quot;line_end&quot;: 549,
+        &quot;quote&quot;: &quot;As · (1 − cs), if As &lt; 0,&quot;
+      },
+      {
+        &quot;line_start&quot;: 575,
+        &quot;line_end&quot;: 575,
+        &quot;quote&quot;: &quot;rg = |A− g |/A+ g , (6)&quot;
+      },
+      {
+        &quot;line_start&quot;: 337,
+        &quot;line_end&quot;: 339,
+        &quot;quote&quot;: &quot;To diagnose this language degradation, we mon-&quot;
+      },
+      {
+        &quot;line_start&quot;: 620,
+        &quot;line_end&quot;: 620,
+        &quot;quote&quot;: &quot;CalibAdv (Ours) 53.20 75.71 52.40 63.09 56.91 33.36 62.25 56.70 No collapse&quot;
+      },
+      {
+        &quot;line_start&quot;: 1289,
+        &quot;line_end&quot;: 1291,
+        &quot;quote&quot;: &quot;DeepSeek-V3.2 evaluates each intermediate step&quot;
+      },
+      {
+        &quot;line_start&quot;: 1244,
+        &quot;line_end&quot;: 1244,
+        &quot;quote&quot;: &quot;CalibAdv (V3.2-based) 53.94 75.26 51.80 63.67 57.68 34.19 60.67 56.74 1351 s 3×(8×H20)&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致（正文題名為單數 Advantage）。首頁標示 arXiv:2604.18235v3，編號顯示首次公開於 2026 年，符合年份門檻；正式出版資訊未獲確認。主方法 CalibAdv 以 silver document proxy 計算中間步驟 correctness score cs（§3.2 式 3–5：步驟檢索文件與正確 rollout 檢索文件的交集比例），再以 1−cs 縮小負 advantage；§3.3 以正負 advantage 大小比值重新縮放最終答案步驟的正 advantage。兩者的訊號都是檢索文件重疊與 reward 衍生的 advantage，屬確定性規則，不是合格的 interpretability readout，對應 criterion-1。§3.1 監看 entropy、PPL 等只作診斷。附錄 D 的替代設定改由 DeepSeek-V3.2 評讀每個中間步驟（含 think 推理段與 search query）給 1.0／0.5／0 分作為 cs，再同樣縮放 advantage 訓練，表 3 報告平均 F1 56.74（silver doc 版 56.70）。依字面此設定可能對應 read.12（另一個模型讀思維鏈並給判斷）→ 納入訓練目標的 loop，但這等同以 LLM judge 作 process reward 的 RL 訓練，是否屬收錄範圍需使用者裁定，故列待裁定。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2604.18235v3&quot;,
+    &quot;source_sha256&quot;: &quot;946299f162a2cfa1f14c1415025655aa580f3097a955589c63eb2a877dc849a9&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2604.18235v3&quot;,
+    &quot;research_purpose&quot;: &quot;改善以 GRPO 訓練多輪 search agent 時中間步驟被誤罰與訓練崩潰的問題，提升多跳問答表現與訓練穩定性。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.12.html">查有 read.12 · 評讀模型推理或內部輸出 的正式 loop</a></p></main></html>

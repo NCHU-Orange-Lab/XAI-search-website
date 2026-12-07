@@ -2,8 +2,135 @@
   &quot;id&quot;: &quot;2604.19565&quot;,
   &quot;title&quot;: &quot;Detecting Hallucinations in SpeechLLMs at Inference Time Using Attention Maps&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2604.19565&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2604.19565&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;SpeechLLM 解碼時 attention 的四種音訊／文字指標、在其上訓練的 logistic regression hallucination 偵測器，以及以 PR-AUC、PRR@k 進行的領域內與跨領域評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;Qwen-2-Audio 與 Voxtral-3B 每一解碼步各層各 head 的 attention 權重（音訊 token 與文字 token 部分）。&quot;,
+        &quot;output&quot;: &quot;每層每 head 一個值的四種指標：AUDIORATIO、AUDIOCONSISTENCY（相鄰步音訊 attention 向量的 Pearson 相關）、AUDIOENTROPY、TEXTENTROPY，跨解碼步平均後串成 L×H 維特徵。&quot;,
+        &quot;model&quot;: &quot;語音轉文字 SpeechLLM（Qwen-2-Audio、Voxtral-3B）的 decoder attention。&quot;,
+        &quot;timing&quot;: &quot;推論時，生成完成後彙總整段輸出的 attention。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3（L282–336）定義四種指標與特徵組成。&quot;,
+        &quot;missing&quot;: &quot;指標只作為偵測特徵，未驅動任何介入。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;上述 attention 特徵與自動標註的 hallucination 標籤（VoxPopuli 訓練資料 40,000 例）。&quot;,
+        &quot;output&quot;: &quot;每個輸出是否為 hallucination 的機率與二元判定。&quot;,
+        &quot;model&quot;: &quot;外接 logistic regression 分類器。&quot;,
+        &quot;timing&quot;: &quot;離線訓練，推論時逐樣本評分。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.3–4.4、§5、表 3–4（L419–436、L510–547）。Voxtral-3B 在 VOXPOPULI 上 AUDIORATIO 的 F1 0.64、PR-AUC 0.67，最強基線 MEAN ENTROPY 為 0.42 F1、0.44 PR-AUC；Qwen-2-Audio 的 logistic regression 最高 0.56 F1、0.58 PR-AUC，基線 0.50 F1、0.49 PR-AUC。&quot;,
+        &quot;missing&quot;: &quot;作者明示的線上過濾或改道用途未實作；缺 controller 與 intervention。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;依 L2 logistic regression 係數大小排序的 attention head 子集。&quot;,
+        &quot;output&quot;: &quot;不同特徵數下的 PR-AUC 曲線與跨領域表現。&quot;,
+        &quot;model&quot;: &quot;Voxtral-3B，VOXPOPULI 與 CALLHOME。&quot;,
+        &quot;timing&quot;: &quot;離線分析。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5、圖 2、表 5（L647–690）。PR-AUC 約在每種指標 100 個 head 後趨於平穩；減少特徵以些微領域內表現換取跨領域泛化。&quot;,
+        &quot;missing&quot;: &quot;只用於特徵選擇與偵測評估，未改變 SpeechLLM 本身。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;偵測器輸出未被用來過濾、拒答、改道或重新生成；缺 controller、intervention 及介入後成效證據。&quot;,
+    &quot;missing&quot;: [
+      &quot;pi&quot;,
+      &quot;U&quot;,
+      &quot;E&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;read.05&quot;,
+        &quot;relation&quot;: &quot;元件相符&quot;,
+        &quot;reason&quot;: &quot;§3 將逐層逐 head 的 attention 指標串成特徵向量，以 hallucination 標籤訓練 logistic regression，輸出對當下樣本的判定。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.10&quot;,
+        &quot;relation&quot;: &quot;特徵類別相符&quot;,
+        &quot;reason&quot;: &quot;四種特徵是 attention 比例、相鄰解碼步的 Pearson 相關與 attention entropy，屬注意力統計，可記為 probe 的特徵類別。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/abstain / refuse / defer&quot;,
+        &quot;relation&quot;: &quot;作者提及未實作&quot;,
+        &quot;reason&quot;: &quot;引言提到可於推論時線上過濾或改道問題輸入，但實驗未實作此介入。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;criterion-2&quot;,
+        &quot;relation&quot;: &quot;排除理由相符&quot;,
+        &quot;reason&quot;: &quot;讀數只用於偵測與評估，沒有改變模型、訓練、輸入或這一次的輸出。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;Detecting Hallucinations in SpeechLLMs at Inference Time Using&quot;
+      },
+      {
+        &quot;line_start&quot;: 92,
+        &quot;line_end&quot;: 92,
+        &quot;quote&quot;: &quot;arXiv:2604.19565v1  [cs.CL]  21 Apr 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 75,
+        &quot;line_end&quot;: 77,
+        &quot;quote&quot;: &quot;inference time for online filtering, preventing harm-&quot;
+      },
+      {
+        &quot;line_start&quot;: 293,
+        &quot;line_end&quot;: 295,
+        &quot;quote&quot;: &quot;AUDIOCONSISTENCY: The Pearson correlation&quot;
+      },
+      {
+        &quot;line_start&quot;: 320,
+        &quot;line_end&quot;: 321,
+        &quot;quote&quot;: &quot;AUDIOENTROPY: The entropy of re-normalised&quot;
+      },
+      {
+        &quot;line_start&quot;: 333,
+        &quot;line_end&quot;: 336,
+        &quot;quote&quot;: &quot;use these vectors as input features to train logistic&quot;
+      },
+      {
+        &quot;line_start&quot;: 419,
+        &quot;line_end&quot;: 421,
+        &quot;quote&quot;: &quot;We train all logistic regression models on 40,000 ex-&quot;
+      },
+      {
+        &quot;line_start&quot;: 526,
+        &quot;line_end&quot;: 526,
+        &quot;quote&quot;: &quot;VOXPOPULI LR 3.62 0.97 0.55 0.52 0.57 0.58 0.51&quot;
+      },
+      {
+        &quot;line_start&quot;: 544,
+        &quot;line_end&quot;: 547,
+        &quot;quote&quot;: &quot;MEAN ENTROPY reaches 0.42 F1 and 0.44 PR-&quot;
+      },
+      {
+        &quot;line_start&quot;: 672,
+        &quot;line_end&quot;: 673,
+        &quot;quote&quot;: &quot;Performance improvements plateau after approxi-&quot;
+      },
+      {
+        &quot;line_start&quot;: 908,
+        &quot;line_end&quot;: 911,
+        &quot;quote&quot;: &quot;Our approach does not generalise across tasks.&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2604.19565v1，首次公開日為 2026-04-21，符合年份門檻。正式出版資訊未獲確認。論文從 Qwen-2-Audio 與 Voxtral-3B 的 attention 計算四種逐 head 指標（AUDIORATIO、AUDIOCONSISTENCY、AUDIOENTROPY、TEXTENTROPY），再以 logistic regression 分類是否 hallucination。表 3、表 4 與圖 2 只評估偵測表現（F1、PR-AUC、PRR@k）。引言提到推論時可用於線上過濾或改道，但全文未實作也未評估依偵測結果改變模型、輸入或輸出的設定，屬只偵測，對應 criterion-2。attention 指標、logistic regression probe 與 SpeechLLM hallucination 偵測評測可重用，因此列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2604.19565v1&quot;,
+    &quot;source_sha256&quot;: &quot;d8cc9667beee49eec0d2c5e2b21e2325d4ba85b4fceb465425c816f30eaf1c20&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2604.19565v1&quot;,
+    &quot;research_purpose&quot;: &quot;在不需 gold-standard 參考輸出的情況下，於推論時以 attention 型態偵測 SpeechLLM 在 ASR 與 S2TT 中的嚴重 hallucination。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.05.html">查有 read.05 · 用標籤判讀模型表徵 的正式 loop</a></p><p><a href="../class-read.10.html">查有 read.10 · 模型內部統計量 的正式 loop</a></p></main></html>
