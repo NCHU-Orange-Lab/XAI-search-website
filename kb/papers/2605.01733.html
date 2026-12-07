@@ -2,7 +2,7 @@
   &quot;id&quot;: &quot;2605.01733&quot;,
   &quot;title&quot;: &quot;Query-Dependent Use of Generated Descriptions for Reliable Visual Question Answering&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2605.01733&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;excluded&quot;,
   &quot;history&quot;: [
     {
@@ -11,5 +11,134 @@
       &quot;former_loop_id&quot;: &quot;x2605.01733&quot;
     }
   ],
-  &quot;source_note&quot;: &quot;criterion-1（loop x2605.01733）：criterion-1（§1 收錄條件第 1 條；不收的判定 (2)、(3) T29 句；第八批決定 T29、T34；Q12）：GEASS 的三個訊號 c（clean 路徑最大機率，Eq. 7）、r（有無 caption 兩次前向最後輸出 entropy 的相對下降，Eq. 9）、a（兩次 argmax 是否一致，Eq. 10）都只讀 answer-step 的最後輸出 logits（§4「All three read decoding logits alone」）；r、a 是整段輸入兩種條件（有／沒有 caption 文字）的整體比較，依 T29／Q12 不屬 read.01；沒有中介量 proxy，依 T34 不屬 read.11 → 沒有合格讀數；本篇唯一的列，全篇不收（readout not interpretability）。§3.2 的 oracle γ attention intervention 只是附錄對照上限，不是方法本身。&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;criterion-1（loop x2605.01733）：criterion-1（§1 收錄條件第 1 條；不收的判定 (2)、(3) T29 句；第八批決定 T29、T34；Q12）：GEASS 的三個訊號 c（clean 路徑最大機率，Eq. 7）、r（有無 caption 兩次前向最後輸出 entropy 的相對下降，Eq. 9）、a（兩次 argmax 是否一致，Eq. 10）都只讀 answer-step 的最後輸出 logits（§4「All three read decoding logits alone」）；r、a 是整段輸入兩種條件（有／沒有 caption 文字）的整體比較，依 T29／Q12 不屬 read.01；沒有中介量 proxy，依 T34 不屬 read.11 → 沒有合格讀數；本篇唯一的列，全篇不收（readout not interpretability）。§3.2 的 oracle γ attention intervention 只是附錄對照上限，不是方法本身。&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2605.01733&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;GEASS 的雙路徑推論與 logit fusion（confidence gate、information gain 加權、perceptual override guard），GD-Probe global/detail 成對問題診斷集，answer-token attention 重分配分析（IAS、CAS、TRA）與 oracle γ attention intervention 對照，以及 POPE、HallusionBench 評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;同一 VLM 對影像 I、問題 Q 的 clean 路徑，以及加上自生成 caption C 的 caption 路徑，在 answer step 的 logits。&quot;,
+        &quot;output&quot;: &quot;c（clean 最大機率）、r（相對 entropy 下降）、a（兩路徑 argmax 一致與否），以及有效融合權重 α_eff。&quot;,
+        &quot;model&quot;: &quot;InternVL2-8B、Qwen2.5-VL-3B† 等四個 VLM；caption 由同一模型以 greedy decoding 生成。&quot;,
+        &quot;timing&quot;: &quot;推論時每個解碼步，兩次前向後計算。&quot;,
+        &quot;verified&quot;: &quot;§3.4 表 6 與圖 8、§4.1–4.4（L203–215、L253–310）交代訊號定義，並說明 c、r 與 help/harm 區域的對應。&quot;,
+        &quot;missing&quot;: &quot;訊號只取最終輸出分布，缺合格 interpretability readout。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;α_eff 與兩路徑 logits。&quot;,
+        &quot;output&quot;: &quot;z_final = z_clean + α_eff (z_cap − z_clean)。&quot;,
+        &quot;model&quot;: &quot;VLM 的輸出 logits。&quot;,
+        &quot;timing&quot;: &quot;推論時每個解碼步。&quot;,
+        &quot;verified&quot;: &quot;表 7（L337–420 起）：InternVL2-8B 在 POPE (MSCOCO) 的 F1，Base 84.5、Base+Cap 84.1、GEASS 85.3。表 8（L628–646）：Qwen2.5-VL-3B† 上 GEASS (full) 的 POPE F1 86.68、HallusionBench aAcc 64.77，去掉 information gain 時 aAcc 為 60.84，低於 no-caption Base 的 61.19。&quot;,
+        &quot;missing&quot;: &quot;介入與成效已量測；所缺為驅動門控的合格讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;GD-Probe 的 global/detail 成對問題與 answer-token attention 權重。&quot;,
+        &quot;output&quot;: &quot;IAS、CAS、TRA 的變化，以及以固定 γ 縮小 caption attention 後的 global/detail 正確率。&quot;,
+        &quot;model&quot;: &quot;四個 VLM 上層 decoder layers 的 answer-token attention。&quot;,
+        &quot;timing&quot;: &quot;離線診斷；γ 介入在 answer step 改寫 attention。&quot;,
+        &quot;verified&quot;: &quot;§3.2、表 4、圖 5、附錄 B Eq. 14、表 15（L1301–1319）：四模型平均 detail 正確率 Base 70.8、Base+Cap 63.2、GEASS 71.2、Oracle γ 72.5。&quot;,
+        &quot;missing&quot;: &quot;attention 讀數未驅動介入；γ 為給定最佳操作點的 oracle，作者明示部署時不可用。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;控制訊號只取最終輸出分布的信心、entropy 與 argmax 一致性，缺合格讀數；attention 讀數只用於診斷，對應的 γ 介入未由讀數逐查詢決定強度。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;pi&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;criterion-1&quot;,
+        &quot;relation&quot;: &quot;未達&quot;,
+        &quot;reason&quot;: &quot;§4.2–4.3 的 c、r、a 均由 answer-step 輸出機率計算，屬最終輸出與兩種輸入條件的整體比較，不屬合格讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/threshold gate&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;Eq. 8 以門檻 τ 與 sharpness β 的 sigmoid 將 clean 信心映成融合係數，Eq. 11 再依 r、a、c 調整權重。訊號來源不合格。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/reweight decoding&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§4.4 以 z_clean 加上門控後的 (z_cap − z_clean) 形成最終 logits，屬同一模型內調整當步輸出分布。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/attention&quot;,
+        &quot;relation&quot;: &quot;僅對照元件相符&quot;,
+        &quot;reason&quot;: &quot;附錄 B 的 oracle γ intervention 直接縮小 caption token 的 attention 再正規化，但 γ 為固定掃描或給定最佳操作點，不由讀數驅動。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.10&quot;,
+        &quot;relation&quot;: &quot;僅診斷元件相符&quot;,
+        &quot;reason&quot;: &quot;§3.2 與表 4 量測 answer-token attention 的 IAS、CAS、TRA，作為機制診斷；部署方法不使用這些量。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 9,
+        &quot;line_end&quot;: 9,
+        &quot;quote&quot;: &quot;arXiv:2605.01733v5 [cs.CV] 28 Sep 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 25,
+        &quot;line_end&quot;: 25,
+        &quot;quote&quot;: &quot;from 61.19 to 51.31&quot;
+      },
+      {
+        &quot;line_start&quot;: 155,
+        &quot;line_end&quot;: 155,
+        &quot;quote&quot;: &quot;at the answer step we rescale attention toward the image by a factor $\\gamma$ (down-weighting caption tokens) and renormalize&quot;
+      },
+      {
+        &quot;line_start&quot;: 215,
+        &quot;line_end&quot;: 215,
+        &quot;quote&quot;: &quot;None needs a box or attention internals.&quot;
+      },
+      {
+        &quot;line_start&quot;: 269,
+        &quot;line_end&quot;: 269,
+        &quot;quote&quot;: &quot;We use the maximum probability of the clean distribution as the confidence proxy,&quot;
+      },
+      {
+        &quot;line_start&quot;: 283,
+        &quot;line_end&quot;: 283,
+        &quot;quote&quot;: &quot;We read coverage, without parsing the caption, as the relative entropy reduction&quot;
+      },
+      {
+        &quot;line_start&quot;: 307,
+        &quot;line_end&quot;: 307,
+        &quot;quote&quot;: &quot;The final logits are a gated residual on top of the clean path,&quot;
+      },
+      {
+        &quot;line_start&quot;: 1129,
+        &quot;line_end&quot;: 1131,
+        &quot;quote&quot;: &quot;oracle: it needs read/write access to the model’s internal attention&quot;
+      },
+      {
+        &quot;line_start&quot;: 633,
+        &quot;line_end&quot;: 641,
+        &quot;quote&quot;: &quot;GEASS (full)&quot;
+      },
+      {
+        &quot;line_start&quot;: 1301,
+        &quot;line_end&quot;: 1301,
+        &quot;quote&quot;: &quot;Table 15: GEASS against the oracle attention intervention&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文一致（正文標題為 GEASS，摘要主題為依查詢決定是否信任生成的 caption）。所讀版本為 arXiv:2605.01733v5，arXiv 編號顯示首次公開於 2026 年，符合年份門檻；正式出版資訊未獲確認。GEASS 的三個控制訊號 c（clean 路徑最大機率，Eq. 7）、r（有無 caption 兩次前向在 answer step 的相對 entropy 下降，Eq. 9）、a（兩次 argmax 是否一致，Eq. 10）都只取自最終輸出分布；r 與 a 是有無 caption 兩種完整輸入條件的整體比較，沒有中間層訊號或歸因，缺合格的 interpretability readout，對應 criterion-1。§3.2 與附錄 B 的 attention 分析屬診斷；γ attention intervention 以固定倍率改寫 attention，作者明示為取最佳操作點的 oracle 上限對照，並非由讀數逐查詢驅動，不構成 loop。整篇無合格 loop；但 GD-Probe 診斷資料集、依輸出訊號門控的 caption logit fusion 及 attention 重分配分析可重用，因此由舊紀錄的 excluded 改列候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2605.01733v5&quot;,
+    &quot;source_sha256&quot;: &quot;c4db5e67831ab416e0e455d2b96fcf56ab34b30885cf8c5b1bcd7f4634847113&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2605.01733v5&quot;,
+    &quot;research_purpose&quot;: &quot;降低 vision-language model 的物件 hallucination，依查詢決定要信任模型自生成 caption 的程度，避免 caption 傷害 detail 問題。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.10.html">查有 read.10 · 模型內部統計量 的正式 loop</a></p></main></html>

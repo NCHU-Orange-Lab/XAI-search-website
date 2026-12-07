@@ -2,8 +2,116 @@
   &quot;id&quot;: &quot;2605.02937&quot;,
   &quot;title&quot;: &quot;Proteo-R1: Reasoning Foundation Models for De Novo Protein Design&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2605.02937&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2605.02937&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;Proteo-R1 的 understanding expert 輸出 key residue 子集與 identity 預測；BUILDANCHORS 在 discrete pathway 把 key 位置 clamp 到預測殘基、其餘 CDR 保持 mask，在 continuous pathway 以 W_proj h_LLM 加到 generator 的 residue embedding；ground-truth hotspot 的 oracle anchor ablation；SAbDab 依結構釋出日期切分與 RAbD 60 複合體的 CDR-H3 評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;masked antibody–antigen 複合體（CDR 以 ⟨X⟩ 遮罩）的序列、結構與文字脈絡&quot;,
+        &quot;output&quot;: &quot;key residue 子集 Ikey、該處 discrete identity 預測，以及 continuous hidden states&quot;,
+        &quot;model&quot;: &quot;multimodal LLM understanding expert（多模態；PubMed 等科學語料預訓練）&quot;,
+        &quot;timing&quot;: &quot;生成前的單次前向推理&quot;,
+        &quot;verified&quot;: &quot;下游生成成效（表 1、表 2 的 RMSD、IMP、clash、JSDbb）與 oracle anchor 上界對照&quot;,
+        &quot;missing&quot;: &quot;讀數本身非模型內部狀態的解讀，缺合格 R 與對讀數的驗證&quot;
+      },
+      {
+        &quot;input&quot;: &quot;key residue 位置與其預測身分&quot;,
+        &quot;output&quot;: &quot;clamp 後的殘基型別輸入與注入後的殘基 embedding&quot;,
+        &quot;model&quot;: &quot;AF3-like diffusion generation expert，另以 UniMoMo 複驗&quot;,
+        &quot;timing&quot;: &quot;conditional diffusion 取樣前建構 anchor，取樣中維持&quot;,
+        &quot;verified&quot;: &quot;表 5 顯示同取樣預算下 RMSD 0.83、IMP 67.79%、∆G 7.35，優於 UniMoMo (all) 的 1.04、65.00%、8.46&quot;,
+        &quot;missing&quot;: &quot;未報告以內部讀數替代殘基預測的對照&quot;
+      },
+      {
+        &quot;input&quot;: &quot;ground-truth hotspot 殘基&quot;,
+        &quot;output&quot;: &quot;oracle anchor 條件下的設計結果&quot;,
+        &quot;model&quot;: &quot;同上生成專家&quot;,
+        &quot;timing&quot;: &quot;推理期 ablation&quot;,
+        &quot;verified&quot;: &quot;表 5 的 + Oracle Anchor 列 AAR 100%、RMSD 0.84、IMP 74.5%、∆G 4.51，界定 anchoring 介面上界&quot;,
+        &quot;missing&quot;: &quot;僅為上界分析，未形成由讀數驅動的閉環&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;介入（clamp 與 embedding 注入）、作用位置（diffusion generator 的輸入殘基表示）與成效（RMSD、IMP、clash、JSD、IF-AAR）均有原文驗證，但驅動介入的訊號是任務層級的殘基預測，缺由讀數方法解讀模型內部狀態的合格 readout，也沒有以該讀數為對象的驗證。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;scope&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;U2/clamp / overwrite&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;附錄 Alg. 2 的 discrete pathway 將 Ikey 的位置固定為預測殘基身分，其餘 CDR 位置維持 mask，操作上即固定或覆寫指定值；正式迴圈資格仍缺合格讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/add / subtract vector&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;continuous pathway 以 e_gen ← e(k̂) + W_proj h_LLM 把投影後的 LLM 隱藏狀態加到 generator 的殘基 embedding，屬在表示上加入向量；但該向量未經 readout 方法解讀，僅為跨模型條件特徵。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;用途相近&quot;,
+        &quot;reason&quot;: &quot;understanding expert 挑出 interaction-critical 的 CDR 位置子集後才施加 anchor，決策形式接近依分數挑選一部分位置，但原文未給門檻或排名細節，且來源訊號非合格讀數。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Proteo-R1: Reasoning Foundation Models for De Novo Protein Design&quot;
+      },
+      {
+        &quot;line_start&quot;: 88,
+        &quot;line_end&quot;: 88,
+        &quot;quote&quot;: &quot;arXiv:2605.02937v2  [cs.LG]  10 Aug 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 1438,
+        &quot;line_end&quot;: 1440,
+        &quot;quote&quot;: &quot;produces three outputs (lines 16–19): (i) a subset&quot;
+      },
+      {
+        &quot;line_start&quot;: 1452,
+        &quot;line_end&quot;: 1453,
+        &quot;quote&quot;: &quot;key positions i∈Ikey are clamped to the predicted identities&quot;
+      },
+      {
+        &quot;line_start&quot;: 1454,
+        &quot;line_end&quot;: 1455,
+        &quot;quote&quot;: &quot;we inject a projected&quot;
+      },
+      {
+        &quot;line_start&quot;: 666,
+        &quot;line_end&quot;: 669,
+        &quot;quote&quot;: &quot;condition the diffusion process through hidden states, allow-&quot;
+      },
+      {
+        &quot;line_start&quot;: 841,
+        &quot;line_end&quot;: 843,
+        &quot;quote&quot;: &quot;ablation where the generator is conditioned on ground-truth&quot;
+      },
+      {
+        &quot;line_start&quot;: 945,
+        &quot;line_end&quot;: 947,
+        &quot;quote&quot;: &quot;these gains are obtained without any modifi-&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致，首頁標示 arXiv:2605.02937v2，日期 2026-08-10，並註明 Accepted at the 2026 Workshop on Generative and Agentic AI for Biology (ICML 2026)，符合年份門檻。全篇設定為 antigen-conditioned antibody CDR redesign：understanding expert（multimodal LLM）輸出 key residue 子集 Ikey、該處的 discrete identity 預測與 continuous hidden states，再由 generation expert（AF3-like diffusion，另驗證 UniMoMo backbone）在 anchor 約束下做 conditional co-design。此處的訊號是對蛋白質（任務資料）的預測，不是從模型內部讀出的 interpretability readout；跨 expert 傳遞的 hidden states 屬 representation conditioning，未經任何 readout 方法解讀模型本身的內部狀態。因此主要設定與 oracle anchor ablation 均缺合格讀數，對應 criterion-1，不開正式列。殘基層級 anchoring 介面（identity clamping 加 embedding injection）、oracle anchor 上界分析、以及 SAbDab 日期切分與 RAbD 評測皆可重用，故列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2605.02937v2&quot;,
+    &quot;source_sha256&quot;: &quot;5cdf1f7ca14d139079107302527b8532dbd5cf2760c36e6adbf74d93b386452c&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2605.02937v2&quot;,
+    &quot;research_purpose&quot;: &quot;把 multimodal LLM 的分子理解與 diffusion 幾何生成解耦，將推理結果轉為稀疏的殘基層級 anchor 約束，以提升 antibody CDR redesign 的結構準確度、界面品質與序列可實現性，並檢驗該介面能否換用不同生成骨幹。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>
