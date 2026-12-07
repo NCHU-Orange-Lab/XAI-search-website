@@ -2,8 +2,125 @@
   &quot;id&quot;: &quot;2606.13106&quot;,
   &quot;title&quot;: &quot;Demystifying Hidden-State Recurrence: Switchable Latent Reasoning with On-Policy Reinforcement Learning&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2606.13106&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2606.13106&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;Switch 的 &lt;swi&gt; 切換狀態 linear probe（逐層 hidden state 解碼「下一 token 是 &lt;swi&gt;」）、logit lens 檢視 latent 步驟，以及對注入 hidden state 的 zero／random-norm／skip 因果介入評估。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;SFT 與 Switch-GRPO 兩個 checkpoint 在七個層偏移（−24 至 −1）的 hidden state；平衡的 swi-start 與非邊界位置。&quot;,
+        &quot;output&quot;: &quot;「下一 token 是 &lt;swi&gt;」的二元分類準確率。&quot;,
+        &quot;model&quot;: &quot;Qwen3-8B 基礎的 Switch 模型，文字模態（數學推理）。&quot;,
+        &quot;timing&quot;: &quot;訓練完成後的 post-hoc 分析。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §5、表 5、圖 7（L383–399）。最後一層準確率 0.919（After SFT）與 0.884（After Switch-GRPO），layer offset −24 為 0.533／0.537。&quot;,
+        &quot;missing&quot;: &quot;probe 讀數未驅動任何寫入；切換仍由模型輸出 &lt;swi&gt; 決定。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;MATH-500 推論時每個 latent 位置注入的 hidden state h_{t-1}。&quot;,
+        &quot;output&quot;: &quot;normal、zero、random-norm、skip 四種模式下的準確率與答案變化比例。&quot;,
+        &quot;model&quot;: &quot;Switch 模型的 latent 步驟輸入 embedding。&quot;,
+        &quot;timing&quot;: &quot;推論時，固定的介入條件比較。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §5、表 6（L426–449）。diagnostic subset 上 zero 使正確率由 1.000 降為 0.333，random-norm 為 0.905，skip 為 0.810。&quot;,
+        &quot;missing&quot;: &quot;介入是固定消融，沒有讀數決定介入位置或強度，缺 π。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;latent 步驟的 hidden state，經 softmax(W h_t)。&quot;,
+        &quot;output&quot;: &quot;各 latent 步驟的 top-k token 與 p(&lt;/swi&gt;)。&quot;,
+        &quot;model&quot;: &quot;Switch 模型 LM head。&quot;,
+        &quot;timing&quot;: &quot;post-hoc 分析。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §5、表 7（L470–487）。p(&lt;/swi&gt;) 在各 latent 步驟約為 1。&quot;,
+        &quot;missing&quot;: &quot;僅分析，未回饋到訓練或推論。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;probe 與 logit lens 只作分析，未把讀數用於決定何時進入 latent mode 或其他寫入。latent-state 介入是固定的消融比較，不由讀數決定。方法本身的切換決策與資料標記只依輸出 entropy 或 &lt;swi&gt; 輸出機率。&quot;,
+    &quot;missing&quot;: [
+      &quot;pi&quot;,
+      &quot;scope&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.05&quot;,
+        &quot;relation&quot;: &quot;元件相符&quot;,
+        &quot;reason&quot;: &quot;§5 以 ℓ2 正則化 logistic probe 在七個層偏移的 hidden state 上分類「下一 token 是 &lt;swi&gt;」，最後一層準確率 91.9%（SFT）與 88.4%（Switch-GRPO）。僅用於分析，未驅動寫入。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/clamp / overwrite&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§5 Q2 把每個 latent 位置注入的 h_{t-1} 替換為零向量或同 norm 隨機向量，屬覆寫 hidden state；但替換方式固定，不由讀數決定。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;用途相近&quot;,
+        &quot;reason&quot;: &quot;Phase 1 依下一 token 分布的 Shannon entropy 標記切換位置，看似模型統計量，但依主值規則屬最後輸出 entropy，不算合格讀數。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 5,
+        &quot;quote&quot;: &quot;Demystifying Hidden-State Recurrence:&quot;
+      },
+      {
+        &quot;line_start&quot;: 12,
+        &quot;line_end&quot;: 12,
+        &quot;quote&quot;: &quot;Accepted to Findings of EMNLP 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 42,
+        &quot;line_end&quot;: 42,
+        &quot;quote&quot;: &quot;arXiv:2606.13106v2  [cs.LG]  10 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 149,
+        &quot;line_end&quot;: 151,
+        &quot;quote&quot;: &quot;next-token distribution has high Shannon entropy&quot;
+      },
+      {
+        &quot;line_start&quot;: 32,
+        &quot;line_end&quot;: 33,
+        &quot;quote&quot;: &quot;feeding\nthe previous step’s last-layer hidden state back as the next input embedding&quot;
+      },
+      {
+        &quot;line_start&quot;: 385,
+        &quot;line_end&quot;: 386,
+        &quot;quote&quot;: &quot;We fit a balanced ℓ2-regularized logistic probe on the hidden state at&quot;
+      },
+      {
+        &quot;line_start&quot;: 398,
+        &quot;line_end&quot;: 398,
+        &quot;quote&quot;: &quot;−1 0.919 0.884&quot;
+      },
+      {
+        &quot;line_start&quot;: 428,
+        &quot;line_end&quot;: 428,
+        &quot;quote&quot;: &quot;we intervene on the injected hidden state at every latent position&quot;
+      },
+      {
+        &quot;line_start&quot;: 439,
+        &quot;line_end&quot;: 439,
+        &quot;quote&quot;: &quot;zero 0.42 0.48 0.333 −0.667&quot;
+      },
+      {
+        &quot;line_start&quot;: 476,
+        &quot;line_end&quot;: 477,
+        &quot;quote&quot;: &quot;First, the logit lens&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2606.13106v2 並註明 Accepted to Findings of EMNLP 2026，年份符合門檻。Switch 方法本身的 loop 決定只來自最後輸出分布：Phase 1 依 base model 下一 token 分布的 Shannon entropy 標記 &lt;swi&gt;/&lt;/swi&gt; 位置作為 SFT 資料，推論時是否進入 latent mode 由模型輸出 &lt;swi&gt; token 決定，兩者均屬 RULEPACK 主值規則所列最後輸出 entropy／輸出機率，對應 exclude = criterion-1。hidden-state recurrence 把上一步最後一層 hidden state 當下一步輸入，是固定架構運算，不是依讀數決定的寫入。§5 的 linear probe、logit lens 與 latent hidden state 歸零／隨機向量／跳過介入均為 post-hoc 機制分析，讀數與介入結果沒有回饋去改變模型、訓練、輸入或輸出。整篇無合格 loop，但 switch-state probe 與 latent-state 因果介入流程是具體可重用元件，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2606.13106v2&quot;,
+    &quot;source_sha256&quot;: &quot;a617fd10397f85b228f6acc37100f69dba1bd2da3337d8366363dfe2a1c4bd38&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2606.13106v2&quot;,
+    &quot;research_purpose&quot;: &quot;讓 hidden-state recurrence 的 latent chain-of-thought 可用標準 on-policy RL（GRPO）訓練，並透過明確邊界 token 對 latent 計算做機制分析。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

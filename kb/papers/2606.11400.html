@@ -2,7 +2,7 @@
   &quot;id&quot;: &quot;2606.11400&quot;,
   &quot;title&quot;: &quot;Steering Where to Listen: Instruction-Based Activation Steering Redirects Temporal Attention in Large Audio-Language Models&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2606.11400&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;excluded&quot;,
   &quot;history&quot;: [
     {
@@ -11,5 +11,151 @@
       &quot;former_loop_id&quot;: null
     }
   ],
-  &quot;source_note&quot;: &quot;The instruction-contrast steering vector (Eq. 1-2) is evaluated only by attention shifts (Fig. 1-2); the localization result reads the steering-induced text-to-audio attention ratio as the answer (Eqs. 4-6, Table 1), without changing what the model generates.&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;The instruction-contrast steering vector (Eq. 1-2) is evaluated only by attention shifts (Fig. 1-2); the localization result reads the steering-induced text-to-audio attention ratio as the answer (Eqs. 4-6, Table 1), without changing what the model generates.&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2606.11400&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;instruction-based steering vector（同音訊、兩種 instruction 的 residual stream 差，加入 residual stream 並維持範數）、steering 前後 text-to-audio attention 比值的滑動視窗 localization probe，以及 500 筆三段音訊組合的受控 localization benchmark。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;同一音訊 x_a 搭配正 instruction（例如針對目標事件提問）與負 instruction（例如分析整段音訊）的兩個輸入。&quot;,
+        &quot;output&quot;: &quot;各層 final-token residual stream 的差向量 v^l。&quot;,
+        &quot;model&quot;: &quot;音訊與文字模態；Qwen2-Audio-7B-Instruct（32 層）、Audio Flamingo 3（28 層）。&quot;,
+        &quot;timing&quot;: &quot;推論時，針對每個樣本與查詢標籤各算一次。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1 Eq. 1、§3.3（L39–55、L96–101）。&quot;,
+        &quot;missing&quot;: &quot;讀數本身已定義；缺由此向量造成的實際輸出改變的量測。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;steering vector v^l 與強度 λ=0.1。&quot;,
+        &quot;output&quot;: &quot;每個生成步、各層 residual stream 加入 λv^l 後重新正規化為原範數。&quot;,
+        &quot;model&quot;: &quot;同上兩個 LALM 的 residual stream。&quot;,
+        &quot;timing&quot;: &quot;推論時每個生成步。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1 Eq. 2、§3.2、§4.2、圖 1（L56–64、L65–91、L161–173）：MMAU-mini 上只有 instruction-based steering 明顯提高後段層的 audio attention proportion，prompt engineering 與 audio-based steering 幾乎不變。&quot;,
+        &quot;missing&quot;: &quot;只量 attention proportion，未報 steered 模型在 MMAU-mini 或其他任務的答案正確率等輸出指標。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;steered 與 base 兩次前向後半層的 text-to-audio attention column sums。&quot;,
+        &quot;output&quot;: &quot;視窗 attention 比例比值的層加權和，取 argmax 得預測事件區間。&quot;,
+        &quot;model&quot;: &quot;Qwen2-Audio 第 16–31 層、Audio Flamingo 3 第 14–27 層。&quot;,
+        &quot;timing&quot;: &quot;推論後讀取，無訓練。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.3 Eq. 4–6、§4.3、表 1、§5（L92–140、L174–188、L201–243）：overall overlap 為 Qwen2-Audio 60.87%、AF3 68.72%；direct prompting 分別為 31.84%、46.75%；random 為 27.74%。改用全部層約降 5%。&quot;,
+        &quot;missing&quot;: &quot;localization 結果是偵測輸出，未回饋決定任何介入，也未改變模型這次產生的內容。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;SAKURA 的動物聲與語言語音單事件片段。&quot;,
+        &quot;output&quot;: &quot;500 筆三段串接（每段 4.5–5.5 秒、中間 1 秒能量匹配噪音）的受控 localization benchmark，以 overlap 百分比評估。&quot;,
+        &quot;model&quot;: &quot;音訊模態評測資料。&quot;,
+        &quot;timing&quot;: &quot;離線建構。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.1、§4.3（L142–160、L183–188）。&quot;,
+        &quot;missing&quot;: &quot;benchmark 用於偵測評估，未用於驗證介入後的輸出控制。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;steering 介入已寫入 Qwen2-Audio 與 Audio Flamingo 3 的 residual stream，但只量到 attention 分布變化；缺 steered 模型實際生成內容（答案、時間戳或幻覺率）的任務指標。localization 結果是從 attention 讀出的偵測結果，未回饋改變模型輸出。&quot;,
+    &quot;missing&quot;: [
+      &quot;pi&quot;,
+      &quot;E&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;read.04&quot;,
+        &quot;relation&quot;: &quot;讀數相符&quot;,
+        &quot;reason&quot;: &quot;Eq. 1 以正、負 instruction 在同一音訊上的 final-token hidden state 相減，屬兩種 prompt 條件之間的閉式差異，直接構成寫入向量（第九批決定 R21）。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/add / subtract vector&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;Eq. 2 在每個生成步把 λv^l 加入各層 residual stream 後重新正規化為原範數；§4.2、§4.3 設 λ=0.1。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.10&quot;,
+        &quot;relation&quot;: &quot;用途相近&quot;,
+        &quot;reason&quot;: &quot;§3.3 Eq. 4–6 讀取 steered 與 base 兩次前向後半層 text-to-audio attention 的視窗比例比值，加權後取 argmax 作為事件位置；此讀數只輸出偵測結果，未用於改變模型輸出。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;criterion-2&quot;,
+        &quot;relation&quot;: &quot;排除依據&quot;,
+        &quot;reason&quot;: &quot;介入後只量 attention（圖 1、圖 2）與由 attention 讀出的 localization overlap（表 1），沒有量 steered 模型實際輸出的任務指標，依 B01 的 T01、U06 句屬 pure diagnosis。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 9,
+        &quot;line_end&quot;: 9,
+        &quot;quote&quot;: &quot;arXiv:2606.11400v1 [cs.SD] 09 Jun 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 10,
+        &quot;line_end&quot;: 10,
+        &quot;quote&quot;: &quot;Instruction-Based Activation Steering Redirects Temporal Attention in Large Audio-Language Models&quot;
+      },
+      {
+        &quot;line_start&quot;: 43,
+        &quot;line_end&quot;: 44,
+        &quot;quote&quot;: &quot;vector steering, where both instances receive the same audio&quot;
+      },
+      {
+        &quot;line_start&quot;: 53,
+        &quot;line_end&quot;: 53,
+        &quot;quote&quot;: &quot;\\mathbf{v}^{l}=F_{l}(X^{+})-F_{l}(X^{-})&quot;
+      },
+      {
+        &quot;line_start&quot;: 56,
+        &quot;line_end&quot;: 57,
+        &quot;quote&quot;: &quot;During inference, the steering vector is injected into the residual&quot;
+      },
+      {
+        &quot;line_start&quot;: 81,
+        &quot;line_end&quot;: 82,
+        &quot;quote&quot;: &quot;only instruction-based steering produces a&quot;
+      },
+      {
+        &quot;line_start&quot;: 102,
+        &quot;line_end&quot;: 104,
+        &quot;quote&quot;: &quot;We then perform two forward passes with a generic inference prompt: one&quot;
+      },
+      {
+        &quot;line_start&quot;: 131,
+        &quot;line_end&quot;: 133,
+        &quot;quote&quot;: &quot;i^{*}=\\arg\\max_{i}&quot;
+      },
+      {
+        &quot;line_start&quot;: 143,
+        &quot;line_end&quot;: 144,
+        &quot;quote&quot;: &quot;construct a benchmark of 500 composed audio samples&quot;
+      },
+      {
+        &quot;line_start&quot;: 171,
+        &quot;line_end&quot;: 171,
+        &quot;quote&quot;: &quot;$\\lambda=0.1$ for both steering methods&quot;
+      },
+      {
+        &quot;line_start&quot;: 223,
+        &quot;line_end&quot;: 223,
+        &quot;quote&quot;: &quot;60.87&quot;
+      },
+      {
+        &quot;line_start&quot;: 237,
+        &quot;line_end&quot;: 237,
+        &quot;quote&quot;: &quot;our steering-based probe achieves 60.87% overall&quot;
+      },
+      {
+        &quot;line_start&quot;: 238,
+        &quot;line_end&quot;: 238,
+        &quot;quote&quot;: &quot;achieving 68.72% overall with a substantially more balanced positional profile&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致，首頁標示 arXiv:2606.11400v1，首次公開日為 2026-06-09，符合年份門檻；正式出版資訊未獲確認。§3.1 以同一音訊、兩種 instruction 的 final-token residual stream 差（Eq. 1）作為 steering vector，屬兩種 prompt 條件之間的閉式差異（read.04），並以 Eq. 2 在每個生成步加入 residual stream 且維持原範數（U2 add vector）。但論文對此介入只量測內部狀態：§3.2／圖 1 量各層 audio attention proportion，§4.4／圖 2 量 text-to-audio attention 差值；表 1 的 localization overlap 是研究者以 Eq. 4–6 從 steered 與 base 兩次前向的 attention 比值算出的讀數，不是被 steering 的模型實際交付的輸出。依 B01（第八批決定 T01、第十批決定 U06），輸出控制須量到實際輸出的任務指標，改動後只做量測屬 pure diagnosis，因此沒有合格 loop，對應 criterion-2。instruction-contrast steering vector、attention 讀出的 training-free localization probe 與受控三事件 benchmark 可重用，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2606.11400v1&quot;,
+    &quot;source_sha256&quot;: &quot;7bf9581b2f7c70efab3d14edb962c99084eeccd9dba01828961f6e4b450e45c4&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2606.11400v1&quot;,
+    &quot;research_purpose&quot;: &quot;分析 instruction-based activation steering 如何改變 large audio-language model 對音訊 token 的時間注意力分布，並以 steering 造成的 attention 變化作為 training-free 的事件時間定位 probe。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.04.html">查有 read.04 · 群組對比方向 的正式 loop</a></p><p><a href="../class-read.10.html">查有 read.10 · 模型內部統計量 的正式 loop</a></p></main></html>
