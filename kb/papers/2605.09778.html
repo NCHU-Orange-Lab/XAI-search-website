@@ -2,8 +2,110 @@
   &quot;id&quot;: &quot;2605.09778&quot;,
   &quot;title&quot;: &quot;Nectar: Neural Estimation of Cached-Token Attention via Regression&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2605.09778&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2605.09778&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;Nectar 的 per-layer／per-KV-head attention 回歸模組（score 與 target networks）、regression 加 distillation 的訓練目標，以及五個長上下文資料集上的 token-accuracy gap 與 LLM-as-judge 生成品質評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;固定長上下文在每個 layer 與 KV-head 的快取鍵值，以及來自 self-study 指令問答對的 query。&quot;,
+        &quot;output&quot;: &quot;預測的 attention 輸出 Aθ(q) 與 log-normalizer aθ(q)，推論時取代對整個 KV-cache 的 attention。&quot;,
+        &quot;model&quot;: &quot;文字模態。Qwen3-1.7B、Qwen3-4B、Qwen2.5-7B-1M、Qwen3-8B，base model 權重凍結，只訓練 Nectar 參數。&quot;,
+        &quot;timing&quot;: &quot;針對每個上下文先離線訓練，推論時插入 masked self-attention。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §1、§3、§4.1（L7–19、L117–128、L382–392、L448–459）交代架構、訓練目標與參數比例 ρ。&quot;,
+        &quot;missing&quot;: &quot;模組為固定替換，缺可解釋性讀數與讀數驅動的控制決策。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;訓練損失中 regression 項與 next-token distillation 項的權重設定，以及跨層容量倍數。&quot;,
+        &quot;output&quot;: &quot;不同 λKL 與容量分配下的 token-accuracy gap 與生成相似度差 ∆s。&quot;,
+        &quot;model&quot;: &quot;同上；附錄 C.1 以 Qwen3-1.7B 比較加權與均勻分配。&quot;,
+        &quot;timing&quot;: &quot;訓練前設定。&quot;,
+        &quot;verified&quot;: &quot;§4.3 表 3–4（L592–603）：MLP 在 ρ=2% 的 ∆s=0.28，ρ=10% 為 −0.14；混合目標 λKL=0.01 的 ∆s=0.25，低於純 distillation 的 0.36。附錄 C.1（L914–922）加權分配的 target MSE 與 token-accuracy gap 較低。&quot;,
+        &quot;missing&quot;: &quot;容量倍數 (1, 2, 5, 2) 為預設值，論文未以模型讀數決定。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Great Gatsby、Time Machine、Heart of Darkness、IP Intro、LongHealth 五個長上下文文件與合成問答對。&quot;,
+        &quot;output&quot;: &quot;token-accuracy gap、LM cross-entropy gap、per-layer/head relative transport error，以及 LLM judge 的相似度差 ∆s。&quot;,
+        &quot;model&quot;: &quot;上列四個 Qwen 模型。&quot;,
+        &quot;timing&quot;: &quot;保留的問答對上評估。&quot;,
+        &quot;verified&quot;: &quot;§4.1–4.3、表 5（L386–392、L460–465、L604–606）：最佳 MLP 設定整體 ∆s 為 −0.18，QA 為 −0.46。&quot;,
+        &quot;missing&quot;: &quot;評測對象為效率近似，不含讀數驅動的介入。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;缺 interpretability readout 及由讀數驅動的 controller。容量分配與模組替換皆為預先設定，未依模型內部讀數調整。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;pi&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;M2/KV cache&quot;,
+        &quot;relation&quot;: &quot;作用位置相近&quot;,
+        &quot;reason&quot;: &quot;Nectar 以小型網路取代對長上下文 KV-cache 的 attention 運算，作用對象是快取的鍵值所代表的計算，但模組替換是固定設定，非讀數驅動的介入。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/attention&quot;,
+        &quot;relation&quot;: &quot;作用位置相近&quot;,
+        &quot;reason&quot;: &quot;預測的 log-normalizer 進入 softmax 分母，與局部 causal attention 的 logits 混合，直接改變 attention 的計算方式。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;Cached-Token Attention via Regression&quot;
+      },
+      {
+        &quot;line_start&quot;: 42,
+        &quot;line_end&quot;: 42,
+        &quot;quote&quot;: &quot;arXiv:2605.09778v2  [cs.LG]  8 Jul 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 11,
+        &quot;line_end&quot;: 12,
+        &quot;quote&quot;: &quot;a target network that predicts the attention output and a&quot;
+      },
+      {
+        &quot;line_start&quot;: 13,
+        &quot;line_end&quot;: 13,
+        &quot;quote&quot;: &quot;replacing the O(n) attention over the cache with a forward pass whose cost does not depend on n&quot;
+      },
+      {
+        &quot;line_start&quot;: 390,
+        &quot;line_end&quot;: 391,
+        &quot;quote&quot;: &quot;attention intermediates from the base model&quot;
+      },
+      {
+        &quot;line_start&quot;: 819,
+        &quot;line_end&quot;: 819,
+        &quot;quote&quot;: &quot;Per-layer ρ is allocated with group multipliers (1, 2, 5, 2) on four contiguous layer groups&quot;
+      },
+      {
+        &quot;line_start&quot;: 460,
+        &quot;line_end&quot;: 461,
+        &quot;quote&quot;: &quot;We focus on the token-accuracy gap&quot;
+      },
+      {
+        &quot;line_start&quot;: 605,
+        &quot;line_end&quot;: 605,
+        &quot;quote&quot;: &quot;The overall MLP gap is −0.18, meaning Nectar (MLP) surpasses the base model&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2605.09778v2，日期 2026，符合年份門檻。所附來源為預印本，未確認正式出版資訊。Nectar 為每個 layer 與 KV-head 擬合 score network 與 target network，以回歸方式近似固定長上下文的 attention 輸出與 log-normalizer，推論時取代 KV-cache attention。訓練目標是 base model 的 attention 中間量（regression）加 next-token distillation，屬於對內部計算的擬合，論文未從模型讀出可解釋性讀數並據此決定介入。§C.1 的跨層容量分配使用預先指定的固定倍數 (1, 2, 5, 2)，並非由讀數驅動。因此無合格 loop。KV-cache 替代模組、長上下文資料集與 token-accuracy gap／LLM judge 評測可重用，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2605.09778v2&quot;,
+    &quot;source_sha256&quot;: &quot;8d232fbe3f7717ec73a9d82661c2d01398a4e2b68a82249038393272235bec9b&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2605.09778v2&quot;,
+    &quot;research_purpose&quot;: &quot;降低長靜態上下文推論時的 KV-cache 記憶體與 attention 計算成本，以小型神經網路回歸 attention 函數，並維持與完整快取相近的生成品質。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

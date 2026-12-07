@@ -2,8 +2,116 @@
   &quot;id&quot;: &quot;2605.10781&quot;,
   &quot;title&quot;: &quot;Rebellious Student: Reversing Teacher Signals for Reasoning Exploration with Self-Distilled RLVR&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2605.10781&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2605.10781&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;RLRT 的逐 token 反向 teacher 權重（P_S/P_T 的 sign(A) 次方，經 clip 與 λ 混合後只作用於正確 rollout 的 GRPO advantage），以及以 ¯Dt 選位置的 reflection injection 分析與六個數學 benchmark 評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;同一 prompt 的 K 個 rollout；student 條件 πθ(·|ht) 與加入已知正確解 c 的 teacher 條件 πθ(·|ht,c) 對取樣 token 的機率。&quot;,
+        &quot;output&quot;: &quot;逐 token 權重 w = (P_S/P_T)^sign(A)，經 clip 至 [1−εw,1+εw] 並以 λ 與 1 混合。&quot;,
+        &quot;model&quot;: &quot;文字模態；Qwen3-4B/8B-Base、Qwen3-4B-Instruct、Qwen3-8B，teacher 與 student 為同一模型。&quot;,
+        &quot;timing&quot;: &quot;RLVR 訓練中每次 rollout 後計算 advantage 時。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3、§5 式 (6)(7)（L141–153、L336–353）定義訊號與權重。&quot;,
+        &quot;missing&quot;: &quot;訊號只來自最後輸出分布的 token 機率，缺合格的 interpretability readout。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;逐 token 權重與 GRPO 的 group-standardized advantage、verifiable reward。&quot;,
+        &quot;output&quot;: &quot;正確 rollout 上重新加權的逐 token advantage；錯誤 rollout 維持原 advantage。&quot;,
+        &quot;model&quot;: &quot;GRPO 訓練目標（DAPO-Math-17k 訓練資料）。&quot;,
+        &quot;timing&quot;: &quot;訓練期每一步更新。&quot;,
+        &quot;verified&quot;: &quot;§6.1、表 1（L389–410）。Qwen3-4B-Base 上 AIME24 avg@16：RLRT 22.5，GRPO 15.0，RLSD 13.3；Qwen3-8B (Thinking off) 上 RLRT 70.6、GRPO 70.2。&quot;,
+        &quot;missing&quot;: &quot;權重來源缺合格讀數，不構成正式 loop。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;rollout 中 ¯Dt 最大、隨機、最小的 token 位置。&quot;,
+        &quot;output&quot;: &quot;注入 reflection prompt 後的 wrong→right 與 right→wrong 翻轉率。&quot;,
+        &quot;model&quot;: &quot;Qwen3-8B 在 RLRT 與 GRPO 訓練步 0–100 的 checkpoint，100 題 DAPO-Math-17k、每題 8 個 rollout。&quot;,
+        &quot;timing&quot;: &quot;訓練後的分析實驗。&quot;,
+        &quot;verified&quot;: &quot;§6.2、圖 6（L436–466）；作者描述步 0 時 max_kl 的 flip→R 為 random 或 min_kl 的兩倍。&quot;,
+        &quot;missing&quot;: &quot;選位置的 ¯Dt 也只來自輸出分布；屬分析實驗，非方法本身的控制。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;訊號與介入之間的控制鏈與訓練成效皆有證據（表 1），但驅動權重的訊號是 teacher／student 兩種條件下的最後輸出 token 機率比，未讀取模型內部狀態，缺合格讀數。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;M2/loss term&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;式 (7) 以逐 token 權重修改正確 rollout 的 GRPO advantage，作用於訓練目標中的逐 token credit，介入位置對應訓練期損失項。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;用途相近&quot;,
+        &quot;reason&quot;: &quot;ˆDt 與 ¯Dt 是模型對 token 的條件機率比與 KL，用途接近模型統計量；但只用最後輸出分布機率，依 1 節第 1 條不算讀數。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;Reasoning Exploration with Self-Distilled RLVR&quot;
+      },
+      {
+        &quot;line_start&quot;: 57,
+        &quot;line_end&quot;: 57,
+        &quot;quote&quot;: &quot;arXiv:2605.10781v1  [cs.LG]  11 May 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 142,
+        &quot;line_end&quot;: 142,
+        &quot;quote&quot;: &quot;yielding a token-level log-probability ratio&quot;
+      },
+      {
+        &quot;line_start&quot;: 277,
+        &quot;line_end&quot;: 277,
+        &quot;quote&quot;: &quot;amplifies, on correct rollouts, tokens with ˆDt &gt; 0&quot;
+      },
+      {
+        &quot;line_start&quot;: 281,
+        &quot;line_end&quot;: 281,
+        &quot;quote&quot;: &quot;the token-level credit assignment of standard GRPO&quot;
+      },
+      {
+        &quot;line_start&quot;: 347,
+        &quot;line_end&quot;: 347,
+        &quot;quote&quot;: &quot;the reverse weight is applied only to correct rollouts&quot;
+      },
+      {
+        &quot;line_start&quot;: 397,
+        &quot;line_end&quot;: 397,
+        &quot;quote&quot;: &quot;RLRT (Ours) 22.5 50.0 18.5 36.7 19.8 40.0 15.9 33.3 63.9 95.0 83.8 94.2&quot;
+      },
+      {
+        &quot;line_start&quot;: 395,
+        &quot;line_end&quot;: 395,
+        &quot;quote&quot;: &quot;GRPO 15.0 40.0 14.4 33.3 12.3 36.7 10.0 27.3 58.3 87.5 80.2 94.2&quot;
+      },
+      {
+        &quot;line_start&quot;: 437,
+        &quot;line_end&quot;: 437,
+        &quot;quote&quot;: &quot;injecting the reflection prompt&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2605.10781v1，日期 2026-05-11，符合年份門檻；所附來源只能確認預印本版本。RLRT 以同一模型在有、無 privileged context c 兩種條件下對取樣 token 的 log-probability 差 ˆDt 作為逐 token 權重，在正確 rollout 上放大 GRPO advantage。此訊號只取自模型最後輸出分布的機率，依 RULEPACK 1 節第 1 條「只用最後輸出分布的 entropy 或機率不算讀數」，缺合格的 interpretability readout，對應 criterion-1。§6.2 的 reflection injection 以 ¯Dt（KL）選注入位置，同樣只用輸出分布，且屬分析實驗。逐 token credit reweighting、reward-gated 更新與六個數學 benchmark 比較可重用，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2605.10781v1&quot;,
+    &quot;source_sha256&quot;: &quot;584d16f954863eae7f70daf23e7b595dfdbb65bcbf2ef92ebe74222f2561e3aa&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2605.10781v1&quot;,
+    &quot;research_purpose&quot;: &quot;在 RLVR 的 self-distillation 架構中反轉 teacher 訊號，於正確 rollout 上放大 student 偏離 teacher 預測的 token，以提升數學推理表現與探索。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

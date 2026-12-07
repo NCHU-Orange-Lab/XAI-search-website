@@ -2,8 +2,142 @@
   &quot;id&quot;: &quot;2605.10158&quot;,
   &quot;title&quot;: &quot;Unsupervised Process Reward Models&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2605.10158&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2605.10158&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;以 LLM next-token 機率對正誤標記打分的聯合評分函數、以 RL 訓練的無監督 PRM，以及以 PRM 分數驅動 Best-of-N／DVTS 選答與 RL policy 訓練的流程。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;PRM800K 的推理軌跡（不含正誤標籤），每步後插入候選正誤標記並將多條軌跡串接。&quot;,
+        &quot;output&quot;: &quot;以正誤標記 next-token 機率定義的聯合分數，作為 uPRM 的 RL 訓練目標；訓練後的 PRM 對每步輸出正確機率。&quot;,
+        &quot;model&quot;: &quot;文字模態。Qwen2.5-14B-Instruct 計算聯合分數，同一模型加 LoRA 與兩層 MLP head 作為 PRM。&quot;,
+        &quot;timing&quot;: &quot;離線訓練 PRM；推論時逐條軌跡獨立評分。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.1–4.3、§5、表 1（L190–283、L285–290、L316–320）。ProcessBench F1：uPRM 58.3／52.6／42.7／39.8，LLM-as-a-Judge 49.8／42.8／29.4／26.6（GSM8K／MATH／OlympiadBench／Omni-MATH）。&quot;,
+        &quot;missing&quot;: &quot;分數來源為輸出 token 機率，缺合格可解釋性讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;policy 生成的候選答案（最多 256 個）及 uPRM 最後一步分數。&quot;,
+        &quot;output&quot;: &quot;Best-of-N 選出的單一答案，或 DVTS 引導的搜尋結果。&quot;,
+        &quot;model&quot;: &quot;Qwen2.5-Instruct 1.5B／7B／14B、Llama-3.2-1B-Instruct、Llama-3.1-8B-Instruct、Qwen2.5-Math-7B-Instruct 的輸出選擇。&quot;,
+        &quot;timing&quot;: &quot;推論時，候選生成後或搜尋過程中。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5.2、圖 1、表 2（L331–346、L451–461、L465–487）。DVTS 搭配 uPRM 較 majority voting 高 6.9%（Llama-3.2-1B）與 4.4%（Qwen2.5-1.5B）；表 2 Best-of-8 平均 uPRM 60.1，sPRM 60.0，pass@8 69.1。&quot;,
+        &quot;missing&quot;: &quot;選答由外部 PRM 對文字的評分驅動，缺合格讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;policy 在 MATH level 3–5 題目上的回答與 uPRM 逐步 reward（部分設定另混 10% verifiable reward）。&quot;,
+        &quot;output&quot;: &quot;經 RLOO 更新的 policy 參數。&quot;,
+        &quot;model&quot;: &quot;Qwen2.5-7B、Qwen2.5-Math-7B、Qwen2.5-Math-1.5B。&quot;,
+        &quot;timing&quot;: &quot;RL 訓練期間。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5.3、表 3（L491–547）。Qwen2.5-Math-1.5B 以 uPRM 訓練後 MATH-500／Minerva／OlympiadBench 為 73.5／31.8／36.6，VR 為 70.0／26.0／33.5；sPRM 在 Qwen2.5-Math-7B 上很快出現 reward hacking。&quot;,
+        &quot;missing&quot;: &quot;reward 來自外部 PRM，缺合格可解釋性讀數。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;選答與 RL 訓練兩種用途都已有 PRM 分數驅動的結果，但分數來自文字層級的輸出機率或外部 reward model 對文字軌跡的判斷，缺合格的可解釋性讀數。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;scope&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§5.2 以最後一步的 PRM 分數排序候選答案，Best-of-N 取分數最高者，DVTS 以分數引導搜尋。正式迴圈資格仍取決於分數來源。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/select candidate&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;圖 1 與表 2 評估從已生成候選中選出單一答案的正確率。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/becomes objective&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§5.3 以 PURE 框架將 PRM 的逐步 reward 經 min-form credit assignment 轉為 advantage，用於 RLOO 訓練 policy。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/gradient update&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;表 3 報告以 uPRM reward 進行 RL fine-tuning 後 policy 的數學基準正確率。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;用途相近&quot;,
+        &quot;reason&quot;: &quot;評分使用正誤標記 token 的 next-token 機率，屬輸出機率；PRM head 讀的是評分模型自身的 hidden state，不是被控制 policy 的內部統計量。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Unsupervised Process Reward Models&quot;
+      },
+      {
+        &quot;line_start&quot;: 45,
+        &quot;line_end&quot;: 45,
+        &quot;quote&quot;: &quot;arXiv:2605.10158v1  [cs.LG]  11 May 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 198,
+        &quot;line_end&quot;: 198,
+        &quot;quote&quot;: &quot;extract the next-token probabilities LLM assigns to&quot;
+      },
+      {
+        &quot;line_start&quot;: 243,
+        &quot;line_end&quot;: 244,
+        &quot;quote&quot;: &quot;last-layer hidden state zt at each [*] token position following step yt.&quot;
+      },
+      {
+        &quot;line_start&quot;: 278,
+        &quot;line_end&quot;: 278,
+        &quot;quote&quot;: &quot;scoring is used only during uPRM training&quot;
+      },
+      {
+        &quot;line_start&quot;: 320,
+        &quot;line_end&quot;: 320,
+        &quot;quote&quot;: &quot;uPRM (ours) 58.3 52.6 42.7 39.8&quot;
+      },
+      {
+        &quot;line_start&quot;: 333,
+        &quot;line_end&quot;: 333,
+        &quot;quote&quot;: &quot;Best-of-N and DVTS sampling strategies that require rewards from uPRM to guide and select the&quot;
+      },
+      {
+        &quot;line_start&quot;: 458,
+        &quot;line_end&quot;: 458,
+        &quot;quote&quot;: &quot;leading to 6.9% and 4.4% over majority voting for Llama-3.2-1B-Instruct and Qwen2.5-1.5B-Instruct,&quot;
+      },
+      {
+        &quot;line_start&quot;: 487,
+        &quot;line_end&quot;: 487,
+        &quot;quote&quot;: &quot;uPRM 86.5±0.5 46.7±2.2 47.1±0.4 60.1&quot;
+      },
+      {
+        &quot;line_start&quot;: 494,
+        &quot;line_end&quot;: 494,
+        &quot;quote&quot;: &quot;incorporates dense rewards from PRMs into RL via min-form credit assignment&quot;
+      },
+      {
+        &quot;line_start&quot;: 538,
+        &quot;line_end&quot;: 538,
+        &quot;quote&quot;: &quot;uPRM 73.5±1.2 31.8±0.8 36.6±0.6&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2605.10158v1，日期 2026-05-11，符合年份門檻，正式出版資訊未獲確認。uPRM 的訓練訊號是 Qwen2.5-14B-Instruct 對插入的「+」「-」正誤標記給出的 next-token probability（§4.1 式 6、§4.2 式 8），屬於模型輸出機率而非中間層或其他合格的 interpretability readout，對應 criterion-1。訓練好的 PRM 以 LoRA 加 MLP head 讀取 PRM 自身 [*] 位置的 last-layer hidden state，作為外部評分器評估 policy 產生的文字軌跡，不讀取被控制 policy 的內部狀態。§5.2 以 PRM 分數做 Best-of-N 與 DVTS 選答、§5.3 以 PRM 分數作為 RL reward，控制與介入流程完整且有結果，但讀數來源不合格，因此不列正式。無監督 PRM 訓練、選答流程與 RL reward 評測可重用，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2605.10158v1&quot;,
+    &quot;source_sha256&quot;: &quot;919c8265798e83d304fc6055e5241b0808e99561a707d09821194cf613df1c30&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2605.10158v1&quot;,
+    &quot;research_purpose&quot;: &quot;在不使用逐步人工標註與最終答案驗證的情況下訓練 process reward model，並評估其在錯誤步驟定位、test-time scaling 選答與 RL reward 中的效用。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>
