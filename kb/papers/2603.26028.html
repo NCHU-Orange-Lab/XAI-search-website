@@ -2,8 +2,142 @@
   &quot;id&quot;: &quot;2603.26028&quot;,
   &quot;title&quot;: &quot;Learning to Trim: End-to-End Causal Graph Pruning with Dynamic Anatomical Feature Banks for Medical VQA&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2603.26028&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;待規則裁定&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2603.26028&quot;,
+    &quot;status&quot;: &quot;rule_pending&quot;,
+    &quot;component&quot;: &quot;DAFB 原型相似度驅動的 soft trimming mask（訓練與推論前向中的視覺特徵重加權），以及以 trimmed 特徵與原型均值 cosine 相似度構成的 Lorth 正則。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;PMC-CLIP 影像編碼器的 patch 特徵 Fv 與 K=256 個 momentum（m=0.99）更新的 DAFB 原型。&quot;,
+        &quot;output&quot;: &quot;每個 patch 對原型的 softmax 相似度 S（τ=0.07），經可學習 ψ、w_k 與 sigmoid 得 soft mask M，輸出 Fv⊙M+Fv。&quot;,
+        &quot;model&quot;: &quot;影像＋文字的 Medical VQA 模型（PMC-CLIP 雙流編碼、融合與分類）。&quot;,
+        &quot;timing&quot;: &quot;端到端訓練的前向，推論時同樣執行。&quot;,
+        &quot;verified&quot;: &quot;§2.3–2.4、§3.1（L160–224、L257–265）；表 4（L369–376）VQA-RAD Overall：Baseline 76.5，+DAFB 78.0，+CT 80.0，完整 LCT 81.2。&quot;,
+        &quot;missing&quot;: &quot;CT 為學得 gate，其相似度統計是否算合格 interpretability readout 待裁定。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;trimmed 特徵均值與 bank 原型均值。&quot;,
+        &quot;output&quot;: &quot;cosine 相似度平方作為 Lorth，以 λ=0.1 加入 BCE loss。&quot;,
+        &quot;model&quot;: &quot;同上。&quot;,
+        &quot;timing&quot;: &quot;訓練期。&quot;,
+        &quot;verified&quot;: &quot;§2.5（L225–248）。完整方法的主結果見表 1（VQA-RAD Overall 81.2、SLAKE 86.0）、表 2（PathVQA Overall 65.6）、表 3（SLAKE-CP Overall 51.0）。&quot;,
+        &quot;missing&quot;: &quot;未單獨消融 Lorth，其效果無法單獨歸因。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;VQA-RAD、SLAKE、PathVQA、SLAKE-CP。&quot;,
+        &quot;output&quot;: &quot;Open／Closed／Overall accuracy（%）與 SOTA 比較及元件消融。&quot;,
+        &quot;model&quot;: &quot;LCT 與 MEVF、M2I2、DeCoCT、CIMB-MVQA 等方法。&quot;,
+        &quot;timing&quot;: &quot;測試切分評估。&quot;,
+        &quot;verified&quot;: &quot;表 1–4（L269–338、L369–376）。SLAKE-CP Overall：LCT 51.0±0.5，DeCoCT 49.2±0.6。&quot;,
+        &quot;missing&quot;: &quot;無。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;需裁定：學得 gate 以固定公式相似度統計為輸入時是否屬合格讀數；Lorth 這類 loss 內部統計在無單獨消融時能否單獨構成正式 loop。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;pi&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;read.10&quot;,
+        &quot;relation&quot;: &quot;可能相符&quot;,
+        &quot;reason&quot;: &quot;§2.4 式 (2) 以 patch 特徵與 bank 原型的 softmax 相似度作 Confounder Relevance Score；§2.5 式 (5) 以 cosine 相似度進 loss，均屬表徵距離類內部統計。是否算讀數取決於 Q02 與 R54/T11 的分界。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/scale / mask / reweight&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;式 (3)(4) 以 soft mask 對 patch 特徵做逐元素縮放並加 residual。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/training-time activation operator&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;trimming 在端到端訓練的前向中改變視覺特徵，推論時同樣執行。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/loss term&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;Lorth 以 λ=0.1 加入總 loss。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/becomes objective&quot;,
+        &quot;relation&quot;: &quot;僅 Lorth 相符&quot;,
+        &quot;reason&quot;: &quot;Lorth 的相似度數值直接進入訓練目標。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 5,
+        &quot;quote&quot;: &quot;Pruning with Dynamic Anatomical Feature&quot;
+      },
+      {
+        &quot;line_start&quot;: 40,
+        &quot;line_end&quot;: 40,
+        &quot;quote&quot;: &quot;arXiv:2603.26028v2  [cs.CV]  31 May 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 155,
+        &quot;line_end&quot;: 156,
+        &quot;quote&quot;: &quot;It evaluates the similarity between the instance-specific visual&quot;
+      },
+      {
+        &quot;line_start&quot;: 178,
+        &quot;line_end&quot;: 178,
+        &quot;quote&quot;: &quot;b(t) k ← m · b(t−1) k + (1 − m) · f (t) v,k, (1)&quot;
+      },
+      {
+        &quot;line_start&quot;: 211,
+        &quot;line_end&quot;: 212,
+        &quot;quote&quot;: &quot;ψ is a learnable projection layer, and wk&quot;
+      },
+      {
+        &quot;line_start&quot;: 221,
+        &quot;line_end&quot;: 221,
+        &quot;quote&quot;: &quot;ˆFv = Fv ⊙ M + Fv . (4)&quot;
+      },
+      {
+        &quot;line_start&quot;: 244,
+        &quot;line_end&quot;: 246,
+        &quot;quote&quot;: &quot;minimizesthecosinesimilaritybetweenthemeanvectorsofthetrimmedfeatures&quot;
+      },
+      {
+        &quot;line_start&quot;: 262,
+        &quot;line_end&quot;: 263,
+        &quot;quote&quot;: &quot;The entire network is&quot;
+      },
+      {
+        &quot;line_start&quot;: 285,
+        &quot;line_end&quot;: 285,
+        &quot;quote&quot;: &quot;LCT (Ours) 70.9± 0.6 87.9± 0.4 81.2± 0.4 83.4± 0.3 89.9± 0.5 86.0± 0.4&quot;
+      },
+      {
+        &quot;line_start&quot;: 338,
+        &quot;line_end&quot;: 338,
+        &quot;quote&quot;: &quot;LCT (Ours) 28.9±0.6 71.6±0.4 51.0±0.5&quot;
+      },
+      {
+        &quot;line_start&quot;: 373,
+        &quot;line_end&quot;: 376,
+        &quot;quote&quot;: &quot;✓ ✓ ✓ 70.9 87.9 81.2 83.4 89.9 86.0 65.6&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致，首頁標示 arXiv:2603.26028v2（2026-05-31），編號顯示首次公開於 2026 年，符合年份門檻。§2.3–2.5 的 LCT 在 PMC-CLIP 視覺特徵上，以 momentum 更新的 Dynamic Anatomical Feature Bank（DAFB）原型與各 patch 特徵算 softmax 相似度 S（固定公式），再經可學習投影 ψ 與權重 w_k 產生 soft mask，以 Fv⊙M+Fv 重加權視覺特徵；另以 trimmed 特徵均值與 bank 均值的 cosine 相似度平方作為 Lorth 加入訓練 loss。整個網路端到端訓練，訓練與推論皆執行 trimming。表 1–3 報告完整方法的主結果，表 4 以 w/o CT、w/o DAFB 消融比較，未單獨消融 Lorth。現行規則對兩點有分界疑義：(1) CT 模組屬端到端學得的 gate（讀數界線 Q02 句，原始激活只作為學得映射輸入者不依 T11 另列），但其輸入 S 是對 momentum 原型以固定公式算出的相似度統計（R54 句：固定公式算出的統計依 T11 算 read.10）；(2) Lorth 依 T11 屬進入 loss 的內部統計（read.10），但其作用未單獨量測，且 bank 是否屬模型自身計算、此類 debias 架構正則是否應視為合格 interpretability readout 不明。依規則不自創判定，列待裁定。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2603.26028v2&quot;,
+    &quot;source_sha256&quot;: &quot;352bc19e22bfc819ff99391bcbba2872377b0f047272be2064f5d0666c9a24c0&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2603.26028v2&quot;,
+    &quot;research_purpose&quot;: &quot;降低 Medical VQA 模型對資料集層級解剖與問題型態偏差的依賴，提升 in-distribution 與 OOD 泛化。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.10.html">查有 read.10 · 模型內部統計量 的正式 loop</a></p></main></html>

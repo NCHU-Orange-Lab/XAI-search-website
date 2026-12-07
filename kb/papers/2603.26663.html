@@ -2,8 +2,128 @@
   &quot;id&quot;: &quot;2603.26663&quot;,
   &quot;title&quot;: &quot;Weight Tying Biases Token Embeddings Towards the Output Space&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2603.26663&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2603.26663&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;tied／untied embedding 矩陣的對齊相似度評測、tuned lens 逐層殘差 KL divergence 診斷、梯度來源 L2 norm 追蹤，以及訓練時以固定倍率縮放 input-layer 梯度的介入。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;tied 模型的共享 embedding 矩陣，與 untied 對照模型的 input、output 矩陣（OLMo-1B 兩次訓練、GPT-Neo／Pythia；Qwen3-4B／8B 另用 KNN overlap 與 spectral distance）。&quot;,
+        &quot;output&quot;: &quot;經 identity、Procrustes、least-squares 線性對齊後的逐 token 平均 cosine similarity。&quot;,
+        &quot;model&quot;: &quot;文字模態語言模型的 embedding／unembedding 矩陣。&quot;,
+        &quot;timing&quot;: &quot;訓練後或對中間 checkpoint 事後分析。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.1、表 1、圖 1（L49–55、L263–300）。圖 1 中 tied 矩陣與 untied output 的平均相似度 0.719，高於與 untied input 的 0.525。&quot;,
+        &quot;missing&quot;: &quot;讀數未用於驅動任何介入決定。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;tied 與 untied 模型各層 hidden state。&quot;,
+        &quot;output&quot;: &quot;tuned lens 訓練後各層的殘差 KL divergence。&quot;,
+        &quot;model&quot;: &quot;OLMo-1B tied／untied；附錄 C 另有 Pythia-2.8B／GPT-Neo-2.7B 與 Qwen3-4B／8B。&quot;,
+        &quot;timing&quot;: &quot;訓練後事後分析。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.2、圖 2（L348–407）。OLMo-1B tied 模型 input layer 約 9.2 bits，untied 約 7.0 bits。&quot;,
+        &quot;missing&quot;: &quot;僅診斷 early-layer 差異，未據以調整模型或訓練。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;tied OLMo-1B 訓練中流向共享 embedding 矩陣的 input 與 output 路徑梯度。&quot;,
+        &quot;output&quot;: &quot;兩路徑梯度的 L2 norm 與相對占比。&quot;,
+        &quot;model&quot;: &quot;OLMo-1B tied，前 1000 訓練步。&quot;,
+        &quot;timing&quot;: &quot;訓練期間記錄、事後分析。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5、圖 4（L408–419、L456–458）。&quot;,
+        &quot;missing&quot;: &quot;梯度讀數未回饋決定縮放倍率。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;tied OLMo-1B 從頭訓練時的 input-layer 梯度。&quot;,
+        &quot;output&quot;: &quot;乘以固定倍率（2×、5×、10×）後累積至共享 embedding 矩陣，改變訓練所得 embedding 結構。&quot;,
+        &quot;model&quot;: &quot;OLMo-1B tied，原始訓練設定，訓練至 step 1000 與 step 10,000。&quot;,
+        &quot;timing&quot;: &quot;訓練期間每步套用固定倍率。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §6、表 2、附錄 E 表 6–7（L592–638、L1193–1285）。step 10K 時 5× 使與 untied input 相似度 0.216→0.222、與 untied output 0.384→0.369；WikiText-2 perplexity 35.71→36.64，其他下游結果互有增減，作者稱無一致差異。&quot;,
+        &quot;missing&quot;: &quot;倍率為預先指定常數，非由 interpretability readout 決定；作者明示更精細的介入留待未來研究。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;梯度縮放倍率為預先指定的常數，未依 tuned lens、對齊相似度或梯度 norm 讀數決定或調整；讀數僅用於事後比較，缺讀數到介入的 controller 連結。下游評測未見一致改善。&quot;,
+    &quot;missing&quot;: [
+      &quot;pi&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;read.09&quot;,
+        &quot;relation&quot;: &quot;元件相符&quot;,
+        &quot;reason&quot;: &quot;§4.2 以 tuned lens 將各層 hidden state 解碼為預測分布，比較 tied 與 untied 模型的殘差 KL divergence；僅作診斷，未驅動介入。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.10&quot;,
+        &quot;relation&quot;: &quot;元件相符&quot;,
+        &quot;reason&quot;: &quot;§4.1、§5 讀取 embedding 對齊後的 cosine similarity 與梯度 L2 norm 等內部統計量；僅作分析與事後評估。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/scale / mask / reweight&quot;,
+        &quot;relation&quot;: &quot;操作相近&quot;,
+        &quot;reason&quot;: &quot;§6 以 gradient hook 將 input-layer 梯度乘以固定倍率後再累積到共享 embedding 矩陣，屬訓練期縮放操作，但倍率不依讀數決定。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Weight Tying Biases Token Embeddings Towards the Output Space&quot;
+      },
+      {
+        &quot;line_start&quot;: 79,
+        &quot;line_end&quot;: 79,
+        &quot;quote&quot;: &quot;arXiv:2603.26663v1  [cs.CL]  27 Mar 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 393,
+        &quot;line_end&quot;: 395,
+        &quot;quote&quot;: &quot;1B, the tied model starts at approximately 9.2 bits&quot;
+      },
+      {
+        &quot;line_start&quot;: 594,
+        &quot;line_end&quot;: 596,
+        &quot;quote&quot;: &quot;ing gradient hooks to multiply input-layer gradients&quot;
+      },
+      {
+        &quot;line_start&quot;: 615,
+        &quot;line_end&quot;: 616,
+        &quot;quote&quot;: &quot;Tied (no scaling) 0.216 0.384&quot;
+      },
+      {
+        &quot;line_start&quot;: 616,
+        &quot;line_end&quot;: 616,
+        &quot;quote&quot;: &quot;Tied (input ×5) 0.222 0.369&quot;
+      },
+      {
+        &quot;line_start&quot;: 630,
+        &quot;line_end&quot;: 630,
+        &quot;quote&quot;: &quot;Under this simple constant-scaling intervention,&quot;
+      },
+      {
+        &quot;line_start&quot;: 1258,
+        &quot;line_end&quot;: 1258,
+        &quot;quote&quot;: &quot;WikiText-2 PPL ↓ 35.71 36.64&quot;
+      },
+      {
+        &quot;line_start&quot;: 1270,
+        &quot;line_end&quot;: 1271,
+        &quot;quote&quot;: &quot;No consistent&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2603.26663v1，首次公開日為 2026-03-27，符合年份門檻。所附來源未確認正式出版資訊。本文以對齊後 cosine similarity、tuned lens 殘差 KL divergence 與梯度 L2 norm 分析 weight tying 對 embedding 的影響，屬 post-hoc 診斷。§6 的介入以固定常數（2×、5×、10×）放大 input-layer 梯度，倍率由實驗設計預先指定，未由任何 interpretability readout 決定，讀數只用於事後評估介入效果。整篇缺讀數驅動的 controller，無合格 loop。tuned lens 分析、embedding 對齊評測與梯度縮放介入可重用，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2603.26663v1&quot;,
+    &quot;source_sha256&quot;: &quot;cc61e97547c02f906b40cc1e9e163fbb6f975146d497b8c5c227f7ee187d7281&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2603.26663v1&quot;,
+    &quot;research_purpose&quot;: &quot;解釋 weight tying 為何使共享 embedding 矩陣偏向 output 空間，並以梯度縮放檢驗梯度不平衡的因果角色。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.09.html">查有 read.09 · 中間表徵解碼 的正式 loop</a></p><p><a href="../class-read.10.html">查有 read.10 · 模型內部統計量 的正式 loop</a></p></main></html>
