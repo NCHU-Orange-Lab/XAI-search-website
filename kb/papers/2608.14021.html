@@ -2,8 +2,136 @@
   &quot;id&quot;: &quot;2608.14021&quot;,
   &quot;title&quot;: &quot;Residual Dominance as a Structural Account of Last-Item Reliance in Causal Self-Attention Recommenders&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2608.14021&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2608.14021&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;SASRec／DuoRec 注意力區塊的 norm-based mixing ratio 讀數、推論時 residual scaling 介入，以及 HRLI@1、非末位命中與 final-position miss 回復率評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;已訓練 SASRec 與 DuoRec 注意力區塊在各位置的輸入表徵。&quot;,
+        &quot;output&quot;: &quot;各位置的 mixing ratio，即非自身位置貢獻 norm 佔全部貢獻 norm 的比例，分 Attn、+Res、+LN 三個階段。&quot;,
+        &quot;model&quot;: &quot;序列推薦 Transformer（SASRec、DuoRec），九個公開資料集。&quot;,
+        &quot;timing&quot;: &quot;推論時，對測試序列計算並跨位置、層、序列平均。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.1–4.2、表 2–3（L395–449、L421–435、L480–504）。表 2 中 SASRec 在 Beauty 的 mixing ratio 由 Attn 0.776 降為 +Res 0.119、+LN 0.119。&quot;,
+        &quot;missing&quot;: &quot;讀數只用於分析，未作為 controller 輸入。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;固定的 residual scaling 係數 α。&quot;,
+        &quot;output&quot;: &quot;改變後的注意力區塊表徵 h_i = α x_i + Attn(x)_i，以及隨之改變的推薦排序。&quot;,
+        &quot;model&quot;: &quot;SASRec 每個 Transformer 層、所有序列位置的 residual branch，訓練參數固定。&quot;,
+        &quot;timing&quot;: &quot;推論時。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5.1、§5.3、圖 4–5（L545–587、L603–620、L646–655）。降低 α 使 mixing ratio 上升、HRLI@1 下降、HR@10 與 NDCG@10 下降，並回復部分 final-position miss，峰值約在 α≈0.1–0.3。&quot;,
+        &quot;missing&quot;: &quot;α 為掃描值，不依讀數決定。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;驗證集上各 α 的 Recovery 與 HR@10。&quot;,
+        &quot;output&quot;: &quot;在 HR@10 不低於 (1−ε) 倍基準的限制下，使 Recovery 最大的 α*。&quot;,
+        &quot;model&quot;: &quot;Toys 資料集上的 SASRec。&quot;,
+        &quot;timing&quot;: &quot;部署前以驗證集選定。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5.4、式 (5)、圖 6（L621–632、L656–664、L694–701）。作者稱驗證集選出的 α 在多數 ε 下接近 oracle 選擇。&quot;,
+        &quot;missing&quot;: &quot;選擇依據是輸出指標，不是 interpretability readout；作者明示此實驗不構成獨立方法貢獻。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;九個資料集的測試序列與末位及非末位表徵的排名。&quot;,
+        &quot;output&quot;: &quot;標準 HR@10、末位 miss 且 L−k 位置命中的聯合比例、回復率。&quot;,
+        &quot;model&quot;: &quot;SASRec。&quot;,
+        &quot;timing&quot;: &quot;推論時評測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5.2、表 4（L588–602、L636–645）。Beauty 標準 HR@10 為 0.0381，L−1 命中且 L miss 的聯合比例為 0.0116。&quot;,
+        &quot;missing&quot;: &quot;評測本身完整，可作為後續讀數驅動方法的 benchmark。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;mixing ratio 未作為選擇 α 或決定介入的 controller 輸入；α 由掃描或驗證集輸出指標決定。&quot;,
+    &quot;missing&quot;: [
+      &quot;pi&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.02&quot;,
+        &quot;label_zh&quot;: &quot;分解歸因&quot;,
+        &quot;relation&quot;: &quot;元件相符&quot;,
+        &quot;reason&quot;: &quot;§4.1 將注意力區塊輸出分解為各輸入位置的貢獻 F_i(x_j)，以其 norm 計算 mixing ratio。該讀數只用於分析與報告 α 的效果。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/scale / mask / reweight&quot;,
+        &quot;label_zh&quot;: &quot;縮放、遮罩或重加權&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;式 (4) 以 α 縮放 residual branch，於推論時作用在所有位置與每個 Transformer 層，訓練參數固定。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;criterion-1&quot;,
+        &quot;label_zh&quot;: &quot;收錄條件一：合格 interpretability readout&quot;,
+        &quot;relation&quot;: &quot;未滿足（驅動連結）&quot;,
+        &quot;reason&quot;: &quot;§5.4 以驗證集 Recovery 與 HR@10 選 α，controller 輸入是輸出指標，未以讀數驅動。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;Last-Item Reliance in Causal Self-Attention Recommenders&quot;
+      },
+      {
+        &quot;line_start&quot;: 103,
+        &quot;line_end&quot;: 103,
+        &quot;quote&quot;: &quot;arXiv:2608.14021v1  [cs.AI]  14 Aug 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 395,
+        &quot;line_end&quot;: 395,
+        &quot;quote&quot;: &quot;Specifically, we adopt a norm-based analysis [15, 16].&quot;
+      },
+      {
+        &quot;line_start&quot;: 411,
+        &quot;line_end&quot;: 411,
+        &quot;quote&quot;: &quot;We quantify contextual aggregation using the mixing ratio:&quot;
+      },
+      {
+        &quot;line_start&quot;: 427,
+        &quot;line_end&quot;: 427,
+        &quot;quote&quot;: &quot;Beauty 0.776 0.119 0.119 0.776 0.116 0.115&quot;
+      },
+      {
+        &quot;line_start&quot;: 543,
+        &quot;line_end&quot;: 544,
+        &quot;quote&quot;: &quot;sensitivity analysis rather than strict causal identification.&quot;
+      },
+      {
+        &quot;line_start&quot;: 559,
+        &quot;line_end&quot;: 560,
+        &quot;quote&quot;: &quot;where 𝛼 modulates the strength of residual preservation.&quot;
+      },
+      {
+        &quot;line_start&quot;: 614,
+        &quot;line_end&quot;: 615,
+        &quot;quote&quot;: &quot;with peak recovery observed around𝛼≈ 0.1–0.3.&quot;
+      },
+      {
+        &quot;line_start&quot;: 625,
+        &quot;line_end&quot;: 625,
+        &quot;quote&quot;: &quot;validation-based selection rule:&quot;
+      },
+      {
+        &quot;line_start&quot;: 642,
+        &quot;line_end&quot;: 642,
+        &quot;quote&quot;: &quot;HR@10 at 𝐿 (standard inference) 0.0381 0.0342 0.0574&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2608.14021v1，日期 2026-08-14，並載明 RecSys &#x27;26 會議資訊，符合年份門檻。§4 以 norm-based decomposition 計算 mixing ratio，屬分析用讀數。§5 的 inference-time residual scaling 以固定係數 α 對所有位置縮放 residual branch，α 為掃描值；§5.4 以驗證集上的 Recovery 與 HR@10 選 α，選擇依據是輸出指標，不是 mixing ratio 或其他 interpretability readout。作者明示此介入是診斷用敏感度分析，不是新推薦方法。全篇無由讀數驅動介入的合格 loop，但讀數、介入與評測可重用，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2608.14021&quot;,
+    &quot;source_sha256&quot;: &quot;2da77ff2fb663e4c2b8501486199bc2371edf7fd1fef89412c28c18b0bc0c825&quot;,
+    &quot;source_version&quot;: &quot;sha256:2da77ff2fb663e4c2b8501486199bc2371edf7fd1fef89412c28c18b0bc0c825&quot;,
+    &quot;research_purpose&quot;: &quot;解釋 causal self-attention 序列推薦模型為何在推論時高度依賴最後一個互動項目，並以 residual scaling 檢驗 residual dominance 與預測行為的關係。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

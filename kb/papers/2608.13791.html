@@ -2,8 +2,110 @@
   &quot;id&quot;: &quot;2608.13791&quot;,
   &quot;title&quot;: &quot;VLM- and LLM-Driven Multi-Agent System for PET Image Denoising&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2608.13791&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2608.13791&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;VLM 劑量感知、LLM 排程選擇去噪模型與 λdc、去噪後依器官噪聲與病灶 SUVmax 判定 rollback 的閉迴路流程，以及 1/20、1/50 低劑量 PET 的 PSNR/SSIM 評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;低劑量 PET 影像（軸向切片）及 PET/CT 器官遮罩。&quot;,
+        &quot;output&quot;: &quot;影像推得的劑量等級與信心分數、器官層級噪聲統計、PET/CT 對位警告、病灶遮罩與 SUVmax。&quot;,
+        &quot;model&quot;: &quot;微調 BiomedCLIP（凍結編碼器並加 image-side controller）、器官分割模型與 3D nnU-Net 病灶分割。&quot;,
+        &quot;timing&quot;: &quot;去噪前的 perception 階段；去噪後 feedback 階段重算器官與病灶指標。&quot;,
+        &quot;verified&quot;: &quot;§III-B（L225–273）交代方法；§V-A 與 Fig. 4（L437–467）顯示劑量組以 50% 信心門檻可分離，病灶分割 DSC 提升且 FNV、FPV 降低（數值僅在圖中）。&quot;,
+        &quot;missing&quot;: &quot;訊號為影像統計或外部模型的輸出預測，未讀取被介入 denoiser 的內部狀態，不屬合格 interpretability readout。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;結構化 perception report、由驗證集實驗歸納的領域知識庫，以及前次失敗計畫與回饋。&quot;,
+        &quot;output&quot;: &quot;JSON 計畫，指定 dose-specific 條件式 DDPM 與 data-consistency 強度 λdc；未達準則時 rollback 並重新排程。&quot;,
+        &quot;model&quot;: &quot;gpt-4o-mini 作為 scheduler，執行端為 1/20 與 1/50 兩個 dose-specific DDPM。&quot;,
+        &quot;timing&quot;: &quot;推論時，每次去噪前排程，去噪後依 feedback 決定接受或 rollback。&quot;,
+        &quot;verified&quot;: &quot;§III-C（L281–323）交代流程；§V-B 與 Fig. 6（L470–483）報告完整框架在兩劑量下 PSNR、SSIM 皆最高且相對 UNet、GAN、DDPM 基線具統計顯著差異（20 個測試案例，Wilcoxon 檢定）。&quot;,
+        &quot;missing&quot;: &quot;缺合格讀數；未報告 rollback 觸發頻率或移除 feedback 的消融，PSNR/SSIM 增益無法單獨歸於回饋迴路。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Siemens Biograph Vision Quadra 18F-FDG 115 例全身掃描（90/5/20 切分），1/20 與 1/50 list-mode 降採樣低劑量影像；AutoPET-IV 病灶資料。&quot;,
+        &quot;output&quot;: &quot;以 normal-dose PET 為參考的 PSNR、SSIM，病灶區 L2 距離，以及病灶分割 DSC、FPV、FNV。&quot;,
+        &quot;model&quot;: &quot;比較 UNet、GAN、單一 DDPM 基線與完整多代理框架。&quot;,
+        &quot;timing&quot;: &quot;保留測試集評估。&quot;,
+        &quot;verified&quot;: &quot;§IV-A–B（L380–434）、§V（L437–496）。&quot;,
+        &quot;missing&quot;: &quot;主要量化結果只在圖中呈現，正文未列數值。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;驅動排程與 rollback 的訊號是影像統計量與外部分類器輸出，不是對被介入模型的可解釋性讀數；另外未報告移除 feedback／rollback 的消融或 rollback 觸發次數。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;scope&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;pi1:conditional routing&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;LLM 依 perception report 與知識庫選擇 dose-specific 條件式擴散模型與 λdc，屬依條件選擇處理分支；分支依據不是合格讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/threshold gate&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;feedback agent 在輸出未達預設準則（如噪聲降低不足或病灶 SUV 變化過大）時觸發 rollback，屬門檻控制。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/select candidate&quot;,
+        &quot;relation&quot;: &quot;用途相近&quot;,
+        &quot;reason&quot;: &quot;rollback 後重新排程並重跑去噪，最終接受符合準則的輸出；原文未描述同時生成多個候選後擇一。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 5,
+        &quot;quote&quot;: &quot;PET Image Denoising&quot;
+      },
+      {
+        &quot;line_start&quot;: 111,
+        &quot;line_end&quot;: 111,
+        &quot;quote&quot;: &quot;arXiv:2608.13791v2  [eess.IV]  24 Aug 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 238,
+        &quot;line_end&quot;: 240,
+        &quot;quote&quot;: &quot;large-scale pretrained biomedical VLM, to estimate the image-&quot;
+      },
+      {
+        &quot;line_start&quot;: 310,
+        &quot;line_end&quot;: 312,
+        &quot;quote&quot;: &quot;ifying the dose-specific conditional diffusion model and the&quot;
+      },
+      {
+        &quot;line_start&quot;: 316,
+        &quot;line_end&quot;: 318,
+        &quot;quote&quot;: &quot;output fails to meet predefined criteria (e.g., insufficient noise&quot;
+      },
+      {
+        &quot;line_start&quot;: 481,
+        &quot;line_end&quot;: 483,
+        &quot;quote&quot;: &quot;PSNR and SSIM at both dose levels, with statistically signif-&quot;
+      },
+      {
+        &quot;line_start&quot;: 522,
+        &quot;line_end&quot;: 523,
+        &quot;quote&quot;: &quot;lesion SUVmax, and triggers rollback when these fall outside&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。正文標示 arXiv:2608.13791v2，日期 2026-08-24，符合年份門檻；正式出版資訊未獲確認。§III 的閉迴路由 BiomedCLIP 劑量分類、器官噪聲統計與病灶分割組成 perception report，LLM scheduler 據此選擇 dose-specific DDPM 與 data-consistency 強度 λdc，feedback agent 以器官噪聲與病灶 SUV 指標觸發 rollback 並重新排程。這些訊號均為影像本身的統計量或另一模型的輸出預測，未讀取被介入之 denoiser 的內部表徵，缺合格的 interpretability readout。控制流程、模型與參數選擇及 rollback 評測可重用，因此列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2608.13791&quot;,
+    &quot;source_sha256&quot;: &quot;5d27abcc4d62a28a5aec6ccfd82563f5e916eb48afbd200fe54559a4b6361f1d&quot;,
+    &quot;source_version&quot;: &quot;sha256:5d27abcc4d62a28a5aec6ccfd82563f5e916eb48afbd200fe54559a4b6361f1d&quot;,
+    &quot;research_purpose&quot;: &quot;以 VLM 與 LLM 驅動的多代理系統，自動評估低劑量 PET 影像品質與病灶狀態、選擇去噪模型與參數，並以閉迴路回饋與 rollback 維持定量穩定性。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>
