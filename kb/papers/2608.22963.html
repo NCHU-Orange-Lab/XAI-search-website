@@ -2,8 +2,126 @@
   &quot;id&quot;: &quot;2608.22963&quot;,
   &quot;title&quot;: &quot;Buried in Textual Debt: Context Pruning with Visual Evidence Preservation for MLLM Agents&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2608.22963&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2608.22963&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;SPARE 的 summary-conditioned reverse-KL 覆蓋分數、segment 層級 count-based 剪枝門檻、證據保留式 context 重建，以及五個視覺工具使用 benchmark 上的剪枝比較與 text-to-image attention 分析。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;歷史推理段串接序列，以及同一模型在無摘要 context ρ0 與加摘要 context ρ0∥σ 下各位置的 top-K next-token 分布。&quot;,
+        &quot;output&quot;: &quot;每個 token 的 normalized reverse-KL 分數，及每段是否保留（至少 κ 個 token 超過 τ）。&quot;,
+        &quot;model&quot;: &quot;Qwen3-VL-8B-Instruct、Qwen3-VL-30B-A3B-Instruct、Llama-3.1-Nemotron-Nano-VL-8B-V1；讀取最後輸出分布。&quot;,
+        &quot;timing&quot;: &quot;推論時，agent 呼叫 summarize_the_task 工具產生摘要後觸發。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §3.1–3.2、§4.1（L232–282、L353–359）交代分數與門檻。&quot;,
+        &quot;missing&quot;: &quot;訊號只來自最後輸出分布的兩條件比較，缺合格讀數（criterion-1）。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;segment 保留決定與原推理文字。&quot;,
+        &quot;output&quot;: &quot;刪除低 KL 段、將高 KL 段改寫為結構化視覺證據後的 context；工具呼叫、觀察與影像不變。&quot;,
+        &quot;model&quot;: &quot;同上三個 VLM 的推理 context。&quot;,
+        &quot;timing&quot;: &quot;推論時，下一推理步之前。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §3.3、表 1（L293–298、L377–399）。Qwen3-VL-30B 平均正確率由 Full Trace 44.30 升至 49.19，剪枝率 63.70%；Qwen3-VL-8B 為 54.27 對 53.47，剪枝率 37.89%；Nemotron 為 30.10 對 29.97，剪枝率 64.58%。&quot;,
+        &quot;missing&quot;: &quot;介入與成效已量測，驅動介入的讀數不合格。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;剪枝前後的 10 條工具使用軌跡。&quot;,
+        &quot;output&quot;: &quot;各 decoder 層 text-to-image attention 比較。&quot;,
+        &quot;model&quot;: &quot;Qwen3-VL 系列。&quot;,
+        &quot;timing&quot;: &quot;事後分析。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §2.2、§4.2（L207–208、L413–414），定義見附錄 A、結果見附錄 C。&quot;,
+        &quot;missing&quot;: &quot;attention 讀數未作為 controller 輸入、未驅動任何介入。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;驅動剪枝決定的訊號只來自最後輸出分布的兩條件比較，缺合格 interpretability readout。attention 讀數只用於事後分析，未作為 controller 輸入。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;criterion-1&quot;,
+        &quot;relation&quot;: &quot;排除理由相符&quot;,
+        &quot;reason&quot;: &quot;§3.1 以 ρ0 與 ρ0∥σ 兩種 context 下的 next-token 分布做 top-K reverse-KL，屬兩次前向的最後輸出比較，差異來自 prompt 條件而非個別輸入元素擾動。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/threshold gate&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.2 式 (10) 以 normalized KL 超過 τ 的 token 數是否達 κ 決定保留或刪除，τ=0.2、κ=2。正式資格取決於訊號來源。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/mark context&quot;,
+        &quot;relation&quot;: &quot;部分相符&quot;,
+        &quot;reason&quot;: &quot;§3.3 將高 KL 段改寫為結構化視覺證據、低 KL 段整段刪除，作用於後續推論的 context，作用位置對應 M2/input / context。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.10&quot;,
+        &quot;relation&quot;: &quot;僅分析元件相符&quot;,
+        &quot;reason&quot;: &quot;§2.2 與 §4.2 量測各 decoder 層 text-to-image attention，只用於比較剪枝前後，未驅動介入。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;Evidence Preservation for MLLM Agents&quot;
+      },
+      {
+        &quot;line_start&quot;: 47,
+        &quot;line_end&quot;: 47,
+        &quot;quote&quot;: &quot;arXiv:2608.22963v2  [cs.AI]  27 Aug 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 236,
+        &quot;line_end&quot;: 238,
+        &quot;quote&quot;: &quot;The teacher context receives σ as&quot;
+      },
+      {
+        &quot;line_start&quot;: 247,
+        &quot;line_end&quot;: 248,
+        &quot;quote&quot;: &quot;we compute a truncated&quot;
+      },
+      {
+        &quot;line_start&quot;: 273,
+        &quot;line_end&quot;: 274,
+        &quot;quote&quot;: &quot;A segment is selected for evidence preservation if it contains at least κ high-sensitivity&quot;
+      },
+      {
+        &quot;line_start&quot;: 297,
+        &quot;line_end&quot;: 298,
+        &quot;quote&quot;: &quot;For low-KL segments, the reasoning text is removed entirely.&quot;
+      },
+      {
+        &quot;line_start&quot;: 357,
+        &quot;line_end&quot;: 357,
+        &quot;quote&quot;: &quot;τ = 0.2 and κ = 2 across all models and benchmarks&quot;
+      },
+      {
+        &quot;line_start&quot;: 364,
+        &quot;line_end&quot;: 365,
+        &quot;quote&quot;: &quot;SPARE improves average accuracy from 44.30% to 49.19% while pruning&quot;
+      },
+      {
+        &quot;line_start&quot;: 207,
+        &quot;line_end&quot;: 208,
+        &quot;quote&quot;: &quot;For visualization, we measure text-to-image attention across decoder&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致，首頁標示 arXiv:2608.22963v2（2026-08-27），符合年份門檻。SPARE 在推論時以同一模型在原 context 與加入 task-state summary 的 context 下重播歷史推理段，計算兩者最後輸出分布（top-K 詞彙機率）的 reverse-KL，再以 count-based 門檻決定刪除或改寫成結構化視覺證據（§3.1–3.3、表 1）。兩次前向之間只差在 prompt 中是否加入摘要條件，屬整段輸入兩種條件的最後輸出比較，沒有對個別輸入元素遮蔽擾動，也沒有內部介入，依補述第 2 條與 T29 不屬 read.01，對應 criterion-1。附錄 C 的 text-to-image attention 只用於事後分析，未驅動剪枝。剪枝控制流程、比較基線與多個視覺工具使用 benchmark 可重用，因此列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2608.22963v2&quot;,
+    &quot;source_sha256&quot;: &quot;bec137733bfb6c8547838bfccc7b3610e92396d8159205e41ba903b109e02700&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2608.22963v2&quot;,
+    &quot;research_purpose&quot;: &quot;在多步驟視覺工具使用的 MLLM agent 中，選擇性刪除或壓縮累積的自生成推理文字，以減少 context 並恢復模型對視覺證據的依賴、提升任務正確率。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.10.html">查有 read.10 · 模型內部統計量 的正式 loop</a></p></main></html>

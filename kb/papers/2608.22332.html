@@ -2,8 +2,122 @@
   &quot;id&quot;: &quot;2608.22332&quot;,
   &quot;title&quot;: &quot;Mechanistic Interpretability of Chain-of-Thought Reasoning via Sequential Activation Patching&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2608.22332&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2608.22332&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;Sequential activation patching 與 POS-guided 彙總的 head 因果定位流程、Sequential Multi-Head Patching 的 head 集合選擇與合併、cross-question 與 random-activation 對照，以及 zero-ablation 必要性檢驗。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;SVAMP 題目在 one-shot CoT 與 No-CoT prompt 下的 clean 與 corrupted run，以及 CoT 軌跡中每個生成 token 的 attention-head 輸出。&quot;,
+        &quot;output&quot;: &quot;每個 (token, layer, head) 的 JSD 與 MRR，依 POS 類別彙總成 layer-by-head heatmap。&quot;,
+        &quot;model&quot;: &quot;Qwen2.5-0.5B（24 層），以 TransformerLens 實作。&quot;,
+        &quot;timing&quot;: &quot;推論時離線分析，每個 token 位置約 29.58 秒。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.5、圖 1（L197–234、L268–274）。&quot;,
+        &quot;missing&quot;: &quot;讀數只用於定位，未用來驅動控制或改善的介入。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;各 POS 類別的 head 排名。&quot;,
+        &quot;output&quot;: &quot;合併去重後的 head 集合，jointly patch 進 No-CoT run 後的 JSD、MRR，另有 cross-question 與 random-activation 對照。&quot;,
+        &quot;model&quot;: &quot;Qwen2.5-0.5B 的 attention heads。&quot;,
+        &quot;timing&quot;: &quot;單次 forward pass 中同時注入。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.6、§4.1、圖 2–3、表 2–7（L235–258、L306–337）。同題 patching 的改善最強，random-activation 對照未能重現。&quot;,
+        &quot;missing&quot;: &quot;注入的激活來自同題 clean CoT run，量測的是與 CoT 分布的接近程度，不是任務層面的改善控制。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;上述各 head 集合與隨機 head 集合。&quot;,
+        &quot;output&quot;: &quot;Equation、No-CoT、CoT 三種 prompt 下 zero-ablation 後的正確率。&quot;,
+        &quot;model&quot;: &quot;Qwen2.5-0.5B。&quot;,
+        &quot;timing&quot;: &quot;推論時，CoT 設定於每個生成步驟持續 ablate。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.7、§4.2、表 1（L259–288、L318–324、L338–360）。CoT 基線 65.63%，JSD 選出的 heads ablate 後為 0.00%，隨機 heads 為 37.50%。作者指出僅 32 題、k = 3。&quot;,
+        &quot;missing&quot;: &quot;ablation 屬必要性驗證，結果為性能下降，不構成改善型 loop。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;讀數（patching 效應）只用來定位與解釋 heads；介入（joint patching、zero-ablation）都屬驗證用途，沒有以讀數驅動、目的在控制或改善模型輸出的介入，也沒有相應的改善結果。&quot;,
+    &quot;missing&quot;: [
+      &quot;pi&quot;,
+      &quot;U&quot;,
+      &quot;E&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.08&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.5 對每個 (t, l, h) 在單獨 forward pass 中替換 head 輸出，以 JSD 與 MRR 量測效應，屬元件的因果定位。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;僅分析用途相符&quot;,
+        &quot;reason&quot;: &quot;§3.6 依 JSD 最低等標準為每個 POS 類別選 top-k heads 並去重合併。選出的集合只用於後續驗證性 patching 與 ablation，不是控制決策。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/ablate&quot;,
+        &quot;relation&quot;: &quot;僅驗證用途相符&quot;,
+        &quot;reason&quot;: &quot;§3.7 與表 1 對所選 heads 做 zero-ablation，目的在檢驗必要性，結果為正確率下降，不是改善。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/attention&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;patching 與 ablation 都作用在 attention-head 輸出。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 74,
+        &quot;line_end&quot;: 74,
+        &quot;quote&quot;: &quot;using Qwen2.5-0.5B [Qwen et al., 2025]&quot;
+      },
+      {
+        &quot;line_start&quot;: 142,
+        &quot;line_end&quot;: 142,
+        &quot;quote&quot;: &quot;We evaluate our model on the SVAMP dataset [Patel et al., 2021]&quot;
+      },
+      {
+        &quot;line_start&quot;: 204,
+        &quot;line_end&quot;: 205,
+        &quot;quote&quot;: &quot;we replace only that head’s output&quot;
+      },
+      {
+        &quot;line_start&quot;: 243,
+        &quot;line_end&quot;: 244,
+        &quot;quote&quot;: &quot;we identify the top-k most influential attention heads for each individual&quot;
+      },
+      {
+        &quot;line_start&quot;: 251,
+        &quot;line_end&quot;: 252,
+        &quot;quote&quot;: &quot;we measure the synergistic effect of the reconstructed sub-circuit&quot;
+      },
+      {
+        &quot;line_start&quot;: 260,
+        &quot;line_end&quot;: 261,
+        &quot;quote&quot;: &quot;it does not strictly establish that these heads are necessary for the reasoning process&quot;
+      },
+      {
+        &quot;line_start&quot;: 342,
+        &quot;line_end&quot;: 343,
+        &quot;quote&quot;: &quot;Sequential Multi-Head Patching using JSD reduces the model’s accuracy to 0.00%&quot;
+      },
+      {
+        &quot;line_start&quot;: 358,
+        &quot;line_end&quot;: 359,
+        &quot;quote&quot;: &quot;the head-selection hyperparameter is restricted to k = 3 per POS category&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致，首頁日期為 August 25, 2026，來源為 arXiv v1，符合年份門檻，正式出版資訊未獲確認。本文以 Qwen2.5-0.5B 在 32 題 SVAMP 上做 sequential activation patching：把 clean CoT run 的 attention-head 輸出逐一注入 No-CoT run，以 JSD 與 MRR 量測效應，依 POS 類別彙總並選出 top-k heads（§3.5–3.6），屬元件的因果定位讀數。後續的 multi-head joint patching 與 zero-ablation（§3.7、§4.2、表 1）都是為了檢驗所選 heads 的充分性與必要性而設，研究目的是機制分析。joint patching 需要同一題 clean CoT run 的激活，量測的是與 CoT 分布的接近程度；zero-ablation 使正確率下降（CoT 由 65.63% 降至 0.00%）。原文未把讀數用於控制或改善模型的設定，沒有讀數驅動的介入與可觀察的改善，因此無合格 loop。sequential patching 框架、POS 彙總、head 選擇流程與對照組可重用，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2608.22332v1&quot;,
+    &quot;source_sha256&quot;: &quot;7abaa61372b51e5aa73c974478a20f394a7a62f43c9a87f8403b6917af87bd02&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2608.22332v1&quot;,
+    &quot;research_purpose&quot;: &quot;分析 prompt-based CoT 在推理軌跡中何處產生因果效應，以及哪些 attention heads 承載影響最終答案計算的訊號。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

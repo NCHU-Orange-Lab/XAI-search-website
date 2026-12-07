@@ -2,8 +2,126 @@
   &quot;id&quot;: &quot;2608.24350&quot;,
   &quot;title&quot;: &quot;FARCA: Fact-Aligned Reliability-Aware Credit Assignment for Reinforcement Learning with Factual Supervision&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2608.24350&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2608.24350&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;FARCA 的 atomic fact 抽取與 token provenance、以外部 verifier 輸入擾動估計判斷可靠度、reliability-weighted factual reward 與 token-level advantage reshaping，以及 SimpleQA、TruthfulQA、HalluQA、HaluEval-QA 與數學 benchmark 評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;policy rollout 的推理文字、題目附帶的 Wikipedia knowledge snippet、GPT-4o 抽出的 atomic fact 與其 token span。&quot;,
+        &quot;output&quot;: &quot;每個 atomic fact 的 signed factual score r 與移除最相似一句 evidence 後的 r̃，差值 ∆ 經 sigmoid（µ=0.16、τ=0.2）得到 reliability weight。&quot;,
+        &quot;model&quot;: &quot;文字模態。外部 verifier 為 HHEM-2.1-Open，sentence encoder 選 evidence，GPT-4o 做 fact 抽取與 token provenance。&quot;,
+        &quot;timing&quot;: &quot;訓練中每個 rollout 生成後計算。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 Method 節（L338–390、L602–615）交代計算方式與超參數；附錄分析（L918–932）檢查 ∆ 的分布。&quot;,
+        &quot;missing&quot;: &quot;讀數只用外部 verifier 的輸出分數差，未讀任何模型內部計算，不構成合格 interpretability readout。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;reliability-weighted factual reward、GRPO group advantage 與 fact 的 token 覆蓋集合。&quot;,
+        &quot;output&quot;: &quot;token-level reshaped advantage，代入 PPO-clip 目標更新 policy。&quot;,
+        &quot;model&quot;: &quot;Qwen2.5-3B-Instruct 與 Llama-3.2-3B-Instruct，verl 全參數微調 1 epoch。&quot;,
+        &quot;timing&quot;: &quot;RL 訓練期間。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 Reward Design 至 Training Objective（L391–568）、表 1（L666–685）、表 2（L686–703）。Qwen2.5-3B-Instruct 上 FARCA 的 TruthfulQA 為 45.41，w/o reliability estimation 為 43.88，FaithRL 為 43.32（數值為 truthful ratio，%）。&quot;,
+        &quot;missing&quot;: &quot;控制與訓練介入已驗證，缺合格讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;HotpotQA 與 2WikiMultiHopQA 困難子集加 SimpleRL 訓練資料；SimpleQA、TruthfulQA、HalluQA、HaluEval-QA、AIME2026、AIME2025、MATH-500、GSM8K 評測。&quot;,
+        &quot;output&quot;: &quot;SimpleQA F1、TruthfulQA／HalluQA truthful ratio、HaluEval-QA accuracy、數學 Pass@1，GPT-4o 為評判模型。&quot;,
+        &quot;model&quot;: &quot;上述兩個 3B policy 與 KnowRL、FSPO、FaithRL、GRPO 基線。&quot;,
+        &quot;timing&quot;: &quot;訓練後評測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 Experimental Setup（L571–601）、表 1。&quot;,
+        &quot;missing&quot;: &quot;評測設定可重用，無讀數相關缺口以外的問題。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;controller（reward 與 advantage 加權）、intervention（GRPO/PPO 訓練）與成效（表 1、表 2 消融）均已驗證；缺的是讀數來源：可靠度訊號來自外部 verifier 的輸出差值，不是被訓練模型或 verifier 的內部計算。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;read.01&quot;,
+        &quot;relation&quot;: &quot;用途相近&quot;,
+        &quot;reason&quot;: &quot;移除單句 evidence 後以 verifier 輸出變化打分，形式為擾動歸因；但讀的是另一個模型且只用輸出，依 read.01 條文不成立。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/becomes objective&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;reliability weight 乘入 factual reward，並在 advantage 的 convex combination 中決定 fact-corrected advantage 的比重，進入 PPO-clip 目標。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/loss term&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;介入作用於 policy 訓練的 reward 與 token-level advantage，直接作用位置為訓練目標。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;arXiv:2608.24350v1  [cs.CL]  25 Aug 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;FARCA: Fact-Aligned Reliability-Aware Credit Assignment&quot;
+      },
+      {
+        &quot;line_start&quot;: 343,
+        &quot;line_end&quot;: 343,
+        &quot;quote&quot;: &quot;hi,j,k = Verifier(K, ci,j,k) ∈ [0, 1]&quot;
+      },
+      {
+        &quot;line_start&quot;: 365,
+        &quot;line_end&quot;: 366,
+        &quot;quote&quot;: &quot;construct a counterfactual evidence set&quot;
+      },
+      {
+        &quot;line_start&quot;: 371,
+        &quot;line_end&quot;: 371,
+        &quot;quote&quot;: &quot;A large score change in-&quot;
+      },
+      {
+        &quot;line_start&quot;: 508,
+        &quot;line_end&quot;: 510,
+        &quot;quote&quot;: &quot;we use the reliability weight to form a con-&quot;
+      },
+      {
+        &quot;line_start&quot;: 609,
+        &quot;line_end&quot;: 611,
+        &quot;quote&quot;: &quot;the HHEM-2.1-Open model as&quot;
+      },
+      {
+        &quot;line_start&quot;: 609,
+        &quot;line_end&quot;: 609,
+        &quot;quote&quot;: &quot;We use GPT-4o for atomic fact extraction&quot;
+      },
+      {
+        &quot;line_start&quot;: 675,
+        &quot;line_end&quot;: 675,
+        &quot;quote&quot;: &quot;FARCA 3.56 45.41 25.78 26.67 6.67 10.00 63.20 84.46&quot;
+      },
+      {
+        &quot;line_start&quot;: 690,
+        &quot;line_end&quot;: 690,
+        &quot;quote&quot;: &quot;w/o reliability estimation 3.04 43.88 24.51 26.28 3.33 6.67 61.40 82.26&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致，首頁標示 arXiv:2608.24350v1，日期 2026-08-25，符合年份門檻。正文 L55 起另附一份題名不同的匿名投稿版內容，主體方法與 FARCA 相同。FARCA 以外部 NLI verifier（HHEM-2.1-Open）對 atomic fact 打分，再移除與該 fact 最相似的一句 evidence 重新驗證，以分數差 ∆ 經 sigmoid 得到 reliability weight，用來加權 factual reward 與 token-level advantage，訓練 Qwen2.5-3B-Instruct 與 Llama-3.2-3B-Instruct。此 counterfactual evidence attribution 是對另一個模型（verifier）的輸入擾動、只用其輸出分數；依 RULEPACK read.01 條文，讀另一個模型時須讀其內部計算，僅用輸出的擾動歸因不算，對應 criterion-1。atomic fact 的 token provenance 由 GPT-4o 抽取，也不是被訓練模型的內部讀數。整篇缺合格 interpretability readout，但 token-level factual credit assignment、reliability-weighted advantage reshaping 與幻覺／數學評測設定可重用，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2608.24350v1&quot;,
+    &quot;source_sha256&quot;: &quot;f66b69886947af0e0deda2b0a1b0ac399db285c78309479128a4aabee8988135&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2608.24350v1&quot;,
+    &quot;research_purpose&quot;: &quot;降低以 verifiable rewards 做 reinforcement learning 時 outcome reward 造成的幻覺，把 process-level factual supervision 精確且可靠地分配到 token-level policy 更新，同時保留數學推理能力。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.01.html">查有 read.01 · 梯度或擾動歸因 的正式 loop</a></p></main></html>
