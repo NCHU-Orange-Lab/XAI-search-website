@@ -2,8 +2,118 @@
   &quot;id&quot;: &quot;2606.17945&quot;,
   &quot;title&quot;: &quot;Small Initialization Matters for Large Language Models&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2606.17945&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2606.17945&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;γ-initialization 規則（σ = d_in^{-γ}）、RMSNorm ε 調整與 gated attention 的架構搭配、逐層 attention sink score、token-level 對稱機率差分析，以及 stable rank 的 condensation 追蹤。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;訓練前的權重矩陣維度 d_in 與初始化率 γ。&quot;,
+        &quot;output&quot;: &quot;Wij ∼ N(0, σ²)、σ = d_in^{-γ} 的初始參數；γ = 0.5 為標準尺度，γ = 1 為小初始化。&quot;,
+        &quot;model&quot;: &quot;文字 LLM，dense 0.1B–1.5B 與 MoE 1.5B／3B total 參數。&quot;,
+        &quot;timing&quot;: &quot;pretraining 開始前。&quot;,
+        &quot;verified&quot;: &quot;§1、§2.1–2.3、表 1（L59–61、L86–99、L156–178）。1.5B 模型搭配兩項調整後，γ = 1 在 GSM8K 由 2.70 升至 7.60，平均由 22.47 升至 24.98。&quot;,
+        &quot;missing&quot;: &quot;γ 由研究者固定選定，無讀數驅動的 controller。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;驗證序列上各層各 head 的 attention 權重。&quot;,
+        &quot;output&quot;: &quot;逐層 attention sink score（第一個 token 的平均注意力質量）。&quot;,
+        &quot;model&quot;: &quot;1.5B dense 模型的 attention 子層。&quot;,
+        &quot;timing&quot;: &quot;訓練後評估。&quot;,
+        &quot;verified&quot;: &quot;§2.1、方法節 sink score（L115–126、L405–415）。γ = 1 的逐層平均 sink 比 γ = 0.5 高約 0.11；加入 gated attention 後 γ = 1 的 loss 降約 0.047。&quot;,
+        &quot;missing&quot;: &quot;sink score 只用於診斷；gated attention 固定加入，未依 sink score 觸發或調整。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;小初始化與標準初始化兩個模型在 4B validation tokens 上的正確 token 機率，以及訓練過程中的權重矩陣。&quot;,
+        &quot;output&quot;: &quot;token-level 對稱機率差 ∆symp 與難度分箱結果；stable rank 與 row-wise cosine similarity 曲線。&quot;,
+        &quot;model&quot;: &quot;文字 LLM 的輸出機率與參數矩陣。&quot;,
+        &quot;timing&quot;: &quot;訓練後與訓練過程中的事後分析。&quot;,
+        &quot;verified&quot;: &quot;§2.5–2.6（L203–229、L246–272）。增益集中在中高難度 token；γ = 1 時 stable rank 先下降後上升。&quot;,
+        &quot;missing&quot;: &quot;分析結果未回饋到模型、訓練或輸出。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;attention sink score 與 stable rank 等讀數只用於診斷與解釋；gated attention、ε 與 γ 都是固定設計，缺由讀數在訓練或推論中驅動介入的 controller。&quot;,
+    &quot;missing&quot;: [
+      &quot;pi&quot;,
+      &quot;scope&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;label_zh&quot;: &quot;模型內部統計量&quot;,
+        &quot;relation&quot;: &quot;元件相符&quot;,
+        &quot;reason&quot;: &quot;§2.1 與方法節的 sink score 為第一個 token 的平均注意力質量；§2.6 的 stable rank 與 row-wise cosine similarity 是權重矩陣統計量。兩者都只作事後診斷。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/initialization&quot;,
+        &quot;label_zh&quot;: &quot;初始化&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;主要介入是改變參數初始化尺度 γ，但 γ 由研究者以網格設定，未由讀數決定。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/attention&quot;,
+        &quot;label_zh&quot;: &quot;注意力&quot;,
+        &quot;relation&quot;: &quot;用途相近&quot;,
+        &quot;reason&quot;: &quot;gated attention 對每個 attention head 輸出加 query-dependent gate 以降低 sink；這是固定架構元件，不依 sink score 觸發。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Small Initialization Matters for Large Language&quot;
+      },
+      {
+        &quot;line_start&quot;: 35,
+        &quot;line_end&quot;: 35,
+        &quot;quote&quot;: &quot;arXiv:2606.17945v2  [cs.AI]  24 Jun 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 117,
+        &quot;line_end&quot;: 118,
+        &quot;quote&quot;: &quot;average attention mass on the first token, we find that small initialization strengthens&quot;
+      },
+      {
+        &quot;line_start&quot;: 121,
+        &quot;line_end&quot;: 121,
+        &quot;quote&quot;: &quot;To remove it, we apply gated attention, which gates the output of each attention&quot;
+      },
+      {
+        &quot;line_start&quot;: 158,
+        &quot;line_end&quot;: 158,
+        &quot;quote&quot;: &quot;reducing ε to 10−12 and adding gated&quot;
+      },
+      {
+        &quot;line_start&quot;: 161,
+        &quot;line_end&quot;: 162,
+        &quot;quote&quot;: &quot;small initialization can improve the effective model size by approxi-&quot;
+      },
+      {
+        &quot;line_start&quot;: 217,
+        &quot;line_end&quot;: 217,
+        &quot;quote&quot;: &quot;Over a validation set of 4B tokens, the distribution of ∆symp is far from uniform&quot;
+      },
+      {
+        &quot;line_start&quot;: 264,
+        &quot;line_end&quot;: 265,
+        &quot;quote&quot;: &quot;a clear low-to-high complexity trajectory&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2606.17945v2，日期 2026-06-24，符合年份門檻；正式出版資訊未獲確認。全文研究以初始化率 γ 控制參數初始化尺度的 LLM pretraining。§2.1 量測 attention sink score，發現 γ = 1 使 sink 增強，作者據此在全部後續設定固定加入 gated attention，並把 RMSNorm 的 ε 由 1e-5 降到 1e-12。gate 與 ε 是研究者一次選定的固定架構，訓練或推論時不依 sink score 讀數決定是否、何時或如何介入。§2.5 token-level 機率差與 §2.6 stable rank、row-wise cosine similarity 都只是事後分析，未回饋給模型。整篇缺讀數驅動的 controller 與介入，無合格 loop。γ-initialization 規則、sink score 與 condensation 量測、多尺度 dense／MoE 實驗可重用，因此列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2606.17945v2&quot;,
+    &quot;source_sha256&quot;: &quot;1d128e37e7cc5cbe0dd42a1a6c5c47b097b55f5e2e5109441e6cb664be40d4f9&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2606.17945v2&quot;,
+    &quot;research_purpose&quot;: &quot;檢驗縮小參數初始化尺度能否改善 LLM pretraining 與推理能力，找出抑制此效益的架構因素，並以 condensation 解釋其訓練動態。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

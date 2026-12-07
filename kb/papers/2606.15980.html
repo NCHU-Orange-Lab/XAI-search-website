@@ -2,8 +2,115 @@
   &quot;id&quot;: &quot;2606.15980&quot;,
   &quot;title&quot;: &quot;Do Activation Monitors Survive Model Updates? Benchmarking, Predicting, and Repairing Activation-Monitor Staleness&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2606.15980&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2606.15980&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;凍結 activation probe 在模型更新後的 staleness benchmark（2,520 個 cell）、以部署前特徵預測 ΔAUC 的預測器，以及 label-free activation realignment 修復階梯。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;Gemma-2-2B-it 與 Qwen2.5-7B-Instruct 於 layers 4–24 最後一個非 padding token 的 residual-stream activation，以及四種安全相關 monitor 的二元標籤。&quot;,
+        &quot;output&quot;: &quot;凍結 linear logistic probe 的分數；比較 base 與更新後模型的 held-out AUC，得 ΔAUC、big-drop（ΔAUC ≤ −0.05）與 operational failure（AUC &lt; 0.70）。&quot;,
+        &quot;model&quot;: &quot;文字模態；12 種更新條件（bnb INT8/NF4、GPTQ、AWQ、W8A8、LoRA、merged LoRA、QLoRA）。&quot;,
+        &quot;timing&quot;: &quot;probe 於 base 模型訓練後凍結，每次模型更新後重新抽取 activation 評分。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §Probes、§Benchmarking、表 3（L243–262、L282–312、L286–298）：Quantization median ΔAUC −0.0021、big-drop 1.46%；LoRA −0.0374、43.33%；QLoRA −0.0571、53.75%。&quot;,
+        &quot;missing&quot;: &quot;probe 讀數只用於評估 monitor 可靠性，未驅動任何對模型的介入。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;部署前 metadata 與 base 端 probe／activation 幾何特徵。&quot;,
+        &quot;output&quot;: &quot;每個 cell 的預測 ΔAUC 與 big-drop 風險排序，用於分配重新驗證預算。&quot;,
+        &quot;model&quot;: &quot;外接預測器（含 gradient boosting 等），以 monitor × layer × update cell 為單位。&quot;,
+        &quot;timing&quot;: &quot;模型更新後評估之前。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §Predicting、表 7（L526–551、L575–586）：leave-update-out Spearman 0.6324 → 0.7239，leave-family-out 0.5813 → 0.7174，leave-model-out 僅 +0.0257 未過 +0.05 門檻。&quot;,
+        &quot;missing&quot;: &quot;預測結果只決定哪些 monitor 先重驗，不改變模型。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;成對的無標籤 base／更新後 activation。&quot;,
+        &quot;output&quot;: &quot;每個 model、update、layer 一個對齊映射 A，凍結 probe 改在 A 映射後的 activation 上評分。&quot;,
+        &quot;model&quot;: &quot;monitor 端的 activation 對齊；模型權重與輸出不變。&quot;,
+        &quot;timing&quot;: &quot;模型更新後、monitor 重新部署前。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §Repairing（L552–613）：216 個 cell 中 111 個需修復者全數由 label-free realignment 解決；Privacy/PII 最佳 label-free AUC 0.853–0.861，base 0.855；random-orthogonal 與 shuffled-pair 對照產生大幅負恢復。&quot;,
+        &quot;missing&quot;: &quot;修復對象是 monitor，缺讀數驅動的模型端介入。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;讀數（linear probe）與 realignment 修復只改 monitor 端，缺少由讀數驅動、作用於模型狀態、訓練、輸入或輸出的介入，也未報告此類介入的成效。&quot;,
+    &quot;missing&quot;: [
+      &quot;pi&quot;,
+      &quot;U&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;read.05&quot;,
+        &quot;relation&quot;: &quot;元件相符&quot;,
+        &quot;reason&quot;: &quot;monitor 是以二元安全標籤在 residual-stream activation 上訓練的 linear logistic probe，屬以標籤判讀模型表徵。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/affine map / adapter / flow&quot;,
+        &quot;relation&quot;: &quot;操作相近但作用對象不同&quot;,
+        &quot;reason&quot;: &quot;label-free realignment 擬合對齊映射 A，把更新後模型的 activation 映回 base 空間再交給凍結 probe；映射只用於 monitor 評分，不回寫模型前向計算，因此不構成對模型的介入。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;Do Activation Monitors Survive Model Updates? Benchmarking, Predicting, and&quot;
+      },
+      {
+        &quot;line_start&quot;: 85,
+        &quot;line_end&quot;: 85,
+        &quot;quote&quot;: &quot;arXiv:2606.15980v2  [cs.LG]  18 Jun 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 243,
+        &quot;line_end&quot;: 245,
+        &quot;quote&quot;: &quot;Monitors are implemented as linear logistic&quot;
+      },
+      {
+        &quot;line_start&quot;: 249,
+        &quot;line_end&quot;: 252,
+        &quot;quote&quot;: &quot;the unchanged probe.&quot;
+      },
+      {
+        &quot;line_start&quot;: 293,
+        &quot;line_end&quot;: 293,
+        &quot;quote&quot;: &quot;LoRA 720 -0.0374 43.33% 13.75%&quot;
+      },
+      {
+        &quot;line_start&quot;: 290,
+        &quot;line_end&quot;: 290,
+        &quot;quote&quot;: &quot;Quantization 480 -0.0021 1.46% 0.00%&quot;
+      },
+      {
+        &quot;line_start&quot;: 580,
+        &quot;line_end&quot;: 580,
+        &quot;quote&quot;: &quot;Leave-update-out 0.6324 0.7239 +0.0915&quot;
+      },
+      {
+        &quot;line_start&quot;: 559,
+        &quot;line_end&quot;: 562,
+        &quot;quote&quot;: &quot;we fit one alignment&quot;
+      },
+      {
+        &quot;line_start&quot;: 588,
+        &quot;line_end&quot;: 591,
+        &quot;quote&quot;: &quot;free realignment; no cell required score calibration, a few-&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。正文標示 arXiv:2606.15980v2，日期 2026-06-18，符合年份門檻；正式出版資訊未獲確認。論文以 Gemma-2-2B-it 與 Qwen2.5-7B-Instruct 的 residual-stream linear probe 作為 activation monitor，量測模型經 quantization、LoRA、merged LoRA、QLoRA 更新後凍結 probe 的 AUC 變化，再以預測器排序需重新驗證的 monitor，並以 label-free activation realignment 修復 probe。所有設定中，讀數與修復都只作用於 monitor 本身（probe 或其輸入的對齊映射），模型更新是固定的實驗條件而非由讀數驅動；原文未報告依 probe 讀數改變模型狀態、訓練、輸入或輸出的介入。因此無合格 loop。staleness benchmark、預測器與修復階梯可重用，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2606.15980v2&quot;,
+    &quot;source_sha256&quot;: &quot;2ea7ccc30619a54d4dac68b112cc6510e05b6af1d16ece839576a0fd1d8b2799&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2606.15980v2&quot;,
+    &quot;research_purpose&quot;: &quot;檢驗安全用 activation monitor 在模型例行更新（量化、LoRA 等）後是否仍可靠，預測哪些 monitor 需重新驗證，並評估低成本修復方法。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.05.html">查有 read.05 · 用標籤判讀模型表徵 的正式 loop</a></p></main></html>

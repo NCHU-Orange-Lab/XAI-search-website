@@ -2,8 +2,125 @@
   &quot;id&quot;: &quot;2606.16196&quot;,
   &quot;title&quot;: &quot;When Confidence Lacks Concepts: Interpretable OOD Detection via Representation Perturbations&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2606.16196&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2606.16196&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;CAPS：SAE 類別概念字典、依預測類別沿概念方向擾動 [CLS] 激活的 logit 敏感度 OOD 分數，以及三個醫學影像 OOD benchmark 與臨床專家定性檢驗。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;ID 訓練樣本在 ViT 指定層的 [CLS] 殘差流激活。&quot;,
+        &quot;output&quot;: &quot;SAE 稀疏 latent，以及每類別依平均激活取 top-k decoder 欄構成的類別概念字典 Kc（預設 k=20）。&quot;,
+        &quot;model&quot;: &quot;影像模態。Kvasir-v2 用 GastroNet-5M 預訓練 ViT-S/16，組織病理用 PathoDuet ViT-B/16，OCT 用 ImageNet 預訓練 ViT-S/16；SAE 以 ViT-Prisma 訓練，Kvasir-v2 的 SAE 先在 GastroNet-5M 上預訓練。&quot;,
+        &quot;timing&quot;: &quot;設計時，於 ID 訓練資料上一次性完成。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §2（L119–145）、§3 Implementation Details（L266–277）。&quot;,
+        &quot;missing&quot;: &quot;概念字典只用於產生偵測分數，未被用來改變模型。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;測試影像的預測類別與對應的類別概念向量（加總後 l2 正規化）。&quot;,
+        &quot;output&quot;: &quot;最後一層 [CLS] 加上 β·v 後的預測類別 logit 變化 ∆ℓc，作為 OOD 分數；∆ℓc &gt; τ 判為 OOD，τ 取 ID 驗證集 95% TPR。&quot;,
+        &quot;model&quot;: &quot;同上 ViT，參數固定，擾動作用於最後一層 [CLS] 殘差流。&quot;,
+        &quot;timing&quot;: &quot;推論時逐樣本，額外一次擾動前向。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §2、Lemma 1、表 1（L146–251、L298–315）。CAPS 的 AUROC／FPR95：Kvasir-v2 79.58／55.38、OCT 93.67／24.80、組織病理 95.28／23.17（百分比）；同表 Mahalanobis 在 Kvasir-v2 為 84.10／40.68。&quot;,
+        &quot;missing&quot;: &quot;擾動是量測手段；偵測結果未回饋改變預測、拒答或轉交，未評估對輸出的影響。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;各類別 top-k 概念的最高激活驗證影像與低概念激活卻被高信心歸類的 OOD 樣本。&quot;,
+        &quot;output&quot;: &quot;盲測臨床專家對 ID 群組共有臨床特徵與 OOD 離群樣本的描述。&quot;,
+        &quot;model&quot;: &quot;Kvasir-v2 內視鏡影像與對應 SAE latent。&quot;,
+        &quot;timing&quot;: &quot;事後定性分析。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §3.1、圖 3（L323–409）。&quot;,
+        &quot;missing&quot;: &quot;僅定性，未量化一致性。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Kvasir-v2、NCT-CRC-HE-100K／CRC-VAL-HE-7K、Retinal OCT 的類別層級 ID／OOD 切分。&quot;,
+        &quot;output&quot;: &quot;與 12 個 OOD 基線的 AUROC 與 FPR95 比較，以及 k、β 敏感度分析。&quot;,
+        &quot;model&quot;: &quot;三個醫學影像 ViT。&quot;,
+        &quot;timing&quot;: &quot;測試集評估。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §3、表 1、圖 2(b)（L253–322）。&quot;,
+        &quot;missing&quot;: &quot;只評估偵測表現。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;擾動只作為量測手段，產生的 OOD 分數只用於偵測評估；論文未實作依分數拒答、轉交或修改預測，因此缺由讀數驅動、改變模型狀態或輸出的介入與其成效證據。&quot;,
+    &quot;missing&quot;: [
+      &quot;pi&quot;,
+      &quot;U&quot;,
+      &quot;scope&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;U2/add / subtract vector&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;式 (4) 在最後一層 [CLS] 殘差流加上 β 倍類別概念向量後繼續前向，但這是量測用擾動，結果不作為模型輸出的改寫。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;僅設計時元件相符&quot;,
+        &quot;reason&quot;: &quot;各類別依平均 SAE latent 激活取 top-k（k=20）decoder 欄構成概念字典，屬設計時一次性排序。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/abstain / refuse / defer&quot;,
+        &quot;relation&quot;: &quot;用途相近&quot;,
+        &quot;reason&quot;: &quot;以 ∆ℓc &gt; τ 判定 OOD 可作為拒答或轉交的觸發，但原文未實作依此放棄判定或轉交，也未評估其對輸出的影響。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;OOD Detection via Representation Perturbations&quot;
+      },
+      {
+        &quot;line_start&quot;: 42,
+        &quot;line_end&quot;: 42,
+        &quot;quote&quot;: &quot;arXiv:2606.16196v2  [cs.LG]  21 Jun 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 141,
+        &quot;line_end&quot;: 141,
+        &quot;quote&quot;: &quot;We then select the top-k latent dimensions with the largest values in µc&quot;
+      },
+      {
+        &quot;line_start&quot;: 150,
+        &quot;line_end&quot;: 150,
+        &quot;quote&quot;: &quot;perform a class-conditioned activation perturbation at layer l by adding v ˆy to&quot;
+      },
+      {
+        &quot;line_start&quot;: 218,
+        &quot;line_end&quot;: 219,
+        &quot;quote&quot;: &quot;then used as the OOD detection score.&quot;
+      },
+      {
+        &quot;line_start&quot;: 249,
+        &quot;line_end&quot;: 251,
+        &quot;quote&quot;: &quot;samples with ∆ℓc &gt; τ are classified as OOD&quot;
+      },
+      {
+        &quot;line_start&quot;: 315,
+        &quot;line_end&quot;: 315,
+        &quot;quote&quot;: &quot;CAPS (Ours) - 79.58 55.38 93.67 24.80 95.28 23.17&quot;
+      },
+      {
+        &quot;line_start&quot;: 332,
+        &quot;line_end&quot;: 333,
+        &quot;quote&quot;: &quot;A blinded clinical expert was tasked&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2606.16196v2，日期 2026-06-21，符合年份門檻；所附來源只確認預印本版本，正式出版資訊未獲確認。CAPS 以 SAE 從 ID 訓練資料取出各類別 top-k 概念方向，推論時依預測類別把概念向量加到最後一層 [CLS] 激活，量測預測類別 logit 的變化，並以門檻 τ 判定 OOD。這次加向量只用來量測 logit 敏感度，論文未把偵測結果回饋去改變模型狀態、訓練、輸入或該次輸出（例如拒答或轉交），表 1 只報 AUROC 與 FPR95 的偵測表現。缺讀數驅動、作用於模型或其輸出的介入，無合格 loop。SAE 類別概念字典、概念方向擾動式 OOD 分數與醫學影像 OOD 評測可重用，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2606.16196v2&quot;,
+    &quot;source_sha256&quot;: &quot;25e8385644d00758f98fbfd9f9a12b5eb0968b97cfa102ca95e32a2f07dd82b8&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2606.16196v2&quot;,
+    &quot;research_purpose&quot;: &quot;為醫學影像分類模型提供可解釋的 OOD 偵測，以 SAE 概念方向上的 logit 穩定度區分 ID 與 OOD 樣本，並以臨床專家檢驗概念的臨床意義。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>
