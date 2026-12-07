@@ -2,8 +2,132 @@
   &quot;id&quot;: &quot;2605.16547&quot;,
   &quot;title&quot;: &quot;World Model-Enabled Causal Digital Twins for Semantic Communications in Physical AI Systems&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2605.16547&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;待規則裁定&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2605.16547&quot;,
+    &quot;status&quot;: &quot;rule_pending&quot;,
+    &quot;component&quot;: &quot;CIV 反事實 token 價值評估（world model imagined rollout 下的逐 token 遮蔽差值）、CIV-per-bit reverse pruning、以剪枝結果監督的 gate selector，以及 AirSim-Sionna UAV 導航模擬的 return-per-kbit 與成功率評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;當下觀測經 semantic encoder 得到的 N 個候選 semantic token、候選子集 B 與歷史 belief。&quot;,
+        &quot;output&quot;: &quot;每個 token 的 dCIV、CIV-per-bit 與 priced contribution Γ̂ = dCIV − αℓ。&quot;,
+        &quot;model&quot;: &quot;伺服器端 RSSM world model（digital twin）、reward 預測與 actor π2 的 imagined rollout；UAV 導航，AirSim-Sionna 模擬。&quot;,
+        &quot;timing&quot;: &quot;集中式訓練期，每個時槽對候選子集逐 token 計算。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §IV 式 (5)、(17)–(20)（L469–475、L713–747）定義與估計方式；Fig. 8（L1159–1170）比較 CIV 與 myopic VoI、saliency、confidence 對真實反事實 return gain 的相關。&quot;,
+        &quot;missing&quot;: &quot;是否屬合格讀數待裁定。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;gate 機率 TopM 形成的初始子集與各 token 的 Γ̂。&quot;,
+        &quot;output&quot;: &quot;滿足 bit budget 的傳送子集 B* 與 hard mask，作為 gate 的監督 target。&quot;,
+        &quot;model&quot;: &quot;physical agent 端 gate network g_ϖ 與伺服器端 RSSM。&quot;,
+        &quot;timing&quot;: &quot;訓練期 reverse pruning；部署期只用 gate 一次前向選擇。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 式 (21)–(24)（L748–794）、§V（L1066–1072）；Fig. 11（L1231–1240）：H=10 時 CIV-based selector 相對 w/o per-bit normalization、w/o reverse pruning、w/o CIV、myopic VoI 分別高 7.4%、10.1%、12.9%、14.9% return-per-kbit。&quot;,
+        &quot;missing&quot;: &quot;部署期選擇不直接讀 CIV；讀數資格與 criterion-4 界線待裁定。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;AirSim-Sionna UAV 導航模擬、不同 bit budget 與 packet error rate。&quot;,
+        &quot;output&quot;: &quot;return-per-kbit、導航成功率、線上延遲。&quot;,
+        &quot;model&quot;: &quot;WM-CDT 與 AC-RRL、MBPO、AC、PPO 比較。&quot;,
+        &quot;timing&quot;: &quot;訓練後評估。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §V、Fig. 5–7、Table II（L1026–1157）；線上延遲 WM-CDT 為 6.4 ms/slot。&quot;,
+        &quot;missing&quot;: &quot;無。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;CIV 是否屬 read.01 合格讀數未定；若不屬，整篇缺合格讀數。部署期的選擇由學得的 gate 執行，CIV 只在訓練期提供 target。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;scope&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.02&quot;,
+        &quot;relation&quot;: &quot;不相符&quot;,
+        &quot;reason&quot;: &quot;CIV 不是逐層分配的分解歸因；較接近 read.01 的輸入元素遮蔽歸因，但 read.01 與 world-model rollout value 的界線待裁定。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;式 (22)–(23) 先取 gate 機率 TopM，再反覆移除 priced contribution 最低的 token，直到滿足 bit budget。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/drop input tokens&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;被剪除的 semantic token 不傳送，伺服器端 RSSM 只以保留的 token 更新 belief。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/input / context&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;介入作用於傳入伺服器端 world model 與 actor 的 semantic token 集合。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/becomes objective&quot;,
+        &quot;relation&quot;: &quot;部分相符&quot;,
+        &quot;reason&quot;: &quot;式 (24) 以 CIV 剪枝結果 b* 為 gate network 的交叉熵 target，讀數經由訓練目標進入部署用 selector。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;World Model-Enabled Causal Digital Twins for&quot;
+      },
+      {
+        &quot;line_start&quot;: 106,
+        &quot;line_end&quot;: 106,
+        &quot;quote&quot;: &quot;arXiv:2605.16547v1  [cs.LG]  15 May 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 471,
+        &quot;line_end&quot;: 471,
+        &quot;quote&quot;: &quot;CIVt,n(Bt) ≜ E[Gt | do(bt,n = 1), Yt, Bt&quot;
+      },
+      {
+        &quot;line_start&quot;: 729,
+        &quot;line_end&quot;: 731,
+        &quot;quote&quot;: &quot;as the digital-twin-predicted long-horizon return after updating&quot;
+      },
+      {
+        &quot;line_start&quot;: 765,
+        &quot;line_end&quot;: 765,
+        &quot;quote&quot;: &quot;token with the lowest priced marginal contribution:&quot;
+      },
+      {
+        &quot;line_start&quot;: 782,
+        &quot;line_end&quot;: 784,
+        &quot;quote&quot;: &quot;we use the hard pruning decisions as self-supervised targets&quot;
+      },
+      {
+        &quot;line_start&quot;: 1070,
+        &quot;line_end&quot;: 1072,
+        &quot;quote&quot;: &quot;the learned encoder and selector are directly deployed&quot;
+      },
+      {
+        &quot;line_start&quot;: 1232,
+        &quot;line_end&quot;: 1237,
+        &quot;quote&quot;: &quot;12.9%, 14.9% improvements in return-per-kbit compared to&quot;
+      },
+      {
+        &quot;line_start&quot;: 1159,
+        &quot;line_end&quot;: 1161,
+        &quot;quote&quot;: &quot;The proposed CIV metric&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2605.16547v1，首次公開日為 2026-05-15，符合年份門檻；正式出版資訊未獲確認。論文提出 CIV：在 world model（RSSM digital twin）中對單一 semantic token 做傳送與否的 do 介入，以 imagined rollout 預測的長期 return 差 dCIV = Q̂(B) − Q̂(B\\{n}) 給每個 token 打分，再依 CIV-per-bit 做 reverse pruning，並以剪枝結果當 gate network 的 self-supervised target；部署時只用 gate 選擇傳送的 token。Fig. 11 報告 CIV-based selector 相對 w/o CIV 等變體的 return-per-kbit 提升。此讀數在字面上接近 read.01 的輸入元素遮蔽歸因（以輸出變化給 token 打分），但分數來自多步 imagined rollout 與 reward 預測的長期 value，性質接近 model-based planning／value-of-information，且受影響者是另訓練的 gate 與傳入 RSSM 的輸入。是否算合格 interpretability readout、以及蒸餾到 gate 是否屬端到端學出的介入，規則未明，交使用者裁定。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2605.16547&quot;,
+    &quot;source_sha256&quot;: &quot;8ee2e8d1a47cdcef2108929bc6a7d7c8ef0c115a9fa7af15f69c2b898b26cb81&quot;,
+    &quot;source_version&quot;: &quot;sha256:8ee2e8d1a47cdcef2108929bc6a7d7c8ef0c115a9fa7af15f69c2b898b26cb81&quot;,
+    &quot;research_purpose&quot;: &quot;在無線位元預算下，為具閉環感測、通訊、推論與控制的 physical AI 系統選擇要傳送的 semantic token，提升長期 return-per-bit 與導航成功率。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>
