@@ -2,8 +2,137 @@
   &quot;id&quot;: &quot;2605.14588&quot;,
   &quot;title&quot;: &quot;Silent Collapse in Recursive Learning Systems&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2605.14588&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2605.14588&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;MTR（Monitor–Trust–Regulator）依 anchor entropy 調節遞迴訓練中合成資料比例的控制流程；penultimate-layer 表徵漂移 S_g；遞迴語言模型與 pseudo-labeling 崩潰基準及固定預算回復實驗。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;每代模型在 2,000 個固定 anchor prompt 上的平均 predictive entropy H_g，與初始 H_0 的比值。&quot;,
+        &quot;output&quot;: &quot;trust τ_g = max(0.2, min(1.0, (H_{g-1}/H_0)^2))，乘上計畫 mixing 比例得到實際合成資料比例。&quot;,
+        &quot;model&quot;: &quot;TinyStories 上的小型自迴歸 transformer；GPT-2（124M）於 WikiText-2；CIFAR-10 上的 ResNet-18。&quot;,
+        &quot;timing&quot;: &quot;每個 generation 訓練前，依上一代讀數決定本代資料組成。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §6.1、表 2–4（L247–250、L284–300、L379–381）。TinyStories 五個 seed 中 open-loop 崩潰比例 1.00、最終 PPL 1.89×10^8，MTR 崩潰比例 0.00、最終 PPL 11.91±0.10；事後選定的固定 α=0.27 最終 PPL 10.94±0.21。&quot;,
+        &quot;missing&quot;: &quot;訊號只來自最後輸出分布的 entropy，缺合格 interpretability readout。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;相鄰 generation 在 anchor set 上 mean-pooled 的 penultimate-layer 表徵。&quot;,
+        &quot;output&quot;: &quot;表徵漂移 S_g（正規化平方 Euclidean 距離，取視窗平均）。&quot;,
+        &quot;model&quot;: &quot;同上之遞迴訓練模型。&quot;,
+        &quot;timing&quot;: &quot;每代訓練後離線計算。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §2 與 §6.5（L181–189、L400–402）定義；§4 Result 1 在 entropy 判定不明時與 entropy 一起界定 hidden contraction 起點（L231–232）。&quot;,
+        &quot;missing&quot;: &quot;未用於 τ 或任何介入決定，缺讀數到控制與介入的連結。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;open-loop 軌跡（seed 0）第 2、4、6、8 代 checkpoint。&quot;,
+        &quot;output&quot;: &quot;以 0.5%、2%、10% 真實資料分別微調 400、800、1600 步後的 validation perplexity。&quot;,
+        &quot;model&quot;: &quot;TinyStories 小型 transformer。&quot;,
+        &quot;timing&quot;: &quot;事後回復實驗。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 表 1、§6.3（L239–244、L388–392）。weak 預算下 g2 為 63.93、g8 為 123.92。&quot;,
+        &quot;missing&quot;: &quot;屬診斷性實驗，無讀數驅動的介入。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;驅動 τ 的訊號只有最後輸出分布的 entropy，缺合格 interpretability readout。S_g 為內部表徵讀數，但未被用於決定介入，缺讀數到控制的連結與對應實驗。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;pi&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;criterion-1&quot;,
+        &quot;relation&quot;: &quot;排除依據&quot;,
+        &quot;reason&quot;: &quot;§6.1 的 τ 只由 anchor entropy 比值計算，§6.5 定義 anchor entropy 為平均 predictive entropy，屬只用最後輸出分布。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;僅診斷元件相符&quot;,
+        &quot;reason&quot;: &quot;S_g 為相鄰 generation 間 penultimate-layer 平均表徵的正規化平方距離，屬內部統計量；原文只用於分析與界定 hidden contraction，未驅動介入。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/scale / mask / reweight&quot;,
+        &quot;relation&quot;: &quot;操作相近&quot;,
+        &quot;reason&quot;: &quot;MTR 以 τ 乘上計畫的 mixing 比例，縮小每代訓練資料中合成資料所占比例。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/training data&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;介入改變下一代模型訓練所用資料中真實與合成資料的組成。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 46,
+        &quot;line_end&quot;: 46,
+        &quot;quote&quot;: &quot;arXiv:2605.14588v2  [cs.LG]  19 May 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 75,
+        &quot;line_end&quot;: 77,
+        &quot;quote&quot;: &quot;MTR operates a secondary trajectory-level control loop&quot;
+      },
+      {
+        &quot;line_start&quot;: 379,
+        &quot;line_end&quot;: 380,
+        &quot;quote&quot;: &quot;For entropy-regulated training, the trust variable was&quot;
+      },
+      {
+        &quot;line_start&quot;: 400,
+        &quot;line_end&quot;: 400,
+        &quot;quote&quot;: &quot;Anchor entropy Hg: average predictive entropy over the anchor set.&quot;
+      },
+      {
+        &quot;line_start&quot;: 188,
+        &quot;line_end&quot;: 188,
+        &quot;quote&quot;: &quot;where zg denotes the model’s penultimate-layer representations&quot;
+      },
+      {
+        &quot;line_start&quot;: 231,
+        &quot;line_end&quot;: 232,
+        &quot;quote&quot;: &quot;the first generation where anchor entropy Hg/H0 &lt; 0.5&quot;
+      },
+      {
+        &quot;line_start&quot;: 248,
+        &quot;line_end&quot;: 248,
+        &quot;quote&quot;: &quot;MTR (entropy-regulated) 11.91 ± 0.10 2.104 ± 0.037 0.270 ± 0.011 0.00&quot;
+      },
+      {
+        &quot;line_start&quot;: 247,
+        &quot;line_end&quot;: 247,
+        &quot;quote&quot;: &quot;open_loop 1.89 × 108 ± 3.21 × 108 0.317 ± 0.021 0.893 ± 0.000 1.00&quot;
+      },
+      {
+        &quot;line_start&quot;: 287,
+        &quot;line_end&quot;: 287,
+        &quot;quote&quot;: &quot;Fixed α = 0.27 10.94 ± 0.21 2.105 ± 0.043 0/5&quot;
+      },
+      {
+        &quot;line_start&quot;: 300,
+        &quot;line_end&quot;: 300,
+        &quot;quote&quot;: &quot;H=2.46, PPL=21.0, τ = 0.52&quot;
+      },
+      {
+        &quot;line_start&quot;: 338,
+        &quot;line_end&quot;: 338,
+        &quot;quote&quot;: &quot;monitoring entropy and representation dynamics&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁同篇（正文題名為 Silent Collapse: Trajectory-Level Precursors in Recursive Learning）。首頁標示 arXiv:2605.14588v2、19 May 2026，編號顯示首次公開於 2026 年，符合年份門檻；正式出版資訊未獲確認。MTR 依 §6.1 的公式只用 anchor entropy 計算 trust τ，再縮放合成資料的 mixing 比例。anchor entropy 在 §6.5 定義為 anchor set 上的平均 predictive entropy，屬最後輸出分布的 entropy，依 RULEPACK 補述第 2 條（只用最後輸出分布）對應 criterion-1。penultimate-layer 表徵漂移 S_g 屬 read.10 型讀數，但原文只用於定義 hidden contraction 起點與分析，τ 公式未使用 S_g；§5 雖寫 MTR 監測 entropy and representation dynamics，原文未給 S_g 進入控制的公式或實驗。整篇無合格 loop。遞迴訓練崩潰的前兆讀數、依讀數調節合成資料比例的控制器、TinyStories／GPT-2／CIFAR-10 遞迴訓練基準與回復實驗可重用，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2605.14588v2&quot;,
+    &quot;source_sha256&quot;: &quot;69016719fb906948ba3ed52c58f54c177036f52f4135cb03d1bef031de519b80&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2605.14588v2&quot;,
+    &quot;research_purpose&quot;: &quot;說明遞迴學習（模型反覆以自身產生的資料或 pseudo-label 訓練）中，內部幾何收縮與可回復性喪失會早於 validation 指標惡化，並示範依軌跡訊號調節遞迴壓力以減緩崩潰。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

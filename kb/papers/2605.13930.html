@@ -2,8 +2,122 @@
   &quot;id&quot;: &quot;2605.13930&quot;,
   &quot;title&quot;: &quot;Mechanistic Interpretability of EEG Foundation Models via Sparse Autoencoders&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2605.13930&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2605.13930&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;EEG foundation model 各層的 TopK SAE 字典、以 TCAV 對齊排序的概念特徵 clamp 流程、target 與 off-target probe 的 excess selectivity 指標，以及把介入結果映射到振幅頻譜的 spectral decoder。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;SleepFM、REVE、LaBraM 各層的 token 激活（BrainCapture BC-1 臨床 27 導程 EEG，3,036 名受試者）。&quot;,
+        &quot;output&quot;: &quot;每層一組 TopK SAE 稀疏特徵字典，k = k0·E，k0 = 8。&quot;,
+        &quot;model&quot;: &quot;EEG 時序模態，三個 transformer encoder，二元 abnormality 任務微調後凍結。&quot;,
+        &quot;timing&quot;: &quot;離線訓練 SAE。&quot;,
+        &quot;verified&quot;: &quot;§3.3（L160–167）；表 2 與圖 2 以 linear probe AUROC 比較 SAE 重建與原始激活的保真度。&quot;,
+        &quot;missing&quot;: &quot;字典本身是讀數元件，無後續控制輸出。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;概念方向 vC 與 SAE decoder 方向；概念包括 abnormality、age group、sex、psychiatric medication、ASM。&quot;,
+        &quot;output&quot;: &quot;依 |vC·wi| 排序的特徵，前 n 個特徵 clamp 到目標群組中心並解碼回嵌入。&quot;,
+        &quot;model&quot;: &quot;SAE 潛在空間與解碼後的層嵌入。&quot;,
+        &quot;timing&quot;: &quot;離線分析，對來源樣本依 clamp 比例 f 掃描。&quot;,
+        &quot;verified&quot;: &quot;§3.4–3.5（L168–192）；圖 4、圖 5 報 excess selectivity 與 target／off-target AUROC 曲線，並以隨機 clamp 為基線。&quot;,
+        &quot;missing&quot;: &quot;介入後嵌入只由凍結 probe 與 spectral decoder 量測，未交回模型產生任務輸出，屬 pure diagnosis。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;凍結 encoder 的 token 嵌入或介入後解碼嵌入。&quot;,
+        &quot;output&quot;: &quot;0–64 Hz、64 個頻帶的振幅與相位。&quot;,
+        &quot;model&quot;: &quot;淺層 MLP spectral decoder。&quot;,
+        &quot;timing&quot;: &quot;離線訓練，用於解讀方向與呈現介入結果。&quot;,
+        &quot;verified&quot;: &quot;§3.2（L140–148）；§4.5、圖 6 顯示 SleepFM 第 2 層 clamp n = 104 與 n = 164 後的頻譜。&quot;,
+        &quot;missing&quot;: &quot;§5 指出無法重建相位；只作解釋呈現，不構成控制。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;已有讀數驅動的特徵 clamp，但介入後只用凍結 probe 與 spectral decoder 量測解碼嵌入，未把介入後狀態交回模型並量測實際任務輸出（例如 abnormality 分類結果）的控制或改善。&quot;,
+    &quot;missing&quot;: [
+      &quot;E&quot;,
+      &quot;scope&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;read.07&quot;,
+        &quot;relation&quot;: &quot;相符&quot;,
+        &quot;reason&quot;: &quot;§3.3 在各層 token 激活上訓練 TopK SAE，§3.5 的介入對象是 SAE 特徵激活。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.04&quot;,
+        &quot;relation&quot;: &quot;相符&quot;,
+        &quot;reason&quot;: &quot;§3.4 以有標籤概念群組的 logistic regression 取得概念方向，§3.5 依其與 SAE decoder 方向的內積大小排序特徵；方向取得方式依原文為 L2 正則 logistic regression，是否應記 read.05 須依正式列再核。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.5 依 CAV 對齊分數取前 n = ⌊f·N⌋ 個特徵進行 clamp。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/clamp / overwrite&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.5 將所選特徵激活固定為目標群組中心的對應數值，再解碼回嵌入空間。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;EEG Foundation Models via Sparse Autoencoders&quot;
+      },
+      {
+        &quot;line_start&quot;: 45,
+        &quot;line_end&quot;: 45,
+        &quot;quote&quot;: &quot;arXiv:2605.13930v3  [cs.LG]  22 May 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 178,
+        &quot;line_end&quot;: 178,
+        &quot;quote&quot;: &quot;Concept steering provides interventional evidence for the representational fidelity&quot;
+      },
+      {
+        &quot;line_start&quot;: 189,
+        &quot;line_end&quot;: 189,
+        &quot;quote&quot;: &quot;we clamp the activations of the top n&quot;
+      },
+      {
+        &quot;line_start&quot;: 195,
+        &quot;line_end&quot;: 197,
+        &quot;quote&quot;: &quot;they act solely as measurement instruments&quot;
+      },
+      {
+        &quot;line_start&quot;: 205,
+        &quot;line_end&quot;: 206,
+        &quot;quote&quot;: &quot;we report the excess selectivity&quot;
+      },
+      {
+        &quot;line_start&quot;: 348,
+        &quot;line_end&quot;: 349,
+        &quot;quote&quot;: &quot;clamping the top TCAV-aligned features actively collapses the elevated pathological&quot;
+      },
+      {
+        &quot;line_start&quot;: 359,
+        &quot;line_end&quot;: 359,
+        &quot;quote&quot;: &quot;we can steer broad frequency distributions&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。正文標示 arXiv:2605.13930v3，日期 2026-05-22，arXiv 編號 2605 顯示首次公開於 2026 年，符合年份門檻；正式出版資訊未見。§3.5 的 concept steering 以 TCAV 對齊（read.04 對比方向投影到 read.07 SAE 特徵）排序，clamp 前 n 個特徵至目標群組中心並經 SAE decoder 解碼，屬讀數驅動的介入。但 §3.6 介入後只以凍結的 linear probe 量測解碼嵌入的 AUROC，並以 spectral decoder 呈現頻譜；作者明言此為 representational fidelity 的介入證據，介入後的嵌入未交回模型產生任務輸出，未量到實際輸出的任務指標或行為比率。依 RULEPACK B01 與第十批決定 U06 屬 pure diagnosis，不構成合格 loop。SAE 字典、TCAV 特徵排序、excess selectivity 指標與 spectral decoder 可重用，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2605.13930v3&quot;,
+    &quot;source_sha256&quot;: &quot;fa00069deff652fe13df074f774032fa5666fc4202bfcb912069a5a3f16ac2bd&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2605.13930v3&quot;,
+    &quot;research_purpose&quot;: &quot;解釋 EEG foundation model 的內部表徵，檢驗臨床概念（abnormality、age、sex、medication）是否被編碼及能否被選擇性操控，並以頻譜呈現介入效果，提升臨床可信度。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.07.html">查有 read.07 · 稀疏字典特徵 的正式 loop</a></p><p><a href="../class-read.04.html">查有 read.04 · 群組對比方向 的正式 loop</a></p></main></html>

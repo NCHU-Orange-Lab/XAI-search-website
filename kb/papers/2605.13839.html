@@ -2,8 +2,120 @@
   &quot;id&quot;: &quot;2605.13839&quot;,
   &quot;title&quot;: &quot;Good Agentic Friends Do Not Just Give Verbal Advice: They Can Update Your Weights&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2605.13839&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2605.13839&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;以 sender hidden states 經學得的參數生成器產生逐查詢 LoRA 擾動，暫時注入凍結 receiver 的權重空間多代理通訊框架，以及其效率與消融評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;兩個 role-prompted sender（Qwen3-4B，凍結）對 (系統提示, 問題) 一次前向的各層 hidden states。&quot;,
+        &quot;output&quot;: &quot;以可學 softmax 層權重彙總的 conditioning 表示 Ci，再經參數生成器（cross-attention 初始化、多軸 Transformer、detokenize）輸出每個 sender 的 LoRA 因子（rank 4，α 8）。&quot;,
+        &quot;model&quot;: &quot;文字模態。sender 與 receiver 共用凍結的 Qwen3-4B，生成器另行訓練。&quot;,
+        &quot;timing&quot;: &quot;推論時，每個查詢在 receiver 生成前產生。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2–3.3、§4.1（L270–302、L385–391）。§4.3.1 圖 3 顯示學得層權重超過 80% 集中於 L05、L29、L30。&quot;,
+        &quot;missing&quot;: &quot;hidden states 只作學得映射的輸入，層權重與生成器以任務 loss 端到端訓練，缺合格讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;各 sender 的 LoRA 因子與 conditioning 表示。&quot;,
+        &quot;output&quot;: &quot;以 scalar gate softmax 加權融合的 ∆W，暫時加到 receiver 的 attention q、k、v、o 與 MLP 投影，生成後丟棄。&quot;,
+        &quot;model&quot;: &quot;receiver Qwen3-4B 的目標線性層。&quot;,
+        &quot;timing&quot;: &quot;receiver 生成期間。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.4、§4.3.2（L303–318、L474–476）。表 1 GSM8K 準確率：Single 84.99、TextMAS 93.78、TFLOW 92.12，總 token 由 TextMAS 5381 降至 900（↓83.27%）。&quot;,
+        &quot;missing&quot;: &quot;gate 為端到端學得，沒有依讀數的控制規則。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;GSM8K、MATH、MMLU-Redux、MBPP+、HumanEval+ 的零樣本 chain-of-thought 評測。&quot;,
+        &quot;output&quot;: &quot;準確率、總處理 token、端到端 wall-clock 時間，以及 Static-LoRA 與錯配擾動消融。&quot;,
+        &quot;model&quot;: &quot;Qwen3-4B 三代理設定，對照 Single-Agent 與 TextMAS。&quot;,
+        &quot;timing&quot;: &quot;測試集推論。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 表 1、圖 4、圖 5（L354–384、L507–540、L541–584）。TFLOW 比 Static-LoRA 平均高 4.29 點；GSM8K 上 matched-sample 擾動 92.12，random LoRA 86.05。HumanEval+ 上 TFLOW 比 TextMAS 低 9.76 點；相對 Single，五個 benchmark 中四個延遲較高。&quot;,
+        &quot;missing&quot;: &quot;評測對象不是讀數驅動的介入，作為正式收錄仍缺 R 與 π。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;決定寫入的訊號是原始 hidden states 經端到端學得映射的輸出，缺合格的 interpretability 讀數，也沒有由讀數驅動的控制規則。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;pi&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;U2/affine map / adapter / flow&quot;,
+        &quot;label_zh&quot;: &quot;仿射映射／轉接模組／流模型&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.3–3.4 由生成器輸出 LoRA 因子，以低秩加法暫時改寫 receiver 目標線性層的前向計算，生成後即丟棄。正式迴圈資格仍取決於驅動訊號，本篇缺合格讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.10&quot;,
+        &quot;relation&quot;: &quot;不相符&quot;,
+        &quot;reason&quot;: &quot;§3.2 取各層 hidden states 只作為學得映射的輸入，層權重亦端到端學得，不是以固定公式算出的內部統計。§4.3.1 的 cosine similarity 只作事後分析，未用於決定寫入。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 54,
+        &quot;line_end&quot;: 54,
+        &quot;quote&quot;: &quot;arXiv:2605.13839v1  [cs.CL]  13 May 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 28,
+        &quot;line_end&quot;: 29,
+        &quot;quote&quot;: &quot;a learned parameter generator maps their internal activations into&quot;
+      },
+      {
+        &quot;line_start&quot;: 274,
+        &quot;line_end&quot;: 275,
+        &quot;quote&quot;: &quot;temperature-scaled softmax weights over learnable&quot;
+      },
+      {
+        &quot;line_start&quot;: 305,
+        &quot;line_end&quot;: 306,
+        &quot;quote&quot;: &quot;their generated LoRA updates are fused by a lightweight&quot;
+      },
+      {
+        &quot;line_start&quot;: 316,
+        &quot;line_end&quot;: 317,
+        &quot;quote&quot;: &quot;the frozen linear map is evaluated with this transient additive update&quot;
+      },
+      {
+        &quot;line_start&quot;: 325,
+        &quot;line_end&quot;: 325,
+        &quot;quote&quot;: &quot;The task loss Ltask is the standard masked next-token cross-entropy&quot;
+      },
+      {
+        &quot;line_start&quot;: 459,
+        &quot;line_end&quot;: 460,
+        &quot;quote&quot;: &quot;This selection emerges purely from&quot;
+      },
+      {
+        &quot;line_start&quot;: 369,
+        &quot;line_end&quot;: 370,
+        &quot;quote&quot;: &quot;Acc. ↑ 84.99 93.78 92.12 ↑ 7.13 ↓ 1.66&quot;
+      },
+      {
+        &quot;line_start&quot;: 537,
+        &quot;line_end&quot;: 537,
+        &quot;quote&quot;: &quot;Static-LoRA by 4.29 points on average&quot;
+      },
+      {
+        &quot;line_start&quot;: 567,
+        &quot;line_end&quot;: 567,
+        &quot;quote&quot;: &quot;Figure 5: Mismatched perturbation injection on GSM8K.&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2605.13839v1，日期 2026 年 5 月 13 日，符合年份門檻；未見正式出版資訊。TFLOW 讓 sender agent 對 prompt 做一次前向，取各層 hidden states，以可學的 softmax 層權重彙總後輸入參數生成器，產生 LoRA 因子，經可學的 scalar gate 融合後暫時注入 receiver。層權重、生成器與 gate 全部只以 masked next-token cross-entropy 加 diversity regulariser 端到端訓練（§3.5），原始激活只作為學得映射的輸入，沒有任何 interpretability 讀數參與決定寫入。依 RULEPACK 收錄條件第 4 條與「學出的打分元件」(2)，屬端到端學出的介入，對應 criterion-4，無合格 loop。§4.3 的成對 cosine similarity 分析只是事後描述，未驅動任何介入。權重空間通訊框架、五個 benchmark 的準確率與 token、延遲比較，以及 Static-LoRA 與錯配擾動消融可重用，因此列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2605.13839v1&quot;,
+    &quot;source_sha256&quot;: &quot;1103bf4d8c4bbd2da22feb02268f1ff5601a1d306e911bfbd8e18aa47fefa587&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2605.13839v1&quot;,
+    &quot;research_purpose&quot;: &quot;以權重空間通訊取代多代理 LLM 系統間的自然語言訊息，降低 token 用量、prefill 與 KV cache 成本，同時維持接近文字多代理系統的準確率。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.10.html">查有 read.10 · 模型內部統計量 的正式 loop</a></p></main></html>
