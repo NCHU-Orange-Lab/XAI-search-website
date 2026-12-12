@@ -9,53 +9,86 @@
   &quot;review&quot;: {
     &quot;id&quot;: &quot;2607.05310&quot;,
     &quot;status&quot;: &quot;candidate&quot;,
-    &quot;component&quot;: &quot;M3Bench（16,276 題，含 reliability、locality、generality、composition、temporality 等 10 項任務）、四種 editor 在 4 個醫療 VLM 上的比較，以及 memory-based editor 以 hidden state 距離閘門決定是否套用編輯 patch 的機制與半徑 α 敏感度分析。&quot;,
+    &quot;component&quot;: &quot;M3Bench 的 16,276 題與 10 項臨床導向評測任務、四種既有 editor 在四個醫療 VLM 與兩個通用 VLM 上的比較、GRACE／BalancEdit 的 hidden state 距離閘控、BELoRA 的介入位置消融，以及 latent geometry 與半徑敏感度分析。&quot;,
     &quot;components&quot;: [
       {
-        &quot;input&quot;: &quot;測試問題（影像加文字）在指定層的 hidden state，與編輯時存入 codebook 的 key。&quot;,
-        &quot;output&quot;: &quot;是否啟用對應的編輯 patch；BalancEdit 以正負 anchor 距離的加權和 α 決定動態半徑。&quot;,
-        &quot;model&quot;: &quot;LLaVA-Med、BioMed-Qwen、HuatuoGPT-Vision 7B／34B 等醫療 VLM，編輯作用於所選層（BalancEdit 為最後 MLP 層 up_projection）。&quot;,
-        &quot;timing&quot;: &quot;推論時逐樣本判定。&quot;,
-        &quot;verified&quot;: &quot;arXiv v1 §2.2、§4.1、表 1（L178–196、L412–425）。LLaVA-Med sequential editing 的 Overall 為 MEND 0.07、GRACE 0.07、BE 0.46、LoRA 0.21；§5.5（L570–594）以 α sweep 顯示半徑過小時編輯少觸發，過大時 key 合併造成干擾。&quot;,
-        &quot;missing&quot;: &quot;距離閘門是否屬合格 interpretability readout 待裁定；方法為既有 editor，非本文提出。&quot;
+        &quot;input&quot;: &quot;測試問題的 hidden state、指定層 codebook 中已存的 key、對應編輯值與個別啟用半徑。&quot;,
+        &quot;output&quot;: &quot;GRACE 以 cosine distance 找出最近的 key，落在已存半徑內時啟用對應編輯值，超出半徑時沿用原模型計算。&quot;,
+        &quot;model&quot;: &quot;GRACE 掛載於醫療 VLM 的指定層。附錄 D 說明預設編輯語言模型最後一層 MLP，backbone 保持凍結。&quot;,
+        &quot;timing&quot;: &quot;編輯階段新增或更新 codebook 項目，推論時逐樣本讀取 hidden state 並決定是否啟用 adaptor。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2.2、附錄 D.1（L178–190、L1263–1285）確認距離閘控及實際啟用方式。表 1、表 2（L411–425、L1009–1021）顯示 LLaVA-Med 7B 的 GRACE 單次編輯與序列編輯 Reliability 分別為 0.57、0.33，Overall 均為 0.07。相同順序下，MEND 的 Reliability 為 0.26、0.11，Overall 為 0.17、0.07。分數越高越好。&quot;,
+        &quot;missing&quot;: &quot;讀數、決策、介入與效果均有原文支持。依個案裁定與 G11，GRACE 為本文評測的既有 editor，不重複建立正式列。&quot;
       },
       {
-        &quot;input&quot;: &quot;SLAKE 與 VQA-RAD 的 4,000 組影像文字對的 embedding，以及編輯前後的概念 embedding。&quot;,
-        &quot;output&quot;: &quot;pairwise cosine similarity、mean resultant length、PCA 中的 centroid shift。&quot;,
-        &quot;model&quot;: &quot;多個醫療 VLM 的 latent space。&quot;,
-        &quot;timing&quot;: &quot;編輯前後的事後分析。&quot;,
-        &quot;verified&quot;: &quot;arXiv v1 §5.1–5.2、圖 4–5（L402–440、L465–486）。&quot;,
-        &quot;missing&quot;: &quot;讀數未回饋用於改變模型或輸出。&quot;
+        &quot;input&quot;: &quot;當下 hidden state、編輯層前一層的平均 hidden representation 所形成的 key、正負 anchor 與半徑係數 α。&quot;,
+        &quot;output&quot;: &quot;BalancEdit 以 key 至正負 anchor 的距離加權計算個別啟用半徑。當下表徵落在半徑內時使用已編輯的 transformation，否則使用原始層。&quot;,
+        &quot;model&quot;: &quot;LLaVA-Med、BioMed-Qwen、HuatuoGPT-Vision 7B／34B。§5.4 記載 BioQwen 的 BalancEdit 修改最後 MLP 層的 up_projection。&quot;,
+        &quot;timing&quot;: &quot;編輯階段建立 key、已編輯的 transformation 與個別半徑，推論時逐樣本比較距離並啟用對應 patch。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2.2、§4.1、附錄 D.3（L190–196、L385–396、L1306–1329）。表 1（L411–425）中，依 LLaVA-Med、BioQwen、Huatuo-7B、Huatuo-34B 順序，BalancEdit 的序列編輯 Overall 為 0.46、0.39、0.39、0.45，GRACE 為 0.07、0.23、0.25、0.27，LoRA 為 0.21、0.36、0.30、0.35。LLaVA-Med 上 BalancEdit 的 T-locality 為 0.71，LoRA 為 0.03，但 Reliability 分別為 0.60、0.96。&quot;,
+        &quot;missing&quot;: &quot;距離閘控符合 read.10 與 threshold gate，且已量測實際生成結果。依個案裁定與 G11，BalancEdit 屬既有 editor 的比較設定。&quot;
       },
       {
-        &quot;input&quot;: &quot;M3Bench 的單次與序列編輯請求。&quot;,
-        &quot;output&quot;: &quot;Reliability、I／T／M／C-locality 與 generality、Temporality、Overall 分數。&quot;,
-        &quot;model&quot;: &quot;4 個醫療 VLM 與 2 個通用 VLM（附錄）。&quot;,
-        &quot;timing&quot;: &quot;編輯後以 free autoregressive generation 評估。&quot;,
-        &quot;verified&quot;: &quot;arXiv v1 §4、表 1（L355–367、L412–425）。&quot;,
-        &quot;missing&quot;: &quot;benchmark 本身不含讀數驅動的介入。&quot;
+        &quot;input&quot;: &quot;沿用 BalancEdit 的 pooled hidden-state key、啟用半徑、編輯識別碼，以及不同 LM 深度與元件範圍的 LoRA adapter。&quot;,
+        &quot;output&quot;: &quot;BELoRA 以共用距離閘控決定是否同時啟用所選 blocks 的 LoRA adapter，並比較 LM、LM+projector、LM+projector+vision encoder 的編輯範圍。&quot;,
+        &quot;model&quot;: &quot;HuatuoGPT-Vision 7B，涉及語言模型、vision–language projector 與 vision encoder。&quot;,
+        &quot;timing&quot;: &quot;編輯時儲存各編輯的 LoRA 參數，推論時依最近 key 與已存半徑啟用相應 adapter。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5.4、圖 7、附錄 B.2 與 D.5（L527–559、L1036–1039、L1072–1095、L1334–1346）。表 7 的 LM+Proj Late 設定在 locality、generality、全部任務的 harmonic mean 分別為 0.54、0.48、0.49。LM Late 分別為 0.48、0.47、0.45，LM+Proj+Vision Late 分別為 0.52、0.48、0.48。正文指出 BELoRA 整體優於 BE 與 LoRA，但 composition 和 temporality 仍具挑戰。&quot;,
+        &quot;missing&quot;: &quot;§5.4 明確將此設定定位為 controlled ablation，沿用 BalancEdit 的讀數與閘控。比較重點為編輯參數形式、介入深度及元件範圍，未提出新的讀數控制機制。依個案裁定不另立正式列。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;SLAKE 與 VQA-RAD 的 4,000 組影像文字對、隨機抽取的 150 萬組 embedding 配對，以及編輯前後的概念 embedding。&quot;,
+        &quot;output&quot;: &quot;Pairwise cosine similarity、mean resultant length、PCA centroid shift，以及 single-finding 與 multi-finding 表徵重疊程度。&quot;,
+        &quot;model&quot;: &quot;多個醫療 VLM 的 latent space。§5.2 在 Huatuo-7B 比較 LoRA 與 BalancEdit 的目標及非目標概念漂移。&quot;,
+        &quot;timing&quot;: &quot;編輯前量測基礎表徵分布，編輯後進行事後幾何分析。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5.1–5.3、圖 4–6（L402–407、L427–452、L456–486、L490–516）。§5.1 報告平均 cosine similarity 約 0.8、mean resultant length 約 0.9。圖 5 顯示 LoRA 使四個主題的 centroid 均移動，BalancEdit 的移動主要集中於受編輯主題。圖 6 顯示 LoRA 傾向縮小 single-finding 與 multi-finding 的 centroid 距離，BalancEdit 則使其增大。&quot;,
+        &quot;missing&quot;: &quot;這些 read.10 統計用於診斷表徵分布與解釋編輯結果。原文未以其數值決定後續介入位置、閘控半徑或模型更新，也未驗證由此形成的新控制流程。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;不同 backbone、半徑係數 α、已形成的 key 數量、測試時的 trigger rate，以及被分派至相同編輯層的梯度。&quot;,
+        &quot;output&quot;: &quot;半徑敏感度、key 合併程度、記憶容量與編輯可靠性的關係，以及梯度相容性的事後分析。&quot;,
+        &quot;model&quot;: &quot;§5.5 比較 BioQwen 與 LLaVA-Med，附錄 C.1 另以 Huatuo-7B 的 BalancEdit 分析 200 次序列編輯。&quot;,
+        &quot;timing&quot;: &quot;比較不同 α 的完整編輯與推論結果，再分析 key 分派、trigger rate 與同層梯度的 cosine similarity。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5.5、圖 8、附錄 B.3、C.1、表 8–9（L565–599、L1099–1139、L1143–1206）。表 8 的 Image Generality 在 α=0.20 時，LLaVA-Med 的 trigger rate、key formed rate、任務分數分別為 0.88、0.24、0.72，Qwen 分別為 1.00、0.06、0.36。表 9 的 Huatuo-7B 在所有 α 下 trigger rate 均為 100%。α=0.01、0.05、0.50 時，儲存編輯所用的不同層數分別為 131、11、1，Task0 exact accuracy 分別為 0.930、0.685、0.465。附錄文字將 α≥0.05 的準確率概述為約 0.47–0.50，與表 9 的 α=0.05、0.08 數值不一致，此處採表 9。&quot;,
+        &quot;missing&quot;: &quot;α 依 benchmark 表現掃描選定，附錄 D.3（L1324–1327）未記載使用 geometry 或梯度相容性統計直接設定 α。敏感度分析未形成新的讀數驅動介入。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;VQA-RAD、PMC-VQA、PadChest-GR 與 SLAKE 所組成的 M3Bench，共 1,398 張不同影像、16,276 題，包含編輯請求及 probe questions。&quot;,
+        &quot;output&quot;: &quot;10 項任務的 Reliability、影像／文字／模態／組合各自的 Locality 與 Generality、Temporality，以及全部任務的 Overall harmonic mean。&quot;,
+        &quot;model&quot;: &quot;四個醫療 VLM 與兩個通用 VLM，評測 MEND、GRACE、BalancEdit 和 LoRA。通用 VLM 為 Qwen3.5-2B 與 Janus Pro-7B。&quot;,
+        &quot;timing&quot;: &quot;單次編輯及主要設定的 200 次序列編輯後，以 free autoregressive generation 評估實際答案。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3–4、圖 2–3、表 1、附錄 A.4–A.5、B.1、C.2、E.1（L265–290、L345–367、L411–425、L831–838、L939–958、L1001–1035、L1046–1071、L1207–1226、L1368–1386）。Locality 為 1−Flip，Generality 為 Fix，兩者按編輯請求進行 macro-average。表 1 的 LLaVA-Med 序列編輯 Overall 按 MEND、GRACE、BE、LoRA 順序為 0.07、0.07、0.46、0.21。表 2 的相應單次編輯 Overall 為 0.17、0.07、0.28、0.49。表 13 的 Janus Pro-7B 與 Qwen3.5-2B 序列編輯 Overall，BE 分別為 0.49、0.53，LoRA 分別為 0.36、0.40。以上均為原表分數，越高越好。&quot;,
+        &quot;missing&quot;: &quot;M3Bench 提供可重用的資料集、評測流程與對照結果。既有 editor 的讀數控制機制依個案裁定與 G11 不在本文重複立列。&quot;
       }
     ],
-    &quot;gap&quot;: &quot;§5 的 latent geometry 讀數只作事後診斷，未用來改變模型或輸出。memory-based editor 的 hidden state 距離閘門有介入與成效，但距離本身是否屬合格 interpretability readout 待確認，且屬既有方法。&quot;,
+    &quot;gap&quot;: &quot;GRACE／BalancEdit 已具合格 read.10、閘控決策、實際介入及生成結果，但屬既有方法的 benchmark 評測。BELoRA 沿用既有閘控進行架構消融。本文自行提出的 geometry 分析未回饋至介入決策，缺少由該分析驅動的模型改動及其成效驗證。&quot;,
     &quot;missing&quot;: [
-      &quot;R&quot;,
       &quot;scope&quot;
     ],
     &quot;mapping&quot;: [
       {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;相符&quot;,
+        &quot;reason&quot;: &quot;§2.2、§5.5 與附錄 D.1、D.3 顯示 GRACE 和 BalancEdit 比較當下 hidden state 與 codebook 中已存 key 的距離。依個案裁定，這種直接決定編輯啟用與否的表徵距離屬合格 internal statistics。&quot;
+      },
+      {
         &quot;target&quot;: &quot;pi1/threshold gate&quot;,
+        &quot;relation&quot;: &quot;相符&quot;,
+        &quot;reason&quot;: &quot;GRACE 使用已存 key 的個別半徑，BalancEdit 以正負 anchor 距離估計動態半徑。測試輸入落入接受範圍時啟用編輯，否則沿用原模型計算。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/add-on module&quot;,
         &quot;relation&quot;: &quot;操作相符&quot;,
-        &quot;reason&quot;: &quot;§2.2 與 §5.5 記載測試樣本 embedding 落在已存 key 的半徑 α 內才觸發編輯，否則走原始未編輯路徑。&quot;
+        &quot;reason&quot;: &quot;GRACE 在指定層掛載 adaptor，BalancEdit 依距離閘控選用已編輯的 transformation，BELoRA 則啟用對應的 LoRA adapter。推論時選用外掛模組符合 B17 所述 mech.05 的直接寫入面。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/affine map / adapter / flow&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;附錄 D.1、D.3、D.5 記載依 hidden state 距離啟用已儲存的編輯值、transformation 或 LoRA adapter。BELoRA 改變編輯參數的表示方式，保留 BalancEdit 的既有閘控。&quot;
       },
       {
         &quot;target&quot;: &quot;read.10&quot;,
-        &quot;relation&quot;: &quot;用途相近&quot;,
-        &quot;reason&quot;: &quot;閘門讀取 hidden state 與 key 的距離，接近表徵距離；但此 key 匹配是 editor 內建檢索機制，是否屬合格讀數待裁定。§5 的 cosine similarity 與 PCA 分析也屬表徵統計，但只作診斷。&quot;
-      },
-      {
-        &quot;target&quot;: &quot;criterion-2&quot;,
-        &quot;relation&quot;: &quot;排除依據相符&quot;,
-        &quot;reason&quot;: &quot;§5 latent geometry 分析用於解釋 editor 的 locality 差距，未據此改變模型、訓練、輸入或輸出。&quot;
+        &quot;relation&quot;: &quot;診斷元件相符&quot;,
+        &quot;reason&quot;: &quot;§5.1–5.3 的 pairwise cosine similarity、mean resultant length 與 PCA centroid shift 屬內部表徵統計。這些統計用於解釋 locality 與 generality 的差異，未形成額外的控制決策。&quot;
       }
     ],
     &quot;roles&quot;: [
@@ -67,6 +100,11 @@
       &quot;V&quot;
     ],
     &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Evaluating and Understanding Model Editing for&quot;
+      },
       {
         &quot;line_start&quot;: 4,
         &quot;line_end&quot;: 4,
@@ -83,6 +121,21 @@
         &quot;quote&quot;: &quot;M3Bench contains 16,276 questions&quot;
       },
       {
+        &quot;line_start&quot;: 105,
+        &quot;line_end&quot;: 105,
+        &quot;quote&quot;: &quot;first systematic study to benchmark existing model editing methods&quot;
+      },
+      {
+        &quot;line_start&quot;: 106,
+        &quot;line_end&quot;: 106,
+        &quot;quote&quot;: &quot;memory-based approaches (e.g., GRACE [12], BalancEdit [11])&quot;
+      },
+      {
+        &quot;line_start&quot;: 187,
+        &quot;line_end&quot;: 187,
+        &quot;quote&quot;: &quot;it treats the hidden state of a test question as a query&quot;
+      },
+      {
         &quot;line_start&quot;: 188,
         &quot;line_end&quot;: 188,
         &quot;quote&quot;: &quot;patch is triggered only if the query falls within a preset radius of a stored key.&quot;
@@ -90,17 +143,82 @@
       {
         &quot;line_start&quot;: 189,
         &quot;line_end&quot;: 189,
-        &quot;quote&quot;: &quot;the model defers to its original, unedited&quot;
+        &quot;quote&quot;: &quot;If the query is outside this radius, the model defers to its original, unedited&quot;
+      },
+      {
+        &quot;line_start&quot;: 266,
+        &quot;line_end&quot;: 266,
+        &quot;quote&quot;: &quot;We define 10 clinically grounded evaluation tasks&quot;
+      },
+      {
+        &quot;line_start&quot;: 349,
+        &quot;line_end&quot;: 349,
+        &quot;quote&quot;: &quot;We also compute an overall harmonic&quot;
+      },
+      {
+        &quot;line_start&quot;: 365,
+        &quot;line_end&quot;: 365,
+        &quot;quote&quot;: &quot;All of our model results are free autoregressive generation.&quot;
+      },
+      {
+        &quot;line_start&quot;: 411,
+        &quot;line_end&quot;: 411,
+        &quot;quote&quot;: &quot;Table 1: Sequential editing performance across models and methods&quot;
+      },
+      {
+        &quot;line_start&quot;: 413,
+        &quot;line_end&quot;: 413,
+        &quot;quote&quot;: &quot;LLaVA-Med BioQwen Huatuo-7b Huatuo-34b&quot;
+      },
+      {
+        &quot;line_start&quot;: 414,
+        &quot;line_end&quot;: 414,
+        &quot;quote&quot;: &quot;Metric MEND GRACE BE LORA MEND GRACE BE LORA MEND GRACE BE LORA MEND GRACE BE LORA&quot;
       },
       {
         &quot;line_start&quot;: 415,
         &quot;line_end&quot;: 415,
-        &quot;quote&quot;: &quot;Reliability 0.11 0.33 0.60 0.96&quot;
+        &quot;quote&quot;: &quot;Reliability 0.11 0.33 0.60 0.96 0.09 0.51 0.72 0.98 0.13 0.54 0.67 0.58 0.31 0.53 0.64 0.94&quot;
+      },
+      {
+        &quot;line_start&quot;: 419,
+        &quot;line_end&quot;: 419,
+        &quot;quote&quot;: &quot;T-locality 0.14 0.33 0.71 0.03 0.27 0.48 0.77 0.09 0.45 0.57 0.55 0.07 0.57 0.67 0.63 0.11&quot;
       },
       {
         &quot;line_start&quot;: 425,
         &quot;line_end&quot;: 425,
-        &quot;quote&quot;: &quot;Overall 0.07 0.07 0.46 0.21&quot;
+        &quot;quote&quot;: &quot;Overall 0.07 0.07 0.46 0.21 0.14 0.23 0.39 0.36 0.16 0.25 0.39 0.30 0.23 0.27 0.45 0.35&quot;
+      },
+      {
+        &quot;line_start&quot;: 443,
+        &quot;line_end&quot;: 443,
+        &quot;quote&quot;: &quot;A mean cosine similarity around 0.8 and R around 0.9&quot;
+      },
+      {
+        &quot;line_start&quot;: 465,
+        &quot;line_end&quot;: 465,
+        &quot;quote&quot;: &quot;We then connect representation geometry to the empirical locality gap between&quot;
+      },
+      {
+        &quot;line_start&quot;: 475,
+        &quot;line_end&quot;: 475,
+        &quot;quote&quot;: &quot;LoRA moves the centroids of all four topics, while BalancEdit&quot;
+      },
+      {
+        &quot;line_start&quot;: 536,
+        &quot;line_end&quot;: 536,
+        &quot;quote&quot;: &quot;we keep BalancEdit’s key-based activation mechanism&quot;
+      },
+      {
+        &quot;line_start&quot;: 547,
+        &quot;line_end&quot;: 547,
+        &quot;quote&quot;: &quot;we conduct a controlled ablation study&quot;
+      },
+      {
+        &quot;line_start&quot;: 552,
+        &quot;line_end&quot;: 552,
+        &quot;quote&quot;: &quot;hybrid BELoRA outperforms both BE and LoRA&quot;
       },
       {
         &quot;line_start&quot;: 574,
@@ -108,16 +226,91 @@
         &quot;quote&quot;: &quot;test sample triggers an edit if its embedding falls within α of at least one key.&quot;
       },
       {
-        &quot;line_start&quot;: 465,
-        &quot;line_end&quot;: 465,
-        &quot;quote&quot;: &quot;We then connect representation geometry to the empirical locality gap&quot;
+        &quot;line_start&quot;: 580,
+        &quot;line_end&quot;: 580,
+        &quot;quote&quot;: &quot;them rarely, leading to under-correction. When α is too large, keys merge aggres-&quot;
+      },
+      {
+        &quot;line_start&quot;: 833,
+        &quot;line_end&quot;: 833,
+        &quot;quote&quot;: &quot;1398 unique images paired with16,276 questions&quot;
+      },
+      {
+        &quot;line_start&quot;: 1020,
+        &quot;line_end&quot;: 1020,
+        &quot;quote&quot;: &quot;Overall 0.17 0.07 0.07 0.07 0.28 0.46 0.49 0.21&quot;
+      },
+      {
+        &quot;line_start&quot;: 1084,
+        &quot;line_end&quot;: 1084,
+        &quot;quote&quot;: &quot;Component Scope HarMean of Loc HarMean of Gen HarMean of Everything&quot;
+      },
+      {
+        &quot;line_start&quot;: 1088,
+        &quot;line_end&quot;: 1088,
+        &quot;quote&quot;: &quot;LM+Proj Late 0.54 0.48 0.49&quot;
+      },
+      {
+        &quot;line_start&quot;: 1190,
+        &quot;line_end&quot;: 1190,
+        &quot;quote&quot;: &quot;0.01 131 109.56 0.06 0.692 0.930&quot;
+      },
+      {
+        &quot;line_start&quot;: 1192,
+        &quot;line_end&quot;: 1192,
+        &quot;quote&quot;: &quot;0.05 11 6.44 0.375 0.824 0.685&quot;
+      },
+      {
+        &quot;line_start&quot;: 1196,
+        &quot;line_end&quot;: 1196,
+        &quot;quote&quot;: &quot;0.50 1 1.00 1.00 0.867 0.465&quot;
+      },
+      {
+        &quot;line_start&quot;: 1200,
+        &quot;line_end&quot;: 1200,
+        &quot;quote&quot;: &quot;saturated at 100% for all runs.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1273,
+        &quot;line_end&quot;: 1273,
+        &quot;quote&quot;: &quot;retrieves the nearest key under a distance function, and applies the associated&quot;
+      },
+      {
+        &quot;line_start&quot;: 1274,
+        &quot;line_end&quot;: 1274,
+        &quot;quote&quot;: &quot;value only if the query falls within the stored radius&quot;
+      },
+      {
+        &quot;line_start&quot;: 1282,
+        &quot;line_end&quot;: 1282,
+        &quot;quote&quot;: &quot;Distance metric grace-distance: cosine (alternative: l2).&quot;
+      },
+      {
+        &quot;line_start&quot;: 1313,
+        &quot;line_end&quot;: 1313,
+        &quot;quote&quot;: &quot;compared against stored keys using a distance function&quot;
+      },
+      {
+        &quot;line_start&quot;: 1321,
+        &quot;line_end&quot;: 1321,
+        &quot;quote&quot;: &quot;The radius is computed as a convex combination of the key-to-positive and key-&quot;
+      },
+      {
+        &quot;line_start&quot;: 1327,
+        &quot;line_end&quot;: 1327,
+        &quot;quote&quot;: &quot;{0.01, 0.02, 0.05, 0.08, 0.1, 0.2, 0.5, 0.8} based on benchmark performance.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1344,
+        &quot;line_end&quot;: 1344,
+        &quot;quote&quot;: &quot;multi-block, shared-routing editor in which one routed edit activates coordinated&quot;
       }
     ],
-    &quot;reason&quot;: &quot;書目題名與正文首頁一致，首頁標示 arXiv:2607.05310v1，日期 2026-07-06，符合年份門檻；正式出版資訊未獲確認。本文提出 M3Bench 醫療 VLM model editing benchmark，評測既有的 MEND、LoRA、GRACE、BalancEdit 四種 editor（§2.2、§4、表 1），並在 §5 以 cosine similarity、mean resultant length 與 PCA 分析 latent space geometry。§5 的 geometry 分析只用於解釋行為差異，未回饋去改變模型或輸出，對應 criterion-2。GRACE／BalancEdit 以測試問題的 hidden state 與已存 key 的距離是否落在半徑內決定是否啟用編輯 patch，§5.5 與 BELoRA 沿用此機制；此距離閘門是否屬合格 interpretability readout 未見現行條文明確處理，且屬既有方法的評測而非本文提出的 loop，因此不立正式列，列為候選並記規則疑義。benchmark、資料集與 editor 比較結果可重用。&quot;,
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2607.05310v1，首次公開日為 2026-07-06，符合年份門檻。所附原文未確認正式出版資訊。本文提出 M3Bench，評測既有的 MEND、LoRA、GRACE、BalancEdit 四種 editor。依個案裁定，GRACE 與 BalancEdit 以 hidden state 和已存 key 的距離決定是否啟用編輯 patch，確屬 read.10 與 threshold gate。依 G11，本篇屬評測既有 editor 的 benchmark 論文，未提出新的讀數控制機制，不重複建立正式列。§5.4 的 BELoRA 沿用 BalancEdit 的距離閘控，作為比較介入深度與元件範圍的 controlled ablation。§5 的 latent geometry 分析用於解釋既有 editor 的行為差異，未據此改變模型或輸出，該部分適用 criterion-2。M3Bench、既有 editor 的比較結果與敏感度分析具重用價值，維持候選。&quot;,
     &quot;source_url&quot;: &quot;https://arxiv.org/abs/2607.05310v1&quot;,
     &quot;source_sha256&quot;: &quot;72378d1cbb2b9604c7a6366cc20f024888bd89c219f2ba6c2d0e306beab6ba3b&quot;,
     &quot;source_version&quot;: &quot;https://arxiv.org/abs/2607.05310v1&quot;,
-    &quot;research_purpose&quot;: &quot;建立臨床導向的醫療 VLM model editing benchmark，評估既有 editor 在部署後修正錯誤時的可靠性、局部性與泛化性，並以 latent space geometry 解釋其差異。&quot;,
+    &quot;research_purpose&quot;: &quot;建立臨床導向的醫療 VLM model editing benchmark，評估部署後修正錯誤的 reliability、locality、generality 與 temporal consistency，並分析 latent space geometry、編輯位置及記憶閘控半徑如何影響不同 editor 的表現。&quot;,
     &quot;proposals&quot;: []
   }
 }</pre><p><a href="../class-read.10.html">查有 read.10 · 模型內部統計量 的正式 loop</a></p></main></html>
