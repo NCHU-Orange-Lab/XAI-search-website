@@ -2,31 +2,82 @@
   &quot;id&quot;: &quot;2505.21785&quot;,
   &quot;title&quot;: &quot;Born a Transformer -- Always a Transformer? On the Effect of Pretraining on Architectural Abilities&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2505.21785&quot;,
-  &quot;status&quot;: &quot;待規則裁定&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
   &quot;source_note&quot;: &quot;&quot;,
   &quot;review&quot;: {
     &quot;id&quot;: &quot;2505.21785&quot;,
-    &quot;status&quot;: &quot;rule_pending&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
     &quot;component&quot;: &quot;唯一順向與逆向複製的 induction／anti-induction 路徑修補、逐頭與逐層注意力分析、長度泛化基準，以及按任務微調的對照。&quot;,
-    &quot;gap&quot;: &quot;圖 7a 的注意力排名及圖 26 的逐層分數差用於描述。圖 7b 依預先定義的位置關係對所有頭施作路徑修補，第一遍讀出的活化決定第二遍寫入值。因果效果由修補後的準確率取得，原文未報告再用這項效果選擇另一個介入。按任務微調、從頭訓練和提示比較也未使用這些機制分析讀數來決定操作。&quot;,
-    &quot;missing&quot;: [],
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;唯一順向複製（UF）與唯一逆向複製（UB）的目標 token 對來源 token 的注意力權重，以及預訓練與微調後 checkpoint 的逐層注意力分數。&quot;,
+        &quot;output&quot;: &quot;各 attention head 的 induction／anti-induction 平均注意力分數、排名前 10% 的 head 分布，以及每層注意力分數總和在微調前後的差異。&quot;,
+        &quot;model&quot;: &quot;GPT-2 及其任務微調版本，讀取 attention heads 的內部注意力權重。&quot;,
+        &quot;timing&quot;: &quot;在預訓練及微調完成後進行機制分析。&quot;,
+        &quot;verified&quot;: &quot;arXiv v3 §4.4、圖 7a、附錄 E 圖 26（L467–469、L515–520、L2251–2256）。圖 7a 涵蓋來源長度 3–10，UF 微調增強 induction heads，UB 微調增強 anti-induction heads。圖 26 顯示微調後各任務相關的注意力強度在模型最上方三分之一的層達到高峰。&quot;,
+        &quot;missing&quot;: &quot;注意力排名與逐層差異未用於指定微調對象或選擇後續 path patching 的作用位置，缺少讀數驅動的控制決策及改善介入。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;100 個隨機生成的小寫英文字母字串，以及第一遍前向在預設路徑受到干預後保存的 K／V 活化。基礎模型使用 10 個 few-shot 範例，微調模型沿用訓練時的 tokenization 與分隔方式。&quot;,
+        &quot;output&quot;: &quot;分別移除 induction 或 anti-induction 路徑後的複製結果與準確率，據以量測各類路徑對 UF、UB 的因果貢獻。&quot;,
+        &quot;model&quot;: &quot;圖 7b 所列 Llama、Qwen、GPT-2 與微調後 GPT-2，作用於各 attention head 內指定位置之間的 K／V 活化。&quot;,
+        &quot;timing&quot;: &quot;診斷時對同一輸入執行兩遍前向。第一遍干預並保存活化，第二遍依預定路徑覆寫活化，再量測任務準確率。&quot;,
+        &quot;verified&quot;: &quot;arXiv v3 §4.4、圖 7b、附錄 E（L459–467、L489–514、L520–523、L2207–2237）。序列長度為 5、7、9，對照包含 Vanilla 與移除另一類路徑。移除 induction 路徑使 UF 表現大幅下降，對 UB 影響極小。移除 anti-induction 路徑則主要破壞 UB。作者報告微調後 checkpoint 移除相關路徑時準確率降至 0，移除另一類路徑則無影響。&quot;,
+        &quot;missing&quot;: &quot;兩遍前向共同完成一次因果診斷。介入類型與位置預先指定，量測結果未再驅動下游控制決策或改善介入。依 G10 與 B01，兩種複製方向上的選擇性退化均屬 pure diagnosis。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;六種檢索任務及四種複製任務的合成資料，包含唯一與非唯一 token、左右檢索、首次與末次出現、順向與逆向複製。&quot;,
+        &quot;output&quot;: &quot;按任務微調後的模型，以及不同序列長度上的準確率與訓練 loss。&quot;,
+        &quot;model&quot;: &quot;GPT-2-XL 1.5B，使用 APE，按任務進行 supervised fine-tuning。&quot;,
+        &quot;timing&quot;: &quot;以標準 next-token objective 微調，僅計算答案區段的 loss，完成後評估較長序列的泛化。&quot;,
+        &quot;verified&quot;: &quot;arXiv v3 §4.3、圖 6、附錄 D、圖 25（L412–453、L2094–2206）。基礎模型在微調前各任務表現接近零。作者只報告訓練 loss 收斂至 0 的 seeds。圖 6 顯示 UL、UR、UF、UB、NLFirst、NRFirst 在分布外測試維持 100% 準確率，NLLast、NRLast、NF、NB 則下降。附錄 D.3 記載複製任務 train／val／test 為 50k／5k／5k，訓練與驗證長度上限 100 指不含分隔符的輸入與目標合計長度，測試長度為 101–200。&quot;,
+        &quot;missing&quot;: &quot;微調由任務定義及答案區段決定，未使用圖 7 或圖 26 的讀數選擇訓練資料、loss、參數更新範圍或介入強度。微調改善不能補足因果診斷與控制決策之間的缺口。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;各長度的合成檢索與複製字串、不同 prompt 模板，以及從頭訓練的 APE／RoPE Transformer 對照。&quot;,
+        &quot;output&quot;: &quot;跨模型、任務、方向、token 唯一性與序列長度的準確率，以及與 C-RASP[pos] 理論預測的比較。&quot;,
+        &quot;model&quot;: &quot;Llama3.1–8B／70B、Qwen2.5–7B／32B 的 completion 與 instruction-tuned 版本，以及從頭訓練的小型 decoder-only Transformer。附錄另含 Qwen3。&quot;,
+        &quot;timing&quot;: &quot;推論時比較固定 prompt 設定，另於從頭訓練完成後比較不同長度區間的泛化。&quot;,
+        &quot;verified&quot;: &quot;arXiv v3 §4.1、圖 3、附錄 B 圖 8–9、附錄 C 圖 10–24（L238–243、L245–293、L1027–1066、L1159、L1241–1245、L1395–1409、L1651–1654）。主實驗每個長度使用 1,500 個測試字串，長度為 10、20、30、40、50、100，採三個獨立 seeds。預訓練模型普遍較擅長向右檢索與順向複製。從頭訓練的模型未呈現相同方向偏差。直接訓練 RoPE 模型執行 UF／UB 未達完美長度泛化，圖 9 的 UF／UB 結果取自反覆套用 UR／UL 模型。&quot;,
+        &quot;missing&quot;: &quot;prompt 比較與模型設定選擇未依內部機制讀數決定。附錄 B 的超參數掃描以任務準確率選擇設定，無合格的 interpretability readout 驅動介入。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;合成 Lorem Ipsum 段落、模型複製輸出及合成 Git commit history，另以 ambiguous／unambiguous token 分組。&quot;,
+        &quot;output&quot;: &quot;複製錯誤起始位置的分析、不同長度的 bigram 成功率，以及順向與逆向排列 commit 的任務準確率。&quot;,
+        &quot;model&quot;: &quot;Llama 3 與 Qwen2.5 文字模型。Git commit history 的主要比較保留 Llama 3，Qwen2.5 因初步測試表現過低而排除。&quot;,
+        &quot;timing&quot;: &quot;生成完成後進行序列對齊、錯誤分類與任務評測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v3 §4.2、圖 4–5、附錄 C.5–C.6、表 8（L311–359、L360–388、L1655–1675、L1992–2006、L2036–2048、L2080–2082）。表 8 的延伸測試使用單一 seed。在 5k tokens 時，Llama3-70B-Instruct 的 unambiguous／ambiguous 成功率為 0.99／0.76，Qwen2.5-7B-Instruct 為 0.99／0.19。Git 評測共 18,000 筆合成案例，Llama 3 順向排列接近完美，逆向排列準確率下降。Qwen2.5 初步測試準確率不超過 10%。&quot;,
+        &quot;missing&quot;: &quot;錯誤分析來自輸入與完成輸出的比對，未用於當次生成的修正。§5（L555–560）將決定何時使用外部工具的策略列為未來研究方向，尚未實作及驗證。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;圖 7a 的注意力排名及圖 26 的逐層分數差僅用於描述。圖 7b 按預先指定的位置關係對所有 attention heads 施作 path patching，第一遍讀出的活化提供第二遍的覆寫值，修補後的準確率用於驗證因果作用。缺少以這些診斷結果決定下游介入、實際執行該介入並驗證改善或可控性的連結。按任務微調、從頭訓練及提示比較均未使用這些機制分析讀數決定操作。&quot;,
+    &quot;missing&quot;: [
+      &quot;pi&quot;,
+      &quot;U&quot;,
+      &quot;E&quot;
+    ],
     &quot;mapping&quot;: [
       {
         &quot;target&quot;: &quot;read.10&quot;,
-        &quot;relation&quot;: &quot;讀數形式相符，收錄資格待裁定&quot;,
-        &quot;reason&quot;: &quot;附錄 E 直接保存同一輸入在第一遍前向的 K／V 活化，供第二遍覆寫。圖 7a 的平均注意力分數也屬內部統計量，該排名未用於選擇圖 7b 的路徑。&quot;
+        &quot;relation&quot;: &quot;讀數形式相符&quot;,
+        &quot;reason&quot;: &quot;附錄 E 保存同一輸入在第一遍前向的 K／V 活化，供第二遍覆寫。圖 7a 的平均注意力分數亦屬模型內部統計量。這些讀數用於診斷，圖 7a 的排名未用於選擇圖 7b 的介入路徑。&quot;
       },
       {
         &quot;target&quot;: &quot;U2/clamp / overwrite&quot;,
-        &quot;relation&quot;: &quot;操作相符&quot;,
-        &quot;reason&quot;: &quot;圖 7b 在第二遍前向按固定位置關係，以保存的 K 或 V 活化覆寫對應注意力邊的活化。&quot;
+        &quot;relation&quot;: &quot;診斷操作相符&quot;,
+        &quot;reason&quot;: &quot;圖 7b 在第二遍前向依固定位置關係，以第一遍保存的 K 或 V 活化覆寫對應注意力邊的活化。此操作是因果定位實驗的一部分。&quot;
       },
       {
         &quot;target&quot;: &quot;read.08&quot;,
-        &quot;relation&quot;: &quot;因果定位相符&quot;,
-        &quot;reason&quot;: &quot;圖 7b 以未修補模型及移除另一類路徑作對照，在圖示序列長度 5、7、9 量測複製準確率。移除與任務方向相符的路徑使準確率大幅下降，作者報告微調檢查點可降至零。這項因果量測的結果未再作為控制訊號。&quot;
+        &quot;relation&quot;: &quot;因果定位元件相符&quot;,
+        &quot;reason&quot;: &quot;圖 7b 以未修補模型及移除另一類路徑作對照，在序列長度 5、7、9 量測複製準確率。移除與任務方向相符的路徑使準確率大幅下降，微調後的 checkpoint 可降至零。這項因果量測結果未再用於選擇元件或決定後續寫入。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/ablate&quot;,
+        &quot;relation&quot;: &quot;診斷操作相符&quot;,
+        &quot;reason&quot;: &quot;§4.4 與附錄 E 分別移除 induction 和 anti-induction 路徑，驗證兩者對不同複製方向的必要性。依 G10，單向破壞造成的退化屬 B01 pure diagnosis。&quot;
       }
     ],
     &quot;roles&quot;: [
@@ -39,6 +90,16 @@
     ],
     &quot;evidence&quot;: [
       {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Born a Transformer – Always a Transformer? On the&quot;
+      },
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;Effect of Pretraining on Architectural Abilities&quot;
+      },
+      {
         &quot;line_start&quot;: 46,
         &quot;line_end&quot;: 46,
         &quot;quote&quot;: &quot;39th Conference on Neural Information Processing Systems (NeurIPS 2025).&quot;
@@ -49,14 +110,79 @@
         &quot;quote&quot;: &quot;arXiv:2505.21785v3  [cs.LG]  23 Oct 2025&quot;
       },
       {
+        &quot;line_start&quot;: 397,
+        &quot;line_end&quot;: 397,
+        &quot;quote&quot;: &quot;we carry out task-specific supervised fine-tuning&quot;
+      },
+      {
+        &quot;line_start&quot;: 423,
+        &quot;line_end&quot;: 423,
+        &quot;quote&quot;: &quot;the standard next-token objective but&quot;
+      },
+      {
+        &quot;line_start&quot;: 450,
+        &quot;line_end&quot;: 450,
+        &quot;quote&quot;: &quot;the Directional Bias of pretrained models disappears with fine-tuning&quot;
+      },
+      {
+        &quot;line_start&quot;: 460,
+        &quot;line_end&quot;: 460,
+        &quot;quote&quot;: &quot;conduct a patching experiment to confirm that removal of induction heads hurts performance&quot;
+      },
+      {
+        &quot;line_start&quot;: 465,
+        &quot;line_end&quot;: 465,
+        &quot;quote&quot;: &quot;relevant heads drops the accuracy to zero, while removing another type of heads has no effect&quot;
+      },
+      {
+        &quot;line_start&quot;: 498,
+        &quot;line_end&quot;: 498,
+        &quot;quote&quot;: &quot;5 7 9&quot;
+      },
+      {
+        &quot;line_start&quot;: 513,
+        &quot;line_end&quot;: 513,
+        &quot;quote&quot;: &quot;Vanilla&quot;
+      },
+      {
         &quot;line_start&quot;: 515,
         &quot;line_end&quot;: 515,
         &quot;quote&quot;: &quot;Top-10-percent attention heads ranked by their attention score&quot;
       },
       {
+        &quot;line_start&quot;: 520,
+        &quot;line_end&quot;: 520,
+        &quot;quote&quot;: &quot;Patching experiment that ablates each family of heads while measuring task&quot;
+      },
+      {
+        &quot;line_start&quot;: 521,
+        &quot;line_end&quot;: 521,
+        &quot;quote&quot;: &quot;For UF, removing induction heads (red → green) is fatal, whereas ablating anti-induction&quot;
+      },
+      {
+        &quot;line_start&quot;: 522,
+        &quot;line_end&quot;: 522,
+        &quot;quote&quot;: &quot;heads is inconsequential (red → blue); the roles reverse for UB.&quot;
+      },
+      {
+        &quot;line_start&quot;: 2165,
+        &quot;line_end&quot;: 2165,
+        &quot;quote&quot;: &quot;the combined input/target length is 100&quot;
+      },
+      {
+        &quot;line_start&quot;: 2208,
+        &quot;line_end&quot;: 2208,
+        &quot;quote&quot;: &quot;We randomly generate 100 strings containing letters of the English alphabet in lowercase.&quot;
+      },
+      {
         &quot;line_start&quot;: 2221,
         &quot;line_end&quot;: 2221,
         &quot;quote&quot;: &quot;In all heads, replace the V activation&quot;
+      },
+      {
+        &quot;line_start&quot;: 2223,
+        &quot;line_end&quot;: 2223,
+        &quot;quote&quot;: &quot;save K and V activations at position P + 1 in the input string.&quot;
       },
       {
         &quot;line_start&quot;: 2225,
@@ -69,21 +195,16 @@
         &quot;quote&quot;: &quot;with the activation saved in the&quot;
       },
       {
-        &quot;line_start&quot;: 465,
-        &quot;line_end&quot;: 465,
-        &quot;quote&quot;: &quot;relevant heads drops the accuracy to zero&quot;
-      },
-      {
-        &quot;line_start&quot;: 2165,
-        &quot;line_end&quot;: 2165,
-        &quot;quote&quot;: &quot;the combined input/target length is 100&quot;
+        &quot;line_start&quot;: 2251,
+        &quot;line_end&quot;: 2251,
+        &quot;quote&quot;: &quot;Difference in sum of attention scores per layer between fine-tuned and base models.&quot;
       }
     ],
-    &quot;reason&quot;: &quot;正文題名與書目相符，差異為破折號排版。第 46 行列 NeurIPS 2025，符合正式出版年份門檻。第 47 行的 2025-10-23 是 arXiv v3 日期，所供原文未列首版確切公開日。附錄 E 證實圖 7b 的兩階段路徑修補會讀取第一遍前向所保存的活化，並將其寫入第二遍前向。圖 7b 有對應的行為對照。待裁定的是這個因果定位實驗內部的固定讀寫程序是否足以構成正式收錄的介入鏈。&quot;,
+    &quot;reason&quot;: &quot;正文題名與書目相符，差異僅為破折號排版。書目所載首次公開年為 2025，正文首頁確認正式發表於 NeurIPS 2025，符合年份門檻。2025-10-23 為 arXiv v3 日期，所附原文未列首版確切公開日。依個案裁定及 G10，§4.4 圖 7b 的兩遍前向共同構成一次 activation patching 因果定位實驗。第一遍保存的活化確實用於第二遍覆寫，但介入位置與操作由實驗預先指定，目的在量測移除特定路徑造成的效能退化。作者未將因果量測結果用於後續改善介入，屬 B01 pure diagnosis，記 criterion-2。圖 7a 與圖 26 的注意力分析亦未驅動後續介入。§4.3 的任務微調雖能消除方向偏差，其訓練操作未由上述讀數決定。保留可重用的機制分析、因果驗證與評測元件，列為 candidate。&quot;,
     &quot;source_url&quot;: &quot;https://arxiv.org/abs/2505.21785v3&quot;,
     &quot;source_sha256&quot;: &quot;50e4b9768f38432a58a9656f65f08f59afdffd88dbd644ffc920c5dd14e53cbc&quot;,
     &quot;source_version&quot;: &quot;https://arxiv.org/abs/2505.21785v3&quot;,
-    &quot;research_purpose&quot;: &quot;檢驗預訓練是否改變 Transformer 在檢索與複製上的方向偏差及長度泛化，並利用路徑修補查明 induction 與 anti-induction 迴路對唯一順向與逆向複製的因果作用。&quot;,
+    &quot;research_purpose&quot;: &quot;檢驗預訓練是否改變 Transformer 在檢索與複製上的方向偏差及長度泛化，並利用 path patching 查明 induction 與 anti-induction 迴路對唯一順向與逆向複製的因果作用。&quot;,
     &quot;proposals&quot;: []
   }
 }</pre><p><a href="../class-read.10.html">查有 read.10 · 模型內部統計量 的正式 loop</a></p><p><a href="../class-read.08.html">查有 read.08 · 元件的因果定位 的正式 loop</a></p></main></html>
