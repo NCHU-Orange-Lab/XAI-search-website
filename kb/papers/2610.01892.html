@@ -2,8 +2,369 @@
   &quot;id&quot;: &quot;2610.01892&quot;,
   &quot;title&quot;: &quot;Selection-Based Structured Reasoning: Toward Efficient Multimodal Search Agents&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.01892&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.01892&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;SSR 的固定自然語言推理候選庫、以平均 token log-likelihood 進行平行評分的選擇策略、逐回合插入推理文字的 context 介入、聯合訓練目標，以及多模態搜尋任務的成功率與延遲評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;當下多模態互動歷史、初始問題、先前行動與工具觀察，以及六個固定的自然語言推理候選。&quot;,
+        &quot;output&quot;: &quot;各候選的平均 token log-likelihood、經 softmax 正規化的候選選擇機率，以及選中的單一推理候選。&quot;,
+        &quot;model&quot;: &quot;Qwen3-VL-2B／4B。評分與行動生成共用模型參數及 system prompt，未增加額外分類頭。&quot;,
+        &quot;timing&quot;: &quot;每個代理回合生成行動之前，以 teacher-forced prefill 平行評分。候選庫在訓練與評測期間保持固定。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §3.1–3.2、圖 2、式（1）至（2）、附錄 A.1 Algorithm 1 與附錄 E 表 6（L398–439、L927–940、L983–1000、L1251–1254、L1263–1277）。預設長度正規化指數 α = 1。候選涵蓋一般知識、直接讀圖、檢視影像細節、以圖辨識、查詢事實及依據已取得的證據回答。&quot;,
+        &quot;missing&quot;: &quot;分數完全取自最終 token log-probability。共享 KV cache 用於重用運算，沒有讀取其內部數值作為候選選擇依據。依 G04 缺合格 R。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;選中的推理文字、當下 context，以及後續工具傳回的觀察。&quot;,
+        &quot;output&quot;: &quot;插入完整推理文字後的 context、模型生成的工具呼叫或最終答案，以及供下一回合使用的更新歷史。&quot;,
+        &quot;model&quot;: &quot;Qwen3-VL 多模態搜尋代理及其工具介面，直接作用位置為 input / context。&quot;,
+        &quot;timing&quot;: &quot;推論時逐回合執行。非終止行動取得新觀察後，下一回合重新評分候選。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §3.1–3.2、§4.6、附錄 A.1 Algorithm 1 與附錄 F（L402–409、L425–429、L755–762、L1000–1015、L1280–1286）。原文報告 99.9% 的回合中，生成的行動類型符合所選候選的預期行動類型。候選提供自然語言指引，具體行動參數由模型生成。&quot;,
+        &quot;missing&quot;: &quot;已確認 context 寫入與跨回合更新，仍缺合格讀數驅動的選擇。工具呼叫內的座標屬行動參數，原文未將其作為另一個獨立診斷讀數來選擇推理候選。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;由 Gemini 3.1 Pro 產生並映射至候選標籤的訓練軌跡、指定候選、正確行動，以及模型的候選和行動機率。&quot;,
+        &quot;output&quot;: &quot;共同最佳化候選 categorical selection loss 與行動 token loss 的 SFT 模型。&quot;,
+        &quot;model&quot;: &quot;Qwen3-VL-4B，候選選擇與行動生成共用參數。&quot;,
+        &quot;timing&quot;: &quot;SFT 資料建構與訓練期間。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §3.3 式（4）、§4.3、表 2 及 AI Use Statement（L461–478、L597–601、L632–633、L777–780）。SFT-SSR 與 SFT-freeform 的平均成功率分別為 54.57% 與 54.55%，每回合平均推理延遲為 0.062 與 0.770 秒，每題平均模型延遲為 3.318 與 5.308 秒。&quot;,
+        &quot;missing&quot;: &quot;作者使用生成軌跡與候選標籤作為任務監督。原文未提供由受控模型內部讀數決定標籤、資料選擇或 loss 權重的證據。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;多模態訓練問題、候選選擇及行動機率、rollout 軌跡、答案正確性與格式獎勵。訓練資料共 3,859 筆，包含 FVQA-train 1,894 筆、DeepEyes-4K 非選擇題 425 筆、Visual-Probe-train 912 筆及 DeepEyes-4K 選擇題 628 筆。&quot;,
+        &quot;output&quot;: &quot;以候選 categorical importance ratio 與行動 token importance ratios 聯合最佳化的 GRPO、GSPO 或 SAPO 模型。&quot;,
+        &quot;model&quot;: &quot;Qwen3-VL-4B 適用三種 RL 目標，Qwen3-VL-2B 另有 GRPO 設定。Qwen3-VL-32B-Instruct 評估非選擇題最終答案。&quot;,
+        &quot;timing&quot;: &quot;RL rollout 與參數更新期間。GRPO 每個新 rollout minibatch 對應一次 optimizer step，GSPO 與 SAPO 另討論重用 rollout 的情形。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §3.3 式（5）至（6）、§4.3 表 2、附錄 A.2 Algorithm 2、附錄 B、附錄 D 表 5 及附錄 F（L479–512、L626–631、L634–635、L947–964、L1020–1059、L1091–1098、L1117–1143、L1221–1227、L1287–1295）。4B 的 GRPO-SSR 成功率為 61.37%，高於 freeform 的 58.65%。GSPO-SSR 為 58.60%，低於 freeform 的 60.45%。SAPO-SSR 為 60.46%，低於 freeform 的 61.26%。2B 的 GRPO-SSR 為 51.26%，高於 freeform 的 49.98%。作者將 GSPO 與 SAPO 的下降歸因於 selector-gradient approximation 的可能影響，原文以假說表述。&quot;,
+        &quot;missing&quot;: &quot;候選及行動的策略機率、最終答案評分與固定格式檢查均未形成合格 R。附錄 B 的梯度只用於參數最佳化，沒有以梯度替輸入或內部元件打分的歸因流程。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;完整候選文字、候選索引、使用或不使用 SFT warm start 的 autoregressive 推理設定，以及不同規模的推理候選庫。&quot;,
+        &quot;output&quot;: &quot;各種推理表示與生成策略的平均任務成功率、候選選擇分布及行動一致性。&quot;,
+        &quot;model&quot;: &quot;Qwen3-VL-4B 多模態搜尋代理。&quot;,
+        &quot;timing&quot;: &quot;正文方法比較與消融評測期間。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §4.5–4.6、表 4、圖 3–4（L663–690、L691–704、L727–751、L755–762）。完整候選文字與 index-only 的平均成功率分別為 61.37% 與 58.98%。autoregressive 設定有 SFT 時為 60.01%，無 SFT 時為 60.23%，後者未能維持候選庫限制而退回 freeform。候選庫大小為 1、2、4、6 時，平均成功率依序為 37.24%、54.51%、59.31%、61.37%。&quot;,
+        &quot;missing&quot;: &quot;index-only 仍使用式（1）的最終輸出機率。autoregressive 比較未實作獨立的中間推理判讀器。候選庫大小與表示方式的消融驗證方法設計，未補足合格 R。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;MMSearch、HR-MMSearch、FVQA-test、SimpleVQA、LiveVQA、MAT-Search 與 InfoSeek 七個 benchmark 的任務結果，以及每個 benchmark 抽取 100 題的延遲評測資料。&quot;,
+        &quot;output&quot;: &quot;成功率、每回合平均與 p95 推理延遲、每題平均與 p95 模型推論延遲，以及 effective reasoning throughput。&quot;,
+        &quot;model&quot;: &quot;Qwen3-VL-2B／4B 及多種搜尋代理與效率基線。延遲評測使用 NVIDIA H100 GPU 和離線 SGLang。&quot;,
+        &quot;timing&quot;: &quot;訓練完成後的任務評測與推論 profiling。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §4.1–4.4、表 1–3、附錄 D.2 與附錄 G 圖 5（L515–538、L549–595、L614–662、L1214–1217、L1228–1250、L1296–1302、L1333–1342）。表 1 的 4B SSR 七項平均成功率為 61.37%，TAPO + GSPO 為 61.25%。表 2 的 4B GRPO-SSR 相對 freeform，每回合平均推理延遲從 0.896 降至 0.061 秒，每題平均模型延遲從 5.456 降至 2.514 秒，effective reasoning throughput 從 72.7 增至 3029.9 tokens/s。表 3 的 profiling 子集上，SSR 成功率為 58.36%，每題平均及 p95 模型延遲為 2.514 與 4.620 秒，Sketch-of-Thought 分別為 56.07%、3.487 與 7.048 秒。Probe &amp; Prefill 分別為 55.49%、5.219 與 11.369 秒。延遲排除工具執行與 LLM judge。SSR 的 throughput 計入所有平行評分的候選 token，freeform 則計入實際生成的推理 token。附錄 G 的 no thinking、freeform 與 SSR 七項平均成功率依序為 58.91%、58.65% 與 61.37%。&quot;,
+        &quot;missing&quot;: &quot;任務及效率效果均已有量化對照，但未驗證合格內部讀數對 SSR 決策的作用。Probe &amp; Prefill 僅為既有比較基線，依 G11 不構成本篇自提的正式 loop。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;主要設定的決策訊號僅來自最終 token 輸出機率。原文未使用隱藏層表徵、attention、梯度歸因、合格 probe 或中間推理語義診斷來決定候選選取。訓練中的 selector gradient 用於最佳化既有策略，未形成獨立歸因讀數。實際介入與效果已有量化證據，正式收錄所缺的是合格 interpretability readout。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.2 及 Algorithm 1 依候選分數建立 categorical distribution，再抽取一個候選。選擇溫度為零時採最高分候選。此選擇操作可重用，但分數來源不符合正式讀數條件。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/input / context&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;Algorithm 1 第 18 步將選中的完整推理文字接至當下 context，供同一模型生成後續行動。直接寫入面對應 mech.07。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/re-prompt&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.1–3.2 使用預先撰寫的自然語言文字作為下一步行動的指引，符合 B17 的生成中預填文字。候選本身不是交付給使用者的最終答案。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/becomes objective&quot;,
+        &quot;relation&quot;: &quot;部分相符&quot;,
+        &quot;reason&quot;: &quot;§3.3 將候選選擇機率納入 SFT loss，並在 RL 中以 categorical importance ratio 參與最佳化。其數值屬策略本身的輸出機率，未形成合格讀數驅動的訓練目標。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/loss term&quot;,
+        &quot;relation&quot;: &quot;部分相符&quot;,
+        &quot;reason&quot;: &quot;式（4）聯合最佳化候選選擇與行動生成的 loss。候選標籤與模型輸出機率未提供獨立的 interpretability readout。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/reward / preference signal&quot;,
+        &quot;relation&quot;: &quot;部分相符&quot;,
+        &quot;reason&quot;: &quot;附錄 F 使用答案正確性與格式獎勵，並檢查候選與工具類型是否相符。前者評估最終答案，後者使用預定規則，均未提供合格的中間推理評讀。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.09&quot;,
+        &quot;relation&quot;: &quot;用途相近，定義未符&quot;,
+        &quot;reason&quot;: &quot;候選推理文字確實引導後續行動，但表 6 的文字由人工預寫，訓練與評測全程固定。式（1）只取得候選 token 的最終 log-probability，沒有解碼中間層表徵或模型原生 latent step。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.12&quot;,
+        &quot;relation&quot;: &quot;用途相近，定義未符&quot;,
+        &quot;reason&quot;: &quot;SSR 使用同一模型計算候選文字的 likelihood，沒有獨立評審對中間推理提出語義診斷。附錄 F 的 LLM judge 評估最終答案，格式獎勵則以確定性規則檢查，不符合 G08。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Selection-Based Structured Reasoning:&quot;
+      },
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;Toward Efficient Multimodal Search Agents&quot;
+      },
+      {
+        &quot;line_start&quot;: 45,
+        &quot;line_end&quot;: 45,
+        &quot;quote&quot;: &quot;arXiv:2610.01892v2  [cs.LG]  8 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 413,
+        &quot;line_end&quot;: 413,
+        &quot;quote&quot;: &quot;its length-normalized log-likelihood given context ht as:&quot;
+      },
+      {
+        &quot;line_start&quot;: 418,
+        &quot;line_end&quot;: 418,
+        &quot;quote&quot;: &quot;where α ∈ [0, 1] controls length normalization. We use α = 1 to compare candidates by their mean token&quot;
+      },
+      {
+        &quot;line_start&quot;: 420,
+        &quot;line_end&quot;: 420,
+        &quot;quote&quot;: &quot;Applying a softmax gives the reasoning-selection policy qθ (· | ht), a categorical&quot;
+      },
+      {
+        &quot;line_start&quot;: 426,
+        &quot;line_end&quot;: 426,
+        &quot;quote&quot;: &quot;The model samples rt ∼ qθ (· | ht), inserts the selected text as the reasoning trace, and generates&quot;
+      },
+      {
+        &quot;line_start&quot;: 465,
+        &quot;line_end&quot;: 465,
+        &quot;quote&quot;: &quot;objectives share the same model parameters and can be optimized jointly in an end-to-end manner.&quot;
+      },
+      {
+        &quot;line_start&quot;: 467,
+        &quot;line_end&quot;: 467,
+        &quot;quote&quot;: &quot;truth action at (tool call or answer), we define the SFT loss as a weighted sum of the categorical selection&quot;
+      },
+      {
+        &quot;line_start&quot;: 483,
+        &quot;line_end&quot;: 483,
+        &quot;quote&quot;: &quot;generated reasoning with a single categorical ratio for reasoning selection. The action tokens retain their&quot;
+      },
+      {
+        &quot;line_start&quot;: 520,
+        &quot;line_end&quot;: 520,
+        &quot;quote&quot;: &quot;We use the 2B/4B Qwen3-VL (Qwen Team, 2025) models for our experiments.&quot;
+      },
+      {
+        &quot;line_start&quot;: 531,
+        &quot;line_end&quot;: 531,
+        &quot;quote&quot;: &quot;For latency profiling, we sample 100 questions per benchmark and measure per-turn reasoning latency (time&quot;
+      },
+      {
+        &quot;line_start&quot;: 534,
+        &quot;line_end&quot;: 534,
+        &quot;quote&quot;: &quot;side processing, including tool execution and LLM-as-judge evaluation, is excluded as it introduces excessive&quot;
+      },
+      {
+        &quot;line_start&quot;: 592,
+        &quot;line_end&quot;: 592,
+        &quot;quote&quot;: &quot;TAPO + GSPO (Dong et al., 2026) 4B 60.82 31.48 66.61 70.98 56.14 83.33 59.40 61.25&quot;
+      },
+      {
+        &quot;line_start&quot;: 594,
+        &quot;line_end&quot;: 594,
+        &quot;quote&quot;: &quot;SSR (ours) 4B 61.40 30.16 70.22 71.08 57.19 78.67 60.90 61.37&quot;
+      },
+      {
+        &quot;line_start&quot;: 595,
+        &quot;line_end&quot;: 595,
+        &quot;quote&quot;: &quot;SSR (ours) 2B 51.18 17.06 61.16 61.83 51.54 62.59 53.44 51.26&quot;
+      },
+      {
+        &quot;line_start&quot;: 626,
+        &quot;line_end&quot;: 626,
+        &quot;quote&quot;: &quot;GRPO-freeform 4B 58.65 0.896 5.456 72.7&quot;
+      },
+      {
+        &quot;line_start&quot;: 627,
+        &quot;line_end&quot;: 627,
+        &quot;quote&quot;: &quot;GRPO-SSR 4B 61.37 (+4.6%) 0.061 (-93.2%) 2.514 (-53.9%) 3029.9 (+4070.2%)&quot;
+      },
+      {
+        &quot;line_start&quot;: 628,
+        &quot;line_end&quot;: 628,
+        &quot;quote&quot;: &quot;GSPO-freeform 4B 60.45 0.939 5.195 71.9&quot;
+      },
+      {
+        &quot;line_start&quot;: 629,
+        &quot;line_end&quot;: 629,
+        &quot;quote&quot;: &quot;GSPO-SSR 4B 58.60 (-3.1%) 0.063 (-93.3%) 3.706 (-28.7%) 2526.2 (+3414.6%)&quot;
+      },
+      {
+        &quot;line_start&quot;: 630,
+        &quot;line_end&quot;: 630,
+        &quot;quote&quot;: &quot;SAPO-freeform 4B 61.26 1.113 6.145 69.4&quot;
+      },
+      {
+        &quot;line_start&quot;: 631,
+        &quot;line_end&quot;: 631,
+        &quot;quote&quot;: &quot;SAPO-SSR 4B 60.46 (-1.3%) 0.060 (-94.6%) 2.862 (-53.4%) 3215.3 (+4535.0%)&quot;
+      },
+      {
+        &quot;line_start&quot;: 632,
+        &quot;line_end&quot;: 632,
+        &quot;quote&quot;: &quot;SFT-freeform 4B 54.55 0.770 5.308 70.9&quot;
+      },
+      {
+        &quot;line_start&quot;: 633,
+        &quot;line_end&quot;: 633,
+        &quot;quote&quot;: &quot;SFT-SSR 4B 54.57 (+0.0%) 0.062 (-91.9%) 3.318 (-37.5%) 2567.0 (+3520.5%)&quot;
+      },
+      {
+        &quot;line_start&quot;: 634,
+        &quot;line_end&quot;: 634,
+        &quot;quote&quot;: &quot;GRPO-freeform 2B 49.98 0.902 4.153 87.2&quot;
+      },
+      {
+        &quot;line_start&quot;: 635,
+        &quot;line_end&quot;: 635,
+        &quot;quote&quot;: &quot;GRPO-SSR 2B 51.26 (+2.6%) 0.053 (-94.1%) 2.125 (-48.8%) 3302.6 (+3687.9%)&quot;
+      },
+      {
+        &quot;line_start&quot;: 642,
+        &quot;line_end&quot;: 642,
+        &quot;quote&quot;: &quot;Sketch-of-Thought (Aytes et al., 2025) 56.07 0.543 1.054 3.487 7.048 71.7&quot;
+      },
+      {
+        &quot;line_start&quot;: 644,
+        &quot;line_end&quot;: 644,
+        &quot;quote&quot;: &quot;Probe &amp; Prefill (Sun et al., 2026) 55.49 0.890 1.564 5.219 11.369 65.8&quot;
+      },
+      {
+        &quot;line_start&quot;: 645,
+        &quot;line_end&quot;: 645,
+        &quot;quote&quot;: &quot;SSR (Ours) 58.36 0.061 0.071 2.514 4.620 3029.9&quot;
+      },
+      {
+        &quot;line_start&quot;: 686,
+        &quot;line_end&quot;: 686,
+        &quot;quote&quot;: &quot;Entire reasoning 61.40 30.16 70.22 71.08 57.19 78.67 60.90 61.37&quot;
+      },
+      {
+        &quot;line_start&quot;: 687,
+        &quot;line_end&quot;: 687,
+        &quot;quote&quot;: &quot;Index only 60.82 22.30 67.56 69.99 55.56 77.33 59.30 58.98&quot;
+      },
+      {
+        &quot;line_start&quot;: 689,
+        &quot;line_end&quot;: 689,
+        &quot;quote&quot;: &quot;With SFT 61.40 29.84 69.22 69.10 56.97 72.00 61.55 60.01&quot;
+      },
+      {
+        &quot;line_start&quot;: 690,
+        &quot;line_end&quot;: 690,
+        &quot;quote&quot;: &quot;Without SFT (∗degraded to freeform) 60.23 33.11 67.28 68.41 54.67 79.33 58.60 60.23&quot;
+      },
+      {
+        &quot;line_start&quot;: 730,
+        &quot;line_end&quot;: 730,
+        &quot;quote&quot;: &quot;The index-only variant applies Eq. 1 to the index of each&quot;
+      },
+      {
+        &quot;line_start&quot;: 748,
+        &quot;line_end&quot;: 748,
+        &quot;quote&quot;: &quot;seven benchmarks increases monotonically from 37.24% to 61.37%, showing that more detailed, granular&quot;
+      },
+      {
+        &quot;line_start&quot;: 760,
+        &quot;line_end&quot;: 760,
+        &quot;quote&quot;: &quot;in 99.9% of turns, the generated action type matches the&quot;
+      },
+      {
+        &quot;line_start&quot;: 932,
+        &quot;line_end&quot;: 932,
+        &quot;quote&quot;: &quot;owned CKV stores computed model states; KV tensors are not endpoint arguments or return values.&quot;
+      },
+      {
+        &quot;line_start&quot;: 990,
+        &quot;line_end&quot;: 990,
+        &quot;quote&quot;: &quot;8: Di ← Y [i − 1].input_token_logprob[−Ki :]&quot;
+      },
+      {
+        &quot;line_start&quot;: 998,
+        &quot;line_end&quot;: 998,
+        &quot;quote&quot;: &quot;16: it ∼ Categorical(softmax(St/τ ))&quot;
+      },
+      {
+        &quot;line_start&quot;: 1000,
+        &quot;line_end&quot;: 1000,
+        &quot;quote&quot;: &quot;18: zt ← rit ; ut ← ht∥zt ▷ append selected reasoning to current context&quot;
+      },
+      {
+        &quot;line_start&quot;: 1011,
+        &quot;line_end&quot;: 1011,
+        &quot;quote&quot;: &quot;27: ht+1 ← h+ t ∥ot ▷ observation includes the next assistant prefix&quot;
+      },
+      {
+        &quot;line_start&quot;: 1091,
+        &quot;line_end&quot;: 1091,
+        &quot;quote&quot;: &quot;We recompute the selected score at the current&quot;
+      },
+      {
+        &quot;line_start&quot;: 1092,
+        &quot;line_end&quot;: 1092,
+        &quot;quote&quot;: &quot;parameters and hold the competing scores at their rollout values, giving the approximation&quot;
+      },
+      {
+        &quot;line_start&quot;: 1252,
+        &quot;line_end&quot;: 1252,
+        &quot;quote&quot;: &quot;The default library contains six manually written reasoning candidates (Table 6).&quot;
+      },
+      {
+        &quot;line_start&quot;: 1253,
+        &quot;line_end&quot;: 1253,
+        &quot;quote&quot;: &quot;The library is fixed&quot;
+      },
+      {
+        &quot;line_start&quot;: 1289,
+        &quot;line_end&quot;: 1289,
+        &quot;quote&quot;: &quot;Non-multiple-choice questions are judged by Qwen3-VL-32B-Instruct with greedy decoding and temperature&quot;
+      },
+      {
+        &quot;line_start&quot;: 1290,
+        &quot;line_end&quot;: 1290,
+        &quot;quote&quot;: &quot;zero given the image, question, ground truth, and the final answer generated by the model.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1293,
+        &quot;line_end&quot;: 1293,
+        &quot;quote&quot;: &quot;use the expected tool of each reasoning that they select for full format reward, otherwise they only get partial&quot;
+      },
+      {
+        &quot;line_start&quot;: 1299,
+        &quot;line_end&quot;: 1299,
+        &quot;quote&quot;: &quot;unweighted mean success rate across the seven benchmarks is 58.91%, 58.65%, and 61.37%, respectively.&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。書目首次公開年為 2026，正文首頁標示 arXiv:2610.01892v2，版本日期為 2026-10-08，符合年份門檻。所附原文未確認正式出版資訊。SSR 在推論時以 Qwen3-VL 對預先撰寫的候選推理文字計算平均 token log-likelihood，經 softmax 選取候選，再將文字插入 context 引導行動。§3.2 式（1）至（2）及附錄 A Algorithm 1 確認選擇訊號完全來自最終輸出機率，依 G04 記 criterion-1。候選文字雖位於行動之前，仍是人工預寫的固定文字，未由模型解碼中間表徵，也沒有獨立評讀中間推理的語義診斷，故不符合 G08 的 read.09 或 read.12。GRPO、GSPO、SAPO 與 SFT 訓練設定同樣缺少合格讀數。表 4 的 index-only 與 autoregressive 變體未補足此缺口，表 3 的 Probe &amp; Prefill 為沿用基線。本文已驗證候選選擇、context 介入及實際任務與效率結果，具有可重用元件，列為候選。B06 不作排除依據。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.01892v2&quot;,
+    &quot;source_sha256&quot;: &quot;3b974361c157e1a47cc10e9d990a2d472edff3a37c2d19b83c6804706977a062&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2610.01892v2&quot;,
+    &quot;research_purpose&quot;: &quot;降低小型多模態搜尋代理逐回合生成推理文字的延遲，研究固定候選推理的平行評分與選擇能否在不同模型規模及訓練目標下維持搜尋任務成功率，並改善整體推論效率與延遲穩定性。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

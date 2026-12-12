@@ -2,8 +2,281 @@
   &quot;id&quot;: &quot;2610.02829&quot;,
   &quot;title&quot;: &quot;Clinical Concept Centers in LLMs&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.02829&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.02829&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;以專家標記的 ICD-9-CM 章別建立 SAE 臨床概念對比方向，搭配 residual stream steering、跨模型對照、逐 token 概念追蹤及盲測偏好預測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;MIMIC-IV 出院摘要、專家指定的主要 ICD-9 診斷碼、17 個 ICD-9-CM 章別，以及各層經 token 平均的 residual stream activation。&quot;,
+        &quot;output&quot;: &quot;各章別相對於其他章別的 SAE sparse code 平均差，經 decoder 映回 residual stream 的概念方向，以及各方向的投影值。另有 raw difference-of-means 與 multinomial logistic probe 基線。&quot;,
+        &quot;model&quot;: &quot;五個 Qwen 系列與六個 Gemma 系列開放權重模型，規模為 4B–30B。Qwen 使用 TopK SAE，Gemma 使用 JumpReLU SAE。&quot;,
+        &quot;timing&quot;: &quot;在 selection half 離線建立方向與選定超參數，再於 held-out 資料評估。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §3、§4.1–4.2、圖 1、附錄 D–H（L173–208、L232–268、L828–838、L882–910、L958–963、L976–983）。完整資料為 8,617 筆病歷，27B 以上模型採 4,334 筆子集。最佳單一 SAE feature 的 held-out one-vs-rest AUC 在 Qwen 為 0.80–0.92，在 Gemma 為 0.70–0.90。11 個模型中有 10 個的 logistic probe macro AUC 為 0.90–0.93。表 7 的 Qwen 跨語域測試保留 45%–86% 高於機會水準的可分性。&quot;,
+        &quot;missing&quot;: &quot;可分性與特異性已獲驗證，尚缺在未知測試章別時，由合格讀數或獨立部署資訊決定有效介入的證據。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;各模型的章別概念方向、病例正確章別、介入層與強度。&quot;,
+        &quot;output&quot;: &quot;在最後一個 token 的 residual stream 加入章別方向，量測正確答案字母的機率變化 ∆P。&quot;,
+        &quot;model&quot;: &quot;11 個 Qwen 與 Gemma 系列模型，執行 17 類 ICD 章別分類。&quot;,
+        &quot;timing&quot;: &quot;先在 selection half 掃描層與強度，再於 held-out half 施加單次介入並評估。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §4.3、表 1、附錄 G、J、K、圖 3、表 9（L277–327、L335–353、L911–944、L1039–1068、L1081–1088）。設有 permuted-label、wrong-chapter、random-direction 與 unembedding 對照。表 1 的 Qwen3-8B-Base 在第 23 層、強度 +30 時，Baseline P 為 0.376，∆P 為 +0.0685，95% CI 為 [+0.0652, +0.0719]，扣除隨機方向效果後為 +0.044。MedGemma-4B-it 的 ∆P 為 +0.0057，但扣除隨機方向後為 −0.003。Gemma-3-27B-pt 與 Gemma-3-27B-it 的 ∆P 信賴區間均涵蓋零。附錄 G 說明部分 Qwen 隨機對照使用較早選出的設定，與表列設定相差數層。表 9 的 Qwen3-8B-Base 在第 25 層、強度 +30 時，raw 與 SAE-dec 的 ∆P 分別為 −0.005、+0.038，與表 1 屬不同設定。&quot;,
+        &quot;missing&quot;: &quot;介入方向依正確章別選定，且表 1 的主要終點為正確答案機率，未提供該設定的離散預測翻轉率。依 G10 屬因果診斷與真值依賴介入。層與強度的任務指標掃描亦不能另作 read.08。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;生成過程中每個 token 的內部表徵、17 個概念方向及目標章別。&quot;,
+        &quot;output&quot;: &quot;逐 token 的 target-chapter dominance，即目標章別投影減去全部章別投影的平均值。&quot;,
+        &quot;model&quot;: &quot;11 個開放權重模型，base 模型續寫病歷，chat 模型生成臨床評估。&quot;,
+        &quot;timing&quot;: &quot;自回歸生成期間持續監測，每個模型 170 次生成，最多 2,000 tokens。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §4.4、圖 2、附錄 I（L367–381、L390–392、L964–971、L984–992）。作者報告各模型在可觀測的生成位置均維持正向 dominance，Qwen3.5-27B 在第 100 至第 2,000 個 token 間的 effect size 接近 0.5。&quot;,
+        &quot;missing&quot;: &quot;逐 token 讀取未決定後續介入。持續監測本身不足以構成 L2。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;同一病例的 matched specialty、counterfactual specialty、隨機臨床專科、一般醫師、非臨床角色及無角色六種提示條件。&quot;,
+        &quot;output&quot;: &quot;指定角色提示後的章別概念投影及分類準確率。&quot;,
+        &quot;model&quot;: &quot;表 8 所列四個 Qwen 系列與六個 Gemma 系列模型，另分析 II-Medical-8B 的退化表現。&quot;,
+        &quot;timing&quot;: &quot;推論前指定角色，推論期間量測概念投影，完成分類後比較準確率。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §5–5.1、附錄 J、表 8（L393–416、L995–1021、L1039–1055）。matched specialty 相對於無角色基線的準確率增益為 +2.94 至 +11.18 個百分點。Qwen3-8B-Base 為 +5.88 個百分點，sign-test p = 1.8 × 10−4。Qwen3-30B-A3B-Base 為 +2.94 個百分點，p = 0.087。表中的 paired t 比較 matched 與 counterfactual 的投影，與準確率增益所用基線不同。&quot;,
+        &quot;missing&quot;: &quot;角色由實驗條件及病例章別指定，概念投影未用於選擇或改寫提示。matched 條件另使用測試病例的正確章別。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;離線建立的 SAE-decoder 章別方向、模型在介入層的 median chapter-contrast norm，以及評測病例的正確章別。&quot;,
+        &quot;output&quot;: &quot;生成期間持續加入相對劑量的章別方向，評估生成診斷命中正確章別的比例變化與回答改變筆數。&quot;,
+        &quot;model&quot;: &quot;Qwen3-8B-Base、Qwen3.5-9B-Base、Gemma-3-4B-it，每個模型使用 1,624 筆 held-out 病歷。&quot;,
+        &quot;timing&quot;: &quot;事先校準相對劑量，推論時於每個生成 token 持續施加向量。原文未描述依介入後的新讀數調整方向或強度。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §6、附錄 L、表 10（L417–427、L439–443、L1069–1076、L1089–1111）。表 10 的 ∆ Frac. 為生成診斷命中正確章別的比例變化。Qwen3-8B-Base 的 ρ 為 0.55–1.77，∆ Frac. 為 +0.0111，p = 0.047，74 筆回答改變。Qwen3.5-9B-Base 的 ρ 為 0.55–1.77，∆ Frac. 為 +0.0234，p = 0.001，136 筆回答改變。Gemma-3-4B-it 的 ρ 為 0.55，∆ Frac. 為 +0.0123，p = 0.080，118 筆回答改變。三者的效果排序皆為 true &gt; rand &gt; wrong，§6 報告 Fisher 合併 p = 0.00046。表 10 未列各對照組的絕對命中率。&quot;,
+        &quot;missing&quot;: &quot;已有實際生成與對照結果，但表 10 明示使用 true-chapter direction。§6 的部署科別先驗僅提供研究動機，未報獨立科別資料與測試真值的對應方式、先驗錯配率或依獨立先驗選向量的結果。依 G10 不成立正式 loop。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;HealthBench 骨科相關病例在三種角色條件下生成的回答、逐 token 概念投影，以及每對回答的 mean target-chapter dominance 差距。&quot;,
+        &quot;output&quot;: &quot;預測臨床評分者較偏好的一個回答，並依 activation gap 分組計算預測一致率。&quot;,
+        &quot;model&quot;: &quot;Qwen3.5-27B，搭配兩名臨床評分者的盲測結果。&quot;,
+        &quot;timing&quot;: &quot;生成後、取得人工評分前固定偏好預測，評分完成後分析一致率。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §7、表 2、附錄 M、表 11–12（L432–438、L444–480、L1112–1145、L1149–1172、L1186–1206）。原始 41 個病例共 246 次成對判斷，排除 3 個病例後為 38 個病例、228 次判斷，其中 34 次平手。表 11 的 194 次非平手判斷中，整體一致率為 55.7%，p = 0.13。activation gap 較大的一半為 66.0%（97 次，p = 0.002），最大四分之一為 76.0%（38/50，p = 3.1 × 10−4）。表 12 顯示無角色回答相對於 matched-specialty 回答取得 41 勝、23 負，p = 0.033。&quot;,
+        &quot;missing&quot;: &quot;作者僅驗證偏好預測，將 abstention 與 pass-at-k 選答列為潛在用途。未實際依預測交付單一答案、拒答或改變後續處置，也未評估這些決策的任務效果。依 G03、S03 與 T21 屬讀數驗證。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;缺少不依賴測試真值而選定臨床概念方向、實際介入並衡量生成結果的實驗。另缺依概念讀數實際選答或 abstain 後的交付結果評測。現有 steering 數字可驗證已知正確章別時的介入效果，無法證明僅憑部署時可取得的獨立資訊也能達成同樣改善。&quot;,
+    &quot;missing&quot;: [
+      &quot;pi&quot;,
+      &quot;U&quot;,
+      &quot;E&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.04&quot;,
+        &quot;relation&quot;: &quot;相符&quot;,
+        &quot;reason&quot;: &quot;§3 式（1）直接計算指定章別與其他章別的平均 sparse code 差，再經 SAE decoder 映回模型座標。依 T23(b)，在 SAE latent space 建立對比方向的主讀數為 read.04。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.07&quot;,
+        &quot;relation&quot;: &quot;相符&quot;,
+        &quot;reason&quot;: &quot;§3 使用 TopK 與 JumpReLU SAE 提供 sparse features，作為對比方向的次要讀數。§4.1–4.2 另直接驗證個別 SAE feature 的可分性與臨床特異性。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.05&quot;,
+        &quot;relation&quot;: &quot;基線元件相符&quot;,
+        &quot;reason&quot;: &quot;§3 在各層 residual stream 表徵上擬合 multinomial logistic probe，作為可分性的校準基線，未用於決定主要 steering。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M1/residual stream&quot;,
+        &quot;label_zh&quot;: &quot;殘差流&quot;,
+        &quot;description_zh&quot;: &quot;讀取模型各層 residual stream 中的內部表徵，包括個別 token 的 activation、跨 token 彙總的表徵，以及用於計算概念方向或投影的隱藏狀態。&quot;,
+        &quot;relation&quot;: &quot;相符&quot;,
+        &quot;reason&quot;: &quot;§3 以病歷 token 的 residual stream activation 平均值建立方向，§4.4 與 §7 另追蹤生成期間的逐 token 投影。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/forward activation&quot;,
+        &quot;label_zh&quot;: &quot;前向激活&quot;,
+        &quot;description_zh&quot;: &quot;介入直接改寫模型推論時前向計算中的 activation，包括 residual stream、神經元及既有位置上的連續表徵。&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§4.3 與 §6 的向量注入直接改寫推論時的 residual stream activation，寫入位置對應 mech.05。正式資格受測試真值決定介入的限制。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/add / subtract vector&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§4.3 在最後一個 token 位置加入縮放後的章別方向，§6 在生成期間持續加入方向。兩者均有實際介入證據。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;部分相符&quot;,
+        &quot;reason&quot;: &quot;附錄 M 以預先固定的規則比較兩個回答的 mean target-chapter dominance，預測評分者偏好較高者。實驗僅驗證預測與人評的一致率。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/select candidate&quot;,
+        &quot;relation&quot;: &quot;待驗證用途&quot;,
+        &quot;reason&quot;: &quot;§7 提出以概念讀數支援 pass-at-k 選答的構想，未報告實際選出並交付答案後的任務效果。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/abstain / refuse / defer&quot;,
+        &quot;relation&quot;: &quot;待驗證用途&quot;,
+        &quot;reason&quot;: &quot;§7 提及 abstention 的部署用途，未實作並評估依讀數放棄回答的決策。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Preprint. Work in Progress.&quot;
+      },
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;CLINICAL CONCEPT CENTERS IN LLMS&quot;
+      },
+      {
+        &quot;line_start&quot;: 54,
+        &quot;line_end&quot;: 54,
+        &quot;quote&quot;: &quot;arXiv:2610.02829v2  [cs.CL]  5 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 181,
+        &quot;line_end&quot;: 181,
+        &quot;quote&quot;: &quot;the corpus holds 8,617 notes, split by patient&quot;
+      },
+      {
+        &quot;line_start&quot;: 188,
+        &quot;line_end&quot;: 188,
+        &quot;quote&quot;: &quot;be the residual-stream activation of note x at&quot;
+      },
+      {
+        &quot;line_start&quot;: 189,
+        &quot;line_end&quot;: 189,
+        &quot;quote&quot;: &quot;mean-pooled over the note’s tokens&quot;
+      },
+      {
+        &quot;line_start&quot;: 193,
+        &quot;line_end&quot;: 193,
+        &quot;quote&quot;: &quot;For chapter C we form the difference of mean sparse codes between selection&quot;
+      },
+      {
+        &quot;line_start&quot;: 194,
+        &quot;line_end&quot;: 194,
+        &quot;quote&quot;: &quot;notes inside and outside the chapter and decode it into model coordinates,&quot;
+      },
+      {
+        &quot;line_start&quot;: 205,
+        &quot;line_end&quot;: 205,
+        &quot;quote&quot;: &quot;a multinomial logistic probe over h at every layer&quot;
+      },
+      {
+        &quot;line_start&quot;: 282,
+        &quot;line_end&quot;: 282,
+        &quot;quote&quot;: &quot;to the residual stream at the final token position&quot;
+      },
+      {
+        &quot;line_start&quot;: 303,
+        &quot;line_end&quot;: 303,
+        &quot;quote&quot;: &quot;For a note whose true chapter is C, we inject the direction of a different&quot;
+      },
+      {
+        &quot;line_start&quot;: 307,
+        &quot;line_end&quot;: 307,
+        &quot;quote&quot;: &quot;random-direction control injects random unit vectors at the same layer and strength&quot;
+      },
+      {
+        &quot;line_start&quot;: 336,
+        &quot;line_end&quot;: 336,
+        &quot;quote&quot;: &quot;change in correct-letter probability&quot;
+      },
+      {
+        &quot;line_start&quot;: 342,
+        &quot;line_end&quot;: 342,
+        &quot;quote&quot;: &quot;Qwen3-8B-Base 23 +30 +0.0685 [+0.0652, +0.0719] 0.376 +0.044 (4 seeds)&quot;
+      },
+      {
+        &quot;line_start&quot;: 398,
+        &quot;line_end&quot;: 398,
+        &quot;quote&quot;: &quot;true chapter), a counterfactual specialty, a randomly drawn clinical specialty, a generalist physician,&quot;
+      },
+      {
+        &quot;line_start&quot;: 420,
+        &quot;line_end&quot;: 420,
+        &quot;quote&quot;: &quot;there is metadata: we usually know which department the system serves&quot;
+      },
+      {
+        &quot;line_start&quot;: 426,
+        &quot;line_end&quot;: 426,
+        &quot;quote&quot;: &quot;We thus hold the injection active at every generated token&quot;
+      },
+      {
+        &quot;line_start&quot;: 439,
+        &quot;line_end&quot;: 439,
+        &quot;quote&quot;: &quot;the correct chapter. The result ordering aligns with our priors. Steering along the true chapter di-&quot;
+      },
+      {
+        &quot;line_start&quot;: 441,
+        &quot;line_end&quot;: 441,
+        &quot;quote&quot;: &quot;A random-direction ablation does not help, and steering with the wrong&quot;
+      },
+      {
+        &quot;line_start&quot;: 476,
+        &quot;line_end&quot;: 476,
+        &quot;quote&quot;: &quot;This suggests that a mechanistic probe of the clinical concept centers can guide ab-&quot;
+      },
+      {
+        &quot;line_start&quot;: 477,
+        &quot;line_end&quot;: 477,
+        &quot;quote&quot;: &quot;stention and selection for pass-at-k behaviour in real deployment settings&quot;
+      },
+      {
+        &quot;line_start&quot;: 1094,
+        &quot;line_end&quot;: 1094,
+        &quot;quote&quot;: &quot;erated diagnoses naming the correct chapter under the true-chapter direction, and Discordant counts&quot;
+      },
+      {
+        &quot;line_start&quot;: 1098,
+        &quot;line_end&quot;: 1098,
+        &quot;quote&quot;: &quot;Qwen3-8B-Base 0.55–1.77 +0.0111 0.047 74 true &gt; rand &gt; wrong&quot;
+      },
+      {
+        &quot;line_start&quot;: 1099,
+        &quot;line_end&quot;: 1099,
+        &quot;quote&quot;: &quot;Qwen3.5-9B-Base 0.55–1.77 +0.0234 0.001 136 true &gt; rand &gt; wrong&quot;
+      },
+      {
+        &quot;line_start&quot;: 1100,
+        &quot;line_end&quot;: 1100,
+        &quot;quote&quot;: &quot;Gemma-3-4B-it 0.55 +0.0123 0.080 118 true &gt; rand &gt; wrong&quot;
+      },
+      {
+        &quot;line_start&quot;: 1106,
+        &quot;line_end&quot;: 1106,
+        &quot;quote&quot;: &quot;is the SAE-decoder direction of Equation 1 and not the raw difference of means.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1138,
+        &quot;line_end&quot;: 1138,
+        &quot;quote&quot;: &quot;layer is reduced to the mean target-chapter dominance of §7, and the frozen rule predicts the higher-&quot;
+      },
+      {
+        &quot;line_start&quot;: 1160,
+        &quot;line_end&quot;: 1160,
+        &quot;quote&quot;: &quot;After exclusions there are 228 paired judgments over 38 cases, with 34 ties&quot;
+      },
+      {
+        &quot;line_start&quot;: 1193,
+        &quot;line_end&quot;: 1193,
+        &quot;quote&quot;: &quot;All comparisons 0.058 55.7% 194 0.13 66.0% 97 0.002&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文一致。書目所載首次公開年為 2026，首頁確認所讀版本為 2026 年 10 月 5 日的 arXiv v2，符合年份門檻。原文標示為預印本，未確認正式出版資訊。§3 以 ICD-9-CM 標籤在 SAE latent space 建立臨床概念對比方向。§4.3 的介入使用測試病例的正確章別，表 1 主要量測正確答案字母的機率變化。§6 雖以臨床科別 metadata 作為部署動機，附錄 L 表 10 實際介入仍使用 true-chapter direction，並以生成結果是否命中同一正確章別評分，未呈現獨立取得的科別 metadata 如何在不知道測試真值時選定方向。依 G10，使用測試真值決定介入者記 criterion-2。§5 的角色由實驗條件指定，內部投影用於事後評估。§7 驗證內部讀數能否預測臨床評分者的偏好，未實際依讀數改變交付答案或執行 abstention。全篇具有可重用的概念方向、介入對照與偏好預測元件，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.02829v2&quot;,
+    &quot;source_sha256&quot;: &quot;6f41bccd924ecc11e436b9455656250ec24d079f16fe1278621e3e71b212e5c8&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2610.02829v2&quot;,
+    &quot;research_purpose&quot;: &quot;研究開放權重 LLM 是否具有可定位、具臨床特異性且影響輸出的概念表徵，評估其在角色提示、臨床分類、開放式生成與臨床評分者偏好預測上的用途。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

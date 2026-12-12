@@ -2,8 +2,254 @@
   &quot;id&quot;: &quot;2610.02874&quot;,
   &quot;title&quot;: &quot;SceneFactory-3D: Lifting 2D Traffic Scenes into 3D Physical Counterfactuals for Scalable Physically Grounded Safety Evaluation&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.02874&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.02874&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;SceneFactory-3D 配對物理反事實模擬平台、五種控制器的共同評測介面、PPO 地形訓練與 preview 對照、固定 policy 的輸入敏感度分析，以及交通安全與任務完成度評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;固定的交通場景、初始狀態、車輛、路線、控制器配置，以及預先指定的參考道路與反事實道路條件。&quot;,
+        &quot;output&quot;: &quot;配對的多車模擬軌跡、各道路條件相對參考條件的任務表現差及互動安全結果。&quot;,
+        &quot;model&quot;: &quot;SceneFactory-3D 的 GPU-batched 多代理物理模擬器，搭配三種 PPO policy 與兩種傳統控制器。&quot;,
+        &quot;timing&quot;: &quot;評測前建立配對世界，模擬期間執行控制及環境回饋，結束後比較配對結果。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §3–5、圖 1–2、附錄 C、E（L153–183、L232–251、L260–325、L748–758、L788–793、L942–958）說明配對條件、物理一致性與評測設計。共有 21 種道路條件，每個世界包含 12 輛車。Tier 1 比較五種控制器的 32 個共同世界，Tier 2 對每個 learned checkpoint 評測 1,024 個世界。附錄 C 確認全部條件的接觸摩擦係數與設定一致，坡度誤差在 0.05 個百分點內。&quot;,
+        &quot;missing&quot;: &quot;道路條件由實驗設計預先指定，未由模型內部 interpretability readout 選定。物理一致性檢查也沒有回寫受評估控制器。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;車輛自身運動、路線及鄰近交通狀態。L1 額外接收 12 個由環境提供的摩擦係數與坡度觀測通道。&quot;,
+        &quot;output&quot;: &quot;三種 learned policy 的車輛控制動作，以及不同道路條件下的 valid passage、互動安全與行為變化。&quot;,
+        &quot;model&quot;: &quot;Frozen L0、L0-T、L1，共用 route-conditioned feed-forward PPO 架構，各有四個 training seeds。這些名稱是論文的控制器設定名稱，與 codebook 的閉合度代號無關。&quot;,
+        &quot;timing&quot;: &quot;Frozen L0 保留原始 checkpoint。L0-T 與 L1 從配對的原始 checkpoint 繼續訓練，評測時各自使用固定參數並反覆接收環境觀測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §5–6、表 1、圖 3、附錄 D 表 6–8、附錄 I 表 13、15（L275–288、L340–348、L365–372、L846–880、L901–938、L1222–1237、L1298–1309）。Tier 2 的參考道路 valid passage 四個 seeds 平均值依序為 0.81、0.87、0.86。µsurface = 0.18 時，相對各自參考道路的平均變化依序為 −0.57、−0.49、−0.26，即下降 57、49、26 個百分點。L1 相對 L0-T 的變化差在四個 seeds 分別為 +0.72、+0.13、+0.01、+0.05，跨 seeds 的整體差異仍無法確定。正文亦指出未觀察到對低摩擦的預期反應。&quot;,
+        &quot;missing&quot;: &quot;policy 直接使用外部觀測，沒有獨立的解釋讀數參與動作決策。L1 的物理 preview 是外部特權資訊。Frozen L0 與 L0-T 的比較另混合額外訓練效果，作者明示未執行等預算的 nominal continuation。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;訓練場景、抽樣所得的地形條件、車輛與鄰近交通狀態、任務進度及安全事件。&quot;,
+        &quot;output&quot;: &quot;PPO 的訓練 reward 與完成 continuation 的 L0-T、L1 checkpoints。&quot;,
+        &quot;model&quot;: &quot;分離的 actor 與 critic 網路，使用同一組觀測，兩種 continuation 設定共用訓練場景、地形取樣、seeds 與 reward。&quot;,
+        &quot;timing&quot;: &quot;主要模型訓練期間依環境狀態計算 reward，依預定訓練階段更新 policy。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 附錄 D（L877–914、L915–938）交代 reward 來源及訓練條件。§6 與附錄 I 表 15（L365–372、L1298–1309）比較訓練後的任務結果。µsurface = 0.18 時，L0-T 相對 Frozen L0 的 valid passage 變化差在四個 seeds 分別為 +0.07、+0.25、+0.23、−0.25。&quot;,
+        &quot;missing&quot;: &quot;風險 reward 由當下外部交通狀態推算，地形亦由獨立取樣流程提供。未見以 actor 或 critic 的內部讀數決定 reward、訓練場景或參數更新範圍。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;共用路線、交通狀態及各傳統控制器所需的外部參數。&quot;,
+        &quot;output&quot;: &quot;傳統控制器的駕駛動作與每個配對世界的 valid passage。&quot;,
+        &quot;model&quot;: &quot;IDM-17 與 PDM-Closed-17。前者結合 IDM 與 Stanley route tracking，後者沿用既有 PDM 規劃器。&quot;,
+        &quot;timing&quot;: &quot;Tier 1 模擬期間持續進行控制，結束後與各自的參考道路結果及其他控制器比較。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §5–6、表 1、附錄 D 表 6、附錄 I 表 18（L271–275、L349–351、L373–378、L832–855、L1373–1390）。在 32 個共同世界中，IDM-17 與 PDM-Closed-17 的參考道路 valid passage 分別為 0.68、1.00。µsurface = 0.18 時分別下降 0.18、0.19，即下降 18、19 個百分點。兩者的規劃方式、決策頻率及實際速度不同，不能據此單獨歸因於候選搜尋。&quot;,
+        &quot;missing&quot;: &quot;控制器使用既有原生決策流程，缺少獨立的模型內部解釋讀數。本文沒有依這些控制器的內部診斷結果改造控制方法。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;固定 L1 checkpoint、相同模擬環境，以及真實、nominalized 或其他經實驗指定改動的物理 preview。&quot;,
+        &quot;output&quot;: &quot;不同觀測條件下的 route success、failure、速度及行為敏感度比較。&quot;,
+        &quot;model&quot;: &quot;開發階段的 L1 feed-forward policy，另使用 Frozen L0 與 L0-T 作為參考。&quot;,
+        &quot;timing&quot;: &quot;完成訓練後，在開發階段保留場景中改變輸入，固定 policy 參數進行診斷。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 附錄 F–G、表 9–10（L1012–1021、L1025–1057、L1066–1069、L1093–1119）。每個條件使用 256 個場景、每場景 6 輛車，結果彙整四個 training seeds。Road band µ = 0.35 時，L1 的 route success 為 0.956 ± 0.043，nominal preview 對照為 0.938 ± 0.066。failure 分別為 0.010 ± 0.008、0.017 ± 0.014。誤差為跨 seeds 標準差。附錄 G 報告部分條件下 nominalized preview 使成功率下降 0.016–0.038，lane patch 則未見可辨識差異。這些指標屬開發階段的 route task，與最終 benchmark 的 valid passage 定義不同。&quot;,
+        &quot;missing&quot;: &quot;輸入擾動由研究者預先指定，只用於量測 policy 對輸入的依賴。沒有依擾動所得診斷再選定介入或重新訓練 policy。作者明示此分析未重新訓練，且其結果只屬附錄開發實驗。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;配對世界的模擬軌跡、首次失敗事件、有效駕駛時間與交通互動紀錄。&quot;,
+        &quot;output&quot;: &quot;valid passage、strict task success、碰撞與其他失敗事件比例、TTC、censoring，以及配對統計區間。&quot;,
+        &quot;model&quot;: &quot;五種控制器共用的外部軌跡評測器，以及三種 learned policy 的補充風險分析。&quot;,
+        &quot;timing&quot;: &quot;模擬完成後使用首次 episode 的軌跡進行評測與統計分析。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §5–6、圖 3、附錄 E、I、表 12、14、17（L307–325、L331–336、L352–364、L959–1011、L1191–1218、L1280–1297、L1329–1341）。評測規則只讀取軌跡，不讀控制器狀態。µsurface ≤ 0.12 時，全部 12 個 learned checkpoints 的低 TTC 車輛比例均上升，36 個配對區間均排除零。作者將補充風險分析界定為關聯證據。表 12 亦顯示 batch size 改變會影響個別車輛結果。正文指出模擬器尚未完成實車校準，結果不能直接推論真實道路安全。&quot;,
+        &quot;missing&quot;: &quot;評測訊號沒有回饋至受評估控制器的介入決策。摘要所述通行率下降 18% 與風險增加 29% 未共同指明可逐項核對的控制器及風險指標基準，因此採用正文與表格中可定位的分組結果，不將摘要數字視為所有控制器的平均效果。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;主要實驗具有實際控制動作、環境回饋及量化結果，但缺少由受評估模型內部計算取得、實際決定介入的合格讀數。附錄的輸入擾動與風險分析也未形成診斷結果驅動的新控制決策及其成效驗證。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;read.13&quot;,
+        &quot;relation&quot;: &quot;來源不符&quot;,
+        &quot;reason&quot;: &quot;附錄 D 表 6–7 的摩擦係數與坡度具有明確物理意義，但由模擬環境直接沿路線取樣，屬 policy 的外部觀測輸入。原文沒有由受評估模型內部概念層產生這些物理量的證據，故不符合 G03 所要求的內部概念讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.01&quot;,
+        &quot;relation&quot;: &quot;診斷方法相近&quot;,
+        &quot;reason&quot;: &quot;附錄 G 對固定 L1 的地形輸入進行替換與分組擾動，量測行為及任務結果。主要比較為整組物理輸入條件的改變，未建立逐一輸入元素的歸因分數，也未以歸因結果決定後續介入。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/input / context&quot;,
+        &quot;relation&quot;: &quot;操作位置相符&quot;,
+        &quot;reason&quot;: &quot;附錄 F–G 的 nominalized preview 等診斷直接改變固定 policy 接收的外部觀測內容。這些操作由實驗條件預先指定，未受合格讀數驅動。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/reward / preference signal&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;附錄 D 的 PPO reward 包含任務進度、偏差、接觸及風險項。風險項由當下交通狀態推算，依 G04 不構成模型內部讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/patch environment&quot;,
+        &quot;relation&quot;: &quot;操作相近&quot;,
+        &quot;reason&quot;: &quot;地形多樣化訓練改變訓練環境，附錄 D 說明地形由獨立取樣流程產生。缺少依模型內部讀數選定環境改動的決策，因此不成立 mech.01。主要評測中的道路改動另屬外部實驗條件。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;既有控制器元件相近&quot;,
+        &quot;reason&quot;: &quot;附錄 D 的 PDM-Closed-17 沿用既有候選軌跡評分與選擇流程。本文將其作為比較控制器，沒有提出由合格內部解釋讀數驅動的新選擇機制。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;SceneFactory-3D: Lifting 2D Traffic Scenes into 3D Physical&quot;
+      },
+      {
+        &quot;line_start&quot;: 40,
+        &quot;line_end&quot;: 40,
+        &quot;quote&quot;: &quot;arXiv:2610.02874v2  [cs.RO]  13 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 67,
+        &quot;line_end&quot;: 67,
+        &quot;quote&quot;: &quot;it instantiates parallel counterfactual worlds that differ only in their physical road conditions.&quot;
+      },
+      {
+        &quot;line_start&quot;: 162,
+        &quot;line_end&quot;: 162,
+        &quot;quote&quot;: &quot;shapes the transition Fθ,p, and it enters the observation oi only for controllers given physical inputs.&quot;
+      },
+      {
+        &quot;line_start&quot;: 170,
+        &quot;line_end&quot;: 170,
+        &quot;quote&quot;: &quot;It is the total closed-loop effect of the intervention within the simulator. Only q and π are held fixed.&quot;
+      },
+      {
+        &quot;line_start&quot;: 275,
+        &quot;line_end&quot;: 275,
+        &quot;quote&quot;: &quot;The three learned regimes share one route-conditioned feed-forward policy architecture trained&quot;
+      },
+      {
+        &quot;line_start&quot;: 282,
+        &quot;line_end&quot;: 282,
+        &quot;quote&quot;: &quot;the terrain-trained arms also receive additional training&quot;
+      },
+      {
+        &quot;line_start&quot;: 303,
+        &quot;line_end&quot;: 303,
+        &quot;quote&quot;: &quot;Tier 1 evaluates all five regimes on 32 held-out worlds for a common comparison.&quot;
+      },
+      {
+        &quot;line_start&quot;: 345,
+        &quot;line_end&quot;: 345,
+        &quot;quote&quot;: &quot;Tier 2: 1,024 worlds per checkpoint; mean over 4 training seeds (min, max over seeds)&quot;
+      },
+      {
+        &quot;line_start&quot;: 346,
+        &quot;line_end&quot;: 346,
+        &quot;quote&quot;: &quot;Frozen L0 1,024 .81 (.28, .99) ↓.27 (↓.70, ↓.01) ↓.57 (↓.90, ↓.21)&quot;
+      },
+      {
+        &quot;line_start&quot;: 347,
+        &quot;line_end&quot;: 347,
+        &quot;quote&quot;: &quot;L0-T 1,024 .87 (.53, 1.00) ↓.12 (↓.36, ↓.00) ↓.49 (↓.83, ↓.07)&quot;
+      },
+      {
+        &quot;line_start&quot;: 348,
+        &quot;line_end&quot;: 348,
+        &quot;quote&quot;: &quot;L1 1,024 .86 (.48, 1.00) ↓.05 (↓.18, ↓.00) ↓.26 (↓.47, ↓.06)&quot;
+      },
+      {
+        &quot;line_start&quot;: 350,
+        &quot;line_end&quot;: 350,
+        &quot;quote&quot;: &quot;IDM-17 32 .68 ↓.01 ↓.18 ↓.46 ↓.08 .46 11.6&quot;
+      },
+      {
+        &quot;line_start&quot;: 351,
+        &quot;line_end&quot;: 351,
+        &quot;quote&quot;: &quot;PDM-Closed-17 32 1.00 ↓.06 ↓.19 ↓.47 ↓.04 .01 11.3&quot;
+      },
+      {
+        &quot;line_start&quot;: 365,
+        &quot;line_end&quot;: 365,
+        &quot;quote&quot;: &quot;L1 and L0-T differ only in the preview.&quot;
+      },
+      {
+        &quot;line_start&quot;: 368,
+        &quot;line_end&quot;: 368,
+        &quot;quote&quot;: &quot;across seeds the contrast is unresolved (Table 15).&quot;
+      },
+      {
+        &quot;line_start&quot;: 430,
+        &quot;line_end&quot;: 430,
+        &quot;quote&quot;: &quot;simulator safety measures are not evidence about real-road safety.&quot;
+      },
+      {
+        &quot;line_start&quot;: 847,
+        &quot;line_end&quot;: 847,
+        &quot;quote&quot;: &quot;Preview is privileged, noise-free physical state sampled along the route.&quot;
+      },
+      {
+        &quot;line_start&quot;: 859,
+        &quot;line_end&quot;: 859,
+        &quot;quote&quot;: &quot;family but is held at zero in training and evaluation.&quot;
+      },
+      {
+        &quot;line_start&quot;: 897,
+        &quot;line_end&quot;: 897,
+        &quot;quote&quot;: &quot;computed from current states only.&quot;
+      },
+      {
+        &quot;line_start&quot;: 916,
+        &quot;line_end&quot;: 916,
+        &quot;quote&quot;: &quot;Terrain is sampled per episode from a stream independent of the scene generator&quot;
+      },
+      {
+        &quot;line_start&quot;: 959,
+        &quot;line_end&quot;: 959,
+        &quot;quote&quot;: &quot;All rules read the recorded trajectory at 60 Hz and no controller state.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1056,
+        &quot;line_end&quot;: 1056,
+        &quot;quote&quot;: &quot;These are not final two-tier benchmark results.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1068,
+        &quot;line_end&quot;: 1068,
+        &quot;quote&quot;: &quot;L1 0.956 ± 0.043 0.010 ± 0.008 10.94 ± 1.00&quot;
+      },
+      {
+        &quot;line_start&quot;: 1069,
+        &quot;line_end&quot;: 1069,
+        &quot;quote&quot;: &quot;L1 (nominal preview) 0.938 ± 0.066 0.017 ± 0.014 11.06 ± 1.17&quot;
+      },
+      {
+        &quot;line_start&quot;: 1094,
+        &quot;line_end&quot;: 1094,
+        &quot;quote&quot;: &quot;All analyses use the development study’s held-out scenes and fixed checkpoints; no policy is retrained.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1104,
+        &quot;line_end&quot;: 1104,
+        &quot;quote&quot;: &quot;these interventions measure the policy’s dependence on its inputs, not the value of&quot;
+      },
+      {
+        &quot;line_start&quot;: 1190,
+        &quot;line_end&quot;: 1190,
+        &quot;quote&quot;: &quot;No equal-budget nominal continuation was run.&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。書目所載首次公開年為 2026，正文首頁確認所讀版本為 2026 年 10 月 13 日的 arXiv v2，符合年份門檻。所附資料未確認 v1 的確切公開日期及正式出版資訊。§3–6、附錄 D–G 與 I 顯示，SceneFactory-3D 的主要介入是改變外部模擬環境的摩擦係數與坡度，固定交通場景及控制器進行配對比較。Frozen L0、L0-T 與 L1 均使用 PPO 訓練的 feed-forward policy，L1 額外接收模擬器直接提供的路面物理資訊。IDM-17 與 PDM-Closed-17 使用既有控制法則或規劃流程。各設定均未以合格的模型內部 interpretability readout 決定介入。訓練期的風險 reward 亦由當下環境狀態推算。依 G03、G04、G07，環境重觀測形成的控制閉環本身不足以成立正式 loop。附錄 G 的輸入擾動用於診斷既有 policy 對外部資訊的依賴，未將診斷結果回用於後續介入，且屬開發階段補充實驗。配對反事實評測、控制器比較、輸入依賴性診斷及安全指標具體可重用，因此列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.02874v2&quot;,
+    &quot;source_sha256&quot;: &quot;480ad1e816c7b1937b04c47495614816b29392a90c047e591751858b53ec2b7f&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2610.02874v2&quot;,
+    &quot;research_purpose&quot;: &quot;建立可大規模平行執行的物理交通模擬與配對反事實評測平台，研究不同路面條件如何影響多車互動、控制器的任務完成度及模擬安全風險，並比較地形多樣化訓練與額外物理觀測資訊的效果。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.13.html">查有 read.13 · 模型架構內建的概念或原型 的正式 loop</a></p><p><a href="../class-read.01.html">查有 read.01 · 梯度或擾動歸因 的正式 loop</a></p></main></html>

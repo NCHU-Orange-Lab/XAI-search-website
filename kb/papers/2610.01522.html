@@ -2,7 +2,7 @@
   &quot;id&quot;: &quot;2610.01522&quot;,
   &quot;title&quot;: &quot;Langevin-Informed Transfer Learning: Replacing Target Samples by Black-Box Feedback&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.01522&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;excluded&quot;,
   &quot;history&quot;: [
     {
@@ -11,5 +11,275 @@
       &quot;former_loop_id&quot;: null
     }
   ],
-  &quot;source_note&quot;: &quot;2026-12-01 使用者裁定 U01（選項 B）：§5 與 App. F.4 的 z_theta 以審計集（Adult Income 性別與收入標籤）算出的局部 TPR 差距 U(e) 之重要性權重在均勻球面樣本上訓練，屬外部分數／黑盒回饋衍生的目標，不是讀數目標標籤；z_theta 為 learned controller，沒有其他讀數，依 T38 排除 = criterion-4（原 final 為 read.06、收錄）&quot;
+  &quot;source_note&quot;: &quot;2026-12-01 使用者裁定 U01（選項 B）：§5 與 App. F.4 的 z_theta 以審計集（Adult Income 性別與收入標籤）算出的局部 TPR 差距 U(e) 之重要性權重在均勻球面樣本上訓練，屬外部分數／黑盒回饋衍生的目標，不是讀數目標標籤；z_theta 為 learned controller，沒有其他讀數，依 T38 排除 = criterion-4（原 final 為 read.06、收錄）&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.01522&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;Spherical LITL 的 audit feedback、learned gradient field、迭代式 latent steering、依 spectral gap 分析介入方向，以及 Adult Income 公平性與準確率評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;Adult Income 的 audit set、分類器預測、收入真值、性別標籤，以及均勻取自 32 維 latent sphere 的 5,000 個樣本。&quot;,
+        &quot;output&quot;: &quot;每個球面樣本在 audit representation 空間中，以 100 個最近鄰計算的男女 TPR 絕對差距 U(e)，以及由 V(e) = −U(e) 衍生的 importance weights。&quot;,
+        &quot;model&quot;: &quot;以 empirical risk minimization 訓練的 Adult Income 二元分類器，搭配外部公平性 audit。原分類器使用人口統計及就業特徵，訓練時移除性別變項。&quot;,
+        &quot;timing&quot;: &quot;原分類器訓練完成後，擬合 Spherical LITL controller 之前。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3、§5、附錄 F.4（L91、L250–253、L2017–2025）說明資料切分、局部 TPR gap、球面取樣及 audit feedback。訓練、audit、測試資料比例依序為 60%、25%、15%。&quot;,
+        &quot;missing&quot;: &quot;局部 TPR gap 是由 audit 任務結果衍生的外部評分。原文沒有將敏感屬性本身作為 z_theta 的 probe 監督標籤，也未以群組內部表徵差異直接更新原分類器。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;均勻球面樣本、audit feedback 衍生的 importance weights、神經網路特徵及其 Jacobian。&quot;,
+        &quot;output&quot;: &quot;學得的 spectral representation、估計的 generator eigenpairs，以及供 latent steering 使用的 projected gradient field。&quot;,
+        &quot;model&quot;: &quot;Spherical LITL 的 z_theta 採用層寬 [32,66,33,66,33] 的 multilayer perceptron，搭配 Tanh activations。原分類器與 LITL encoder 分別訓練。&quot;,
+        &quot;timing&quot;: &quot;部署介入前，先學習 spectral representation，再使用全部訓練樣本估計 spectrum 與 gradient field。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3 式 (5)–(8)、(12)–(14)、附錄 F.4 圖 11（L87–132、L150–178、L2023–2027）確認兩階段估計程序。圖 11 報告主要 SVD loss 與 orthonormal penalty，驗證資料為 200 個樣本。&quot;,
+        &quot;missing&quot;: &quot;依 G07 與 U01，該 learned controller 的訓練目標來自外部 audit feedback。估計器自身的 covariance、Jacobian 與 spectral objective 未提供獨立判讀原分類器內部性質的讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;預訓練分類器當下的 normalized latent representation，以及學得的 spherical gradient field。&quot;,
+        &quot;output&quot;: &quot;迭代更新並重新投影至球面的 latent representation，供原分類器末層產生收入分類結果。&quot;,
+        &quot;model&quot;: &quot;Adult Income 二元分類器的 encoder 輸出與分類層之間的 forward activation，原模型參數保持固定。&quot;,
+        &quot;timing&quot;: &quot;推論時反覆更新同一筆輸入的內部向量。步長與更新步數先在 audit set 校準，再於 test set 評估。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5 圖 3、附錄 F.4 圖 10（L251–255、L2018–2020、L2027–2034）確認介入作用位置及迭代更新。每一步使用前一步更新後的向量，結構符合 L2 的 iteration 路徑。正文及附錄均指出 TPR 差距可降至 1%，伴隨準確率下降。&quot;,
+        &quot;missing&quot;: &quot;更新方向由 learned controller 產生。原始 latent representation 作為學得映射的輸入，梯度作為更新方向，兩者均未構成額外的合格 interpretability readout。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;LITL 估計的 generator spectrum、前 16 個非平凡 eigenfunctions 與全部 32 個 eigenfunctions。&quot;,
+        &quot;output&quot;: &quot;依 spectral gap 區分 slow 與 faster manifolds，並比較不同 spectral truncation 對公平性和準確率的影響。&quot;,
+        &quot;model&quot;: &quot;Spherical LITL 的 projected gradient field 與 Adult Income 分類器的 latent representation。&quot;,
+        &quot;timing&quot;: &quot;完成 spectral estimation 後選取投影子空間，再進行迭代式 latent steering。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5（L256、L269–271、L282）及附錄 F.4 圖 12（L2033–2035）顯示估計 spectrum 存在分界。使用最慢的 16 個方向時，TPR gap 改善約 50% 後趨於平穩，準確率變化很小。納入另外 16 個較快方向可進一步降低差距，但準確率下降。圖 12 使用 100 組隨機測試資料，線條表示平均改善，陰影表示第 5 與第 95 百分位數。&quot;,
+        &quot;missing&quot;: &quot;依 spectral gap 選取子空間具有 read.10 對照價值，但 16 與 32 個 eigenfunctions 的直接比較僅在附錄圖 12。正文表 2 的 bad truncation 是消融設定，未交代其與圖 12 兩組的精確對應，不能據此認定為獨立正文主要設定。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Adult Income 測試資料、原分類器、完整 LITL、三個消融設定及三個比較基線。&quot;,
+        &quot;output&quot;: &quot;相對原分類器的 accuracy 與 TPR gap 改善百分比，以及兩者之間的 Pareto curve。&quot;,
+        &quot;model&quot;: &quot;完整 Spherical LITL、local proxy、no feedback、bad truncation、Retraining、Fine-tuning 與 Latent correction。&quot;,
+        &quot;timing&quot;: &quot;各方法使用相同調參預算，完成 audit 校準後評估測試結果。表 2 彙整 10 次試驗。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5 表 2（L257–283）。以下依序為相對 accuracy、TPR gap 改善。LITL (full) 為 97.11±1.00%、94.16±4.04%。local proxy 為 99.91±0.09%、8.02±2.41%。no feedback 為 99.27±0.37%、59.88±5.08%。bad truncation 為 95.68±0.89%、70.68±5.72%。Retraining 為 101.32±0.21%、94.60±4.30%。Fine-tuning 為 100.25±0.17%、90.11±5.78%。Latent correction 為 98.34±0.61%、32.33±2.51%。完整方法的 94.16% 是相對差距改善率，圖 3 的 1% 是介入後的 TPR 差距，兩者量尺不同。&quot;,
+        &quot;missing&quot;: &quot;表 2 已驗證實際分類結果與公平性改善。消融支持 audit feedback、spectral truncation 及 generator-based update 的作用，但沒有補足主要設定缺少獨立合格讀數的問題。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Double well 的 biased samples、Alanine-Dipeptide 模擬資料、Chignolin 的 MD 與 BioEmu 樣本，以及 cobalt nanoparticle 的 potential evaluations。&quot;,
+        &quot;output&quot;: &quot;估計的 eigenvalues、eigenfunctions、動態分布、狀態占比與對稱性。&quot;,
+        &quot;model&quot;: &quot;LITL 與 Spherical LITL 動態估計器，涵蓋一般神經網路及 Chignolin 實驗的 SchNet。&quot;,
+        &quot;timing&quot;: &quot;使用既有樣本估計目標動態，再以數值參考、其他估計方法或不同資料來源進行比較。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5 表 1、圖 1–2、附錄 F.1–F.3 圖 4–9（L214–249、L1997–2015）。Double well 第一個 eigenvalue 的參考值為 0.22，LITL 為 0.23±0.02，Devergne et al. (2024) 為 0.621±0.01，Zhang et al. (2022) 為 1±2。Alanine-Dipeptide 最慢模式的 eigenvalue 在未加權與加權時分別為 −0.56、−0.029。Chignolin 的 folded／intermediate／unfolded 占比在 BioEmu 為 60%／24%／16%，MD 為 77%／8%／15%。Cobalt nanoparticle 使用 10⁴ 個均勻樣本，時間尺度與 eigenfunctions 的估計誤差約為 5×10⁻³。&quot;,
+        &quot;missing&quot;: &quot;這些設定以重建目標 dynamics、比較估計品質或診斷生成樣本的 kinetics 為目的，未呈現內部診斷讀數驅動被評估模型介入的完整連結。Alanine-Dipeptide 正文 L241 所列 −0.029 對應約 350 的 timescale，與附錄 B L910 的倒數定義不一致，故僅保留原報 eigenvalue。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;主要公平性實驗缺少獨立於 learned controller 的合格 interpretability readout。附錄中依 spectral gap 選擇 eigenfunctions 的設定已有介入效果，但缺少符合正式拆列條件的正文主要比較。其他動態重建實驗缺少由模型內部讀數決定並驗證的模型介入。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;scope&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.06&quot;,
+        &quot;relation&quot;: &quot;形式相近，未符合定義&quot;,
+        &quot;reason&quot;: &quot;附錄 F.4 使用 multilayer perceptron 學習 z_theta，但其 spectral objective 由 audit feedback 衍生的 importance weights 決定，沒有以內部性質或敏感屬性本身的標籤訓練 nonlinear probe。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.04&quot;,
+        &quot;relation&quot;: &quot;用途相近，未符合定義&quot;,
+        &quot;reason&quot;: &quot;公平性目標比較男女兩組的局部 TPR，屬外部 audit 的任務表現差距。原文未以兩組內部激活的對比統計直接決定分類器的寫入方向或訓練目標。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;附錄分析元件相符&quot;,
+        &quot;reason&quot;: &quot;附錄 F.4 圖 12 依估計 generator spectrum 的分界辨識 slow 與 faster manifolds，據此比較選取前 16 個及全部 32 個 eigenfunctions 的效果。正文未將這兩種選取設定列為獨立主要比較。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi2/learned controller&quot;,
+        &quot;label_zh&quot;: &quot;學得的控制器&quot;,
+        &quot;description_zh&quot;: &quot;透過訓練取得決策映射的控制器，依輸入訊號或當下模型狀態決定介入方向、強度或動作。控制器本身的學得映射不自動構成合格的 interpretability readout。&quot;,
+        &quot;relation&quot;: &quot;相符&quot;,
+        &quot;reason&quot;: &quot;Spherical LITL 透過 neural spectral representation 及 projected gradient estimation，產生依當下 latent representation 而變的更新方向。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/iterative search / optimization&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;附錄 F.4 反覆對更新後的 latent representation 計算球面梯度並繼續更新，步長與步數由 audit set 校準。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/hidden-state optimization&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;介入直接最佳化分類器既有的 normalized latent representation，每步更新後重新投影至球面。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/forward activation&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;被修改的是分類器 encoder 產生、供末層分類使用的內部向量，原分類器參數保持固定，作用位置對應 mech.05。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 2,
+        &quot;line_end&quot;: 2,
+        &quot;quote&quot;: &quot;Langevin-Informed Transfer Learning:Replacing Target Samples by Black-Box Feedback&quot;
+      },
+      {
+        &quot;line_start&quot;: 9,
+        &quot;line_end&quot;: 9,
+        &quot;quote&quot;: &quot;arXiv:2610.01522v1 [cs.LG] 01 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 88,
+        &quot;line_end&quot;: 88,
+        &quot;quote&quot;: &quot;to approximate the leading invariant subspace of the resolvent&quot;
+      },
+      {
+        &quot;line_start&quot;: 89,
+        &quot;line_end&quot;: 89,
+        &quot;quote&quot;: &quot;we recover the projected dynamics by regressing coordinate functions in the learned spectral basis.&quot;
+      },
+      {
+        &quot;line_start&quot;: 91,
+        &quot;line_end&quot;: 91,
+        &quot;quote&quot;: &quot;using importance weights $v=e^{\\beta V}$&quot;
+      },
+      {
+        &quot;line_start&quot;: 157,
+        &quot;line_end&quot;: 157,
+        &quot;quote&quot;: &quot;the slow eigenpairs of the target generator $L$ are estimated by solving generalized eigenvalue problem&quot;
+      },
+      {
+        &quot;line_start&quot;: 236,
+        &quot;line_end&quot;: 236,
+        &quot;quote&quot;: &quot;Table 1: Eigenvalue estimation in the double well experiment.&quot;
+      },
+      {
+        &quot;line_start&quot;: 241,
+        &quot;line_end&quot;: 241,
+        &quot;quote&quot;: &quot;we trained the LITL model with and without reweighting&quot;
+      },
+      {
+        &quot;line_start&quot;: 243,
+        &quot;line_end&quot;: 243,
+        &quot;quote&quot;: &quot;State occupation probabilities computed from the recovered generators reveal kinetic mismatch between BioEmu and physical MD dynamics.&quot;
+      },
+      {
+        &quot;line_start&quot;: 249,
+        &quot;line_end&quot;: 249,
+        &quot;quote&quot;: &quot;errors w.r.t. numerically computed ground truth for both time-scales and their eigenfunctions&quot;
+      },
+      {
+        &quot;line_start&quot;: 252,
+        &quot;line_end&quot;: 252,
+        &quot;quote&quot;: &quot;the feedback from the audit set $V(e){=}{-}U(e)$ is computed for each $e$ as local TPR gap on the representation manifold of the audit set&quot;
+      },
+      {
+        &quot;line_start&quot;: 254,
+        &quot;line_end&quot;: 254,
+        &quot;quote&quot;: &quot;the TPR difference significantly decreases to acceptable 1%, while accuracy degrades gracefully.&quot;
+      },
+      {
+        &quot;line_start&quot;: 260,
+        &quot;line_end&quot;: 260,
+        &quot;quote&quot;: &quot;LITL (full)&quot;
+      },
+      {
+        &quot;line_start&quot;: 261,
+        &quot;line_end&quot;: 261,
+        &quot;quote&quot;: &quot;97.11 $\\pm$ 1.00&quot;
+      },
+      {
+        &quot;line_start&quot;: 262,
+        &quot;line_end&quot;: 262,
+        &quot;quote&quot;: &quot;94.16 $\\pm$ 4.04&quot;
+      },
+      {
+        &quot;line_start&quot;: 268,
+        &quot;line_end&quot;: 268,
+        &quot;quote&quot;: &quot;59.88 $\\pm$ 5.08&quot;
+      },
+      {
+        &quot;line_start&quot;: 271,
+        &quot;line_end&quot;: 271,
+        &quot;quote&quot;: &quot;70.68 $\\pm$ 5.72&quot;
+      },
+      {
+        &quot;line_start&quot;: 280,
+        &quot;line_end&quot;: 280,
+        &quot;quote&quot;: &quot;32.33 $\\pm$ 2.51&quot;
+      },
+      {
+        &quot;line_start&quot;: 281,
+        &quot;line_end&quot;: 281,
+        &quot;quote&quot;: &quot;over 10 trials with recorded relative accuracy and TPR gap change w.r.t. the original classifier.&quot;
+      },
+      {
+        &quot;line_start&quot;: 282,
+        &quot;line_end&quot;: 282,
+        &quot;quote&quot;: &quot;incorrect truncation degrades performance, confirming the importance of recovering the correct slow eigenspace.&quot;
+      },
+      {
+        &quot;line_start&quot;: 283,
+        &quot;line_end&quot;: 283,
+        &quot;quote&quot;: &quot;All methods use matched tuning budgets.&quot;
+      },
+      {
+        &quot;line_start&quot;: 2017,
+        &quot;line_end&quot;: 2017,
+        &quot;quote&quot;: &quot;The dataset is split into training (60%), audit (25%) and test (15%) datasets, with the sensitive variable removed from the training set.&quot;
+      },
+      {
+        &quot;line_start&quot;: 2021,
+        &quot;line_end&quot;: 2021,
+        &quot;quote&quot;: &quot;denotes the 100 nearest neighbors&quot;
+      },
+      {
+        &quot;line_start&quot;: 2023,
+        &quot;line_end&quot;: 2023,
+        &quot;quote&quot;: &quot;scalar evaluations of the bias functional $V{=}{-}U$ obtained from the audit set&quot;
+      },
+      {
+        &quot;line_start&quot;: 2025,
+        &quot;line_end&quot;: 2025,
+        &quot;quote&quot;: &quot;parametrized $z_{\\theta}$ as a multilayer perceptron $[32,66,33,66,33]$&quot;
+      },
+      {
+        &quot;line_start&quot;: 2026,
+        &quot;line_end&quot;: 2026,
+        &quot;quote&quot;: &quot;we proceed with the estimation of the spectrum and gradient field using all training samples.&quot;
+      },
+      {
+        &quot;line_start&quot;: 2031,
+        &quot;line_end&quot;: 2031,
+        &quot;quote&quot;: &quot;step along the estimated spherical gradient, followed by projection to the sphere.&quot;
+      },
+      {
+        &quot;line_start&quot;: 2032,
+        &quot;line_end&quot;: 2032,
+        &quot;quote&quot;: &quot;We apply the LITL update iteratively and monitor both predictive accuracy and TPR difference on the audit set.&quot;
+      },
+      {
+        &quot;line_start&quot;: 2033,
+        &quot;line_end&quot;: 2033,
+        &quot;quote&quot;: &quot;it reaches the metastable state at around 50% gap reduction.&quot;
+      },
+      {
+        &quot;line_start&quot;: 2035,
+        &quot;line_end&quot;: 2035,
+        &quot;quote&quot;: &quot;one observes a clear separation of the slow and faster manifold&quot;
+      },
+      {
+        &quot;line_start&quot;: 2035,
+        &quot;line_end&quot;: 2035,
+        &quot;quote&quot;: &quot;using only first 16 nontrivial eigenfunctions in projecting the gradient of $U$ Figure 12 (left) compared to using all 32 learned ones&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文一致。首頁確認 arXiv:2610.01522v1 首次公開於 2026-10-01，符合年份門檻，未確認正式出版資訊。§5 與附錄 F.4 的 Adult Income 實驗確實改變預訓練分類器的 latent representation，並量測分類準確率及 TPR gap。然而，LITL 的 z_theta 是以 audit set 提供的局部 TPR gap 衍生 importance weights，在均勻球面樣本上學習 spectral representation，再估計供介入使用的 gradient field。依 G07、T38 與 U01，這是由外部 audit feedback 擬合的 learned controller，缺少獨立的合格 interpretability readout，故記 criterion-4。其訓練亦未直接以受保護群組的內部表徵差異作為原分類器的去偏 loss，不符合 G06 的收錄條件。附錄 F.4 另依估計 spectrum 的分界比較 16 與 32 個 eigenfunctions，具有可重用的內部統計與介入分析，但具體分組效果僅見附錄圖 12，正文表 2 的 bad truncation 屬消融，依 G11 與 T12 不另立正式列。其餘實驗驗證動態重建或估計品質，未形成合格的模型介入迴路。本文具有可重用的 latent steering、spectral analysis 與公平性評測元件，因此列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.01522v1&quot;,
+    &quot;source_sha256&quot;: &quot;b5ca0eeeb7c1e044256ba20e1d26bf1c7a38e6586b1787d31804ea63e78f45fa&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2610.01522v1&quot;,
+    &quot;research_purpose&quot;: &quot;研究如何以 biased samples 與 black-box feedback 重建目標 Langevin dynamics 的 spectral structure 及 projected drift，並在無須重新訓練原分類器的情況下，透過 latent steering 降低 Adult Income 分類中的性別 Equal Opportunity 差距，評估公平性改善與準確率損失之間的取捨。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

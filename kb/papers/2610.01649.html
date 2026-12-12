@@ -2,8 +2,275 @@
   &quot;id&quot;: &quot;2610.01649&quot;,
   &quot;title&quot;: &quot;CrossGMN: Graph Metanetworks for Cross-Architecture Weight-Space Transformations&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.01649&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.01649&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;CrossGMN 的跨架構 joint parameter graph、學得的 student 初始化更新、以權重統計建立的剪枝 anchor，以及涵蓋 INR、MLP、CNN、ViT 的 knowledge distillation 效率評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;已訓練 teacher 的原始權重與 bias、student anchor 的原始參數，以及 layer、node type、source/target role 等結構資訊。&quot;,
+        &quot;output&quot;: &quot;由 joint graph 上的 message passing 預測目標側參數殘差，再以固定係數加入 anchor，得到完整 student 初始化。&quot;,
+        &quot;model&quot;: &quot;CrossGMN，主要使用雙向 SCALEGMN backbone，處理 SIREN INR、MLP、CNN 與 ViT 的 parameter graph。ModelNet40 同時縮減寬度與深度時使用 permutation-equivariant backbone。&quot;,
+        &quot;timing&quot;: &quot;先跨 teacher 群體訓練共用 operator，再對每個保留測試 teacher 執行一次參數轉換，最後由所得初始化進行 knowledge distillation。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.1 定義 5–6、圖 1、式 5（L203–251）及附錄 D.1 表 8–9、式 27–29（L1720–1809）確認圖結構、固定 residual scale 與訓練目標。分類器以輸出 KL 訓練，INR 以輸出 MSE 訓練。operator 訓練沒有內層 distillation loop。§5.1 與附錄 D.2（L1810–1819）確認實際改寫 student 初始化並進行後續蒸餾。&quot;,
+        &quot;missing&quot;: &quot;原始參數與結構標籤直接進入端到端學得的映射。文中沒有獨立的內部診斷分數、性質監督 probe 或其他合格讀數決定殘差更新。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;teacher 各 neuron 或 channel 的輸入與輸出權重，以及 ViT 的 value-projection row 與 output-projection column 所對應的權重。&quot;,
+        &quot;output&quot;: &quot;雙側 ℓ1 magnitude 分數、依分數保留的 neuron、channel、attention coordinate 或 head，以及由保留參數建立的 student anchor。&quot;,
+        &quot;model&quot;: &quot;MNIST、FashionMNIST 與 ModelNet40 SIREN，CIFAR-10 MLP、ViT，MNIST CNN。&quot;,
+        &quot;timing&quot;: &quot;每個 teacher 建立 student 初始化時，早於 CrossGMN 參數更新及後續蒸餾。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5.1（L311–318）、附錄 D.2 表 10、式 30–33（L1820–1888）、D.6 表 15（L2070–2089）與 D.7（L2093–2101）確認實際採用的剪枝分數及保留方式。圖 2、圖 4–9 另列 random initialization、random-neuron、uniform、activation、OBS/OBC 等適用對照。附錄 D.8 表 16（L2135–2136）在 MNIST INR [2, 32, 32, 1] → [2, 8, 8, 1] 中，structured pruning 初始化與 random initialization 的中位蒸餾步數加速比分別為 5.20×、3.76×，失敗率分別為 18%、23%，各自相對於對應 anchor。&quot;,
+        &quot;missing&quot;: &quot;權重統計與挑選操作可重用，但作者將既有剪枝方法用作 anchor 與比較基準。表 16 更換初始化並使用各自對應的 anchor，無法單獨歸因於同一預算下替換 readout 的效果。依 G11 不立正式列。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;teacher 與 student 的層數、層次順序、相鄰 affine map 及預先指定的縮減架構。&quot;,
+        &quot;output&quot;: &quot;以 layer fold、strided layer transfer 或 strided block transfer 建立的 student 初始化。部分聯合縮減設定再接 magnitude pruning。&quot;,
+        &quot;model&quot;: &quot;MNIST 與 FashionMNIST SIREN、ModelNet40 SIREN、CIFAR-10 MLP 與 ViT，含異質與未見 teacher 架構。&quot;,
+        &quot;timing&quot;: &quot;CrossGMN 參數更新前建立 anchor，同一 anchor 也直接作為後續蒸餾的對照。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 附錄 D.2 式 35–36（L1912–1935）、表 12–15（L1996–2009、L2024–2035、L2050–2058、L2076–2089）確認各架構採用的固定層轉移、affine composition 與複合剪枝方式。表 1 的 MNIST 深度縮減中位步數加速比為 4.07×，ModelNet40 深度由四層縮至兩層為 6.85×，兩者分別相對於 layer fold 與 strided layer transfer。&quot;,
+        &quot;missing&quot;: &quot;固定的層對應與 affine composition 未依獨立診斷讀數選擇介入位置。複合設定中的 magnitude pruning 仍屬既有 anchor 建構程序。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;保留測試 teacher、原始 anchor、CrossGMN 更新後的 student 初始化，以及相同的 optimizer、minibatch、資料順序與評估時間點。&quot;,
+        &quot;output&quot;: &quot;逐 teacher 達到 anchor 品質目標所需步數的比值、中位數、IQR、加速比例、失敗率、wall-clock speedup 與指定預算下的品質差異。&quot;,
+        &quot;model&quot;: &quot;MNIST、FashionMNIST 二維 INR，ModelNet40 三維 INR，CIFAR-10 MLP 與 ViT，MNIST CNN。&quot;,
+        &quot;timing&quot;: &quot;初始化後進行配對蒸餾評測，每 10 步記錄一次。未在規定期限內達到目標者以加速比 0 納入統計。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5.1–5.2、表 1–2（L272–285、L319–322、L362–379、L395–412），附錄 D.2 式 37–38（L1936–1988）與 D.10 表 17（L2477–2539）。MNIST INR 聯合縮減至 [2, 16, 1] 相對 fold, then prune 的中位步數加速比為 8.89×，IQR [3.56, 16.83]，86% 加速、13% 失敗，wall-clock speedup 為 8.36×，B = 2,750 步時 PSNR 差為 +0.44 dB。ModelNet40 深度四層縮至兩層相對 strided layer transfer 為 6.85×，wall-clock speedup 為 6.09×。CIFAR-10 MLP 寬度、深度、聯合縮減依序為 1.04×、1.25×、1.18×，MNIST CNN 寬度縮減為 1.17×。ViT 深度及 head count 加深度縮減分別為 1.21×、1.18×。ViT attention dimension 與 head count 單獨縮減分別只有 0.74×、0.86×，低於各自 anchor。ModelNet40 聯合縮減未記錄 wall-clock 資料。&quot;,
+        &quot;missing&quot;: &quot;實驗已驗證初始化介入對蒸餾效率的影響，包括負結果。欠缺的是符合正式條件、直接驅動 CrossGMN 更新的 interpretability readout。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;MNIST 訓練完成的 CrossGMN、FashionMNIST 同架構 INR，以及四種已見和兩種未見的 CIFAR-10 MLP teacher 架構。&quot;,
+        &quot;output&quot;: &quot;跨資料集與跨 teacher 架構的蒸餾步數加速比、失敗率及實際時間加速比。&quot;,
+        &quot;model&quot;: &quot;SIREN INR 與共用 student 架構 [3072, 8, 10] 的異質 CIFAR-10 MLP。&quot;,
+        &quot;timing&quot;: &quot;使用已訓練的 operator，在未重新訓練的情況下評估跨資料集或未見架構的 teacher。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5.2–5.3 表 3–5（L421–473）、附錄 D.3、D.5（L1989–1995、L2041–2049）及表 17（L2501–2505、L2540–2551）。FashionMNIST 寬度、深度、聯合縮減的表 4 中位步數加速比分別為 2.18×、3.09×、3.78×。四種已見 MLP 架構合併為 1.28×，62% 加速、10% 失敗。未見的較寬及較深架構分別為 1.38×、0.87×，合併為 1.06×，51% 加速、14% 失敗，合併 wall-clock speedup 為 1.00×。附錄表 17 另列 FashionMNIST 寬度壓縮 3.5× 的補充設定，中位步數加速比為 2.06×。&quot;,
+        &quot;missing&quot;: &quot;遷移實驗沿用相同的學得參數映射及 anchor 流程，沒有新增合格讀數或獨立控制決策。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;相同的 1,000 個 MNIST INR 測試 teacher，以及不同的 cross-edge policy、通訊方式、初始化、監督目標、訓練群體大小與模型容量。&quot;,
+        &quot;output&quot;: &quot;各設計變體相對對應 anchor 的蒸餾步數加速比、加速比例與失敗率。&quot;,
+        &quot;model&quot;: &quot;MNIST SIREN [2, 32, 32, 1] → [2, 8, 8, 1] 的 CrossGMN。&quot;,
+        &quot;timing&quot;: &quot;各 operator 設計分別訓練後，在相同測試 teacher 群體上評估。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5.4 表 6（L474–496）與附錄 D.8 表 16（L2102–2112、L2128–2151）。Strided、All-to-all、No cross edges、FiLM conditioning 的中位步數加速比分別為 5.20×、5.13×、3.18×、3.22×。直接 teacher matching 為 5.20×，改以蒸餾 50、250、2,500 步後的 student 作監督時分別為 1.15×、2.35×、1.41×。訓練 teacher 從 55,000 減至 100 時，中位加速比降至 0.00×，失敗率為 51%。作者明示各列為單次 operator 訓練，不能估計不同 random seed 的變異。&quot;,
+        &quot;missing&quot;: &quot;通訊消融驗證架構設計的效果，沒有替換獨立 interpretability readout。附錄的替代監督目標與初始化設定也未提供可另立正式列的自提讀數迴路。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;主要方法直接以原始模型參數及結構特徵作為 learned controller 的輸入，欠缺獨立的 interpretability readout。權重統計確實決定部分 anchor 保留的單元，但屬沿用的初始化與對照方法。現有實驗驗證 CrossGMN 相對於 anchor 的增益，未建立作者自提讀數驅動參數更新的合格 loop。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;scope&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;初始化元件相符&quot;,
+        &quot;reason&quot;: &quot;附錄 D.2 式 30、D.6 與 D.7 使用輸入及輸出權重絕對值的雙側 ℓ1 統計，對 neuron、channel、attention coordinate 或 head 排序。此統計符合 read.10，但屬既有剪枝 anchor。CrossGMN 本身直接編碼原始參數，未另外計算符合此類的獨立決策統計。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;初始化元件相符&quot;,
+        &quot;reason&quot;: &quot;依權重大小分數保留指定數目的高分單元。另以初始化時的 loss 選擇 anchor 方法屬設定選擇，不能據此認定有新的 interpretability readout。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi2/learned controller&quot;,
+        &quot;label_zh&quot;: &quot;學得的控制器&quot;,
+        &quot;description_zh&quot;: &quot;透過訓練取得控制決策或介入參數的映射。正式收錄仍須有合格的 interpretability readout 參與決定。&quot;,
+        &quot;relation&quot;: &quot;控制方式相符&quot;,
+        &quot;reason&quot;: &quot;§4.1 式 5 與附錄 D.1 的 graph metanetwork 從 joint graph 預測目標側參數更新，使用 teacher–student 輸出差異訓練，符合 learned controller 的操作特徵。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/initialization&quot;,
+        &quot;relation&quot;: &quot;直接寫入位置相符&quot;,
+        &quot;reason&quot;: &quot;CrossGMN 在後續 knowledge distillation 前產生更新後的 student 初始化。表 1–5 比較從該初始化與原始 anchor 開始訓練的結果。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/delete / prune&quot;,
+        &quot;relation&quot;: &quot;初始化與對照操作相符&quot;,
+        &quot;reason&quot;: &quot;部分 anchor 以 structured pruning 移除權重統計分數較低的 neuron、channel、attention coordinate 或 head。這些操作用來建立較小的 student，並非 CrossGMN 自行學得更新的獨立讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;view.04&quot;,
+        &quot;label_zh&quot;: &quot;模型壓縮與效率&quot;,
+        &quot;description_zh&quot;: &quot;涵蓋以模型壓縮、減少運算成本、縮短訓練或推論時間為目的的研究及相關評測。&quot;,
+        &quot;relation&quot;: &quot;研究目的相符&quot;,
+        &quot;reason&quot;: &quot;研究評估縮小模型架構後的 distillation 步數與實際耗時，亦報告未能加速的設定。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;CrossGMN: Graph Metanetworks for Cross-Architecture&quot;
+      },
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;Weight-Space Transformations&quot;
+      },
+      {
+        &quot;line_start&quot;: 54,
+        &quot;line_end&quot;: 54,
+        &quot;quote&quot;: &quot;arXiv:2610.01649v1  [cs.LG]  1 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 181,
+        &quot;line_end&quot;: 181,
+        &quot;quote&quot;: &quot;For an MLP, neurons form the nodes, weights are represented as directed edges between&quot;
+      },
+      {
+        &quot;line_start&quot;: 194,
+        &quot;line_end&quot;: 194,
+        &quot;quote&quot;: &quot;We then choose which pairs of layers to join, which is a free design choice.&quot;
+      },
+      {
+        &quot;line_start&quot;: 234,
+        &quot;line_end&quot;: 234,
+        &quot;quote&quot;: &quot;on the joint graph, and its outputs corresponding to the target network form the parameter update&quot;
+      },
+      {
+        &quot;line_start&quot;: 246,
+        &quot;line_end&quot;: 246,
+        &quot;quote&quot;: &quot;CrossGMNθ (vsrc, vinit) = vinit + s ∆θ (vsrc, vinit), (5)&quot;
+      },
+      {
+        &quot;line_start&quot;: 247,
+        &quot;line_end&quot;: 247,
+        &quot;quote&quot;: &quot;where s &gt; 0 is a fixed residual-scale hyperparameter.&quot;
+      },
+      {
+        &quot;line_start&quot;: 311,
+        &quot;line_end&quot;: 311,
+        &quot;quote&quot;: &quot;We initialize the anchor v0 by applying structured pruning methods to the teacher vT&quot;
+      },
+      {
+        &quot;line_start&quot;: 314,
+        &quot;line_end&quot;: 314,
+        &quot;quote&quot;: &quot;method that yields the lowest loss at initialization among the evaluated methods&quot;
+      },
+      {
+        &quot;line_start&quot;: 315,
+        &quot;line_end&quot;: 315,
+        &quot;quote&quot;: &quot;We compare CrossGMN with the selected anchor itself and&quot;
+      },
+      {
+        &quot;line_start&quot;: 1728,
+        &quot;line_end&quot;: 1728,
+        &quot;quote&quot;: &quot;Parameter values are not normalized.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1756,
+        &quot;line_end&quot;: 1756,
+        &quot;quote&quot;: &quot;We train CrossGMN directly on teacher–student outputs, without an inner&quot;
+      },
+      {
+        &quot;line_start&quot;: 1774,
+        &quot;line_end&quot;: 1774,
+        &quot;quote&quot;: &quot;The temperature is 1; operator training uses neither a cross-entropy term nor logit clipping.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1775,
+        &quot;line_end&quot;: 1775,
+        &quot;quote&quot;: &quot;For INRs, we minimize the MSE between teacher and predicted-student outputs.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1816,
+        &quot;line_end&quot;: 1816,
+        &quot;quote&quot;: &quot;Both students are distilled toward the same teacher with the same optimizer, minibatches, data order,&quot;
+      },
+      {
+        &quot;line_start&quot;: 1861,
+        &quot;line_end&quot;: 1861,
+        &quot;quote&quot;: &quot;The magnitude anchor uses a two-sided ℓ1 score, summing incoming and outgoing weight magni-&quot;
+      },
+      {
+        &quot;line_start&quot;: 2071,
+        &quot;line_end&quot;: 2071,
+        &quot;quote&quot;: &quot;Each attention coordinate is scored by summing the absolute weights in&quot;
+      },
+      {
+        &quot;line_start&quot;: 2085,
+        &quot;line_end&quot;: 2085,
+        &quot;quote&quot;: &quot;twelve highest-scoring coordinates in each head; head-count reduction retains the head with the&quot;
+      },
+      {
+        &quot;line_start&quot;: 1961,
+        &quot;line_end&quot;: 1961,
+        &quot;quote&quot;: &quot;If no recorded CrossGMN evaluation reaches the target by H, we count a failure and set SvT = 0.&quot;
+      },
+      {
+        &quot;line_start&quot;: 281,
+        &quot;line_end&quot;: 281,
+        &quot;quote&quot;: &quot;Width+depth [2, 32, 32, 1] → [2, 16, 1] 8.89×[3.6, 16.8] 86 13&quot;
+      },
+      {
+        &quot;line_start&quot;: 283,
+        &quot;line_end&quot;: 283,
+        &quot;quote&quot;: &quot;Depth [3, 48, 48, 48, 48, 1] → [3, 48, 48, 1] 6.85×[1.0, 19.8] 74 12&quot;
+      },
+      {
+        &quot;line_start&quot;: 404,
+        &quot;line_end&quot;: 404,
+        &quot;quote&quot;: &quot;Attention dimension 48 → 24 0.74×[0.6, 0.9] 7 5&quot;
+      },
+      {
+        &quot;line_start&quot;: 405,
+        &quot;line_end&quot;: 405,
+        &quot;quote&quot;: &quot;Head count heads 2 → 1 0.86×[0.8, 1.0] 16 0&quot;
+      },
+      {
+        &quot;line_start&quot;: 434,
+        &quot;line_end&quot;: 434,
+        &quot;quote&quot;: &quot;Pooled 1.28×[0.7, 2.3] 62 10&quot;
+      },
+      {
+        &quot;line_start&quot;: 465,
+        &quot;line_end&quot;: 465,
+        &quot;quote&quot;: &quot;[2, 32, 32, 1] → [2, 16, 1] 3.78×[1.1, 10.3] 76 17&quot;
+      },
+      {
+        &quot;line_start&quot;: 473,
+        &quot;line_end&quot;: 473,
+        &quot;quote&quot;: &quot;Pooled 1.06×[0.5, 1.8] 51 14&quot;
+      },
+      {
+        &quot;line_start&quot;: 480,
+        &quot;line_end&quot;: 480,
+        &quot;quote&quot;: &quot;Strided (Definition 5) 5.20×[1.1, 12.5] 76 18&quot;
+      },
+      {
+        &quot;line_start&quot;: 482,
+        &quot;line_end&quot;: 482,
+        &quot;quote&quot;: &quot;No cross edges 3.18×[0.4, 8.6] 67 24&quot;
+      },
+      {
+        &quot;line_start&quot;: 2136,
+        &quot;line_end&quot;: 2136,
+        &quot;quote&quot;: &quot;Random initialization 3.76×[0.5,8.5] 70 23&quot;
+      },
+      {
+        &quot;line_start&quot;: 2500,
+        &quot;line_end&quot;: 2500,
+        &quot;quote&quot;: &quot;width+depth 18.2× fold, then prune 2,750 8.89× [3.56, 16.83] 86 83 13 8.36× +0.44&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目與正文題名一致。首頁確認 arXiv:2610.01649v1 首次公開於 2026-10-01，符合年份門檻，所附原文未確認正式出版資訊。CrossGMN 將 teacher 參數與 student 初始化編碼為 joint graph，以端到端訓練的 graph metanetwork 預測 student 參數更新。附錄 D.1 明確指出訓練目標只有 teacher 與 student 最終輸出的 KL 或 MSE，未以獨立的內部性質標籤監督，也未提供獨立的 interpretability readout 來決定更新，依 G07、T38 與 Q02 記 criterion-4。部分設定使用權重大小統計建立 structured-pruning anchor，具可重用的 read.10 元件，但原文將這些既有剪枝方法定位為初始化與比較基準，依 G11 不另立正式列。其餘 layer fold、strided transfer 等設定依固定架構規則建立初始化。正文的跨資料集、異質架構、未見架構與通訊消融實驗均未引入符合條件的獨立讀數。研究提供可重用的參數轉換器、初始化方法及完整效率評測，因此保留為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.01649v1&quot;,
+    &quot;source_sha256&quot;: &quot;81995f683a6fa47f1b8798ed5d03860d5abdd7646e467a9247090ad6bbcfd000&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2610.01649v1&quot;,
+    &quot;research_purpose&quot;: &quot;研究具有 permutation symmetry 的跨架構 weight-space transformation，利用已訓練的 teacher 與較小 student 的初始化預測更新後的參數，以減少模型壓縮所需的 knowledge distillation 步數及時間，並評估跨資料集與跨架構的泛化能力。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

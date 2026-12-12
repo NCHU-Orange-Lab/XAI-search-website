@@ -2,8 +2,413 @@
   &quot;id&quot;: &quot;2610.02835&quot;,
   &quot;title&quot;: &quot;All Work And No Play Makes Jack a Dull Boy: Understanding and Preventing Catastrophic Strategy Collapse in RLVR&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.02835&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.02835&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;以 trajectory-level Fisher score 建立策略耦合分析，以 Mirrored Entanglement Index（MEI）監測策略崩落，以及結合 Coach Prompting 與 Strategy-Balancing Regularization 的 Mesh Learning 訓練方法。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;同一題目的推理 trajectories，以及各 trajectory 對 policy 參數的 log-probability gradient。&quot;,
+        &quot;output&quot;: &quot;以 Fisher score 內積建立 trajectory coupling kernel，依正耦合及 coupling profiles 的相似程度形成策略分組。&quot;,
+        &quot;model&quot;: &quot;Qwen-2.5-7B-Instruct 的文字推理 trajectories，另由 DeepSeek-V4-Pro 分類解題方法。&quot;,
+        &quot;timing&quot;: &quot;策略定義與離線診斷階段。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2.1–2.2、圖 2（L121–151、L168–187）。在 MATH-500 的正確 trajectories 上以 ϵ = 0.05 分析，同解法的 trajectory pairs 呈現較強正耦合，跨解法則呈弱耦合或負耦合。結果支持梯度耦合分組與解題方法的語義對應。&quot;,
+        &quot;missing&quot;: &quot;原文將分析結果用於支持策略 prefix 的設計。未見以實際 coupling kernel 的數值決定每題 prefix、rollout 分配、loss 權重或參數更新，也未量測此類決定的介入效果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;每組 rollouts 的逐 trajectory logit gradients，以及 pre-RLVR 模型的校準統計。&quot;,
+        &quot;output&quot;: &quot;MEI 集中程度指標及超過 3σ 門檻 1.013 的預警訊號。&quot;,
+        &quot;model&quot;: &quot;以 Qwen2.5-7B-Instruct 和 Qwen3-4B 在三個資料集上校準，監測 GRPO、DAPO、GSPO、GRPO + KL、GRPO + JS 與 Mesh Learning 的訓練動態。&quot;,
+        &quot;timing&quot;: &quot;訓練期間線上監測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.3、圖 4（L284–322）、§5.2、圖 7（L499–502、L527–575）及附錄 B.4（L2928–2947）。圖 4 的 GRPO 實驗顯示 MEI 在正確率崩落前越過門檻。圖 7 比較多種訓練方法，部分基線在 MEI 上升後發生後期崩落，Mesh Learning 維持較低 MEI 與穩定正確率。作者指出 GPQA 的四選一設定不符合 Theorem 2 所需條件，策略集中未必造成正確率崩落。&quot;,
+        &quot;missing&quot;: &quot;未提供由 MEI 警報決定補救操作的實驗。缺少依警報改變訓練的介入，以及此介入相對未觸發介入對照組的任務結果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;訓練題目及外部 Coach LLM 產生的多個候選解題方法。&quot;,
+        &quot;output&quot;: &quot;每題預設四個固定策略 prefix，各自引導 rollout group。Coach 提供的 tokens 在 training loss 中受到遮罩。&quot;,
+        &quot;model&quot;: &quot;外部 DeepSeek-V4-Pro 產生策略，受訓 policy 包含 Qwen2.5-7B-Instruct、Qwen3-4B 與 Phi-4-mini-reasoning。&quot;,
+        &quot;timing&quot;: &quot;訓練前離線產生一次，整個訓練期間固定使用。推論時移除外部 Coach prefix。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.1、圖 6（L399–445）、§5.1（L470–482）、§5.3（L644–653）、附錄 D.1–D.2（L3527–3735）。表 2（L508–526）以相同 prefix、移除 Strategy-Balancing Regularization 的 CP-only 設定作對照。Qwen3-4B 在 AIME26 的 GRPO 與 GRPO + CP 之 Mean@4 Accuracy 均為 43.3%，完整 Mesh Learning 為 56.7%。在 GPQA 上 GRPO 為 38.9%，GRPO + CP 為 37.8%，完整方法為 47.9%。主實驗每題使用 16 rollouts，圖 5 的四策略各兩次 rollout 為示意。&quot;,
+        &quot;missing&quot;: &quot;Coach 直接根據題目提供策略，未使用受訓模型的內部讀數或既有推理診斷來決定策略內容。CP-only 的消融結果亦未建立讀數驅動的資料介入。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;各策略正確 trajectories 在目前 policy 與固定 pre-RLVR reference policy 下的平均 log-probability。&quot;,
+        &quot;output&quot;: &quot;對兩組平均 log-probability 差值取 softmax，再以均勻分布至該分布的 KL divergence 建立 Strategy-Balancing Regularization，抑制相對成長過快的策略並強化落後策略。&quot;,
+        &quot;model&quot;: &quot;以 GRPO 為基礎的 Qwen2.5-7B-Instruct、Qwen3-4B、Phi-4-mini-reasoning 與各自的固定 reference policy。&quot;,
+        &quot;timing&quot;: &quot;RLVR 訓練期間，在每組策略的成功 trajectories 上計算額外 loss，與 GRPO objective 共同最佳化。預設 µ = 10⁻⁵。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.2 式（6）（L446–467）、§5.1（L478–482）、附錄 C.2.1 式（382）–（384）（L3297–3319）。reference score 已停止梯度傳遞。表 2（L508–526）中，Qwen3-4B 在 AIME26 的 Mean@4 Accuracy 為 GRPO + CP 43.3%、Mesh Learning（m = 3）52.5%、Mesh Learning（m = 4）56.7%。完整預設方法相對相同 CP 的 GRPO 對照提升 13.4 個百分點。附錄 C.2.2（L3334–3341）將策略保留的理論保證限定於存在 full-support equilibrium 的條件。&quot;,
+        &quot;missing&quot;: &quot;直接進入 regularization 的訊號完全來自最終輸出 log-probability 差值，依 G04 缺合格讀數。理論推導使用的參數梯度與訓練時的 MEI 監測均未成為此 loss 的獨立控制訊號。附錄假設各策略成功集合非空，未交代空集合的實際處理方式。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;訓練時的候選策略提示，或推論時由 policy 自行提出的候選策略及題目。&quot;,
+        &quot;output&quot;: &quot;模型在回答前檢查策略適用性、作用機制及其他可能答案，再生成解答。&quot;,
+        &quot;model&quot;: &quot;Qwen 與 Phi 文字推理模型，推論時無外部 Coach LLM。&quot;,
+        &quot;timing&quot;: &quot;訓練 rollout 及測試生成期間。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.1、圖 6（L421–445）及附錄 D.1（L3649–3708）。附錄列出適用於 non-reasoning 模型或困難任務的結構化提示，以及適用於 reasoning 模型或簡單任務的三項檢查提示。附錄 E、表 6（L3739–3778、L3924–3932、L4027–4032、L4186–4195、L4382–4388）提供兩題案例。單一 MATH 題的 10 次評測 rollouts 中，兩種策略比例為 30% 與 70%。&quot;,
+        &quot;missing&quot;: &quot;提示要求模型在生成內自行檢查，未見獨立評讀呼叫、由評讀產生的控制決策或據以重新提示、選答、停止生成的實作。附錄兩題案例缺資料集層級的獨立介入效果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;AIME26、AIME25、MATH-500、GPQA-Diamond 與 LiveCodeBench v6 的測試題，以及不同 RLVR 訓練方法所產生的模型。&quot;,
+        &quot;output&quot;: &quot;Mean@4 Accuracy、Pass@k、MEI 與訓練正確率曲線，以及 CP-only 與策略數量消融結果。&quot;,
+        &quot;model&quot;: &quot;Qwen2.5-7B-Instruct、Qwen3-4B、Phi-4-mini-reasoning。主要對照為 GRPO、DAPO、GSPO、GRPO + KL、GRPO + JS 及其 CP 版本。&quot;,
+        &quot;timing&quot;: &quot;訓練期間追蹤動態，訓練後以各 benchmark 評估生成結果。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5.1–5.3、表 2–4、圖 7–8（L469–653）。依 AIME26、AIME25、MATH-500、GPQA-Diamond 順序，表 2 的預設 Mesh Learning 在 Qwen2.5-7B-Instruct 上的 Mean@4 Accuracy 為 13.3%、16.7%、73.4%、36.7%，各欄最強標準 RLVR 基線為 10.0%、13.3%、71.8%、34.3%。Qwen3-4B 分別為 56.7%、48.3%、86.8%、47.9%，各欄最強標準 RLVR 基線為 43.3%、43.3%、84.3%、45.8%。表 3 的 Phi-4-mini-reasoning 分別為 33.3%、30.8%、83.2%、34.5%，GRPO 與 DAPO 中各欄較佳者為 25.0%、24.1%、79.9%、23.0%。表 4 的 LiveCodeBench v6 上，Qwen3-4B 為 56.4%，DAPO 為 52.2%，Phi-4-mini-reasoning 為 36.3%，DAPO 為 32.7%。圖 8 報告 AIME26、AIME25 的 Pass@128 增益，Qwen2.5-7B 分別為 6.9、7.3 個百分點，Qwen3-4B 分別為 32.6、28.8 個百分點。&quot;,
+        &quot;missing&quot;: &quot;完整方法的任務改善與消融比較已有量化證據，但沒有將合格內部讀數替換為 random、uniform 或其他控制訊號的同設定比較，也沒有依 MEI 警報實際介入的結果。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;缺少將參數梯度耦合或 MEI 等診斷讀數實際用於決定訓練介入，並量測該決定所產生效果的同一實驗設定。主要訓練方法已有任務改善證據，但其直接控制訊號來自外部產生的策略提示與最終輸出 log-probability 差值。推論時亦缺獨立評讀中間推理並據以改變生成的證據。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;pi&quot;,
+      &quot;U&quot;,
+      &quot;E&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.03&quot;,
+        &quot;relation&quot;: &quot;診斷元件相近&quot;,
+        &quot;reason&quot;: &quot;§2.1 以逐 trajectory 的參數梯度及其內積量測不同樣本更新之間的影響，與逐樣本參數梯度歸因相近。實驗用於辨識策略及驗證語義一致性，未依該分數選取訓練樣本或決定更新。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.12&quot;,
+        &quot;relation&quot;: &quot;僅診斷用途相符&quot;,
+        &quot;reason&quot;: &quot;§2.2 由 DeepSeek-V4-Pro 判讀 Qwen 產生的正確推理 trajectories 並分類解題方法，用來比較同解法與跨解法的梯度耦合。§4.1 的 Coach 則直接根據題目產生提示，兩者用途不同。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;統計形式相近&quot;,
+        &quot;reason&quot;: &quot;MEI 彙總各 trajectory 的 logit gradients，量測其集中程度。原文將其定位為訓練監測指標，未驗證它作為介入決策訊號的效果。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/threshold gate&quot;,
+        &quot;relation&quot;: &quot;僅預警判定相符&quot;,
+        &quot;reason&quot;: &quot;§3.3 將 MEI 與校準所得的 3σ 門檻 1.013 比較以發出警報。原文未提供警報觸發模型更新、停止訓練或其他補救措施的設定。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/training data&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;Coach Prompting 為每道訓練題加入不同策略 prefix，改變 rollout 的生成條件。策略內容由外部 Coach 離線產生，缺合格內部讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/augment data&quot;,
+        &quot;relation&quot;: &quot;操作相近&quot;,
+        &quot;reason&quot;: &quot;透過固定策略 prefix 擴充訓練題及其 rollout，具資料補充用途。未見以模型內部讀數決定生成條件的證據，故不成立 B20 正式設定。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/becomes objective&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§4.2 將各策略相對 reference policy 的成長差異轉為 KL penalty，直接納入 GRPO objective。依 G04，該差異僅由最終輸出 log-probability 算得。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/loss term&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;Strategy-Balancing Regularization 是直接參與最佳化的可微分額外 loss term。附錄 C.2.1 確認 reference score 不參與梯度更新。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;ALL WORK AND NO PLAY MAKES JACK A DULL BOY:&quot;
+      },
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;UNDERSTANDING AND PREVENTING CATASTROPHIC&quot;
+      },
+      {
+        &quot;line_start&quot;: 5,
+        &quot;line_end&quot;: 5,
+        &quot;quote&quot;: &quot;STRATEGY COLLAPSE IN RLVR&quot;
+      },
+      {
+        &quot;line_start&quot;: 55,
+        &quot;line_end&quot;: 55,
+        &quot;quote&quot;: &quot;arXiv:2610.02835v1  [cs.LG]  2 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 124,
+        &quot;line_end&quot;: 124,
+        &quot;quote&quot;: &quot;Ui = ∇θ log πθ (τi | Q).&quot;
+      },
+      {
+        &quot;line_start&quot;: 127,
+        &quot;line_end&quot;: 127,
+        &quot;quote&quot;: &quot;Hence, we define the trajectory coupling kernel Kij ≜ U ⊤ i Uj&quot;
+      },
+      {
+        &quot;line_start&quot;: 176,
+        &quot;line_end&quot;: 176,
+        &quot;quote&quot;: &quot;DeepSeek-V4-Pro and compare the cou-&quot;
+      },
+      {
+        &quot;line_start&quot;: 184,
+        &quot;line_end&quot;: 184,
+        &quot;quote&quot;: &quot;more positively coupled than cross-method pairs, which are weakly or negatively coupled.&quot;
+      },
+      {
+        &quot;line_start&quot;: 290,
+        &quot;line_end&quot;: 290,
+        &quot;quote&quot;: &quot;monitor from vi, which can be obtained directly from rollout logits.&quot;
+      },
+      {
+        &quot;line_start&quot;: 292,
+        &quot;line_end&quot;: 292,
+        &quot;quote&quot;: &quot;Definition 2 (Mirrored Entanglement Index (MEI)). MEI = ∥ PG i=1 vi∥2/ PG i=1 ∥vi∥2.&quot;
+      },
+      {
+        &quot;line_start&quot;: 297,
+        &quot;line_end&quot;: 297,
+        &quot;quote&quot;: &quot;Qwen2.5-7B-Instruct and Qwen3-4B across 3 datasets yields the 3σ threshold MEI = 1.013.&quot;
+      },
+      {
+        &quot;line_start&quot;: 314,
+        &quot;line_end&quot;: 314,
+        &quot;quote&quot;: &quot;Figure 4: MEI as an alert signal of collapse.&quot;
+      },
+      {
+        &quot;line_start&quot;: 316,
+        &quot;line_end&quot;: 316,
+        &quot;quote&quot;: &quot;MEI crosses the 3σ threshold early in&quot;
+      },
+      {
+        &quot;line_start&quot;: 422,
+        &quot;line_end&quot;: 422,
+        &quot;quote&quot;: &quot;LLM generates fixed strategy prefixes for training;&quot;
+      },
+      {
+        &quot;line_start&quot;: 428,
+        &quot;line_end&quot;: 428,
+        &quot;quote&quot;: &quot;solution-method prefixes as practical&quot;
+      },
+      {
+        &quot;line_start&quot;: 429,
+        &quot;line_end&quot;: 429,
+        &quot;quote&quot;: &quot;proxies for the latent strategies in Def. 1.&quot;
+      },
+      {
+        &quot;line_start&quot;: 439,
+        &quot;line_end&quot;: 439,
+        &quot;quote&quot;: &quot;These prefixes are generated once&quot;
+      },
+      {
+        &quot;line_start&quot;: 440,
+        &quot;line_end&quot;: 440,
+        &quot;quote&quot;: &quot;and fixed throughout training, incurring no online Coach cost.&quot;
+      },
+      {
+        &quot;line_start&quot;: 443,
+        &quot;line_end&quot;: 443,
+        &quot;quote&quot;: &quot;pre-generated prefix is provided; the policy proposes a candidate strategy itself and follows the same&quot;
+      },
+      {
+        &quot;line_start&quot;: 448,
+        &quot;line_end&quot;: 448,
+        &quot;quote&quot;: &quot;let Ci ⊂ Si denote its correct trajectories, and define zi = 1 |Ci | P τ ∈Ci log πθ (τ | Q)&quot;
+      },
+      {
+        &quot;line_start&quot;: 457,
+        &quot;line_end&quot;: 457,
+        &quot;quote&quot;: &quot;each strategy’s relative growth against a fixed pre-RLVR reference policy πref .&quot;
+      },
+      {
+        &quot;line_start&quot;: 463,
+        &quot;line_end&quot;: 463,
+        &quot;quote&quot;: &quot;and objective J = JRLVR − µJS .&quot;
+      },
+      {
+        &quot;line_start&quot;: 464,
+        &quot;line_end&quot;: 464,
+        &quot;quote&quot;: &quot;which suppresses relatively fast-growing strategies while reinforcing lagging ones.&quot;
+      },
+      {
+        &quot;line_start&quot;: 477,
+        &quot;line_end&quot;: 477,
+        &quot;quote&quot;: &quot;distinct strategy prefixes generated offline by DeepSeek-V4-Pro and fixed throughout training.&quot;
+      },
+      {
+        &quot;line_start&quot;: 481,
+        &quot;line_end&quot;: 481,
+        &quot;quote&quot;: &quot;We use 16 rollouts per query and set the Strategy-Balancing Regularization weight&quot;
+      },
+      {
+        &quot;line_start&quot;: 482,
+        &quot;line_end&quot;: 482,
+        &quot;quote&quot;: &quot;to µ = 10−5.&quot;
+      },
+      {
+        &quot;line_start&quot;: 508,
+        &quot;line_end&quot;: 508,
+        &quot;quote&quot;: &quot;Table 2: Main results and controlled ablations (Mean@4 Accuracy %).&quot;
+      },
+      {
+        &quot;line_start&quot;: 510,
+        &quot;line_end&quot;: 510,
+        &quot;quote&quot;: &quot;Method Qwen-2.5-7B-Instruct Qwen-3-4B&quot;
+      },
+      {
+        &quot;line_start&quot;: 511,
+        &quot;line_end&quot;: 511,
+        &quot;quote&quot;: &quot;AIME26 AIME25 MATH-500 GPQA AIME26 AIME25 MATH-500 GPQA&quot;
+      },
+      {
+        &quot;line_start&quot;: 514,
+        &quot;line_end&quot;: 514,
+        &quot;quote&quot;: &quot;GRPO 9.2 13.3 69.6 33.4 43.3 40.0 81.6 38.9&quot;
+      },
+      {
+        &quot;line_start&quot;: 515,
+        &quot;line_end&quot;: 515,
+        &quot;quote&quot;: &quot;DAPO 8.3 6.7 70.5 34.1 43.3 40.8 84.3 44.5&quot;
+      },
+      {
+        &quot;line_start&quot;: 516,
+        &quot;line_end&quot;: 516,
+        &quot;quote&quot;: &quot;GSPO 9.2 5.8 71.4 34.3 41.6 38.3 79.8 45.8&quot;
+      },
+      {
+        &quot;line_start&quot;: 517,
+        &quot;line_end&quot;: 517,
+        &quot;quote&quot;: &quot;GRPO + KL 9.2 13.3 71.8 31.6 43.3 40.0 82.2 42.3&quot;
+      },
+      {
+        &quot;line_start&quot;: 518,
+        &quot;line_end&quot;: 518,
+        &quot;quote&quot;: &quot;GRPO + JS 10.0 6.4 71.4 28.5 40.0 43.3 81.8 44.8&quot;
+      },
+      {
+        &quot;line_start&quot;: 520,
+        &quot;line_end&quot;: 520,
+        &quot;quote&quot;: &quot;GRPO + CP 10.0 13.3 69.6 31.7 43.3 40.0 81.6 37.8&quot;
+      },
+      {
+        &quot;line_start&quot;: 525,
+        &quot;line_end&quot;: 525,
+        &quot;quote&quot;: &quot;Mesh Learning (m = 3) 10.3 16.3 72.4 36.7 52.5 43.7 84.8 44.6&quot;
+      },
+      {
+        &quot;line_start&quot;: 526,
+        &quot;line_end&quot;: 526,
+        &quot;quote&quot;: &quot;Mesh Learning (m = 4) 13.3 16.7 73.4 36.7 56.7 48.3 86.8 47.9&quot;
+      },
+      {
+        &quot;line_start&quot;: 575,
+        &quot;line_end&quot;: 575,
+        &quot;quote&quot;: &quot;collapse with rising MEI, while Mesh Learning maintains stable accuracy and low MEI.&quot;
+      },
+      {
+        &quot;line_start&quot;: 616,
+        &quot;line_end&quot;: 616,
+        &quot;quote&quot;: &quot;GRPO 22.3 24.1 79.9 18.4&quot;
+      },
+      {
+        &quot;line_start&quot;: 617,
+        &quot;line_end&quot;: 617,
+        &quot;quote&quot;: &quot;DAPO 25.0 23.4 77.3 23.0&quot;
+      },
+      {
+        &quot;line_start&quot;: 618,
+        &quot;line_end&quot;: 618,
+        &quot;quote&quot;: &quot;Mesh Learning 33.3 30.8 83.2 34.5&quot;
+      },
+      {
+        &quot;line_start&quot;: 633,
+        &quot;line_end&quot;: 633,
+        &quot;quote&quot;: &quot;Table 4: LiveCodeBench v6 (Mean@4 Accuracy %)&quot;
+      },
+      {
+        &quot;line_start&quot;: 634,
+        &quot;line_end&quot;: 634,
+        &quot;quote&quot;: &quot;Model Baseline GRPO DAPO Mesh Learning&quot;
+      },
+      {
+        &quot;line_start&quot;: 635,
+        &quot;line_end&quot;: 635,
+        &quot;quote&quot;: &quot;Qwen-3-4B 30.5 48.4 52.2 56.4&quot;
+      },
+      {
+        &quot;line_start&quot;: 636,
+        &quot;line_end&quot;: 636,
+        &quot;quote&quot;: &quot;Phi-4-mini-reasoning 24.8 31.5 32.7 36.3&quot;
+      },
+      {
+        &quot;line_start&quot;: 647,
+        &quot;line_end&quot;: 647,
+        &quot;quote&quot;: &quot;out Strategy-Balancing Regularization. As shown in Table 2, CP alone brings little or no improve-&quot;
+      },
+      {
+        &quot;line_start&quot;: 653,
+        &quot;line_end&quot;: 653,
+        &quot;quote&quot;: &quot;We use m = 4 by default.&quot;
+      },
+      {
+        &quot;line_start&quot;: 2936,
+        &quot;line_end&quot;: 2936,
+        &quot;quote&quot;: &quot;pute its log-prob gradient on logits space ∇z log(τi|Q).&quot;
+      },
+      {
+        &quot;line_start&quot;: 3300,
+        &quot;line_end&quot;: 3300,
+        &quot;quote&quot;: &quot;cessful trajectories sampled from strategy i, with |ni| &gt; 0. We compute their mean log-probabilities&quot;
+      },
+      {
+        &quot;line_start&quot;: 3304,
+        &quot;line_end&quot;: 3304,
+        &quot;quote&quot;: &quot;The reference score is detached from the gradient.&quot;
+      },
+      {
+        &quot;line_start&quot;: 3308,
+        &quot;line_end&quot;: 3308,
+        &quot;quote&quot;: &quot;Thus, p is a softmax distribution over reference-centered scores.&quot;
+      },
+      {
+        &quot;line_start&quot;: 3310,
+        &quot;line_end&quot;: 3310,
+        &quot;quote&quot;: &quot;JS = µDKL(u∥p)&quot;
+      },
+      {
+        &quot;line_start&quot;: 3699,
+        &quot;line_end&quot;: 3699,
+        &quot;quote&quot;: &quot;Before giving the final answer, reason through three checks:&quot;
+      },
+      {
+        &quot;line_start&quot;: 3712,
+        &quot;line_end&quot;: 3712,
+        &quot;quote&quot;: &quot;sampling temperature of 1.0, and 16 rollouts per query.&quot;
+      },
+      {
+        &quot;line_start&quot;: 3776,
+        &quot;line_end&quot;: 3776,
+        &quot;quote&quot;: &quot;We use two specific problems to conduct our comparison throughout this case&quot;
+      },
+      {
+        &quot;line_start&quot;: 3926,
+        &quot;line_end&quot;: 3926,
+        &quot;quote&quot;: &quot;our 10 evaluation rollouts, exhibiting an empirical macro-policy distribution of 30% for Strategy I&quot;
+      },
+      {
+        &quot;line_start&quot;: 3927,
+        &quot;line_end&quot;: 3927,
+        &quot;quote&quot;: &quot;and 70% for Strategy II.&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。arXiv:2610.02835v1 首次公開於 2026-10-02，符合年份門檻，所附原文未確認正式出版資訊。Mesh Learning 的主要訓練介入包含 Coach Prompting 與 Strategy-Balancing Regularization。前者由外部 DeepSeek-V4-Pro 根據題目離線產生固定策略提示，未依受訓模型的內部讀數決定提示內容。後者使用目前 policy 與固定 reference policy 對正確 trajectories 的平均 log-probability 差值，依 G04 屬最終輸出統計，記 criterion-1。§2 的參數梯度耦合分析僅支持方法設計，依 G11 不構成讀數驅動的介入。§3.3 的 MEI 已驗證預警用途，但未據以調整訓練，該診斷設定另涉及 criterion-2。推論時的策略自評屬生成提示要求，未見 G08 所要求的獨立評讀及後續介入。附錄 E 為兩題案例，依 G10 不另立正式列。本文具可重用的梯度診斷、預警指標、訓練介入與量化對照，因此列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.02835v1&quot;,
+    &quot;source_sha256&quot;: &quot;9e1126205017a4852ef807cf4ff515948bfffc6cca5feb86e2991ad2bb4611d8&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2610.02835v1&quot;,
+    &quot;research_purpose&quot;: &quot;探討 RLVR 訓練後期推理策略過度集中及正確率崩落的機制，建立低成本線上預警指標，並以多策略探索及策略間成長平衡維持訓練穩定性，改善數學、科學與程式推理表現。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

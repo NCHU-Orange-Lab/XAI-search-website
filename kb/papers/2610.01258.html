@@ -2,8 +2,294 @@
   &quot;id&quot;: &quot;2610.01258&quot;,
   &quot;title&quot;: &quot;ColoACT: Multi-Cue Action Chunking for Smooth Autonomous Colon Navigation on a Self-Propelled Endoscopic Robot&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.01258&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.01258&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;ColoACT 的 RGB-D-E 幾何觀測、ACT 動作預測與 Temporal Ensembling、Grad-CAM 空間歸因、CVAE latent space 分析，以及離體豬結腸導航與離線軌跡評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;單目 RGB 影像，以及預訓練 Depth Anything V2-Base 產生的 relative depth。&quot;,
+        &quot;output&quot;: &quot;RGB-D-E 五通道觀測，包含 RGB、正規化 relative depth 與由深度圖衍生的 pseudo-elevation。&quot;,
+        &quot;model&quot;: &quot;Depth Anything V2-Base 與 ColoACT 的 ResNet-18 視覺 backbone。&quot;,
+        &quot;timing&quot;: &quot;訓練與推論的視覺觀測處理階段。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §III-A-1、式（1）–（2）、圖 1–2（L110–114、L192–241）。50 張靜態影格的 depth 與 elevation 像素標準差分別為 0.0071、0.0250。§IV-2 表 I（L351–356、L373–392）顯示 RGB-D-E ACT 在直段與彎段的成功率均高於 RGB-D ACT 及 RGB ACT。&quot;,
+        &quot;missing&quot;: &quot;深度圖來自現成外部模型，原文未記載作者為本方法訓練或微調該模型。Scharr gradient 是對深度影像的空間運算，未構成對 ACT 內部狀態的梯度歸因。依 G05 缺合格讀數來源。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;RGB-D-E 觀測與人工示範動作序列。&quot;,
+        &quot;output&quot;: &quot;由 CVAE decoder 預測的連續動作序列，包含正規化線速度與角速度。&quot;,
+        &quot;model&quot;: &quot;ColoACT 的 ResNet-18、CVAE encoder 與 ACT decoder。&quot;,
+        &quot;timing&quot;: &quot;利用示範軌跡訓練，部署後逐控制步預測動作。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §III-A-2、式（3）–（6）及 §IV-1（L242–278、L336–348）。使用 214 條遙控示範軌跡，以 reconstruction MSE 與 KL-divergence 訓練，預測範圍為 16 步。表 I、表 II 提供與相同 RGB-D-E 輸入之 BC 的實體部署比較。&quot;,
+        &quot;missing&quot;: &quot;CVAE 的一般 latent variable 與視覺 embedding 直接進入學得的控制策略。原文未提供以獨立性質標籤監督的 probe，亦未將內部診斷統計用於決定動作或訓練介入。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;不同控制步對同一時刻產生的重疊動作預測。&quot;,
+        &quot;output&quot;: &quot;固定平均後的連續控制指令。&quot;,
+        &quot;model&quot;: &quot;ColoACT 的 Temporal Ensembling 與 BGER 控制系統。&quot;,
+        &quot;timing&quot;: &quot;線上推論期間逐控制步執行，並透過後續影像觀測形成實體控制閉環。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §III-A-2 式（7）、§IV-2 表 II、§IV-3 圖 5(a)（L279–294、L357–363、L393–413、L467–486）。RGB-D-E BC 與 ColoACT 的 normalized angular jerk 在直段分別為 63.89 ± 7.8877 與 4.74 ± 0.9312 a.u.，彎段分別為 58.91 ± 6.5185 與 4.47 ± 0.4298 a.u.。圖 5(a) 另在 43 筆驗證樣本上比較 k = 1 與 k = 16，顯示後者的震盪較小。&quot;,
+        &quot;missing&quot;: &quot;式（7）僅對動作輸出進行固定平均，缺少依內部讀數選擇或調整介入的決定。表 II 比較完整 ACT 與 BC，不能將其數值差異單獨歸因於 Temporal Ensembling。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;CVAE encoder 的 latent variable z，以及對應動作的正規化角速度。&quot;,
+        &quot;output&quot;: &quot;依角速度著色的 t-SNE 表徵分布。&quot;,
+        &quot;model&quot;: &quot;ColoACT 的 CVAE encoder。&quot;,
+        &quot;timing&quot;: &quot;訓練後的行為語義分析。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §IV-4、圖 6(a)（L497–499、L523–538）呈現 latent space 與轉向意圖間的連續變化。原文提供定性視覺化。&quot;,
+        &quot;missing&quot;: &quot;未將 t-SNE 結果轉為控制決策、修改 latent variable 或回寫策略，亦未量測由該分析驅動的行為改變。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;ColoACT 視覺 backbone 的內部激活及 Grad-CAM 所需梯度。&quot;,
+        &quot;output&quot;: &quot;與導航決策相關的空間歸因熱圖。&quot;,
+        &quot;model&quot;: &quot;ColoACT 的 ResNet-18 視覺 backbone。&quot;,
+        &quot;timing&quot;: &quot;訓練後的決策解釋與連續影格視覺化。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §IV-4、圖 6(b–e)（L500–503、L539–560）。左轉案例的主要歸因區域位於可通行腸腔，次要區域分布於鄰近皺褶。原文另提及補充影片展示跨影格變化。&quot;,
+        &quot;missing&quot;: &quot;Grad-CAM 未驅動影像區域選擇、特徵重加權、動作修正或重新訓練。原文亦未提供依歸因介入後的資料集層級導航指標。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;四段未納入訓練的離體豬結腸、不同幾何情境，以及 43 筆離線驗證樣本。&quot;,
+        &quot;output&quot;: &quot;導航成功率、normalized angular jerk、ADE 與 FDE。&quot;,
+        &quot;model&quot;: &quot;RGB、RGB-D、RGB-D-E 三種 ACT 輸入設定，以及 RGB-D-E BC 基線。&quot;,
+        &quot;timing&quot;: &quot;訓練後的 zero-shot 離體部署與離線 open-loop 評測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §IV-2–3、表 I–III、圖 3–5（L351–386、L420–494、L504–522）。直段 48 次、彎段 40 次試驗中，RGB-D-E BC 成功率為 45.8%、57.5%，RGB ACT 為 35.4%、25.0%，RGB-D ACT 為 58.3%、50.0%，RGB-D-E ACT 為 85.4%、72.5%。ColoACT 在 90° 轉彎、雙彎及三彎的通過率分別為 70%（7/10）、60%（6/10）及 30%（3/10）。表 III 的 RGB、RGB-D、RGB-D-E ACT 平均 ADE 依序為 0.1187、0.1096、0.0835 a.u.，平均 FDE 依序為 0.2153、0.2076、0.1689 a.u.。&quot;,
+        &quot;missing&quot;: &quot;輸入消融與策略基線已驗證導航表現，但未比較由 Grad-CAM 或 latent space 分析驅動的介入。ADE、FDE 來自正規化運動空間的離線積分，不能視為實體位置量測。§V（L583–588）明列 in-vivo 驗證為未來工作。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;已驗證實體控制與導航效果，也有模型內部歸因及表徵分析。控制流程使用外部深度估計、固定影像處理與動作輸出平均，缺少合格內部讀數參與決策的連結。Grad-CAM 與 t-SNE 分析未回寫控制策略，亦無由這些讀數驅動介入的導航效果對照。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;pi&quot;,
+      &quot;U&quot;,
+      &quot;E&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.01&quot;,
+        &quot;relation&quot;: &quot;診斷元件相符&quot;,
+        &quot;reason&quot;: &quot;§IV-4 與圖 6(e) 使用 Grad-CAM 分析視覺 backbone 的空間歸因，符合梯度歸因定義。該結果未用於選擇控制動作或修改模型。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;診斷元件相符&quot;,
+        &quot;reason&quot;: &quot;§IV-4 與圖 6(a) 對 CVAE 的 latent variable z 進行 t-SNE 分析，觀察其與轉向動作的關聯。分析結果未參與策略執行。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.13&quot;,
+        &quot;relation&quot;: &quot;語義相近，未符合來源條件&quot;,
+        &quot;reason&quot;: &quot;relative depth 與 pseudo-elevation 具有明確幾何語義，但前者來自現成外部 Depth Anything V2-Base，後者由其輸出衍生。§III-A 將兩者描述為 ACT 的觀測輸入，未證實為受控模型自身架構產生的概念讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi2/learned controller&quot;,
+        &quot;label_zh&quot;: &quot;學得的控制器&quot;,
+        &quot;description_zh&quot;: &quot;透過訓練取得決策映射，依輸入訊號決定控制動作或介入方式。正式收錄另須確認有合格的 interpretability readout 參與決策。&quot;,
+        &quot;relation&quot;: &quot;控制器相符&quot;,
+        &quot;reason&quot;: &quot;§III-A-2 的 CVAE decoder 依視覺表徵與 latent style 預測動作序列。控制器由示範動作及一般 CVAE objective 訓練，缺少獨立的合格讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/output selection&quot;,
+        &quot;label_zh&quot;: &quot;輸出選擇&quot;,
+        &quot;description_zh&quot;: &quot;推論時直接決定實際交付或執行的輸出，涵蓋候選選擇、停止、拒答及連續輸出修正。實體控制系統的當步控制指令亦屬此作用位置。&quot;,
+        &quot;relation&quot;: &quot;作用位置相近&quot;,
+        &quot;reason&quot;: &quot;§III-A-2 的 Temporal Ensembling 決定當步實際執行的連續速度指令，對應 G03 的控制輸出位置。固定平均所使用的是動作預測，未建立合格讀數驅動的輸出介入。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/continuous output correction&quot;,
+        &quot;label_zh&quot;: &quot;連續輸出修正&quot;,
+        &quot;description_zh&quot;: &quot;直接修改模型產生的連續動作或回歸數值，使修正後的數值成為實際交付或執行的輸出。&quot;,
+        &quot;relation&quot;: &quot;操作相近&quot;,
+        &quot;reason&quot;: &quot;式（7）以重疊動作預測的平均值形成當步連續輸出，具有平滑控制效果。其運算未依內部診斷訊號調整，故僅保留操作對照。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;ColoACT: Multi-Cue Action Chunking for Smooth Autonomous Colon&quot;
+      },
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;Navigation on a Self-Propelled Endoscopic Robot&quot;
+      },
+      {
+        &quot;line_start&quot;: 107,
+        &quot;line_end&quot;: 107,
+        &quot;quote&quot;: &quot;arXiv:2610.01258v1  [cs.RO]  1 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 195,
+        &quot;line_end&quot;: 195,
+        &quot;quote&quot;: &quot;We leverage the pre-trained Depth Anything&quot;
+      },
+      {
+        &quot;line_start&quot;: 196,
+        &quot;line_end&quot;: 196,
+        &quot;quote&quot;: &quot;V2-Base model [28] as a robust depth estimator that infers&quot;
+      },
+      {
+        &quot;line_start&quot;: 204,
+        &quot;line_end&quot;: 204,
+        &quot;quote&quot;: &quot;This is computed by applying the Scharr gradient&quot;
+      },
+      {
+        &quot;line_start&quot;: 213,
+        &quot;line_end&quot;: 213,
+        &quot;quote&quot;: &quot;The final observation ot is formed by concatenating&quot;
+      },
+      {
+        &quot;line_start&quot;: 214,
+        &quot;line_end&quot;: 214,
+        &quot;quote&quot;: &quot;the RGB, depth, and elevation maps, combining semantic&quot;
+      },
+      {
+        &quot;line_start&quot;: 227,
+        &quot;line_end&quot;: 227,
+        &quot;quote&quot;: &quot;for depth (σ = 0.0071) and elevation (σ = 0.0250), and&quot;
+      },
+      {
+        &quot;line_start&quot;: 267,
+        &quot;line_end&quot;: 267,
+        &quot;quote&quot;: &quot;The decoder functions as the control policy πψ , generating&quot;
+      },
+      {
+        &quot;line_start&quot;: 283,
+        &quot;line_end&quot;: 283,
+        &quot;quote&quot;: &quot;We synthesize the final executed action at using an ensemble&quot;
+      },
+      {
+        &quot;line_start&quot;: 284,
+        &quot;line_end&quot;: 284,
+        &quot;quote&quot;: &quot;average (Boxcar filter) of these overlapping chunks:&quot;
+      },
+      {
+        &quot;line_start&quot;: 344,
+        &quot;line_end&quot;: 344,
+        &quot;quote&quot;: &quot;reconstruction loss (MSE) and the KL-divergence loss, with&quot;
+      },
+      {
+        &quot;line_start&quot;: 352,
+        &quot;line_end&quot;: 352,
+        &quot;quote&quot;: &quot;SUCCESS RATE OF THE EX-VIVO EXPERIMENT (%)&quot;
+      },
+      {
+        &quot;line_start&quot;: 354,
+        &quot;line_end&quot;: 354,
+        &quot;quote&quot;: &quot;Input mode RGB-D-E RGB RGB-D RGB-D-E&quot;
+      },
+      {
+        &quot;line_start&quot;: 355,
+        &quot;line_end&quot;: 355,
+        &quot;quote&quot;: &quot;Straight 45.8 35.4 58.3 85.4&quot;
+      },
+      {
+        &quot;line_start&quot;: 356,
+        &quot;line_end&quot;: 356,
+        &quot;quote&quot;: &quot;Curved 57.5 25.0 50.0 72.5&quot;
+      },
+      {
+        &quot;line_start&quot;: 361,
+        &quot;line_end&quot;: 361,
+        &quot;quote&quot;: &quot;RGB-D-E based BC RGB-D-E based ACT&quot;
+      },
+      {
+        &quot;line_start&quot;: 362,
+        &quot;line_end&quot;: 362,
+        &quot;quote&quot;: &quot;Straight 63.89 ± 7.8877 4.74 ± 0.9312&quot;
+      },
+      {
+        &quot;line_start&quot;: 363,
+        &quot;line_end&quot;: 363,
+        &quot;quote&quot;: &quot;Curve 58.91 ± 6.5185 4.47 ± 0.4298&quot;
+      },
+      {
+        &quot;line_start&quot;: 453,
+        &quot;line_end&quot;: 453,
+        &quot;quote&quot;: &quot;maneuvers, achieving success rates of 70% (7/10) in 90-&quot;
+      },
+      {
+        &quot;line_start&quot;: 454,
+        &quot;line_end&quot;: 454,
+        &quot;quote&quot;: &quot;degree turns and 60% (6/10) in double-bend sequences.&quot;
+      },
+      {
+        &quot;line_start&quot;: 456,
+        &quot;line_end&quot;: 456,
+        &quot;quote&quot;: &quot;anatomies, achieving a feasible passage rate of 30% (3/10).&quot;
+      },
+      {
+        &quot;line_start&quot;: 463,
+        &quot;line_end&quot;: 463,
+        &quot;quote&quot;: &quot;ARE MEANS OVER N = 43 VALIDATION SAMPLES.&quot;
+      },
+      {
+        &quot;line_start&quot;: 464,
+        &quot;line_end&quot;: 464,
+        &quot;quote&quot;: &quot;RGB RGB-D RGB-D-E&quot;
+      },
+      {
+        &quot;line_start&quot;: 465,
+        &quot;line_end&quot;: 465,
+        &quot;quote&quot;: &quot;ADE (a.u.) 0.1187 0.1096 0.0835&quot;
+      },
+      {
+        &quot;line_start&quot;: 466,
+        &quot;line_end&quot;: 466,
+        &quot;quote&quot;: &quot;FDE (a.u.) 0.2153 0.2076 0.1689&quot;
+      },
+      {
+        &quot;line_start&quot;: 468,
+        &quot;line_end&quot;: 468,
+        &quot;quote&quot;: &quot;validation. (a) Temporal ensembling (k = 16, blue) suppresses jitter&quot;
+      },
+      {
+        &quot;line_start&quot;: 469,
+        &quot;line_end&quot;: 469,
+        &quot;quote&quot;: &quot;compared to the baseline (k = 1, purple).&quot;
+      },
+      {
+        &quot;line_start&quot;: 526,
+        &quot;line_end&quot;: 526,
+        &quot;quote&quot;: &quot;we visualized the latent variable z using t-SNE dimensional-&quot;
+      },
+      {
+        &quot;line_start&quot;: 533,
+        &quot;line_end&quot;: 533,
+        &quot;quote&quot;: &quot;This distinct clustering by steering intent suggests&quot;
+      },
+      {
+        &quot;line_start&quot;: 542,
+        &quot;line_end&quot;: 542,
+        &quot;quote&quot;: &quot;the spatial attention of the visual backbone using Gradient-&quot;
+      },
+      {
+        &quot;line_start&quot;: 543,
+        &quot;line_end&quot;: 543,
+        &quot;quote&quot;: &quot;weighted Class Activation Mapping (Grad-CAM). Fig. 6(e)&quot;
+      },
+      {
+        &quot;line_start&quot;: 549,
+        &quot;line_end&quot;: 549,
+        &quot;quote&quot;: &quot;navigable lumen located on the left side, confirming the&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁確認 arXiv:2610.01258v1 於 2026-10-01 首次公開，符合年份門檻，所附原文未確認正式出版資訊。ColoACT 確實實作實體機器人的閉環控制，並量測導航成功率及控制平滑度。然而，§III-A 的 relative depth 來自直接取用的預訓練 Depth Anything V2-Base，pseudo-elevation 則由其輸出經 Scharr gradient 處理取得，兩者均作為 ACT 的觀測輸入。依 G05，這些外部模型輸出及其衍生特徵不構成合格的內部讀數。ACT 使用示範動作的 reconstruction loss 與 KL-divergence 訓練，未以獨立的性質讀數決定介入。Temporal Ensembling 對重疊的動作預測作固定平均，依 G04、G06 亦不構成合格讀數。§IV-4 的 Grad-CAM 與 t-SNE 提供可重用的內部分析，但僅用於事後解釋，未驅動控制決策，依 G10、G11 屬 criterion-2。整篇缺少由合格讀數驅動的介入，主設定依 criterion-1 排除正式收錄，保留為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.01258&quot;,
+    &quot;source_sha256&quot;: &quot;a14a98f361887c37ab0c5e70e455cd0d1ed405474ffbe91e747a34d023e9a292&quot;,
+    &quot;source_version&quot;: &quot;sha256:a14a98f361887c37ab0c5e70e455cd0d1ed405474ffbe91e747a34d023e9a292&quot;,
+    &quot;research_purpose&quot;: &quot;研究如何結合幾何視覺線索、imitation learning、action chunking 與 Temporal Ensembling，改善自走式內視鏡機器人在低紋理、組織變形及接觸干擾下的自主導航成功率與動作平滑度，並以模型表徵及空間歸因分析解釋轉向行為。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

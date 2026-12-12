@@ -2,8 +2,265 @@
   &quot;id&quot;: &quot;2610.01325&quot;,
   &quot;title&quot;: &quot;PPO-HRAP: Proximal Policy Optimization with a Hybrid Regime-Aware Policy for Risk-Controlled Trading&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.01325&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.01325&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;PPO-HRAP 的 deterministic regime prior、依市場壓力調整的 reward、PPO actor 與目標曝險的 action blending，以及 SPY 多 seed 和 QQQ、DIA 跨資產評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;市場價格衍生的趨勢特徵、VIX z-score，以及投資組合的現金比例、資產權重、未實現損益與 drawdown。&quot;,
+        &quot;output&quot;: &quot;13 維觀測向量，以及由趨勢和市場壓力條件決定的七類 regime 與對應目標曝險。&quot;,
+        &quot;model&quot;: &quot;PPO-HRAP 的交易模擬環境、固定 regime detector 與 PPO actor。&quot;,
+        &quot;timing&quot;: &quot;訓練及推論期間，每日交易動作執行前。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1–3.3、圖 1、表 1、式（5）至（15）（L201–213、L226–240、L241–276）明列九個市場特徵、四個投資組合特徵及 regime 分類規則。§4.5（L448–452）報告 SPY 測試期間高 VIX 與低 VIX 的平均曝險分別為 0.4337 與 0.8839，全額做多的時間比例為 54.10%。&quot;,
+        &quot;missing&quot;: &quot;regime 直接由外部市場資料計算。原文沒有從 PPO 內部狀態讀取市場概念或其他合格 interpretability readout 的環節。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;投資組合 log return、drawdown 增量、VIX z-score、實際與目標曝險的差異及 turnover。&quot;,
+        &quot;output&quot;: &quot;包含動態 drawdown penalty、目標曝險偏差及 turnover 成本的 reward，供 PPO actor-critic 更新。&quot;,
+        &quot;model&quot;: &quot;PPO-HRAP 的 PPO actor-critic 與投資組合模擬環境。&quot;,
+        &quot;timing&quot;: &quot;訓練時逐步計算 reward，rollout buffer 滿後更新模型。推論時只記錄 reward。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.4、式（17）至（20）、表 2–4（L296–378）說明 reward 的組成與更新流程。表 5（L502–511）中，完整 PPO-HRAP 的總報酬為 27.62%，PPO Profit、PPO Variance 與 PPO Static MDD 分別為 17.60%、13.56% 與 5.91%。PPO Static MDD 的最大回撤幅度為 9.51%，低於 PPO-HRAP 的 18.47%。&quot;,
+        &quot;missing&quot;: &quot;reward 由環境統計及固定規則決定，缺合格的模型內部讀數。表 5 比較完整方法，未單獨隔離 hybrid reward 與 action blending 的效果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;PPO actor 的最終連續動作、regime-derived target exposure，以及驗證集選定的固定混合係數。&quot;,
+        &quot;output&quot;: &quot;實際執行的連續投資組合權重，並由模擬環境更新 NAV、running peak、drawdown 等後續狀態。&quot;,
+        &quot;model&quot;: &quot;PPO-HRAP 的 action blending 與 ETF 交易決策系統。&quot;,
+        &quot;timing&quot;: &quot;訓練及推論時，在取得當步 PPO 動作後、執行交易前。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1、§3.3、表 2–3（L226–231、L270–295、L333–359）確認訓練與推論使用相同的 action blending，主設定混合係數為 0.6。§4.1–4.2、表 5（L381–407、L412–415、L502–511）使用 2020–2022 年 SPY 的 756 筆測試資料、seed 42 與 0.1% 比例交易成本。PPO-HRAP 的總報酬、年化報酬、Sharpe、Sortino、Calmar 與 MDD 分別為 0.2762、0.0848、0.6447、0.8588、0.4592、-0.1847。Buy and Hold 分別為 0.1760、0.0556、0.3420、0.4251、0.1630、-0.3410。§5（L470–473）另報 PPO-HRAP 的 SPY turnover 為 51.22。&quot;,
+        &quot;missing&quot;: &quot;最終動作與市場規則均不符合內部讀數條件。後續重新觀測的是投資組合環境狀態，依 G03、G04 無法據此成立正式的 L2 interpretability loop。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;SPY 2018–2019 年驗證集上不同 action-prior weight 的 Return、Sharpe、Calmar 與 MDD。&quot;,
+        &quot;output&quot;: &quot;選定主實驗使用的混合係數 0.6。&quot;,
+        &quot;model&quot;: &quot;PPO-HRAP 的離線超參數選擇程序。&quot;,
+        &quot;timing&quot;: &quot;主測試之前的驗證階段。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.1、§4.5、表 8、圖 6（L381–384、L443–447、L543–549、L562）比較 0.3、0.4、0.5、0.6、0.7 五種混合係數。係數 0.6 的驗證 Return、Sharpe、Calmar、MDD 分別為 0.0800、0.4863、0.2299、-0.1713。係數 0.7 分別為 0.0767、0.4835、0.2291、-0.1650。&quot;,
+        &quot;missing&quot;: &quot;依驗證集任務表現選擇介入強度，屬超參數搜尋。缺少獨立的模型內部讀數或元件因果定位，不能作為 read.08 或正式 L0 的依據。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;SPY 的五個 seed，以及 SPY、QQQ、DIA 上各交易策略的測試結果。&quot;,
+        &quot;output&quot;: &quot;報酬與風險指標的跨 seed 平均值、標準差、跨資產單次比較及 turnover。&quot;,
+        &quot;model&quot;: &quot;PPO-HRAP、PPO Profit、PPO Variance、PPO Static MDD、SAC Profit，以及 Buy and Hold、Risk Parity、CPPI 等基準。&quot;,
+        &quot;timing&quot;: &quot;訓練完成後，在保留測試期間進行可靠性與跨資產評估。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.3–4.4、§5、表 6–7、圖 4–5（L416–442、L470–481、L513–537、L541–542）。SPY 使用 seed 7、11、19、23、42。表 6 的 PPO-HRAP 平均總報酬為 0.2725 ± 0.0109，Sharpe 為 0.6219 ± 0.0565，Calmar 為 0.4508 ± 0.0499，MDD 為 -0.1876 ± 0.0210。SAC Profit 對應值為 0.1978 ± 0.0897、0.8644 ± 0.2417、1.4733 ± 0.6717、-0.0469 ± 0.0199，顯示 PPO-HRAP 平均總報酬較高，但部分風險指標較弱。表 7 的 QQQ 與 DIA 單次測試中，PPO-HRAP 總報酬分別為 41.49% 與 28.11%，Sharpe 分別為 0.7811 與 0.6623，turnover 分別為 39.4215 與 55.5914。QQQ 的 SAC Profit Calmar 為 0.5739，高於 PPO-HRAP 的 0.4799。&quot;,
+        &quot;missing&quot;: &quot;跨資產結果僅有單次實驗。既有多 seed 與跨資產比較驗證完整策略的表現，未驗證合格內部讀數驅動的介入。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;訓練與推論均缺合格的 interpretability readout。市場指標、投資組合狀態及 PPO actor 最終動作雖能驅動實際交易與後續環境回饋，原文未使用模型內部讀數決定 reward 或修正動作。現有比較也無法單獨驗證模型內部讀數對控制效果的貢獻。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;計算形式相近，來源不符&quot;,
+        &quot;reason&quot;: &quot;§3.2–3.3 的 VIX z-score、報酬率與 moving-average spread 是外部市場資料的統計量。依 G04，這些數值不屬模型內部統計量。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.13&quot;,
+        &quot;relation&quot;: &quot;語義相近，定義不符&quot;,
+        &quot;reason&quot;: &quot;表 1 的 regime 具有明確市場語義，但由人工設定的市場條件直接決定。原文沒有模型內建 concept bottleneck、prototype 或其他內部概念表徵的讀取證據。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/threshold gate&quot;,
+        &quot;relation&quot;: &quot;操作部分相符&quot;,
+        &quot;reason&quot;: &quot;§3.3 以固定門檻區分市場壓力程度，並結合趨勢條件決定目標曝險。門檻作用於外部市場訊號，缺合格讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/becomes objective&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.4 式（18）與式（19）將目標曝險偏差及依 VIX 調整的 drawdown penalty 納入 PPO reward，控制訊號來自市場與投資組合環境。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/reward / preference signal&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;表 2 顯示訓練時使用計算完成的 reward 更新 PPO actor-critic。推論時只記錄 reward，不更新 policy。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/continuous output correction&quot;,
+        &quot;label_zh&quot;: &quot;連續輸出修正&quot;,
+        &quot;description_zh&quot;: &quot;在推論時直接修正模型產生的連續動作或回歸值，改變實際交付或執行的輸出。依 B17 對應 mech.06。&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.3 式（16）將 PPO actor 的連續動作與 regime-derived target exposure 加權混合，直接改變執行的投資組合權重，符合 B17 的連續輸出修正操作。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/output selection&quot;,
+        &quot;label_zh&quot;: &quot;輸出選擇&quot;,
+        &quot;description_zh&quot;: &quot;介入直接作用於推論時交付或執行的輸出，包括選擇候選結果、提前結束、拒答、切換生成者，以及依 B17 直接修正連續動作或回歸值。&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;依 B17，直接修正連續動作對應 output selection。本文實際執行混合後的動作，但決定修正的訊號未符合 interpretability readout 定義。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;PPO-HRAP: Proximal Policy Optimization with a Hybrid&quot;
+      },
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;Regime-Aware Policy for Risk-Controlled Trading&quot;
+      },
+      {
+        &quot;line_start&quot;: 103,
+        &quot;line_end&quot;: 103,
+        &quot;quote&quot;: &quot;arXiv:2610.01325v1  [cs.AI]  1 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 201,
+        &quot;line_end&quot;: 201,
+        &quot;quote&quot;: &quot;The state is the concatenation of market and portfolio variables:&quot;
+      },
+      {
+        &quot;line_start&quot;: 271,
+        &quot;line_end&quot;: 271,
+        &quot;quote&quot;: &quot;The regime detector uses direction and stress signals separately.&quot;
+      },
+      {
+        &quot;line_start&quot;: 278,
+        &quot;line_end&quot;: 278,
+        &quot;quote&quot;: &quot;𝑤𝑡 =(1−𝜌)𝑎𝑡 +𝜌𝑤★ 𝑡 . (16)&quot;
+      },
+      {
+        &quot;line_start&quot;: 304,
+        &quot;line_end&quot;: 304,
+        &quot;quote&quot;: &quot;𝑟𝑡 =ℓ𝑝 𝑡 −𝜆rrc (𝑡)Δ𝑑𝑑𝑡 −𝛽target (𝑤𝑡 −𝑤★ 𝑡 )2 −𝛽turn𝜏𝑡, (18)&quot;
+      },
+      {
+        &quot;line_start&quot;: 329,
+        &quot;line_end&quot;: 329,
+        &quot;quote&quot;: &quot;Training uses rewards for policy updates. During inference, the&quot;
+      },
+      {
+        &quot;line_start&quot;: 331,
+        &quot;line_end&quot;: 331,
+        &quot;quote&quot;: &quot;only logged for evaluation; no policy update is performed.&quot;
+      },
+      {
+        &quot;line_start&quot;: 338,
+        &quot;line_end&quot;: 338,
+        &quot;quote&quot;: &quot;Compute regime from trend and VIX z-score.&quot;
+      },
+      {
+        &quot;line_start&quot;: 340,
+        &quot;line_end&quot;: 340,
+        &quot;quote&quot;: &quot;Sample raw PPO action𝑎𝑡 .&quot;
+      },
+      {
+        &quot;line_start&quot;: 342,
+        &quot;line_end&quot;: 342,
+        &quot;quote&quot;: &quot;Execute trade, update NAV, running peak, drawdown.&quot;
+      },
+      {
+        &quot;line_start&quot;: 344,
+        &quot;line_end&quot;: 344,
+        &quot;quote&quot;: &quot;if the rollout buffer is full then update PPO actor-critic.&quot;
+      },
+      {
+        &quot;line_start&quot;: 444,
+        &quot;line_end&quot;: 444,
+        &quot;quote&quot;: &quot;The validation search over 𝜌 selects 𝜌 = 0.6, with validation Calmar&quot;
+      },
+      {
+        &quot;line_start&quot;: 448,
+        &quot;line_end&quot;: 448,
+        &quot;quote&quot;: &quot;SPY test data, PPO-HRAP has average high-VIX exposure 0.4337&quot;
+      },
+      {
+        &quot;line_start&quot;: 449,
+        &quot;line_end&quot;: 449,
+        &quot;quote&quot;: &quot;and average low-VIX exposure 0.8839, confirming that the policy&quot;
+      },
+      {
+        &quot;line_start&quot;: 471,
+        &quot;line_end&quot;: 471,
+        &quot;quote&quot;: &quot;is high: PPO-HRAP reaches 51.22 on the SPY test split and remains&quot;
+      },
+      {
+        &quot;line_start&quot;: 502,
+        &quot;line_end&quot;: 502,
+        &quot;quote&quot;: &quot;Table 5: Held-out test performance on SPY, 2020–2022. Best values are bold.&quot;
+      },
+      {
+        &quot;line_start&quot;: 503,
+        &quot;line_end&quot;: 503,
+        &quot;quote&quot;: &quot;Method Total Return Ann. Return Sharpe Sortino Calmar MDD&quot;
+      },
+      {
+        &quot;line_start&quot;: 504,
+        &quot;line_end&quot;: 504,
+        &quot;quote&quot;: &quot;Buy and Hold 0.1760 0.0556 0.3420 0.4251 0.1630 -0.3410&quot;
+      },
+      {
+        &quot;line_start&quot;: 507,
+        &quot;line_end&quot;: 507,
+        &quot;quote&quot;: &quot;PPO Profit 0.1760 0.0556 0.3420 0.4251 0.1630 -0.3410&quot;
+      },
+      {
+        &quot;line_start&quot;: 510,
+        &quot;line_end&quot;: 510,
+        &quot;quote&quot;: &quot;PPO Static MDD 0.0591 0.0193 0.3341 0.4153 0.2034 -0.0951&quot;
+      },
+      {
+        &quot;line_start&quot;: 511,
+        &quot;line_end&quot;: 511,
+        &quot;quote&quot;: &quot;PPO-HRAP 0.2762 0.0848 0.6447 0.8588 0.4592 -0.1847&quot;
+      },
+      {
+        &quot;line_start&quot;: 515,
+        &quot;line_end&quot;: 515,
+        &quot;quote&quot;: &quot;PPO-HRAP 0.2725 0.0109 0.6219 0.0565 0.4508 0.0499 -0.1876 0.0210&quot;
+      },
+      {
+        &quot;line_start&quot;: 519,
+        &quot;line_end&quot;: 519,
+        &quot;quote&quot;: &quot;SAC Profit 0.1978 0.0897 0.8644 0.2417 1.4733 0.6717 -0.0469 0.0199&quot;
+      },
+      {
+        &quot;line_start&quot;: 528,
+        &quot;line_end&quot;: 528,
+        &quot;quote&quot;: &quot;QQQ SAC Profit 0.1084 0.0350 0.4684 0.6231 0.5739 -0.0609 10.0306&quot;
+      },
+      {
+        &quot;line_start&quot;: 529,
+        &quot;line_end&quot;: 529,
+        &quot;quote&quot;: &quot;QQQ PPO-HRAP 0.4149 0.1228 0.7811 1.0697 0.4799 -0.2559 39.4215&quot;
+      },
+      {
+        &quot;line_start&quot;: 530,
+        &quot;line_end&quot;: 530,
+        &quot;quote&quot;: &quot;DIA Buy and Hold 0.1468 0.0468 0.3088 0.3675 0.1263 -0.3706 1.0000&quot;
+      },
+      {
+        &quot;line_start&quot;: 537,
+        &quot;line_end&quot;: 537,
+        &quot;quote&quot;: &quot;DIA PPO-HRAP 0.2811 0.0862 0.6623 0.8622 0.4838 -0.1782 55.5914&quot;
+      },
+      {
+        &quot;line_start&quot;: 548,
+        &quot;line_end&quot;: 548,
+        &quot;quote&quot;: &quot;0.6 0.0800 0.4863 0.2299 -0.1713 yes&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文一致。首頁標示 arXiv:2610.01325v1，首次公開日為 2026-10-01，符合年份門檻。所附原文未確認正式出版資訊。PPO-HRAP 的訓練與推論均有實際控制及量化結果，但 §3.1–3.4 顯示 regime prior 由外部市場價格、趨勢及 VIX 統計決定，reward 另使用投資組合的環境狀態，action blending 則使用 PPO actor 的最終動作。這些訊號均未讀取模型內部表徵、梯度或結構狀態，依 G04 記 criterion-1。明確的 regime classification rule 屬外部市場特徵的固定規則，沒有原文證據支持其為模型內建的概念表徵。§4.5 的 action-prior weight 選擇依驗證集任務指標進行，屬超參數搜尋。本文具有可重用的 reward 設計、連續輸出修正、環境回饋與多組比較實驗，因此列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.01325&quot;,
+    &quot;source_sha256&quot;: &quot;2776501a494127f27f3063625111011f028d8cbaf94829e0319fb26210761fa3&quot;,
+    &quot;source_version&quot;: &quot;sha256:2776501a494127f27f3063625111011f028d8cbaf94829e0319fb26210761fa3&quot;,
+    &quot;research_purpose&quot;: &quot;研究如何結合 PPO 與可解讀的市場 regime prior，在 ETF 交易模擬中兼顧報酬、drawdown 控制及 turnover，並檢驗不同隨機初始化與跨資產情境下的表現。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>
