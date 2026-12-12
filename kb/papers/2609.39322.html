@@ -2,8 +2,250 @@
   &quot;id&quot;: &quot;2609.39322&quot;,
   &quot;title&quot;: &quot;A Biophysically Detailed C. elegans Circuit as a Task-Agnostic Dynamical Core for Visually Robust Robot Manipulation&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2609.39322&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2609.39322&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;固定參數的 BAAIWorm dynamical core、以 motor-neuron voltages 為輸入的視覺動作控制器、receding-horizon 控制流程、內部軌跡統計與共用介面的核心替換評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;連續四張 RGB 影像經 CNN 編碼形成的 15 維 sensory drive。&quot;,
+        &quot;output&quot;: &quot;固定 synaptic weights 的連續時間模擬核心產生 80 維 motor-neuron voltage state。&quot;,
+        &quot;model&quot;: &quot;BAAIWorm 的 C. elegans sensorimotor circuit，包含 136 個 multicompartment neurons，其中有 15 個 sensory neurons、41 個 interneurons 與 80 個 motor neurons，共 1,901 個神經元間連結。&quot;,
+        &quot;timing&quot;: &quot;各控制步之間推進模擬，核心參數於所有實驗中固定，膜電位隨時間演化。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2.1、§4.1–4.2、圖 1（L101–108、L115–123、L428–440）確認核心為模擬計算模型，跨任務共用，且未接受梯度更新。圖 3、圖 4d 比較替換核心後的內部動態與實體任務成功率。&quot;,
+        &quot;missing&quot;: &quot;電壓直接作為 learned controller 的原始輸入。原文未將其轉為獨立診斷統計、具任務語義的概念讀數或具有性質標籤監督的 probe。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;80 維 motor-neuron state 及當下視覺特徵。&quot;,
+        &quot;output&quot;: &quot;經 FiLM 調節及特徵串接後，由 MLP 產生八步 action chunk，先執行四步，再重新觀測及規劃。&quot;,
+        &quot;model&quot;: &quot;包含 CNN、固定 BAAIWorm 核心、FiLM 與 MLP decoder 的視覺機器人操作策略。&quot;,
+        &quot;timing&quot;: &quot;訓練期以 behaviour cloning 學習 encoder、FiLM 與 decoder。推論期採 receding-horizon 控制，跨控制步取得新的環境觀測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2.1、§4.2、§4.6、圖 1、圖 4（L103–107、L119–121、L337–342、L435–440、L464–467）證實策略實際驅動機器人，並依新觀測重新規劃。實體 cup-push 在標準條件成功 18/20，ACT 為 16/20，DP 為 14/20。&quot;,
+        &quot;missing&quot;: &quot;雖有環境回饋及實際控制效果，原文未提供獨立 interpretability readout 參與決定的證據。FiLM 和 MLP 皆以任務示範訓練，依 G07 不足以成立正式 loop。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;各核心在無擾動與不同強度影像雜訊下產生的 motor-state trajectories。&quot;,
+        &quot;output&quot;: &quot;PCA manifold 投影、軌跡偏移、speed band width，以及 temporal jitter、normalized jerk、path curvature、velocity dissimilarity 和 tangling。&quot;,
+        &quot;model&quot;: &quot;完整 BAAIWorm 核心與五個替換核心，包括 MLP、LSTM、transformer、reservoir 及搭配 trained linear read-out 的 reservoir。&quot;,
+        &quot;timing&quot;: &quot;完成 rollout 後，以各模型無擾動軌跡擬合 PCA，再分析受擾動的軌跡。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2.3、§4.4–4.5、圖 3（L314–328、L333–335、L449–462）。在 σ = 0.15 下，圖 3b 的 speed band width 為完整核心 0.03、MLP 0.62、LSTM 0.28、transformer 0.35、reservoir 0.59、reservoir 加 trained linear read-out 0.58。圖中標示 20 次 noisy trials，速度由 80 維狀態空間計算，未提供物理單位。圖 3c 的部分無擾動數值與圖說所稱正規化基準 1 不一致，故不據此推算相對改善幅度。&quot;,
+        &quot;missing&quot;: &quot;這些 read.10 統計僅用於比較與診斷。§4.2 的動作解碼流程未使用它們決定介入，亦無據此修正控制輸出的任務比較。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;MetaWorld 的 coffee-push、hammer、door-open、assembly 四項任務及無擾動、Gaussian noise、照明改變、背景改變等條件。&quot;,
+        &quot;output&quot;: &quot;各策略在不同任務與視覺條件下的操作成功率。&quot;,
+        &quot;model&quot;: &quot;完整核心策略與 DP、ACT、NCP。NCP 使用自身介面，屬系統層級基線。&quot;,
+        &quot;timing&quot;: &quot;各任務完成訓練後評估，§4.4 記載成功率以 50 次評估量測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2.2、§4.3–4.4、圖 2（L154–175、L441–452）。依完整核心、DP、ACT、NCP 的順序，無擾動成功率分別為 coffee-push 0.92、0.86、0.94、0.86，hammer 0.98、0.28、0.94、0.62，door-open 均為 1.00，assembly 為 1.00、0.78、1.00、0.52。Gaussian noise σ = 0.10 下，四項任務的成功率範圍為完整核心 0.90–1.00、DP 0.28–1.00、ACT 0.00–0.26、NCP 0.08–0.46。正文宣稱每項無擾動結果均追平或超越基線，但 coffee-push 的 ACT 高於完整核心。圖 2 圖說另提 object displacement，§4.4 與圖 2d 的主要模擬比較僅列三種擾動。&quot;,
+        &quot;missing&quot;: &quot;已驗證完整策略的任務成效，但沒有在相同控制策略下比較啟用與替換合格讀數的效果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;固定初始姿勢的實體 cup-push 任務，涵蓋標準條件、影像雜訊、照明改變、背景改變與物件位移。&quot;,
+        &quot;output&quot;: &quot;各條件的成功次數、策略表徵的跨試次離散程度與中心偏移，以及核心替換後的任務成功率。&quot;,
+        &quot;model&quot;: &quot;六自由度機械臂搭配完整核心策略、ACT、DP，以及 MLP、LSTM、transformer、reservoir 替換核心。&quot;,
+        &quot;timing&quot;: &quot;實體部署後，每個評測條件進行 20 次試驗，依固定標準由現場人員判定成功。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2.4、§4.6、圖 4（L337–346、L388–395、L464–467）。四種擾動下完整核心成功 15–16/20，ACT 為 8–14/20，DP 為 0–12/20。照明改變時三者依序為 15/20、8/20、0/20，物件位移時為 15/20、9/20、6/20。NCP 在標準條件為 13/20，未納入後續擾動比較。圖 4d 的正文說明指出完整核心在各擾動下均高於 50%，替換核心均不超過 45%。§3 說明實體結果限於單一任務及固定初始姿勢。&quot;,
+        &quot;missing&quot;: &quot;核心替換是預設的架構對照，未由事後讀數選定。實體成功率支持完整策略的穩健性，仍缺讀數驅動動作修正的直接驗證。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;控制流程已有實際動作、環境重觀測及任務成功率，但缺少獨立參與動作決定的合格 interpretability readout。具備 read.10 性質的 manifold 與動態統計只用於評估，未驅動控制器或後續介入。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;pi&quot;,
+      &quot;U&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;read.10&quot;,
+        &quot;relation&quot;: &quot;事後診斷元件相符&quot;,
+        &quot;reason&quot;: &quot;§4.5 對 motor states 進行標準化、PCA 投影及軌跡動態統計，符合內部統計量的定義。這些數值沒有作為控制決策的輸入。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.13&quot;,
+        &quot;relation&quot;: &quot;相近但未符合&quot;,
+        &quot;reason&quot;: &quot;BAAIWorm 的 motor-neuron voltages 具有生物物理意義，但原文只將其作為神經網路內部狀態，未界定各電壓為具有明確任務語義的概念或原型，也未驗證概念層級的控制。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M1/MLP / neuron activation&quot;,
+        &quot;label_zh&quot;: &quot;MLP 或神經元激活&quot;,
+        &quot;description_zh&quot;: &quot;讀取計算模型內部的 MLP 或神經元激活值，包含編碼器、神經網路或模擬神經元的內部單元狀態。讀取位置本身不保證該訊號符合 interpretability readout 的資格。&quot;,
+        &quot;relation&quot;: &quot;讀取位置相符&quot;,
+        &quot;reason&quot;: &quot;§4.1–4.2 明載由 80 個模擬 motor neurons 的膜電位形成內部狀態，屬計算模型的 neuron activation。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi2/learned controller&quot;,
+        &quot;label_zh&quot;: &quot;學得的控制器&quot;,
+        &quot;description_zh&quot;: &quot;由訓練所得的參數化映射根據輸入訊號決定控制動作。若只接受原始激活並以任務目標訓練，仍須另有合格的 interpretability readout 參與決定，才能成立正式迴圈。&quot;,
+        &quot;relation&quot;: &quot;控制器相符&quot;,
+        &quot;reason&quot;: &quot;FiLM 與 MLP action decoder 由示範資料以 behaviour cloning 訓練，原始神經狀態及視覺特徵直接供學得映射使用。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/output selection&quot;,
+        &quot;label_zh&quot;: &quot;輸出選擇與修正&quot;,
+        &quot;description_zh&quot;: &quot;推論時直接決定交付的輸出，包括選擇候選結果、停止生成、拒答或修正連續控制輸出。正式迴圈須有合格讀數決定該操作。&quot;,
+        &quot;relation&quot;: &quot;控制作用位置相近&quot;,
+        &quot;reason&quot;: &quot;圖 1 與 §4.2 的策略產生並執行連續機器人動作，具有 G03 所述的控制輸出與環境重觀測流程，但缺少合格讀數驅動的獨立輸出介入。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/ablate&quot;,
+        &quot;relation&quot;: &quot;驗證用途相近&quot;,
+        &quot;reason&quot;: &quot;圖 3、圖 4d 以其他模型替換完整核心，評估核心對穩健性的貢獻。替換對象由實驗設計預先指定，未依內部診斷讀數選定。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;A Biophysically Detailed C. elegans Circuit as a Task-Agnostic&quot;
+      },
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;Dynamical Core for Visually Robust Robot Manipulation&quot;
+      },
+      {
+        &quot;line_start&quot;: 45,
+        &quot;line_end&quot;: 45,
+        &quot;quote&quot;: &quot;arXiv:2609.39322v1  [cs.RO]  30 Sep 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 119,
+        &quot;line_end&quot;: 119,
+        &quot;quote&quot;: &quot;its 80 motor neurons form a motor neural state that is modulated by FiLM and concatenated with the visual&quot;
+      },
+      {
+        &quot;line_start&quot;: 120,
+        &quot;line_end&quot;: 120,
+        &quot;quote&quot;: &quot;a small decoder produces an eight-step action chunk of which four steps are executed before replanning.&quot;
+      },
+      {
+        &quot;line_start&quot;: 162,
+        &quot;line_end&quot;: 162,
+        &quot;quote&quot;: &quot;coffee-push 0.92 versus 0.86 (DP), 0.94 (ACT)&quot;
+      },
+      {
+        &quot;line_start&quot;: 167,
+        &quot;line_end&quot;: 167,
+        &quot;quote&quot;: &quot;hammer 0.98 versus 0.28, 0.94 and 0.62&quot;
+      },
+      {
+        &quot;line_start&quot;: 170,
+        &quot;line_end&quot;: 170,
+        &quot;quote&quot;: &quot;the core was almost unchanged (0.90–1.00 across the four tasks), whereas ACT,&quot;
+      },
+      {
+        &quot;line_start&quot;: 171,
+        &quot;line_end&quot;: 171,
+        &quot;quote&quot;: &quot;NCP and DP fell to 0.00–0.26, 0.08–0.46 and 0.28–1.00.&quot;
+      },
+      {
+        &quot;line_start&quot;: 323,
+        &quot;line_end&quot;: 323,
+        &quot;quote&quot;: &quot;All variants share the same encoder, FiLM mechanism, decoder&quot;
+      },
+      {
+        &quot;line_start&quot;: 328,
+        &quot;line_end&quot;: 328,
+        &quot;quote&quot;: &quot;the full circuit’s speed band around the clean profile is 0.03, compared with 0.62 (MLP), 0.28&quot;
+      },
+      {
+        &quot;line_start&quot;: 333,
+        &quot;line_end&quot;: 333,
+        &quot;quote&quot;: &quot;(LSTM), 0.35 (transformer), 0.59 (reservoir) and 0.58 (reservoir read-out).&quot;
+      },
+      {
+        &quot;line_start&quot;: 339,
+        &quot;line_end&quot;: 339,
+        &quot;quote&quot;: &quot;18/20 trials, ACT in 16/20 and DP in 14/20.&quot;
+      },
+      {
+        &quot;line_start&quot;: 340,
+        &quot;line_end&quot;: 340,
+        &quot;quote&quot;: &quot;core retained 15–16/20 whereas ACT fell to 8–14/20 and DP to 0–12/20&quot;
+      },
+      {
+        &quot;line_start&quot;: 341,
+        &quot;line_end&quot;: 341,
+        &quot;quote&quot;: &quot;change (15/8/0) and object displacement (15/9/6).&quot;
+      },
+      {
+        &quot;line_start&quot;: 345,
+        &quot;line_end&quot;: 345,
+        &quot;quote&quot;: &quot;the full circuit is the only variant above 50% under every perturbation&quot;
+      },
+      {
+        &quot;line_start&quot;: 432,
+        &quot;line_end&quot;: 432,
+        &quot;quote&quot;: &quot;The core is simulated in continuous time; its synaptic weights are fixed in every&quot;
+      },
+      {
+        &quot;line_start&quot;: 437,
+        &quot;line_end&quot;: 437,
+        &quot;quote&quot;: &quot;the 80 motor-neuron voltages form the motor neural state.&quot;
+      },
+      {
+        &quot;line_start&quot;: 438,
+        &quot;line_end&quot;: 438,
+        &quot;quote&quot;: &quot;visual feature, and a multi-layer perceptron decodes an eight-step action chunk&quot;
+      },
+      {
+        &quot;line_start&quot;: 439,
+        &quot;line_end&quot;: 439,
+        &quot;quote&quot;: &quot;predict 8, execute 4, re-observe and replan&quot;
+      },
+      {
+        &quot;line_start&quot;: 440,
+        &quot;line_end&quot;: 440,
+        &quot;quote&quot;: &quot;decoder are trained, by behaviour cloning from demonstrations; the core receives no gradient updates.&quot;
+      },
+      {
+        &quot;line_start&quot;: 445,
+        &quot;line_end&quot;: 445,
+        &quot;quote&quot;: &quot;the encoder, FiLM mechanism, decoder, optimizer, data and checkpoint-selection rule were held fixed&quot;
+      },
+      {
+        &quot;line_start&quot;: 451,
+        &quot;line_end&quot;: 451,
+        &quot;quote&quot;: &quot;were measured with 50 evaluations.&quot;
+      },
+      {
+        &quot;line_start&quot;: 452,
+        &quot;line_end&quot;: 452,
+        &quot;quote&quot;: &quot;the manifold and speed analyses were computed on the motor states of the same rollouts.&quot;
+      },
+      {
+        &quot;line_start&quot;: 458,
+        &quot;line_end&quot;: 458,
+        &quot;quote&quot;: &quot;Motor states from clean and perturbed rollouts were standardized and projected onto the three leading principal&quot;
+      },
+      {
+        &quot;line_start&quot;: 461,
+        &quot;line_end&quot;: 461,
+        &quot;quote&quot;: &quot;metrics (temporal jitter, normalized jerk, path curvature, velocity dissimilarity and tangling)&quot;
+      },
+      {
+        &quot;line_start&quot;: 465,
+        &quot;line_end&quot;: 465,
+        &quot;quote&quot;: &quot;the policies’ own outputs at the control rate. Each policy was evaluated in 20 trials under the nominal condition and&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致，arXiv v1 首次公開日期為 2026-09-30，符合年份門檻。正文標示為 preprint，未確認正式出版資訊。§4.1–4.2 的 BAAIWorm 是計算模型，符合 G01 的模型範圍。模擬與實體機器人均實際執行動作並重新觀測，但 80 個 motor-neuron voltages 僅構成原始內部狀態，經 FiLM 調節後與視覺特徵串接，交由以 behaviour cloning 訓練的 MLP 解碼動作。原文未將這些電壓定義為具有獨立任務語義的概念預測，也未以另外計算的內部統計量決定動作。依 G07、T38 與 Q02，主要控制設定屬 criterion-4。§2.3、§4.5 的 PCA、速度與軌跡統計具可重用價值，但僅用於事後分析，沒有回饋至控制策略，依 G10 與 B01 不另立正式列。核心替換實驗驗證不同架構的效果，未以這些診斷讀數決定介入。保留為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2609.39322v1&quot;,
+    &quot;source_sha256&quot;: &quot;a024cd19043741572be65d6a4efb40ae2cab2f8820c8cb794523ba1fde5cfd8a&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2609.39322v1&quot;,
+    &quot;research_purpose&quot;: &quot;研究具有生物物理細節且固定 synaptic weights 的 C. elegans 計算模型能否作為跨任務共用的 dynamical core，提升機器人操作面對視覺分布改變時的穩健性，並以核心替換及內部軌跡分析檢驗穩健性的來源。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.10.html">查有 read.10 · 模型內部統計量 的正式 loop</a></p><p><a href="../class-read.13.html">查有 read.13 · 模型架構內建的概念或原型 的正式 loop</a></p></main></html>

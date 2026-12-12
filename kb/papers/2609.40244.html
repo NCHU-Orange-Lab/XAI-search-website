@@ -2,8 +2,283 @@
   &quot;id&quot;: &quot;2609.40244&quot;,
   &quot;title&quot;: &quot;StreamRig: Exploiting Intra-Rig Geometry for Streaming Multi-Camera Odometry&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2609.40244&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2609.40244&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;多相機幾何特徵壓縮、anchor snapshot 與 causal attention、固定週期 re-anchoring、依時間距離刪減 KV cache，以及四種相機配置的 streaming odometry 評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;同步多相機影像、相機 intrinsics、rig extrinsics，以及凍結前端產生的 geometry-grounded patch features。&quot;,
+        &quot;output&quot;: &quot;Rig-Resampler 將每部相機的 patch tokens 壓縮為 16 個 latents。五相機配置由 1280 個 tokens 減至 80 個。&quot;,
+        &quot;model&quot;: &quot;視覺模態。預設使用凍結的 MapAnything，內含 DINOv2 encoder，接續具 learnable queries 的 Rig-Resampler。&quot;,
+        &quot;timing&quot;: &quot;每組同步影像進入 temporal reasoning 前。訓練時預先快取凍結前端的特徵。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §III-A（L215–243）、§IV-D 表 III（L584–596、L631–633、L648–649）。NCLT 每部相機使用 8、16、32 個 latents 時，translation drift 分別為 3.27%、2.77%、2.82%，rotation drift 分別為 1.53、1.39、1.08°/100 m。32 個 latents 的訓練運算量約為預設設定的三倍。表 IV（L599–606）另比較 MapAnything、Depth Anything 3、π3X，在該表指定初始化及訓練條件下，最佳 translation drift 分別為 4.20%、5.61%、6.78%。&quot;,
+        &quot;missing&quot;: &quot;壓縮數量固定，learnable queries 直接以任務監督學得。未使用獨立的內部重要度讀數決定哪些 tokens 應保留或如何調整壓縮量。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;壓縮後的各相機 tokens、camera 與 group embeddings、anchor snapshot，以及歷史 rigs 的 cached keys 和 values。&quot;,
+        &quot;output&quot;: &quot;CausalBridge 的時序表徵與 pose head 預測的相對旋轉及平移。&quot;,
+        &quot;model&quot;: &quot;StreamRig 的八層 self-attention CausalBridge、兩組 pose queries 與兩個三層 MLP。&quot;,
+        &quot;timing&quot;: &quot;推論期間每次收到新 rig 時執行，為每個 query 建立專屬 anchor snapshot。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §III-B 式（2）至（3）（L244–290）、§IV-D 表 III（L584–589、L625–630）。NCLT 預設 anchor snapshot 的 translation drift 為 2.77%、rotation drift 為 1.39°/100 m，static anchor 對照為 3.41%、2.02°/100 m。TartanGround 兩設定分別為 12.70%、17.90°/100 m 與 13.83%、18.26°/100 m。ZJH 表 III 分別為 3.48%、14.9°/100 m 與 4.79%、27.9°/100 m。&quot;,
+        &quot;missing&quot;: &quot;anchor snapshot 與 attention 可見範圍由固定架構規定。static anchor 比較驗證架構設計效果，未驗證替換內部讀數後的控制效果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;relative pose 標籤、ground-truth displacement、成組影像配對、預設 window 長度與 frame stride 分布。&quot;,
+        &quot;output&quot;: &quot;經 group relocalization 預訓練及 causal rig training 的 74.6 M 個可訓練參數，以及依位移正規化的 translation loss。&quot;,
+        &quot;model&quot;: &quot;凍結 multi-view 3D foundation model，訓練 Rig-Resampler、CausalBridge 與 pose head。&quot;,
+        &quot;timing&quot;: &quot;Stage I 使用 bidirectional attention 預訓練，Stage II 使用 causal mask 與混合長度的 rig windows 訓練。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §III-C 式（4）（L291–353）、§IV-D 表 III（L584–598、L607–624、L660–666）。NCLT 預設設定的 translation drift 為 2.77%，固定 N = 48 為 3.33%，未正規化 translation loss 為 3.55%，移除 warm-start 為 41.37%。TartanGround 對應數值為 12.70%、14.58%、14.26%、57.99%。ZJH 對應數值為 3.48%、4.54%、5.46%、16.80%。&quot;,
+        &quot;missing&quot;: &quot;訓練樣本取樣依預設分布，loss 正規化依 ground truth，模組只接受 relative pose 任務監督。缺少由模型內部讀數決定資料選擇、loss 權重或參數更新的連結。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;當前 rig、歷史壓縮 tokens、固定部署區塊長度 N，以及每個區塊末端的相對 pose 預測。&quot;,
+        &quot;output&quot;: &quot;將上一區塊的最後一個 rig 設為下一區塊的 anchor，重新開始 window，串接各 anchor 間的 pose。狀態最多保存 N 個壓縮 rigs。&quot;,
+        &quot;model&quot;: &quot;StreamRig 的 streaming state 與 CausalBridge KV cache。&quot;,
+        &quot;timing&quot;: &quot;推論期間每滿一個預定區塊即執行 re-anchoring。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §III-D（L354–373）、§IV-C 圖 4（L509–512、L533–572）。NCLT 使用 [6, 48] 訓練 windows 的標準設定在 N = 24 附近有最低 translation drift，N = 48 時略升，N = 64 時明顯升高。把訓練 windows 延伸至 [6, 256]、[6, 512] 可擴大可用區塊範圍，未改善最低漂移。三種設定估計訓練成本依序為 48、270、710 RTX 4090 GPU-hours。&quot;,
+        &quot;missing&quot;: &quot;觸發條件是固定區塊長度。圖 4 透過任務誤差掃描部署參數，未由內部幾何可靠度或其他合格讀數決定重設時機。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;歷史 rigs 的時間距離、每部相機的 latent 索引及既有 KV cache。&quot;,
+        &quot;output&quot;: &quot;long-history mode 對距離當前超過 8 步的 rig，每部相機只保留前四個 latents 的 keys 與 values。&quot;,
+        &quot;model&quot;: &quot;StreamRig CausalBridge 的歷史 KV cache，訓練時搭配相應的 banded mask。&quot;,
+        &quot;timing&quot;: &quot;選用 long-history mode 時，在串流推論過程中隨歷史觀測老化刪減 cache。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §III-D（L374–383）、§IV-E 表 V（L634–647、L681–702）。RTX 4090、batch 1、BF16、512 次輸入下，五相機預設設定的 median latency 為 26.2 ms、throughput 為 38.2 rigs/s、peak allocated memory 為 2.6 GiB。512-history 設定依序為 26.4 ms、37.9 rigs/s、3.0 GiB。作者明示此模式會犧牲短距離準確度，狀態仍隨序列增長，定位為運算預算對照。&quot;,
+        &quot;missing&quot;: &quot;KV eviction 操作已實作並量測成本，但保留集合由固定時間條件與位置決定，缺少 attention importance、內部敏感度或其他合格讀數。該模式亦由作者定位為預算對照。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;NCLT、TartanGround、KITTI-360、ZJH 的同步影像、校準資料、預測軌跡及評測用 ground-truth poses。&quot;,
+        &quot;output&quot;: &quot;translation drift、rotation drift、完整序列 ATE、相機數量比較及推論資源量測。&quot;,
+        &quot;model&quot;: &quot;StreamRig、G2G-chain、CUT3R、STream3R、LingBot-Map、HorizonStream、Reloc3R-rig、Rig3R、MA-A 與 MA-AB oracle。&quot;,
+        &quot;timing&quot;: &quot;完整序列的 causal 評測，以及分開執行的 GPU 成本評測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §IV-A–B 表 I、表 II（L386–451、L463–470、L513–532）。依 NCLT、TartanGround、KITTI-360、ZJH 順序，StreamRig 的 translation drift 為 2.77%、12.70%、2.59%、3.48%，rotation drift 為 1.39、17.90、0.98、14.88°/100 m，ATE 為 28.4、11.0、63.7、0.88 m。CUT3R 對應的 translation drift 為 9.51%、22.72%、3.59%、4.61%，rotation drift 為 4.80、29.06、1.63、39.85°/100 m。StreamRig 在四組資料的兩項漂移指標均優於所有非 oracle 對照。KITTI-360 的 STream3R 經 Sim(3) alignment 後 ATE 為 53.6 m，低於 StreamRig 經 SE(3) alignment 後的 63.7 m。表 II 固定 StreamRig 並更換相機子集，Mono、Stereo、Stereo + 2 side 的 translation drift 分別為 4.84%、3.59%、2.59%。ZJH 所有方法均按每條序列使用一個全域尺度。§IV-E（L675–679）明載圖 1 的準確度與成本採不同設定，StreamRig 分別使用 N = 24 與 N = 2。&quot;,
+        &quot;missing&quot;: &quot;已有完整任務成果與多種對照，但比較涵蓋相機配置、架構及狀態管理差異，未量測合格內部讀數驅動介入的獨立效果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;NCLT 同一 session 的 compressed rig tokens。&quot;,
+        &quot;output&quot;: &quot;探索性 revisit retrieval，以及作者規劃的跨 session 觸發決策與 streaming state 更新。&quot;,
+        &quot;model&quot;: &quot;StreamRig 的壓縮視覺表徵與未來規劃的 revisit 整合模組。&quot;,
+        &quot;timing&quot;: &quot;探索性測試在既有 session 進行。可轉移的觸發與狀態整合列為未來工作。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §V Future work（L713–720）。作者明示尚未量化 revisit retrieval，接受門檻仍須逐 session 調整，並將開發可轉移的 loop triggers 及整合 revisits 至 streaming state 列為後續工作。&quot;,
+        &quot;missing&quot;: &quot;未交代足以分類的具體讀數計算，未完成由 retrieval 決策回寫 streaming state 的整合，也未提供介入後的量化結果。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;主要方法缺少獨立的模型內部讀數及其驅動的控制決策。既有實驗驗證了固定架構、訓練策略與記憶體管理的效果，但未驗證依內部讀數調整 anchor、latent 保留集合或 KV cache 的效果。作者明示 revisit retrieval 尚未量化，將其整合至 streaming state 仍屬未來工作。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;pi&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;M2/KV cache&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;§III-D 的 long-history mode 直接移除先前相機觀測所保存的部分 keys 與 values，符合 KV cache 的作用位置。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/KV select / evict&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§III-D 對超過固定時間距離的歷史觀測只保留每部相機的前四個 latents，移除其餘 KV cache 項目。選擇依據為時間距離及固定位置，缺合格讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/attention&quot;,
+        &quot;relation&quot;: &quot;作用位置相近&quot;,
+        &quot;reason&quot;: &quot;§III-B 的 anchor snapshot 與 causal mask 規定各組 tokens 可互相注意的範圍。這是預設架構的前向運算，未依獨立讀數調整 attention。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/loss term&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;§III-C 式（4）以 ground-truth displacement 正規化 translation loss。其數值來自監督目標，缺模型內部讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/training data&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;§III-C 依預設機率分布抽取訓練 window 長度及 frame stride，改變訓練樣本組成，未依模型診斷訊號取樣。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.10&quot;,
+        &quot;relation&quot;: &quot;僅有相鄰的內部表徵&quot;,
+        &quot;reason&quot;: &quot;§III-A 至 §III-B 的 patch features 與 latent tokens 是模型內部表徵，直接供學得的 cross-attention、self-attention 與 pose head 使用。未另計算驅動介入的內部統計量，依 G06、G07 不符合 read.10。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;StreamRig: Exploiting Intra-Rig Geometry for Streaming&quot;
+      },
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;Multi-Camera Odometry&quot;
+      },
+      {
+        &quot;line_start&quot;: 84,
+        &quot;line_end&quot;: 84,
+        &quot;quote&quot;: &quot;arXiv:2609.40244v1  [cs.CV]  30 Sep 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 192,
+        &quot;line_end&quot;: 192,
+        &quot;quote&quot;: &quot;these modules are trained, with relative poses as their sole&quot;
+      },
+      {
+        &quot;line_start&quot;: 223,
+        &quot;line_end&quot;: 223,
+        &quot;quote&quot;: &quot;The output is a set of geometry-grounded patch features&quot;
+      },
+      {
+        &quot;line_start&quot;: 234,
+        &quot;line_end&quot;: 234,
+        &quot;quote&quot;: &quot;L = 16 latents using L learnable queries and two cross-&quot;
+      },
+      {
+        &quot;line_start&quot;: 238,
+        &quot;line_end&quot;: 238,
+        &quot;quote&quot;: &quot;reduced from 1280 to 80 tokens, fewer than the 256 patches&quot;
+      },
+      {
+        &quot;line_start&quot;: 262,
+        &quot;line_end&quot;: 262,
+        &quot;quote&quot;: &quot;its own copy of the anchor tokens ˆZa, the anchor snapshot&quot;
+      },
+      {
+        &quot;line_start&quot;: 292,
+        &quot;line_end&quot;: 292,
+        &quot;quote&quot;: &quot;StreamRig is supervised by relative poses only.&quot;
+      },
+      {
+        &quot;line_start&quot;: 318,
+        &quot;line_end&quot;: 318,
+        &quot;quote&quot;: &quot;displacement normalization balances near and far translation&quot;
+      },
+      {
+        &quot;line_start&quot;: 340,
+        &quot;line_end&quot;: 340,
+        &quot;quote&quot;: &quot;dow length N from [6, 48] with probability proportional to&quot;
+      },
+      {
+        &quot;line_start&quot;: 363,
+        &quot;line_end&quot;: 363,
+        &quot;quote&quot;: &quot;Rig re-anchors in blocks of N rigs: the last rig of a block&quot;
+      },
+      {
+        &quot;line_start&quot;: 364,
+        &quot;line_end&quot;: 364,
+        &quot;quote&quot;: &quot;becomes the anchor of the next, the window restarts there,&quot;
+      },
+      {
+        &quot;line_start&quot;: 377,
+        &quot;line_end&quot;: 377,
+        &quot;quote&quot;: &quot;rig more than 8 steps behind the current one keeps only&quot;
+      },
+      {
+        &quot;line_start&quot;: 378,
+        &quot;line_end&quot;: 378,
+        &quot;quote&quot;: &quot;the first four latents of every camera, the cache drops the&quot;
+      },
+      {
+        &quot;line_start&quot;: 382,
+        &quot;line_end&quot;: 382,
+        &quot;quote&quot;: &quot;the default and this mode serves as a budget reference&quot;
+      },
+      {
+        &quot;line_start&quot;: 411,
+        &quot;line_end&quot;: 411,
+        &quot;quote&quot;: &quot;TABLE I. STREAMING ODOMETRY ON FOUR RIGS (trel IN %, rrel IN ◦ /100 M, ATE IN M).&quot;
+      },
+      {
+        &quot;line_start&quot;: 421,
+        &quot;line_end&quot;: 421,
+        &quot;quote&quot;: &quot;G2G-chain† [18] full M 6.08 3.54 106.3 16.40 37.16 21.9 4.59 2.77 217.8 6.63 48.50 1.98&quot;
+      },
+      {
+        &quot;line_start&quot;: 423,
+        &quot;line_end&quot;: 423,
+        &quot;quote&quot;: &quot;CUT3R† [6] 1 M 9.51 4.80 241.2 22.72 29.06 21.4 3.59 1.63 78.9 4.61 39.85 1.11&quot;
+      },
+      {
+        &quot;line_start&quot;: 427,
+        &quot;line_end&quot;: 427,
+        &quot;quote&quot;: &quot;StreamRig (Ours)† full M 2.77 1.39 28.4 12.70 17.90 11.0 2.59 0.98 63.7 3.48 14.88 0.88&quot;
+      },
+      {
+        &quot;line_start&quot;: 435,
+        &quot;line_end&quot;: 435,
+        &quot;quote&quot;: &quot;Stereo + 2 side 2.59 0.98 63.7 59.1&quot;
+      },
+      {
+        &quot;line_start&quot;: 544,
+        &quot;line_end&quot;: 544,
+        &quot;quote&quot;: &quot;rigs, has its lowest translation drift near N =24; drift rises&quot;
+      },
+      {
+        &quot;line_start&quot;: 587,
+        &quot;line_end&quot;: 587,
+        &quot;quote&quot;: &quot;Ours (full) 2.77 1.39 12.70 17.90 3.48 14.9&quot;
+      },
+      {
+        &quot;line_start&quot;: 589,
+        &quot;line_end&quot;: 589,
+        &quot;quote&quot;: &quot;Anchor Static 3.41 2.02 13.83 18.26 4.79 27.9&quot;
+      },
+      {
+        &quot;line_start&quot;: 596,
+        &quot;line_end&quot;: 596,
+        &quot;quote&quot;: &quot;Init No warm-start 41.37 22.64 57.99 237.59 16.80 102.6&quot;
+      },
+      {
+        &quot;line_start&quot;: 637,
+        &quot;line_end&quot;: 637,
+        &quot;quote&quot;: &quot;CUT3R (recurrent) 224×224 31.3 31.9 3.9&quot;
+      },
+      {
+        &quot;line_start&quot;: 644,
+        &quot;line_end&quot;: 644,
+        &quot;quote&quot;: &quot;StreamRig (default) 5×2242 26.2 38.2 2.6&quot;
+      },
+      {
+        &quot;line_start&quot;: 645,
+        &quot;line_end&quot;: 645,
+        &quot;quote&quot;: &quot;StreamRig (512-history) 5×2242 26.4 37.9 3.0&quot;
+      },
+      {
+        &quot;line_start&quot;: 647,
+        &quot;line_end&quot;: 647,
+        &quot;quote&quot;: &quot;frames/s (monocular) or rigs/s (five-camera); Mem: peak allocated GiB.&quot;
+      },
+      {
+        &quot;line_start&quot;: 715,
+        &quot;line_end&quot;: 715,
+        &quot;quote&quot;: &quot;visit retrieval, but we do not quantitatively evaluate this&quot;
+      },
+      {
+        &quot;line_start&quot;: 717,
+        &quot;line_end&quot;: 717,
+        &quot;quote&quot;: &quot;session tuning. We will develop transferable loop triggers and&quot;
+      },
+      {
+        &quot;line_start&quot;: 718,
+        &quot;line_end&quot;: 718,
+        &quot;quote&quot;: &quot;integrate revisits into the streaming state. We will also jointly&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2609.40244v1，首次公開日為 2026-09-30，符合年份門檻。所附原文未確認正式出版資訊。StreamRig 的 Rig-Resampler、CausalBridge 與 pose head 僅以 relative pose 監督訓練，原始幾何特徵直接進入學得的映射，依 G06、G07 不構成獨立 interpretability readout。預設 re-anchoring 依固定區塊長度重設狀態，選用的 long-history mode 依時間距離與固定 latent 位置刪減 KV cache，兩者均未依模型內部診斷訊號決定介入。訓練時的 window sampling 與 translation loss normalization 分別依預設分布及 ground-truth displacement 決定。圖 4 的區塊長度掃描屬任務指標比較。全文未形成合格 loop，依 criterion-1 排除正式收錄。固定式 KV cache 管理、幾何特徵壓縮、跨平台 odometry 評測與消融結果具可重用價值，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2609.40244v1&quot;,
+    &quot;source_sha256&quot;: &quot;bcd1b49dd45b552b18d23b491da86283f7de84e706128e771f1b7e7f9a3b6dc0&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2609.40244v1&quot;,
+    &quot;research_purpose&quot;: &quot;利用已校準多相機系統的同步幾何資訊與歷史觀測，在凍結 multi-view 3D foundation model 的條件下改善 streaming odometry 的平移與旋轉漂移，控制推論延遲及記憶體需求，並評估跨相機配置和 sim-to-real transfer 的表現。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.10.html">查有 read.10 · 模型內部統計量 的正式 loop</a></p></main></html>

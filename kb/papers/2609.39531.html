@@ -2,8 +2,249 @@
   &quot;id&quot;: &quot;2609.39531&quot;,
   &quot;title&quot;: &quot;WEIRDO: WEak resIdual Regularized DOob&#x27;s h-transform diffusion alignment&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2609.39531&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2609.39531&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;以 weak residual regularization 擬合 Doob’s h-function 的輔助估計器、逐步修改 diffusion noise prediction 的 guidance operator、限制修正幅度的 cap，以及使用獨立 held-out classifier、reward shift、目標類別比例與 FID 的評測方法。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;由 frozen DDPM 生成的 20,000 張 reference images、每張影像的 12 個噪聲尺度、tilt head 對完成影像給出的權重，以及由 denoiser noise prediction 換算的 score。&quot;,
+        &quot;output&quot;: &quot;以 least-squares regression 與 weak residual penalty 擬合的 Doob’s h-function estimator，供後續計算 guidance。trial network 與 test network 透過 minimax objective 訓練。&quot;,
+        &quot;model&quot;: &quot;CIFAR-10 與 MNIST 的 frozen unconditional DDPM，另建三個 convolutional blocks 的 trial network，以及由兩個 trial networks 之差構成的 test network。&quot;,
+        &quot;timing&quot;: &quot;推論前針對指定 reward 擬合一次。訓練共 6,000 個 descent steps，每個 descent step 搭配兩個 ascent steps，batch size 為 128。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3、§5、附錄 J.1–J.2、J.7（L246–250、L352–367、L2616–2669、L2834–2835、L2869–2874）。CIFAR-10 在 warmup 結束時校準 µ = 0.0599，之後 penalty 下降超過三個數量級。使用未參與擬合的 test cones 檢查 residual，8 × 8 pooling 的 N² 為 2.1 × 10⁻³，另一組獨立 frequencies 為 1.8 × 10⁻³，16 × 16 pooling 為 1.1 × 10⁻³。value-only least squares 為 5.7 × 10⁻³，linear estimator 為 5.1 × 10⁻⁴。&quot;,
+        &quot;missing&quot;: &quot;score 來自 denoiser 最終輸出。trial network 的目標是預測 terminal weight 的條件期望，未以生成模型內部表徵訓練 diagnostic probe。weak residual 是輔助估計器的 PDE 約束，缺合格 interpretability readout。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;當下 noisy image、reverse time、輔助估計器的 log-gradient、denoiser noise prediction、噪聲尺度及 guidance scale c。&quot;,
+        &quot;output&quot;: &quot;修正後的 noise prediction，經 DDIM sampling 產生後續狀態與最終影像。每個樣本、每個步驟的修正量上限為原 noise prediction 範數的 10%。&quot;,
+        &quot;model&quot;: &quot;google/ddpm-cifar10-32 與 dvgodoy/ddpm-cifar10-32-mnist，兩者皆為 35.7M 參數的 frozen DDPM。&quot;,
+        &quot;timing&quot;: &quot;推論時執行 100 個 DDIM steps。主要設定 η = 0，另以 η = 0.4 檢驗 stochastic sampling。噪聲尺度高於估計窗口時 guidance 為零，低於窗口時在下界評估估計器。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §7、附錄 J.1、J.7–J.8，表 2、表 7（L486–504、L2599–2612、L2621–2623、L2637–2641、L2882–2884、L2904–2927）。CIFAR-10 在 c = 20、η = 0 時，cap 於 5.3% 的 guided steps 生效，保留 cap 時的目標類別比例與 FID 為 0.831、32.9，移除後為 0.739、43.4。η = 0.4 時生效比例為 5.0%，保留與移除 cap 的結果分別為 0.854、34.6 與 0.805、46.2。&quot;,
+        &quot;missing&quot;: &quot;已驗證推論介入及其輸出效果。決定修正方向的梯度直接用於 sampling guidance，cap 只依最終 noise prediction 範數調整，缺獨立內部讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;CIFAR-10 的六個動物類別、由 tilt head 定義的 bounded positive weight、共用初始噪聲的生成樣本與不同 guidance scales。&quot;,
+        &quot;output&quot;: &quot;動物類別比例、相對於 exact tilt 的 held-out reward shift、相對於模型自身 reference sample 的 FID，以及跨 classifier head 的 transfer ratio。&quot;,
+        &quot;model&quot;: &quot;CIFAR-10 DDPM 搭配 WEIRDO，對照為未介入模型、SIR-32、DEFT 與 DOIT。&quot;,
+        &quot;timing&quot;: &quot;推論完成後評測。每個設定使用 3 個 seeds，每個 seed 生成 2,000 張影像。主要 sweep 的 c 為 0.25、0.5、1、2、3、5、10、20。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §7、附錄 J.3、J.5，圖 1、圖 3、表 2、表 5（L479–508、L2607–2612、L2671–2681、L2783–2790、L2796–2822）。base 的動物比例為 0.653，SIR-32 為 0.854。WEIRDO 在 c = 1 時的 reward shift 為 11.7 ± 0.8%，FID 為 24.7 ± 0.2，base FID 為 24.5 ± 0.2。c = 20 時動物比例為 0.831、reward shift 為 94.0 ± 5.1%、FID 為 32.9 ± 0.7。同一列 DEFT 為 121.8 ± 7.4%、97.7 ± 0.8，DOIT 為 70.6 ± 7.8%、116.6 ± 0.9。在相同 FID 28 下，WEIRDO 與 DEFT 的 reward shift 分別為 62.5% 與 62.7%，FID 30 下為 77.0% 與 79.2%。作者指出 DOIT 的兩個 classifier heads 在此資料集呈反向變化，不能將其 70.6% 直接解讀為 alignment gain。&quot;,
+        &quot;missing&quot;: &quot;已量測實際生成類別與分布變化。缺少合格內部讀數驅動的對應介入。不同 c 是同一 guidance operator 的強度設定。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;MNIST 奇數類別、由 tilt head 定義的權重、共用初始噪聲的影像與 c = 1、5、20。&quot;,
+        &quot;output&quot;: &quot;奇數比例、相對於 exact tilt 的 held-out reward shift、FID 與 transfer ratio。&quot;,
+        &quot;model&quot;: &quot;MNIST DDPM 搭配 WEIRDO，對照為未介入模型、SIR-32、DEFT 與 DOIT。MNIST classifier 比較原圖和水平鏡像的預測，保留信心較高者。&quot;,
+        &quot;timing&quot;: &quot;推論完成後評測，每個設定使用 3 個 seeds，每個 seed 生成 2,000 張影像。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §7、附錄 J.1、J.6–J.7，圖 1、圖 3、表 2、表 6（L509–516、L2603–2612、L2823–2831、L2882–2903）。base 奇數比例為 0.523，SIR-32 為 0.630。WEIRDO 在 c = 1 時的 reward shift 為 13.9 ± 1.0%，FID 為 7.4 ± 0.1，與 base FID 7.4 ± 0.1 相同。c = 5 時為 62.8 ± 4.7%、7.7 ± 0.1。c = 20 時奇數比例為 0.819，reward shift 為 176.4 ± 2.8%，FID 為 13.8 ± 0.7。同一列 DEFT 為 155.2 ± 3.5%、29.5 ± 0.7，DOIT 為 296.3 ± 4.0%、152.7 ± 3.5。DEFT 插值至相同 FID 13.8 時約為 84%。附錄 J.6 稱從 c = 5 起超過 exact tilt，但表 6 的 WEIRDO 在 c = 5 僅為 62.8%，故採表 6 的逐設定數值。&quot;,
+        &quot;missing&quot;: &quot;已驗證生成控制。其 guidance 與 CIFAR-10 使用相同訊號來源，缺合格 interpretability readout。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;合成的 512 個離散支撐點、已知權重、closed-form score 與 exact guidance，以及不同樣本數、維度和 penalty 設定。&quot;,
+        &quot;output&quot;: &quot;relative squared guidance error、經驗收斂指數、approximation floor 與低權重條件下的 clipping mass。&quot;,
+        &quot;model&quot;: &quot;使用 tensor cubic B-splines 與時間 Chebyshev basis 的估計器。合成實驗的 score 可直接計算，未訓練 score network。&quot;,
+        &quot;timing&quot;: &quot;離線統計估計與數值驗證。主要收斂率實驗使用 8 個 replicates，各方法依相同搜尋網格選取自己的 oracle 設定。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §7、附錄 J.4、J.9–J.10，圖 1a、圖 2、表 3–4、表 8–9（L468–474、L2682–2730、L2765–2771、L2931–2974）。d = 1、β = 4 時，WEIRDO 的經驗收斂指數為 0.842 ± 0.026，理論預測為 0.857。表 3 在 n = 10³ 時，weak residual、strong residual、value LS 與 Sobolev 的相對誤差依序為 6.51 × 10⁻³、4.46 × 10⁻³、6.46 × 10⁻²、4.41 × 10⁻²。在 n = 10⁶ 時依序為 1.64 × 10⁻⁵、2.34 × 10⁻⁵、9.71 × 10⁻⁵、1.40 × 10⁻⁴。表 8 在 β = 2、N = 24 時 strong floor 與 weak floor 的比值為 8500。表 9 在最低權重 3 × 10⁻³、n = 10⁶ 時誤差為 2.1 × 10⁻¹，clipping mass 為 0.44，經驗收斂指數僅 0.028。&quot;,
+        &quot;missing&quot;: &quot;此設定驗證估計器及其理論性質，未以合格模型內部讀數決定生成介入，也未報此合成設定下的生成任務控制指標。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;由互不重疊的標註資料分別訓練的 tilt head 與 held-out head、基礎模型生成的 reference sample，以及成對的介入前後影像。&quot;,
+        &quot;output&quot;: &quot;獨立的目標類別比例、normalized reward shift、FID 與 transfer ratio，供檢查目標改善和分布偏移是否同時發生。&quot;,
+        &quot;model&quot;: &quot;兩個五層 convolutional classifier heads，另使用 Inception 的 2048 維特徵計算 FID。&quot;,
+        &quot;timing&quot;: &quot;tilt head 在建立估計器訓練目標時使用，held-out head 僅在生成後評測。FID 逐 seed 比較 2,000 張生成影像與 2,000 張模型自身的 reference images。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 附錄 J.1、J.3、J.5、J.7（L2616–2623、L2671–2681、L2783–2790、L2834–2835）。reward shift 的分母來自 6,000 張 base samples 的 self-normalized importance sampling，故 c &gt; 1 時可以超過 100%。CIFAR-10 在 matched shift 94% 時，WEIRDO 與 DEFT 的 transfer ratio 分別為 1.19 與 1.20。作者未提供該比值的 standard error，未主張兩者有差異。&quot;,
+        &quot;missing&quot;: &quot;此評測能檢查生成結果是否遷移到未參與訓練的 classifier head。held-out head 未參與介入決策，無法補足生成模型內部解釋讀數。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;影像生成實驗已驗證介入與輸出控制。缺少從受控生成模型或合格同系統模型的內部計算取得、具有獨立解釋或診斷功能且實際決定介入的讀數。現有梯度直接提供生成目標的修正方向，未對輸入元素或內部元件進行歸因。合成資料實驗另缺讀數驅動的生成任務結果。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.01&quot;,
+        &quot;relation&quot;: &quot;計算形式相近，未符合定義&quot;,
+        &quot;reason&quot;: &quot;§5 式 (5.4) 與附錄 J.1 使用輔助估計器對 noisy state 的 log-gradient 直接修正 sampling drift。梯度未用於估計個別輸入元素或模型元件的貢獻，依梯度讀數界線不構成 gradient attribution。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.06&quot;,
+        &quot;relation&quot;: &quot;模型形式相近，未符合定義&quot;,
+        &quot;reason&quot;: &quot;附錄 J.1–J.2 的 convolutional trial network 從時間與加噪影像估計 terminal weight 的條件期望。監督目標是生成分布的 reward，未從 denoiser 內部激活判讀指定性質，不能因採用非線性網路而視為 nonlinear probe。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;數值運算相近，未符合定義&quot;,
+        &quot;reason&quot;: &quot;附錄 J.2 明定 score 為負 noise prediction 除以噪聲尺度。推論的 cap 依 noise prediction 範數設定。兩者均取自單次 denoiser 呼叫的輸出，依 G04、S02 與 R27 不屬 internal statistics。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/loss term&quot;,
+        &quot;relation&quot;: &quot;局部操作相符&quot;,
+        &quot;reason&quot;: &quot;附錄 J.2 將 weak residual penalty 納入 trial network 的 regression objective。該訓練以建構輔助 guidance estimator 為目的，沒有合格讀數決定受評估生成模型的訓練。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/becomes objective&quot;,
+        &quot;relation&quot;: &quot;局部操作相符&quot;,
+        &quot;reason&quot;: &quot;weak residual 的 empirical estimate 直接進入輔助估計器的最佳化目標。其係數取自 pretrained model 的輸出，未建立正式讀數與訓練介入的連結。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/reweight decoding&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;附錄 J.1 在 inference 時修改每一步的 noise prediction。依 B17，diffusion guidance 的直接寫入面對應 M2 的 decoding distribution，機制位置對應 mech.06。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;WEIRDO: WEak resIdual Regularized DOob’s h-transform&quot;
+      },
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;diffusion alignment&quot;
+      },
+      {
+        &quot;line_start&quot;: 40,
+        &quot;line_end&quot;: 40,
+        &quot;quote&quot;: &quot;arXiv:2609.39531v1  [math.ST]  30 Sep 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 54,
+        &quot;line_end&quot;: 54,
+        &quot;quote&quot;: &quot;it leaves the pretrained weights untouched: the pretrained network is never retrained, only an&quot;
+      },
+      {
+        &quot;line_start&quot;: 55,
+        &quot;line_end&quot;: 55,
+        &quot;quote&quot;: &quot;auxiliary estimator of the correction is fitted per reward&quot;
+      },
+      {
+        &quot;line_start&quot;: 64,
+        &quot;line_end&quot;: 64,
+        &quot;quote&quot;: &quot;What the sampler uses is the guidance g∗ := ∇ log h∗&quot;
+      },
+      {
+        &quot;line_start&quot;: 891,
+        &quot;line_end&quot;: 891,
+        &quot;quote&quot;: &quot;the only coeﬀicient it needs is the output of the pre-trained model.&quot;
+      },
+      {
+        &quot;line_start&quot;: 2618,
+        &quot;line_end&quot;: 2618,
+        &quot;quote&quot;: &quot;Two heads of one architecture are trained on disjoint halves of&quot;
+      },
+      {
+        &quot;line_start&quot;: 2619,
+        &quot;line_end&quot;: 2619,
+        &quot;quote&quot;: &quot;the labelled set: the tilt head defines w and is used by every estimator, the held-out head scores&quot;
+      },
+      {
+        &quot;line_start&quot;: 2637,
+        &quot;line_end&quot;: 2637,
+        &quot;quote&quot;: &quot;The guided sampler replaces ˆϵ by ˆϵ−σc∇ log ˆh, capped at 10% of ‖ˆϵ‖ for&quot;
+      },
+      {
+        &quot;line_start&quot;: 2643,
+        &quot;line_end&quot;: 2643,
+        &quot;quote&quot;: &quot;the noised reference points, wi = w(Xi 0) and s = −ˆϵ/σ&quot;
+      },
+      {
+        &quot;line_start&quot;: 2651,
+        &quot;line_end&quot;: 2651,
+        &quot;quote&quot;: &quot;ˆa(h,ψ) = 1 m ∑ i [( ∂th+(x+s)·∇h ) ψ−∇h·∇ψ ] (ti,Xi)&quot;
+      },
+      {
+        &quot;line_start&quot;: 2672,
+        &quot;line_end&quot;: 2672,
+        &quot;quote&quot;: &quot;Percentage of the exact tilt’s shift: 100 times the paired gain in held-out reward over the base&quot;
+      },
+      {
+        &quot;line_start&quot;: 2676,
+        &quot;line_end&quot;: 2676,
+        &quot;quote&quot;: &quot;Share: the fraction of samples the held-out head assigns to the target superclass.&quot;
+      },
+      {
+        &quot;line_start&quot;: 2719,
+        &quot;line_end&quot;: 2719,
+        &quot;quote&quot;: &quot;value LS (µ = 0) 6.46 × 10−2 9.71 × 10−5 0.667&quot;
+      },
+      {
+        &quot;line_start&quot;: 2721,
+        &quot;line_end&quot;: 2721,
+        &quot;quote&quot;: &quot;strong residual 4.46 × 10−3 2.34 × 10−5&quot;
+      },
+      {
+        &quot;line_start&quot;: 2722,
+        &quot;line_end&quot;: 2722,
+        &quot;quote&quot;: &quot;weak residual (ours) 6.51 × 10−3 1.64 × 10−5 0.857&quot;
+      },
+      {
+        &quot;line_start&quot;: 2611,
+        &quot;line_end&quot;: 2611,
+        &quot;quote&quot;: &quot;CIFAR-10 google/ddpm-cifar10-32 35.7M 0.653 0.854 24.5&quot;
+      },
+      {
+        &quot;line_start&quot;: 2612,
+        &quot;line_end&quot;: 2612,
+        &quot;quote&quot;: &quot;MNIST dvgodoy/ddpm-cifar10-32-mnist 35.7M 0.523 0.630 7.4&quot;
+      },
+      {
+        &quot;line_start&quot;: 499,
+        &quot;line_end&quot;: 499,
+        &quot;quote&quot;: &quot;the share of animals rises from 0.653 to 0.831 at c = 20, against 0.854 for 32-fold importance&quot;
+      },
+      {
+        &quot;line_start&quot;: 2815,
+        &quot;line_end&quot;: 2815,
+        &quot;quote&quot;: &quot;1 11.7 ± 0.8 24.7 ± 0.2 43.0 ± 3.0 25.8 ± 0.4 70.5 ± 8.0 116.7 ± 0.9&quot;
+      },
+      {
+        &quot;line_start&quot;: 2820,
+        &quot;line_end&quot;: 2820,
+        &quot;quote&quot;: &quot;20 94.0 ± 5.1 32.9 ± 0.7 121.8 ± 7.4 97.7 ± 0.8 70.6 ± 7.8 116.6 ± 0.9&quot;
+      },
+      {
+        &quot;line_start&quot;: 510,
+        &quot;line_end&quot;: 510,
+        &quot;quote&quot;: &quot;at c = 20 the share of odd digits rises from 0.523 to 0.819 at&quot;
+      },
+      {
+        &quot;line_start&quot;: 2901,
+        &quot;line_end&quot;: 2901,
+        &quot;quote&quot;: &quot;1 13.9 ± 1.0 7.4 ± 0.1 59.8 ± 3.5 9.3 ± 0.3 296.4 ± 4.1 153.3 ± 3.6&quot;
+      },
+      {
+        &quot;line_start&quot;: 2903,
+        &quot;line_end&quot;: 2903,
+        &quot;quote&quot;: &quot;20 176.4 ± 2.8 13.8 ± 0.7 155.2 ± 3.5 29.5 ± 0.7 296.3 ± 4.0 152.7 ± 3.5&quot;
+      },
+      {
+        &quot;line_start&quot;: 2915,
+        &quot;line_end&quot;: 2915,
+        &quot;quote&quot;: &quot;η = 0 ours 0.031 5.3% 0.831/32.9 → 0.739/43.4&quot;
+      },
+      {
+        &quot;line_start&quot;: 2918,
+        &quot;line_end&quot;: 2918,
+        &quot;quote&quot;: &quot;η = 0.4 ours 0.031 5.0% 0.854/34.6 → 0.805/46.2&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。Denis Suchkov 的 WEIRDO: WEak resIdual Regularized DOob&#x27;s h-transform diffusion alignment 首次公開於 2026-09-30，所附版本為 arXiv v1，符合年份門檻，未確認正式出版資訊。§7 與附錄 J 確認，WEIRDO 在 CIFAR-10 與 MNIST 均實際改變生成結果，但訓練輔助估計器所用的 pretrained score 是 denoiser 的最終 noise prediction 經換算所得，推論所用的 guidance 則是輔助估計器對當下 noisy state 的 log-gradient。依 G04、S02、R27 與梯度讀數界線，跨步 sampled latent、denoiser 最終輸出及直接用於目標最佳化的梯度均不構成合格 interpretability readout。作者自行訓練的 tilt head 提供完成影像的類別機率，未讀取生成模型的內部表徵。weak residual 用於擬合輔助估計器，亦未提供獨立的內部診斷讀數。合成資料實驗主要檢驗 guidance estimation error 與理論收斂率。各設定均缺合格讀數，依 criterion-1 不立正式列。其估計器、推論介入與量化評測具有可重用價值，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2609.39531v1&quot;,
+    &quot;source_sha256&quot;: &quot;6018d920d9e99f5cd8bd457af9fd8cf7ea6066dfd913e659d92eb47ec36cc031&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2609.39531v1&quot;,
+    &quot;research_purpose&quot;: &quot;研究如何在保留 pretrained diffusion model 權重的條件下，估計可將生成分布引導至指定 tilted distribution 的 Doob’s h-transform guidance。透過 weak residual regularization 分析 guidance estimation error 與 sampling error 的統計保證，並量測提高目標影像類別比例所付出的分布偏移成本。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>
