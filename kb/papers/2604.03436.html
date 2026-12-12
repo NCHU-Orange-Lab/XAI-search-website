@@ -2,29 +2,80 @@
   &quot;id&quot;: &quot;2604.03436&quot;,
   &quot;title&quot;: &quot;MetaSAEs: Joint Training with a Decomposability Penalty Produces More Atomic Sparse Autoencoder Latents&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2604.03436&quot;,
-  &quot;status&quot;: &quot;待規則裁定&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
   &quot;source_note&quot;: &quot;&quot;,
   &quot;review&quot;: {
     &quot;id&quot;: &quot;2604.03436&quot;,
-    &quot;status&quot;: &quot;rule_pending&quot;,
-    &quot;component&quot;: &quot;Joint meta-SAE 訓練目標：meta SAE 稀疏重建 primary SAE decoder columns，以 decomposability penalty 推動 primary decoder 方向互相獨立；配套評估為 co-occurrence |φ|、fuzzing 自動可解釋性分數與 CE loss overhead。&quot;,
-    &quot;gap&quot;: &quot;讀數與介入都作用在 SAE（讀數工具）上，未改動被解釋的語言模型；能否視為被評估模型的 training loop 取決於 R09 與 T15 的適用範圍。&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;Joint meta-SAE 的 decoder 權重稀疏分解、依重建誤差形成的 decomposability penalty、primary SAE 與 meta SAE 交替更新程序，以及 co-occurrence、fuzzing 和重建成本的配套評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;primary SAE 的逐一 decoder column，各 column 表示一個 latent 的 feature direction。&quot;,
+        &quot;output&quot;: &quot;meta SAE 的稀疏表示、逐 column 重建向量與重建誤差，可用來衡量各 feature direction 是否容易由較小的 meta dictionary 表示。&quot;,
+        &quot;model&quot;: &quot;BatchTopK primary SAE 與 meta SAE。GPT-2 large 第 20 層設定使用 20,480 個 primary features、1,800 個 meta-features，batch k 分別為 64 與 8。&quot;,
+        &quot;timing&quot;: &quot;與 primary SAE 同步訓練，在交替更新過程中讀取當前 decoder 權重。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1–3.3、§4（L154–159、L165–181、L183–196、L198–204）明確說明稀疏重建的對象、dictionary 大小及重建誤差的用途。依個案 #194，該分解對應 read.07。&quot;,
+        &quot;missing&quot;: &quot;讀數已實作並用於 SAE 訓練。其作用範圍限於解釋工具，未用來決定底層語言模型的任務介入。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;meta SAE 對當前 primary decoder columns 的逐 feature 重建誤差，以及 λ2、σ2。&quot;,
+        &quot;output&quot;: &quot;以 exponential kernel 將重建誤差轉為 decomposability penalty，取平均後加權納入 primary SAE loss。交替更新 primary SAE 與 meta SAE，使後續 penalty 反映更新後的 decoder。&quot;,
+        &quot;model&quot;: &quot;primary SAE 與 meta SAE。primary phase 固定 meta SAE，梯度直接作用於 primary decoder。meta phase 以當前 primary decoder matrix 為訓練資料。&quot;,
+        &quot;timing&quot;: &quot;訓練期間每個 macro-step 交替執行。GPT-2 large 設定每輪包含 10 個 primary steps 與 5 個 meta steps，具有工具內部的 L2 回饋。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2–3.3 式 (2)–(3)、§4、§5.1（L164–196、L208–209、L224–228、L241–244）。λ2 = 0 的 joint architecture 對照相較 solo SAE，在 |φ|、L2 與 fuzzing 上均未呈現系統性效果，支持 penalty 對工具品質變化的作用。&quot;,
+        &quot;missing&quot;: &quot;更新對象僅為 SAE。依 G02 與 T15，工具內部的反覆讀取及更新不足以構成正式任務模型 loop。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;GPT-2 large 第 20 層 residual stream activations，取自 FineWeb 10BT。訓練使用 100M tokens，co-occurrence 評估另用 35M tokens，EER 校準使用 5M tokens。&quot;,
+        &quot;output&quot;: &quot;mean |φ|、L2 reconstruction loss、CE overhead，以及 joint 與 solo SAE 的比較結果。&quot;,
+        &quot;model&quot;: &quot;GPT-2 large 上的 joint BatchTopK SAE、相同架構與資料的 solo SAE，以及 λ2 = 0 的 joint architecture 對照。&quot;,
+        &quot;timing&quot;: &quot;訓練後以固定的逐 feature EER thresholds 評估 co-occurrence，並在 hyperparameter sweep 中兼顧 mean |φ| 與重建品質。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4、§5.1、§5.3、圖 1、表 1、附錄 A–D（L198–209、L214–231、L238–250、L255–271、L284–295、L478–516）。表 1 的 solo 基準為 mean |φ| = 2.27×10−3、L2 = 0.097。λ2 = 0.3、σ2 = 1.0 時，相較 solo 的 mean |φ| 降低 7.5%，L2 增加 9.3%，兩組 L0 均為 64。相較原始語言模型 CE 3.47 nats，joint CE overhead 為 3.1%。§5.3 與摘要記載 solo 為 2.5%，兩者相差 0.6 個百分點，表 1 表說則記 solo 為 2.4%。λ2 = 0.1、σ2 = 3.0 時，相較 solo 的 mean |φ| 降低 3.5%，L2 增加 1.8%。λ2 = 1.0 的三個設定均使 mean |φ| 與 L2 上升。§4 列出九組參數，表 1 亦有九列，圖 1 與 §5.1 所稱十二組未在表中完整呈現。&quot;,
+        &quot;missing&quot;: &quot;量化結果驗證 SAE 的 feature 共現與重建成本。CE overhead 衡量重建保真度，未提供讀數驅動的下游任務預測控制或改善。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;joint 與 solo SAE 的 decoder columns、逐 feature activation contexts、自然語言 feature descriptions，以及真實和隨機修改的 activation examples。&quot;,
+        &quot;output&quot;: &quot;經 Hungarian matching 配對的 fuzzing scores、逐對分數差異，以及 cross-|φ| 所辨識的語義分化案例。&quot;,
+        &quot;model&quot;: &quot;GPT-2 large 第 20 層的 joint 與 solo SAE。Delphi 搭配 Qwen2.5-72B-Instruct-AWQ 產生 feature descriptions 並進行 fuzzing 評估。&quot;,
+        &quot;timing&quot;: &quot;選定主要設定後進行獨立的 automated interpretability 評估與定性分析。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4、§5.2、§5.4、圖 2、附錄 E 表 2–3、附錄 F（L232–235、L272–283、L296–308、L313–321、L517–545、L579–588）。20,480 個 features 中有 20,456 對符合配對條件。joint 平均 fuzzing score 為 0.248，solo 為 0.230，原文報告 paired ∆ = +0.0175、相對增加 7.6%，t = 8.12、p = 5 × 10−16，51.6% 的配對由 joint 取得較高分數。表 2–3 以 too 與 let 展示語義分化。&quot;,
+        &quot;missing&quot;: &quot;fuzzing judge 用於驗證解釋品質，未將判斷回寫底層語言模型。定性案例也未驗證實際 steering 或其他任務輸出控制。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Gemma 2 9B 第 23 層 activations。六組 hyperparameter 設定使用 75M FineWeb tokens 訓練，co-occurrence 掃描使用 5M tokens，選定設定再額外訓練 300M tokens。&quot;,
+        &quot;output&quot;: &quot;跨模型的 co-occurrence、L2 overhead、CE overhead、∆Fuzz，以及語義分化案例。&quot;,
+        &quot;model&quot;: &quot;Gemma 2 9B 上的 joint 與 solo SAE，primary dictionary 包含 65,536 個 features，L0 = 100。&quot;,
+        &quot;timing&quot;: &quot;先進行參數掃描與每組約 1,000 個隨機 features 的 fuzzing 評估，再對選定 checkpoint 延長訓練並評估 CE。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §6、附錄 E 表 4–5（L322–358、L550–578）。λ2 = 0.3、σ2 = 1.0 時，grid fuzz sweep 的 ∆Fuzz 為 +8.6%，L2 overhead 為 +8.2%。延長訓練後，以原始語言模型 CE 7.12 nats 為基準，solo 增加 0.1602 CE units（+2.2%），joint 比 solo 再增加 0.0196 CE units，原文所報 joint overhead 為 +2.5%。各設定的 |φ| 變化小且方向不一，作者明示 SAE 尚未完全收斂，結果僅具方向性。表 4–5 以 cookies 與 flash 展示語義分化。&quot;,
+        &quot;missing&quot;: &quot;跨模型實驗仍只評估解釋工具。作者明示 co-occurrence 掃描的統計能力有限，未驗證下游任務介入，也未建立跨層的一般化效果。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;已驗證 read.07 驅動的 SAE 自身訓練與解釋品質改善。缺少將該讀數用於改變底層任務模型或交付預測的介入，以及對應的任務效果驗證。依 G02 與 T15，現有設定屬解釋工具建構。&quot;,
     &quot;missing&quot;: [
       &quot;scope&quot;
     ],
     &quot;mapping&quot;: [
       {
-        &quot;target&quot;: &quot;M2/loss term&quot;,
-        &quot;label_zh&quot;: &quot;損失項&quot;,
-        &quot;relation&quot;: &quot;操作相符&quot;,
-        &quot;reason&quot;: &quot;式 (3) 將 meta SAE 重建誤差導出的 penalty 加入 primary SAE loss，每個 macro-step 在當前 decoder 上重算。&quot;
+        &quot;target&quot;: &quot;R1/read.07&quot;,
+        &quot;relation&quot;: &quot;相符&quot;,
+        &quot;reason&quot;: &quot;§3.1–3.2 的 meta SAE 以較小的 BatchTopK dictionary 稀疏重建 primary SAE decoder columns。依個案 #194，對字典權重的稀疏分解屬 read.07，可作為候選讀數元件。&quot;
       },
       {
-        &quot;target&quot;: &quot;R1/read.07&quot;,
-        &quot;relation&quot;: &quot;用途相近&quot;,
-        &quot;reason&quot;: &quot;meta SAE 是 dictionary 方法，但讀取對象是 primary SAE 的 decoder 權重，不是語言模型的激活。&quot;
+        &quot;target&quot;: &quot;pi1/becomes objective&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;式 (2) 將逐 feature 的重建誤差轉為 penalty，重建誤差愈小，penalty 愈大。式 (3) 將其平均值乘上 λ2 後納入 primary SAE 的訓練目標。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/loss term&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.2–3.3 直接將 decomposability penalty 加入 primary SAE loss，且在當前 decoder 上重算。寫入面限於解釋工具的 loss term。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/gradient update&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.3 的 primary phase 固定 meta SAE，讓 penalty 的梯度更新 primary decoder。meta phase 再使用更新後的 decoder matrix 訓練 meta SAE。兩者皆屬解釋工具的參數更新。&quot;
       }
     ],
     &quot;roles&quot;: [
@@ -37,36 +88,151 @@
     ],
     &quot;evidence&quot;: [
       {
-        &quot;line_start&quot;: 18,
-        &quot;line_end&quot;: 20,
-        &quot;quote&quot;: &quot;A small meta SAE is trained along-&quot;
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Preprint. Under review.&quot;
       },
       {
-        &quot;line_start&quot;: 173,
-        &quot;line_end&quot;: 174,
-        &quot;quote&quot;: &quot;and augment the primary SAE’s loss:&quot;
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;MetaSAEs: Joint Training with a Decomposability Penalty&quot;
       },
       {
-        &quot;line_start&quot;: 184,
-        &quot;line_end&quot;: 186,
-        &quot;quote&quot;: &quot;treating the current meta SAE as a frozen critic; update primary&quot;
-      },
-      {
-        &quot;line_start&quot;: 280,
-        &quot;line_end&quot;: 281,
-        &quot;quote&quot;: &quot;Mean fuzzing score on the jointly trained primary SAE is 0.248, compared to 0.230 for the&quot;
+        &quot;line_start&quot;: 5,
+        &quot;line_end&quot;: 5,
+        &quot;quote&quot;: &quot;Produces More Atomic Sparse Autoencoder Latents&quot;
       },
       {
         &quot;line_start&quot;: 53,
         &quot;line_end&quot;: 53,
         &quot;quote&quot;: &quot;arXiv:2604.03436v1  [cs.LG]  3 Apr 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 19,
+        &quot;line_end&quot;: 19,
+        &quot;quote&quot;: &quot;to sparsely reconstruct the primary SAE’s decoder&quot;
+      },
+      {
+        &quot;line_start&quot;: 154,
+        &quot;line_end&quot;: 154,
+        &quot;quote&quot;: &quot;We train a primary SAE on model activations and a meta SAE on the primary SAE’s decoder&quot;
+      },
+      {
+        &quot;line_start&quot;: 166,
+        &quot;line_end&quot;: 166,
+        &quot;quote&quot;: &quot;per-feature penalty that is large when reconstruction error is small:&quot;
+      },
+      {
+        &quot;line_start&quot;: 173,
+        &quot;line_end&quot;: 173,
+        &quot;quote&quot;: &quot;and augment the primary SAE’s loss:&quot;
+      },
+      {
+        &quot;line_start&quot;: 174,
+        &quot;line_end&quot;: 174,
+        &quot;quote&quot;: &quot;Lprimary = LSAE(x) + λ2 · 1 n n ∑ i=1 pi. (3)&quot;
+      },
+      {
+        &quot;line_start&quot;: 183,
+        &quot;line_end&quot;: 183,
+        &quot;quote&quot;: &quot;Training alternates at each macro-step:&quot;
+      },
+      {
+        &quot;line_start&quot;: 185,
+        &quot;line_end&quot;: 185,
+        &quot;quote&quot;: &quot;treating the current meta SAE as a frozen critic; update primary&quot;
+      },
+      {
+        &quot;line_start&quot;: 187,
+        &quot;line_end&quot;: 187,
+        &quot;quote&quot;: &quot;Meta phase (nm steps): use the current primary decoder matrix Wdec as training&quot;
+      },
+      {
+        &quot;line_start&quot;: 198,
+        &quot;line_end&quot;: 198,
+        &quot;quote&quot;: &quot;We train SAEs on residual stream activations at layer 20 (resid pre) of&quot;
+      },
+      {
+        &quot;line_start&quot;: 225,
+        &quot;line_end&quot;: 225,
+        &quot;quote&quot;: &quot;BatchTopK SAE trained without the meta SAE or penalty.&quot;
+      },
+      {
+        &quot;line_start&quot;: 241,
+        &quot;line_end&quot;: 241,
+        &quot;quote&quot;: &quot;We verified all metrics for a λ2 = 0 control (joint architecture, no penalty), confirming no&quot;
+      },
+      {
+        &quot;line_start&quot;: 242,
+        &quot;line_end&quot;: 242,
+        &quot;quote&quot;: &quot;systematic effect on |φ|, L2, or fuzzing scores relative to the solo baseline.&quot;
+      },
+      {
+        &quot;line_start&quot;: 255,
+        &quot;line_end&quot;: 255,
+        &quot;quote&quot;: &quot;λ2 σ2 ∆|φ| (%) ∆L2 (%) ∆CE (%)&quot;
+      },
+      {
+        &quot;line_start&quot;: 260,
+        &quot;line_end&quot;: 260,
+        &quot;quote&quot;: &quot;0.3 1.0 −7.5 +9.3 +3.1&quot;
+      },
+      {
+        &quot;line_start&quot;: 267,
+        &quot;line_end&quot;: 267,
+        &quot;quote&quot;: &quot;solo baseline (|φ| = 2.27×10−3, L2= 0.097).&quot;
+      },
+      {
+        &quot;line_start&quot;: 268,
+        &quot;line_end&quot;: 268,
+        &quot;quote&quot;: &quot;∆CE is joint CE overhead as % of baseline&quot;
+      },
+      {
+        &quot;line_start&quot;: 280,
+        &quot;line_end&quot;: 280,
+        &quot;quote&quot;: &quot;Mean fuzzing score on the jointly trained primary SAE is 0.248, compared to 0.230 for the&quot;
+      },
+      {
+        &quot;line_start&quot;: 281,
+        &quot;line_end&quot;: 281,
+        &quot;quote&quot;: &quot;solo SAE (paired ∆ = +0.0175, +7.6%; t = 8.12, p = 5 × 10−16); 51.6% of pairs show higher&quot;
+      },
+      {
+        &quot;line_start&quot;: 286,
+        &quot;line_end&quot;: 286,
+        &quot;quote&quot;: &quot;CE overhead: the solo SAE increases CE loss by 2.5% above the baseline language&quot;
+      },
+      {
+        &quot;line_start&quot;: 288,
+        &quot;line_end&quot;: 288,
+        &quot;quote&quot;: &quot;increases CE by 3.1%, an additional overhead of 0.6 percentage points above the&quot;
+      },
+      {
+        &quot;line_start&quot;: 327,
+        &quot;line_end&quot;: 327,
+        &quot;quote&quot;: &quot;giving wide confidence intervals. Gemma results should be interpreted as directional.&quot;
+      },
+      {
+        &quot;line_start&quot;: 336,
+        &quot;line_end&quot;: 336,
+        &quot;quote&quot;: &quot;large and scales with λ2: +8.2% at λ2 = 0.3, σ2 = 1.0 (compared to +9.3% on GPT-2 large at&quot;
+      },
+      {
+        &quot;line_start&quot;: 343,
+        &quot;line_end&quot;: 343,
+        &quot;quote&quot;: &quot;∆Fuzz at +8.6%, directionally consistent with the GPT-2 large result.&quot;
+      },
+      {
+        &quot;line_start&quot;: 392,
+        &quot;line_end&quot;: 392,
+        &quot;quote&quot;: &quot;Scope. We evaluate at one layer per model.&quot;
       }
     ],
-    &quot;reason&quot;: &quot;書目題名與正文首頁一致，首頁標示 arXiv:2604.03436v1（2026-04-03），符合年份門檻。§3.2–3.3 以與 primary SAE 同時訓練的 meta SAE 重建 primary decoder columns，重建誤差經 exp 核轉成 per-feature penalty 加入 primary SAE loss，每個 macro-step 在當前 decoder 上重算，形式上對應 loss term 的 training loop（π3 L2）。但被讀取與被寫入的都是 SAE 本身（讀數工具），GPT-2 large 與 Gemma 2 9B 本身不被改動。依 T15，寫入只作用於讀數工具（SAE）時不另列；依 R09，被改動元件若在主結果中被當作被評估模型評估則另列。本文主結果（表 1 的 |φ|、§5.2 fuzzing、§5.3 CE loss）評估的正是 primary SAE，且讀數是對 SAE decoder 權重的 meta-SAE 分解，而非對語言模型內部狀態的讀取。是否依 R09 收錄為正式列，或依 T15 視為讀數工具建構而列候選，現行條文未明確，交使用者裁定。&quot;,
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。Matthew Levinson 的 arXiv:2604.03436v1 首次公開於 2026-04-03，符合年份門檻。首頁標示為審查中的預印本，未確認正式出版資訊。依個案 #194、G02 與 T15 列為候選。§3.1–3.3 的 meta SAE 對 primary SAE decoder 權重進行稀疏分解，屬合格的 read.07。分解所得的重建誤差決定 decomposability penalty，並在交替訓練中持續影響 primary SAE 的參數更新。然而，介入僅作用於解釋工具 SAE。GPT-2 large 與 Gemma 2 9B 提供訓練用的內部表徵，未接受此讀數驅動的任務模型更新。§5–6 評估 SAE 的 feature atomicity、fuzzing 與重建成本，CE overhead 用於衡量重建對語言模型的影響，未驗證讀數驅動的下游任務預測控制。SAE 未直接承擔交付任務預測的角色，因此不適用 R09，依 criterion-2 不立正式列。&quot;,
     &quot;source_url&quot;: &quot;https://arxiv.org/abs/2604.03436v1&quot;,
     &quot;source_sha256&quot;: &quot;1c4a00048cd168f1d78bb50fdebea83d8429b9d1d1397f6d16485c2088727c73&quot;,
     &quot;source_version&quot;: &quot;https://arxiv.org/abs/2604.03436v1&quot;,
-    &quot;research_purpose&quot;: &quot;在 SAE 訓練期間降低 latent 的 subspace blending，使 SAE latent 更 atomic，以利 steering 與 alignment detection 等下游用途。&quot;,
+    &quot;research_purpose&quot;: &quot;降低 SAE latent 的 subspace blending，使個別 latent 更能對應單一語義概念，並量測 feature atomicity、automated interpretability 與重建保真度之間的取捨。作者將 model steering 和 alignment detection 列為潛在下游用途，本文未實驗驗證這些用途。&quot;,
     &quot;proposals&quot;: []
   }
 }</pre></main></html>
