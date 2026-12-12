@@ -2,47 +2,87 @@
   &quot;id&quot;: &quot;2605.05341&quot;,
   &quot;title&quot;: &quot;Feature Starvation as Geometric Instability in Sparse Autoencoders&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2605.05341&quot;,
-  &quot;status&quot;: &quot;待規則裁定&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
   &quot;source_note&quot;: &quot;&quot;,
   &quot;review&quot;: {
     &quot;id&quot;: &quot;2605.05341&quot;,
-    &quot;status&quot;: &quot;rule_pending&quot;,
-    &quot;component&quot;: &quot;AEN-SAE 的逐特徵 EMA 活躍度統計、依活躍度計算的 adaptive ℓ1 權重（含 warmup 與上下限截斷），以及 dead feature 比例、Gini、coherence、重建 patching 的評測。&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;AEN-SAE 的逐特徵 EMA 活躍度統計、adaptive ℓ1 重加權、延遲線性 warmup、固定 ℓ2 正則項，以及 dead feature、Gini、dictionary coherence、重建品質與 reconstruction patching 評測。&quot;,
     &quot;components&quot;: [
       {
-        &quot;input&quot;: &quot;SAE 各 latent 激活絕對值的跨批次 EMA&quot;,
-        &quot;output&quot;: &quot;逐特徵 adaptive ℓ1 懲罰權重&quot;,
-        &quot;model&quot;: &quot;Pythia 70M、Llama 3.1 8B 殘差流上的 SAE（LLM 凍結）&quot;,
-        &quot;timing&quot;: &quot;SAE 訓練中每步更新，warmup 後啟用&quot;,
-        &quot;verified&quot;: &quot;表 2–4 報告 dead feature、Gini 與重建；第 368–370 行將改善歸因於 adaptive reweighting&quot;,
-        &quot;missing&quot;: &quot;讀數資格與 R09 適用性待裁定&quot;
+        &quot;input&quot;: &quot;SAE 各 latent 的 post-ReLU 激活絕對值、逐 batch 平均、跨步 EMA 與高活躍特徵參考集的平均活躍度。&quot;,
+        &quot;output&quot;: &quot;逐特徵 adaptive ℓ1 懲罰權重，經上下限截斷與延遲線性 warmup 後納入 SAE loss，另有固定 ℓ2 正則項。&quot;,
+        &quot;model&quot;: &quot;合成資料上的 SAE，以及凍結 Pythia 70M 第 3 層與 Llama 3.1 8B 第 16 層 residual stream 上的 AEN-SAE。&quot;,
+        &quot;timing&quot;: &quot;SAE 訓練期間每步更新 EMA，warmup 後啟用重加權。Pythia 70M 前 4,000 步採均一權重，接續 2,000 步線性轉為完整 adaptive weighting。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3 式（2）、附錄 A.4、B、E.3（L205–260、L909–935、L948–956、L1265–1274）。§3 與附錄 A.4 的公式均指出權重隨自身 EMA 增加而降低。§4.2（L368–370）與附錄 E.7（L1328–1331）對懲罰方向的文字說明相反，故依公式記錄操作方向，不將該段機制解釋當成已驗證的因果結果。&quot;,
+        &quot;missing&quot;: &quot;依 G02 與 T15，重加權僅改善 SAE 工具本身，未用於控制底層任務模型或其交付輸出。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;固定 teacher dictionary 產生的合成 sparse codes，dmodel = 256、ddict = 1024、k = 16，改變 dictionary coherence 參數 ρ。&quot;,
+        &quot;output&quot;: &quot;各 SAE 架構的 dead neuron 比例、explained variance、shrinkage 與幾何穩定性指標。&quot;,
+        &quot;model&quot;: &quot;合成 spiked model 上的 AEN-SAE、TopK、Vanilla ℓ1、Elastic Net 與 Adaptive LASSO。&quot;,
+        &quot;timing&quot;: &quot;在各 coherence 條件下訓練 SAE，再比較相近 empirical ℓ0 的結果。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.1、圖 2、表 1、附錄 D（L268–272、L290–324、L1170–1230）。ρ = 0 時 AEN-SAE 無 dead feature，explained variance 略降。ρ = 0.9、ℓ0 ≈ 16 時，AEN-SAE 與 TopK 的 dead neuron 比例分別為 40.9% 與 97.7%，explained variance 為 0.507 與 0.470。ℓ0 ≈ 32 時，兩者分別為 41.0% 與 96.5%、0.665 與 0.547。&quot;,
+        &quot;missing&quot;: &quot;實驗驗證合成字典的重建與利用率，未涉及獨立任務模型的預測或控制結果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;去重版 Pile 的文字，取凍結 Pythia 70M 第 3 層 residual stream，逐 token 做 ℓ2 normalization。&quot;,
+        &quot;output&quot;: &quot;SAE 的 achieved ℓ0、dead neuron 比例、explained variance、dictionary coherence、Gini、normalized entropy 與 activation mass 分布。&quot;,
+        &quot;model&quot;: &quot;Pythia 70M 的 512 維 residual stream，搭配 4,096 維 SAE 字典，以 TopK 為主要對照。&quot;,
+        &quot;timing&quot;: &quot;SAE 訓練及保留資料驗證，表 2–3 報告跨 random seeds 的平均值與最小、最大值。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.2、圖 3、表 2–3、附錄 E（L325–382、L1231–1240、L1309–1326）。表 2 的目標 ℓ0 ≈ 16 時，AEN-SAE 與 TopK 的實際 ℓ0 為 18.2 與 16.0，dead neuron 比例為 6.6% 與 2.3%，AEN-SAE 較高。目標 ℓ0 ≈ 32 時，實際 ℓ0 為 33.9 與 32.0，dead neuron 比例為 1.3% 與 13.9%，explained variance 為 0.719 與 0.760。表 3 的實際 ℓ0 為 127.5 與 128.0，dead neuron 比例為 3.1% 與 12.0%，Gini 為 0.670 與 0.903，前 10% 特徵的 activation mass 占比為 48.2% 與 86.1%，explained variance 為 0.854 與 0.904。§4.2 對 ℓ0 ≈ 32 的 p90 coherence 敘述與表 2 不一致，表 2 的 AEN-SAE 與 TopK 平均值分別為 0.628 與 0.329。&quot;,
+        &quot;missing&quot;: &quot;改善集中於部分稀疏度下的 SAE 字典利用率，未驗證 LLM 任務輸出改善，也未在相同算子下單獨隔離 EMA 重加權的效果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;去重版 Pile 的文字，取凍結 Llama 3.1 8B 第 16 層 residual stream，轉用 Pythia 70M 實驗選定的結構超參數。&quot;,
+        &quot;output&quot;: &quot;不同目標 ℓ0 下的 dead feature 比例、explained variance、MSE 與 dictionary coherence。&quot;,
+        &quot;model&quot;: &quot;Llama 3.1 8B 的 4,096 維 residual stream，搭配 131,072 維 SAE 字典，以 TopK 為對照。&quot;,
+        &quot;timing&quot;: &quot;訓練 SAE 100,000 步，使用 4,000 步 warmup，最終驗證使用保留的 20,000 份文件。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.3、表 4（L383–433）。目標 ℓ0 ≈ 32、64、128 時，AEN-SAE 的 dead feature 比例依序為 55.4%、45.0%、39.3%，TopK 為 88.0%、80.2%、80.3%。目標 ℓ0 ≈ 128 時，AEN-SAE 與 TopK 的實際 ℓ0 分別為 125.8 與 127.8，p90 coherence 為 0.218 與 0.438，explained variance 為 0.469 與 0.656，MSE 為 0.443 與 0.294。三組目標稀疏度下，AEN-SAE 均減少 dead feature，但重建品質均低於 TopK。&quot;,
+        &quot;missing&quot;: &quot;大型模型實驗仍以 SAE 字典及重建指標為終點，未驗證由 EMA 訊號驅動的 LLM 任務介入。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;凍結 LLM 的原始 residual stream、SAE 重建向量、batch-mean ablation 向量與保留文件。&quot;,
+        &quot;output&quot;: &quot;clean、patched、baseline 三種條件的 next-token CE，以及 CE degradation、CE recovered 與 KL divergence。&quot;,
+        &quot;model&quot;: &quot;凍結 Pythia 70M 與 Llama 3.1 8B 的 residual stream reconstruction patching。&quot;,
+        &quot;timing&quot;: &quot;驗證階段將重建向量替換至指定中間層，繼續執行凍結 LLM 的 forward pass。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 圖 1、§4、附錄 B 與 C.6（L58–62、L286–289、L969–975、L1120–1151）明載替換方式、batch-mean ablation 對照及評測公式。所附表 1–5 未列 CE degradation、CE recovered 或 KL divergence 的具體比較數值。&quot;,
+        &quot;missing&quot;: &quot;此處的 activation 替換專用於字典保真度檢驗。依 G10 與 B01，缺少讀數驅動的實際任務控制及其量化成效，亦無可核對的下游保真度數值。&quot;
       }
     ],
-    &quot;gap&quot;: &quot;寫入對象是 SAE 本身的訓練 loss，讀數是 SAE 自身 latent 活躍度的最佳化統計；是否屬合格讀數、以及 R09 是否適用於這種 SAE 自我正則化，須使用者裁定。&quot;,
+    &quot;gap&quot;: &quot;EMA 活躍度僅用於 SAE 自身的訓練正則化。原文未將此訊號用於改變底層任務模型的訓練、決策或實際交付輸出，也未驗證讀數驅動的任務控制或改善。重建替換實驗限於字典保真度檢驗。&quot;,
     &quot;missing&quot;: [
-      &quot;R&quot;,
-      &quot;scope&quot;
+      &quot;scope&quot;,
+      &quot;U&quot;,
+      &quot;E&quot;
     ],
     &quot;mapping&quot;: [
       {
         &quot;target&quot;: &quot;R1/read.07&quot;,
-        &quot;label_zh&quot;: &quot;稀疏字典特徵&quot;,
-        &quot;relation&quot;: &quot;用途相近&quot;,
-        &quot;reason&quot;: &quot;讀取的是 SAE latent 激活，但只取其跨批次 EMA 活躍度作為最佳化統計，未解讀特徵語意。&quot;
+        &quot;relation&quot;: &quot;元件相符&quot;,
+        &quot;reason&quot;: &quot;§3 的統計來源為 SAE encoder 產生的 sparse latent 激活。依個案裁定，其 EMA 僅用於字典訓練，不構成任務模型的正式讀數迴路。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/becomes objective&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3 式（2）將由逐特徵 EMA 計算的權重納入 SAE 的 ℓ1 稀疏懲罰項。&quot;
       },
       {
         &quot;target&quot;: &quot;M2/loss term&quot;,
-        &quot;label_zh&quot;: &quot;損失項&quot;,
         &quot;relation&quot;: &quot;操作相符&quot;,
-        &quot;reason&quot;: &quot;逐特徵權重乘在 SAE 的 ℓ1 稀疏項上，於訓練中每步更新。&quot;
+        &quot;reason&quot;: &quot;直接寫入位置為 SAE 自身的訓練 loss，底層 LLM 參數維持凍結。依 G02 與 T15 僅保留工具建構元件。&quot;
       },
       {
         &quot;target&quot;: &quot;U2/scale / mask / reweight&quot;,
-        &quot;label_zh&quot;: &quot;縮放、遮罩或重加權&quot;,
         &quot;relation&quot;: &quot;操作相符&quot;,
-        &quot;reason&quot;: &quot;依活躍度對各特徵的懲罰重加權，不活躍特徵趨近 wmax、活躍特徵趨近 wmin。&quot;
+        &quot;reason&quot;: &quot;§3 依各特徵相對於高活躍參考集的 EMA 計算懲罰權重，套用上下限與 warmup。依公式及附錄 A.4，低活躍特徵的權重趨近 wmax，高活躍特徵的權重趨近 wmin。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/clamp / overwrite&quot;,
+        &quot;relation&quot;: &quot;僅驗證操作相符&quot;,
+        &quot;reason&quot;: &quot;圖 1 與附錄 C.6 將 SAE 重建向量替換至凍結 LLM 的 residual stream，比較 clean、patched 與 batch-mean ablation。此操作僅檢驗重建保真度。&quot;
       }
     ],
     &quot;roles&quot;: [
@@ -56,8 +96,13 @@
     &quot;evidence&quot;: [
       {
         &quot;line_start&quot;: 3,
-        &quot;line_end&quot;: 4,
+        &quot;line_end&quot;: 3,
         &quot;quote&quot;: &quot;Feature Starvation as Geometric Instability&quot;
+      },
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;in Sparse Autoencoders&quot;
       },
       {
         &quot;line_start&quot;: 45,
@@ -65,26 +110,151 @@
         &quot;quote&quot;: &quot;arXiv:2605.05341v1  [cs.LG]  6 May 2026&quot;
       },
       {
-        &quot;line_start&quot;: 230,
-        &quot;line_end&quot;: 230,
-        &quot;quote&quot;: &quot;we employ a scale-invariant adaptive weighting&quot;
+        &quot;line_start&quot;: 59,
+        &quot;line_end&quot;: 59,
+        &quot;quote&quot;: &quot;To evaluate the dictionary’s fidelity,&quot;
       },
       {
-        &quot;line_start&quot;: 283,
-        &quot;line_end&quot;: 284,
-        &quot;quote&quot;: &quot;weight models update EMA statistics online and apply reweighting after a warmup period.&quot;
+        &quot;line_start&quot;: 60,
+        &quot;line_end&quot;: 60,
+        &quot;quote&quot;: &quot;the true activations are replaced with ˆXM , and the forward pass is resumed through the frozen LLM&quot;
       },
       {
-        &quot;line_start&quot;: 368,
+        &quot;line_start&quot;: 218,
+        &quot;line_end&quot;: 218,
+        &quot;quote&quot;: &quot;replaces the uniform ℓ1 penalty with an adaptive weighted ℓ1 penalty to isolate the active set&quot;
+      },
+      {
+        &quot;line_start&quot;: 223,
+        &quot;line_end&quot;: 223,
+        &quot;quote&quot;: &quot;based on an exponential moving average (EMA) of feature activations.&quot;
+      },
+      {
+        &quot;line_start&quot;: 232,
+        &quot;line_end&quot;: 232,
+        &quot;quote&quot;: &quot;of the top p · ddict features with the largest EMA activations.&quot;
+      },
+      {
+        &quot;line_start&quot;: 235,
+        &quot;line_end&quot;: 235,
+        &quot;quote&quot;: &quot;w(t) i = clip   ¯h(t) ref ¯h(t) i + ϵ !γ , wmin, wmax !&quot;
+      },
+      {
+        &quot;line_start&quot;: 259,
+        &quot;line_end&quot;: 259,
+        &quot;quote&quot;: &quot;Conversely, features that are consistently active are assigned small weights&quot;
+      },
+      {
+        &quot;line_start&quot;: 280,
+        &quot;line_end&quot;: 280,
+        &quot;quote&quot;: &quot;residual-stream activations from a frozen model at a chosen layer, and form token-level batches.&quot;
+      },
+      {
+        &quot;line_start&quot;: 323,
+        &quot;line_end&quot;: 323,
+        &quot;quote&quot;: &quot;≈ 16 TopK 97.7% 0.470 0.996 AEN-SAE 40.9% 0.507 0.996&quot;
+      },
+      {
+        &quot;line_start&quot;: 324,
+        &quot;line_end&quot;: 324,
+        &quot;quote&quot;: &quot;≈ 32 TopK 96.5% 0.547 0.996 AEN-SAE 41.0% 0.665 0.997&quot;
+      },
+      {
+        &quot;line_start&quot;: 354,
+        &quot;line_end&quot;: 354,
+        &quot;quote&quot;: &quot;Table 2: Head-to-head performance on Pythia 70M. Comparing AEN to the TopK baseline at&quot;
+      },
+      {
+        &quot;line_start&quot;: 357,
+        &quot;line_end&quot;: 357,
+        &quot;quote&quot;: &quot;AEN-SAE 18.2 [18.0, 18.4] 6.6% [4.8, 7.8] 0.632 [0.612, 0.644]&quot;
+      },
+      {
+        &quot;line_start&quot;: 358,
+        &quot;line_end&quot;: 358,
+        &quot;quote&quot;: &quot;≈ 32 TopK 32.0 [32.0, 32.0] 13.9% [12.8, 15.3] 0.760 [0.759, 0.760]&quot;
+      },
+      {
+        &quot;line_start&quot;: 358,
+        &quot;line_end&quot;: 358,
+        &quot;quote&quot;: &quot;AEN-SAE 33.9 [33.7, 34.1] 1.3% [1.3, 1.4] 0.719 [0.696, 0.759]&quot;
+      },
+      {
+        &quot;line_start&quot;: 369,
         &quot;line_end&quot;: 369,
-        &quot;quote&quot;: &quot;driven by the adaptive reweighting mechanism: highly active features are penalized more strongly,&quot;
+        &quot;quote&quot;: &quot;highly active features are penalized more strongly,&quot;
+      },
+      {
+        &quot;line_start&quot;: 377,
+        &quot;line_end&quot;: 377,
+        &quot;quote&quot;: &quot;TopK 128.0 [128.0, 128.0] 0.904 [0.904, 0.905] 0.954 [0.953, 0.955] 12.0% [9.3, 14.5] 0.903 [0.902, 0.904]&quot;
+      },
+      {
+        &quot;line_start&quot;: 378,
+        &quot;line_end&quot;: 378,
+        &quot;quote&quot;: &quot;AEN-SAE 127.5 [127.3, 128.0] 0.854 [0.853, 0.856] 0.876 [0.868, 0.881] 3.1% [1.8, 5.2] 0.670 [0.641, 0.685]&quot;
+      },
+      {
+        &quot;line_start&quot;: 385,
+        &quot;line_end&quot;: 385,
+        &quot;quote&quot;: &quot;frozen Llama 3.1 8B [16]&quot;
+      },
+      {
+        &quot;line_start&quot;: 428,
+        &quot;line_end&quot;: 428,
+        &quot;quote&quot;: &quot;Table 4: Head-to-head performance on Llama 3.1 8B. Comparing AEN to TopK baseline at&quot;
+      },
+      {
+        &quot;line_start&quot;: 431,
+        &quot;line_end&quot;: 431,
+        &quot;quote&quot;: &quot;≈ 32 Top-K 32.0 88.0% 0.505 0.406 0.127 0.313 1.000 AEN-SAE 34.5 55.4% 0.199 0.671 0.097 0.143 0.585&quot;
+      },
+      {
+        &quot;line_start&quot;: 432,
+        &quot;line_end&quot;: 432,
+        &quot;quote&quot;: &quot;≈ 64 Top-K 64.0 80.2% 0.580 0.342 0.097 0.360 1.000 AEN-SAE 68.8 45.0% 0.400 0.503 0.093 0.182 0.862&quot;
+      },
+      {
+        &quot;line_start&quot;: 433,
+        &quot;line_end&quot;: 433,
+        &quot;quote&quot;: &quot;≈ 128 Top-K 127.8 80.3% 0.656 0.294 0.100 0.438 1.000 AEN-SAE 125.8 39.3% 0.469 0.443 0.087 0.218 0.989&quot;
+      },
+      {
+        &quot;line_start&quot;: 462,
+        &quot;line_end&quot;: 462,
+        &quot;quote&quot;: &quot;our evaluation focuses on geometric and statistical properties of the learned representations.&quot;
+      },
+      {
+        &quot;line_start&quot;: 918,
+        &quot;line_end&quot;: 918,
+        &quot;quote&quot;: &quot;The penalty is calculated relative to this active cohort: w(t) i ∝ (¯h(t) ref /¯h(t) i )γ .&quot;
+      },
+      {
+        &quot;line_start&quot;: 954,
+        &quot;line_end&quot;: 954,
+        &quot;quote&quot;: &quot;For adaptive-weight models, EMA statistics are updated at every step, and the adaptive reweighting&quot;
+      },
+      {
+        &quot;line_start&quot;: 955,
+        &quot;line_end&quot;: 955,
+        &quot;quote&quot;: &quot;mechanism is activated only after a warmup period.&quot;
+      },
+      {
+        &quot;line_start&quot;: 970,
+        &quot;line_end&quot;: 970,
+        &quot;quote&quot;: &quot;frozen model and measuring cross-entropy (CE) degradation, CE recovery relative to a batch-mean&quot;
+      },
+      {
+        &quot;line_start&quot;: 1129,
+        &quot;line_end&quot;: 1129,
+        &quot;quote&quot;: &quot;We use a batch-mean ablation for our baseline logits (zbaseline) rather than standard zero-ablation.&quot;
       }
     ],
-    &quot;reason&quot;: &quot;書目題名與正文首頁一致，首頁標示 arXiv:2605.05341v1、2026-05-06，符合年份門檻。論文提出 AEN-SAE：在 SAE 自身訓練中，以各 SAE latent 激活絕對值的 EMA 相對於高活躍參考集計算逐特徵 adaptive ℓ1 權重（§3，式於第 225–238 行），每步更新並寫入 SAE 的稀疏 loss，被訓練與被評估的對象都是 SAE（Pythia 70M、Llama 3.1 8B 殘差流上的 dead feature、Gini、重建；表 2–4）。底層 LLM 凍結，不受介入。依 1 節「工具建構不計入」，寫入讀數工具本身原則上不另列；但第九批決定 R09 規定被改動元件在主結果中被當作被評估模型時仍另列。此處 SAE 正是主結果的被評估模型，然而所謂讀數是 SAE 對自身 latent 激活的訓練期統計量（EMA 活躍度），性質近似一般 activity regularization 的最佳化統計，是否構成合格的 interpretability readout（read.07 或 read.10）現行條文未明確，故列待裁定。&quot;,
+    &quot;reason&quot;: &quot;書目題名 Feature Starvation as Geometric Instability in Sparse Autoencoders 與正文首頁一致。首頁標示 arXiv:2605.05341v1，首次公開日為 2026-05-06，符合年份門檻。所附版本為預印本，未確認正式出版資訊。依個案裁定 #213、G02 與 T15，AEN-SAE 使用自身 latent 激活的 EMA 活躍度重加權自身 ℓ1 loss，屬解釋工具建構。合成資料、Pythia 70M 與 Llama 3.1 8B 的實驗均評估 SAE 字典利用率、幾何性質及重建品質。底層 LLM 維持凍結，reconstruction patching 僅用於保真度驗證，依 G10 與 B01 不構成任務輸出控制。SAE 未直接交付任務預測或環境控制動作，不適用 R09。依 criterion-2 不立正式列，保留可重用的 SAE 訓練與評測元件。&quot;,
     &quot;source_url&quot;: &quot;https://arxiv.org/abs/2605.05341v1&quot;,
     &quot;source_sha256&quot;: &quot;60143f44828db960e9872064cf0ed1f2ad33e3d760fccb4254c6390031930369&quot;,
     &quot;source_version&quot;: &quot;https://arxiv.org/abs/2605.05341v1&quot;,
-    &quot;research_purpose&quot;: &quot;從最佳化幾何角度解釋 ℓ1 SAE 的 feature starvation 與 shrinkage bias，並提出可微分的 adaptive elastic net SAE，在不使用 resampling 或 proxy gradient 的情況下減少 dead feature。&quot;,
+    &quot;research_purpose&quot;: &quot;從最佳化幾何角度解釋 ℓ1 SAE 的 feature starvation 與 shrinkage bias，提出結合 adaptive ℓ1 重加權及固定 ℓ2 正則項的 AEN-SAE，在不使用 resampling 或 proxy gradient 的情況下改善字典利用率與幾何穩定性，並評估其與重建品質的取捨。&quot;,
     &quot;proposals&quot;: []
   }
 }</pre></main></html>
