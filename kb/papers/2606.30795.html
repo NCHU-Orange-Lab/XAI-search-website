@@ -2,28 +2,156 @@
   &quot;id&quot;: &quot;2606.30795&quot;,
   &quot;title&quot;: &quot;Simple Supervision Is Hard to Beat: A Bitter Lesson from Sparse Target Labels in Domain-Adaptive Object Detection&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2606.30795&quot;,
-  &quot;status&quot;: &quot;待規則裁定&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
   &quot;source_note&quot;: &quot;&quot;,
   &quot;review&quot;: {
     &quot;id&quot;: &quot;2606.30795&quot;,
-    &quot;status&quot;: &quot;rule_pending&quot;,
-    &quot;component&quot;: &quot;RTSM 稀疏目標標籤監督基線；三類十個 sparse-label feedback plugin（pseudo-label selection、object completion、optimization control）及跨四種 SFDA-OD 方法、兩種偵測器、1%–10% 標註預算的 AP50 評測。&quot;,
-    &quot;gap&quot;: &quot;Label-Guided Teacher Update 具備參數梯度 importance → top-q 門檻 → 改變 teacher EMA momentum 的鏈，但該梯度來自一般 supervised detection loss，是否屬 read.01 讀數、以及 EMA momentum 改動應如何編碼 U，規則未明示。其他 plugin 缺合格讀數。&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;RTSM 稀疏目標標註監督基線、三類十個 sparse-label feedback plugin，以及跨四種 SFDA-OD 方法、兩種偵測器、兩種 domain shift 和 1%–10% 標註預算的 AP50 評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;隨機均勻抽取的目標域影像及人工物件標註，以及原有未標註影像。&quot;,
+        &quot;output&quot;: &quot;RTSM 在原有 unlabeled objective 上加入 supervised detection loss，保留既有 pseudo-label 規則及 teacher-student 更新方式。&quot;,
+        &quot;model&quot;: &quot;DINO、DETA，均使用 ResNet-50 backbone，搭配 PETS、LPU、LPLD、DDT。&quot;,
+        &quot;timing&quot;: &quot;目標域 adaptation 訓練期間。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2 式 (4)、§4.1–4.2、表 1（L194–209、L509–548、L572–583）。Cityscapes → Foggy Cityscapes、DINO、5% 標註預算下，依 PETS、LPU、LPLD、DDT 順序，Pure SFDA 的平均 AP50 為 46.520、48.695、47.043、53.669，RTSM 為 52.885、53.420、55.321、58.695，分別增加 6.365、4.725、8.278、5.026 AP50 點。&quot;,
+        &quot;missing&quot;: &quot;資料由均勻隨機抽樣取得，直接使用人工標註監督，缺少驅動介入的合格內部讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;稀疏人工標註與相同影像上 baseline pseudo-label 的各類別物件數。&quot;,
+        &quot;output&quot;: &quot;Prior-Mapped Thresholding 依類別先驗比例差異調整各類別的 pseudo-label 接受門檻。&quot;,
+        &quot;model&quot;: &quot;四種 SFDA-OD 方法的 teacher 候選接受規則。&quot;,
+        &quot;timing&quot;: &quot;由稀疏標註資料估計類別先驗，再於未標註目標影像建立 pseudo-label 時套用。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1 式 (5)–(6)、附錄 B.2 式 (18)–(20)、表 1（L315–339、L1016–1040、L583–585）。DINO、Foggy Cityscapes、5% 標註下，相對各自 RTSM 的 AP50 差值依 PETS、LPU、LPLD、DDT 順序為 +0.582、+1.656、−0.364、+0.311 點。&quot;,
+        &quot;missing&quot;: &quot;類別計數取自人工標註及最終偵測結果，未讀取模型內部表徵。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;稀疏標註影像上 teacher 的候選信心、類別、預測框及其與 ground truth 的配對結果。&quot;,
+        &quot;output&quot;: &quot;Precision-Calibrated Thresholding 搜尋滿足 precision 與最低樣本數要求、保留最多正確候選的類別門檻，無可行門檻時沿用原值。&quot;,
+        &quot;model&quot;: &quot;四種 SFDA-OD 方法的 teacher pseudo-label 建構流程。&quot;,
+        &quot;timing&quot;: &quot;在稀疏標註子集校準，於未標註影像產生 pseudo-label 時套用。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1 式 (7)、附錄 B.2 式 (21)–(22)、表 1（L340–355、L1044–1060、L583–586）。DINO、Foggy Cityscapes、5% 標註下，PETS 為 56.611±1.126 AP50，RTSM 為 52.885±0.959，增加 3.726 點。LPLD 與 DDT 相對 RTSM 分別降低 0.515、0.064 點。&quot;,
+        &quot;missing&quot;: &quot;決策依據為最終預測、外部標註及門檻掃描的驗證結果，依 G04 與 T22 不構成合格讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;各類別在原有門檻下的 empirical precision、候選數及正確候選數。&quot;,
+        &quot;output&quot;: &quot;Reliability Score Rescaling 保留原有類別門檻，降低可靠度不足類別的候選信心分數。&quot;,
+        &quot;model&quot;: &quot;四種 SFDA-OD 方法的 teacher 最終偵測分數。&quot;,
+        &quot;timing&quot;: &quot;依稀疏標註資料估計可靠度，於 pseudo-label 接受判定前調整分數。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1 式 (8)、附錄 B.2 式 (23)–(24)、表 1、3（L356–374、L1061–1087、L583–587、L661–665）。DINO、5% 標註下，Foggy Cityscapes 的 LPU 為 56.009±0.784 AP50，表 1 所列相對 RTSM 差值為 +2.590 點。BDD100K 的 LPU 為 38.585±0.766 AP50，表 3 所列差值為 −0.772 點。&quot;,
+        &quot;missing&quot;: &quot;只使用最終偵測分數及其與人工標註的比對統計，缺合格內部讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;被拒絕的 teacher 候選、信心、門檻差距、類別、predictive entropy、margin、預測框幾何特徵，以及依漏檢物件建立的二元標籤。原文另列條件式加入的 query representation。&quot;,
+        &quot;output&quot;: &quot;Hard Query Recovery 訓練 binary recovery scorer，將通過門檻及去重條件的候選補入 student 的 pseudo-label 集合。&quot;,
+        &quot;model&quot;: &quot;DINO、DETA 的 teacher 候選與外接 recovery scorer，以及接受補充監督的 student。&quot;,
+        &quot;timing&quot;: &quot;先在稀疏標註影像訓練 scorer，於 adaptation 期間對未標註影像的被拒絕候選評分。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2 式 (9)、附錄 B.3 式 (25)–(31)、表 1、7（L388–405、L1097–1152、L1303–1311、L583–589）。DINO、Foggy Cityscapes、5% 標註下，相對 RTSM 的 AP50 差值依 PETS、LPU、LPLD、DDT 順序為 +3.127、−5.249、−6.936、−4.953 點。&quot;,
+        &quot;missing&quot;: &quot;漏檢標籤符合 G07 的性質監督要求，但附錄 B.1 表 5 與 B.3 將內部候選表徵列為選用特徵。未明確確認主實驗實際使用該表徵，也未說明 scorer 的線性或非線性架構。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Hard Query Recovery 的候選特徵與漏檢標籤，另加入兩個 weak views 間同類別預測框的重疊支持度。&quot;,
+        &quot;output&quot;: &quot;Multi-View Hard Recovery 將跨視角支持度加入 recovery scorer，通過門檻及去重後補入完整 pseudo-label。&quot;,
+        &quot;model&quot;: &quot;DINO、DETA 的多視角 teacher 預測、recovery scorer 與 student。&quot;,
+        &quot;timing&quot;: &quot;Scorer 訓練與未標註影像候選評分期間。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2、附錄 B.3 式 (32)、表 1、3、7（L406–417、L1153–1168、L1312–1316、L590、L668）。DINO、5% 標註下，Foggy Cityscapes 的四種方法相對各自 RTSM 均退步，AP50 差值依序為 −2.278、−6.907、−7.133、−5.302 點。BDD100K 的 LPU 則增加 2.221 點，PETS 降低 13.560 點。&quot;,
+        &quot;missing&quot;: &quot;跨視角支持度由最終類別及預測框計算，未增加合格內部讀數。Scorer 是否實際使用內部 query representation 仍缺直接證據。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;單視角 recovery scorer 選出的候選，以及依預測框 IoU 配對的 student 預測。&quot;,
+        &quot;output&quot;: &quot;Foreground Query Revival 保持原有 pseudo-label 集合，對配對的 student 預測新增 foreground loss。實驗採 normalized log-sum-exp、foreground target 0.70、loss 權重 0.02。&quot;,
+        &quot;model&quot;: &quot;DINO、DETA 的 teacher recovery scorer 及 student 分類輸出。&quot;,
+        &quot;timing&quot;: &quot;Adaptation 訓練時，建立原有 pseudo-label 後計算附加 loss。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2 式 (10)、附錄 B.3 式 (33)–(35)、表 1、7（L418–435、L1169–1203、L1317–1322、L591）。DINO、Foggy Cityscapes、5% 標註下，依 PETS、LPU、LPLD、DDT 順序，相對 RTSM 的 AP50 差值為 +1.631、+0.873、−1.346、+0.317 點。正文式 (10) 使用目標值 1，附錄明載實際報告的實驗均使用 0.7，故採附錄實作值。&quot;,
+        &quot;missing&quot;: &quot;未確認 recovery scorer 使用合格內部表徵。Student 最終分類 logits 用於計算 foreground loss，無法單獨構成 interpretability readout。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Multi-View Hard Recovery 的 scorer 所選候選，以及與其配對的 student 預測。&quot;,
+        &quot;output&quot;: &quot;Multi-View Foreground Revival 依跨視角候選選擇結果指定需要計算 foreground loss 的 student 預測，不新增完整 pseudo-label。&quot;,
+        &quot;model&quot;: &quot;DINO、DETA 的多視角 teacher、recovery scorer 與 student。&quot;,
+        &quot;timing&quot;: &quot;Adaptation 訓練時，在候選選擇後套用 foreground revival loss。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2、附錄 B.3、表 1、3、4、7（L432–435、L1204–1209、L1323、L592、L670、L709）。DINO、Foggy Cityscapes、5% 標註下，相對 RTSM 的 AP50 差值依 PETS、LPU、LPLD、DDT 順序為 +1.793、+2.339、+0.542、+0.259 點。DETA 同條件下為 +0.168、+0.818、+0.297、+0.592 點。DINO、BDD100K 的 PETS 與 LPU 則分別降低 0.705、0.125 點。&quot;,
+        &quot;missing&quot;: &quot;跨視角預測框支持度與最終分類輸出均無法單獨滿足讀數條件，主實驗缺少實際使用內部 query representation 的明確證據。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Supervised loss 與 unlabeled loss 的 EMA 數值。&quot;,
+        &quot;output&quot;: &quot;Sparse Loss Balancing 根據兩者相對大小調整整個 unlabeled branch 的 loss 權重。&quot;,
+        &quot;model&quot;: &quot;PETS、LPU、LPLD、DDT 的 student 訓練目標。&quot;,
+        &quot;timing&quot;: &quot;Adaptation 訓練期間持續更新 loss EMA 及縮放係數。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.3 式 (11)–(12)、附錄 B.4 式 (36)–(38)、表 1、8（L441–460、L1216–1237、L1329–1333、L594）。EMA momentum 為 0.95，scale 範圍為 [0.5, 1.5]。DINO、Foggy Cityscapes、5% 標註下，相對 RTSM 的 AP50 差值依 PETS、LPU、LPLD、DDT 順序為 +2.217、+2.236、−0.057、+0.125 點。&quot;,
+        &quot;missing&quot;: &quot;僅依一般任務 loss 的相對大小進行訓練平衡，缺少獨立的內部解釋讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;稀疏人工標註的 supervised gradient 與 hard pseudo-label detection gradient。&quot;,
+        &quot;output&quot;: &quot;Target-Anchored PCGrad 在兩個梯度負向對齊時移除 pseudo-label gradient 的衝突分量，保留 supervised gradient 與其他 auxiliary gradient。&quot;,
+        &quot;model&quot;: &quot;四種 SFDA-OD 方法的 student 參數更新。&quot;,
+        &quot;timing&quot;: &quot;訓練期間，在 optimizer 更新 student 之前。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.3 式 (13)、附錄 B.4 式 (39)–(40)、表 1、2、8（L461–471、L1238–1250、L1334–1338、L595、L605–617）。DINO、Foggy Cityscapes、5% 標註下，DDT 為 59.147±0.770 AP50，RTSM 為 58.695±0.644，增加 0.452 點。表 2 的 DDT 類別結果中，Bus 從 63.706 升至 65.416，Truck 從 40.583 降至 39.086。&quot;,
+        &quot;missing&quot;: &quot;梯度僅用於調整一般任務的最佳化方向，沒有對模型元件或輸入進行獨立解釋歸因。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;稀疏標註 batch 的 supervised detection loss 對各 teacher 參數項的梯度大小，以及部分既有 SFDA-OD 方法提供的 unlabeled importance。&quot;,
+        &quot;output&quot;: &quot;Label-Guided Teacher Update 將 importance 正規化，存在既有 unlabeled importance 時逐項取最大值。排序前 10% 的參數使用 EMA momentum 0.997，其餘使用 0.999。當步 student loss 與 pseudo-label 集合維持不變。&quot;,
+        &quot;model&quot;: &quot;DINO、DETA 的 EMA teacher 參數，間接影響後續 pseudo-label 及 student 訓練。&quot;,
+        &quot;timing&quot;: &quot;Adaptation 訓練期間更新 teacher 時。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.3 式 (14)、附錄 B.4 式 (41)–(43)、表 1、3、4、8、9（L472–490、L1251–1278、L1339–1344、L596、L674、L713、L1381）。DINO、Foggy Cityscapes、5% 標註下，依 PETS、LPU、LPLD、DDT 順序，平均 AP50 為 54.138±2.108、52.611±2.725、55.247±1.028、58.577±1.387，表 1 所列相對 RTSM 差值為 +1.252、−0.808、−0.073、−0.118 點。表 3 的 DINO、BDD100K、DDT 增加 1.375 點。表 4 的 DETA、Foggy Cityscapes、DDT 增加 1.053 點。表 9 的 DINO、Foggy Cityscapes、DDT 在 1%、5%、10% 標註下分別為 +1.875、−0.118、−0.132 點。&quot;,
+        &quot;missing&quot;: &quot;依個案 #306 與 G06，一般 supervised detection loss 的逐參數梯度大小不符合 read.01。既有方法提供的額外 importance 僅沿用於合併，未建立其他獨立且合格的主讀數。依 G11 不另立正式列。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Cityscapes → Foggy Cityscapes 與 Cityscapes → BDD100K 的目標域偵測資料、不同隨機標註子集及訓練 seeds。&quot;,
+        &quot;output&quot;: &quot;以 IoU 0.5 的跨類別平均 AP50、標準差、相對 matched RTSM 的 AP50 差值及類別結果，比較直接監督與十種 feedback plugin。&quot;,
+        &quot;model&quot;: &quot;ResNet-50 backbone 的 DINO、DETA，搭配 PETS、LPU、LPLD、DDT。另有 Source-Only、Full-Target Oracle、Pure SFDA 與 RTSM 對照。&quot;,
+        &quot;timing&quot;: &quot;完成 adaptation 後評測，另比較偵測器、目標域及標註預算。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.1–4.3、表 1–4、附錄 C 表 9（L497–568、L572–631、L635–726、L1345–1382）。DINO、Foggy Cityscapes、DDT 的 RTSM 在 1%、5%、10% 標註預算下分別為 55.415±1.754、58.695±0.644、59.910±0.672 AP50。表 9 所列十種 plugin 相對 RTSM 的平均差值依序為 +0.097、−0.856、−0.816 AP50 點。相同 run 的 RTSM 與 plugin 共用標註子集，結果顯示額外 feedback 的收益依設定而異。&quot;,
+        &quot;missing&quot;: &quot;評測已提供可重用的任務結果及對照，但沒有確認由合格 interpretability readout 驅動的介入設定。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;各設定均有實際訓練介入及偵測結果，但未確認合格的內部解釋讀數參與決策。Label-Guided Teacher Update 使用的一般任務梯度大小依個案裁定不符合 read.01。Object completion 的 recovery scorer 有明確漏檢監督標籤，但原文未確認主要實驗是否實際將選用的內部 query representation 納入 scorer，也未交代足以區分線性與非線性 probe 的架構。&quot;,
     &quot;missing&quot;: [
       &quot;R&quot;
     ],
     &quot;mapping&quot;: [
       {
         &quot;target&quot;: &quot;read.01&quot;,
-        &quot;relation&quot;: &quot;待裁定&quot;,
-        &quot;reason&quot;: &quot;附錄 B.4 式 (41) 以 Lsup 對 teacher 參數項的梯度大小作 importance，分數落在參數上；但梯度來自一般任務 loss，非針對方向、probe 或特徵的歸因。&quot;
+        &quot;relation&quot;: &quot;不符合&quot;,
+        &quot;reason&quot;: &quot;附錄 B.4 式 (41)–(43) 使用一般 supervised detection loss 對 teacher 參數項的梯度大小，據此分配 EMA momentum。依個案 #306 與 G06，此數值反映當步更新幅度，不屬梯度歸因讀數。&quot;
       },
       {
         &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
         &quot;relation&quot;: &quot;操作相符&quot;,
-        &quot;reason&quot;: &quot;以 importance 的前 qimp 比例門檻 ζq 選出參數項。&quot;
+        &quot;reason&quot;: &quot;Label-Guided Teacher Update 依合併後的 importance 排序，取前 10% 的參數項使用較快的 EMA momentum。操作可重用，驅動排序的任務梯度大小不符合正式讀數條件。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/threshold gate&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;Pseudo-label selection 使用類別信心門檻，object completion 使用 recovery score 門檻決定是否採納被拒絕的候選物件。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.05&quot;,
+        &quot;relation&quot;: &quot;部分相符，缺實作證據&quot;,
+        &quot;reason&quot;: &quot;Recovery scorer 以是否對應漏檢物件的二元標籤監督，符合 G07 的性質標籤要求。主實驗未明確確認使用內部 query representation，亦未說明 scorer 是否為單一線性映射。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.06&quot;,
+        &quot;relation&quot;: &quot;部分相符，缺實作證據&quot;,
+        &quot;reason&quot;: &quot;Recovery scorer 的漏檢預測可作為非線性 probe 的監督目標，但原文未確認主要設定使用內部表徵及含學得隱藏層的 scorer，故不指定為 read.06。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/augment data&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;Hard Query Recovery 與 Multi-View Hard Recovery 將符合條件的候選物件補入既有 pseudo-label 集合，改變 student 訓練使用的監督內容。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/loss term&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;Foreground Query Revival 及其 multi-view 變體新增指定 student 預測的 foreground loss。Sparse Loss Balancing 改變 unlabeled loss 的權重。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/gradient update&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;Target-Anchored PCGrad 將與 supervised gradient 衝突的 pseudo-label gradient 分量移除，再更新 student。梯度在此用於最佳化方向調整，未形成獨立歸因讀數。&quot;
       }
     ],
     &quot;roles&quot;: [
@@ -40,36 +168,276 @@
         &quot;quote&quot;: &quot;Simple Supervision Is Hard to Beat:&quot;
       },
       {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;A Bitter Lesson from Sparse Target Labels in&quot;
+      },
+      {
+        &quot;line_start&quot;: 5,
+        &quot;line_end&quot;: 5,
+        &quot;quote&quot;: &quot;Domain-Adaptive Object Detection&quot;
+      },
+      {
         &quot;line_start&quot;: 41,
         &quot;line_end&quot;: 41,
         &quot;quote&quot;: &quot;arXiv:2606.30795v1  [cs.CV]  29 Jun 2026&quot;
       },
       {
-        &quot;line_start&quot;: 1251,
-        &quot;line_end&quot;: 1253,
-        &quot;quote&quot;: &quot;supervision to identify teacher parameters that should follow the student more&quot;
+        &quot;line_start&quot;: 201,
+        &quot;line_end&quot;: 201,
+        &quot;quote&quot;: &quot;a uniformly random subset of target images annotated with human labels.&quot;
       },
       {
-        &quot;line_start&quot;: 1269,
-        &quot;line_end&quot;: 1271,
-        &quot;quote&quot;: &quot;Parameter entries with importance above this cutoff use the faster EMA&quot;
+        &quot;line_start&quot;: 236,
+        &quot;line_end&quot;: 236,
+        &quot;quote&quot;: &quot;change only the scores or thresholds used by Γ.&quot;
+      },
+      {
+        &quot;line_start&quot;: 343,
+        &quot;line_end&quot;: 343,
+        &quot;quote&quot;: &quot;For each class, it tests a grid of alternative confidence thresholds&quot;
+      },
+      {
+        &quot;line_start&quot;: 398,
+        &quot;line_end&quot;: 398,
+        &quot;quote&quot;: &quot;The scorer is trained with the constructed binary labels.&quot;
+      },
+      {
+        &quot;line_start&quot;: 403,
+        &quot;line_end&quot;: 403,
+        &quot;quote&quot;: &quot;The student is then trained on ˆyrec i in place of the baseline pseudo-label set ˆyi.&quot;
+      },
+      {
+        &quot;line_start&quot;: 481,
+        &quot;line_end&quot;: 481,
+        &quot;quote&quot;: &quot;For a teacher parameter group p, let Il(p) be the normalized gradient magni-&quot;
+      },
+      {
+        &quot;line_start&quot;: 485,
+        &quot;line_end&quot;: 485,
+        &quot;quote&quot;: &quot;I(p). Parameters with high merged importance receive a more target-responsive&quot;
+      },
+      {
+        &quot;line_start&quot;: 510,
+        &quot;line_end&quot;: 510,
+        &quot;quote&quot;: &quot;based object detectors, DINO [31] and DETA [16] with a ResNet-50 backbone.&quot;
+      },
+      {
+        &quot;line_start&quot;: 512,
+        &quot;line_end&quot;: 512,
+        &quot;quote&quot;: &quot;over categories at an IoU threshold of 0.5.&quot;
+      },
+      {
+        &quot;line_start&quot;: 537,
+        &quot;line_end&quot;: 537,
+        &quot;quote&quot;: &quot;the same labeled subset as RTSM. We also include three reference baselines.&quot;
+      },
+      {
+        &quot;line_start&quot;: 560,
+        &quot;line_end&quot;: 560,
+        &quot;quote&quot;: &quot;The plugin results show no consistent winner across SFDA-OD methods.&quot;
+      },
+      {
+        &quot;line_start&quot;: 572,
+        &quot;line_end&quot;: 572,
+        &quot;quote&quot;: &quot;Table 1: Results on Cityscapes → Foggy Cityscapes with DINO under the 5%&quot;
+      },
+      {
+        &quot;line_start&quot;: 574,
+        &quot;line_end&quot;: 574,
+        &quot;quote&quot;: &quot;plugin rows, ∆ column reports the AP50 difference from the matched RTSM anchor,&quot;
+      },
+      {
+        &quot;line_start&quot;: 578,
+        &quot;line_end&quot;: 578,
+        &quot;quote&quot;: &quot;PETS LPU LPLD DDT&quot;
+      },
+      {
+        &quot;line_start&quot;: 582,
+        &quot;line_end&quot;: 582,
+        &quot;quote&quot;: &quot;Pure SFDA 46.520±1.299 48.695±1.266 47.043±2.896 53.669±0.350&quot;
+      },
+      {
+        &quot;line_start&quot;: 583,
+        &quot;line_end&quot;: 583,
+        &quot;quote&quot;: &quot;RTSM 52.885±0.959 53.420±1.871 55.321±1.558 58.695±0.644&quot;
+      },
+      {
+        &quot;line_start&quot;: 585,
+        &quot;line_end&quot;: 585,
+        &quot;quote&quot;: &quot;Prior-Mapped Thresholding 53.467±2.033 +0.582 55.076±1.615 +1.656 54.957±0.902 -0.364 59.005±1.068 +0.311&quot;
+      },
+      {
+        &quot;line_start&quot;: 586,
+        &quot;line_end&quot;: 586,
+        &quot;quote&quot;: &quot;Precision-Calibrated Thresholding 56.611±1.126 +3.726 54.338±3.117 +0.919 54.806±0.718 -0.515 58.631±0.938 -0.064&quot;
+      },
+      {
+        &quot;line_start&quot;: 587,
+        &quot;line_end&quot;: 587,
+        &quot;quote&quot;: &quot;Reliability Score Rescaling 55.008±1.171 +2.123 56.009±0.784 +2.590 55.182±2.274 -0.139 59.112±0.242 +0.418&quot;
+      },
+      {
+        &quot;line_start&quot;: 589,
+        &quot;line_end&quot;: 589,
+        &quot;quote&quot;: &quot;Hard Query Recovery 56.012±1.638 +3.127 48.170±2.510 -5.249 48.385±0.303 -6.936 53.742±0.764 -4.953&quot;
+      },
+      {
+        &quot;line_start&quot;: 590,
+        &quot;line_end&quot;: 590,
+        &quot;quote&quot;: &quot;Multi-View Hard Recovery 50.607±1.079 -2.278 46.512±2.403 -6.907 48.188±1.336 -7.133 53.393±1.851 -5.302&quot;
+      },
+      {
+        &quot;line_start&quot;: 591,
+        &quot;line_end&quot;: 591,
+        &quot;quote&quot;: &quot;Foreground Query Revival 54.516±1.197 +1.631 54.293±1.812 +0.873 53.975±1.045 -1.346 59.012±1.353 +0.317&quot;
+      },
+      {
+        &quot;line_start&quot;: 592,
+        &quot;line_end&quot;: 592,
+        &quot;quote&quot;: &quot;Multi-View Foreground Revival 54.678±0.748 +1.793 55.759±1.161 +2.339 55.863±0.853 +0.542 58.954±0.830 +0.259&quot;
+      },
+      {
+        &quot;line_start&quot;: 594,
+        &quot;line_end&quot;: 594,
+        &quot;quote&quot;: &quot;Sparse Loss Balancing 55.102±1.221 +2.217 55.655±0.926 +2.236 55.264±1.077 -0.057 58.820±1.017 +0.125&quot;
+      },
+      {
+        &quot;line_start&quot;: 595,
+        &quot;line_end&quot;: 595,
+        &quot;quote&quot;: &quot;Target-Anchored PCGrad 54.953±1.308 +2.068 55.229±2.283 +1.810 54.463±2.116 -0.858 59.147±0.770 +0.452&quot;
       },
       {
         &quot;line_start&quot;: 596,
         &quot;line_end&quot;: 596,
-        &quot;quote&quot;: &quot;Label-Guided Teacher Update 54.138±2.108 +1.252 52.611±2.725 -0.808&quot;
+        &quot;quote&quot;: &quot;Label-Guided Teacher Update 54.138±2.108 +1.252 52.611±2.725 -0.808 55.247±1.028 -0.073 58.577±1.387 -0.118&quot;
       },
       {
-        &quot;line_start&quot;: 20,
-        &quot;line_end&quot;: 22,
-        &quot;quote&quot;: &quot;back plugins covering pseudo-label selection, object completion, and op-&quot;
+        &quot;line_start&quot;: 661,
+        &quot;line_end&quot;: 661,
+        &quot;quote&quot;: &quot;RTSM 40.533±0.187 39.356±0.610 38.055±0.377 48.413±1.699&quot;
+      },
+      {
+        &quot;line_start&quot;: 674,
+        &quot;line_end&quot;: 674,
+        &quot;quote&quot;: &quot;Label-Guided Teacher Update 40.140±0.261 -0.394 38.679±0.807 -0.677 38.000±1.203 -0.055 49.788±1.362 +1.375&quot;
+      },
+      {
+        &quot;line_start&quot;: 700,
+        &quot;line_end&quot;: 700,
+        &quot;quote&quot;: &quot;RTSM 53.040±1.500 55.001±0.802 55.838±0.796 57.990±0.326&quot;
+      },
+      {
+        &quot;line_start&quot;: 713,
+        &quot;line_end&quot;: 713,
+        &quot;quote&quot;: &quot;Label-Guided Teacher Update 53.433±1.351 +0.393 53.623±2.203 -1.378 54.592±1.910 -1.247 59.043±0.810 +1.053&quot;
+      },
+      {
+        &quot;line_start&quot;: 960,
+        &quot;line_end&quot;: 960,
+        &quot;quote&quot;: &quot;zij Optional candidate-level feature&quot;
+      },
+      {
+        &quot;line_start&quot;: 1125,
+        &quot;line_end&quot;: 1125,
+        &quot;quote&quot;: &quot;The default vector includes the teacher confidence score sij , the&quot;
+      },
+      {
+        &quot;line_start&quot;: 1128,
+        &quot;line_end&quot;: 1128,
+        &quot;quote&quot;: &quot;When the detector exposes candidate-level representations, the feature zij is&quot;
+      },
+      {
+        &quot;line_start&quot;: 1129,
+        &quot;line_end&quot;: 1129,
+        &quot;quote&quot;: &quot;appended. The same feature map is used for scorer training on sparse images&quot;
+      },
+      {
+        &quot;line_start&quot;: 1165,
+        &quot;line_end&quot;: 1165,
+        &quot;quote&quot;: &quot;The maximum over an empty set is zero. The support value is appended to&quot;
+      },
+      {
+        &quot;line_start&quot;: 1201,
+        &quot;line_end&quot;: 1201,
+        &quot;quote&quot;: &quot;is afg = 0.7 in all reported revival runs. The unlabeled objective becomes&quot;
+      },
+      {
+        &quot;line_start&quot;: 1203,
+        &quot;line_end&quot;: 1203,
+        &quot;quote&quot;: &quot;The accepted pseudo-label set ˆyi remains unchanged.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1218,
+        &quot;line_end&quot;: 1218,
+        &quot;quote&quot;: &quot;¯Lsup and ¯Lu be exponential moving averages of Lsup and Lu.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1243,
+        &quot;line_end&quot;: 1243,
+        &quot;quote&quot;: &quot;learning. The plugin removes this component while leaving the supervised gra-&quot;
+      },
+      {
+        &quot;line_start&quot;: 1255,
+        &quot;line_end&quot;: 1255,
+        &quot;quote&quot;: &quot;Bl, the target-supervised importance of parameter entry p ∈ P is&quot;
+      },
+      {
+        &quot;line_start&quot;: 1260,
+        &quot;line_end&quot;: 1260,
+        &quot;quote&quot;: &quot;∇¯θp Lsup(f¯θ , Bl)&quot;
+      },
+      {
+        &quot;line_start&quot;: 1267,
+        &quot;line_end&quot;: 1267,
+        &quot;quote&quot;: &quot;I(p) = max (norm(Il(p)), norm(Iu(p))) . (42)&quot;
+      },
+      {
+        &quot;line_start&quot;: 1270,
+        &quot;line_end&quot;: 1270,
+        &quot;quote&quot;: &quot;scores. Parameter entries with importance above this cutoff use the faster EMA&quot;
+      },
+      {
+        &quot;line_start&quot;: 1277,
+        &quot;line_end&quot;: 1277,
+        &quot;quote&quot;: &quot;quickly. This plugin changes only the teacher update. The student loss and&quot;
+      },
+      {
+        &quot;line_start&quot;: 1342,
+        &quot;line_end&quot;: 1342,
+        &quot;quote&quot;: &quot;Importance fraction qimp 0.10&quot;
+      },
+      {
+        &quot;line_start&quot;: 1343,
+        &quot;line_end&quot;: 1343,
+        &quot;quote&quot;: &quot;Faster EMA momentum µfast 0.997&quot;
+      },
+      {
+        &quot;line_start&quot;: 1344,
+        &quot;line_end&quot;: 1344,
+        &quot;quote&quot;: &quot;Baseline EMA momentum µbase 0.999&quot;
+      },
+      {
+        &quot;line_start&quot;: 1368,
+        &quot;line_end&quot;: 1368,
+        &quot;quote&quot;: &quot;RTSM 55.415±1.754 58.695±0.644 59.910±0.672&quot;
+      },
+      {
+        &quot;line_start&quot;: 1381,
+        &quot;line_end&quot;: 1381,
+        &quot;quote&quot;: &quot;Label-Guided Teacher Update 57.290±0.787 +1.875 58.577±1.387 -0.118 59.779±0.273 -0.132&quot;
+      },
+      {
+        &quot;line_start&quot;: 1382,
+        &quot;line_end&quot;: 1382,
+        &quot;quote&quot;: &quot;Average of Plugins 55.512 +0.097 57.839 -0.856 59.094 -0.816&quot;
       }
     ],
-    &quot;reason&quot;: &quot;書目題名與正文首頁一致，首頁標示 arXiv:2606.30795v1，日期 2026-06-29，符合年份門檻。論文研究 source-free domain adaptive object detection，以少量隨機標註的目標域影像加入 supervised detection loss（RTSM），並評估十個 sparse-label feedback plugin。多數 plugin 的決策訊號是 teacher 輸出的信心、標註統計、loss 大小或梯度方向，屬一般訓練訊號，未見合格的 interpretability readout。唯一可能對應的是附錄 B.4 的 Label-Guided Teacher Update：以 supervised loss 對每個 teacher 參數項的梯度大小作為 importance，取前 q 比例的參數改用較快的 EMA momentum，結果見表 1、3、4。read.01 條文含「以梯度學出的元件 mask 或重要度」及「對參數求梯度、分數落在參數上」，但未明示一般任務 loss 的參數梯度大小、用來調整 optimizer／EMA 係數時是否算可解釋性讀數，故列待裁定。&quot;,
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。arXiv:2606.30795v1 首次公開日期為 2026-06-29，符合年份門檻，所附原文未確認正式出版資訊。RTSM 直接使用隨機抽取的人工標註資料。三種 pseudo-label selection 設定依據標註統計與 teacher 最終預測。四種 object completion 設定以漏檢標籤訓練 recovery scorer，但附錄 B.3 僅將內部 object-query representation 列為條件式加入的特徵，未明確確認主實驗實際使用。三種 optimization control 設定依據一般任務 loss、梯度方向或梯度大小。依個案 #306 及 G06、G11，Label-Guided Teacher Update 的 supervised detection loss 參數梯度大小不屬 read.01，調整 EMA momentum 不構成合格的 interpretability loop。該方法的逐參數計算詳見附錄 B.4，正文 §3.3 式 (14) 亦有概述，表 1、3、4 報告其實驗結果。全文未確認其他具有合格讀數的主要設定，依 criterion-1 排除正式收錄。其訓練控制元件、對照設計及負結果具有重用價值，列為候選。&quot;,
     &quot;source_url&quot;: &quot;https://arxiv.org/abs/2606.30795v1&quot;,
     &quot;source_sha256&quot;: &quot;5052d8d32f7380f9e7b195ab6a5559eecf13b2901cd1b213c537fa4cc73341b9&quot;,
     &quot;source_version&quot;: &quot;https://arxiv.org/abs/2606.30795v1&quot;,
-    &quot;research_purpose&quot;: &quot;探討在 source-free 目標域偵測自適應中，少量隨機標註的目標影像如何最有效利用，比較直接監督（RTSM）與以標註引導 self-training 的各種 plugin。&quot;,
+    &quot;research_purpose&quot;: &quot;研究 source-free domain adaptive object detection 在少量隨機標註目標域影像可用時，直接監督與利用標註引導 self-training 的相對效益，檢驗額外的 pseudo-label selection、object completion 和 optimization control 能否穩定超越 RTSM。&quot;,
     &quot;proposals&quot;: []
   }
-}</pre><p><a href="../class-read.01.html">查有 read.01 · 梯度或擾動歸因 的正式 loop</a></p></main></html>
+}</pre><p><a href="../class-read.01.html">查有 read.01 · 梯度或擾動歸因 的正式 loop</a></p><p><a href="../class-read.05.html">查有 read.05 · 用標籤判讀模型表徵 的正式 loop</a></p><p><a href="../class-read.06.html">查有 read.06 · 非線性探測 的正式 loop</a></p></main></html>
