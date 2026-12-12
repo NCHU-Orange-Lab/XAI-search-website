@@ -2,8 +2,324 @@
   &quot;id&quot;: &quot;2610.07729&quot;,
   &quot;title&quot;: &quot;Foveated Compression: Selective High-Resolution Preservation for Token-Efficient VLMs&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.07729&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.07729&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;固定 visual-token 預算下的 Foveated Merger、Foveated Selector、保留單一區域原生解析度的混合序列建構、同預算區域配置對照，以及 compression-failure 診斷。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;凍結 vision encoder 的局部 3 × 3 patch features，以及原生解析度模型產生的 greedy teacher answer 與各答案位置的 next-token 分布。&quot;,
+        &quot;output&quot;: &quot;以 mean pooling 加 learned residual transformation 產生壓縮表示，再經凍結的原生 visual merger 形成 3584 維 visual tokens。Uniform Foveated Compression 保留原生 visual-token 數量的 1/9。&quot;,
+        &quot;model&quot;: &quot;Qwen2.5-VL-7B-Instruct，vision encoder、原生 visual merger 與語言模型凍結，另訓練 32.77M 參數的 Foveated Merger。&quot;,
+        &quot;timing&quot;: &quot;先以 behavioral self-distillation 訓練 Merger，完成後凍結。推論時在語言模型 prefill 前壓縮整張影像的表示。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §3.1–3.2、§4.1–4.3、§4.5、表 1–2、附錄 A.1 與表 A5（L232–274、L328–339、L359–365、L419–420、L460–461、L651–659、L807、L818）。Merger 使用 79,723 筆快取教師預測，訓練 1 epoch。11.11% visual-token 預算下，Behaviorally Trained Merger 的 Macro 為 64.62，Mean-Pooling Compression 為 59.05，差 5.57 分，95% CI [5.00, 6.20]。相同預算的 Iso-Token Downsample 為 64.86，配對差 −0.24 分，95% CI [−0.586, 0.521]，未達顯著差異，原文未主張統計等效。&quot;,
+        &quot;missing&quot;: &quot;式（2）僅使用最終輸出分布進行蒸餾。固定套用的壓縮算子沒有獨立診斷或依讀數選擇介入的流程，依 G04、G06 缺合格讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;凍結 Merger 與 VLM 後，每筆訓練樣本在九個等成本 K=1 區域配置下的任務分數。&quot;,
+        &quot;output&quot;: &quot;所有達到最高任務分數的區域所構成的 winner set。排除九區全部同分的樣本，保留部分同分的全部最佳區域，使用 set-valued objective 訓練 Selector。&quot;,
+        &quot;model&quot;: &quot;凍結的 Qwen2.5-VL-7B-Instruct、Foveated Merger，以及另行訓練的 10.8M 參數 Foveated Selector。&quot;,
+        &quot;timing&quot;: &quot;Merger 訓練完成並凍結後，離線產生 Selector 監督標籤，再訓練 Selector 4 epochs。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §3.3、§4.5、表 2、附錄 A.1、B、表 A3、A5（L299–309、L455–465、L475–482、L659–665、L719–729、L752–761、L819）。18,048 筆標籤中有 7,678 筆具有區域偏好，占 42.54%。平均 winner set 大小為 3.66。隨機區域、訓練集最佳固定區域及 held-out Selector 的 winner membership 分別為 40.65%、45.40%、55.34%。表 2 的 Tie-Aware Supervision 為 69.77 Macro，Single-Winner Supervision 為 68.54，表 A5 配對差為 1.236 分，95% CI [0.768, 1.734]。&quot;,
+        &quot;missing&quot;: &quot;九個候選均直接試做正式採用的區域保留操作，再以任務分數決定動作標籤。依 T22、G09 缺獨立 causal localization，依 G07、U01 亦不能將此動作目標直接認定為 probe 的性質標籤。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;每個壓縮單元對應的原生 token 平均表徵、壓縮表徵、兩者經 LayerNorm 後的差異、空間座標，以及凍結語言模型的問題 token embeddings。&quot;,
+        &quot;output&quot;: &quot;學得的 unit logits 經區域平均得到九個 cell scores，選擇最高分區域，將該區域的壓縮單元換回原生 3 × 3 visual-token blocks，其餘區域維持壓縮。混合序列包含原生 visual-token 數量的 17/81，即 20.99%。&quot;,
+        &quot;model&quot;: &quot;Qwen2.5-VL-7B-Instruct 的凍結視覺與文字表示，搭配 Foveated Selector 的線性投影、self-attention、cross-attention、卷積及 scoring MLP。作用位置為語言模型接收的視覺輸入序列。&quot;,
+        &quot;timing&quot;: &quot;推論時每筆輸入在語言模型 prefill 前選區一次。使用同一次全解析度視覺編碼，無額外語言模型前向或影像重新編碼。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §3.3–3.4、§4.3、表 1、附錄 A.3、表 A5（L275–298、L310–325、L366–367、L421–425、L427–436、L684–692、L809–812）。相同 20.99% 預算下，Selector 的 Macro 為 69.61，Random K=1 為 67.98，Fixed K=1 為 68.48。表 A5 報告配對差分別為 +1.622 分，95% CI [1.085, 2.161]，以及 +1.131 分，95% CI [0.610, 1.632]。Matched-Budget Downsample 實際使用 19.82% visual tokens，Macro 為 70.99，Selector 相較之下為 −1.378 分，95% CI [−2.062, −0.707]。2× Downsample 使用 24.57%，Macro 為 72.43。其相對 Selector 的差值在 §4.3 為 2.82 分，表 A5 為 2.802 分，95% CI [2.164, 3.438]。&quot;,
+        &quot;missing&quot;: &quot;式（3）的差異特徵只進入混合視覺描述，後續控制分數由學得網路產生。表 2 僅移除問題內容或同時移除問題與空間輸入，未獨立驗證差異特徵的決策作用。依 G07 不符合 read.10。隨機與固定配置對照已驗證整體 Selector 的效果，無法補足讀數資格。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;37,610 筆評測資料在原生解析度、均勻壓縮及所有九個 K=1 配置下的生成答案與官方任務分數。&quot;,
+        &quot;output&quot;: &quot;各配置的 Macro、原生正確答案保留率、區域選擇敏感度，以及逐筆測試結果最佳的 region-choice oracle 上界。&quot;,
+        &quot;model&quot;: &quot;凍結的 Qwen2.5-VL-7B-Instruct，涵蓋 GQA、MMBench-en、MMBench-cn、MME、POPE、MMStar、OCRBench、ChartQA。&quot;,
+        &quot;timing&quot;: &quot;離線評測。各方法採相同短答提示、greedy decoding，最多生成 16 個 tokens。Oracle 在取得九種配置的測試結果後才決定最佳區域。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §4.1–4.3、圖 3、表 1、附錄 A.2、C、表 A4–A5（L327–357、L411–426、L437–440、L666–677、L732–748、L762–778、L813–817）。Macro 為八個 benchmark 的未加權平均，MME 只在計算 Macro 時除以 28。均勻壓縮保留 86.1% 的原生正確預測，ChartQA 為 38.8%，POPE 為 94.3%。九區全部同分占 78.5%，具有區域差異者占 21.5%。20.99% 預算下 Oracle 為 82.73 Macro，Selector 為 69.61，表 A5 配對差為 13.124 分，95% CI [12.566, 13.691]。Native 在 100.00% 預算下為 78.85 Macro。配對比較使用 2,000 次 bootstrap resamples。&quot;,
+        &quot;missing&quot;: &quot;Oracle 依已觀察到的測試任務分數選區，依 G10 僅能用作診斷上界。原文未提供能在未知測試結果時取得同等選區效果的合格讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;七個 benchmark 各 488 筆，共 3,416 筆配對樣本。正例定義為原生解析度回答正確且均勻壓縮後回答錯誤。比較 Selector 的平均 keep logits 與均勻壓縮生成時的 first-token entropy，另評估兩組特徵的 five-fold out-of-fold probes。&quot;,
+        &quot;output&quot;: &quot;預測 compression-induced answer failure 的 AUC、95% CI，以及 prefill-free 與 decoder-side 訊號的配對差。&quot;,
+        &quot;model&quot;: &quot;Foveated Selector 與 Qwen2.5-VL-7B-Instruct decoder，另設診斷用 probes。&quot;,
+        &quot;timing&quot;: &quot;離線診斷。Selector 訊號在 prefill 前可取得，decoder-side 訊號須待生成開始後取得，未回寫本文的單次選區流程。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §4.4、附錄 D、表 A6（L441–451、L467–468、L779–800、L821–829）。178 筆正例占 5.21%。Prefill-free raw signal 的 AUC 為 0.5239，95% CI [0.4796, 0.5700]，First-token entropy 為 0.7651，95% CI [0.7347, 0.7937]。Prefill-free OOF probe 為 0.5476，95% CI [0.5012, 0.5929]，Decoder-side OOF probe 為 0.8072，95% CI [0.7738, 0.8391]。兩組 OOF probe 的配對 AUC 差為 0.2596，95% CI [0.2034, 0.3132]。&quot;,
+        &quot;missing&quot;: &quot;First-token entropy 來自最終輸出分布，依 G04 不構成 read.11。診斷用 probes 的具體架構未交代，無法區分 read.05 與 read.06。作者明示此二元診斷只判斷壓縮是否造成錯答，未用於選擇區域或其他介入，缺讀數驅動的決策、寫入及介入效果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;表 2 的完整 Selector 重跑設定、移除問題內容設定，以及同時移除問題與空間輸入設定。&quot;,
+        &quot;output&quot;: &quot;不同輸入特徵配置的任務 Macro 與配對比較，提供問題內容效益的負結果。&quot;,
+        &quot;model&quot;: &quot;凍結 Qwen2.5-VL-7B-Instruct 與 Foveated Merger，評估不同輸入配置的 Foveated Selector。&quot;,
+        &quot;timing&quot;: &quot;訓練不同 Selector 變體後，在相同的 20.99% visual-token 預算下評測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §4.5、表 2、表 A5（L455–466、L474–484、L820）。Full Selector 重跑為 69.77 Macro，Question Content Removed 為 69.80，完整設定減去移除問題設定的配對差為 −0.031 分，95% CI [−0.238, 0.180]。Question and Spatial Inputs Removed 為 69.65，該變體同時改變模型容量。表 2 的完整設定與表 1 的 69.61 主設定使用不同 random seed，Tie-Aware Supervision 與 Full Selector 為同一次重跑。&quot;,
+        &quot;missing&quot;: &quot;此組消融未獨立移除 compression-induced discrepancy，也未證明該固定統計直接決定控制分數。問題內容未呈現可量測的增益，不能據此推定其他內部特徵的獨立作用。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;主要方法缺少直接驅動介入的合格讀數。Selector 的監督目標是最大化任務分數的區域選擇，內部表徵差異僅作學得控制器的輸入特徵。另行評估的 compression-failure 訊號未用來決定實際區域配置，decoder-side 訊號也無法直接供本文的 prefill-free selector 使用。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;部分相符&quot;,
+        &quot;reason&quot;: &quot;§3.3 式（3）計算原生 visual tokens 的平均表徵與壓縮表徵經 LayerNorm 後的差異。此量具有內部統計特徵，但經學得投影與其他特徵合成後再由非線性網路打分，未直接進入最終控制分數。表 2 亦未單獨消融該差異，依 G07 不構成正式讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.08&quot;,
+        &quot;relation&quot;: &quot;方法相近但未達定義&quot;,
+        &quot;reason&quot;: &quot;§3.3 對每筆訓練資料測試九個等成本的 K=1 區域配置，直接以任務分數最高者建立 winner set。試做操作與正式介入相同，未另外估計元件歸因、交互作用或風險分數，依 T22、G09 不成立。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.06&quot;,
+        &quot;relation&quot;: &quot;架構相近但監督目標不符&quot;,
+        &quot;reason&quot;: &quot;Selector 包含 self-attention、cross-attention、卷積與 MLP，監督標籤來自候選配置的任務表現，代表應採取的動作。依 G07、U01，該模組屬 learned controller，不能僅因使用非線性網路就視為 probe。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.3 將各區域內的 unit logits 取平均，在九個候選區域中選出分數最高者。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/select visual region&quot;,
+        &quot;label_zh&quot;: &quot;選取視覺區域&quot;,
+        &quot;description_zh&quot;: &quot;推論時從候選影像區域中選取指定區域，決定哪些區域以特定解析度或視覺表示納入模型輸入。&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.4 選定一個空間區域保留原生 visual tokens，其餘八個區域維持壓縮表示。選擇發生在語言模型處理視覺序列之前。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/input / context&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;所選區域的每個壓縮 token 由對應的九個原生 visual tokens 取代，改變進入語言模型的序列長度與內容，符合 B14、B17 的輸入介入位置。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/loss term&quot;,
+        &quot;relation&quot;: &quot;僅訓練操作相符&quot;,
+        &quot;reason&quot;: &quot;式（2）以最終 next-token 分布的 KL divergence 訓練 Merger，式（4）以 winner set 的機率質量訓練 Selector。兩項 objective 均有明確實作，但沒有合格讀數決定其內容。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;view.04&quot;,
+        &quot;label_zh&quot;: &quot;壓縮與效率&quot;,
+        &quot;description_zh&quot;: &quot;涵蓋以模型壓縮、減少 token 數量、降低記憶體需求或減少運算成本為目的的方法與評測。&quot;,
+        &quot;relation&quot;: &quot;研究目的相符&quot;,
+        &quot;reason&quot;: &quot;研究以降低進入語言模型的 visual-token 數量為目標，並在固定預算下比較區域配置。原文未量測端到端執行時間或 FLOPs。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Foveated Compression: Selective High-Resolution&quot;
+      },
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;Preservation for Token-Efficient VLMs&quot;
+      },
+      {
+        &quot;line_start&quot;: 47,
+        &quot;line_end&quot;: 47,
+        &quot;quote&quot;: &quot;40th Conference on Neural Information Processing Systems (NeurIPS 2026). Workshop: VLM4RWD.&quot;
+      },
+      {
+        &quot;line_start&quot;: 48,
+        &quot;line_end&quot;: 48,
+        &quot;quote&quot;: &quot;arXiv:2610.07729v2  [cs.CV]  5 Nov 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 242,
+        &quot;line_end&quot;: 242,
+        &quot;quote&quot;: &quot;The vision-language backbone remains frozen throughout training.&quot;
+      },
+      {
+        &quot;line_start&quot;: 262,
+        &quot;line_end&quot;: 262,
+        &quot;quote&quot;: &quot;The native model generates a greedy teacher answer&quot;
+      },
+      {
+        &quot;line_start&quot;: 273,
+        &quot;line_end&quot;: 273,
+        &quot;quote&quot;: &quot;thereby distilling the frozen model’s full-resolution predictive behavior without ground-truth answer&quot;
+      },
+      {
+        &quot;line_start&quot;: 284,
+        &quot;line_end&quot;: 284,
+        &quot;quote&quot;: &quot;LN(¯hu) − LN(cu)&quot;
+      },
+      {
+        &quot;line_start&quot;: 285,
+        &quot;line_end&quot;: 285,
+        &quot;quote&quot;: &quot;are learned projections&quot;
+      },
+      {
+        &quot;line_start&quot;: 291,
+        &quot;line_end&quot;: 291,
+        &quot;quote&quot;: &quot;A depthwise 3 × 3 convolution adds local spatial context, followed by a scoring MLP&quot;
+      },
+      {
+        &quot;line_start&quot;: 297,
+        &quot;line_end&quot;: 297,
+        &quot;quote&quot;: &quot;and select the highest-scoring cell.&quot;
+      },
+      {
+        &quot;line_start&quot;: 299,
+        &quot;line_end&quot;: 299,
+        &quot;quote&quot;: &quot;For each training example, we evaluate all nine deterministic&quot;
+      },
+      {
+        &quot;line_start&quot;: 301,
+        &quot;line_end&quot;: 301,
+        &quot;quote&quot;: &quot;by preserving cell c, the winner set is W = {c : rc = maxj rj }.&quot;
+      },
+      {
+        &quot;line_start&quot;: 311,
+        &quot;line_end&quot;: 311,
+        &quot;quote&quot;: &quot;After selection, each compressed unit inside the chosen cell is replaced by its corresponding 3 × 3&quot;
+      },
+      {
+        &quot;line_start&quot;: 312,
+        &quot;line_end&quot;: 312,
+        &quot;quote&quot;: &quot;block of native visual tokens; all other units remain compressed.&quot;
+      },
+      {
+        &quot;line_start&quot;: 328,
+        &quot;line_end&quot;: 328,
+        &quot;quote&quot;: &quot;We use Qwen2.5-VL-7B-Instruct as a frozen backbone.&quot;
+      },
+      {
+        &quot;line_start&quot;: 414,
+        &quot;line_end&quot;: 414,
+        &quot;quote&quot;: &quot;Table 1: Main results on 37,610 examples across eight benchmarks.&quot;
+      },
+      {
+        &quot;line_start&quot;: 416,
+        &quot;line_end&quot;: 416,
+        &quot;quote&quot;: &quot;MME is divided by 28 only for the macro average.&quot;
+      },
+      {
+        &quot;line_start&quot;: 419,
+        &quot;line_end&quot;: 419,
+        &quot;quote&quot;: &quot;Uniform Foveated Compression 11.11% 58.28 82.51 82.01 2130.5 84.34 50.20 49.30 34.24 64.62&quot;
+      },
+      {
+        &quot;line_start&quot;: 420,
+        &quot;line_end&quot;: 420,
+        &quot;quote&quot;: &quot;Iso-Token Downsample 11.11% 55.88 82.77 81.75 2240.8 82.69 51.07 57.30 27.44 64.86&quot;
+      },
+      {
+        &quot;line_start&quot;: 421,
+        &quot;line_end&quot;: 421,
+        &quot;quote&quot;: &quot;Random K=1 20.99% 58.40 84.18 82.86 2190.7 84.34 52.33 55.10 48.36 67.98&quot;
+      },
+      {
+        &quot;line_start&quot;: 422,
+        &quot;line_end&quot;: 422,
+        &quot;quote&quot;: &quot;Fixed K=1 20.99% 58.90 83.69 82.70 2170.3 84.54 51.87 53.70 54.92 68.48&quot;
+      },
+      {
+        &quot;line_start&quot;: 423,
+        &quot;line_end&quot;: 423,
+        &quot;quote&quot;: &quot;Foveated Selector 20.99% 58.24 84.59 82.67 2186.7 84.92 52.13 58.40 57.84 69.61&quot;
+      },
+      {
+        &quot;line_start&quot;: 424,
+        &quot;line_end&quot;: 424,
+        &quot;quote&quot;: &quot;Matched-Budget Downsample 19.82% 58.05 84.45 83.34 2303.0 84.77 54.53 67.00 53.48 70.99&quot;
+      },
+      {
+        &quot;line_start&quot;: 426,
+        &quot;line_end&quot;: 426,
+        &quot;quote&quot;: &quot;K=1 Region-Choice Oracle 20.99% 70.42 92.22 90.85 2500.8 91.82 70.67 77.60 78.92 82.73&quot;
+      },
+      {
+        &quot;line_start&quot;: 438,
+        &quot;line_end&quot;: 438,
+        &quot;quote&quot;: &quot;Although it selects using observed test outcomes,&quot;
+      },
+      {
+        &quot;line_start&quot;: 445,
+        &quot;line_end&quot;: 445,
+        &quot;quote&quot;: &quot;This predicts whether compression fails rather than which region should be selected, and&quot;
+      },
+      {
+        &quot;line_start&quot;: 456,
+        &quot;line_end&quot;: 456,
+        &quot;quote&quot;: &quot;ablations use a matched full-selector rerun (69.77 macro), distinct from the 69.61 main checkpoint;&quot;
+      },
+      {
+        &quot;line_start&quot;: 467,
+        &quot;line_end&quot;: 467,
+        &quot;quote&quot;: &quot;signals arise only after generation and cannot be directly used by our single-pass selector.&quot;
+      },
+      {
+        &quot;line_start&quot;: 493,
+        &quot;line_end&quot;: 493,
+        &quot;quote&quot;: &quot;We do not report wall-clock or FLOPs measurements&quot;
+      },
+      {
+        &quot;line_start&quot;: 809,
+        &quot;line_end&quot;: 809,
+        &quot;quote&quot;: &quot;Foveated Selector − Random K=1 +1.622 [1.085, 2.161]&quot;
+      },
+      {
+        &quot;line_start&quot;: 810,
+        &quot;line_end&quot;: 810,
+        &quot;quote&quot;: &quot;Foveated Selector − Fixed K=1 +1.131 [0.610, 1.632]&quot;
+      },
+      {
+        &quot;line_start&quot;: 811,
+        &quot;line_end&quot;: 811,
+        &quot;quote&quot;: &quot;Foveated Selector − Matched-Budget Downsample −1.378 [−2.062, −0.707]&quot;
+      },
+      {
+        &quot;line_start&quot;: 818,
+        &quot;line_end&quot;: 818,
+        &quot;quote&quot;: &quot;Behaviorally Trained Merger − Mean Pooling +5.57 [5.00, 6.20]&quot;
+      },
+      {
+        &quot;line_start&quot;: 819,
+        &quot;line_end&quot;: 819,
+        &quot;quote&quot;: &quot;Tie-Aware Supervision − Single-Winner Supervision +1.236 [0.768, 1.734]&quot;
+      },
+      {
+        &quot;line_start&quot;: 823,
+        &quot;line_end&quot;: 823,
+        &quot;quote&quot;: &quot;Prefill-free raw signal 0.5239 [0.4796, 0.5700]&quot;
+      },
+      {
+        &quot;line_start&quot;: 824,
+        &quot;line_end&quot;: 824,
+        &quot;quote&quot;: &quot;First-token entropy 0.7651 [0.7347, 0.7937]&quot;
+      },
+      {
+        &quot;line_start&quot;: 825,
+        &quot;line_end&quot;: 825,
+        &quot;quote&quot;: &quot;Prefill-free OOF probe 0.5476 [0.5012, 0.5929]&quot;
+      },
+      {
+        &quot;line_start&quot;: 826,
+        &quot;line_end&quot;: 826,
+        &quot;quote&quot;: &quot;Decoder-side OOF probe 0.8072 [0.7738, 0.8391]&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。書目所載首次公開年為 2026，首頁確認所附版本為 2026-11-05 的 arXiv v2，並標示 NeurIPS 2026 VLM4RWD Workshop，符合年份門檻。Uniform Foveated Compression 以凍結模型的最終預測分布進行 behavioral self-distillation，缺合格讀數。Foveated Selector 以九個候選區域逐一執行正式使用的 K=1 介入，再依任務分數產生 winner set，依 T22 屬同一介入的搜尋，未建立獨立的元件歸因。Selector 以這些動作選擇標籤訓練，依 G07、U01 屬 learned controller。式（3）的表徵差異經學得投影後進入混合特徵，未直接加至最終控制分數，亦無獨立消融證實其決策作用。表 1 已驗證實際介入及同預算對照，但缺合格的 interpretability readout。Oracle 使用測試結果選區，依 G10 僅作上界。另有 compression-failure 診斷實驗，未將診斷結果用於介入。區域選擇、混合解析度介入、同預算評測及負結果均具重用價值，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.07729v2&quot;,
+    &quot;source_sha256&quot;: &quot;3cab0ab07f4c0034062788158f410ab6a76d0210ba13fb2edc717d692935309a&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2610.07729v2&quot;,
+    &quot;research_purpose&quot;: &quot;研究 VLM 在固定 visual-token 預算下應保留哪些區域的原生解析度，評估局部高解析度保留相對於全圖縮放、隨機配置及固定配置的效益，並分析區域選擇與壓縮表示品質的限制。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

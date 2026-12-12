@@ -2,8 +2,266 @@
   &quot;id&quot;: &quot;2610.08419&quot;,
   &quot;title&quot;: &quot;Deformable CT-US Registration via Anatomy-Aware Implicit Neural Representations&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.08419&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.08419&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;逐 frame 最佳化的 SIREN 配準模型、依 CT stiffness map 加權的剛體運動擬合、接觸區域與扇形幾何限制，以及兼顧配準精度與形變合理性的評測方法。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;經光學追蹤初始對位的 3D CT、2D US frame 與正規化空間座標。&quot;,
+        &quot;output&quot;: &quot;SIREN 預測的 dense displacement field，以及限制在 US 成像平面內的 2.5-D warp。以 NGF 和多項物理限制構成共同最佳化目標。&quot;,
+        &quot;model&quot;: &quot;影像模態的 SIREN，使用 2 層與 128 個 hidden units。Speckle2Self 用於 US 前處理。&quot;,
+        &quot;timing&quot;: &quot;每個 frame 分別擬合模型，以 Adam 最佳化，最多 200 次迭代。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2、§2.4、§3.1、表 1（L97–109、L193–209、L249–269）。四次掃描合併評測的 TRE 為 3.97 mm，rigid only 為 4.79 mm，FFD-NGF 為 4.43 mm。完整方法相對 rigid only 的 Wilcoxon signed-rank test 為 p = 6×10−14。&quot;,
+        &quot;missing&quot;: &quot;SIREN 的 displacement field 是直接任務輸出。原文未提供獨立內部 interpretability readout。用於提前停止的 validation NGF 也屬任務指標。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;由 CT Hounsfield value 建立的逐 voxel stiffness map，以及當次 SIREN 預測的 displacement field。&quot;,
+        &quot;output&quot;: &quot;每次迭代以加權 least-squares 求得剛體運動 T⋆，以偏離該運動的程度構成 Lmat，並以 stiffness 調整 Jacobian 的體積變化懲罰。&quot;,
+        &quot;model&quot;: &quot;CT-US 配準 SIREN 的材料剛性限制及 Jacobian regularization。&quot;,
+        &quot;timing&quot;: &quot;stiffness map 由 CT 預先取得，T⋆ 在逐 frame 最佳化期間每次迭代重新計算。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2.1 式（1）、§3.2、表 2（L110–149、L272–276、L308–319）。完整方法在鄰近骨骼的掃描中，bone/soft strain ratio 為 0.58，移除 Lmat 後為 1.10。全部掃描合併的 TRE 分別為 3.97 mm 與 3.95 mm，Fold 均為 0.03%。消融支持材料限制有助維持骨骼剛性，未顯示 TRE 改善。&quot;,
+        &quot;missing&quot;: &quot;剛體擬合使用外部 CT 權重及 SIREN 最終輸出的位移，缺少合格內部讀數。原文也未單獨比較由不同內部讀數決定剛性限制的結果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;探頭接觸區域的預定座標、SIREN 預測位移、位移後取樣的 CT 強度與空氣強度參考值。&quot;,
+        &quot;output&quot;: &quot;Lcon 對接觸區域殘留的組織強度施加單側懲罰，使配準結果符合探頭接觸的物理先驗。&quot;,
+        &quot;model&quot;: &quot;CT-US 配準 SIREN 的接觸區域 loss。&quot;,
+        &quot;timing&quot;: &quot;逐 frame 最佳化時，每次迭代查詢 INR 並重新取樣 CT。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2.2 式（2）、§3.2、表 2（L150–166、L276–277、L313–319）。完整方法 TRE 為 3.97 mm、PC 為 0.048，移除 Lcon 後 TRE 為 4.18 mm、PC 為 0.036，TRE 增加 0.21 mm。移除後 Fold 從 0.03% 降至 0.00%。&quot;,
+        &quot;missing&quot;: &quot;限制依據為預定接觸區域及位移後的外部 CT 強度。原文未使用模型內部診斷來決定是否介入或調整限制強度。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;扇形視野、預定扇形頂點、beam direction、預先計算的邊界權重及 SIREN 預測位移。&quot;,
+        &quot;output&quot;: &quot;扇形範圍內的 patch sampling、位移方向分解形成的 Lfan，以及靠近扇形側緣的位移衰減。&quot;,
+        &quot;model&quot;: &quot;CT-US 配準 SIREN 的幾何限制及輸出縮放。&quot;,
+        &quot;timing&quot;: &quot;幾何權重預先計算，取樣、方向限制及位移縮放用於逐 frame 配準。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2.3 式（3）、§3.2、表 2（L167–192、L277–279、L313–319）。完整方法與移除 Lfan 的 TRE 分別為 3.97 mm、3.96 mm，PC 均為 0.048，Fold 均為 0.03%，bone/soft strain ratio 分別為 0.58、0.60。作者指出受限制的近場區域沒有 landmark，因此 TRE 對此項不敏感。&quot;,
+        &quot;missing&quot;: &quot;幾何規則及預先計算的權重未依模型內部讀數調整。表 2 僅列移除 Lfan 的結果，未分別量化 patch sampling 與邊界縮放的獨立效果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;CIRS Model 057A Triple Modality Abdominal Phantom 與 Kyoto Kagaku Dual Modality Human Abdomen Phantom（Model US-22）的四次機器人輔助 CT-US 掃描，每次掃描選取五個 frame 標記 landmark，共 478 對。&quot;,
+        &quot;output&quot;: &quot;TRE、phase-congruency NCC（PC）、Dice、Jacobian folding fraction、bone/soft strain ratio，以及相對 rigid only 的 Wilcoxon signed-rank test。&quot;,
+        &quot;model&quot;: &quot;完整 SIREN 方法、rigid only、Demons、FFD-LCC、FFD-NGF、Farnebäck、MIND-only、LC2-only 與三個移除 loss 項的消融設定。&quot;,
+        &quot;timing&quot;: &quot;逐 frame 配準後評估。TRE 等指標合併四次掃描，bone/soft strain ratio 限於鄰近骨骼的掃描。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3–3.2、表 1–2、§4（L210–269、L271–281、L299–319、L323–327）。表 1 完整方法的 PC、Dice、Fold、TRE 分別為 0.048、0.55、0.03%、3.97 mm，FFD-NGF 分別為 0.053、0.65、1.41%、4.43 mm。完整方法的 TRE 最低，但 PC 與 Dice 低於 FFD-NGF。MIND-only 與 LC2-only 的 TRE 分別為 4.63 mm、4.80 mm，相對 rigid only 的 p 值分別為 0.08、0.88，均未達顯著。表 2 的消融呈現各限制項對配準精度及材料形變的不同影響。&quot;,
+        &quot;missing&quot;: &quot;評測已涵蓋實際配準效果，但未驗證由合格內部讀數驅動的介入。實驗限於 phantom，缺乏 in vivo 評測及 ground truth volumetric deformations。圖 3 圖說的 sub-millimeter 描述不能替代完整資料集的 TRE。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;完整方法具有逐次更新的 loss 與模型參數，也有實際配準成效，但缺少來自模型內部表徵、元件歸因或其他合格內部狀態的 interpretability readout。現有 displacement field 是 SIREN 直接預測的任務輸出。原文未展示由獨立內部讀數決定限制項、介入位置或更新方式的設定。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;計算形式相近，讀取面不符&quot;,
+        &quot;reason&quot;: &quot;§2.1 式（1）從當次 displacement field 計算加權剛體擬合及偏差，形式上涉及彙總統計，但該場是 SIREN 的直接輸出，權重來自 CT 強度。原文未讀取 SIREN 的隱藏層或其他合格內部統計。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.13&quot;,
+        &quot;relation&quot;: &quot;物理語義相近，架構條件不符&quot;,
+        &quot;reason&quot;: &quot;stiffness map 具有組織物理語義，但由外部 CT 資料半自動建立。SIREN 直接預測 displacement field，沒有架構內建的概念瓶頸或原型層。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/closed-form solve&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§2.1 式（1）每次迭代以 closed-form 解求取當前 displacement field 的加權剛體運動，供 Lmat 使用。其輸入仍缺合格讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/becomes objective&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§2.4 將材料剛性、接觸區域、扇形幾何、Jacobian 與外圍平滑限制納入同一個最佳化目標。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/loss term&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;§2.1–2.4 的主要介入直接作用於逐 frame 擬合 SIREN 所使用的 loss，各項限制共同影響參數更新。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/gradient update&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§2.4 使用 Adam 最佳化 SIREN 參數。梯度用於最小化配準目標，未另作元件重要度或歸因讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/scale / mask / reweight&quot;,
+        &quot;relation&quot;: &quot;操作相近&quot;,
+        &quot;reason&quot;: &quot;§2.3 以預先計算的幾何權重逐元素縮放預測位移，權重取決於扇形區域及角度，未由模型內部診斷決定。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Deformable CT-US Registration via&quot;
+      },
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;Anatomy-Aware Implicit Neural Representations&quot;
+      },
+      {
+        &quot;line_start&quot;: 43,
+        &quot;line_end&quot;: 43,
+        &quot;quote&quot;: &quot;arXiv:2610.08419v1  [cs.CV]  6 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 98,
+        &quot;line_end&quot;: 98,
+        &quot;quote&quot;: &quot;we seek a dense displacement field d : R3 → R3 that maximizes the alignment&quot;
+      },
+      {
+        &quot;line_start&quot;: 101,
+        &quot;line_end&quot;: 101,
+        &quot;quote&quot;: &quot;We parameterize d as a sinusoidal implicit&quot;
+      },
+      {
+        &quot;line_start&quot;: 102,
+        &quot;line_end&quot;: 102,
+        &quot;quote&quot;: &quot;neural representation (SIREN [14]) optimized per frame.&quot;
+      },
+      {
+        &quot;line_start&quot;: 112,
+        &quot;line_end&quot;: 112,
+        &quot;quote&quot;: &quot;a per-voxel stiffness map derived semi-automatically from the&quot;
+      },
+      {
+        &quot;line_start&quot;: 114,
+        &quot;line_end&quot;: 114,
+        &quot;quote&quot;: &quot;CT Hounsfield value and spans three orders of magnitude&quot;
+      },
+      {
+        &quot;line_start&quot;: 142,
+        &quot;line_end&quot;: 142,
+        &quot;quote&quot;: &quot;where T⋆ is the κ-weighted least-squares rigid fit to the current field, solved in&quot;
+      },
+      {
+        &quot;line_start&quot;: 143,
+        &quot;line_end&quot;: 143,
+        &quot;quote&quot;: &quot;closed form each iteration.&quot;
+      },
+      {
+        &quot;line_start&quot;: 156,
+        &quot;line_end&quot;: 156,
+        &quot;quote&quot;: &quot;The INR is queried at crescent coordinates x ∈ Γ each&quot;
+      },
+      {
+        &quot;line_start&quot;: 157,
+        &quot;line_end&quot;: 157,
+        &quot;quote&quot;: &quot;iteration, and the CT is sampled at the displaced positions:&quot;
+      },
+      {
+        &quot;line_start&quot;: 176,
+        &quot;line_end&quot;: 176,
+        &quot;quote&quot;: &quot;beam vector ˆb(x) is computed from the predefined fan apex to x, and the&quot;
+      },
+      {
+        &quot;line_start&quot;: 188,
+        &quot;line_end&quot;: 188,
+        &quot;quote&quot;: &quot;Predicted displacements are multiplied element-wise&quot;
+      },
+      {
+        &quot;line_start&quot;: 189,
+        &quot;line_end&quot;: 189,
+        &quot;quote&quot;: &quot;by a precomputed map m(x) ∈ [0, 1]&quot;
+      },
+      {
+        &quot;line_start&quot;: 200,
+        &quot;line_end&quot;: 200,
+        &quot;quote&quot;: &quot;The full objective is L = λNGFLNGF + Lmat + Lfan + Lcon + Lreg + Lband, where&quot;
+      },
+      {
+        &quot;line_start&quot;: 207,
+        &quot;line_end&quot;: 207,
+        &quot;quote&quot;: &quot;is optimized with Adam (lr 3×10−5, gradient clip 1.0) for up to 200 iterations.&quot;
+      },
+      {
+        &quot;line_start&quot;: 223,
+        &quot;line_end&quot;: 223,
+        &quot;quote&quot;: &quot;landmarks after registration (478 landmark pairs across all sweeps; significance&quot;
+      },
+      {
+        &quot;line_start&quot;: 249,
+        &quot;line_end&quot;: 249,
+        &quot;quote&quot;: &quot;Table 1. Quantitative comparison, pooled over all four sweeps (478 landmarks).&quot;
+      },
+      {
+        &quot;line_start&quot;: 254,
+        &quot;line_end&quot;: 254,
+        &quot;quote&quot;: &quot;Method PC ↑ Dice ↑ Fold% ↓ p vs. rigid TRE [mm] ↓&quot;
+      },
+      {
+        &quot;line_start&quot;: 255,
+        &quot;line_end&quot;: 255,
+        &quot;quote&quot;: &quot;Rigid only – – — – 4.79&quot;
+      },
+      {
+        &quot;line_start&quot;: 258,
+        &quot;line_end&quot;: 258,
+        &quot;quote&quot;: &quot;FFD-NGF [6] 0.053 0.65 1.41 7×10−5 4.43&quot;
+      },
+      {
+        &quot;line_start&quot;: 262,
+        &quot;line_end&quot;: 262,
+        &quot;quote&quot;: &quot;Ours 0.048 0.55 0.03 6×10−14 3.97&quot;
+      },
+      {
+        &quot;line_start&quot;: 308,
+        &quot;line_end&quot;: 308,
+        &quot;quote&quot;: &quot;Table 2. Ablation of the loss terms and the data term (pooled over all sweeps;&quot;
+      },
+      {
+        &quot;line_start&quot;: 313,
+        &quot;line_end&quot;: 313,
+        &quot;quote&quot;: &quot;Configuration PC ↑ bone/soft ↓ Fold% ↓ p vs. rigid TRE [mm] ↓&quot;
+      },
+      {
+        &quot;line_start&quot;: 314,
+        &quot;line_end&quot;: 314,
+        &quot;quote&quot;: &quot;w/o Lmat 0.049 1.10 0.03 6×10−15 3.95&quot;
+      },
+      {
+        &quot;line_start&quot;: 315,
+        &quot;line_end&quot;: 315,
+        &quot;quote&quot;: &quot;w/o Lcon 0.036 0.43 0.00 7×10−13 4.18&quot;
+      },
+      {
+        &quot;line_start&quot;: 316,
+        &quot;line_end&quot;: 316,
+        &quot;quote&quot;: &quot;w/o Lfan 0.048 0.60 0.03 5×10−13 3.96&quot;
+      },
+      {
+        &quot;line_start&quot;: 317,
+        &quot;line_end&quot;: 317,
+        &quot;quote&quot;: &quot;MIND data term 0.037 – 0.03 0.08 4.63&quot;
+      },
+      {
+        &quot;line_start&quot;: 318,
+        &quot;line_end&quot;: 318,
+        &quot;quote&quot;: &quot;LC2 data term 0.025 – 0.02 0.88 4.80&quot;
+      },
+      {
+        &quot;line_start&quot;: 319,
+        &quot;line_end&quot;: 319,
+        &quot;quote&quot;: &quot;Full model (ours) 0.048 0.58 0.03 6×10−14 3.97&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。arXiv:2610.08419v1 首次公開於 2026-10-06，符合年份門檻，所附原文未確認正式出版資訊。§2.1–2.4 的完整方法以 CT 強度、探頭接觸區域及扇形幾何提供物理先驗，並對 SIREN 輸出的 displacement field 施加限制。Lmat 每次迭代重新擬合剛體運動，但其計算對象是 SIREN 的任務輸出及外部 CT stiffness map。Lcon、Lfan、Jacobian regularization 與 NGF 同樣未提供獨立的模型內部 interpretability readout。依 G04、G06 與收錄條件一，這些輸出層級的物理限制及常規最佳化不足以成立正式 loop。表 1、表 2 已驗證配準效果與各限制項的作用，具有可重用的 loss 設計及評測元件，因此列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.08419v1&quot;,
+    &quot;source_sha256&quot;: &quot;1be9cf473eb3cac24017fb5cd781bd8808e8e47cbf547bf7e73ebabe7aca66da&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2610.08419v1&quot;,
+    &quot;research_purpose&quot;: &quot;改善光學追蹤初始對位後的 CT-US slice-to-volume registration，補償超音波探頭接觸引起的軟組織形變，同時維持骨骼剛性、減少非物理形變與拓撲折疊。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

@@ -2,8 +2,217 @@
   &quot;id&quot;: &quot;2610.07583&quot;,
   &quot;title&quot;: &quot;Mechanistic Interpretability of Atmospheric Rivers in GraphCast&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.07583&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.07583&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;GraphCast 的 SAE 特徵讀取、依 IVT 關聯及 spatial containment 辨識概念、以 SAE decoder 回寫內部 activation 的 steering 方法，以及區分偵測型與具有因果作用之概念的預報比較。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;GraphCast 第 0、8、15 層的 512 維 mesh-node activations。GraphCast 使用 ERA5 資料，預報時間間隔為 6 小時。&quot;,
+        &quot;output&quot;: &quot;六個 SAE 各自產生 4,096 維稀疏字典，每筆樣本保留 32 個 active latents。Matryoshka SAE 額外提供五組依重要性排序的 prefix groups。&quot;,
+        &quot;model&quot;: &quot;GraphCast，16 層 GNN。搭配 Standard Top-K SAE 與 Matryoshka Top-K SAE。&quot;,
+        &quot;timing&quot;: &quot;在既有 GraphCast 上離線訓練 SAE，分別分析三個深度的內部表徵。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §1–2、圖 1、圖 4、附錄 A 表 1 與圖 5（L41–49、L57–62、L68–79、L169–185、L309–328、L358–364）。兩種 SAE 使用相同字典寬度與 sparsity budget。Matryoshka SAE 的主要 AR 概念在不同深度均位於核心群組。兩種架構的 reconstruction loss 採不同 normalization，原文限定只能比較各自的訓練趨勢。&quot;,
+        &quot;missing&quot;: &quot;SAE 訓練及重建表現屬讀數工具建構。第 0、15 層與 Standard SAE 未提供相應的主要預報控制結果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Matryoshka SAE 第 8 層各 latent 的節點與時間啟動紀錄、四個區域的 IVT，以及候選 parent–child 配對。&quot;,
+        &quot;output&quot;: &quot;辨識 CONCEPT 99 為全球 AR 強度相關概念，並辨識 CONCEPT 3153 為偏向高強度事件的子概念。&quot;,
+        &quot;model&quot;: &quot;GraphCast 第 8 層的 Matryoshka SAE。&quot;,
+        &quot;timing&quot;: &quot;離線分析 SAE 特徵，整理概念關係並選定介入對象。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1、圖 2、附錄 B（L93–94、L101–126、L368–401）。CONCEPT 99 在四個區域的全期平均相關係數為 r = 0.51。CONCEPT 3153 對 CONCEPT 99 的 spatial containment 為 0.953，95% CI 為 [0.949, 0.956]，共 15,203 次 firing events。次高者為 0.735，95% CI 為 [0.730, 0.739]。兩者啟動位置的平均 IVT 分別為 570 與 460 kg m−1s−1，IVT 超過 750 kg m−1s−1 的比例分別為 26% 與 14%。附錄 B 在 1,835,008 組候選配對中得到 containment 中位數 0.003，僅 1,436 組達到 0.9。&quot;,
+        &quot;missing&quot;: &quot;大量配對及 firing events 驗證的是特徵關聯與巢狀結構。附錄 B 的 negative control 未在相同介入預算下比較隨機特徵與所選特徵對預報的影響。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;GraphCast 第 8 層的 Matryoshka SAE CONCEPT 99、其 decoder direction，以及介入倍率 β。&quot;,
+        &quot;output&quot;: &quot;將概念強度變化解碼並加回 mesh-node activations，產生不同概念強度下的全球五日預報。&quot;,
+        &quot;model&quot;: &quot;GraphCast 第 8 層的 forward activation，介入對象為 Matryoshka SAE CONCEPT 99。&quot;,
+        &quot;timing&quot;: &quot;推論期間於每個 rollout step 寫入。附錄 C 式（2）將 Matryoshka 的轉換描述為事先計算的固定場，正文則描述按 SAE code 縮放，原文未進一步釐清主圖是否逐步重算當下的 code。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2、圖 3、附錄 C 式（2）（L127–132、L136–152、L413–418、L432–440）。β = 1 為未編輯基準，β = 0 移除概念，β &gt; 1 增強概念。2021-11-13 初始化的五日 rollout 中，AR 範圍內的降水隨概念強度單調變化，10 m 風速幾乎不變。移除概念使 IVT、column water vapor 與降水同步降低。強烈增強時，IVT 與 column water vapor 起初增加，隨後在一天內低於未編輯基準。&quot;,
+        &quot;missing&quot;: &quot;圖 3 僅提供一次初始化的 rollout。所附原文未列出各倍率對應的精確預報數值、跨初始化日期的效果統計或獨立事件集合的介入比較，未達 G10 的資料集層級控制證據要求。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;第 8 層 Matryoshka SAE 的 CONCEPT 3153，採用與 CONCEPT 99 相同的因果測試。&quot;,
+        &quot;output&quot;: &quot;作者報告未觀察到預報介入效果，將該概念解釋為偵測較強 AR 的特徵。&quot;,
+        &quot;model&quot;: &quot;GraphCast 第 8 層的 Matryoshka SAE 子概念。&quot;,
+        &quot;timing&quot;: &quot;預報推論期間的探索性介入。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2 與 §4（L152–164、L186–195）。作者明示相同因果測試未產生效果，並註明結果未展示。此結果可與 CONCEPT 99 的預報反應形成定性對照。&quot;,
+        &quot;missing&quot;: &quot;原文未展示 CONCEPT 3153 的介入曲線、數值或不確定性估計。依 G10，探索性因果診斷的 null 結果保留為候選負結果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Standard SAE 或 Matryoshka SAE 的指定 latent、decoder direction、原始 activation 尺度及預定概念值。&quot;,
+        &quot;output&quot;: &quot;將已啟動概念按倍率縮放，或對未啟動概念寫入指定值，再轉回 GraphCast 原始 activation 單位。&quot;,
+        &quot;model&quot;: &quot;GraphCast 搭配 Standard SAE 或 Matryoshka SAE。&quot;,
+        &quot;timing&quot;: &quot;附錄 C 式（1）要求 Standard SAE 在 forward pass 取得當下節點的 activation magnitude。式（2）使用 Matryoshka SAE 訓練期間取得的固定尺度。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 附錄 C（L402–440）提供兩種 normalization 的轉換方式及兩種概念修改公式。正文 §3.2 明確展示的是 CONCEPT 99 的倍率介入。&quot;,
+        &quot;missing&quot;: &quot;未見 Standard SAE 或對未啟動概念寫入指定值的獨立主要量化預報比較。公式本身不足以確認這些設定已完成任務效果驗證。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;CONCEPT 99 已有實際模型介入及雙向預報變化的單次 rollout 證據，缺跨獨立預報案例的資料集層級量化控制結果。CONCEPT 3153 僅有探索性 null 結果的文字敘述。Standard SAE 缺對應的介入成效比較。&quot;,
+    &quot;missing&quot;: [
+      &quot;E&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.07&quot;,
+        &quot;relation&quot;: &quot;相符&quot;,
+        &quot;reason&quot;: &quot;以 GraphCast 的 mesh-node activations 訓練 Standard SAE 與 Matryoshka SAE，從稀疏字典辨識 AR 相關 latent，並選定 CONCEPT 99 與 CONCEPT 3153 進行介入。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;次要分析元件相符&quot;,
+        &quot;reason&quot;: &quot;跨節點及時間計算 SAE latent 的 firing rate、與 IVT 的相關性及 spatial containment，用於辨識概念關係。依被打分對象的優先規則，主要讀數仍為 read.07。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;概念選取階段相符&quot;,
+        &quot;reason&quot;: &quot;依區域 IVT 關聯辨識最強的全球 AR 概念，再依 spatial containment 找出其高度且排他性巢狀的子概念，作為因果介入的比較對象。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/scale / mask / reweight&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.2 以倍率 β 縮放指定 SAE code，包含移除、維持原狀及增強，透過 decoder 將變化寫回 GraphCast 的內部 activation。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/forward activation&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;直接改動 GraphCast 第 8 層的 mesh-node activations，對應 mech.05。後續預報中的降水、IVT、column water vapor 與風速為觀察結果。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Mechanistic Interpretability of Atmospheric Rivers in&quot;
+      },
+      {
+        &quot;line_start&quot;: 51,
+        &quot;line_end&quot;: 51,
+        &quot;quote&quot;: &quot;Tackling Climate Change with Machine Learning: workshop at NeurIPS 2026.&quot;
+      },
+      {
+        &quot;line_start&quot;: 53,
+        &quot;line_end&quot;: 53,
+        &quot;quote&quot;: &quot;arXiv:2610.07583v1  [cs.LG]  6 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 45,
+        &quot;line_end&quot;: 45,
+        &quot;quote&quot;: &quot;SAEs [17] and Matryoshka SAEs [18], at layers 0, 8, and 15 within the model&quot;
+      },
+      {
+        &quot;line_start&quot;: 58,
+        &quot;line_end&quot;: 58,
+        &quot;quote&quot;: &quot;a 16-layer processor updates the 512-dimensional mesh-node activations&quot;
+      },
+      {
+        &quot;line_start&quot;: 94,
+        &quot;line_end&quot;: 94,
+        &quot;quote&quot;: &quot;dictionary’s strongest global AR concept, with a full-period mean correlation of r = 0.51&quot;
+      },
+      {
+        &quot;line_start&quot;: 114,
+        &quot;line_end&quot;: 114,
+        &quot;quote&quot;: &quot;CONCEPT 3153 is contained in 99 at ˆc = 0.953 (95% CI [0.949, 0.956],&quot;
+      },
+      {
+        &quot;line_start&quot;: 115,
+        &quot;line_end&quot;: 115,
+        &quot;quote&quot;: &quot;n = 15,203 firing events); 99’s next-most-contained latent reaches only 0.735&quot;
+      },
+      {
+        &quot;line_start&quot;: 128,
+        &quot;line_end&quot;: 128,
+        &quot;quote&quot;: &quot;To test causality, we scale a concept’s SAE code by a factor β at layer 8 and decode the change&quot;
+      },
+      {
+        &quot;line_start&quot;: 129,
+        &quot;line_end&quot;: 129,
+        &quot;quote&quot;: &quot;back into the mesh-node activations at every rollout step, so β &gt; 1 amplifies the concept, β = 1&quot;
+      },
+      {
+        &quot;line_start&quot;: 130,
+        &quot;line_end&quot;: 130,
+        &quot;quote&quot;: &quot;is the unedited baseline, and β = 0 removes it&quot;
+      },
+      {
+        &quot;line_start&quot;: 131,
+        &quot;line_end&quot;: 131,
+        &quot;quote&quot;: &quot;CONCEPT 99 moves within-AR precipitation strongly and monotonically while leaving wind nearly&quot;
+      },
+      {
+        &quot;line_start&quot;: 136,
+        &quot;line_end&quot;: 136,
+        &quot;quote&quot;: &quot;Figure 3: CONCEPT 99 dialed over a 5-day rollout of global ARs&quot;
+      },
+      {
+        &quot;line_start&quot;: 137,
+        &quot;line_end&quot;: 137,
+        &quot;quote&quot;: &quot;(initialized 13 Nov 2021, four years past the SAE training period).&quot;
+      },
+      {
+        &quot;line_start&quot;: 147,
+        &quot;line_end&quot;: 147,
+        &quot;quote&quot;: &quot;and both fall below baseline&quot;
+      },
+      {
+        &quot;line_start&quot;: 154,
+        &quot;line_end&quot;: 154,
+        &quot;quote&quot;: &quot;test to CONCEPT 3153 pro-&quot;
+      },
+      {
+        &quot;line_start&quot;: 155,
+        &quot;line_end&quot;: 155,
+        &quot;quote&quot;: &quot;duced no effect (not shown).&quot;
+      },
+      {
+        &quot;line_start&quot;: 186,
+        &quot;line_end&quot;: 186,
+        &quot;quote&quot;: &quot;We characterized only one&quot;
+      },
+      {
+        &quot;line_start&quot;: 325,
+        &quot;line_end&quot;: 325,
+        &quot;quote&quot;: &quot;GraphCast mesh activation to a dictionary of 4,096 latents and keeps the k = 32 largest per-sample&quot;
+      },
+      {
+        &quot;line_start&quot;: 388,
+        &quot;line_end&quot;: 388,
+        &quot;quote&quot;: &quot;0–511) with every later-group latent (1,835,008 pairs) and compute c.&quot;
+      },
+      {
+        &quot;line_start&quot;: 390,
+        &quot;line_end&quot;: 390,
+        &quot;quote&quot;: &quot;1.8 million unrelated pairs is in effect a random pairing, so the sweep is its own negative control.&quot;
+      },
+      {
+        &quot;line_start&quot;: 417,
+        &quot;line_end&quot;: 417,
+        &quot;quote&quot;: &quot;decoded change δzc Wdec[c] back into the activation, either scaling an already-active concept to β&quot;
+      },
+      {
+        &quot;line_start&quot;: 439,
+        &quot;line_end&quot;: 439,
+        &quot;quote&quot;: &quot;so the whole edit is a fixed field, computed once over the training period and added to the activations&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。arXiv:2610.07583v1 首次公開於 2026-10-06，符合年份門檻。首頁另標示 NeurIPS 2026 的 Tackling Climate Change with Machine Learning workshop，所附原文未能確認正式出版資訊。§3.2 確實以 Matryoshka SAE 的 CONCEPT 99 為介入對象，改變 GraphCast 第 8 層的 mesh-node activations，並觀察到降水預測隨介入強度雙向變化。然而圖 3 僅呈現以 2021-11-13 初始化的一次全球五日 rollout，未報跨初始化日期或獨立事件集合的介入效果統計。CONCEPT 3153 的探索性介入則明示未觀察到效果，未展示量化結果。依 G10 的單例及探索性負結果規則，列為 candidate。Standard SAE 的介入公式僅見附錄，未見相應的主要介入結果。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.07583v1&quot;,
+    &quot;source_sha256&quot;: &quot;4426504c934fb291ce4c94f87369682bad6452a48465a7e9dbbe992a4297654e&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2610.07583v1&quot;,
+    &quot;research_purpose&quot;: &quot;研究 GraphCast 是否在未直接接受 IVT 監督的情況下形成穩定的 atmospheric river 強度表徵，分析相關 SAE 概念的跨層組織及巢狀關係，並以 activation steering 區分能偵測現象的概念與實際影響天氣預報的概念。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

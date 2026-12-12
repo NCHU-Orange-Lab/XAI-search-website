@@ -2,8 +2,273 @@
   &quot;id&quot;: &quot;2610.07588&quot;,
   &quot;title&quot;: &quot;Personal-Agent Mediated Recommendation with Cross-Platform User History&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.07588&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.07588&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;PAMO 的跨平台歷史依賴分數、具 value floor 的 rank-aware advantage 重分配、GRPO 訓練介入，以及 MediateRec 的固定候選推薦評測與事後 rationale 標註。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;固定的推薦候選與平台排序、平台內歷史、全部跨平台歷史，以及凍結於當次更新的 rollout policy 所生成的 visible rationale。&quot;,
+        &quot;output&quot;: &quot;每個 response 一個 personal mediation support 分數，計算同一 rationale 在完整歷史與移除全部跨平台歷史兩種條件下的 log-probability 差，再依 rationale 長度正規化。&quot;,
+        &quot;model&quot;: &quot;Qwen3-4B-Instruct-2507 個人推薦 agent，文字模態。計分來自當次更新的 rollout policy。&quot;,
+        &quot;timing&quot;: &quot;RL 訓練期間，每次更新先產生完整歷史條件的 rollout，再對相同 rationale 執行一次 within-only teacher-forced scoring。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5.1 式（7）至（8）、§6.1.2、附錄 A.4 與 B.5（L307–330、L519–528、L1025–1034、L1274–1280）。原文明確保留平台提案及平台內歷史，移除整組跨平台歷史，每個 response 取得一個停止梯度的分數。作者亦說明該分數只衡量歷史依賴程度，無法單獨判斷歷史是否正確或有用。&quot;,
+        &quot;missing&quot;: &quot;依 T29，缺少個別輸入元素的擾動歸因。整組文字歷史的條件差異無法對應 read.01。固定 likelihood 算式也未提供 G08 所要求的語義判斷。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;逐 response 的 personal mediation support、各 cutoff 的 rollout 命中結果、固定平台命中結果，以及相對平台的 NDCG 變化幅度。&quot;,
+        &quot;output&quot;: &quot;各 active cutoff 的受限分配權重與重新分配後的 signed advantage，再依 NDCG 邊際效用合成逐 response 的 advantage。&quot;,
+        &quot;model&quot;: &quot;Qwen3-4B-Instruct-2507 的 PAMO 訓練控制流程。平台排序固定，由 SASRec 與 Claude Sonnet 4.6 事先產生。&quot;,
+        &quot;timing&quot;: &quot;每次 RL 更新取得 rollout 與 support 分數後，在計算 GRPO objective 前執行。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5.2–5.4 式（9）至（26）、附錄 B.1–B.4（L331–488、L1078–1258）。只重分配與平台命中結果不同的 rollout，其他 rollout 保留原有 group-relative advantage。Proposition 1 證明各 cutoff 的正負 advantage 總量保持不變，且分配後的平均方向一致 NDCG 幅度不低於 uniform allocation。Theorem 1 的最適性限於固定 rollout 群組的一階局部重分配。主實驗採 κ = 0.5（§6.4.1，L666–672）。&quot;,
+        &quot;missing&quot;: &quot;控制決策與寫入方式均已實作。驅動重分配的 support 缺合格讀數。理論結果亦未保證整體 neural policy 的全域最適性或測試集效用改善。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;PAMO 重分配後的 response-level advantage、完整歷史 rollout 及其 token log-probabilities。&quot;,
+        &quot;output&quot;: &quot;透過 clipped token-level GRPO objective 更新的個人推薦 agent，推論時由該 agent 直接生成最終 top-10 排序。&quot;,
+        &quot;model&quot;: &quot;Qwen3-4B-Instruct-2507，以相同 SFT checkpoint 初始化 PAMO 與 GRPO。SFT 使用 Claude Sonnet 4.6 提供的 2,000 筆示範。&quot;,
+        &quot;timing&quot;: &quot;訓練共 400 次更新，每次使用 64 個 prompts，每個 prompt 產生 8 個 rollouts。測試時每個 episode 生成一次 response，沒有額外 PAMO 推論元件。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §6.1–6.2、表 2–3、附錄 B.5 式（52）至（53）（L509–536、L546–597、L1262–1280）。GRPO 與 PAMO 共用 SFT 初始化、資料、rollout 預算、optimizer 與更新預算。依 GRPO 至 PAMO 的順序，Movie 的 HR@10 為 61.2% 至 62.2%，NDCG@10 為 0.408 至 0.426。Toy 為 53.4% 至 54.8%、0.355 至 0.372。Grocery 為 48.8% 至 50.6%、0.314 至 0.335。Beauty 為 51.2% 至 51.7%、0.319 至 0.333。OpenPlay 為 47.4% 至 47.9%、0.267 至 0.284。OpenPlay 的 harmful override 由 7.1% 降至 6.0%，rescue 由 13.8% 降至 13.2%，平均替換項目數均為 3.40。Movie 的 harmful override 則由 3.9% 升至 4.0%。&quot;,
+        &quot;missing&quot;: &quot;已驗證實際訓練介入及推薦輸出成效。正式收錄缺少符合定義的上游 interpretability readout。作者明示沒有額外推論期 PAMO 元件。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;PAMO 的相同 support 分數、不同 κ 設定，以及保留或移除 value floor 的 advantage 分配方式。&quot;,
+        &quot;output&quot;: &quot;四個 Amazon proxy 測試集平均的 HR@10 與 NDCG@10，以及 support 強度與 value floor 的消融結果。&quot;,
+        &quot;model&quot;: &quot;Qwen3-4B-Instruct-2507 的完整 PAMO、PAMO w/o Value Floor 與 κ = 0 的 uniform allocation 對照。&quot;,
+        &quot;timing&quot;: &quot;訓練設定比較及完成訓練後的測試集評估。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §6.4、圖 3、附錄 B.1（L610–615、L649–683、L1088–1104）。κ = 0 時恢復 centered NDCG supervision。完整 PAMO 將 κ 提高至 0.5 時兩項指標均改善，κ = 0.75 時表現轉弱。移除 value floor 後，各受測非零 support 強度的表現均低於 κ = 0 基線。原文未提供可精確核對的各折線資料點數值。&quot;,
+        &quot;missing&quot;: &quot;這項消融驗證 support 與 value floor 的組合效果。沿用相同整體歷史分數，未補足個別元素歸因或其他合格讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Amazon Reviews 2023 的 Movie、Toy、Grocery、Beauty，以及 OpenPlay 的 Steam、Nintendo、Xbox 歷史。每個 episode 包含一個保留目標及 49 個負例。&quot;,
+        &quot;output&quot;: &quot;固定的 50 項候選、平台排序、個人 agent 的 top-10 排序，以及 HR、NDCG、rescue、harmful override 和平均替換項目數。&quot;,
+        &quot;model&quot;: &quot;MediateRec benchmark。平台使用 SASRec 與 Claude Sonnet 4.6，個人 agent 包含 Qwen3-4B-Instruct-2507 各訓練設定及 Claude Haiku 4.5、Sonnet 4.6、Opus 4.6。&quot;,
+        &quot;timing&quot;: &quot;建構固定平台提案後，進行訓練、已見平台測試、未見平台移轉測試及獨立外部測試。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4、表 1、§6.3、圖 2、附錄 A（L198–293、L598–609、L618–648、L944–1076）。Movie 與 Toy 各有 5,000 筆訓練、1,000 筆驗證及 2,000 筆測試 episode。Grocery 與 Beauty 各有 2,000 筆測試 episode。OpenPlay 的 645 名使用者只供外部測試。圖 2 比較五個測試集的 macro average，PAMO 使用完整歷史相較 within-only，HR@10 增加 3.01 個百分點，NDCG@10 增加 0.017。附錄 A.5 說明所有候選集均包含目標，因此評估範圍限於固定候選排序。&quot;,
+        &quot;missing&quot;: &quot;完整歷史與 within-only 的比較屬輸入資訊貢獻評測，沒有由比較結果驅動的額外模型介入。原文註腳說明 benchmark 須待內部核准後發布，所附資料無法確認實際發布狀態。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;PAMO 成功救回平台 top-10 遺漏目標的 900 筆測試 episode，各筆 visible rationale 及相應跨平台紀錄。&quot;,
+        &quot;output&quot;: &quot;由 Claude Sonnet 4.6 判定的主要推薦依據類別與比例。&quot;,
+        &quot;model&quot;: &quot;Claude Sonnet 4.6 作為語義標註模型，評讀 PAMO 所生成的中間 rationale。&quot;,
+        &quot;timing&quot;: &quot;完成測試並辨識成功 rescue 後進行事後分析。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §6.5.1–6.5.2、圖 4–5（L684–757）。作者報告 72% 的成功 rescue 主要由跨平台使用者資訊驅動，其中 interests and fandom 為 28%、household and family 為 19%、lifestyle, diet, and health 為 14%。圖 4 另展示一例修正排序與一例保留排序。&quot;,
+        &quot;missing&quot;: &quot;語義評讀符合 read.12 的元件定義。原文僅將標註用於成功案例分析，未呈現由標註結果驅動的訓練或推論決策、模型回寫及其介入效果。兩個定性案例亦不足以單獨建立正式 loop。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;主要訓練流程缺少合格的 interpretability readout。跨平台歷史整組遮蔽只產生逐 response 的整體 likelihood 差，沒有個別輸入元素的貢獻分數或模型內部狀態讀數。另有語義評讀的事後分析缺少據此決定介入、實際回寫及驗證介入效果的連結。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;pi&quot;,
+      &quot;U&quot;,
+      &quot;E&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.01&quot;,
+        &quot;relation&quot;: &quot;方法相近，未符合定義&quot;,
+        &quot;reason&quot;: &quot;§5.1 式（8）固定平台提案與 rationale，一次遮蔽全部跨平台文字紀錄。附錄 A.4 顯示該欄可包含最多 50 筆紀錄。分數落在整個 response，沒有個別紀錄、token 或獨立模態的歸因，依 T29 不成立。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M1/generated text / CoT&quot;,
+        &quot;relation&quot;: &quot;讀取對象相符&quot;,
+        &quot;reason&quot;: &quot;§5.1 明確以 FINAL: 標記之前的 visible rationale 作為重新計分對象。§6.5.1 另由 Claude Sonnet 4.6 評讀這些 rationale。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.12&quot;,
+        &quot;relation&quot;: &quot;僅事後分析元件相符&quot;,
+        &quot;reason&quot;: &quot;§6.5.1 使用 Claude Sonnet 4.6 判讀 rationale 與跨平台紀錄，辨識成功修正的主要依據，符合語義評讀的用途。PAMO 訓練使用的是固定 likelihood 算式，沒有使用這些語義判斷。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/becomes objective&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§5.3 式（17）至（21）將 support 分數轉成受 value floor 約束的分配權重，再形成供 GRPO objective 使用的 response-level advantage。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/reward / preference signal&quot;,
+        &quot;relation&quot;: &quot;寫入位置相符&quot;,
+        &quot;reason&quot;: &quot;§5.3.2 與附錄 B.5 明確改寫 rollout 的 advantage 分配，保留原始 NDCG 效用及各 cutoff 的正負 advantage 總量。依 B19，直接作用位置為 RL advantage。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/scale / mask / reweight&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;式（18）與（19）依 support 及平台相對 NDCG 幅度重分配權重，僅改動各 cutoff 中與平台結果不同的 rollout。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;mech.02&quot;,
+        &quot;relation&quot;: &quot;介入機制相符&quot;,
+        &quot;reason&quot;: &quot;附錄 B.5 式（53）將重分配後的 advantage 用於 clipped token-level GRPO objective，屬訓練目標介入。正式收錄仍缺合格讀數。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Personal-Agent Mediated Recommendation with&quot;
+      },
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;Cross-Platform User History&quot;
+      },
+      {
+        &quot;line_start&quot;: 48,
+        &quot;line_end&quot;: 48,
+        &quot;quote&quot;: &quot;arXiv:2610.07588v1  [cs.AI]  6 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 174,
+        &quot;line_end&quot;: 174,
+        &quot;quote&quot;: &quot;proposal and history, the agent generates a visible rationale R followed by a ranked final slate:&quot;
+      },
+      {
+        &quot;line_start&quot;: 313,
+        &quot;line_end&quot;: 313,
+        &quot;quote&quot;: &quot;proposal fixed and removes only the cross-platform history.&quot;
+      },
+      {
+        &quot;line_start&quot;: 315,
+        &quot;line_end&quot;: 315,
+        &quot;quote&quot;: &quot;We score the visible rationale rather than the final identifier span.&quot;
+      },
+      {
+        &quot;line_start&quot;: 324,
+        &quot;line_end&quot;: 324,
+        &quot;quote&quot;: &quot;cg = 1 |Rg | log π¯θ (Rg | B, H) π¯θ (Rg | B, H −) . (8)&quot;
+      },
+      {
+        &quot;line_start&quot;: 330,
+        &quot;line_end&quot;: 330,
+        &quot;quote&quot;: &quot;stop gradients through it, and attach one score to the response as a whole.&quot;
+      },
+      {
+        &quot;line_start&quot;: 362,
+        &quot;line_end&quot;: 362,
+        &quot;quote&quot;: &quot;PAMO modifies advantages only for responses whose top-k outcome differs from the platform.&quot;
+      },
+      {
+        &quot;line_start&quot;: 385,
+        &quot;line_end&quot;: 385,
+        &quot;quote&quot;: &quot;uniform allocation, a constraint we call the value floor.&quot;
+      },
+      {
+        &quot;line_start&quot;: 413,
+        &quot;line_end&quot;: 413,
+        &quot;quote&quot;: &quot;The allocation changes only which platform-disagreement rollouts receive the fixed signed advantage mass&quot;
+      },
+      {
+        &quot;line_start&quot;: 432,
+        &quot;line_end&quot;: 432,
+        &quot;quote&quot;: &quot;which is used in the same clipped token-level GRPO objective as the matched outcome-only baseline&quot;
+      },
+      {
+        &quot;line_start&quot;: 509,
+        &quot;line_end&quot;: 509,
+        &quot;quote&quot;: &quot;All trainable personal agents use Qwen3-4B-Instruct-2507 as the backbone.&quot;
+      },
+      {
+        &quot;line_start&quot;: 514,
+        &quot;line_end&quot;: 514,
+        &quot;quote&quot;: &quot;the matched outcome-only RL baseline and uses NDCG@10 as its reward.&quot;
+      },
+      {
+        &quot;line_start&quot;: 515,
+        &quot;line_end&quot;: 515,
+        &quot;quote&quot;: &quot;training data, rollout budget, optimizer, and update budget, differing only in advantage reallocation.&quot;
+      },
+      {
+        &quot;line_start&quot;: 548,
+        &quot;line_end&quot;: 548,
+        &quot;quote&quot;: &quot;PAMO improves both HR@10 and NDCG@10 over GRPO&quot;
+      },
+      {
+        &quot;line_start&quot;: 563,
+        &quot;line_end&quot;: 563,
+        &quot;quote&quot;: &quot;+GRPO 38.6 47.4 61.2 0.328 0.364 0.408 9.2 3.9 2.71 33.9 41.0 53.4 0.286 0.315 0.355 11.2 5.6 3.64&quot;
+      },
+      {
+        &quot;line_start&quot;: 564,
+        &quot;line_end&quot;: 564,
+        &quot;quote&quot;: &quot;+PAMO 41.0 49.0 62.2 0.351 0.384 0.426 10.3 4.0 2.76 35.0 42.2 54.8 0.302 0.332 0.372 11.9 4.8 3.31&quot;
+      },
+      {
+        &quot;line_start&quot;: 573,
+        &quot;line_end&quot;: 573,
+        &quot;quote&quot;: &quot;+GRPO 28.8 35.4 48.8 0.244 0.271 0.314 8.4 4.7 2.87 29.4 37.8 51.2 0.241 0.276 0.319 8.9 6.3 3.19&quot;
+      },
+      {
+        &quot;line_start&quot;: 574,
+        &quot;line_end&quot;: 574,
+        &quot;quote&quot;: &quot;+PAMO 30.4 37.5 50.6 0.264 0.292 0.335 10.0 4.5 2.96 31.1 39.1 51.7 0.260 0.293 0.333 8.6 5.5 3.05&quot;
+      },
+      {
+        &quot;line_start&quot;: 585,
+        &quot;line_end&quot;: 585,
+        &quot;quote&quot;: &quot;+GRPO 22.2 30.7 47.4 0.179 0.214 0.267 13.8 7.1 3.40&quot;
+      },
+      {
+        &quot;line_start&quot;: 586,
+        &quot;line_end&quot;: 586,
+        &quot;quote&quot;: &quot;+PAMO 26.2 32.7 47.9 0.208 0.235 0.284 13.2 6.0 3.40&quot;
+      },
+      {
+        &quot;line_start&quot;: 674,
+        &quot;line_end&quot;: 674,
+        &quot;quote&quot;: &quot;We next remove the value floor while retaining&quot;
+      },
+      {
+        &quot;line_start&quot;: 679,
+        &quot;line_end&quot;: 679,
+        &quot;quote&quot;: &quot;baseline across the tested support strengths, whereas full PAMO improves both HR@10 and NDCG@10.&quot;
+      },
+      {
+        &quot;line_start&quot;: 687,
+        &quot;line_end&quot;: 687,
+        &quot;quote&quot;: &quot;annotate the visible rationales of the 900 test episodes in which the platform top-10 misses the target and&quot;
+      },
+      {
+        &quot;line_start&quot;: 688,
+        &quot;line_end&quot;: 688,
+        &quot;quote&quot;: &quot;PAMO recovers it. Using Claude Sonnet 4.6 as the annotator over each rationale and its corresponding&quot;
+      },
+      {
+        &quot;line_start&quot;: 690,
+        &quot;line_end&quot;: 690,
+        &quot;quote&quot;: &quot;Figure 5 shows that cross-platform user context is the primary driver in 72% of rescues&quot;
+      },
+      {
+        &quot;line_start&quot;: 1027,
+        &quot;line_end&quot;: 1027,
+        &quot;quote&quot;: &quot;and up to 50 cross-platform records.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1275,
+        &quot;line_end&quot;: 1275,
+        &quot;quote&quot;: &quot;scores and allocation weights are detached from gradient computation.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1280,
+        &quot;line_end&quot;: 1280,
+        &quot;quote&quot;: &quot;PAMO therefore leaves the rollout budget unchanged and adds no inference-time component.&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文一致。首頁標示 arXiv:2610.07588v1，首次公開日為 2026-10-06，符合年份門檻。正文另標示 2026-10-07，未提供正式出版資訊。PAMO 確實將 personal mediation support 用於重新分配 GRPO advantage，並在五個資料集驗證推薦成效。然而，§5.1 式（8）一次移除整組跨平台歷史，以同一段 rationale 在兩種輸入條件下的平均 log-probability 差取得每個 response 的單一分數。附錄 A.4 確認跨平台歷史由多筆文字紀錄組成，未逐筆歸因，也未移除獨立模態。依 T29 與 G04，這項整體輸入條件比較不構成 read.01。計算過程亦未對中間推理提供語義診斷，不符合 G08 的 read.12。§6.5 的 Claude Sonnet 4.6 語義標註屬事後分析，未回寫訓練或推薦決策。全文無合格 loop，但 advantage 重分配方法、MediateRec benchmark 與對照實驗均可重用，因此列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.07588v1&quot;,
+    &quot;source_sha256&quot;: &quot;efc325a63225c334f4ab65766018b75791b58b5aed70b519087f87b2280671f6&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2610.07588v1&quot;,
+    &quot;research_purpose&quot;: &quot;研究個人 LLM agent 如何利用使用者授權的跨平台歷史，選擇性修正或保留既有平台推薦排序，提升推薦準確率並減少錯誤覆寫。另建立 MediateRec benchmark，評估已見平台、未見平台及真實跨平台環境中的推薦表現。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

@@ -2,8 +2,286 @@
   &quot;id&quot;: &quot;2610.08095&quot;,
   &quot;title&quot;: &quot;Natural Language Questions as an Interface for Knowledge Graphs: QRAKEN Graph Distillation and Semantic Self-Healing&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.08095&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.08095&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;QRAKEN 的離線 TTQL graph distillation、三階段 SPARQL validator、依診斷重新提示的 self-healing controller，以及 CK25 的任務成效與成本評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;外部 RDF knowledge graph 的 SPARQL endpoint、類別及屬性資料、每類抽樣數量與最大路徑深度。&quot;,
+        &quot;output&quot;: &quot;供 LLM 使用的 TTQL，包含 multi-hop patterns、conditional frequencies 與 path-conditioned literal examples，另產出供 validator 使用的 co-occurrence matrix。&quot;,
+        &quot;model&quot;: &quot;QRAKEN Graph Distiller，處理外部 RDF knowledge graph。下游為文字生成 LLM。&quot;,
+        &quot;timing&quot;: &quot;每個 graph 離線建構一次，跨問題共用。CK25 主實驗採每類 100 個樣本及最大深度 5。&quot;,
+        &quot;verified&quot;: &quot;所附 2026 年 GLOW／ISWC Workshops 版本，§4.1–4.3、圖 1、Listing 1、§5.2（L175–183、L222–226、L237–253、L282–310、L350–354）。CK25 的 TTQL 為 2,181 行、122 KB，約為 970 KB Turtle 檔案的 12%。§5.6（L507–510）報告離線作業約需 15 分鐘。§6（L601–607）說明完整 CK25 產物已釋出，Graph Distiller 本身未公開。&quot;,
+        &quot;missing&quot;: &quot;統計來源為外部圖資料，缺合格模型內部讀數。§5.8 明示未測量抽樣數量與深度對 F1 的敏感度。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;使用者自然語言問題、TTQL 說明及完整 TTQL patterns、僅 co-occurrence matrix 或自動產生的 SHACL shapes。&quot;,
+        &quot;output&quot;: &quot;包含圖資料描述的 prompt 與生成的候選 SPARQL。A2、A4、A8 停用 self-healing，用於隔離 context 的影響。&quot;,
+        &quot;model&quot;: &quot;gpt-4.1-mini、gpt-5.4、Ornith-1.5、Qwen3.6。後兩者為本機執行的 35B-A3B、4-bit MoE 模型。&quot;,
+        &quot;timing&quot;: &quot;推論時，在首次生成前加入預先準備的 context。停用 self-healing 時迭代預算為 1。&quot;,
+        &quot;verified&quot;: &quot;所附 2026 年 GLOW／ISWC Workshops 版本，§4.4、§5.4–5.5、表 1（L313–316、L396–404、L449–479、L489–501）。按 gpt-4.1-mini、gpt-5.4、Ornith-1.5、Qwen3.6 順序，A2 的 strict F1 平均值±標準差為 0.617±0.013、0.654±0.010、0.420±0.008、0.424±0.028，A4 為 0.308±0.015、0.501±0.012、0.284±0.017、0.309±0.005。表列 A2−A4 分別為 +0.309、+0.153、+0.136、+0.115。A8 在 gpt-4.1-mini、Ornith-1.5、Qwen3.6 分別為 0.376±0.018、0.255±0.012、0.203±0.011，A2−A8 分別為 +0.241、+0.165、+0.221。gpt-5.4 未執行 A8。&quot;,
+        &quot;missing&quot;: &quot;A2、A4、A8 使用固定的外部資料摘要，沒有模型讀數決定 context。§6（L597–599）將逐題選擇 TTQL 片段的 retrieval 列為未來工作。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;LLM 生成的候選 SPARQL、TTQL 所載詞彙、namespace 及離線建構的 co-occurrence matrix。&quot;,
+        &quot;output&quot;: &quot;三階段檢查的通過或失敗判定、可自動修正的 prefix，以及交給 LLM 的診斷訊息。&quot;,
+        &quot;model&quot;: &quot;NTQ 的 PrefixManager、rdflib parser 與確定性 graph validator，作用於四種文字生成模型的候選查詢。&quot;,
+        &quot;timing&quot;: &quot;候選查詢生成後、送至 SPARQL endpoint 執行前。啟用 self-healing 時，每輪重新檢查修正後的查詢。&quot;,
+        &quot;verified&quot;: &quot;所附 2026 年 GLOW／ISWC Workshops 版本，§3、§4.1、§4.4、§5.4、§5.7（L155–174、L184–190、L317–336、L403–404、L482–488、L551–559）。三階段依序檢查 syntax、lexical correctness 與 data-model constraints。約 94% 的首次查詢通過，其餘約 6% 進入修正或耗盡預算。錯誤分析指出 validator 仍無法捕捉部分 aggregation-scope errors。&quot;,
+        &quot;missing&quot;: &quot;作者明確採用外部資料與確定性規則完成診斷。缺少符合 G08 的語義評讀或其他合格內部讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;未通過驗證的候選查詢、失敗診斷、既有 prompt context 與剩餘迭代預算。&quot;,
+        &quot;output&quot;: &quot;加入診斷的 refinement prompt、重新生成的候選 SPARQL，以及通過檢查後執行所得的答案。&quot;,
+        &quot;model&quot;: &quot;QRAKEN NTQ 搭配 gpt-4.1-mini、gpt-5.4、Ornith-1.5、Qwen3.6，直接改動 LLM 的 input / context。&quot;,
+        &quot;timing&quot;: &quot;推論時依檢查結果分流。A1 使用完整 TTQL，A3 僅使用 co-occurrence matrix 作為 prompt context，兩者啟用 self-healing，迭代預算為 5。&quot;,
+        &quot;verified&quot;: &quot;所附 2026 年 GLOW／ISWC Workshops 版本，§4.1、§4.4、§5.2、§5.4–5.5、圖 1、表 1（L184–190、L222–226、L332–336、L358–360、L449–465、L482–494）。按 gpt-4.1-mini、gpt-5.4、Ornith-1.5、Qwen3.6 順序，A1 的 strict F1 平均值±標準差為 0.643±0.026、0.652±0.012、0.411±0.026、0.491±0.036。表列 A1−A2 分別為 +0.026、−0.003、−0.009、+0.067，包含兩項負結果。gpt-5.4 的表列差值與兩個已四捨五入平均值直接相減所得的 −0.002 有差異，保留原表差值。A3 分別為 0.359±0.016、0.490±0.032、0.327±0.020、0.351±0.016，對照 A4 分別為 0.308±0.015、0.501±0.012、0.284±0.017、0.309±0.005。&quot;,
+        &quot;missing&quot;: &quot;已驗證診斷回饋、重新提示及實際答案品質。觸發重新提示的訊號缺少合格 interpretability readout，因此無法建立正式 loop。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;CK25 的 50 個自然語言問題、官方 gold answers、同一 QLever snapshot 上的查詢執行結果、參賽系統公開答案及各設定的重複實驗。&quot;,
+        &quot;output&quot;: &quot;主要指標 strict set-based F1、診斷用 lenient F1，以及每題 LLM calls、tokens、每 100 題費用及延遲。&quot;,
+        &quot;model&quot;: &quot;四種 QRAKEN 模型設定及重新計算的 ARUQULA、GvD IIS-Q、GvD IIS-L、mKGQAgent 等參賽系統。&quot;,
+        &quot;timing&quot;: &quot;完成查詢及答案生成後進行共同條件評測。gpt-4.1-mini 每個設定重複 6 次，其餘模型各 3 次，temperature 為 0.1。&quot;,
+        &quot;verified&quot;: &quot;所附 2026 年 GLOW／ISWC Workshops 版本，§5.1–5.3、圖 2、表 1–2、§5.6–5.8（L337–379、L408–465、L499–501、L505–550、L560–577）。圖 2 的 ARUQULA strict F1 為 0.493，QRAKEN 的 gpt-4.1-mini 與 gpt-5.4 完整設定分別為 0.643、0.652，作者報告相對提升 30%、32%。此為共同 snapshot 的重算結果。表 2 中 gpt-4.1-mini 的 A1／A2 每題平均 LLM calls 為 1.43／1.00，每題平均 tokens 為 41,905／29,164，每 100 題費用為 1.69／1.18 美元，每題延遲中位數為 3.5／5.0 秒。gpt-5.4 的 A1／A2 對應數值為 1.21／1.00、34,933／29,182、7.08／5.89 美元及 3.2／2.5 秒。依表 2，gpt-5.4 啟用 self-healing 後每 100 題增加 1.19 美元，與 §5.4 所稱每題額外費用低於 0.01 美元不一致。ARUQULA 的 59.6 秒為原研究報告的平均延遲，與 QRAKEN 的延遲中位數口徑不同。&quot;,
+        &quot;missing&quot;: &quot;現有評測足以比較外部 context 與確定性修正流程的效果，無法驗證合格內部讀數的介入貢獻。作者明示量化證據限於單一 CK25 benchmark，尚缺跨 graph 驗證。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;缺少來自受控模型內部計算的合格 interpretability readout。本文明確採用外部圖資料與確定性規則產生診斷，未由模型或人評讀中間推理並提供語義診斷。重新提示與實際任務成效均已有原文證據。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;M1/generated text / CoT&quot;,
+        &quot;relation&quot;: &quot;讀取位置部分相符&quot;,
+        &quot;reason&quot;: &quot;§4.4 的 validator 讀取 LLM 生成的候選 SPARQL，屬生成文字。其後的檢查由外部規則完成，讀取生成文字本身不足以成立合格讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.12&quot;,
+        &quot;relation&quot;: &quot;用途相近，未符合定義&quot;,
+        &quot;reason&quot;: &quot;§4.4 將候選查詢的錯誤轉成修正提示，但診斷完全由 parser、外部詞彙及 co-occurrence matrix 的確定性檢查提供。依 G08 與 S14，未形成模型或人對中間推理的語義評讀。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;統計形式相近，來源不符&quot;,
+        &quot;reason&quot;: &quot;§4.2 的 conditional frequencies、類別排名及 co-occurrence matrix 來自 SPARQL endpoint 的實際圖資料，缺少受控模型的內部統計。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1:conditional routing&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§4.1、§4.4 與圖 1 依三階段檢查結果選擇執行查詢或重新提示，並受迭代預算限制。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/input / context&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;TTQL 及失敗診斷直接進入 LLM 的 prompt，改變後續生成所用的 context。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/re-prompt&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§4.4 在檢查失敗時將診斷轉成 refinement prompt，要求 LLM 修正候選查詢。操作對應 mech.07，但驅動介入的訊號不符合讀數資格。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Natural Language Questions as an Interface for&quot;
+      },
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;Knowledge Graphs: QRAKEN Graph Distillation and&quot;
+      },
+      {
+        &quot;line_start&quot;: 5,
+        &quot;line_end&quot;: 5,
+        &quot;quote&quot;: &quot;Semantic Self-Healing&quot;
+      },
+      {
+        &quot;line_start&quot;: 45,
+        &quot;line_end&quot;: 45,
+        &quot;quote&quot;: &quot;Graph-enhanced LLMs for trustwOrthy Web data management (GLOW), in ISWC 2026 Workshops Joint Proceedings, October&quot;
+      },
+      {
+        &quot;line_start&quot;: 46,
+        &quot;line_end&quot;: 46,
+        &quot;quote&quot;: &quot;25–26, 2026, Bari, Italy&quot;
+      },
+      {
+        &quot;line_start&quot;: 178,
+        &quot;line_end&quot;: 178,
+        &quot;quote&quot;: &quot;In the offline phase (Fig. 1, left), the Graph Distiller explores a SPARQL endpoint and produces&quot;
+      },
+      {
+        &quot;line_start&quot;: 186,
+        &quot;line_end&quot;: 186,
+        &quot;quote&quot;: &quot;applies three deterministic correctness checks — syntactic, lexical, and data-model — in the sense of&quot;
+      },
+      {
+        &quot;line_start&quot;: 188,
+        &quot;line_end&quot;: 188,
+        &quot;quote&quot;: &quot;the model in a refinement prompt. The loop iterates until the query passes all three checks or the&quot;
+      },
+      {
+        &quot;line_start&quot;: 223,
+        &quot;line_end&quot;: 223,
+        &quot;quote&quot;: &quot;into the LLM prompt) and a co-occurrence matrix (kept machine-side for deterministic checks).&quot;
+      },
+      {
+        &quot;line_start&quot;: 239,
+        &quot;line_end&quot;: 239,
+        &quot;quote&quot;: &quot;global co-occurrence matrix 𝑀 over properties, target classes, and datatypes by exhaustive chunked&quot;
+      },
+      {
+        &quot;line_start&quot;: 318,
+        &quot;line_end&quot;: 318,
+        &quot;quote&quot;: &quot;The candidate query is parsed with rdflib.&quot;
+      },
+      {
+        &quot;line_start&quot;: 322,
+        &quot;line_end&quot;: 322,
+        &quot;quote&quot;: &quot;empirical vocabulary extracted from TTQL.&quot;
+      },
+      {
+        &quot;line_start&quot;: 325,
+        &quot;line_end&quot;: 325,
+        &quot;quote&quot;: &quot;triples in the query are checked against the co-occurrence matrix distilled from the populated graph&quot;
+      },
+      {
+        &quot;line_start&quot;: 332,
+        &quot;line_end&quot;: 332,
+        &quot;quote&quot;: &quot;When a stage fails, the diagnostic is turned into targeted feedback and sent back to the LLM in a&quot;
+      },
+      {
+        &quot;line_start&quot;: 334,
+        &quot;line_end&quot;: 334,
+        &quot;quote&quot;: &quot;model is not asked to introspect freely about its own reasoning: it is asked to revise the query in light&quot;
+      },
+      {
+        &quot;line_start&quot;: 335,
+        &quot;line_end&quot;: 335,
+        &quot;quote&quot;: &quot;of externally grounded, deterministic diagnostics&quot;
+      },
+      {
+        &quot;line_start&quot;: 361,
+        &quot;line_end&quot;: 361,
+        &quot;quote&quot;: &quot;The main metric is the official strict set-based F1 used by the challenge.&quot;
+      },
+      {
+        &quot;line_start&quot;: 373,
+        &quot;line_end&quot;: 373,
+        &quot;quote&quot;: &quot;snapshot, not a re-ranking of the official leaderboard.&quot;
+      },
+      {
+        &quot;line_start&quot;: 403,
+        &quot;line_end&quot;: 403,
+        &quot;quote&quot;: &quot;The validator accepts ∼94% of first-iteration queries&quot;
+      },
+      {
+        &quot;line_start&quot;: 450,
+        &quot;line_end&quot;: 450,
+        &quot;quote&quot;: &quot;Ablation on CK25 (strict F1, mean ± sd). Self-healing is on with a budget of 5 iterations and off at 1.&quot;
+      },
+      {
+        &quot;line_start&quot;: 456,
+        &quot;line_end&quot;: 456,
+        &quot;quote&quot;: &quot;Cell Prompt context Heal. gpt-4.1-mini gpt-5.4 Ornith-1.5 Qwen3.6&quot;
+      },
+      {
+        &quot;line_start&quot;: 458,
+        &quot;line_end&quot;: 458,
+        &quot;quote&quot;: &quot;A1 Full TTQL patterns on 0.643± 0.026 0.652± 0.012 0.411± 0.026 0.491± 0.036&quot;
+      },
+      {
+        &quot;line_start&quot;: 459,
+        &quot;line_end&quot;: 459,
+        &quot;quote&quot;: &quot;A2 Full TTQL patterns off 0.617± 0.013 0.654± 0.010 0.420± 0.008 0.424± 0.028&quot;
+      },
+      {
+        &quot;line_start&quot;: 460,
+        &quot;line_end&quot;: 460,
+        &quot;quote&quot;: &quot;A3 Co-occ. matrix only on 0.359± 0.016 0.490± 0.032 0.327± 0.020 0.351± 0.016&quot;
+      },
+      {
+        &quot;line_start&quot;: 461,
+        &quot;line_end&quot;: 461,
+        &quot;quote&quot;: &quot;A4 Co-occ. matrix only off 0.308± 0.015 0.501± 0.012 0.284± 0.017 0.309± 0.005&quot;
+      },
+      {
+        &quot;line_start&quot;: 462,
+        &quot;line_end&quot;: 462,
+        &quot;quote&quot;: &quot;A8 SHACL-auto (shexer) off 0.376± 0.018 — 0.255± 0.012 0.203± 0.011&quot;
+      },
+      {
+        &quot;line_start&quot;: 463,
+        &quot;line_end&quot;: 463,
+        &quot;quote&quot;: &quot;TTQL contribution (A2− A4) +0.309 +0.153 +0.136 +0.115&quot;
+      },
+      {
+        &quot;line_start&quot;: 464,
+        &quot;line_end&quot;: 464,
+        &quot;quote&quot;: &quot;Self-healing contribution (A1− A2) +0.026 −0.003 −0.009 +0.067&quot;
+      },
+      {
+        &quot;line_start&quot;: 465,
+        &quot;line_end&quot;: 465,
+        &quot;quote&quot;: &quot;TTQL vs SHACL-auto (A2− A8) +0.241 — +0.165 +0.221&quot;
+      },
+      {
+        &quot;line_start&quot;: 500,
+        &quot;line_end&quot;: 500,
+        &quot;quote&quot;: &quot;with the strongest recomputed participant system (ARUQULA, 0.493) and ahead of the other eight, on&quot;
+      },
+      {
+        &quot;line_start&quot;: 533,
+        &quot;line_end&quot;: 533,
+        &quot;quote&quot;: &quot;A1 (full, healing on) gpt-4.1-mini 1.43 41,905 $1.69 3.5 s&quot;
+      },
+      {
+        &quot;line_start&quot;: 534,
+        &quot;line_end&quot;: 534,
+        &quot;quote&quot;: &quot;A2 (full, healing off) gpt-4.1-mini 1.00 29,164 $1.18 5.0 s&quot;
+      },
+      {
+        &quot;line_start&quot;: 535,
+        &quot;line_end&quot;: 535,
+        &quot;quote&quot;: &quot;A1 (full, healing on) gpt-5.4 1.21 34,933 $7.08 3.2 s&quot;
+      },
+      {
+        &quot;line_start&quot;: 536,
+        &quot;line_end&quot;: 536,
+        &quot;quote&quot;: &quot;A2 (full, healing off) gpt-5.4 1.00 29,182 $5.89 2.5 s&quot;
+      },
+      {
+        &quot;line_start&quot;: 561,
+        &quot;line_end&quot;: 561,
+        &quot;quote&quot;: &quot;All quantitative claims rest on a single benchmark (CK25, 50 questions).&quot;
+      },
+      {
+        &quot;line_start&quot;: 598,
+        &quot;line_end&quot;: 598,
+        &quot;quote&quot;: &quot;are therefore a retrieval layer over TTQL (selecting relevant fragments per question) and a dedicated&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。書目所載首次公開年為 2026，正文首頁列有 GLOW、ISWC 2026 Workshops Joint Proceedings 及 2026 年 10 月 25–26 日會期，符合年份門檻。§4.2–4.4 顯示 QRAKEN 的 TTQL 與 co-occurrence matrix 均由外部 RDF knowledge graph 建構。NTQ 以確定性規則檢查生成的 SPARQL，將失敗診斷轉成 refinement prompt，實際改變後續生成。依 G04、G08 與 S14，外部圖資料統計及確定性檢查均不構成合格的 interpretability readout。表 1 的 A1、A3 雖有回饋介入及任務結果，仍缺合格讀數。A2、A4、A8 僅比較預先準備的外部 context，亦無合格讀數。四種模型沿用相同流程。由於圖摘要、查詢驗證、重新提示及量化對照均可重用，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.08095&quot;,
+    &quot;source_sha256&quot;: &quot;b699feeb093344fe8ab2561f0c78b4059e3f3fb92edfe8a25b9283d750fce996&quot;,
+    &quot;source_version&quot;: &quot;sha256:b699feeb093344fe8ab2561f0c78b4059e3f3fb92edfe8a25b9283d750fce996&quot;,
+    &quot;research_purpose&quot;: &quot;改善自然語言轉換為 SPARQL 時的 graph-grounded correctness，透過外部 RDF knowledge graph 的實際使用模式、確定性查詢驗證與重新提示，提高 KGQA 的答案品質，並評估不同模型及部署方式的運算成本。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

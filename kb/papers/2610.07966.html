@@ -2,8 +2,325 @@
   &quot;id&quot;: &quot;2610.07966&quot;,
   &quot;title&quot;: &quot;Feature Encoding in VAE-based Audio Decoders: Effects of Input, Depth and Distribution&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.07966&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.07966&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;音訊 decoder 的逐層 activation 擷取、Spearman |ρ| 與 permutation-based prevalence、線性及非線性 probe、跨層 K-means clustering、最佳群集與單層比較，以及跨架構驗證。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;Strings、Drums、Vocals 自然音訊，以及分別改變 pitch 與 tempo 的合成 sine tones 和 pulse trains。各適用的模型、資料集及特徵組合使用 500 筆平衡樣本。聲音標籤取自資料庫 metadata 或 librosa。&quot;,
+        &quot;output&quot;: &quot;逐 convolutional unit 的 activation 與配對聲音特徵標籤，供逐神經元、逐層與跨層分析。&quot;,
+        &quot;model&quot;: &quot;三個分別以 Strings、Drums、Vocals 從頭訓練的 RAVE V2。單聲道、44.1 kHz、128 維 latent，架構相同，各訓練至少 1.5M steps。讀取 21 個具名模組內的 28 個 convolutional units。&quot;,
+        &quot;timing&quot;: &quot;模型訓練完成後，在音訊編碼與解碼的 forward pass 中透過 forward hooks 擷取 activation，位置在 weight normalization 與 nonlinearity 之後、residual addition 之前。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §III.A–D、表 I、圖 1–2（L321–351、L352–435）。三組訓練資料分別為 Strings 740 筆、Drums 759 筆、Vocals 486 筆。表 I 的 Drums 資料未列 pitch，合成音訊未評估 spectral centroid 與 spectral bandwidth。§VI（L905–907）稱排除 drum model 的 pitch 分析，但表 S1（L1139–1151）仍列該模型對 Strings、Stimuli 與 Vocals 的 pitch 結果，因此應區分訓練模型與輸入資料集。&quot;,
+        &quot;missing&quot;: &quot;activation 擷取只供後續分析，未依讀數改變 decoder 的計算或合成音訊。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;各神經元在平衡樣本上的 activation，以及對應的 pitch、BPM、spectral centroid、spectral bandwidth 標籤。&quot;,
+        &quot;output&quot;: &quot;逐神經元 Spearman |ρ|、跨神經元平均編碼強度，以及超過 permutation null distribution 第 95 百分位的神經元比例（% &gt; p95）。&quot;,
+        &quot;model&quot;: &quot;三個 RAVE decoder 的 convolutional units。&quot;,
+        &quot;timing&quot;: &quot;完成 activation 擷取後離線計算，每個模型、資料集及特徵組合分別建立 null distribution。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §III.D–E、§IV.A–C、表 II、圖 3、表 S1–S2（L436–444、L482–504、L594–644、L674–685、L1115–1186、L1191–1206）。Spearman 統計使用 500 次標籤 permutation。表 II 的合成 pitch 與自然 pitch 平均 |ρ| 分別為 0.45、0.20，% &gt; p95 分別為 82.3%、56.4%。合成 BPM 與自然 BPM 平均 |ρ| 分別為 0.76、0.20，% &gt; p95 分別為 91.6%、59.7%。自然 spectral centroid 與 spectral bandwidth 的平均 |ρ| 分別為 0.31、0.27。表 S2 的 RAVE pitch 與 BPM 各有 84 組逐層配對，各項調整後 p 均小於 0.001。表 II 將 × null 定義為相對 null mean 的比值，表 IV 對逐神經元統計另標為相對 null p95，兩表的倍數不宜直接合併比較。&quot;,
+        &quot;missing&quot;: &quot;permutation 門檻只用於辨識關聯超過機會水準的神經元，未用於觸發、遮罩或調整模型元件，也未驗證這些神經元能否控制實際音訊特徵。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;單層或群集的多神經元 activation 向量及聲音特徵標籤。pitch 與 spectral centroid 經 log transformation，tempo 與 spectral bandwidth 使用原值。&quot;,
+        &quot;output&quot;: &quot;ridge regression 與 MLP probe 的特徵預測、held-out R² 及非線性相對線性讀取的增益。&quot;,
+        &quot;model&quot;: &quot;RAVE decoder 外接的 ridge regression（α = 1.0）與兩層 MLP probe，後者使用 ReLU 和線性輸出頭。&quot;,
+        &quot;timing&quot;: &quot;離線擬合 probe，兩種 probe 共用相同的 5-fold cross-validation 切分，彙整各 fold 的 held-out predictions 計算 R²。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §III.D–E、§IV.A–C、表 II、表 S1（L445–475、L491–504、L594–616、L634–641、L674–685、L1117–1170）。非線性 probe 的 null 評估使用 100 次 permutation。表 II 自然音訊的線性／非線性 R² 分別為 pitch 0.27／0.38、BPM 0.27／0.42、spectral centroid 0.61／0.76、spectral bandwidth 0.47／0.68。合成 pitch 為 0.99／1.00，合成 BPM 為 1.00／0.99。OOD 自然音訊的非線性 R² 為 pitch 0.36、BPM 0.36、spectral centroid 0.74、spectral bandwidth 0.64。表 II 部分 NL gain 與同列顯示的兩個 R² 差值不一致，例如 ID pitch 列為 0.17、0.43、0.11，故保留各欄原值，不以差值改寫作者數據。&quot;,
+        &quot;missing&quot;: &quot;R² 衡量 probe 從既有 activation 恢復特徵的能力。probe 沒有直接交付音訊合成任務的輸出，也未將預測值回寫至 RAVE。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;自然音訊各模型與資料集組合的逐層平均 |ρ|、% &gt; p95、joint probe R²，以及正規化層深度。&quot;,
+        &quot;output&quot;: &quot;各特徵的深度曲線、二次迴歸係數 β₂、配對效果量及調整後 p 值。&quot;,
+        &quot;model&quot;: &quot;RAVE decoder，每個分析組合提供 28 個逐層觀測值。&quot;,
+        &quot;timing&quot;: &quot;取得逐層讀數後進行離線迴歸與跨組合統計檢定。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §III.E、§IV.D、表 III、圖 4（L520–549、L647–667、L686–719、L738–740）。自然音訊 joint R² 的 β₂ 中位數依 pitch、BPM、spectral centroid、spectral bandwidth 分別為 −0.38、−0.65、−0.29、−0.38，調整後 p 分別為 0.031、0.005、0.005、0.005，均呈現中間層較高的倒 U 型。逐神經元平均 |ρ| 的 BPM 曲率未達顯著（β₂ = −0.09，調整後 p = 0.324）。各組合排名前五的層經多重比較校正後，未辨識出跨組合一致的特定層。合成刺激的深度分析僅作描述。&quot;,
+        &quot;missing&quot;: &quot;作者未依深度曲線選定實際部署的介入層，也未量測任何依層位置改動後的模型效果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;依架構深度分成 early、middle、late 三區的神經元，以及各神經元跨音訊樣本的 activation profile。群集形成時不使用被預測特徵的標籤。&quot;,
+        &quot;output&quot;: &quot;每區的 K-means 群集、各指標最佳群集與最佳單層，以及兩者的配對差異。&quot;,
+        &quot;model&quot;: &quot;RAVE decoder 的跨層神經元群集與重新擬合的線性及非線性 probe。&quot;,
+        &quot;timing&quot;: &quot;離線分析。每區使用 k = 6，排除少於可用神經元總數 1% 的群集後，按各項指標分別選出比較對象。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §III.F、§IV.E、圖 5、表 S4、圖 S2–S4（L550–580、L720–735、L741–742、L1244–1269、L1289–1292）。自然 BPM 的 27 組比較中，表 S4 最佳單層與最佳群集的原始平均 |ρ| 分別為 0.233、0.257，配對 Hodges–Lehmann 差為 +0.019，95% CI [+0.007, +0.033]，r = +0.65，調整後 p = 0.006。% &gt; p95 分別為 84.9%、91.0%，配對差為 +6.15 個百分點，95% CI [+3.23, +9.07]，r = +0.75，調整後 p = 0.001。joint R² 分別為 0.490、0.500，配對差為 +0.011，95% CI [−0.009, +0.036]，調整後 p = 0.860。四項特徵的 joint R² 均無顯著群集優勢。表 S4 的原始平均差與配對 Hodges–Lehmann 估計量屬不同統計量。&quot;,
+        &quot;missing&quot;: &quot;最佳群集只用來重算統計及重新擬合 probe。§VII（L938–946）明列 targeted ablation、network bending 與 structured pruning 為未來研究，未實作群集驅動的 decoder 介入。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;相同四類音訊刺激、聲音標籤及預訓練 EnCodec decoder 的逐層 activation。&quot;,
+        &quot;output&quot;: &quot;跨架構的逐神經元統計、線性與非線性 probe R²、深度曲率及跨層群集比較。&quot;,
+        &quot;model&quot;: &quot;Meta 預訓練的 32 kHz EnCodec 音樂模型，使用 residual vector quantization，擷取 13 個適用層的 activation。&quot;,
+        &quot;timing&quot;: &quot;在預訓練模型完成 forward pass 後，離線套用相同的讀數及比較程序。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §III.G、§IV.F、表 IV、表 S1–S4、圖 S1（L581–591、L743–763、L770–778、L1171–1186、L1207–1235、L1239–1240、L1270–1285）。表 IV 合成／自然 pitch 的平均 |ρ| 為 0.56／0.24，非線性 R² 為 0.99／0.45。合成／自然 BPM 的平均 |ρ| 為 0.66／0.20，非線性 R² 為 0.99／0.59。表 S3 的四項 joint R² 深度曲率皆為負值，每項僅有 2–3 個組合，作者限於描述性解讀。表 S4 的 EnCodec 群集比較中，pitch、spectral centroid、spectral bandwidth 的 % &gt; p95 配對差分別為 +5.66、+3.28、+5.69 個百分點，調整後 p 均為 0.042。BPM 的 joint R² 最佳單層為 0.615、最佳群集為 0.629，配對差為 +0.012，調整後 p = 0.344。表 IV 的自然 BPM NL gain 列為 0.20，與同列線性 0.46、非線性 0.59 的顯示值差異不符，故分別保留原始結果。&quot;,
+        &quot;missing&quot;: &quot;跨架構比較驗證讀數方法與部分編碼現象的可移用性，未依 EnCodec 的讀數介入模型，亦未比較介入後的音訊重建或控制成效。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;已驗證內部表徵與聲音特徵的關聯及可預測性。缺少將讀數轉為實際模型控制決策的環節、對 decoder 或其交付音訊的介入，以及介入前後的聲音特徵控制或合成品質比較。作者明確將相關介入列為未來研究。&quot;,
+    &quot;missing&quot;: [
+      &quot;pi&quot;,
+      &quot;U&quot;,
+      &quot;E&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;讀數元件相符&quot;,
+        &quot;reason&quot;: &quot;§III.D–F 擷取 decoder 內部 activation，計算逐神經元統計，並依未使用目標特徵標籤的 activation profile 執行 K-means clustering。無監督群集符合 internal statistics，逐神經元 Spearman 相關與 permutation 門檻則提供特徵關聯的診斷統計。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.05&quot;,
+        &quot;relation&quot;: &quot;讀數元件相符&quot;,
+        &quot;reason&quot;: &quot;§III.D 使用聲音特徵標籤，在多神經元 activation 上擬合 ridge regression，以線性映射預測目標特徵，符合 trained probe。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.06&quot;,
+        &quot;relation&quot;: &quot;讀數元件相符&quot;,
+        &quot;reason&quot;: &quot;§III.D 使用具有 ReLU 隱藏層與線性輸出頭的 MLP 預測聲音特徵，符合 nonlinear probe。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;分析操作相近&quot;,
+        &quot;reason&quot;: &quot;§III.F、§IV.E 依各項編碼指標挑選每個區段的最佳群集與最佳單層，並排除規模過小的群集。選擇結果只決定分析對象，未驅動模型介入。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M1/MLP / neuron activation&quot;,
+        &quot;relation&quot;: &quot;讀取位置相符&quot;,
+        &quot;reason&quot;: &quot;RAVE 透過 forward hooks 擷取 convolutional unit 的 activation，位置在 weight normalization 與 nonlinearity 之後、residual addition 之前。EnCodec 另選取 13 層擷取 activation。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;V1/correlational / qualitative&quot;,
+        &quot;relation&quot;: &quot;驗證性質相符&quot;,
+        &quot;reason&quot;: &quot;本文透過 permutation tests、cross-validation、深度迴歸及配對比較驗證表徵關聯。§VI 明確限制其結論為關聯性，未驗證神經元對合成行為的因果作用。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Preprint. This manuscript has been accepted for publishing in IEEE Transactions on Audio, Speech and Language Processing&quot;
+      },
+      {
+        &quot;line_start&quot;: 5,
+        &quot;line_end&quot;: 5,
+        &quot;quote&quot;: &quot;arXiv:2610.07966v1  [cs.SD]  6 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 8,
+        &quot;line_end&quot;: 8,
+        &quot;quote&quot;: &quot;Feature Encoding in VAE-based Audio Decoders: Effects of Input,&quot;
+      },
+      {
+        &quot;line_start&quot;: 9,
+        &quot;line_end&quot;: 9,
+        &quot;quote&quot;: &quot;Depth and Distribution&quot;
+      },
+      {
+        &quot;line_start&quot;: 10,
+        &quot;line_end&quot;: 10,
+        &quot;quote&quot;: &quot;Louis McCallum and Mick Grierson&quot;
+      },
+      {
+        &quot;line_start&quot;: 202,
+        &quot;line_end&quot;: 202,
+        &quot;quote&quot;: &quot;we perform passive, post-hoc analysis aimed at uncovering&quot;
+      },
+      {
+        &quot;line_start&quot;: 349,
+        &quot;line_end&quot;: 349,
+        &quot;quote&quot;: &quot;probed units across 21 named modules. Activations are cap-&quot;
+      },
+      {
+        &quot;line_start&quot;: 350,
+        &quot;line_end&quot;: 350,
+        &quot;quote&quot;: &quot;tured after weight normalization and nonlinearity but before&quot;
+      },
+      {
+        &quot;line_start&quot;: 435,
+        &quot;line_end&quot;: 435,
+        &quot;quote&quot;: &quot;unit via forward hooks.&quot;
+      },
+      {
+        &quot;line_start&quot;: 438,
+        &quot;line_end&quot;: 438,
+        &quot;quote&quot;: &quot;We use Spearman rank correlations between layer ac-&quot;
+      },
+      {
+        &quot;line_start&quot;: 446,
+        &quot;line_end&quot;: 446,
+        &quot;quote&quot;: &quot;A linear regression baseline and a nonlinear MLP probe.&quot;
+      },
+      {
+        &quot;line_start&quot;: 450,
+        &quot;line_end&quot;: 450,
+        &quot;quote&quot;: &quot;For linear baseline we use a ridge regression with regular-&quot;
+      },
+      {
+        &quot;line_start&quot;: 453,
+        &quot;line_end&quot;: 453,
+        &quot;quote&quot;: &quot;We use a two layer MLP&quot;
+      },
+      {
+        &quot;line_start&quot;: 466,
+        &quot;line_end&quot;: 466,
+        &quot;quote&quot;: &quot;Probe performance is evaluated with 5-fold cross-validation.&quot;
+      },
+      {
+        &quot;line_start&quot;: 497,
+        &quot;line_end&quot;: 497,
+        &quot;quote&quot;: &quot;empirical null distribution by permuting the target feature&quot;
+      },
+      {
+        &quot;line_start&quot;: 559,
+        &quot;line_end&quot;: 559,
+        &quot;quote&quot;: &quot;Within each section, we used K-means clustering on the&quot;
+      },
+      {
+        &quot;line_start&quot;: 563,
+        &quot;line_end&quot;: 563,
+        &quot;quote&quot;: &quot;probed feature. We used k = 6 clusters to group neurons with&quot;
+      },
+      {
+        &quot;line_start&quot;: 568,
+        &quot;line_end&quot;: 568,
+        &quot;quote&quot;: &quot;retraining new linear and nonlinear probes to the new neuron&quot;
+      },
+      {
+        &quot;line_start&quot;: 571,
+        &quot;line_end&quot;: 571,
+        &quot;quote&quot;: &quot;best-performing cross-layer cluster and the best-performing&quot;
+      },
+      {
+        &quot;line_start&quot;: 583,
+        &quot;line_end&quot;: 583,
+        &quot;quote&quot;: &quot;model [2]. We chose the pretrained 32 kHz model designed for&quot;
+      },
+      {
+        &quot;line_start&quot;: 589,
+        &quot;line_end&quot;: 589,
+        &quot;quote&quot;: &quot;ational continuous latents. We identified 13 appropriate layers&quot;
+      },
+      {
+        &quot;line_start&quot;: 598,
+        &quot;line_end&quot;: 598,
+        &quot;quote&quot;: &quot;Feature Condition n Mean |ρ| × null % &gt; p95 Linear Nonlinear × null NL gain&quot;
+      },
+      {
+        &quot;line_start&quot;: 600,
+        &quot;line_end&quot;: 600,
+        &quot;quote&quot;: &quot;Natural 6 0.20 2.24 56.4 0.27 0.38 13.18 0.11&quot;
+      },
+      {
+        &quot;line_start&quot;: 601,
+        &quot;line_end&quot;: 601,
+        &quot;quote&quot;: &quot;Synthetic 3 0.45 5.12 82.3 0.99 1.00 35.31 0.00&quot;
+      },
+      {
+        &quot;line_start&quot;: 605,
+        &quot;line_end&quot;: 605,
+        &quot;quote&quot;: &quot;Natural 9 0.20 2.29 59.7 0.27 0.42 13.56 0.15&quot;
+      },
+      {
+        &quot;line_start&quot;: 606,
+        &quot;line_end&quot;: 606,
+        &quot;quote&quot;: &quot;Synthetic 3 0.76 8.63 91.6 1.00 0.99 28.57 0.00&quot;
+      },
+      {
+        &quot;line_start&quot;: 610,
+        &quot;line_end&quot;: 610,
+        &quot;quote&quot;: &quot;Natural 9 0.31 3.45 69.8 0.61 0.76 22.48 0.15&quot;
+      },
+      {
+        &quot;line_start&quot;: 614,
+        &quot;line_end&quot;: 614,
+        &quot;quote&quot;: &quot;Natural 9 0.27 3.15 69.9 0.47 0.68 21.52 0.20&quot;
+      },
+      {
+        &quot;line_start&quot;: 665,
+        &quot;line_end&quot;: 665,
+        &quot;quote&quot;: &quot;BPM 9 -0.65 [-1.01, -0.55] -1.00 0.00 0.00 0.005**&quot;
+      },
+      {
+        &quot;line_start&quot;: 695,
+        &quot;line_end&quot;: 695,
+        &quot;quote&quot;: &quot;Joint R2 followed an inverted-U depth profile (negative cur-&quot;
+      },
+      {
+        &quot;line_start&quot;: 719,
+        &quot;line_end&quot;: 719,
+        &quot;quote&quot;: &quot;be determined as shared when corrected for the multiple tests.&quot;
+      },
+      {
+        &quot;line_start&quot;: 741,
+        &quot;line_end&quot;: 741,
+        &quot;quote&quot;: &quot;only natural BPM |ρ| and &gt; p95 show improvement&quot;
+      },
+      {
+        &quot;line_start&quot;: 776,
+        &quot;line_end&quot;: 776,
+        &quot;quote&quot;: &quot;BPM Natural 3 0.20 2.26 55.6 0.46 0.59 21.85 0.20 Synthetic 1 0.66 7.45 94.0 1.00 0.99 32.81 0.00&quot;
+      },
+      {
+        &quot;line_start&quot;: 896,
+        &quot;line_end&quot;: 896,
+        &quot;quote&quot;: &quot;Our correlational analysis establishes association between&quot;
+      },
+      {
+        &quot;line_start&quot;: 897,
+        &quot;line_end&quot;: 897,
+        &quot;quote&quot;: &quot;layer activations and musical features, not functional im-&quot;
+      },
+      {
+        &quot;line_start&quot;: 938,
+        &quot;line_end&quot;: 938,
+        &quot;quote&quot;: &quot;Future work should pursue several directions: (1) causal&quot;
+      },
+      {
+        &quot;line_start&quot;: 939,
+        &quot;line_end&quot;: 939,
+        &quot;quote&quot;: &quot;validation through targeted ablation of the identified clusters&quot;
+      },
+      {
+        &quot;line_start&quot;: 945,
+        &quot;line_end&quot;: 945,
+        &quot;quote&quot;: &quot;such as targeted network bending, structured pruning, or the&quot;
+      },
+      {
+        &quot;line_start&quot;: 1257,
+        &quot;line_end&quot;: 1257,
+        &quot;quote&quot;: &quot;BPM 27 0.233 0.257 +0.019 [+0.007, +0.033] +0.65 0.000 0.411 0.006** 360 309&quot;
+      },
+      {
+        &quot;line_start&quot;: 1262,
+        &quot;line_end&quot;: 1262,
+        &quot;quote&quot;: &quot;BPM 27 84.9 91.0 +6.15 [+3.23, +9.07] +0.75 0.000 0.233 0.001** 486 309&quot;
+      },
+      {
+        &quot;line_start&quot;: 1267,
+        &quot;line_end&quot;: 1267,
+        &quot;quote&quot;: &quot;BPM 27 0.490 0.500 +0.011 [−0.009, +0.036] +0.17 0.000 0.000 0.860 953 338&quot;
+      },
+      {
+        &quot;line_start&quot;: 1283,
+        &quot;line_end&quot;: 1283,
+        &quot;quote&quot;: &quot;BPM 9 0.615 0.629 +0.012 [−0.008, +0.038] +0.33 — 0.000 0.344 309 277&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文一致。Louis McCallum 與 Mick Grierson 的〈Feature Encoding in VAE-based Audio Decoders: Effects of Input, Depth and Distribution〉首次公開於 2026-10-06，版本為 arXiv:2610.07966v1，符合年份門檻。首頁載明已獲 IEEE Transactions on Audio, Speech and Language Processing（TASLP）接受，未提供正式出版年份。本文明確定位為被動式 post-hoc 分析。RAVE 與 EnCodec 的逐神經元統計、ridge regression、MLP probe、深度分析及跨層 K-means clustering 均用於評估聲音特徵的編碼與可讀取程度。最佳群集與最佳單層的選擇只用於比較讀數品質，重新訓練的也是 probe。§VII 明列 targeted ablation、network bending 與 structured pruning 為未來研究。依 G02、G10、B01 及 T21，沒有讀數驅動的任務模型介入與音訊輸出控制，故依 criterion-2 列為候選。其內部讀數、群集選擇與統計驗證方法具體且可重用。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.07966v1&quot;,
+    &quot;source_sha256&quot;: &quot;483dc88c8c9dd5c5dd132f9ad4049e659c0d506316d6ca35fdce04a69df94f2c&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2610.07966v1&quot;,
+    &quot;research_purpose&quot;: &quot;研究 RAVE 與 EnCodec 的 decoder 如何編碼 pitch、tempo（BPM）、spectral centroid 與 spectral bandwidth，分析合成及自然音訊、訓練分布、網路深度與跨層神經元群集對特徵可讀取性的影響，為後續神經音訊合成控制提供實證基礎。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

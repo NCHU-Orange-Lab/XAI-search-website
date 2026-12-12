@@ -2,8 +2,310 @@
   &quot;id&quot;: &quot;2610.06447&quot;,
   &quot;title&quot;: &quot;Time-series Foundation Models for Predictive Control: The Role of Excitation&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.06447&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.06447&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;以 matched intervention probes 與 response gain 評估 TSFM 對控制輸入的反應，搭配 APRBS、EWMA、跨建築物 fine-tuning 與 iCEM 閉環控制評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;相同建築物、歷史 context、初始狀態與天氣條件下的七組未來控制軌跡，以及各軌跡對應的模型預測與模擬室溫。&quot;,
+        &quot;output&quot;: &quot;response gain 與 nominal MAE。前者為預測偏差對模擬實現偏差的 pooled least-squares coefficient，後者以 K 衡量原始控制軌跡的室溫預測誤差。&quot;,
+        &quot;model&quot;: &quot;Chronos-2、TimesFM-2.5、Chronos-2 衍生設定及 Multi-Step Linear，搭配 i4b 建築物模擬環境。&quot;,
+        &quot;timing&quot;: &quot;open-loop 預測與模擬完成後離線評測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1–3.2、圖 2–3、附錄 B 式 (2)–(3) 與附錄 C（L213–228、L262–296、L587–646、L687–694）。240 個測試案例各有七組 probes，預測範圍為 24 h、96 步。gain 為 1 表示沿模擬反應方向的尺度正確，為 0 表示無對齊反應，超過 1 表示反應過度。圖 2 顯示未經 excitation 的 Chronos-2 即使能準確預測原軌跡，仍可能無法反映替代控制的效果。&quot;,
+        &quot;missing&quot;: &quot;此指標取自預測輸出及環境實現值，沒有內部元件歸因，也未用來驅動後續介入。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;由 nominal MPC 或不同強度 APRBS 產生的歷史控制與觀測資料。context 長度為 1、2、5、21 天，低、中、高 excitation 振幅分別為 1.5、6、24 K。&quot;,
+        &quot;output&quot;: &quot;不同歷史條件下的室溫預測，以及 response gain 和 nominal MAE。&quot;,
+        &quot;model&quot;: &quot;zero-shot Chronos-2、Chronos-2 + EWMA、TimesFM-2.5，對照按視窗擬合的 Multi-Step Linear。&quot;,
+        &quot;timing&quot;: &quot;推論前建構歷史 context，於固定的 24 h 預測範圍進行 open-loop 評估。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1、§3.3、圖 2–3 與附錄 C（L195–202、L222–228、L262–266、L346–361、L695–700）。未經 excitation 時，延長 context 降低 nominal MAE，卻未改善 gain。有 excitation 時，gain 隨振幅與 context 長度增加，在最強 excitation 和最長 context 下接近 1。提高 excitation 亦增加 nominal MAE。Multi-Step Linear 在多數條件下的 gain 較佳，但短 context 下難以可靠擬合。&quot;,
+        &quot;missing&quot;: &quot;excitation 強度與 context 長度由實驗預設，未依 TSFM 內部讀數決定。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;熱泵供水溫度設定值及其三個時間尺度的 causal EWMA，分別對應 30 min、2 h、8 h。&quot;,
+        &quot;output&quot;: &quot;增加三個歷史與候選未來控制特徵的模型輸入。&quot;,
+        &quot;model&quot;: &quot;Chronos-2 的 zero-shot 與 fine-tuned 設定。&quot;,
+        &quot;timing&quot;: &quot;訓練及推論輸入特徵建構，亦可沿候選未來控制軌跡計算。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.3–3.4、圖 3–4 與附錄 C（L337–343、L350–353、L365–375、L682–686）。zero-shot 設定使用 EWMA 可縮短達到相同 gain 所需的 context，但未提高固定 excitation 強度下的最大 gain。搭配 excited fine-tuning 後，在短至中等 context 與中高 excitation 下表現最佳。&quot;,
+        &quot;missing&quot;: &quot;EWMA 直接計算外部控制訊號的固定統計量，未讀取模型內部狀態，也沒有讀數決定特徵啟用或調整。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;由 nominal MPC、perturbed MPC 與 open-loop APRBS 產生的訓練軌跡。131 棟訓練建築物各取 31 個視窗，共 4,061 筆。&quot;,
+        &quot;output&quot;: &quot;以室溫及熱泵回水溫度為監督目標的 Chronos-2 LoRA 模型，包含 MPC fine-tuning、excited fine-tuning 及 excited fine-tuning + EWMA。&quot;,
+        &quot;model&quot;: &quot;凍結基礎權重的 Chronos-2，使用 LoRA 進行跨建築物 fine-tuning。&quot;,
+        &quot;timing&quot;: &quot;部署前訓練，之後於未見建築物及不同天氣年度評測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.4、圖 4 與附錄 C（L332–343、L362–375、L653–662、L676–681）。模擬資料共 191 棟建築物，訓練、驗證、測試各為 131、30、30 棟。fine-tuning 在短 context 下改善 gain，excited fine-tuning 優於 MPC-only fine-tuning。搭配 EWMA 後，僅一天 context 在無或低 excitation 下已有明顯反應，但無 excitation 時 gain 仍明顯低於 1。&quot;,
+        &quot;missing&quot;: &quot;訓練資料的生成條件與監督目標由實驗設計指定。沒有合格內部讀數參與資料選擇、loss 設計或參數更新決策。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;候選供水溫度軌跡、預測室溫與回水溫度、天氣資訊，以及由已執行控制動作所產生的 rolling context。&quot;,
+        &quot;output&quot;: &quot;iCEM 選出的控制方案、實際模擬控制動作及更新後的環境觀測。評測指標為能源消耗 E（kWh）、舒適度界限違規平方的時間積分 D（K²h）及 Obj. = E + 10D。&quot;,
+        &quot;model&quot;: &quot;MPC 搭配 Chronos-2 zero-shot、zero-shot + EWMA、fine-tuned、fine-tuned + EWMA，對照 Multi-Step Linear。&quot;,
+        &quot;timing&quot;: &quot;推論期 closed-loop 評測。17 棟測試建築物各進行兩天模擬，規劃範圍 24 h，每 15 分鐘重新規劃，rolling context 為 2 或 5 天。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.5、表 1 與附錄 C（L379–410、L704–713）。表 1 報告相對 Multi-Step Linear 的配對平均差 ± standard error，負值較佳。依初始 context 未經 excitation、經 excitation 的順序，2 天 context 的 ∆Obj. 分別為 zero-shot −141.0 ± 60.7、−291.2 ± 124.4，zero-shot + EWMA −216.3 ± 78.9、−356.0 ± 120.7，fine-tuned −193.4 ± 70.6、−328.6 ± 120.9，fine-tuned + EWMA −223.8 ± 81.6、−362.2 ± 121.0。5 天 context 的 ∆Obj. 依同一順序分別為 +138.7 ± 58.1、+64.1 ± 32.8，−14.8 ± 12.1、−4.3 ± 7.3，−4.2 ± 16.3、−16.8 ± 7.5，−33.0 ± 14.5、−15.8 ± 8.2。Multi-Step Linear 的絕對 Obj. 在 2 天 context 為 364.8、500.2，在 5 天 context 為 178.8、162.2。2 天且初始 context 經 excitation 的 fine-tuned + EWMA，相對基準的 ∆E 為 −7.0 ± 3.0 kWh，∆D 為 −35.5 ± 12.0 K²h。&quot;,
+        &quot;missing&quot;: &quot;控制器以模型預測結果評估候選計畫，未使用合格內部讀數。§3.5 明示這是獨立的初步評測，尚未建立 open-loop response gain 與 closed-loop 表現的直接關係。作者提出 rolling context 可能產生 implicit excitation，並明示其直接驗證留待後續研究。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;挪威 Trondheim 一棟住宅的實測資料，涵蓋 2026-04-15 至 2026-08-24，共 131 天、9,468 筆，取樣間隔 20 分鐘。另以供水溫度設定值偏移 ±6 K 建構替代預測條件。&quot;,
+        &quot;output&quot;: &quot;室內溫度及熱泵電功率的 nominal MAE，以及不同控制方案下的室溫預測反應。&quot;,
+        &quot;model&quot;: &quot;zero-shot Chronos-2 與 Multi-Step Linear。&quot;,
+        &quot;timing&quot;: &quot;真實住宅歷史資料的離線預測，替代控制方案僅用於模型預測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §1 圖 1、附錄 A 圖 5（L40–43、L66–68、L509–521、L566–580）。Chronos-2 在所比較的 context 長度下，室溫與熱泵功率的 nominal forecasting 表現均優於線性基準。圖 5 以 2、5、21 天 context 比較六個供暖活躍日，兩個模型在短 context 下對控制改變均缺乏明顯反應，較長 context 才出現反應。&quot;,
+        &quot;missing&quot;: &quot;住宅全程由原控制器運作，替代控制方案未實際執行，沒有對應實測軌跡可驗證反應是否正確，也未測試讀數驅動的實體控制。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;主要設定均缺少驅動決策的合格 interpretability readout。response gain 未用來選擇訓練資料、調整模型或決定下一步控制。iCEM 的重新規劃使用預測輸出及環境觀測，未讀取 TSFM 內部表徵。真實住宅的替代控制方案另缺實測反應。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;pi&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.01&quot;,
+        &quot;relation&quot;: &quot;部分相近，未符合定義&quot;,
+        &quot;reason&quot;: &quot;§3.2 與附錄 B 改變整段未來控制軌跡並衡量預測反應，未對個別輸入元素計算歸因分數，且 response gain 僅供評測。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.13&quot;,
+        &quot;relation&quot;: &quot;未符合定義&quot;,
+        &quot;reason&quot;: &quot;附錄 C 表 2 將室溫與熱泵回水溫度明列為預測目標及輸出。兩者具有物理意義，但原文未將其定義為模型內建的中介概念或原型。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/iterative search / optimization&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.5 與附錄 C 使用 iCEM 反覆評估候選控制軌跡並更新搜尋分布，決策依據為預測結果所對應的控制成本。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;附錄 C 明列候選方案依舒適度違規與能源消耗按 lexicographic order 排序。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/select candidate&quot;,
+        &quot;relation&quot;: &quot;操作相近&quot;,
+        &quot;reason&quot;: &quot;iCEM 從候選控制軌跡中選定方案並執行控制動作，形成可觀察的環境回饋，但缺少 G03 要求的合格內部讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/input / context&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;APRBS 改變推論所用的歷史控制資料，EWMA 增加控制輸入特徵，閉環評測則持續更新 rolling context。這些改動未由內部讀數決定。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/training data&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;§3.4 比較不同控制策略產生的 fine-tuning 資料。資料配置由預設實驗條件決定，沒有依模型讀數選取或合成資料。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Time-series Foundation Models for Predictive Control:&quot;
+      },
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;The Role of Excitation&quot;
+      },
+      {
+        &quot;line_start&quot;: 45,
+        &quot;line_end&quot;: 45,
+        &quot;quote&quot;: &quot;40th Conference on Neural Information Processing Systems (NeurIPS 2026). Workshop: TS-LIMITS.&quot;
+      },
+      {
+        &quot;line_start&quot;: 46,
+        &quot;line_end&quot;: 46,
+        &quot;quote&quot;: &quot;arXiv:2610.06447v1  [cs.LG]  5 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 226,
+        &quot;line_end&quot;: 226,
+        &quot;quote&quot;: &quot;replace the MPC controls with an APRBS excitation signal&quot;
+      },
+      {
+        &quot;line_start&quot;: 287,
+        &quot;line_end&quot;: 287,
+        &quot;quote&quot;: &quot;We evaluate this response using sets of K matched probes that share the building, context, initial&quot;
+      },
+      {
+        &quot;line_start&quot;: 290,
+        &quot;line_end&quot;: 290,
+        &quot;quote&quot;: &quot;probe means, we compute the response gain: the pooled least-squares coefficient of predicted on&quot;
+      },
+      {
+        &quot;line_start&quot;: 348,
+        &quot;line_end&quot;: 348,
+        &quot;quote&quot;: &quot;Under excitation, gain increases with both&quot;
+      },
+      {
+        &quot;line_start&quot;: 354,
+        &quot;line_end&quot;: 354,
+        &quot;quote&quot;: &quot;This improvement comes at the cost of nominal accuracy: MAE increases across excitation regimes,&quot;
+      },
+      {
+        &quot;line_start&quot;: 356,
+        &quot;line_end&quot;: 356,
+        &quot;quote&quot;: &quot;the strongest gain over most of the sweep and the lowest long-context MAE in every regime&quot;
+      },
+      {
+        &quot;line_start&quot;: 366,
+        &quot;line_end&quot;: 366,
+        &quot;quote&quot;: &quot;improves response gain primarily when context is limited, with excited fine-tuning outperforming&quot;
+      },
+      {
+        &quot;line_start&quot;: 371,
+        &quot;line_end&quot;: 371,
+        &quot;quote&quot;: &quot;Fine-tuning nevertheless does not fully replace excitation.&quot;
+      },
+      {
+        &quot;line_start&quot;: 379,
+        &quot;line_end&quot;: 379,
+        &quot;quote&quot;: &quot;Table 1: Closed-loop performance relative to the multi-step linear baseline. Mean paired&quot;
+      },
+      {
+        &quot;line_start&quot;: 380,
+        &quot;line_end&quot;: 380,
+        &quot;quote&quot;: &quot;differences over n = 17 held-out buildings under matched evaluation conditions; negative is better.&quot;
+      },
+      {
+        &quot;line_start&quot;: 385,
+        &quot;line_end&quot;: 385,
+        &quot;quote&quot;: &quot;Predictor Ctx ∆E [kWh] ∆D [K2h] ∆Obj. ∆E [kWh] ∆D [K2h] ∆Obj.&quot;
+      },
+      {
+        &quot;line_start&quot;: 386,
+        &quot;line_end&quot;: 386,
+        &quot;quote&quot;: &quot;Chronos-2 (zero-shot) 2 d −4.8 ± 2.3 −13.6 ± 6.1 −141.0 ± 60.7 −6.9 ± 3.1 −28.4 ± 12.3 −291.2 ± 124.4&quot;
+      },
+      {
+        &quot;line_start&quot;: 387,
+        &quot;line_end&quot;: 387,
+        &quot;quote&quot;: &quot;5 d −3.4 ± 2.2 +14.2 ± 5.7 +138.7 ± 58.1 −3.4 ± 1.6 +6.8 ± 3.2 +64.1 ± 32.8&quot;
+      },
+      {
+        &quot;line_start&quot;: 388,
+        &quot;line_end&quot;: 388,
+        &quot;quote&quot;: &quot;+ EWMA 2 d −6.2 ± 2.2 −21.0 ± 7.9 −216.3 ± 78.9 −6.9 ± 3.1 −34.9 ± 12.0 −356.0 ± 120.7&quot;
+      },
+      {
+        &quot;line_start&quot;: 389,
+        &quot;line_end&quot;: 389,
+        &quot;quote&quot;: &quot;5 d −5.4 ± 1.8 −0.9 ± 1.2 −14.8 ± 12.1 −4.2 ± 1.6 −0.0 ± 0.7 −4.3 ± 7.3&quot;
+      },
+      {
+        &quot;line_start&quot;: 390,
+        &quot;line_end&quot;: 390,
+        &quot;quote&quot;: &quot;Chronos-2 (fine-tuned) 2 d −4.7 ± 2.3 −18.9 ± 7.0 −193.4 ± 70.6 −6.9 ± 3.0 −32.2 ± 12.0 −328.6 ± 120.9&quot;
+      },
+      {
+        &quot;line_start&quot;: 391,
+        &quot;line_end&quot;: 391,
+        &quot;quote&quot;: &quot;5 d −4.3 ± 1.5 +0.0 ± 1.6 −4.2 ± 16.3 −4.9 ± 1.7 −1.2 ± 0.7 −16.8 ± 7.5&quot;
+      },
+      {
+        &quot;line_start&quot;: 392,
+        &quot;line_end&quot;: 392,
+        &quot;quote&quot;: &quot;+ EWMA 2 d −5.8 ± 2.1 −21.8 ± 8.1 −223.8 ± 81.6 −7.0 ± 3.0 −35.5 ± 12.0 −362.2 ± 121.0&quot;
+      },
+      {
+        &quot;line_start&quot;: 393,
+        &quot;line_end&quot;: 393,
+        &quot;quote&quot;: &quot;5 d −4.2 ± 1.6 −2.9 ± 1.4 −33.0 ± 14.5 −4.0 ± 1.7 −1.2 ± 0.8 −15.8 ± 8.2&quot;
+      },
+      {
+        &quot;line_start&quot;: 394,
+        &quot;line_end&quot;: 394,
+        &quot;quote&quot;: &quot;Multi-Step Linear 2 d 25.4 33.9 364.8 27.7 47.3 500.2&quot;
+      },
+      {
+        &quot;line_start&quot;: 395,
+        &quot;line_end&quot;: 395,
+        &quot;quote&quot;: &quot;(absolute) 5 d 43.6 13.5 178.8 43.1 11.9 162.2&quot;
+      },
+      {
+        &quot;line_start&quot;: 399,
+        &quot;line_end&quot;: 399,
+        &quot;quote&quot;: &quot;As a preliminary and separate closed-loop evaluation, we compare the predictors within MPC on&quot;
+      },
+      {
+        &quot;line_start&quot;: 404,
+        &quot;line_end&quot;: 404,
+        &quot;quote&quot;: &quot;establish a direct relationship between open-loop response gain and closed-loop performance.&quot;
+      },
+      {
+        &quot;line_start&quot;: 409,
+        &quot;line_end&quot;: 409,
+        &quot;quote&quot;: &quot;Verifying this mechanism directly is left for future work.&quot;
+      },
+      {
+        &quot;line_start&quot;: 579,
+        &quot;line_end&quot;: 579,
+        &quot;quote&quot;: &quot;plans have no measured response to score against and the figure shows only whether the forecast&quot;
+      },
+      {
+        &quot;line_start&quot;: 598,
+        &quot;line_end&quot;: 598,
+        &quot;quote&quot;: &quot;the probes interventions on the plant rather than counterfactuals inferred from a model.&quot;
+      },
+      {
+        &quot;line_start&quot;: 670,
+        &quot;line_end&quot;: 670,
+        &quot;quote&quot;: &quot;Troom target output observed predicted&quot;
+      },
+      {
+        &quot;line_start&quot;: 671,
+        &quot;line_end&quot;: 671,
+        &quot;quote&quot;: &quot;Thp,ret target output observed predicted&quot;
+      },
+      {
+        &quot;line_start&quot;: 680,
+        &quot;line_end&quot;: 680,
+        &quot;quote&quot;: &quot;Chronos-2 with LoRA while keeping the base weights frozen.&quot;
+      },
+      {
+        &quot;line_start&quot;: 687,
+        &quot;line_end&quot;: 687,
+        &quot;quote&quot;: &quot;We evaluate input-response fidelity on 240 cases sampled from the held-out&quot;
+      },
+      {
+        &quot;line_start&quot;: 707,
+        &quot;line_end&quot;: 707,
+        &quot;quote&quot;: &quot;subsequently updated with the observations generated by the applied control actions.&quot;
+      },
+      {
+        &quot;line_start&quot;: 708,
+        &quot;line_end&quot;: 708,
+        &quot;quote&quot;: &quot;At each step, candidate supply-temperature trajectories are optimized with iCEM.&quot;
+      },
+      {
+        &quot;line_start&quot;: 712,
+        &quot;line_end&quot;: 712,
+        &quot;quote&quot;: &quot;Candidate plans are ranked lexicographically by comfort violation&quot;
+      },
+      {
+        &quot;line_start&quot;: 713,
+        &quot;line_end&quot;: 713,
+        &quot;quote&quot;: &quot;and energy consumption.&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。arXiv:2610.06447v1 首次公開於 2026-10-05，符合年份門檻。首頁另列 NeurIPS 2026 Workshop: TS-LIMITS，所附資料未確認正式出版紀錄。§3.1–3.4 的 APRBS excitation、EWMA 與 LoRA fine-tuning 均由實驗設計或外部控制軌跡決定。response gain 使用模型預測與模擬環境的實現軌跡計算，僅供評測。§3.5 與附錄 C 的 iCEM 確實執行控制並重新觀測環境，但候選方案依預測結果所對應的舒適度違規與能源消耗排序，未使用模型內部讀數。依 G03、G04，環境閉環本身不足以成立正式 loop。本文提供可重用的 matched intervention probes、response gain、跨建築物評測及控制比較，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.06447v1&quot;,
+    &quot;source_sha256&quot;: &quot;ef23daf9f264782d4df277c60cd661e1f3a81c070321dda0ab576928c66f9967&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2610.06447v1&quot;,
+    &quot;research_purpose&quot;: &quot;研究 TSFM 的一般預測準確度能否反映其辨識控制效果的能力，檢驗歷史控制訊號的 excitation、跨建築物 fine-tuning 與多時間尺度 EWMA 特徵如何影響輸入反應的準確性，以及住宅熱泵 MPC 的能源消耗與室溫舒適度。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

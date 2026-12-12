@@ -2,8 +2,283 @@
   &quot;id&quot;: &quot;2610.07829&quot;,
   &quot;title&quot;: &quot;Agentic Semantic Sensing for Resource-Adaptive AI-RAN&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.07829&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.07829&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;以 candidate-conditioned utility network 預測繼續感測的效益，結合 sensing profile 排序與 semantic early exit，並以 Widar3.0 驗證串流觀測控制的辨識表現及資源成本。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;Widar3.0 的 CSI 或 RSSI 觀測、目前 sensing profile 的 context 與位置資訊。&quot;,
+        &quot;output&quot;: &quot;每個 CPI 的 192 維 latent representation、六類手勢的 posterior，以及可跨 profile 轉換延續使用的 KV cache。&quot;,
+        &quot;model&quot;: &quot;四層、六個 attention heads 的 causal Transformer，搭配 observation encoder、profile encoder 與分類頭，處理 WiFi 感測時序資料。&quot;,
+        &quot;timing&quot;: &quot;先以兩階段 weighted-prefix objective 訓練，再於推論時逐 CPI 更新狀態。每四個 CPI 形成一個決策區塊，決策間隔為 128 ms。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §III-B、§IV-A（L460–525、L767–810）說明狀態形成及訓練方式。§V-E 圖 4（L1213–1227）在另取的 49,718 筆資料及 70/30 切分下，MobileViT-XXS、GRU、KV-cached causal Transformer 的 High-profile Macro-F1 分別為 91.93%、77.40%、91.29%。此架構比較與表 II 的完整測試切分不同。&quot;,
+        &quot;missing&quot;: &quot;latent representation 直接作為控制器輸入，posterior 為任務分類頭輸出。缺少獨立提取並用於控制的合格讀數。KV cache 僅保留及重用歷史狀態，未依讀數進行選擇、驅逐或預算分配。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;凍結的 belief network 所產生的 latent representation 與分類 posterior、各候選 profile embedding。訓練時另用真實類別、下一區塊觀測及相對感測成本建立目標。&quot;,
+        &quot;output&quot;: &quot;每個可行候選 profile 的預測 continuation utility，估計新增觀測所帶來的任務 loss 降幅扣除感測成本。&quot;,
+        &quot;model&quot;: &quot;共享的 candidate-conditioned MLP，隱藏層維度為 256 與 128，以 MSE 訓練。&quot;,
+        &quot;timing&quot;: &quot;belief network 訓練完成後固定其參數，離線建立各候選的監督目標。每個 λcost 分別訓練 utility checkpoint，推論時每個觀測區塊結束後重新評分。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §III-C–D 式（17）至（22）、（30）及 §IV-B（L539–599、L682–702、L811–847）交代輸入、效益定義與訓練。§V-E 圖 6（L1238–1256）在 1,000 筆分層抽取的 validation records 上分析 29,941 次候選評估，實現的 semantic gain 有 62.77% 為正、36.66% 為負、0.57% 在數值上為零。這些比例描述訓練目標所依據的效益分布。&quot;,
+        &quot;missing&quot;: &quot;依 G07，候選行動的任務效益監督屬 learned controller。原文沒有獨立的性質或錯誤 probe，也沒有將合格的固定內部統計直接加入控制分數。conditional mutual information 僅為理想假設下的理論解釋。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;各可行 sensing profile 的預測 continuation utility、目前 profile 與可行轉換集合。&quot;,
+        &quot;output&quot;: &quot;選擇維持目前 profile、提高或降低資源使用量，決定下一個觀測區塊的輸入。取得新觀測後再更新 semantic state 與候選效益。&quot;,
+        &quot;model&quot;: &quot;Agentic SemS 的線上控制器、模擬感測環境及 causal Transformer belief network。&quot;,
+        &quot;timing&quot;: &quot;從第一個決策時點開始，每四個 CPI 可重新選擇下一個 profile。測試時只處理實際選取的模擬觀測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §III-C 式（23）至（24）、§IV-B、§V-A、§V-D 與 §V-H（L600–612、L848–876、L1005–1015、L1051–1058、L1160–1171、L1560–1580）。表 II 中 Adaptive profiles without early exit 的 Macro-F1 為 86.76%、觀測比例為 100.00%、normalized cumulative sensing cost 為 0.852。Full-sequence High 對照分別為 90.70%、100.00%、1.000，正文報告相對成本降低 14.81%。表 VIII 及正文另記錄 reference 的 304,371 次繼續感測決策，維持、提高及降低 profile 的比例分別為 54.45%、30.82%、14.72%。&quot;,
+        &quot;missing&quot;: &quot;已驗證實際控制與跨區塊重觀測，但決策來源仍是以任務效益訓練的 MLP，缺少 G03 所要求的合格內部讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;最大預測 continuation utility、已取得的 CPI 數量、最低觀測量 Nmin 及停止門檻 τ。&quot;,
+        &quot;output&quot;: &quot;符合條件時停止後續感測並交付目前的手勢分類預測，否則繼續取得下一區塊。&quot;,
+        &quot;model&quot;: &quot;Agentic SemS 的 semantic early exit，涵蓋 adaptive profile 主設定及固定 High、Medium-High 的對照設定。&quot;,
+        &quot;timing&quot;: &quot;推論時從第八個 CPI 起檢查停止條件。reference 與 high-F1 共用 λcost = 0.005 的 utility checkpoint，τ 分別為 0 與 −0.20。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §III-C 式（25）、§IV-B、§V-C–D、§V-G，表 II、表 III、表 VI（L613–621、L868–876、L1051–1058、L1113–1129、L1172–1189、L1211、L1470–1478、L1519–1545）。reference 的 Macro-F1 為 85.79%、觀測比例為 86.74%、成本為 0.747。相較同一 checkpoint 的 Adaptive profiles without early exit，成本再降低 12.35%，Macro-F1 下降 0.97 個百分點。相較 Full-sequence High，成本降低 25.33%，Macro-F1 下降 4.91 個百分點。high-F1 的 Macro-F1 為 86.75%、觀測比例為 99.87%、成本為 0.851。固定 High 的 Lower-cost 設定將成本由 1.000 降至 0.885，Macro-F1 由 90.70% 降至 90.16%。固定 Medium-High 的 Lower-cost 設定將成本由 0.936 降至 0.813，Macro-F1 由 87.62% 降至 86.80%。&quot;,
+        &quot;missing&quot;: &quot;已量測提前停止後的實際交付預測，惟停止門檻使用同一 learned controller 的效益輸出，沒有獨立的合格讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Widar3.0 的 165,724 筆六類手勢紀錄、六種離線模擬且時間對齊的感測 profiles，以及各 profile 的固定相對資源成本。&quot;,
+        &quot;output&quot;: &quot;Macro-F1、平均 profile 成本 P、觀測比例 Robs、normalized cumulative sensing cost C、提前停止率、profile 轉換及參數敏感度。&quot;,
+        &quot;model&quot;: &quot;Agentic SemS、完整序列的固定 profile 基線、固定 profile 提前停止基線及未啟用提前停止的 adaptive profile 對照。&quot;,
+        &quot;timing&quot;: &quot;依類別分層切分為 116,006 筆訓練、16,572 筆驗證、33,146 筆測試資料。同一原始紀錄的六種 profile 保持在同一切分，控制參數由驗證集選定後固定。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §V-A–B、§V-F–H，表 I、表 IV、表 V、表 VII（L888–896、L964–978、L1018–1045、L1065–1112、L1420–1452、L1457–1466、L1479–1484、L1494–1518）。表 IV 在 validation set 固定 λcost = 0.005、τ = 0 時，Nmin = 4 的提前停止率為 97.50%，Macro-F1 僅 22.22%，成本為 0.0899。Nmin = 8 時分別為 37.93%、85.92%、0.7487。表 VII 測試集的 Lightweight、Random、High 初始設定分別得到 80.09%、85.79%、88.85% Macro-F1，成本分別為 0.661、0.747、0.800。&quot;,
+        &quot;missing&quot;: &quot;主要實驗缺少合格讀數介入的對照。成本是固定權重建立的相對資源指標，未量測實體平台能耗。§VI（L1600–1603）明列實體平台的端到端能耗、延遲與控制開銷為未來工作。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;缺少獨立參與控制決策的合格 interpretability readout。原文未以內部性質、預測錯誤或不確定性標籤訓練 probe，也未提供固定內部統計直接進入控制分數或具有獨立決策作用的消融證據。實際觀測回饋、提前停止、交付分類結果及量化對照均已具備。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.06&quot;,
+        &quot;relation&quot;: &quot;架構相近，監督目標不符&quot;,
+        &quot;reason&quot;: &quot;§IV-B 的 MLP 含兩個學得的隱藏層，但式（18）至（22）以候選行動的任務 loss 降幅與資源成本建立回歸目標。依 G07，該目標屬控制效益，未構成內部性質或錯誤標籤監督的 nonlinear probe。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;輸入來源相近，讀數條件不符&quot;,
+        &quot;reason&quot;: &quot;§III-C 式（17）與 §IV-B 將 Transformer 的原始 latent representation 直接串接至 learned controller，未另外計算可獨立驅動決策的內部統計。依 G07 與 T38，原始激活作為學得映射的輸入不符合此類。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.11&quot;,
+        &quot;relation&quot;: &quot;用途相近，計算方式不符&quot;,
+        &quot;reason&quot;: &quot;提前停止涉及判斷繼續觀測的價值，但實際訊號為預測的成本調整後效益。式（11）的 posterior 來自任務分類頭，未由中間層另行計算當次輸出的不確定性。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi2/learned controller&quot;,
+        &quot;label_zh&quot;: &quot;學得的控制器&quot;,
+        &quot;description_zh&quot;: &quot;透過訓練學得決策映射的控制元件，依輸入狀態或候選行動資訊產生控制分數、介入強度或行動選擇。若僅以任務或行為目標訓練，仍須另有合格的 interpretability readout 參與決策，才能構成正式收錄的迴路。&quot;,
+        &quot;relation&quot;: &quot;相符&quot;,
+        &quot;reason&quot;: &quot;§IV-B 的共享 MLP 依目前 semantic state 與候選 profile embedding 預測各行動的 continuation utility，供後續排序及停止判定使用。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;式（24）在繼續感測時選取預測效益最高的可行 profile，並將其用於下一個觀測區塊。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/threshold gate&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;式（25）在達到最低觀測量後，將最大 continuation utility 與門檻比較，決定是否停止。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/input / context&quot;,
+        &quot;relation&quot;: &quot;作用位置相近&quot;,
+        &quot;reason&quot;: &quot;§IV-B 與 §V-A 顯示模擬感測環境依選定的 profile 提供下一個觀測區塊，直接改變後續送入 belief network 的觀測內容。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/stop / exit&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;符合停止條件時，控制器終止後續觀測並交付當下的手勢分類預測。表 II 與表 VI 均量測提前停止後的實際分類表現。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;Agentic Semantic Sensing for Resource-Adaptive AI-RAN&quot;
+      },
+      {
+        &quot;line_start&quot;: 111,
+        &quot;line_end&quot;: 111,
+        &quot;quote&quot;: &quot;arXiv:2610.07829v1  [cs.AI]  6 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 476,
+        &quot;line_end&quot;: 476,
+        &quot;quote&quot;: &quot;bt = softmax (Wclsrt + βcls) ∈ RC , (11)&quot;
+      },
+      {
+        &quot;line_start&quot;: 545,
+        &quot;line_end&quot;: 545,
+        &quot;quote&quot;: &quot;v(p) t = concat(rt, bt, gp), where concat(·) joins the three&quot;
+      },
+      {
+        &quot;line_start&quot;: 563,
+        &quot;line_end&quot;: 563,
+        &quot;quote&quot;: &quot;The candidate-profile semantic gain is defined as the task-loss&quot;
+      },
+      {
+        &quot;line_start&quot;: 564,
+        &quot;line_end&quot;: 564,
+        &quot;quote&quot;: &quot;reduction obtained from one additional observation block:&quot;
+      },
+      {
+        &quot;line_start&quot;: 591,
+        &quot;line_end&quot;: 591,
+        &quot;quote&quot;: &quot;U target,(p) n,t = G(p) n,t − λcostC (p) n,t . (21)&quot;
+      },
+      {
+        &quot;line_start&quot;: 594,
+        &quot;line_end&quot;: 594,
+        &quot;quote&quot;: &quot;samples using the mean-squared-error (MSE) objective:&quot;
+      },
+      {
+        &quot;line_start&quot;: 616,
+        &quot;line_end&quot;: 616,
+        &quot;quote&quot;: &quot;N obs t ≥ Nmin and U max t ≤ τ. (25)&quot;
+      },
+      {
+        &quot;line_start&quot;: 696,
+        &quot;line_end&quot;: 696,
+        &quot;quote&quot;: &quot;The learned utility therefore estimates the expected task-loss&quot;
+      },
+      {
+        &quot;line_start&quot;: 699,
+        &quot;line_end&quot;: 699,
+        &quot;quote&quot;: &quot;conditional mutual information holds under the ideal-posterior&quot;
+      },
+      {
+        &quot;line_start&quot;: 702,
+        &quot;line_end&quot;: 702,
+        &quot;quote&quot;: &quot;training and are not included in the online utility input.&quot;
+      },
+      {
+        &quot;line_start&quot;: 819,
+        &quot;line_end&quot;: 819,
+        &quot;quote&quot;: &quot;input is processed by a lightweight multilayer perceptron with&quot;
+      },
+      {
+        &quot;line_start&quot;: 820,
+        &quot;line_end&quot;: 820,
+        &quot;quote&quot;: &quot;hidden dimensions of 256 and 128. The first linear layer&quot;
+      },
+      {
+        &quot;line_start&quot;: 864,
+        &quot;line_end&quot;: 864,
+        &quot;quote&quot;: &quot;continues, the highest-utility candidate is selected for the next&quot;
+      },
+      {
+        &quot;line_start&quot;: 866,
+        &quot;line_end&quot;: 866,
+        &quot;quote&quot;: &quot;utilities are updated. The KV cache is retained across profile&quot;
+      },
+      {
+        &quot;line_start&quot;: 872,
+        &quot;line_end&quot;: 872,
+        &quot;quote&quot;: &quot;and returns the current task prediction as the semantic output.&quot;
+      },
+      {
+        &quot;line_start&quot;: 973,
+        &quot;line_end&quot;: 973,
+        &quot;quote&quot;: &quot;116,006 training, 16,572 validation, and 33,146 test records&quot;
+      },
+      {
+        &quot;line_start&quot;: 1008,
+        &quot;line_end&quot;: 1008,
+        &quot;quote&quot;: &quot;observations are generated offline and temporally aligned&quot;
+      },
+      {
+        &quot;line_start&quot;: 1043,
+        &quot;line_end&quot;: 1043,
+        &quot;quote&quot;: &quot;than a measurement of physical energy consumption. Table I&quot;
+      },
+      {
+        &quot;line_start&quot;: 1051,
+        &quot;line_end&quot;: 1051,
+        &quot;quote&quot;: &quot;Method Profile policy λcost τ Macro-F1 (%) P Robs (%) C&quot;
+      },
+      {
+        &quot;line_start&quot;: 1052,
+        &quot;line_end&quot;: 1052,
+        &quot;quote&quot;: &quot;Full-sequence High Fixed High – Disabled 90.70 1.000 100.00 1.000&quot;
+      },
+      {
+        &quot;line_start&quot;: 1053,
+        &quot;line_end&quot;: 1053,
+        &quot;quote&quot;: &quot;Fixed High with early exit Fixed High 0.005 −0.05 90.16 1.000 88.51 0.885&quot;
+      },
+      {
+        &quot;line_start&quot;: 1056,
+        &quot;line_end&quot;: 1056,
+        &quot;quote&quot;: &quot;Adaptive profiles without early exit Adaptive 0.005 Disabled 86.76 0.852 100.00 0.852&quot;
+      },
+      {
+        &quot;line_start&quot;: 1057,
+        &quot;line_end&quot;: 1057,
+        &quot;quote&quot;: &quot;Agentic SemS reference Adaptive 0.005 0 85.79 0.866 86.74 0.747&quot;
+      },
+      {
+        &quot;line_start&quot;: 1058,
+        &quot;line_end&quot;: 1058,
+        &quot;quote&quot;: &quot;Agentic SemS high-F1 Adaptive 0.005 −0.20 86.75 0.852 99.87 0.851&quot;
+      },
+      {
+        &quot;line_start&quot;: 1184,
+        &quot;line_end&quot;: 1184,
+        &quot;quote&quot;: &quot;to 0.747, a further 12.35% relative reduction, while Macro-&quot;
+      },
+      {
+        &quot;line_start&quot;: 1211,
+        &quot;line_end&quot;: 1211,
+        &quot;quote&quot;: &quot;Overall Macro 90.70 85.79 −4.91 0.747 25.33&quot;
+      },
+      {
+        &quot;line_start&quot;: 1424,
+        &quot;line_end&quot;: 1424,
+        &quot;quote&quot;: &quot;4 22.22 12.03 0.0899 97.50 4.60&quot;
+      },
+      {
+        &quot;line_start&quot;: 1425,
+        &quot;line_end&quot;: 1425,
+        &quot;quote&quot;: &quot;8 85.92 87.03 0.7487 37.93 35.87&quot;
+      },
+      {
+        &quot;line_start&quot;: 1478,
+        &quot;line_end&quot;: 1478,
+        &quot;quote&quot;: &quot;Medium-High Lower-cost −0.025 86.80 86.90 0.813&quot;
+      },
+      {
+        &quot;line_start&quot;: 1563,
+        &quot;line_end&quot;: 1563,
+        &quot;quote&quot;: &quot;Across 304,371 continuation decisions, retaining the current&quot;
+      },
+      {
+        &quot;line_start&quot;: 1602,
+        &quot;line_end&quot;: 1602,
+        &quot;quote&quot;: &quot;evaluate end-to-end energy, latency, signaling overhead, and&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。arXiv:2610.07829v1 首次公開於 2026-10-06，符合年份門檻，所附原文未確認正式出版資訊。Agentic SemS 確實依每次觀測更新後的狀態選擇下一個 sensing profile，並決定是否提前停止。然而，§III-C、§IV-B 顯示 utility network 將原始 latent representation、分類頭的 posterior 與候選 profile embedding 串接後交給 MLP，監督目標為新增觀測帶來的任務 loss 降幅扣除感測成本。依 G07、T38 與 U01，這是以行動效益為目標訓練的 learned controller，缺少獨立的 interpretability readout。原始激活只作為學得映射的輸入，分類 posterior 依 G04 亦無法單獨構成合格讀數。§III-D 的 conditional mutual information 關係建立在理想 posterior 假設上，實際控制器未直接計算該量。reference、high-F1、僅調整 profile 及固定 profile 提前停止等設定均未補足此缺口。研究已驗證感測控制與辨識表現的取捨，具有可重用的控制器、介入方式及評測設計，因此列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.07829&quot;,
+    &quot;source_sha256&quot;: &quot;f3ffd4f27aea2d1a788cc075a319e8f2632b14f298c37ae69649f927f46b64db&quot;,
+    &quot;source_version&quot;: &quot;sha256:f3ffd4f27aea2d1a788cc075a319e8f2632b14f298c37ae69649f927f46b64db&quot;,
+    &quot;research_purpose&quot;: &quot;提升 AI-RAN 串流感測的資源效率。研究如何依累積的任務資訊調整 WiFi 感測設定及觀測時間，並量化六類手勢辨識的 Macro-F1 與 normalized cumulative sensing cost 之間的取捨。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

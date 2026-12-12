@@ -2,8 +2,291 @@
   &quot;id&quot;: &quot;2610.08479&quot;,
   &quot;title&quot;: &quot;MetaLearnNCA: Few-Shot Offline Meta-Learning via Interacting Neural Cellular Automata&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.08479&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.08479&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;Meta-NCA 的迭代式 spatial program 更新、Active-NCA 的空間條件化機制、逐通道消融與空間記憶穩健性評測，以及 few-shot 跨資料集分類 benchmark。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;Omniglot 的 support 與 query 影像、類別標籤、逐像素前景遮罩，以及初始化的 spatial program。&quot;,
+        &quot;output&quot;: &quot;以 query 的 stroke-masked spatial Cross-Entropy 聯合最佳化的 Active-NCA 與 Meta-NCA 參數。&quot;,
+        &quot;model&quot;: &quot;視覺模態的耦合 Neural Cellular Automata。Active-NCA 包含 1 個影像通道、24 個 static program channels 和 32 個 dynamic reasoning channels。Meta-NCA 包含 10 個殘差通道及 32 個動態記憶通道。&quot;,
+        &quot;timing&quot;: &quot;Meta-training 階段，每個 episode 先執行 support adaptation，再以 query loss 更新兩個網路。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2–3.4、§4–5、附錄 A.3 Algorithm 1（L164–203、L216–271、L536–580）。訓練採 10-way、每類 1 個 support 與 5 個 query，使用 5,000 個 meta-epochs、每個 meta-batch 32 個任務。訓練期間的 N′ 為 16–19，K′ 為 3–5。&quot;,
+        &quot;missing&quot;: &quot;兩個網路共同接受分類任務 loss 監督。未提供獨立的內部性質或錯誤診斷標籤來訓練 probe，也沒有合格讀數決定訓練 loss、參數子集或更新限制。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Active-NCA 在 support set 上的逐像素 class logits 經 Softmax 所得預測、support 的 one-hot 標籤、由輸入影像產生的前景遮罩，以及 Meta-NCA 自身的 recurrent memory。&quot;,
+        &quot;output&quot;: &quot;逐像素 signed residual error 及由 Meta-NCA 產生的 24 通道 spatial program。每輪將各 support 樣本的 program 取平均並替換共享狀態。&quot;,
+        &quot;model&quot;: &quot;Active-NCA 與 learned Meta-NCA。Active-NCA 的通道 0–9 為 class logits，通道 10–31 為內部 recurrent reasoning memory。&quot;,
+        &quot;timing&quot;: &quot;測試期間的 support adaptation，每次更新後以新的 spatial program 重新執行 support 預測。附錄 B Algorithm 2 指定 N = 19、Krepeats = 5。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2–3.4、式（3）、圖 1、附錄 B Algorithm 2（L169–203、L207–208、L584–648）。§6.1 圖 2（L321–335）以 42 次獨立 meta-training 及各自配對的測試 seed 評估 10-shot 適應軌跡。k = 0、1 時準確率約為 10%，k = 2 明顯上升，多數資料集於 k = 3–4 趨於平穩，USPS 例外。&quot;,
+        &quot;missing&quot;: &quot;殘差只使用任務預測通道及外部監督，沒有讀取 Active-NCA 的隱藏推理通道來診斷或選擇介入。Meta-NCA 的 recurrent memory 屬學得控制器的原生狀態，未另形成合格讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;完成 support adaptation 的共享 spatial program 與 query 影像。&quot;,
+        &quot;output&quot;: &quot;固定 spatial program 作為空間分布的 pre-activation bias，經 Active-NCA 前向運算後，彙總前景像素的 class logits 並輸出離散分類結果。&quot;,
+        &quot;model&quot;: &quot;視覺分類 Active-NCA，使用 24 × 28 × 28 的 spatial program。測試期間權重固定。&quot;,
+        &quot;timing&quot;: &quot;每個任務完成 support adaptation 後，將相同的 spatial program 固定並分送至所有 query。測試演算法另在每輪適應後量測 query accuracy。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2、§3.4、§4 式（5）、§7、附錄 A.2 圖 5、附錄 B（L169–177、L201–203、L246–256、L370–372、L529–532、L632–648）。表 1（L288–312）確認 MetaLearnNCA 測試期間不計算梯度，參數量約 118k。&quot;,
+        &quot;missing&quot;: &quot;已實作內部狀態寫入及實際分類，但寫入內容由任務殘差和端到端學得的更新機制產生。沒有獨立的 interpretability readout 決定 program 內容，query 評測結果也未回饋至適應更新。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;以 Omniglot 訓練的模型及 Omniglot、MNIST、USPS、Fashion-MNIST、KMNIST、MedMNIST Organ 的 1-shot、5-shot、10-shot 任務。&quot;,
+        &quot;output&quot;: &quot;各設定分類 Accuracy（%）及 95% CI，並比較 MatchingNet、RelationNet、ProtoNet、FOMAML 與 MetaLearnNCA。&quot;,
+        &quot;model&quot;: &quot;MetaLearnNCA 與四個採用 Conv4 backbone 的比較模型，輸入為 28 × 28 灰階影像。&quot;,
+        &quot;timing&quot;: &quot;Meta-training 完成後進行跨資料集測試。表 1 使用一個隨機 checkpoint 和 10 個 testing seeds。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §6.1 表 1、附錄 J 表 3–4（L276–320、L775–800）。10-shot 下，MetaLearnNCA 在 Omniglot 為 96.12 ± 0.70%，低於 ProtoNet 的 97.40 ± 1.27% 與 FOMAML 的 98.80 ± 0.94%。MNIST 為 89.71 ± 0.43%，高於 ProtoNet 的 79.17 ± 1.48%，差 10.54 個百分點。Fashion-MNIST 為 54.40 ± 1.22%，高於 FOMAML 的 50.53 ± 1.82%。KMNIST 為 51.26 ± 1.27%，高於 FOMAML 的 36.23 ± 1.18%。USPS 為 65.02 ± 3.10%，低於 FOMAML 的 69.75 ± 2.16%。MedMNIST 為 26.43 ± 2.22%，低於 FOMAML 的 34.24 ± 1.31%。USPS 的 1-shot、5-shot、10-shot 中，MetaLearnNCA 分別為 53.26 ± 5.99%、57.10 ± 4.26%、65.02 ± 3.10%，FOMAML 分別為 42.40 ± 4.62%、64.91 ± 2.13%、69.75 ± 2.16%。L318–319 對 USPS 勝負所屬 shot 的文字與表 1 不一致，採表 1。MedMNIST 5-shot 的表列差距為 16.15 個百分點，與 L318 的 16.51 不一致。&quot;,
+        &quot;missing&quot;: &quot;已有完整任務效果與方法間比較，但無法據此證明獨立內部讀數對介入決策的貢獻。§7 明示尚未分離 cellular updater、spatial memory 與 foreground masking 的各自效益，也未建立實際執行時間優勢。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;完成適應的 spatial program、Active-NCA 的 dynamic reasoning channels，以及未受損狀態下的分類結果。&quot;,
+        &quot;output&quot;: &quot;局部空間損傷、個別 dynamic reasoning channel 擾動及 static program channel 歸零後的分類準確率變化。&quot;,
+        &quot;model&quot;: &quot;MetaLearnNCA 的空間記憶與 Active-NCA 內部推理通道。附錄 D 的逐通道實驗使用 Omniglot。&quot;,
+        &quot;timing&quot;: &quot;完成 support adaptation 後進行記憶損傷或通道歸零，dynamic reasoning channels 則在測試運算期間接受擾動。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §6.2 圖 3（L336–348、L359–360）、附錄 D 圖 8（L662–678）及附錄 F 圖 10–11（L707–715）。圖 3 的未受損基準為 98.0%，一處局部損傷後為 93.4%，兩處不重疊損傷後平均為 81.8%。圖 8a 的未消融基準為 98.0%，通道 20、22、26 受擾動時約為 92%–94%，作者說明該實驗只使用一個 seed。圖 8b 的基準另為 97.0%，作者報告單一 program channel 歸零的最大降幅為 1.5%–3.0%。&quot;,
+        &quot;missing&quot;: &quot;這些介入用於測量容錯性與通道貢獻。沒有依測得的效應挑選通道進行後續修正，也未量測由此產生的改善，依 G10 屬 pure diagnosis。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;MNIST 推論期間的 Active-NCA hidden channels、Meta-NCA program channels，以及同一訓練 checkpoint 在不同 testing seeds 下產生的 spatial program。&quot;,
+        &quot;output&quot;: &quot;通道視覺化、逐通道 program 差異、Mean Absolute Difference 與兩次執行的分類準確率。&quot;,
+        &quot;model&quot;: &quot;MetaLearnNCA 的 22 個內部 dynamic reasoning channels 及 24 個 static program channels。&quot;,
+        &quot;timing&quot;: &quot;推論期間及適應完成後進行事後分析。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §6.3 圖 4、附錄 C 圖 6–7、附錄 E 圖 9（L349–364、L652–656、L682–703）。在訓練 seed 0、測試 seeds 42 與 43 的 MNIST 10-shot 設定，兩次執行在 10,000 筆測試樣本上的準確率分別為 91.92% 與 91.93%，兩個 program 的 MAD 為 0.2034。作者另以視覺化描述部分通道可能具有的功能。L209–215 明示所提出的近似正交子空間與記憶疊加假說未經實驗驗證。&quot;,
+        &quot;missing&quot;: &quot;通道語義與跨執行差異均未進入控制決策。兩次執行同時改變 support set、program 初始化及 stochastic update masks，無法單獨歸因於其中一項因素。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Omniglot 訓練的 checkpoint、六個測試資料集及不同幅度的空間位移。&quot;,
+        &quot;output&quot;: &quot;5-shot、10-way 任務在不同位移幅度下的平均分類準確率與 95% CI。&quot;,
+        &quot;model&quot;: &quot;MetaLearnNCA，涵蓋 Omniglot 與五個 OOD 視覺資料集。&quot;,
+        &quot;timing&quot;: &quot;完成 support adaptation 後進行空間位移穩健性測試，每個位移設定使用五次獨立測試。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 附錄 I.1–I.2 表 2（L728–766）。MNIST 在位移 1、2、3、4 px 時依序為 84.43 ± 1.41%、82.93 ± 2.62%、77.13 ± 2.86%、59.01 ± 3.37%。Omniglot 在 1 px 與 4 px 時分別為 93.47 ± 4.51% 與 70.13 ± 8.81%。附錄 I.1 描述位移 query 影像，附錄 B Algorithm 2（L589–594、L633）則描述選用的 program 位移，兩處操作對象不同。表 2 依附錄 I 的實驗敘述記錄，未將兩者視為相同實作。&quot;,
+        &quot;missing&quot;: &quot;位移幅度由實驗設定指定，未由模型內部讀數決定。表 2 未列同批次的零位移對照，無法直接核實各位移相對該批次未位移基準的差距。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;主要適應流程缺少獨立於任務輸出殘差及原生 recurrent 運算的合格 interpretability readout。另有可定位的內部通道統計與消融結果，但未將這些診斷結果接回控制器，亦未量測由診斷結果決定之介入所帶來的分類改善。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;pi&quot;,
+      &quot;U&quot;,
+      &quot;E&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;診斷元件相符&quot;,
+        &quot;reason&quot;: &quot;附錄 E 比較同一 checkpoint 在兩次測試中產生的 spatial program，計算逐通道差異及 Mean Absolute Difference。這是內部狀態統計，但未參與更新決策。主要流程的任務預測殘差及原生 mean-pooling 不據此認列為 read.10。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.08&quot;,
+        &quot;relation&quot;: &quot;診斷方法相符&quot;,
+        &quot;reason&quot;: &quot;附錄 D 逐一擾動 Active-NCA 的 dynamic reasoning channels，並逐一將 static program channels 歸零，以分類準確率估計通道效應。結果未用於挑選後續介入位置或決定寫入內容。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/iterative search / optimization&quot;,
+        &quot;relation&quot;: &quot;控制流程相近&quot;,
+        &quot;reason&quot;: &quot;§3.4 與附錄 B 反覆執行 support 預測、殘差計算及 spatial program 更新。Meta-NCA 為 learned controller，但迭代所依據的任務殘差缺乏合格讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/forward activation&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;§3.2 與附錄 A.2 將 spatial program 作為 Active-NCA 的持續性空間條件，直接影響前向計算的 pre-activation，測試適應期間模型權重維持固定。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/clamp / overwrite&quot;,
+        &quot;relation&quot;: &quot;操作相近&quot;,
+        &quot;reason&quot;: &quot;§3.4 每輪以 Meta-NCA 前 24 個 dynamic channels 在 support batch 上的平均值替換共享 spatial program，完成適應後固定供 query 使用。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/ablate&quot;,
+        &quot;relation&quot;: &quot;診斷操作相符&quot;,
+        &quot;reason&quot;: &quot;附錄 D 將個別 static program channel 歸零並測量分類表現，屬通道功能診斷，尚未形成讀數驅動的改善介入。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;MetaLearnNCA: Few-Shot Offline Meta-Learning via&quot;
+      },
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;Interacting Neural Cellular Automata&quot;
+      },
+      {
+        &quot;line_start&quot;: 43,
+        &quot;line_end&quot;: 43,
+        &quot;quote&quot;: &quot;arXiv:2610.08479v1  [cs.LG]  6 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 171,
+        &quot;line_end&quot;: 171,
+        &quot;quote&quot;: &quot;where channels 0 . . . 9 represent class logits&quot;
+      },
+      {
+        &quot;line_start&quot;: 172,
+        &quot;line_end&quot;: 172,
+        &quot;quote&quot;: &quot;channels 10 . . . 31 serve as internal recurrent reasoning memory.&quot;
+      },
+      {
+        &quot;line_start&quot;: 181,
+        &quot;line_end&quot;: 181,
+        &quot;quote&quot;: &quot;Epixel = (Yspatial − Softmax( ˆY)) ⊙ Malive, (3)&quot;
+      },
+      {
+        &quot;line_start&quot;: 183,
+        &quot;line_end&quot;: 183,
+        &quot;quote&quot;: &quot;Malive = I(X &gt; −0.8) is a binary foreground mask&quot;
+      },
+      {
+        &quot;line_start&quot;: 199,
+        &quot;line_end&quot;: 199,
+        &quot;quote&quot;: &quot;Execute Meta-NCA for N steps: Dmeta ← gϕ(Epixel, Dmeta, steps = N ).&quot;
+      },
+      {
+        &quot;line_start&quot;: 200,
+        &quot;line_end&quot;: 200,
+        &quot;quote&quot;: &quot;Aggregate support programs via batch mean-pooling&quot;
+      },
+      {
+        &quot;line_start&quot;: 201,
+        &quot;line_end&quot;: 201,
+        &quot;quote&quot;: &quot;The adapted program Stask is frozen and broadcast to the query set&quot;
+      },
+      {
+        &quot;line_start&quot;: 217,
+        &quot;line_end&quot;: 217,
+        &quot;quote&quot;: &quot;both the Active-NCA and Meta-NCA are optimized concurrently through&quot;
+      },
+      {
+        &quot;line_start&quot;: 220,
+        &quot;line_end&quot;: 220,
+        &quot;quote&quot;: &quot;The query loss Lqry is computed as a stroke-masked spatial Cross-Entropy&quot;
+      },
+      {
+        &quot;line_start&quot;: 288,
+        &quot;line_end&quot;: 288,
+        &quot;quote&quot;: &quot;Table 1: Few-shot adaptation performance (Accuracy % ± 95% CI)&quot;
+      },
+      {
+        &quot;line_start&quot;: 292,
+        &quot;line_end&quot;: 292,
+        &quot;quote&quot;: &quot;Dataset Shot MatchingNet RelationNet ProtoNet FOMAML MetaLearnNCA&quot;
+      },
+      {
+        &quot;line_start&quot;: 295,
+        &quot;line_end&quot;: 295,
+        &quot;quote&quot;: &quot;10 77.40 ± 6.37 93.20 ± 2.65 97.40 ± 1.27 98.80 ± 0.94 96.12 ± 0.70&quot;
+      },
+      {
+        &quot;line_start&quot;: 298,
+        &quot;line_end&quot;: 298,
+        &quot;quote&quot;: &quot;10 58.66 ± 1.15 67.30 ± 0.66 79.17 ± 1.48 72.37 ± 2.01 89.71 ± 0.43&quot;
+      },
+      {
+        &quot;line_start&quot;: 301,
+        &quot;line_end&quot;: 301,
+        &quot;quote&quot;: &quot;10 36.58 ± 3.02 38.81 ± 1.19 55.54 ± 1.89 69.75 ± 2.16 65.02 ± 3.10&quot;
+      },
+      {
+        &quot;line_start&quot;: 304,
+        &quot;line_end&quot;: 304,
+        &quot;quote&quot;: &quot;10 32.99 ± 0.75 25.91 ± 1.58 31.63 ± 1.29 50.53 ± 1.82 54.40 ± 1.22&quot;
+      },
+      {
+        &quot;line_start&quot;: 307,
+        &quot;line_end&quot;: 307,
+        &quot;quote&quot;: &quot;10 25.61 ± 1.38 29.40 ± 1.13 35.42 ± 1.42 36.23 ± 1.18 51.26 ± 1.27&quot;
+      },
+      {
+        &quot;line_start&quot;: 310,
+        &quot;line_end&quot;: 310,
+        &quot;quote&quot;: &quot;10 27.88 ± 2.80 11.86 ± 4.70 25.99 ± 2.14 34.24 ± 1.31 26.43 ± 2.22&quot;
+      },
+      {
+        &quot;line_start&quot;: 326,
+        &quot;line_end&quot;: 326,
+        &quot;quote&quot;: &quot;remaining flat at chance level (≈ 10%) at k = 0 and k = 1&quot;
+      },
+      {
+        &quot;line_start&quot;: 327,
+        &quot;line_end&quot;: 327,
+        &quot;quote&quot;: &quot;sharp transition at k = 2, and plateauing stably between k = 3 and k = 4&quot;
+      },
+      {
+        &quot;line_start&quot;: 344,
+        &quot;line_end&quot;: 344,
+        &quot;quote&quot;: &quot;93.4% classification accuracy (a marginal ≈ 4.6% drop relative to the uncorrupted 98.0% baseline)&quot;
+      },
+      {
+        &quot;line_start&quot;: 346,
+        &quot;line_end&quot;: 346,
+        &quot;quote&quot;: &quot;performance remains resilient at an average 81.8%.&quot;
+      },
+      {
+        &quot;line_start&quot;: 371,
+        &quot;line_end&quot;: 371,
+        &quot;quote&quot;: &quot;modifies the spatial states used by the networks during forward computation, while the weights remain fixed.&quot;
+      },
+      {
+        &quot;line_start&quot;: 398,
+        &quot;line_end&quot;: 398,
+        &quot;quote&quot;: &quot;isolate the benefits of the cellular updater, spatial memory, and foreground masking, or establish a runtime&quot;
+      },
+      {
+        &quot;line_start&quot;: 588,
+        &quot;line_end&quot;: 588,
+        &quot;quote&quot;: &quot;Base recurrence steps N = 19, Optimization repeats Krepeats = 5&quot;
+      },
+      {
+        &quot;line_start&quot;: 670,
+        &quot;line_end&quot;: 670,
+        &quot;quote&quot;: &quot;the unablated baseline achieves 98.0% accuracy.&quot;
+      },
+      {
+        &quot;line_start&quot;: 676,
+        &quot;line_end&quot;: 676,
+        &quot;quote&quot;: &quot;spatial program channels (Stask) by setting them to zero following support adaptation.&quot;
+      },
+      {
+        &quot;line_start&quot;: 677,
+        &quot;line_end&quot;: 677,
+        &quot;quote&quot;: &quot;the baseline (97.0%) drops by at most 1.5%–3.0% when any single program channel is ablated.&quot;
+      },
+      {
+        &quot;line_start&quot;: 692,
+        &quot;line_end&quot;: 692,
+        &quot;quote&quot;: &quot;MNIST test samples (91.92% vs. 91.93%).&quot;
+      },
+      {
+        &quot;line_start&quot;: 693,
+        &quot;line_end&quot;: 693,
+        &quot;quote&quot;: &quot;reveals a global Mean Absolute Difference of MAD = 0.2034&quot;
+      },
+      {
+        &quot;line_start&quot;: 753,
+        &quot;line_end&quot;: 753,
+        &quot;quote&quot;: &quot;MNIST 84.43 ± 1.41% 82.93 ± 2.62% 77.13 ± 2.86% 59.01 ± 3.37%&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。arXiv:2610.08479v1 首次公開於 2026-10-06，符合年份門檻，所附原文未確認正式出版資訊。§3.2–3.4、式（3）及附錄 A.3、B 顯示，Active-NCA 在 support set 上產生逐像素 class logits，Meta-NCA 接收由其 Softmax 預測、support 標籤及輸入前景遮罩算出的任務殘差，透過學得的更新規則改寫 spatial program。雖然系統確實反覆更新內部狀態並量測分類效果，但回饋訊號取自任務預測與外部標籤，未另行讀取 Active-NCA 的隱藏推理通道或取得合格的 interpretability readout。Meta-NCA 的內部記憶與固定 mean-pooling 屬端到端學得更新流程的一部分，依 G04、G06、G07 及 U03 優先記 criterion-1。§6.2、§6.3 與附錄 C–F 的通道視覺化、消融、損傷及跨次執行差異分析未用來決定後續改善介入，依 G10 屬診斷。控制器、空間記憶寫入、通道診斷與跨資料集評測均可重用，因此列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.08479v1&quot;,
+    &quot;source_sha256&quot;: &quot;b724f9a815ce2fb6ea24ebe4fbddc1216da355ad435c7f4aa651a62601a7a5f8&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2610.08479v1&quot;,
+    &quot;research_purpose&quot;: &quot;研究耦合 Neural Cellular Automata 能否以分散式空間記憶和學得的局部更新規則，在測試期間無須 backpropagation 即完成 few-shot 任務適應，並評估跨資料集 OOD 遷移、空間記憶容錯性及內部通道的功能分布。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

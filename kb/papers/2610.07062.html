@@ -2,8 +2,348 @@
   &quot;id&quot;: &quot;2610.07062&quot;,
   &quot;title&quot;: &quot;Learning to Simulate Individuals from Macro Social Signals&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.07062&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.07062&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;macro2mind 的 hindsight-regret 與 difficulty-aware 動態取樣、結構化 social behavioral reasoning、人工與 LLM 推理合理性評讀，以及 Twin-2K-500 合成資料生成與篩選流程。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;SWM-Bench 的市場問題、近期價格、同期新聞與訓練資料的實際下一期價格。當前 policy 產生 hindsight hint，並分別取得有提示及無提示的預測結果。&quot;,
+        &quot;output&quot;: &quot;hindsight regret 為兩種提示條件下的平均 format-free reward 差。difficulty-aware 項以無提示預測獎勵至少為 0.5 的比例計算 trapezoidal filter。兩項合成逐樣本取樣權重，負 regret 截為零。&quot;,
+        &quot;model&quot;: &quot;以 Qwen3-4B 為 backbone 的 macro2mind。訓練時由同一 policy 產生提示與預測，作用位置為 GRPO 訓練資料的取樣分布。&quot;,
+        &quot;timing&quot;: &quot;訓練期間定期從均勻抽取的市場轉換樣本更新 curriculum 統計，正常 GRPO 步驟亦更新成功率，再依權重比例抽取後續 batch。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §4.2、Algorithm 1、式（1）至（2）、附錄 B 與 G.0.1（L318–370、L392–395、L878–899、L1193–1197）。§6 RQ1、圖 3（L569–583）比較相同超參數下的 Humanual 表現。移除 curriculum 的 BR-SFT+GRPO 為 State 6.3、Resp 0.9，完整 macro2mind 為 9.5、3.4。Humanual 分數均乘以 100。此對照驗證完整 curriculum 的效果，未分別隔離兩個取樣項的貢獻。&quot;,
+        &quot;missing&quot;: &quot;缺合格 R。兩種完整提示條件的最終任務獎勵差未落到個別輸入元素，成功率亦僅由最終任務結果計算。附錄明示 hindsight prompt 與 privileged prompt 只供樣本評分，未進入正式訓練 rollout 或評測。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;市場觀察與結構化 behavioral reasoning template，包含代表性群組、既有信念、新聞解讀、更新後信念、反應與群組互動。&quot;,
+        &quot;output&quot;: &quot;單次自回歸生成的推理軌跡與下一期價格預測。GRPO reward 結合格式合規、預測絕對誤差的指數函數，以及預測與實際價格變化的方向一致性。&quot;,
+        &quot;model&quot;: &quot;Qwen3-4B 經結構化推理 SFT warmup 與 GRPO 訓練。市場預測採用同一套 behavioral reasoning prompt。&quot;,
+        &quot;timing&quot;: &quot;先進行 SFT warmup，再進行 GRPO。訓練 rollout 與 SWM-Bench 推論皆使用結構化生成格式。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §4.1–4.2、附錄 B、G.0.1（L268–313、L878–899、L1108–1112）。表 1（L375–391）依 MASE、MAE、DA、Corr 順序，Polymarket 的 macro2mind 為 0.999、0.043、0.674、0.362，Qwen3-4B 為 2.297、0.099、0.584、0.088。Kalshi 的 macro2mind 為 1.088、0.066、0.569、0.016，Qwen3-4B 為 1.848、0.112、0.559、0.098。Kalshi 的 Corr 低於該基線。附錄 C.1 指定 DA 僅計算實際價格有變動的子集，Corr 為價格變化的 Pearson correlation。圖 3 的 Base+BR 與 BR-SFT 分別為 State 7.6、7.5，單靠結構化推理未呈現完整方法的增益。&quot;,
+        &quot;missing&quot;: &quot;缺合格 R。推理內容依固定 template 生成，沒有獨立語義診斷決定後續介入。格式 reward 僅檢查欄位與價格能否解析，其餘 reward 均依最終預測計算。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;受測模型生成的市場推理軌跡，涵蓋群組辨識、新聞解讀與信念更新，以及相應預測。&quot;,
+        &quot;output&quot;: &quot;推理合理性的人工評分與 LLM judge 評分，另計算兩者的 Pearson correlation。&quot;,
+        &quot;model&quot;: &quot;macro2mind、Qwen3-4B、Qwen3.5-397B 與自由推理的比較模型。五名人工標註者及 LLM judge 評讀推理。&quot;,
+        &quot;timing&quot;: &quot;生成完成後的獨立品質評估。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §6 RQ3、圖 5（L520–541、L595–603）。每個模型評估 20 條推理軌跡，採 0–100 分量尺。macro2mind 的人工評分為 72.2，Qwen3-4B 為 47.1，Qwen3.5-397B 為 51.4，自由推理模型為 18.3。人工與 LLM 評分的 Pearson r 為 0.885。附錄 A（L873–877）明示未進行大規模人工評估。&quot;,
+        &quot;missing&quot;: &quot;已有符合 read.12 形式的語義評讀，缺由評讀決定的 π、U 及其介入效果 E。文中未將圖 5 的評讀分數用於訓練 reward、取樣權重、推理修正或輸出選擇，屬事後驗證。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;使用者 persona、互動歷史與當前情境，依任務提供文章、對話或候選回答。&quot;,
+        &quot;output&quot;: &quot;生成使用者留言、預測代表性評分、預測對話偏好分數或選擇偏好的候選回答。&quot;,
+        &quot;model&quot;: &quot;在 SWM-Bench 訓練的 macro2mind，直接轉移至 Humanual-Politics、OvertonBench、PRISM 與 CAD。Humanual 使用 Qwen3.8-Max 評估最終留言。&quot;,
+        &quot;timing&quot;: &quot;zero-shot 推論，不更新參數。Humanual 的評審僅取得最後的 comment 欄位。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §4.3、§5.1–5.4、表 2、附錄 C.2 與 G.0.2（L396–409、L427–452、L542–560、L952–983、L1450–1452）。macro2mind 相對 Qwen3-4B zero-shot，Humanual State／Resp 從 7.7／2.4 提高至 9.5／3.4，兩項均為原分數乘以 100。OvertonBench MAE 從 0.756 降至 0.635，Spearman ρ 從 0.539 提高至 0.653。PRISM MAE 從 21.5 降至 21.2，偏好準確率從 62.4% 提高至 63.3%。CAD 準確率從 38.9% 提高至 42.2%。同 backbone 的 GRPO-4B 在 OvertonBench MAE 為 0.623，優於 macro2mind 的 0.635。&quot;,
+        &quot;missing&quot;: &quot;缺推論時的合格 R 與其驅動的 π、U。結構化推理直接延續為最終回答。Humanual judge 比較完成留言與參考留言，未評讀中間推理以改變交付結果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Twin-2K-500 的 600 名訓練使用者 persona、已知回答、題目類型及訓練使用者的實際回答分布。共提出 6,000 次情境生成請求。&quot;,
+        &quot;output&quot;: &quot;新情境、選項及第一人稱回答。情境經格式、條件與重複性檢查後，以六次回答的多數決產生標籤，一致比例至少為 0.6 才保留，再匯出為學生模型的 SFT 資料。&quot;,
+        &quot;model&quot;: &quot;macro2mind 或原始 Qwen3-4B 作為生成器。獨立的 Qwen3-4B 學生模型使用相同 LoRA 設定訓練，最後合併 adapter。&quot;,
+        &quot;timing&quot;: &quot;學生模型訓練前生成與篩選資料，之後進行一個 epoch 的 SFT，再以真實保留題目評估。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §4.3、§5.1、§5.4、附錄 F.1–F.5、表 3（L410–414、L453–457、L561–567、L1041–1103）。Out-of-user 主評測包含 100 名未見使用者，準確率由 44.5% 提高至 60.0%，增加 15.5 個百分點。相同流程使用 Qwen3-4B 生成資料時為 46.8%，兩生成器相差 13.2 個百分點。In-user 評測包含 200 名 pilot 訓練使用者，準確率由 50.9% 提高至 61.3%，Qwen3-4B 生成資料的對照為 53.0%。&quot;,
+        &quot;missing&quot;: &quot;缺合格 R。生成條件來自外部使用者資料與人口回答統計，保留決策來自完成答案的多數決及確定性檢查。原文未呈現模型內部讀數或推理語義診斷驅動的生成與篩選，因此不成立 B20。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;使用者 persona、目前文章與討論串，以及既有 PERSONA-Flow 的人格特質調整流程。&quot;,
+        &quot;output&quot;: &quot;依情境產生人格特質調整分數，並以相應 activation steering 生成回答。&quot;,
+        &quot;model&quot;: &quot;Qwen3-4B 搭配既有 PERSONA-Flow。&quot;,
+        &quot;timing&quot;: &quot;推論時在每次回答前調整，僅用作比較基線。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §5.2、表 2、附錄 D 與 G.0.3（L442、L466–473、L984–991、L1453–1457）。PERSONA-Flow 的 Humanual State／Resp 為 7.5／2.1，OvertonBench MAE／Spearman ρ 為 0.756／0.540，PRISM MAE／偏好準確率為 21.5／62.5%，CAD 準確率為 38.8%。&quot;,
+        &quot;missing&quot;: &quot;依 G11，本文僅沿用既有方法作比較，未以該方法的讀數與介入機制為核心研究對象，亦未提出其讀數統計的改良。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;訓練資料取樣與合成資料篩選已有實際介入和量化效果，但決策訊號均缺合格的模型內部讀數。另有符合 read.12 形式的推理評讀，卻沒有將評讀結果回饋至取樣、訓練或推論的實驗。兩部分不能跨設定拼接成正式 loop。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;pi&quot;,
+      &quot;U&quot;,
+      &quot;E&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.12&quot;,
+        &quot;relation&quot;: &quot;評讀元件相符&quot;,
+        &quot;reason&quot;: &quot;§6 RQ3 與圖 5 由人工及 LLM 評讀中間推理軌跡，判斷群組推論、新聞解讀及信念更新能否合理解釋預測。符合 G08 的語義評讀定義，但未用於控制模型。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M1/generated text / CoT&quot;,
+        &quot;relation&quot;: &quot;讀取面相符&quot;,
+        &quot;reason&quot;: &quot;圖 5 的評讀對象為模型生成的 behavioral reasoning traces，包含預測前的中間推理內容。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.01&quot;,
+        &quot;relation&quot;: &quot;相近但不符合&quot;,
+        &quot;reason&quot;: &quot;§4.2 式（1）比較加入完整 hindsight hint 與原始 prompt 的預測品質。附錄 G.0.1 顯示六個群組名稱共同加入另一種提示條件，未逐群組或逐輸入元素估計貢獻。依 T29 不構成 perturbation attribution。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.11&quot;,
+        &quot;relation&quot;: &quot;用途相近但不符合&quot;,
+        &quot;reason&quot;: &quot;difficulty-aware sampling 以最終預測獎勵達到 0.5 的比例估計當前可學習程度，未從中間層狀態或 attention 估計輸出不確定性。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/training data&quot;,
+        &quot;relation&quot;: &quot;寫入面相符&quot;,
+        &quot;reason&quot;: &quot;Algorithm 1 依動態權重抽取訓練 batch，附錄 F 另以合成問答組成下游學生模型的訓練資料。兩者均直接改變訓練資料的組成。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/set sampling weights&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§4.2 式（2）將非負 hindsight regret 與 difficulty filter 合成權重，依權重比例抽取完整市場轉換樣本，符合 B19 的取樣比例操作。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/reward / preference signal&quot;,
+        &quot;relation&quot;: &quot;寫入面相符&quot;,
+        &quot;reason&quot;: &quot;附錄 B 式（3）至（5）以格式合規、數值準確度及價格變動方向組成 GRPO reward。格式檢查屬確定性規則，其他兩項取自最終預測與市場真值。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/augment data&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§4.3 與附錄 F.4 使用生成模型建立新情境及對應回答，再供另一個 Qwen3-4B 學生模型進行 SFT。生成條件未由合格 interpretability readout 決定，因此不成立 B20 正式設定。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/select / filter data&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;附錄 F.4 對合成情境進行格式及重複性檢查，並依六次完成答案的一致程度決定是否保留訓練樣本。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;view.05&quot;,
+        &quot;relation&quot;: &quot;研究用途相符&quot;,
+        &quot;reason&quot;: &quot;動態 curriculum 與合成資料篩選均可作為資料選擇研究的比較方法，正式資格仍缺合格讀數。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;LEARNING TO SIMULATE INDIVIDUALS FROM&quot;
+      },
+      {
+        &quot;line_start&quot;: 5,
+        &quot;line_end&quot;: 5,
+        &quot;quote&quot;: &quot;MACRO SOCIAL SIGNALS&quot;
+      },
+      {
+        &quot;line_start&quot;: 52,
+        &quot;line_end&quot;: 52,
+        &quot;quote&quot;: &quot;arXiv:2610.07062v2  [cs.LG]  6 Nov 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 269,
+        &quot;line_end&quot;: 269,
+        &quot;quote&quot;: &quot;We instantiate this reasoning as a single autoregressive trajectory,&quot;
+      },
+      {
+        &quot;line_start&quot;: 271,
+        &quot;line_end&quot;: 271,
+        &quot;quote&quot;: &quot;the policy generates a reasoning trace&quot;
+      },
+      {
+        &quot;line_start&quot;: 325,
+        &quot;line_end&quot;: 325,
+        &quot;quote&quot;: &quot;if periodic probe then ▷ refresh curriculum statistics&quot;
+      },
+      {
+        &quot;line_start&quot;: 330,
+        &quot;line_end&quot;: 330,
+        &quot;quote&quot;: &quot;∆(x) ← 1 M PM i=1 ˜R(ˆyH i ) − 1 M PM i=1 ˜R(ˆyi)&quot;
+      },
+      {
+        &quot;line_start&quot;: 332,
+        &quot;line_end&quot;: 332,
+        &quot;quote&quot;: &quot;w(x) ← λreg max(∆(x), 0) + λdiff d(p(x))&quot;
+      },
+      {
+        &quot;line_start&quot;: 333,
+        &quot;line_end&quot;: 333,
+        &quot;quote&quot;: &quot;B ∼ Dmacro ∝ w(x) ▷ sample training batch&quot;
+      },
+      {
+        &quot;line_start&quot;: 342,
+        &quot;line_end&quot;: 342,
+        &quot;quote&quot;: &quot;remaining terms, so that it measures forecast quality alone.&quot;
+      },
+      {
+        &quot;line_start&quot;: 345,
+        &quot;line_end&quot;: 345,
+        &quot;quote&quot;: &quot;current policy is provided the true outcome y via a dedicated hint prompt&quot;
+      },
+      {
+        &quot;line_start&quot;: 348,
+        &quot;line_end&quot;: 348,
+        &quot;quote&quot;: &quot;We inject c into the standard prompt as a simulated analyst’s insight&quot;
+      },
+      {
+        &quot;line_start&quot;: 358,
+        &quot;line_end&quot;: 358,
+        &quot;quote&quot;: &quot;w = λreg max(∆, 0) + λdiff d(p), (2)&quot;
+      },
+      {
+        &quot;line_start&quot;: 383,
+        &quot;line_end&quot;: 383,
+        &quot;quote&quot;: &quot;Qwen3-4B (Yang et al., 2025a) 2.297 0.099 0.584 0.088 1.848 0.112 0.559 0.098&quot;
+      },
+      {
+        &quot;line_start&quot;: 390,
+        &quot;line_end&quot;: 390,
+        &quot;quote&quot;: &quot;GRPO-8B 1.044 0.045 0.475 0.012 1.001 0.060 0.448 0.031&quot;
+      },
+      {
+        &quot;line_start&quot;: 391,
+        &quot;line_end&quot;: 391,
+        &quot;quote&quot;: &quot;macro2mind(4B) 0.999 0.043 0.674 0.362 1.088 0.066 0.569 0.016&quot;
+      },
+      {
+        &quot;line_start&quot;: 394,
+        &quot;line_end&quot;: 394,
+        &quot;quote&quot;: &quot;the win rate p is also updated during regular GRPO steps.&quot;
+      },
+      {
+        &quot;line_start&quot;: 407,
+        &quot;line_end&quot;: 407,
+        &quot;quote&quot;: &quot;updates, and evaluate only the final response.&quot;
+      },
+      {
+        &quot;line_start&quot;: 429,
+        &quot;line_end&quot;: 429,
+        &quot;quote&quot;: &quot;We multiply all Humanual scores by 100 for reporting.&quot;
+      },
+      {
+        &quot;line_start&quot;: 442,
+        &quot;line_end&quot;: 442,
+        &quot;quote&quot;: &quot;PERSONA-Flow (Feng et al., 2026) 7.5 2.1 0.756 0.540 21.5 62.5 38.8&quot;
+      },
+      {
+        &quot;line_start&quot;: 448,
+        &quot;line_end&quot;: 448,
+        &quot;quote&quot;: &quot;Qwen3-4B (zero-shot) 7.7 2.4 0.756 0.539 21.5 62.4 38.9&quot;
+      },
+      {
+        &quot;line_start&quot;: 449,
+        &quot;line_end&quot;: 449,
+        &quot;quote&quot;: &quot;GRPO-4B (SWMBench, zero-shot) 6.1 1.5 0.623 0.647 23.0 53.9 36.6&quot;
+      },
+      {
+        &quot;line_start&quot;: 450,
+        &quot;line_end&quot;: 450,
+        &quot;quote&quot;: &quot;macro2mind (SWMBench, zero-shot) 9.5 3.4 0.635 0.653 21.2 63.3 42.2&quot;
+      },
+      {
+        &quot;line_start&quot;: 563,
+        &quot;line_end&quot;: 563,
+        &quot;quote&quot;: &quot;44.5% to 60.0% on unseen users (out-of-user) and from 50.9% to 61.3% on source users (in-user).&quot;
+      },
+      {
+        &quot;line_start&quot;: 565,
+        &quot;line_end&quot;: 565,
+        &quot;quote&quot;: &quot;improvements (46.8% and 53.0%, respectively).&quot;
+      },
+      {
+        &quot;line_start&quot;: 572,
+        &quot;line_end&quot;: 572,
+        &quot;quote&quot;: &quot;BR-SFT+GRPO (GRPO without curriculum)&quot;
+      },
+      {
+        &quot;line_start&quot;: 577,
+        &quot;line_end&quot;: 577,
+        &quot;quote&quot;: &quot;gives 6.3 State and 0.9 Resp.&quot;
+      },
+      {
+        &quot;line_start&quot;: 583,
+        &quot;line_end&quot;: 583,
+        &quot;quote&quot;: &quot;macro2mind reaches 9.5 State and 3.4 Resp&quot;
+      },
+      {
+        &quot;line_start&quot;: 597,
+        &quot;line_end&quot;: 597,
+        &quot;quote&quot;: &quot;Five annotators evaluated 20 traces per model (0–100 scale)&quot;
+      },
+      {
+        &quot;line_start&quot;: 599,
+        &quot;line_end&quot;: 599,
+        &quot;quote&quot;: &quot;macro2mind scores 72.2, surpassing both Qwen3-4B (47.1) and Qwen3.5-397B (51.4)&quot;
+      },
+      {
+        &quot;line_start&quot;: 603,
+        &quot;line_end&quot;: 603,
+        &quot;quote&quot;: &quot;These human ratings correlate strongly with our LLM judge (Pearson r = 0.885).&quot;
+      },
+      {
+        &quot;line_start&quot;: 882,
+        &quot;line_end&quot;: 882,
+        &quot;quote&quot;: &quot;Rfmt(o) = 1 if the output contains every segment of the reasoning template and a parsable&quot;
+      },
+      {
+        &quot;line_start&quot;: 891,
+        &quot;line_end&quot;: 891,
+        &quot;quote&quot;: &quot;Rcorr(o) = exp(− |ˆyt+1 − yt+1|) . (4)&quot;
+      },
+      {
+        &quot;line_start&quot;: 896,
+        &quot;line_end&quot;: 896,
+        &quot;quote&quot;: &quot;The curriculum (Section 4.2) evaluates forecast quality independently of&quot;
+      },
+      {
+        &quot;line_start&quot;: 986,
+        &quot;line_end&quot;: 986,
+        &quot;quote&quot;: &quot;PERSONA-Flow, which steers Qwen3-4B toward the user’s personality by composing activation&quot;
+      },
+      {
+        &quot;line_start&quot;: 1082,
+        &quot;line_end&quot;: 1082,
+        &quot;quote&quot;: &quot;The generator answers each valid scenario k=6 times as&quot;
+      },
+      {
+        &quot;line_start&quot;: 1087,
+        &quot;line_end&quot;: 1087,
+        &quot;quote&quot;: &quot;the label is the majority of the six answers, kept only if&quot;
+      },
+      {
+        &quot;line_start&quot;: 1088,
+        &quot;line_end&quot;: 1088,
+        &quot;quote&quot;: &quot;agreement is at least 0.6.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1196,
+        &quot;line_end&quot;: 1196,
+        &quot;quote&quot;: &quot;prompt is the hindsight regret that schedules training transitions.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1197,
+        &quot;line_end&quot;: 1197,
+        &quot;quote&quot;: &quot;transitions; they never enter the training rollouts or any evaluation.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1227,
+        &quot;line_end&quot;: 1227,
+        &quot;quote&quot;: &quot;Return names only: no reasons, no numbers, no other field.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1452,
+        &quot;line_end&quot;: 1452,
+        &quot;quote&quot;: &quot;the simulated comment (for macro2mind, its \&quot;comment\&quot; field)&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。書目所載首次公開年為 2026，正文確認為 2026 年 11 月 6 日的 arXiv v2，符合年份門檻。未確認正式出版資訊。macro2mind 的 hindsight-regret curriculum 確實依模型表現動態調整訓練資料的取樣機率，且圖 3 有完整方法與移除 curriculum 的量化對照。然而，§4.2、Algorithm 1、附錄 B 與 G.0.1 顯示，決定取樣權重的是加入完整 hindsight hint 前後的最終預測獎勵差，以及無提示預測的成功率。前者未對個別輸入元素進行歸因，後者僅來自最終任務結果，依 G04、G08 與 T29 均缺合格 interpretability readout。結構化 behavioral reasoning 是單次自回歸生成流程，訓練獎勵只檢查格式、預測誤差與方向。圖 5 的人工及 LLM 推理評讀符合 read.12 的讀數形式，但僅用於事後驗證，未驅動介入。下游合成資料實驗依外部人口統計及完成答案的一致程度產生與篩選資料，亦缺合格讀數。PERSONA-Flow 的 activation steering 僅為既有比較基線，依 G11 不另立正式列。本文具有可重用的動態取樣控制器、推理評讀方法、合成資料流程與跨任務評測，因此列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.07062v2&quot;,
+    &quot;source_sha256&quot;: &quot;38441f65dbd2bf3ee4a60b5d5d113c63b674c223c21ec160ec6267c47cc63559&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2610.07062v2&quot;,
+    &quot;research_purpose&quot;: &quot;研究能否利用預測市場的總體價格變化學習 social behavioral reasoning，改善市場預測，並將所學能力以 zero-shot 方式轉移至個人行為模擬，以及透過合成資料改善下游使用者模擬模型。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.01.html">查有 read.01 · 梯度或擾動歸因 的正式 loop</a></p><p><a href="../class-read.11.html">查有 read.11 · 由內部訊號估計不確定性 的正式 loop</a></p></main></html>
