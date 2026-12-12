@@ -9,42 +9,42 @@
   &quot;review&quot;: {
     &quot;id&quot;: &quot;2609.01048&quot;,
     &quot;status&quot;: &quot;candidate&quot;,
-    &quot;component&quot;: &quot;Pythia 全系列（160M–12B、8 個檢查點、4 類任務）上以 logistic probe 讀取 residual stream，沿 probe direction 做單點加法 steering，並以 norm／site 匹配的隨機方向 null 衡量因果效力的負結果設定。&quot;,
+    &quot;component&quot;: &quot;Pythia 六種規模、八個 checkpoint、四類任務的 logistic probe 讀數與單點加法 steering，搭配 norm 和 site 匹配的 random-direction null、headroom、write-in、noise floor 及跨模型複製實驗。&quot;,
     &quot;components&quot;: [
       {
-        &quot;input&quot;: &quot;Pythia 各規模與檢查點在預先登記最佳位置的 residual stream activation，及 T／D／P／N 四類任務的標籤。&quot;,
-        &quot;output&quot;: &quot;每單位的 logistic probe 與 AUROC（internal readability），以及 probe direction。&quot;,
-        &quot;model&quot;: &quot;文字模態，Pythia 160M–12B，8 個訓練檢查點；OLMo-2 兩個規模為複製實驗。&quot;,
-        &quot;timing&quot;: &quot;對凍結檢查點離線訓練 probe。&quot;,
-        &quot;verified&quot;: &quot;§3.1–3.2、摘要（L9–14、L164–196）：internal readability 自第一個檢查點即飽和（AUROC ≥ 0.990）。&quot;,
-        &quot;missing&quot;: &quot;無。&quot;
+        &quot;input&quot;: &quot;Pythia 各規模與 checkpoint 在預先登記位置的 residual stream activation，以及 T（template contrast）、D（distractor robustness）、P（prior-bias override）、N（negative transfer）四類任務的標籤。&quot;,
+        &quot;output&quot;: &quot;每個實驗單位的 logistic probe、probe direction 與 internal readability AUROC。另以模型自身的 answer-score logit margin 計算 behavioral readability AUROC。&quot;,
+        &quot;model&quot;: &quot;文字模態。Pythia-160M、410M、1B、2.8B、6.9B、12B，各取 1k、2k、4k、8k、16k、32k、64k、143k 八個訓練 checkpoint，共 192 個任務單位。&quot;,
+        &quot;timing&quot;: &quot;對各凍結 checkpoint 離線訓練 probe，dev 階段結束後凍結，另於 test split 評估。&quot;,
+        &quot;verified&quot;: &quot;所附 arXiv 全文 §3.1–3.2、表 2、§4.2、圖 3、附錄 C（L163–202、L334–352、L712–721）。internal readability 自 step 1k 起的 dev AUROC 最低為 0.990，test AUROC 最低為 0.982。12B 的 behavioral readability 在 dev split 從 step 1k 的 0.524 升至 step 143k 的 0.909。兩種 AUROC 分別衡量內部可讀性與輸出層所含答案資訊。&quot;,
+        &quot;missing&quot;: &quot;讀數本身已有驗證。behavioral readability 只供診斷，未用於決定後續介入。&quot;
       },
       {
-        &quot;input&quot;: &quot;凍結的單位化 probe direction 與固定強度網格。&quot;,
-        &quot;output&quot;: &quot;在 probed site 加入 λ 倍方向後的 answer score（logit margin）變化 e(λ)，以 norm／site 匹配的隨機方向編輯為 null 標準化為 z 值。&quot;,
-        &quot;model&quot;: &quot;同上模型的單一 residual stream 位置，推論時加法編輯。&quot;,
-        &quot;timing&quot;: &quot;推論時，每個檢查點與任務單位各自量測。&quot;,
-        &quot;verified&quot;: &quot;§3.2、§3.4、§4.4、表 B1（L219–229、L253–300、L366–404、L690–701）：48 格中 43 格在 null band 內；410M step 2k −2.65、2.8B step 1k −2.68、2.8B step 2k −2.48、12B step 2k −2.43 顯著為負；12B step 8k +2.49 為唯一顯著正值，dev phase 為 +2.04，step 16k 降為 −0.31。dose–response 在 null 格子各強度皆平坦。&quot;,
-        &quot;missing&quot;: &quot;未見可觀察的控制或改善；作者把唯一正值格子定位為不可用的孤立脈衝。&quot;
+        &quot;input&quot;: &quot;各實驗單位凍結後的單位化 probe direction、預先登記的介入位置與固定強度網格。&quot;,
+        &quot;output&quot;: &quot;單點加法 steering 後相對未介入條件的成對 answer-score logit margin 變化 e(λ)，並以相同 norm 和 site 的 random-direction edits 建立 null distribution，換算標準化效果 z。&quot;,
+        &quot;model&quot;: &quot;Pythia 六種規模與八個 checkpoint 的單一 residual stream 位置，模型權重保持凍結。&quot;,
+        &quot;timing&quot;: &quot;推論時套用預先決定的方向與各測試強度。不同任務、規模與 checkpoint 分別量測。&quot;,
+        &quot;verified&quot;: &quot;所附 arXiv 全文 §3.2、§3.4、§4.4、圖 4、表 B1、附錄 C（L219–229、L252–261、L287–300、L366–404、L689–701、L720–722）。test phase 以 |z| ≥ 2 判定超出 matched-null band。48 格中 43 格落在 band 內，4 格顯著為負，分別為 410M step 2k −2.65、2.8B step 1k −2.68、2.8B step 2k −2.48、12B step 2k −2.43。唯一顯著正值為 12B step 8k +2.49，同格 dev phase 為 +2.04，test phase 至 step 16k 回落為 −0.31。所有 null 格的 dose–response 在各測試強度下均平坦。&quot;,
+        &quot;missing&quot;: &quot;依個案裁定 #368 與 G10，探索性因果診斷的 null、負向結果及孤立的正向 logit margin 變化不足以證明可控性。未報離散答案翻轉率或生成任務改善。&quot;
       },
       {
-        &quot;input&quot;: &quot;probe direction 上的 residual stream 分量與因果效果。&quot;,
-        &quot;output&quot;: &quot;headroom C（沿 probe direction 的 RMS 幅度）與 write-in ĉ = e(1)/C。&quot;,
-        &quot;model&quot;: &quot;Pythia 全系列。&quot;,
-        &quot;timing&quot;: &quot;跨訓練檢查點離線分析。&quot;,
-        &quot;verified&quot;: &quot;§4.5、圖 5（L405–437）：headroom 自 step 1k 至 143k 擴大 2.0×（160M）至 56.8×（12B，0.038 到 2.16）；最終檢查點 write-in 為 0.070%（2.8B）、0.109%（6.9B）、0.108%（12B）；各格 |e(1)| 不超過 0.016。noise floor 由 0.00398（160M）單調升至 0.0328（12B）。&quot;,
-        &quot;missing&quot;: &quot;屬機制分析，非控制方法。&quot;
+        &quot;input&quot;: &quot;介入前 residual stream 沿 probe direction 的分量、單位強度的因果效果及 matched-null effects。&quot;,
+        &quot;output&quot;: &quot;representation headroom C、normalized write-in ĉ = e(1)/C，以及各實驗單位的 noise floor。&quot;,
+        &quot;model&quot;: &quot;Pythia 六種規模的語言模型。&quot;,
+        &quot;timing&quot;: &quot;介入實驗完成後，跨訓練 checkpoint 與模型規模離線分析。&quot;,
+        &quot;verified&quot;: &quot;所附 arXiv 全文 §3.2、§4.5、圖 5、附錄 C（L225–229、L405–417、L433–441、L703–711）。headroom 從 step 1k 至 143k 的增幅介於 2.0×（160M）與 56.8×（12B，從 0.038 至 2.16）。最終 checkpoint 的 normalized write-in 分別為 0.070%（2.8B）、0.109%（6.9B）、0.108%（12B）。全網格的 |e(1)| 最大為 0.016 answer-score units。noise floor 從 160M 的 0.00398 單調升至 12B 的 0.0328，限制不同規模下可辨識的效果大小。&quot;,
+        &quot;missing&quot;: &quot;這些指標用於解釋可讀性與因果效力的落差，未據以選擇新的介入或驗證其輸出控制效果。&quot;
       },
       {
-        &quot;input&quot;: &quot;預先登記的兩軸決策樹、prior-bias arm 與 OLMo-2 複製實驗。&quot;,
-        &quot;output&quot;: &quot;scale 軸與 time 軸結論、bias 斜率與複製判定。&quot;,
-        &quot;model&quot;: &quot;Pythia 全系列與 OLMo-2 兩個規模。&quot;,
-        &quot;timing&quot;: &quot;預先登記，凍結後評估。&quot;,
-        &quot;verified&quot;: &quot;摘要、§4.6–4.7（L24–28、L442–458）：兩軸皆 INDETERMINATE（scale 軸斜率 +0.24，95% CI [−0.60, +0.87]；time 軸 3:3）；bias 斜率 95% CI [+0.00062, +0.291]；OLMo-2 複製方向一致但判定為 weak。&quot;,
-        &quot;missing&quot;: &quot;OLMo-2 僅兩個規模，作者依規則上限記為 weak。&quot;
+        &quot;input&quot;: &quot;各 checkpoint 的 milestone、模型參數量、不同強度下的 prior-bias surface，以及 OLMo-2 複製實驗結果。&quot;,
+        &quot;output&quot;: &quot;預先登記的 scale 軸與 time 軸判定、prior-bias 斜率及跨模型複製判定。&quot;,
+        &quot;model&quot;: &quot;Pythia 六種規模及 OLMo-2 兩種規模。&quot;,
+        &quot;timing&quot;: &quot;預先登記決策規則，於各設定量測完成後彙總分析。&quot;,
+        &quot;verified&quot;: &quot;所附 arXiv 全文 §3.3、§4.1、表 3、§4.3、§4.6–4.7（L242–251、L302–317、L357–365、L442–458）。scale 主線 WLS 斜率為 +0.240，95% CI [−0.600, +0.866]。time 軸為 3 A、3 INDETERMINATE，兩軸最終皆為 INDETERMINATE。191 個可計算 development index 的單位中有 66 個呈負向，占 34.55%。11 個 pattern-1 單位皆呈 read-before-write。24 個規模與任務類別組合的 prior-bias 斜率 95% CI 為 [+0.00062, +0.291]，顯示規模較大的模型更難偏離既有 prior。OLMo-2 複製結果方向一致、效果較弱，依預先登記規則判為 weak。&quot;,
+        &quot;missing&quot;: &quot;prior-bias 的正斜率反映模型對介入的抵抗增強，未證明控制改善。OLMo-2 僅涵蓋兩種規模，因果效力仍為 null-equivalent，無法補足輸出控制證據。&quot;
       }
     ],
-    &quot;gap&quot;: &quot;讀數驅動的 steering 已實作並量測，但多數格子效果與 null 無異或為負，缺可觀察的控制或改善；研究目的為檢驗 readability 與 causal efficacy 的落差，非提出控制方法。&quot;,
+    &quot;gap&quot;: &quot;已實作讀數驅動的 activation steering 並量測因果效力，但研究定位為探索性診斷，多數介入效果為 null 或負向。唯一顯著正值僅反映單一 checkpoint 的 logit margin 變化，缺少離散答案翻轉率、生成行為控制或任務改善的實證。&quot;,
     &quot;missing&quot;: [
       &quot;E&quot;
     ],
@@ -52,19 +52,26 @@
       {
         &quot;target&quot;: &quot;R1/read.05&quot;,
         &quot;relation&quot;: &quot;相符&quot;,
-        &quot;reason&quot;: &quot;§3.2 Track 1 以有標籤資料逐單位訓練 logistic probe，於預先登記的最佳位置讀取目標變數，以 AUROC 衡量。&quot;
+        &quot;reason&quot;: &quot;§3.2 Track 1 以有標籤資料逐單位訓練 logistic probe，從預先登記位置的 residual stream 讀取目標變數，並以 AUROC 衡量可讀性。凍結後的線性方向直接決定介入方向。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi2/fixed rule&quot;,
+        &quot;label_zh&quot;: &quot;固定規則&quot;,
+        &quot;description_zh&quot;: &quot;由預先指定的確定性規則將讀數轉為介入決定，無須由額外學得的 controller、其他模型或人員執行判斷。&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.4 與附錄 C 說明 probe 在 dev 階段結束後凍結，介入採預先固定的強度網格與位置規則。執行時未依當下輸入重新選擇方向或調整強度。&quot;
       },
       {
         &quot;target&quot;: &quot;U2/add / subtract vector&quot;,
         &quot;relation&quot;: &quot;操作相符&quot;,
-        &quot;reason&quot;: &quot;§3.2 Track 3 將單位化 probe direction 乘以強度加到 probed site 的 activation，屬推論時加法 steering。&quot;
+        &quot;reason&quot;: &quot;§3.2 Track 3 將單位化 probe direction 乘以指定強度後加入同一位置的 activation，符合推論期加法 steering。&quot;
       },
       {
-        &quot;target&quot;: &quot;pi1/fixed rule&quot;,
-        &quot;relation&quot;: &quot;操作相符&quot;,
-        &quot;reason&quot;: &quot;方向直接取自凍結的 probe，強度取自預先登記的固定強度網格，未依當下讀數調整。&quot;,
-        &quot;label_zh&quot;: &quot;固定規則&quot;,
-        &quot;description_zh&quot;: &quot;以預先固定的規則把讀數轉為介入，例如直接沿讀數方向以固定強度加入向量，不依當下輸入再決策。&quot;
+        &quot;target&quot;: &quot;M2/forward activation&quot;,
+        &quot;label_zh&quot;: &quot;前向激活&quot;,
+        &quot;description_zh&quot;: &quot;推論時直接改變模型前向計算中的 activation，包括 residual stream、神經元激活及既有位置的連續向量。&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;§3.2–3.4 的直接介入位置為 residual stream 的單一 activation，對應 mech.05。模型權重保持凍結。&quot;
       }
     ],
     &quot;roles&quot;: [
@@ -78,8 +85,13 @@
     &quot;evidence&quot;: [
       {
         &quot;line_start&quot;: 4,
-        &quot;line_end&quot;: 5,
+        &quot;line_end&quot;: 4,
         &quot;quote&quot;: &quot;Lagged Coupling: Internal Representations Become&quot;
+      },
+      {
+        &quot;line_start&quot;: 5,
+        &quot;line_end&quot;: 5,
+        &quot;quote&quot;: &quot;Readable Before They Become Causal&quot;
       },
       {
         &quot;line_start&quot;: 9,
@@ -87,14 +99,24 @@
         &quot;quote&quot;: &quot;Across the full Pythia suite (160M–12B, eight checkpoints, four task families), a linear probe&quot;
       },
       {
-        &quot;line_start&quot;: 11,
-        &quot;line_end&quot;: 11,
-        &quot;quote&quot;: &quot;steering along that same reading direction remains null-equivalent in 43 of 48&quot;
+        &quot;line_start&quot;: 116,
+        &quot;line_end&quot;: 116,
+        &quot;quote&quot;: &quot;estimand is developmental: does the same reading direction, frozen, gain causal leverage over&quot;
+      },
+      {
+        &quot;line_start&quot;: 191,
+        &quot;line_end&quot;: 191,
+        &quot;quote&quot;: &quot;The answer score is the logit margin&quot;
       },
       {
         &quot;line_start&quot;: 193,
         &quot;line_end&quot;: 193,
         &quot;quote&quot;: &quot;A logistic probe  is trained per unit on&quot;
+      },
+      {
+        &quot;line_start&quot;: 200,
+        &quot;line_end&quot;: 200,
+        &quot;quote&quot;: &quot;the AUROC of the model’s own answer score against the gold label.&quot;
       },
       {
         &quot;line_start&quot;: 219,
@@ -107,31 +129,131 @@
         &quot;quote&quot;: &quot;The null distribution is generated by edits along random&quot;
       },
       {
+        &quot;line_start&quot;: 223,
+        &quot;line_end&quot;: 223,
+        &quot;quote&quot;: &quot;directions matched for site and norm&quot;
+      },
+      {
+        &quot;line_start&quot;: 254,
+        &quot;line_end&quot;: 254,
+        &quot;quote&quot;: &quot;an additive edit along the frozen probe direction at a single site.&quot;
+      },
+      {
+        &quot;line_start&quot;: 314,
+        &quot;line_end&quot;: 314,
+        &quot;quote&quot;: &quot;Scale main +0.240 [ − 0.600, +0.866] 6 INDETERMINATE&quot;
+      },
+      {
+        &quot;line_start&quot;: 316,
+        &quot;line_end&quot;: 316,
+        &quot;quote&quot;: &quot;Time main 3 A / 3 IND — 6 INDETERMINATE (no majority)&quot;
+      },
+      {
+        &quot;line_start&quot;: 336,
+        &quot;line_end&quot;: 336,
+        &quot;quote&quot;: &quot;dev minimum 0.990; test minimum 0.982&quot;
+      },
+      {
         &quot;line_start&quot;: 367,
         &quot;line_end&quot;: 367,
         &quot;quote&quot;: &quot;The headline is silence: 43 of 48 cells lie inside the null&quot;
       },
       {
-        &quot;line_start&quot;: 371,
-        &quot;line_end&quot;: 371,
-        &quot;quote&quot;: &quot;Before the reading direction is causally inert, it is causally counterproductive&quot;
+        &quot;line_start&quot;: 369,
+        &quot;line_end&quot;: 369,
+        &quot;quote&quot;: &quot;four of the ﬁve signiﬁcant cells are negative&quot;
       },
       {
-        &quot;line_start&quot;: 400,
+        &quot;line_start&quot;: 377,
+        &quot;line_end&quot;: 377,
+        &quot;quote&quot;: &quot;grid are ﬂat at all tested strengths in every null cell&quot;
+      },
+      {
+        &quot;line_start&quot;: 401,
         &quot;line_end&quot;: 401,
         &quot;quote&quot;: &quot;an invitation to denser developmental sampling, not as evidence of usable controllability.&quot;
+      },
+      {
+        &quot;line_start&quot;: 404,
+        &quot;line_end&quot;: 404,
+        &quot;quote&quot;: &quot;the only positive signiﬁcant event is the isolated 12B step-8k pulse (+2.49).&quot;
+      },
+      {
+        &quot;line_start&quot;: 409,
+        &quot;line_end&quot;: 409,
+        &quot;quote&quot;: &quot;56.8× (12B, from 0.038 to 2.16)&quot;
+      },
+      {
+        &quot;line_start&quot;: 410,
+        &quot;line_end&quot;: 410,
+        &quot;quote&quot;: &quot;0.070% (2.8B), 0.109% (6.9B), and 0.108% (12B)&quot;
+      },
+      {
+        &quot;line_start&quot;: 446,
+        &quot;line_end&quot;: 446,
+        &quot;quote&quot;: &quot;parameters has 95% CI [+0.00062, +0.291]&quot;
+      },
+      {
+        &quot;line_start&quot;: 447,
+        &quot;line_end&quot;: 447,
+        &quot;quote&quot;: &quot;models are harder to steer oﬀ their priors.&quot;
+      },
+      {
+        &quot;line_start&quot;: 456,
+        &quot;line_end&quot;: 456,
+        &quot;quote&quot;: &quot;before-causal ordering, null-equivalent steering eﬀects—at attenuated magnitude&quot;
+      },
+      {
+        &quot;line_start&quot;: 543,
+        &quot;line_end&quot;: 543,
+        &quot;quote&quot;: &quot;Open-ended generation and multi-turn control are exactly the settings where readability-to-&quot;
+      },
+      {
+        &quot;line_start&quot;: 692,
+        &quot;line_end&quot;: 692,
+        &quot;quote&quot;: &quot;Model 1k 2k 4k 8k 16k 32k 64k 143k&quot;
+      },
+      {
+        &quot;line_start&quot;: 694,
+        &quot;line_end&quot;: 694,
+        &quot;quote&quot;: &quot;410M − 0.83 − 2.65 − 0.07 +0.25 − 0.03 +1.17 − 0.79 +1.22&quot;
+      },
+      {
+        &quot;line_start&quot;: 696,
+        &quot;line_end&quot;: 696,
+        &quot;quote&quot;: &quot;2.8B − 2.68 − 2.48 − 0.00 − 0.91 +0.75 +0.72 +0.45 − 0.56&quot;
       },
       {
         &quot;line_start&quot;: 698,
         &quot;line_end&quot;: 698,
         &quot;quote&quot;: &quot;12B − 0.12 − 2.43 +0.63 +2.49 − 0.31 +1.04 − 0.06 − 0.56&quot;
+      },
+      {
+        &quot;line_start&quot;: 699,
+        &quot;line_end&quot;: 699,
+        &quot;quote&quot;: &quot;Null bands are per-cell, from norm- and site-matched random-direction edits&quot;
+      },
+      {
+        &quot;line_start&quot;: 700,
+        &quot;line_end&quot;: 700,
+        &quot;quote&quot;: &quot;The dev-phase counterpart of the 12B step-8k cell is +2.04&quot;
+      },
+      {
+        &quot;line_start&quot;: 720,
+        &quot;line_end&quot;: 720,
+        &quot;quote&quot;: &quot;Probes: logistic regression at the pre-registered best site per unit, frozen after dev&quot;
+      },
+      {
+        &quot;line_start&quot;: 721,
+        &quot;line_end&quot;: 721,
+        &quot;quote&quot;: &quot;interventions: additive unit-norm edits, strengths λ on a frozen grid&quot;
       }
     ],
-    &quot;reason&quot;: &quot;書目題名與正文首頁一致。所附原文未見 arXiv 版本戳記，書目年份為 2026，arXiv 編號 2609 對應 2026 年 9 月，符合年份門檻；正式出版資訊未獲確認。§3.2 以 logistic probe 讀取 residual stream 的目標變數，再沿單位化 probe direction 於同一位置做加法 steering，結構上具 R、U、M。但此 intervention 是量測因果效力的診斷工具，表 B1 與 §4.4 顯示 48 格中 43 格落在 null band 內，4 格顯著為負（early backfire），僅 12B step 8k 一格顯著為正且作者明言不可視為可用的可控性。intake 要求同一設定有可觀察的控制或改善，本文未報此類結果，故不列正式。probe 讀數、norm／site 匹配的 random-direction null、headroom 與 write-in 指標及跨訓練檢查點的負結果可重用，列為候選。&quot;,
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。書目所載首次公開年為 2026，arXiv 編號對應 2026 年 9 月，符合年份門檻。所附原文未見版本戳記，正式出版資訊未獲確認。依個案裁定 #368 與 G10 維持候選。§3.2–3.4 的 logistic probe 提供合格讀數，作者沿凍結的 probe direction 實施單點加法 steering，目的在診斷該方向於不同訓練階段的因果效力。§4.4、圖 4 與表 B1 顯示，48 個模型與 checkpoint 組合中有 43 個落在 matched-null band 內，4 個顯著為負，唯一顯著正值出現在 12B step 8k，作者明確指出不足以證明可用的可控性。介入效果以 answer-score logit margin 的變化衡量，未報離散答案翻轉率或生成任務改善。§4.6 的正向結果反映 prior bias 隨模型規模增強，§4.7 的 OLMo-2 複製實驗亦未展現有效控制。依探索性因果診斷的負結果規則記 criterion-2。probe 讀數、介入對照、機制指標及跨 checkpoint 的負結果具有重用價值。&quot;,
     &quot;source_url&quot;: &quot;https://arxiv.org/abs/2609.01048&quot;,
     &quot;source_sha256&quot;: &quot;ed8bbcfd87da1019389e87b7a5bed6e5cf402578a5ecd109d2e50cfb026d78d6&quot;,
     &quot;source_version&quot;: &quot;sha256:ed8bbcfd87da1019389e87b7a5bed6e5cf402578a5ecd109d2e50cfb026d78d6&quot;,
-    &quot;research_purpose&quot;: &quot;檢驗 interpretability readout 的可讀性是否意味可 steering，追蹤內部可讀性、行為可讀性與因果效力在訓練時間與模型規模上的發展順序。&quot;,
+    &quot;research_purpose&quot;: &quot;檢驗內部表徵的可讀性是否能預示 steering 的因果效力，追蹤 internal readability、behavioral readability 與 causal efficacy 隨訓練時間及模型規模的發展順序，並分析高 probe 準確率與實際可控性之間的落差。&quot;,
     &quot;proposals&quot;: []
   }
 }</pre></main></html>
