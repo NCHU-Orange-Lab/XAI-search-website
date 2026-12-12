@@ -2,8 +2,281 @@
   &quot;id&quot;: &quot;2610.41464&quot;,
   &quot;title&quot;: &quot;When Links Mislead: Label-Free Structural Polarity for Zero-Shot Classification of Web Pages&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.41464&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.41464&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;ZeroPolar 的 excess agreement 統計、polarity gate、標籤預算分流、prototype 與 LLM 標籤混合、ZeroPolar-T 的 MLP 去噪，以及兩者共用的單步 signed propagation。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;輸入圖的邊、外部 LLM 給出的節點類別標籤，以及現成凍結 encoder 的文字 embedding。另以 20𝐶 個 LLM 標註樣本按類別平均建立 prototype，其中 𝐶 為類別數。&quot;,
+        &quot;output&quot;: &quot;兩項圖層級 excess agreement。𝑠LLM 使用兩端都有 LLM 標籤的邊，𝑠proto 使用全部邊上的 prototype 離散分類結果。各自從端點同類比例扣除類別占比平方和。&quot;,
+        &quot;model&quot;: &quot;文字與圖結構。主要設定使用 GPT-4o 標註及 bge-en-icl encoder，另比較四個 open LLM 與其他 encoder 設定。&quot;,
+        &quot;timing&quot;: &quot;取得節點標籤與 prototype 預測後，在 signed propagation 前按整張圖計算。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1–3.2、§4.2、圖 2、圖 4（L341–347、L364–390、L402–439）。兩項統計的最大值在七張 homophilous graph 均至少為 0.360，在四張 WebKB graph 均至多為 0.078。圖 4 比較正向與負向 propagation，顯示此統計能在十一張圖上區分表現較佳的方向。&quot;,
+        &quot;missing&quot;: &quot;統計依據是外部 LLM 最終標籤、外部 encoder 衍生的 prototype 分類結果及原始圖邊。依 G04、G05，缺合格的同系統內部讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;𝑠LLM、𝑠proto 及測試節點的 LLM 標籤覆蓋率 𝜌。&quot;,
+        &quot;output&quot;: &quot;兩項 excess agreement 的最大值達 0.25 時選正向 propagation，否則選負向。覆蓋率達 0.5 時採用 ZeroPolar-T，低於 0.5 時採用 ZeroPolar。&quot;,
+        &quot;model&quot;: &quot;ZeroPolar 與 ZeroPolar-T 共用的固定規則 polarity gate 與 budget switch。&quot;,
+        &quot;timing&quot;: &quot;依整張圖的統計與標註預算決定一次，供後續節點分類共用。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.1–4.2、圖 3、§5.3、圖 6（L282–283、L391–414、L572–577、L626–629、L689–692）。在 50% 測試節點具標籤時，ZeroPolar-T 的十一圖平均 accuracy 為 71.30%，相同 LLM 呼叫預算下最佳基線為 68.70%。&quot;,
+        &quot;missing&quot;: &quot;門檻判斷與分流已實作。polarity gate 使用外部預測統計，budget switch 使用外部覆蓋率，兩者均缺合格的內部決策訊號。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;ZeroPolar 的 prototype 類別分數、可取得的 LLM one-hot 標籤、polarity gate 決定的正負號及各節點的入鄰居。&quot;,
+        &quot;output&quot;: &quot;依正負號選用 0.8 或 0.3 的標籤混合權重，再以權重 0.5 加入或扣除鄰居類別分數總和，經 argmax 產生節點分類。&quot;,
+        &quot;model&quot;: &quot;Training-free ZeroPolar，使用凍結文字 encoder、外部 LLM 標籤及單步圖 propagation。&quot;,
+        &quot;timing&quot;: &quot;推論期，先混合節點分數，再執行一次 signed propagation。主表亦在完整標註預算下單獨評估此實作。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.3 式（5）–（6）、§5.2–5.4、表 1、表 3、圖 6a（L440–459、L559–562、L574–577、L581–591、L637–643、L714–722）。GPT-4o 完整標註下，十一圖平均 accuracy 為 72.336%，LLM-BP 為 67.981%。表 3 的固定正向為 66.68%，移除 propagation 為 71.00%，完整方法為 72.34%。標註 5% 測試節點時為 67.85%，SAGE h64 為 57.05%，前者另使用 20𝐶 個 prototype 標籤。&quot;,
+        &quot;missing&quot;: &quot;已驗證分類輸出改善，但決定混合權重與 propagation 方向的訊號缺合格內部讀數。5% 標註比較也未完全匹配總 LLM 呼叫次數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;ZeroPolar-T 的外部 encoder 文字 embedding、LLM 類別標籤、polarity gate 決定的正負號及入鄰居。&quot;,
+        &quot;output&quot;: &quot;兩層 MLP 產生節點類別機率，再依圖層級正負號執行一次 signed propagation，交付 argmax 分類結果。&quot;,
+        &quot;model&quot;: &quot;ZeroPolar-T 的文字 MLP，含 256 個 hidden units。MLP 訓練不使用圖邊，圖結構由後續 propagation 納入。&quot;,
+        &quot;timing&quot;: &quot;標籤覆蓋率至少 0.5 時訓練 MLP，以保留的十分之一 LLM 標籤進行 early stopping，之後於推論期調整類別分數。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.3、§5.2、§5.4、表 1–4、附錄 B（L463–473、L548–558、L593–599、L614–618、L630–636、L644–652、L714–717、L1334–1346）。GPT-4o 完整標註下，十一圖平均 accuracy 為 73.993%，SAGE h64 為 71.928%，LLM-BP 為 67.981%。表 3 的 MLP only 為 72.74%，固定正向為 68.78%，固定負向為 49.45%，完整方法為 73.99%。表 4 的十一圖平均 Macro-F1 為 65.01%，SAGE h64 為 62.71%。表 2 使用 Qwen3.8-27B 標籤時，Computer 與 arXiv 兩圖平均 accuracy 為 77.05%，GPR-GNN h256 為 75.80%。&quot;,
+        &quot;missing&quot;: &quot;自行訓練的 MLP 是任務分類器。原文明示由 gate 單獨決定圖邊如何作用，未將 MLP 隱藏層、梯度或其他合格內部診斷訊號用於決定 propagation。訓練階段也未見此類讀數驅動的介入。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;十一張主評測圖、兩張額外圖、三個額外 Web 平臺，以及不同標註模型、encoder、標籤預算、雜訊比例與 few-shot 真實標籤。&quot;,
+        &quot;output&quot;: &quot;平均 accuracy、Macro-F1、不同 gate 的對照結果、標籤雜訊敏感度及跨 training seed 的效果差異。&quot;,
+        &quot;model&quot;: &quot;ZeroPolar、ZeroPolar-T、固定方向或移除 propagation 的對照、單一訊號 gate，以及 LLM-BP、SAGE、其他 GNN 與文字分類基線。&quot;,
+        &quot;timing&quot;: &quot;完成各設定的節點預測後評估。主要 training-free 結果跨 30 個 prototype seeds 平均，訓練設定跨三個 training seeds 平均，另有十個 training seeds 的補充比較。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5.1、§5.4–5.7、表 3、表 5–7、圖 8、附錄 A 表 12、附錄 B（L480–515、L543–547、L630–643、L659–672、L763–783、L812–852、L1259–1286、L1317–1339）。無額外注入雜訊時，ZeroPolar 的雙訊號與兩種單訊號 gate 在表 3 均為 72.34%。圖 8b 在測試節點標籤有 40% 隨機替換且 prototype 標籤保持原狀時，雙訊號為 62.95%，僅使用 𝑠LLM 為 47.88%。表 6 每類十個真實標籤搭配 GPT-4o 時，ZeroPolar 為 76.16%、ZeroPolar-T 為 74.63%、LLM-BP 為 73.34%。附錄 A 在 Qwen3-8B 同樣每類十個真實標籤時，ZeroPolar-T 為 65.36%，低於 LLM-BP 的 68.07%。表 12 的 GPT-4o 十個 training seeds 比較中，ZeroPolar-T 相對 SAGE h64 的十一圖平均差為 +2.07 個百分點，95% CI 為 [+0.78,+3.34]，其餘六圖平均差為 +0.24 個百分點，95% CI 為 [−1.15,+1.65]。&quot;,
+        &quot;missing&quot;: &quot;對照已支持 signed propagation 的任務效果，並揭示雙訊號 gate 的效益取決於雜訊條件。更換標註模型、encoder、標籤預算或少量真實標籤均未補足同系統內部讀數。附錄 C 的 Locle 屬移植基線，不構成本文另提的正式設定。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;兩個主要設定均已證實控制決策會改變節點分類結果，但驅動決策的訊號來自外部分類標籤、現成 encoder 衍生的離散預測與輸入圖結構。原文未建立同系統內部 interpretability readout 驅動 propagation 方向或混合權重的連結。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;read.04&quot;,
+        &quot;relation&quot;: &quot;計算形式部分相符&quot;,
+        &quot;reason&quot;: &quot;§3.1、§4.2 依 LLM 標籤分組平均文字 embedding，並以跨類別 prototype 的 cosine 相似度選出類別，形式接近有標籤群組的最近中心決策。然而 embedding 來自現成凍結的外部 encoder，且 polarity gate 使用的是離散分類結果的跨邊一致率，依 G05 不具正式讀數資格。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.10&quot;,
+        &quot;relation&quot;: &quot;統計形式相近，來源不符&quot;,
+        &quot;reason&quot;: &quot;§4.2 的 excess agreement 是相鄰節點分類一致率扣除由類別比例推得的機遇一致率。其計算對象是外部標籤及 prototype 最終預測，未量測受控分類模型的內部狀態或參數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/threshold gate&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;式（3）比較兩項 excess agreement 的最大值與固定門檻 0.25，決定整張圖採用正向或負向 propagation。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1:conditional routing&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§4.1 依測試節點的 LLM 標籤覆蓋率是否達到 0.5，選擇 ZeroPolar-T 或 training-free ZeroPolar。覆蓋率屬外部資源條件。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/scale / mask / reweight&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§4.3 式（5）依 gate 選定的正負號調整鄰居類別分數的貢獻。式（6）另以同一正負號決定 ZeroPolar 的 LLM 標籤混合權重。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/add / subtract vector&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;兩種實作均將加權後的鄰居類別分數向量加至或減自目前節點的分數向量，再以 argmax 產生分類結果。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/forward activation&quot;,
+        &quot;relation&quot;: &quot;作用位置相近&quot;,
+        &quot;reason&quot;: &quot;若以完整節點分類系統為模型邊界，signed propagation 直接作用於最終 argmax 前的節點類別分數。此對照僅描述介入位置，無法補足 gate 的讀數來源。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;When Links Mislead: Label-Free Structural Polarity for Zero-Shot&quot;
+      },
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;Classification of Web Pages&quot;
+      },
+      {
+        &quot;line_start&quot;: 106,
+        &quot;line_end&quot;: 106,
+        &quot;quote&quot;: &quot;arXiv:2610.41464v1  [cs.LG]  30 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 342,
+        &quot;line_end&quot;: 342,
+        &quot;quote&quot;: &quot;and returns a label ℓ𝑣 at the cost of one call.&quot;
+      },
+      {
+        &quot;line_start&quot;: 345,
+        &quot;line_end&quot;: 345,
+        &quot;quote&quot;: &quot;As in LLM-BP [60], a frozen encoder 𝑓 maps each text to 𝑧𝑣 =𝑓(𝑥𝑣)&quot;
+      },
+      {
+        &quot;line_start&quot;: 347,
+        &quot;line_end&quot;: 347,
+        &quot;quote&quot;: &quot;averaged per label, give our class prototypes𝜇𝑐.&quot;
+      },
+      {
+        &quot;line_start&quot;: 398,
+        &quot;line_end&quot;: 398,
+        &quot;quote&quot;: &quot;budget switch then routes 𝜎 to ZeroPolar-T in (d) when at least half&quot;
+      },
+      {
+        &quot;line_start&quot;: 407,
+        &quot;line_end&quot;: 407,
+        &quot;quote&quot;: &quot;and the same quantity 𝑠proto for the prototype predictions 𝑎𝑣 =&quot;
+      },
+      {
+        &quot;line_start&quot;: 408,
+        &quot;line_end&quot;: 408,
+        &quot;quote&quot;: &quot;arg max𝑐 cos(𝑧𝑣,𝜇𝑐) over all edges, with 𝑝𝑐 the share of predictions&quot;
+      },
+      {
+        &quot;line_start&quot;: 412,
+        &quot;line_end&quot;: 412,
+        &quot;quote&quot;: &quot;+1 if𝑠 = max(𝑠LLM,𝑠proto)≥𝛿,&quot;
+      },
+      {
+        &quot;line_start&quot;: 414,
+        &quot;line_end&quot;: 414,
+        &quot;quote&quot;: &quot;with𝛿 = 0.25 on every graph.&quot;
+      },
+      {
+        &quot;line_start&quot;: 448,
+        &quot;line_end&quot;: 448,
+        &quot;quote&quot;: &quot;with 𝑤 = 0.5. With 𝜎 =+1 a node moves toward the classes of its&quot;
+      },
+      {
+        &quot;line_start&quot;: 457,
+        &quot;line_end&quot;: 457,
+        &quot;quote&quot;: &quot;and 𝜏 = 0.01. The label weight is 𝛽+ = 0.8 on graphs gated +1 and&quot;
+      },
+      {
+        &quot;line_start&quot;: 458,
+        &quot;line_end&quot;: 458,
+        &quot;quote&quot;: &quot;𝛽− = 0.3 on graphs gated −1, both chosen on the five design graphs&quot;
+      },
+      {
+        &quot;line_start&quot;: 464,
+        &quot;line_end&quot;: 464,
+        &quot;quote&quot;: &quot;carry an LLM label, ZeroPolar-T trains a two-layer MLP 𝑔 on the&quot;
+      },
+      {
+        &quot;line_start&quot;: 465,
+        &quot;line_end&quot;: 465,
+        &quot;quote&quot;: &quot;labelled pairs(𝑧𝑣,ℓ𝑣) and sets𝜋𝑣 = softmax(𝑔(𝑧𝑣)) before the step&quot;
+      },
+      {
+        &quot;line_start&quot;: 468,
+        &quot;line_end&quot;: 468,
+        &quot;quote&quot;: &quot;gate alone decides how the links enter.&quot;
+      },
+      {
+        &quot;line_start&quot;: 493,
+        &quot;line_end&quot;: 493,
+        &quot;quote&quot;: &quot;The encoder is bge-en-icl [32]&quot;
+      },
+      {
+        &quot;line_start&quot;: 581,
+        &quot;line_end&quot;: 581,
+        &quot;quote&quot;: &quot;Table 1: Zero-shot accuracy (%) with GPT-4o labels on eleven graphs.&quot;
+      },
+      {
+        &quot;line_start&quot;: 587,
+        &quot;line_end&quot;: 587,
+        &quot;quote&quot;: &quot;LLM-BP [60] 20𝐶+500 72.589 69.508 75.547 67.746 83.264 59.860 24.807 61.920 81.658 77.748 73.144 73.731 63.190 67.981&quot;
+      },
+      {
+        &quot;line_start&quot;: 591,
+        &quot;line_end&quot;: 591,
+        &quot;quote&quot;: &quot;ZeroPolar 20𝐶+𝑁 76.052 69.855 91.136 73.435 85.183 63.574 33.151 73.343 82.478 75.585 71.907 79.132 66.673 72.336&quot;
+      },
+      {
+        &quot;line_start&quot;: 593,
+        &quot;line_end&quot;: 593,
+        &quot;quote&quot;: &quot;SAGE h64 [19] 𝑁 77.798 70.577 89.571 74.922 73.647 67.986 35.660 77.704 82.888 73.208 67.249 77.303 67.449 71.928&quot;
+      },
+      {
+        &quot;line_start&quot;: 599,
+        &quot;line_end&quot;: 599,
+        &quot;quote&quot;: &quot;ZeroPolar-T 20𝐶+𝑁 77.921 71.070 90.112 75.953 78.360 69.775 35.040 77.336 88.235 74.717 75.400 78.683 70.084 73.993&quot;
+      },
+      {
+        &quot;line_start&quot;: 633,
+        &quot;line_end&quot;: 633,
+        &quot;quote&quot;: &quot;No step (MLP only) 76.69 69.44 72.74&quot;
+      },
+      {
+        &quot;line_start&quot;: 634,
+        &quot;line_end&quot;: 634,
+        &quot;quote&quot;: &quot;Step always+ 74.39 64.11 68.78&quot;
+      },
+      {
+        &quot;line_start&quot;: 635,
+        &quot;line_end&quot;: 635,
+        &quot;quote&quot;: &quot;Step always− 42.47 55.28 49.45&quot;
+      },
+      {
+        &quot;line_start&quot;: 636,
+        &quot;line_end&quot;: 636,
+        &quot;quote&quot;: &quot;ZeroPolar-T 78.68 70.08 73.99&quot;
+      },
+      {
+        &quot;line_start&quot;: 637,
+        &quot;line_end&quot;: 637,
+        &quot;quote&quot;: &quot;No gate (always+) 74.47 60.18 66.68&quot;
+      },
+      {
+        &quot;line_start&quot;: 638,
+        &quot;line_end&quot;: 638,
+        &quot;quote&quot;: &quot;No step 77.95 65.20 71.00&quot;
+      },
+      {
+        &quot;line_start&quot;: 641,
+        &quot;line_end&quot;: 641,
+        &quot;quote&quot;: &quot;Gate reads𝑠LLM only 79.13 66.67 72.34&quot;
+      },
+      {
+        &quot;line_start&quot;: 642,
+        &quot;line_end&quot;: 642,
+        &quot;quote&quot;: &quot;Gate reads𝑠proto only 79.13 66.67 72.34&quot;
+      },
+      {
+        &quot;line_start&quot;: 643,
+        &quot;line_end&quot;: 643,
+        &quot;quote&quot;: &quot;ZeroPolar 79.13 66.67 72.34&quot;
+      },
+      {
+        &quot;line_start&quot;: 843,
+        &quot;line_end&quot;: 843,
+        &quot;quote&quot;: &quot;the perturbed labels. At 40% noise ZeroPolar reaches 62.95%, while&quot;
+      },
+      {
+        &quot;line_start&quot;: 844,
+        &quot;line_end&quot;: 844,
+        &quot;quote&quot;: &quot;a gate that reads only 𝑠LLM falls to 47.88% (solid lines in Figure 8b).&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文一致。首頁確認 arXiv:2610.41464v1 首次公開於 2026-10-30，符合年份門檻。所附原文未確認正式出版資訊。ZeroPolar 與 ZeroPolar-T 均以外部 LLM 的最終分類標籤及現成凍結 encoder 所產生的 prototype 分類結果，計算圖上相鄰節點的 excess agreement，再決定 signed propagation 的方向。依 G04、G05，這些外部預測與圖結構統計缺少合格的同系統內部讀數。ZeroPolar-T 雖自行訓練 MLP，但 polarity gate 未讀取該 MLP 的內部表徵，MLP 的任務預測僅供後續 propagation 使用。標籤預算分流也只依外部標籤覆蓋率決定。兩種方法均有實際分類改善及完整對照，可重用其控制器、介入操作與驗證設計，因此列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.41464v1&quot;,
+    &quot;source_sha256&quot;: &quot;0a74800753e3a25875f08ff038c11d8b4230c1cd5108719d078e695a3e7e1e51&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2610.41464v1&quot;,
+    &quot;research_purpose&quot;: &quot;改善 text-attributed graph 上的 zero-shot 網頁分類。研究如何在缺少真實標籤、LLM 標籤含雜訊且標註預算不同的情況下，判斷鄰居資訊應提高或降低相關類別的分數，並評估跨圖、跨標註模型與不同雜訊程度下的分類表現。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.04.html">查有 read.04 · 群組對比方向 的正式 loop</a></p><p><a href="../class-read.10.html">查有 read.10 · 模型內部統計量 的正式 loop</a></p></main></html>

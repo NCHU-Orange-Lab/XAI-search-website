@@ -2,8 +2,235 @@
   &quot;id&quot;: &quot;2610.41763&quot;,
   &quot;title&quot;: &quot;Measuring What Matters: A Causal Reliance Score for Histopathology Image Segmentation&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.41763&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.41763&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;以配對影像擾動及 Dice 差異計算 Causal Reliance Score（CRS），搭配 CAUSE-ViT 三種訓練設定，評估模型對前景組織結構及背景與領域變化的相對敏感度。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;CryoNuSeg 的原始 OOD 影像、背景正規化參考影像、在相同背景條件下模糊前景的影像，以及各影像的 ground-truth mask 與模型分割預測。&quot;,
+        &quot;output&quot;: &quot;以前景介入效應 CEF 與背景敏感度 CEB 計算 CRS = CEF / (CEB + ϵ)。CEF 為參考條件與前景模糊條件的平均 Dice 差，CEB 為參考條件與原始 OOD 條件的平均 Dice 差。&quot;,
+        &quot;model&quot;: &quot;影像模態的 CAUSE-ViT，涵蓋 supervised learning、generative SSL 與 contrastive SSL 三種設定。&quot;,
+        &quot;timing&quot;: &quot;模型訓練完成後，在保留的 CryoNuSeg 測試資料上執行配對擾動評估，再事後計算 CRS。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1、§3.4 式（1）–（3）、§4.2、§4.4 表 2（L170–178、L265–292、L318–337、L386–416）。三種設定依 supervised learning、generative SSL、contrastive SSL 順序，CRS 分別為 0.0072、0.0026、0.0047。§5（L479–484）指出指標受擾動選擇影響，影像轉換也未必對應真實因果操弄。&quot;,
+        &quot;missing&quot;: &quot;CRS 使用 ground-truth mask 計算事後評估分數，沒有用來決定後續模型介入。原文亦未提供逐一輸入元素的獨立歸因結果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;CryoNuSeg 的原始 OOD 影像及其前景與背景區域。&quot;,
+        &quot;output&quot;: &quot;背景正規化參考影像，以及背景處理相同、另加前景模糊的配對影像，供分割模型產生預測。&quot;,
+        &quot;model&quot;: &quot;CAUSE-ViT 的影像輸入與逐像素分割輸出。&quot;,
+        &quot;timing&quot;: &quot;測試階段，依預先定義的三種條件分別執行模型預測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.4、§4.2、§4.4 表 2、§4.5 圖 4–6（L253–278、L315–328、L386–404、L424–461）。依 supervised learning、generative SSL、contrastive SSL 順序，原始 OOD 的 Dice 為 0.0228、0.2492、0.0008，背景正規化後為 0.8981、0.9370、0.8930，另外模糊前景後為 0.8918、0.9352、0.8888。三者的主要改善均與背景正規化相關，前景模糊相對於配對參考條件只造成小幅下降。&quot;,
+        &quot;missing&quot;: &quot;影像處理條件由實驗設計預先指定。原文沒有依據模型讀數決定是否執行背景正規化、選擇處理區域或調整擾動強度。已觀察到的 Dice 改善無法歸因於讀數驅動的控制。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;SNOW 的影像與分割標註，以及 SSL 使用的影像增強視圖或遮蔽 patch。&quot;,
+        &quot;output&quot;: &quot;supervised learning、以 MAE 為基礎的 generative SSL，以及使用 InfoNCE 的 contrastive SSL 所得到的 CAUSE-ViT 模型。&quot;,
+        &quot;model&quot;: &quot;74M 參數的 CAUSE-ViT，使用多尺度 ViT encoder、跨尺度特徵融合與分割 decoder。&quot;,
+        &quot;timing&quot;: &quot;訓練及預訓練階段。supervised learning 訓練 25 epochs，batch size 為 32。generative SSL 與 contrastive SSL 各訓練 50 epochs，batch size 分別為 32 與 45。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2–3.3、§4.3、§4.4 表 1（L179–209、L217–252、L338–357、L379–385）。依 supervised learning、generative SSL、contrastive SSL 順序，SNOW 驗證集 BCE loss 為 0.1354、0.1303、0.1360，Dice 為 0.8661、0.8752、0.8650，Mean IoU 為 0.7887、0.8046、0.7873。generative SSL 在三項指標均最佳。&quot;,
+        &quot;missing&quot;: &quot;三種訓練策略均未依 CRS 或其他獨立診斷讀數決定資料增強、訓練目標或參數更新。固定的跨尺度融合與一般 SSL 訓練程序未提供合格的讀數控制連結。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;SNOW 的 18,213 張合成乳房組織影像及配對細胞核分割遮罩，依 80% 與 20% 分為訓練集和驗證集，以及人工標註的 CryoNuSeg 冷凍切片 H&amp;E 影像。&quot;,
+        &quot;output&quot;: &quot;InD 與 OOD 的 BCE loss、Dice、Mean IoU，以及 CryoNuSeg 配對條件下的 CRS 和多尺度反應視覺化。&quot;,
+        &quot;model&quot;: &quot;三種訓練策略下的 CAUSE-ViT 分割模型，使用 SNOW 作為 InD 資料，CryoNuSeg 作為 OOD 評估資料。&quot;,
+        &quot;timing&quot;: &quot;訓練後進行跨資料集量化評估及定性比較。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.1–4.5、表 1–2、圖 4–6（L296–337、L379–404、L424–461）。generative SSL 的 CryoNuSeg Mean IoU 在原始 OOD、背景正規化參考、前景模糊條件下依序為 0.1423、0.8815、0.8783。相同條件的 supervised learning 基線依序為 0.0116、0.8150、0.8047。作者在 §4.4（L367–378）指出，前景擾動造成的額外下降有限，結果支持目前介入設計下的相對穩定性，尚不足以證明模型主要依賴前景。&quot;,
+        &quot;missing&quot;: &quot;現有 benchmark 已驗證模型對固定評估條件的反應。缺少同一模型依診斷讀數採取後續介入，以及與未採取該決策之基準比較的任務結果。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;原文已驗證預設影像擾動對分割結果的影響，並建立事後敏感度指標。缺少依該指標或其他合格讀數決定後續介入的控制決策，以及對讀數驅動之介入效果的驗證。訓練階段的資料增強亦未由 CRS 決定。&quot;,
+    &quot;missing&quot;: [
+      &quot;pi&quot;,
+      &quot;U&quot;,
+      &quot;E&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.01&quot;,
+        &quot;relation&quot;: &quot;部分相符&quot;,
+        &quot;reason&quot;: &quot;§3.4 式（1）與式（2）透過改變輸入影像的前景或背景，量測同一分割模型的 Dice 變化，與 perturbation attribution 的量測方式相近。原文提供的是區域群組及資料集層級的敏感度對比，未對個別細胞或 patch 分別歸因，也未將結果用於後續控制。依 T29 不將整體區域對比直接認定為完整的 read.01。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/input / context&quot;,
+        &quot;relation&quot;: &quot;操作位置相符&quot;,
+        &quot;reason&quot;: &quot;§3.4 與表 2 的背景正規化及前景模糊直接改變受測模型的影像輸入。這些操作屬預設診斷條件，未構成讀數決定的正式寫入。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/augment data&quot;,
+        &quot;relation&quot;: &quot;操作相近&quot;,
+        &quot;reason&quot;: &quot;§3.3 在兩種 SSL 預訓練中使用全圖或背景區域的資料增強。原文未記載由模型敏感度讀數選擇增強策略、區域或強度，因此不成立 mech.01。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.08&quot;,
+        &quot;relation&quot;: &quot;不相符&quot;,
+        &quot;reason&quot;: &quot;§3.1、§3.4 的介入對象是輸入影像的前景與背景，未以內部元件的 activation patching 或 ablation 量測元件貢獻。CRS 名稱中的 Causal 不足以構成 causal localization。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Measuring What Matters: A Causal Reliance&quot;
+      },
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;Score for Histopathology Image Segmentation&quot;
+      },
+      {
+        &quot;line_start&quot;: 42,
+        &quot;line_end&quot;: 42,
+        &quot;quote&quot;: &quot;arXiv:2610.41763v1  [cs.CV]  30 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 147,
+        &quot;line_end&quot;: 147,
+        &quot;quote&quot;: &quot;chitecture (CAUSE-ViT) serves as a testbed to study how different training&quot;
+      },
+      {
+        &quot;line_start&quot;: 165,
+        &quot;line_end&quot;: 165,
+        &quot;quote&quot;: &quot;Resulting changes in prediction are used as an empirical probe of model sensi-&quot;
+      },
+      {
+        &quot;line_start&quot;: 229,
+        &quot;line_end&quot;: 229,
+        &quot;quote&quot;: &quot;of salient morphological patterns, which are optimised using the InfoNCE loss.&quot;
+      },
+      {
+        &quot;line_start&quot;: 237,
+        &quot;line_end&quot;: 237,
+        &quot;quote&quot;: &quot;Generative SSL (Figure 3b), based on Masked Autoencoders (MAE)&quot;
+      },
+      {
+        &quot;line_start&quot;: 248,
+        &quot;line_end&quot;: 248,
+        &quot;quote&quot;: &quot;transformations, either globally or selectively to background regions, preserving&quot;
+      },
+      {
+        &quot;line_start&quot;: 261,
+        &quot;line_end&quot;: 261,
+        &quot;quote&quot;: &quot;ventions are used to probe model behaviour under controlled distribution shifts.&quot;
+      },
+      {
+        &quot;line_start&quot;: 270,
+        &quot;line_end&quot;: 270,
+        &quot;quote&quot;: &quot;by applying local blurring to the foreground regions of X ref while&quot;
+      },
+      {
+        &quot;line_start&quot;: 275,
+        &quot;line_end&quot;: 275,
+        &quot;quote&quot;: &quot;Dice(Y (X ref ), M ) − Dice(Y (X f g ), M )&quot;
+      },
+      {
+        &quot;line_start&quot;: 276,
+        &quot;line_end&quot;: 276,
+        &quot;quote&quot;: &quot;where M denotes the ground-truth mask.&quot;
+      },
+      {
+        &quot;line_start&quot;: 282,
+        &quot;line_end&quot;: 282,
+        &quot;quote&quot;: &quot;Dice(Y (X ref ), M ) − Dice(Y (X ood), M )&quot;
+      },
+      {
+        &quot;line_start&quot;: 320,
+        &quot;line_end&quot;: 320,
+        &quot;quote&quot;: &quot;posed CRS, computed post-hoc on CryoNuSeg from Dice-based interventional&quot;
+      },
+      {
+        &quot;line_start&quot;: 337,
+        &quot;line_end&quot;: 337,
+        &quot;quote&quot;: &quot;companion metric for behavioural auditing on held-out test data.&quot;
+      },
+      {
+        &quot;line_start&quot;: 342,
+        &quot;line_end&quot;: 342,
+        &quot;quote&quot;: &quot;rate of 0.2, was trained under three experimental settings: supervised learning,&quot;
+      },
+      {
+        &quot;line_start&quot;: 343,
+        &quot;line_end&quot;: 343,
+        &quot;quote&quot;: &quot;generative SSL, and contrastive SSL.&quot;
+      },
+      {
+        &quot;line_start&quot;: 362,
+        &quot;line_end&quot;: 362,
+        &quot;quote&quot;: &quot;performance recovery is associated with background normalisation.&quot;
+      },
+      {
+        &quot;line_start&quot;: 381,
+        &quot;line_end&quot;: 381,
+        &quot;quote&quot;: &quot;Metrics Supervised CAUSE-ViT Generative SSL CAUSE-ViT Contrastive SSL&quot;
+      },
+      {
+        &quot;line_start&quot;: 384,
+        &quot;line_end&quot;: 384,
+        &quot;quote&quot;: &quot;Dice (↑) 0.8661 0.8752 0.8650&quot;
+      },
+      {
+        &quot;line_start&quot;: 390,
+        &quot;line_end&quot;: 390,
+        &quot;quote&quot;: &quot;Metrics Supervised CAUSE-ViT Generative SSL CAUSE-ViT Contrastive SSL&quot;
+      },
+      {
+        &quot;line_start&quot;: 391,
+        &quot;line_end&quot;: 391,
+        &quot;quote&quot;: &quot;Causal Intervention 1b (Raw OOD Evaluation)&quot;
+      },
+      {
+        &quot;line_start&quot;: 393,
+        &quot;line_end&quot;: 393,
+        &quot;quote&quot;: &quot;Dice (↑) 0.0228 0.2492 0.0008&quot;
+      },
+      {
+        &quot;line_start&quot;: 395,
+        &quot;line_end&quot;: 395,
+        &quot;quote&quot;: &quot;Causal Intervention 1b (Background-Normalised Reference)&quot;
+      },
+      {
+        &quot;line_start&quot;: 397,
+        &quot;line_end&quot;: 397,
+        &quot;quote&quot;: &quot;Dice (↑) 0.8981 0.9370 0.8930&quot;
+      },
+      {
+        &quot;line_start&quot;: 399,
+        &quot;line_end&quot;: 399,
+        &quot;quote&quot;: &quot;Causal Intervention 1c (Foreground-Blurred Condition)&quot;
+      },
+      {
+        &quot;line_start&quot;: 401,
+        &quot;line_end&quot;: 401,
+        &quot;quote&quot;: &quot;Dice (↑) 0.8918 0.9352 0.8888&quot;
+      },
+      {
+        &quot;line_start&quot;: 404,
+        &quot;line_end&quot;: 404,
+        &quot;quote&quot;: &quot;CRS (↓) 0.0072 0.0026 0.0047&quot;
+      },
+      {
+        &quot;line_start&quot;: 482,
+        &quot;line_end&quot;: 482,
+        &quot;quote&quot;: &quot;the CRS is a relative metric and depends on the choice of perturbations.&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。arXiv:2610.41763v1 首次公開於 2026-10-30，符合年份門檻。所附原文未確認正式出版資訊。§3.3、§4.3–4.4 比較 supervised learning、generative SSL 與 contrastive SSL，三者均未使用 CRS 或其他獨立的 interpretability readout 決定訓練介入。§3.4、§4.2 明確將影像擾動定位為評估工具，CRS 於 CryoNuSeg 測試完成後根據 Dice 差異計算。表 2 雖量到背景正規化後的分割表現改善，但該操作由預設評估流程決定，沒有依據先前讀數選擇或調整介入。依 G10、B01 與 T21，屬純診斷，記 criterion-2。CRS、配對擾動評估流程及跨資料集比較具有可重用價值，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.41763v1&quot;,
+    &quot;source_sha256&quot;: &quot;51f69414849a987699ddb7bd58a832b7f5fe524ea181a9d34e0ee23711c879d7&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2610.41763v1&quot;,
+    &quot;research_purpose&quot;: &quot;建立 histopathology image segmentation 的行為評估方法，透過受控影像擾動區分模型對前景組織結構與背景或領域變化的敏感度，並比較不同訓練策略在 distribution shift 下的穩定性。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

@@ -2,8 +2,322 @@
   &quot;id&quot;: &quot;2610.42028&quot;,
   &quot;title&quot;: &quot;CausalXRL: Explainable Reinforcement Learning through Causal Graph Reasoning&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.42028&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.42028&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;CausalXRL 提供從 RL replay 提取可解釋表徵、以 BART 估計 CATE、依 posterior percentile 建構全域與局部因果圖、依局部邊權重彙總行動預測，以及行為保真度、結構學習效率與專家理解評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;已訓練 RL agent 與環境互動產生的 experience tuple，包含當前狀態、行動、獎勵與下一狀態，以及專家指定的表徵定義。&quot;,
+        &quot;output&quot;: &quot;可解釋表徵向量與跨 episode 的 representation pool。MicroRTS 使用由原始狀態確定性計算的各類單位數量等高階特徵。&quot;,
+        &quot;model&quot;: &quot;model-free RL agent 的外部 replay 資料與獨立表徵提取模組。MicroRTS 使用 16 × 16 × 27 的環境觀察張量。&quot;,
+        &quot;timing&quot;: &quot;agent 訓練完成後，重播多個 episode，於表徵發生變化時收集資料。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1／ICML 2026，圖 1、§3、§4.1、附錄 C（L235、L281–290、L347–364、L1126–1187）。正文交代專家指定表徵與確定性提取方式，附錄 C 提供專家共同定義表徵及驗證提取器的程序，未列出該驗證的量化結果。&quot;,
+        &quot;missing&quot;: &quot;輸入來自環境與外部可觀察行為，未讀取原 policy 內部表徵、梯度、注意力或結構狀態。依 G04，缺合格 R。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;跨 episode 收集的表徵、相鄰時間步的表徵增量、數值特徵標準化結果，以及各組 treatment、outcome 與 covariates。&quot;,
+        &quot;output&quot;: &quot;由 BART 估計的 CATE posterior，以及通過百分位數門檻的有向邊集合，形成 global causal graph。&quot;,
+        &quot;model&quot;: &quot;獨立擬合的 Bayesian Additive Regression Trees，採 Rubin Causal Model 架構，作為既有 policy 的 post-hoc causal surrogate。&quot;,
+        &quot;timing&quot;: &quot;離線擬合解釋模型並建立全域圖。演算法 1 使用第 2.5 與第 97.5 百分位數判斷邊是否成立。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1／ICML 2026，§4.2–4.3.1、式（1）–（2）、演算法 1、圖 3、附錄 D 圖 8（L389–436、L437–461、L473–522、L1188–1207）。附錄示例將中央 posterior interval 從 90% 調至 95% 時移除 5 條邊，從 95% 調至 99% 時再移除 3 條邊。作者另提出 clustering 方案，但未提供該方案的獨立主結果。&quot;,
+        &quot;missing&quot;: &quot;CATE 估計的是外部表徵之間的關係。門檻只決定解釋圖的邊，未決定原 agent 的介入。依 G02、G05，缺合格 R、對原 agent 的 π 與 U。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;單一時間步的 experience、標準化參數與已訓練的 BART 模型。&quot;,
+        &quot;output&quot;: &quot;具有方向與數值權重的 local causal model，供情境解釋與反事實推理。&quot;,
+        &quot;model&quot;: &quot;MicroRTS 的外部 causal surrogate，重用全域建圖階段擬合的 BART。&quot;,
+        &quot;timing&quot;: &quot;取得指定時間步的環境經驗後，依當下 covariates 估計局部因果邊及其權重。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1／ICML 2026，§4.3.2–4.3.3、演算法 2、圖 4（L523–575、L581–593）。作者展示局部因果模型的策略解釋及一次反事實模擬，並以後續遊戲狀態定性比對預測。§4.3.3 明示其目標為重現所收集軌跡中的 policy 行為。&quot;,
+        &quot;missing&quot;: &quot;反事實模擬未提供資料集層級的介入組與對照組結果，也未證實依局部圖讀數改寫原 policy。依 G10，單一案例不足以建立正式控制效果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;四個 RL benchmark 中已訓練 agent 的 200 個 episode 所收集的 transitions，以及局部圖中行動節點的父節點、非因果 covariates 與邊權重。測試資料限行動為 endogenous variable 的經驗。&quot;,
+        &quot;output&quot;: &quot;依相對因果邊強度加權彙總的行動預測，以及與原 agent 實際行動比較所得的 Accuracy 和 F1-score。&quot;,
+        &quot;model&quot;: &quot;每個父節點分別擬合 BART 進行行動預測。比較基準為直接從狀態特徵預測行動的 linear models（LM）與 decision trees（DT）。&quot;,
+        &quot;timing&quot;: &quot;離線建圖後進行行為保真度評測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1／ICML 2026，§5.1.1、§5.2、表 1（L607–641、L667–683）。以下數值依 LM、DT、CausalXRL 排列。CartPole 的 Accuracy 為 88.5%、94.1%、91.4%，F1-score 為 90.0%、94.6%、91.6%。LunarLander 的 Accuracy 為 81.3%、85.1%、88.7%，F1-score 為 80.2%、84.7%、86.6%。PongDuel 的 Accuracy 為 81.5%、88.3%、90.2%，F1-score 為 81.1%、88.4%、90.7%。MicroRTS-Lite 的 Accuracy 為 75.3%、80.3%、86.0%，F1-score 為 74.5%、82.2%、85.9%。多類別 F1-score 採 weighted average。CausalXRL 在 CartPole 的兩項指標均低於 DT。&quot;,
+        &quot;missing&quot;: &quot;表 1 驗證 surrogate 預測原 agent 行動的保真度。未將加權預測交給環境執行，也未比較介入前後的 agent 任務表現。依 G02、G10，缺對受控模型的 U 與介入效果 E。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;CartPole、LunarLander、PongDuel、MicroRTS-Lite 的表徵資料，表徵數分別為 4、8、12、14。&quot;,
+        &quot;output&quot;: &quot;建立 global causal graph 所需的平均執行時間，以秒為單位。&quot;,
+        &quot;model&quot;: &quot;CausalXRL 的 BART 結構學習程序，對照採 conditional independence tests 的 PC 與 FCI。&quot;,
+        &quot;timing&quot;: &quot;離線建圖階段，每個演算法執行 5 次後計算平均時間。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1／ICML 2026，§5.1.2、§5.2、表 1（L652–662、L667–686）。依 PC、FCI、CausalXRL 排列，CartPole 為 1.7、0.8、0.1 秒，LunarLander 為 12.6、5.1、0.3 秒，PongDuel 為 23.2、8.7、0.5 秒，MicroRTS-Lite 為 20.9、7.4、0.5 秒。&quot;,
+        &quot;missing&quot;: &quot;效率結果限於解釋工具的結構學習成本，未驗證讀數驅動的原 policy 計算改動。依 G02 不成立正式效率迴路，無正式設定可推導 B06_status。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;MicroRTS replay、全域因果圖、局部因果模型、遊戲狀態、SHAP 特徵值、行為預測選擇題與五點 Likert 問卷。&quot;,
+        &quot;output&quot;: &quot;專家對 agent 後續行為的預測正確數、解釋品質與信任評分，以及定性回饋。&quot;,
+        &quot;model&quot;: &quot;MicroRTS 互動式解釋介面與 8 名 RTS 專家。正文對照條件可瀏覽先前狀態及查看 SHAP，實驗條件可查看局部因果模型但無法切換至先前狀態。&quot;,
+        &quot;timing&quot;: &quot;agent 訓練及 replay 收集完成後，以 crossover design 進行專家研究。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1／ICML 2026，§6.1–6.3、圖 5、附錄 B 圖 6–7（L703–719、L738–755、L774–831、L1078–1083、L1110–1123、L1136–1138）。局部因果模型條件的行為預測答對數為 8/8，對照條件為 4/8。全域圖的理解、滿意、充分性平均評分依序為 4.50、4.00、3.75，局部模型為 4.63、4.50、4.38。局部模型的信心、可預測性、可靠性平均評分為 4.38、4.00、4.75。正文概述信任指標均高於 4，附錄 B.2 的可預測性實際為 4.00，採附錄精確數字。作者明示研究樣本不足以支持具有統計檢定力的量化比較。附錄 B.1 的對照條件描述只列目前及先前狀態，未重述正文的 SHAP。&quot;,
+        &quot;missing&quot;: &quot;圖 7 顯示介面可修改目前遊戲狀態，但未報告專家依解釋修改 policy 或由受控 agent 執行新決策的量化結果。§7（L852–858）明列專家編輯因果圖與模擬 policy 變化為未來工作。依 G03，缺實際回寫及其任務效果。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;缺少來自受解釋 policy 內部計算的合格讀數，以及依該讀數決定並實際改變 agent 行動、參數或決策流程的介入。表 1 未量測介入後的 agent 任務表現。圖 4 僅有單一反事實模擬案例，專家研究也未量測回寫 policy 後的行為。作者明示互動式 policy 調整仍屬未來工作。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;pi&quot;,
+      &quot;U&quot;,
+      &quot;E&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.13&quot;,
+        &quot;relation&quot;: &quot;概念形式相近，來源不符&quot;,
+        &quot;reason&quot;: &quot;§4.1 的可解釋表徵由專家指定，MicroRTS 使用原始環境狀態的確定性統計。這些概念未構成受評估 policy 架構內建的概念層或原型。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.08&quot;,
+        &quot;relation&quot;: &quot;因果分析目的相近，定義不符&quot;,
+        &quot;reason&quot;: &quot;§4.2 的 CATE 由觀察資料擬合的 BART 比較不同 treatment 條件下的預測，未對原 agent 的內部元件進行因果定位。圖 4 的模擬也未提供內部元件的介入效應。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/threshold gate&quot;,
+        &quot;relation&quot;: &quot;操作相符，限解釋工具&quot;,
+        &quot;reason&quot;: &quot;演算法 1 與演算法 2 依 CATE posterior 的第 2.5 與第 97.5 百分位數判定是否納入有向邊。門檻決策直接作用於解釋圖的建構，未控制原 agent 的行動。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/scale / mask / reweight&quot;,
+        &quot;relation&quot;: &quot;操作相近，作用對象不符&quot;,
+        &quot;reason&quot;: &quot;§5.1.1 使用局部因果邊的相對強度加權彙總各父節點的 BART 行動預測。此操作用於重建既有 agent 的行為，未改寫原 agent 的計算或交付行動。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 5,
+        &quot;line_end&quot;: 5,
+        &quot;quote&quot;: &quot;Yanming Zhang 1 Eric Papenhausen 1 Klaus Mueller 1&quot;
+      },
+      {
+        &quot;line_start&quot;: 43,
+        &quot;line_end&quot;: 43,
+        &quot;quote&quot;: &quot;Proceedings of the 43 rd International Conference on Machine&quot;
+      },
+      {
+        &quot;line_start&quot;: 44,
+        &quot;line_end&quot;: 44,
+        &quot;quote&quot;: &quot;Learning, Seoul, South Korea. PMLR 306, 2026.&quot;
+      },
+      {
+        &quot;line_start&quot;: 89,
+        &quot;line_end&quot;: 89,
+        &quot;quote&quot;: &quot;arXiv:2610.42028v1  [cs.LG]  30 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 92,
+        &quot;line_end&quot;: 92,
+        &quot;quote&quot;: &quot;CausalXRL: Explainable Reinforcement Learning through Causal Graph Reasoning&quot;
+      },
+      {
+        &quot;line_start&quot;: 347,
+        &quot;line_end&quot;: 347,
+        &quot;quote&quot;: &quot;expert-specified interpretable representations κ(t) derived&quot;
+      },
+      {
+        &quot;line_start&quot;: 348,
+        &quot;line_end&quot;: 348,
+        &quot;quote&quot;: &quot;from raw experience e(t) = (s(t), a(t), r(t), s(t+1)), defined&quot;
+      },
+      {
+        &quot;line_start&quot;: 359,
+        &quot;line_end&quot;: 359,
+        &quot;quote&quot;: &quot;deterministic functions over the raw state features.&quot;
+      },
+      {
+        &quot;line_start&quot;: 401,
+        &quot;line_end&quot;: 401,
+        &quot;quote&quot;: &quot;In this work, we use Bayesian Additive Regression Trees&quot;
+      },
+      {
+        &quot;line_start&quot;: 425,
+        &quot;line_end&quot;: 425,
+        &quot;quote&quot;: &quot;E[Y (1) − Y (0) | X = x] = f (1, x) − f (0, x) (2)&quot;
+      },
+      {
+        &quot;line_start&quot;: 457,
+        &quot;line_end&quot;: 457,
+        &quot;quote&quot;: &quot;13: if P2.5(τ (t) ji ) &gt; 0 or P97.5(τ (t) ji ) &lt; 0 then&quot;
+      },
+      {
+        &quot;line_start&quot;: 458,
+        &quot;line_end&quot;: 458,
+        &quot;quote&quot;: &quot;14: Append causal link (κj , κi) to the set E&quot;
+      },
+      {
+        &quot;line_start&quot;: 525,
+        &quot;line_end&quot;: 525,
+        &quot;quote&quot;: &quot;els that condition on a particular experience and reuse the&quot;
+      },
+      {
+        &quot;line_start&quot;: 539,
+        &quot;line_end&quot;: 539,
+        &quot;quote&quot;: &quot;8: Append causal link (κj , κi, ¯τ (t) ji ) to the set E&quot;
+      },
+      {
+        &quot;line_start&quot;: 573,
+        &quot;line_end&quot;: 573,
+        &quot;quote&quot;: &quot;We simulated this intervention, and the strategy is&quot;
+      },
+      {
+        &quot;line_start&quot;: 590,
+        &quot;line_end&quot;: 590,
+        &quot;quote&quot;: &quot;interpretable causal surrogates of the trained policy’s be-&quot;
+      },
+      {
+        &quot;line_start&quot;: 593,
+        &quot;line_end&quot;: 593,
+        &quot;quote&quot;: &quot;agent’s internal reasoning or neural computations.&quot;
+      },
+      {
+        &quot;line_start&quot;: 607,
+        &quot;line_end&quot;: 607,
+        &quot;quote&quot;: &quot;We first execute trained RL agents for 200 episodes and&quot;
+      },
+      {
+        &quot;line_start&quot;: 626,
+        &quot;line_end&quot;: 626,
+        &quot;quote&quot;: &quot;tered to include only experiences in which actions appeared&quot;
+      },
+      {
+        &quot;line_start&quot;: 634,
+        &quot;line_end&quot;: 634,
+        &quot;quote&quot;: &quot;predicted action is then obtained by a weighted aggregation&quot;
+      },
+      {
+        &quot;line_start&quot;: 636,
+        &quot;line_end&quot;: 636,
+        &quot;quote&quot;: &quot;relative strengths of the local edges connecting each par-&quot;
+      },
+      {
+        &quot;line_start&quot;: 639,
+        &quot;line_end&quot;: 639,
+        &quot;quote&quot;: &quot;including linear models (LM) and decision trees (DT), both&quot;
+      },
+      {
+        &quot;line_start&quot;: 656,
+        &quot;line_end&quot;: 656,
+        &quot;quote&quot;: &quot;causal graph. Each algorithm was run five times, and we&quot;
+      },
+      {
+        &quot;line_start&quot;: 662,
+        &quot;line_end&quot;: 662,
+        &quot;quote&quot;: &quot;et al., 2001) and FCI (Spirtes et al., 1995).&quot;
+      },
+      {
+        &quot;line_start&quot;: 667,
+        &quot;line_end&quot;: 667,
+        &quot;quote&quot;: &quot;RL Env #Rep Accuracy (%) F1-score (%) Efficiency (s)&quot;
+      },
+      {
+        &quot;line_start&quot;: 668,
+        &quot;line_end&quot;: 668,
+        &quot;quote&quot;: &quot;LM DT Our LM DT Our PC FCI Our&quot;
+      },
+      {
+        &quot;line_start&quot;: 669,
+        &quot;line_end&quot;: 669,
+        &quot;quote&quot;: &quot;CartPole 4 88.5 94.1 91.4 90.0 94.6 91.6 1.7 0.8 0.1&quot;
+      },
+      {
+        &quot;line_start&quot;: 670,
+        &quot;line_end&quot;: 670,
+        &quot;quote&quot;: &quot;LunarLander 8 81.3 85.1 88.7 80.2 84.7 86.6 12.6 5.1 0.3&quot;
+      },
+      {
+        &quot;line_start&quot;: 671,
+        &quot;line_end&quot;: 671,
+        &quot;quote&quot;: &quot;PongDuel 12 81.5 88.3 90.2 81.1 88.4 90.7 23.2 8.7 0.5&quot;
+      },
+      {
+        &quot;line_start&quot;: 672,
+        &quot;line_end&quot;: 672,
+        &quot;quote&quot;: &quot;MicroRTS-Lite 14 75.3 80.3 86.0 74.5 82.2 85.9 20.9 7.4 0.5&quot;
+      },
+      {
+        &quot;line_start&quot;: 713,
+        &quot;line_end&quot;: 713,
+        &quot;quote&quot;: &quot;1993), we recruited 8 RTS game experts (E1–E8) via a&quot;
+      },
+      {
+        &quot;line_start&quot;: 751,
+        &quot;line_end&quot;: 751,
+        &quot;quote&quot;: &quot;feature-level SHAP values, but did not have access to local&quot;
+      },
+      {
+        &quot;line_start&quot;: 754,
+        &quot;line_end&quot;: 754,
+        &quot;quote&quot;: &quot;states. We used a crossover design so that each participant&quot;
+      },
+      {
+        &quot;line_start&quot;: 807,
+        &quot;line_end&quot;: 807,
+        &quot;quote&quot;: &quot;designed for statistically powered quantitative comparisons, but&quot;
+      },
+      {
+        &quot;line_start&quot;: 810,
+        &quot;line_end&quot;: 810,
+        &quot;quote&quot;: &quot;(8/8 vs. 4/8 correct).&quot;
+      },
+      {
+        &quot;line_start&quot;: 833,
+        &quot;line_end&quot;: 833,
+        &quot;quote&quot;: &quot;In this paper, we introduced CausalXRL, a post-hoc causal&quot;
+      },
+      {
+        &quot;line_start&quot;: 852,
+        &quot;line_end&quot;: 852,
+        &quot;quote&quot;: &quot;In future work, we plan to extend CausalXRL to support&quot;
+      },
+      {
+        &quot;line_start&quot;: 853,
+        &quot;line_end&quot;: 853,
+        &quot;quote&quot;: &quot;interactive alignment, enabling experts to edit causal graphs&quot;
+      },
+      {
+        &quot;line_start&quot;: 854,
+        &quot;line_end&quot;: 854,
+        &quot;quote&quot;: &quot;and simulate the resulting policy changes.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1122,
+        &quot;line_end&quot;: 1122,
+        &quot;quote&quot;: &quot;Participants rated the local causal models an average of 4.38 for confident, 4.00 for predictable, and 4.75 for reliable,&quot;
+      },
+      {
+        &quot;line_start&quot;: 1137,
+        &quot;line_end&quot;: 1137,
+        &quot;quote&quot;: &quot;game states and modify current one through clicking events, (B) the slider to navigate through episode’s game step, and (C) the local&quot;
+      },
+      {
+        &quot;line_start&quot;: 1198,
+        &quot;line_end&quot;: 1198,
+        &quot;quote&quot;: &quot;In the presented example, increasing the central posterior interval from 90% to 95% removes five edges:&quot;
+      },
+      {
+        &quot;line_start&quot;: 1204,
+        &quot;line_end&quot;: 1204,
+        &quot;quote&quot;: &quot;Further increasing the interval from 95% to 99% removes three additional edges:&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文一致。作者為 Yanming Zhang、Eric Papenhausen、Klaus Mueller。首頁確認 arXiv:2610.42028v1 公開日期為 2026-10-30，並載明正式發表於 ICML 2026，PMLR 306，符合年份門檻。§4.1 的表徵來自環境經驗與專家指定特徵。§4.2–4.3 使用另行擬合的 BART 估計 CATE，建立 global causal graph 與 local causal model。作者於 §4.3.3 明確界定這些模型為模擬既有 policy 行為的 causal surrogate。依 G04、G05，環境軌跡與獨立解釋模型的估計值均未構成受解釋 agent 的合格內部讀數，故主要排除理由為 criterion-1。§5 的行動預測與結構學習效率僅驗證 surrogate 的保真度及建圖成本，依 G02、G10 亦缺少對原 agent 的實際介入。圖 4 的反事實模擬僅有定性單例。§6 的專家研究評估理解、預測及信任，未回寫 policy，依 G03 不成立正式迴路。§7 明列由專家編輯因果圖並模擬 policy 改變為未來工作。本文提供可重用的因果圖建構、行為保真度評測與專家研究設計，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.42028v1&quot;,
+    &quot;source_sha256&quot;: &quot;ce3eb23cf754646081823943a9f7871b7aad35a2d9834728c711c609e8cd533a&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2610.42028v1&quot;,
+    &quot;research_purpose&quot;: &quot;建立適用於 model-free RL 的 post-hoc 因果解釋框架，透過全域與局部因果關係協助理解 agent 策略，並評估行為保真度、因果結構學習效率及專家對解釋的理解與信任。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

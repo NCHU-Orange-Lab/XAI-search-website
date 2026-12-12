@@ -2,8 +2,345 @@
   &quot;id&quot;: &quot;2610.40096&quot;,
   &quot;title&quot;: &quot;Reward-Adaptive Co-Evolution of Policy and Rubric&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.40096&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.40096&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;RACE 的 rollout group 分流、FIFO rubric 訓練資料池、event-triggered phase switching、online threshold adaptation、scale-normalized pairwise-margin reward，以及下游任務與 rubric discrimination 評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;每個 prompt 的八個完成回答、frozen judge 給出的八個 rubric-conditioned rewards，以及回答的文字與 frozen encoder 表徵。&quot;,
+        &quot;output&quot;: &quot;以 reward standard deviation、tie rate、distinct-trigram ratio 和平均 pairwise cosine distance 將 rollout group 分為 informative、diversity-collapsed 或 rubric-failed，只有 informative groups 參與 policy 更新。&quot;,
+        &quot;model&quot;: &quot;文字模態。Qwen3-8B 共享 policy 與 rubric generator 參數，Qwen3-1.7B 為 frozen judge。語義多樣性使用的 frozen encoder 未具名。&quot;,
+        &quot;timing&quot;: &quot;policy 訓練期間，每個 rollout group 完成生成與評分之後、GRPO 更新之前。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5.1、表 3、式 5–9、§6.1、§6.3、表 6、Algorithm 1（L356–401、L556–568、L634–644、L720–734、L1053–1071）。表 6 的完整 RACE 在 RewardBench2 與八項下游 Policy Avg. 分別為 49.2、73.0。保留資料池但取消梯度篩選的 No Gradient Filtering 為 48.7、70.8，只保留 advantage-collapse filter 的 Filter-only 為 45.1、70.9。&quot;,
+        &quot;missing&quot;: &quot;reward 與文字統計均取自完成輸出。frozen encoder 的身分及其與受控模型的關係未交代，附錄 E（L1445–1449）也未確認另行讀取模型內部狀態。缺合格讀數及可單獨辨識語義距離貢獻的對照。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;被判定為 rubric-failed 的 rollout groups、各回答的最終 reward、prompt 與收集當下的 rubric。&quot;,
+        &quot;output&quot;: &quot;從每組選出最高分與最低分的不同回答，存入含 prompt、排序回答配對及歷史評分差的 FIFO pool，供 rubric generator 後續訓練。&quot;,
+        &quot;model&quot;: &quot;共享參數的 Qwen3-8B 與容量為 2,048 筆的 rubric 訓練資料池。&quot;,
+        &quot;timing&quot;: &quot;policy 階段收集資料，rubric 階段取用既有回答配對。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5.1 式 10–11、§6.3 表 6、Algorithm 1、附錄 B 表 7（L402–423、L634–639、L723–734、L1062–1067、L1079–1082、L1176）。完整 RACE 的 RewardBench2 為 49.2%，Policy Avg. 為 73.0。保留 filtering 並改用 Uniform Rubric Sampling 時分別為 47.9%、71.4，支持針對失敗群組選擇訓練資料的效用。&quot;,
+        &quot;missing&quot;: &quot;資料池收錄依據為最終 reward 與回答多樣性，配對排序也只取最終 reward。未證實有合格內部讀數參與資料選擇。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;各 policy batch 中低 reward variation 且高平均 reward 的群組比例及其 EMA，以及 rubric 階段相鄰兩個時間窗的平均 reward 差。&quot;,
+        &quot;output&quot;: &quot;reward saturation 持續達門檻時切換至 rubric 訓練，rubric reward 改善停滯時切回 policy 訓練。&quot;,
+        &quot;model&quot;: &quot;Qwen3-8B 的共享參數交替接受兩種角色的 GRPO 更新，Qwen3-1.7B 提供最終評分。&quot;,
+        &quot;timing&quot;: &quot;訓練期間逐步監測，達到事件門檻後切換下一階段的更新角色與 reward。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5.2 式 12–14、表 6、§6.3–6.4、圖 2、Algorithm 1（L424–458、L634–644、L735–742、L769–794、L1072–1087）。完整 RACE 的 RewardBench2 與 Policy Avg. 為 49.2、73.0，Random Phase-Length Alternation 為 45.3、71.4，Fixed 50/50 Alternation + Routing 為 44.3、71.3。圖 2 及正文指出 policy 階段平均長度由訓練前半的 27.0 步降至後半的 21.4 步。&quot;,
+        &quot;missing&quot;: &quot;切換依據全為最終 reward 的跨群組與跨時間統計，依 G04 缺模型內部讀數。隨機及固定排程對照支持切換策略的效用，未建立合格讀數的因果驗證。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;FIFO pool 中的排序回答配對、歷史評分差，以及 frozen judge 在各候選 rubric 下對兩個完成回答給出的純量分數。&quot;,
+        &quot;output&quot;: &quot;以當前評分差相對於歷史評分差的比例形成經 clipping 的 scale-normalized pairwise-margin reward，用於 rubric generator 的 GRPO 更新。&quot;,
+        &quot;model&quot;: &quot;Qwen3-8B rubric generator 與 policy 共用參數，Qwen3-1.7B 為 frozen judge。&quot;,
+        &quot;timing&quot;: &quot;rubric 訓練階段，對同一筆既存回答配對評估八個候選 rubrics，計算 reward 後更新共享參數。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5.2 式 15–17、表 5、附錄 D.4 表 12、附錄 E 表 15（L459–495、L625–633、L665–679、L1262–1282、L1323–1327、L1413–1418、L1430–1437）。表 12 的 rubric group advantage collapse 為 4.56%，95.44% 的群組具有非零 reward variation。表 5 在 Qwen3-1.7B 評分下，RACE 與 EvoLM 的 JudgeBench 四領域平均分別為 35.0、32.2，RewardBench2 六維平均分別為 49.2%、46.0%。&quot;,
+        &quot;missing&quot;: &quot;式 15–16 直接使用最終回答的 judge 評分差，沒有評讀中間推理過程或讀取內部表徵。表 12 為 reward 分布診斷，未單獨比較有無歷史評分差正規化的下游效果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;被排除的 rollout groups 比例、其 EMA 與目標比例的差，以及近期 policy 和 rubric 階段的平均長度與各自目標長度的差。&quot;,
+        &quot;output&quot;: &quot;TRQC 調整 reward standard deviation 與 tie rate 門檻，Adaptive Phase-Switching Controller 調整兩個訓練階段的切換門檻。&quot;,
+        &quot;model&quot;: &quot;控制 Qwen3-8B 訓練資料分流及角色切換的兩個 proportional controllers。&quot;,
+        &quot;timing&quot;: &quot;TRQC 在 policy 訓練步更新。階段切換門檻在累積足夠的已結束階段後更新。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5.3 式 18–22、表 6、§6.3、附錄 B 表 7、附錄 F 表 16（L496–546、L634–644、L743–745、L774–779、L1167–1173、L1450–1482）。完整 RACE 的 RewardBench2 與 Policy Avg. 為 49.2、73.0，Static Thresholds 為 47.1、72.1。表 16 預設目標組合（0.20, 25, 12）的 Policy Avg. 為 73.0，短階段目標（0.20, 10, 5）及較低排除比例目標（0.10, 25, 12）均為 71.4。&quot;,
+        &quot;missing&quot;: &quot;控制器輸入為資料排除比例與訓練階段長度，缺模型內部讀數。Static Thresholds 同時固定兩種控制器的門檻，未分別量測兩者的獨立效果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Tulu 3 preference mixture 去重後的 271K 個 prompts、八項下游 benchmark、JudgeBench、RewardBench2、IFEval，以及訓練期間的 reward 與 rubric 統計。&quot;,
+        &quot;output&quot;: &quot;下游任務平均分數、rubric discrimination、advantage collapse、rubric 特性與更新次數比較。&quot;,
+        &quot;model&quot;: &quot;主要實驗使用共享 Qwen3-8B 和 frozen Qwen3-1.7B judge，另以 GPT-5.4 評估 rubric discrimination。對照涵蓋 prompted rubrics、Scalar RM、RaR、RRD、RLCER、Rubric-ARM 與 EvoLM。&quot;,
+        &quot;timing&quot;: &quot;訓練過程定期診斷，在同為 500 次 policy 更新的條件下比較主要結果，另以附錄實驗檢查評分方式與 controller 目標。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §6.1–6.3 表 4–6、附錄 B.2、C 表 8、D 表 11–13、G（L547–644、L647–679、L1118–1120、L1179–1189、L1226–1238、L1315–1340、L1496–1505）。表 4 依 GSM8K、MBPP+、BBH、MMLU、PopQA、GPQA、ZebraLogic、AGI-Eval 排序，RACE 為 95.9、68.7、72.3、86.1、33.8、56.1、83.9、87.5，EvoLM 為 95.8、68.5、67.6、85.3、30.5、54.2、82.3、86.4，未加權平均分別為 73.0、71.3。表 5 改用 GPT-5.4 評分時，兩者 JudgeBench 平均為 62.2、57.9，RewardBench2 平均為 65.7、63.4。表 8 的 RewardBench2 Safety 分項為 41.6%、43.5%，RACE 在此分項較低。表 13 涵蓋 32,653 個 policy rollout groups，整體 advantage collapse 為 24.5%。附錄 D 在 500 次 policy 更新後，RACE 與 EvoLM 分別完成 200、500 次 rubric 更新，總更新次數為 700、1,000。附錄 G 僅評最終答案時，IFEval 分別為 78.2、77.6。&quot;,
+        &quot;missing&quot;: &quot;這些評測已驗證完整方法的任務成效及部分限制，缺合格內部讀數與上述成效的直接連結。附錄 B.2 說明 RACE 使用三次獨立實驗，基線採用既有報告結果。附錄 G 的 IFEval 另以重現的 EvoLM 比較，不能直接與原先包含完整推理文字的評分結果合併。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;已有實際訓練介入及量化成效，但缺少合格的模型內部讀數。§5.1 未指明 frozen encoder 的身分、訓練來源或與 Qwen3-8B 的關係，也未證實直接使用受控模型的內部表徵。其餘控制訊號均可由完成回答、最終評分及訓練紀錄取得。表 6 的對照支持各控制元件的效用，仍無法證實其決策訊號符合 interpretability readout 定義。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;計算形式相近，來源資格未成立&quot;,
+        &quot;reason&quot;: &quot;§5.1 式 7 以 frozen encoder 的 last-token pooling 表徵計算回答間平均 cosine distance，形式符合表徵距離統計。原文未證實 encoder 屬受控模型、其衍生版本或為本方法專門訓練的同系統組件，依 G05 不認定為合格讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.12&quot;,
+        &quot;relation&quot;: &quot;用途相近，評讀對象不符&quot;,
+        &quot;reason&quot;: &quot;§3 式 2 與 §5.2 式 15–16 使用 frozen judge 依 rubric 評分完成回答。原文未呈現對中間 CoT、工具軌跡或其他中間行動的獨立語義診斷，依 G08 不符合此類。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/threshold gate&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§5.1 式 8–9 使用門檻辨識 reward degeneracy 與 diversity collapse。§5.2 式 12–14 使用 reward saturation 與 improvement plateau 決定何時切換訓練階段。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1:conditional routing&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;表 3 將 rollout group 分為 informative、diversity-collapsed 與 rubric-failed，分別執行 policy 更新、排除或排除並存入訓練資料池。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/select / filter data&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§5.1 與 Algorithm 1 顯示只有 informative groups 參與 policy 的 GRPO 更新，rubric-failed groups 另經挑選成為 rubric 訓練資料，符合 B19 的整組資料納入或排除。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/training data&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;分流直接決定 policy 更新所用的 rollout groups，以及 FIFO pool 中供 rubric generator 訓練的回答配對。該資料池僅供訓練使用。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/reward / preference signal&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;§5.2 式 15–17 將 frozen judge 的回答評分差與歷史評分差轉為 rubric generator 的 GRPO reward，直接影響共享參數的更新。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/becomes objective&quot;,
+        &quot;relation&quot;: &quot;操作相符，讀數資格未成立&quot;,
+        &quot;reason&quot;: &quot;policy 與 rubric generator 分別使用 rubric-conditioned score 和 scale-normalized pairwise-margin reward 進行 GRPO。兩者均由最終回答評分形成，依 G04、G08 缺合格讀數。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Reward-Adaptive Co-Evolution of Policy and Rubric&quot;
+      },
+      {
+        &quot;line_start&quot;: 92,
+        &quot;line_end&quot;: 92,
+        &quot;quote&quot;: &quot;arXiv:2610.40096v1  [cs.AI]  29 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 178,
+        &quot;line_end&quot;: 178,
+        &quot;quote&quot;: &quot;and let J (x, y; R) denote the scalar score it assigns&quot;
+      },
+      {
+        &quot;line_start&quot;: 179,
+        &quot;line_end&quot;: 179,
+        &quot;quote&quot;: &quot;to response y for prompt x under rubric R.&quot;
+      },
+      {
+        &quot;line_start&quot;: 266,
+        &quot;line_end&quot;: 266,
+        &quot;quote&quot;: &quot;A single model with shared parameters θ serves&quot;
+      },
+      {
+        &quot;line_start&quot;: 352,
+        &quot;line_end&quot;: 352,
+        &quot;quote&quot;: &quot;groups to update the policy, masks diversity-collapsed groups, and caches rubric-failed entries&quot;
+      },
+      {
+        &quot;line_start&quot;: 370,
+        &quot;line_end&quot;: 370,
+        &quot;quote&quot;: &quot;standard deviation σ(r) and tie rate&quot;
+      },
+      {
+        &quot;line_start&quot;: 374,
+        &quot;line_end&quot;: 374,
+        &quot;quote&quot;: &quot;the distinct-trigram ratio:&quot;
+      },
+      {
+        &quot;line_start&quot;: 379,
+        &quot;line_end&quot;: 379,
+        &quot;quote&quot;: &quot;encode each response using a frozen encoder, with&quot;
+      },
+      {
+        &quot;line_start&quot;: 380,
+        &quot;line_end&quot;: 380,
+        &quot;quote&quot;: &quot;last-token pooling and ℓ2 normalization:&quot;
+      },
+      {
+        &quot;line_start&quot;: 382,
+        &quot;line_end&quot;: 382,
+        &quot;quote&quot;: &quot;Here, demb is the mean pairwise cosine distance&quot;
+      },
+      {
+        &quot;line_start&quot;: 397,
+        &quot;line_end&quot;: 397,
+        &quot;quote&quot;: &quot;informative and proceed with standard GRPO.&quot;
+      },
+      {
+        &quot;line_start&quot;: 402,
+        &quot;line_end&quot;: 402,
+        &quot;quote&quot;: &quot;Rubric Training Pool. The FIFO pool P stores&quot;
+      },
+      {
+        &quot;line_start&quot;: 429,
+        &quot;line_end&quot;: 429,
+        &quot;quote&quot;: &quot;returns when rubric improvement plateaus.&quot;
+      },
+      {
+        &quot;line_start&quot;: 440,
+        &quot;line_end&quot;: 440,
+        &quot;quote&quot;: &quot;tain an exponential moving average (EMA):&quot;
+      },
+      {
+        &quot;line_start&quot;: 451,
+        &quot;line_end&quot;: 451,
+        &quot;quote&quot;: &quot;reward gains. Let ¯rt denote the mean rubric reward&quot;
+      },
+      {
+        &quot;line_start&quot;: 466,
+        &quot;line_end&quot;: 466,
+        &quot;quote&quot;: &quot;mi = J (x, y+; Ri) − J (x, y−; Ri). (15)&quot;
+      },
+      {
+        &quot;line_start&quot;: 476,
+        &quot;line_end&quot;: 476,
+        &quot;quote&quot;: &quot;in Eq. 11. The historical margin normalizes pair-&quot;
+      },
+      {
+        &quot;line_start&quot;: 509,
+        &quot;line_end&quot;: 509,
+        &quot;quote&quot;: &quot;step t, we measure the quarantine rate&quot;
+      },
+      {
+        &quot;line_start&quot;: 524,
+        &quot;line_end&quot;: 524,
+        &quot;quote&quot;: &quot;adapt the switching thresholds toward target policy-&quot;
+      },
+      {
+        &quot;line_start&quot;: 561,
+        &quot;line_end&quot;: 561,
+        &quot;quote&quot;: &quot;Qwen3-1.7B judge J provides rubric-based scores&quot;
+      },
+      {
+        &quot;line_start&quot;: 580,
+        &quot;line_end&quot;: 580,
+        &quot;quote&quot;: &quot;a budget of 500 policy updates.&quot;
+      },
+      {
+        &quot;line_start&quot;: 609,
+        &quot;line_end&quot;: 609,
+        &quot;quote&quot;: &quot;Method GSM8K MBPP+ BBH MMLU PopQA GPQA Zebra AGI-E Avg&quot;
+      },
+      {
+        &quot;line_start&quot;: 621,
+        &quot;line_end&quot;: 621,
+        &quot;quote&quot;: &quot;EvoLM 95.8 68.5 67.6 85.3 30.5 54.2 82.3 86.4 71.3&quot;
+      },
+      {
+        &quot;line_start&quot;: 622,
+        &quot;line_end&quot;: 622,
+        &quot;quote&quot;: &quot;RACE (ours) 95.9 68.7 72.3 86.1 33.8 56.1 83.9 87.5 73.0&quot;
+      },
+      {
+        &quot;line_start&quot;: 627,
+        &quot;line_end&quot;: 627,
+        &quot;quote&quot;: &quot;EvoLM 31.8 36.7 26.8 33.3 32.6 32.2 57.9&quot;
+      },
+      {
+        &quot;line_start&quot;: 628,
+        &quot;line_end&quot;: 628,
+        &quot;quote&quot;: &quot;RACE 33.1 37.8 28.6 40.5 34.6 35.0 62.2&quot;
+      },
+      {
+        &quot;line_start&quot;: 631,
+        &quot;line_end&quot;: 631,
+        &quot;quote&quot;: &quot;EvoLM 37.2 30.6 54.0 43.5 54.4 56.1 46.0 63.4&quot;
+      },
+      {
+        &quot;line_start&quot;: 632,
+        &quot;line_end&quot;: 632,
+        &quot;quote&quot;: &quot;RACE 42.9 34.3 60.2 41.6 58.3 58.1 49.2 65.7&quot;
+      },
+      {
+        &quot;line_start&quot;: 635,
+        &quot;line_end&quot;: 635,
+        &quot;quote&quot;: &quot;Overall RACE (full) 49.2 73.0&quot;
+      },
+      {
+        &quot;line_start&quot;: 637,
+        &quot;line_end&quot;: 637,
+        &quot;quote&quot;: &quot;No Gradient Filtering 48.7 70.8&quot;
+      },
+      {
+        &quot;line_start&quot;: 638,
+        &quot;line_end&quot;: 638,
+        &quot;quote&quot;: &quot;Uniform Rubric Sampling 47.9 71.4&quot;
+      },
+      {
+        &quot;line_start&quot;: 639,
+        &quot;line_end&quot;: 639,
+        &quot;quote&quot;: &quot;Filter-only 45.1 70.9&quot;
+      },
+      {
+        &quot;line_start&quot;: 640,
+        &quot;line_end&quot;: 640,
+        &quot;quote&quot;: &quot;Switching Random Phase-Length Alternation 45.3 71.4 Fixed 50/50 Alternation + Routing 44.3 71.3&quot;
+      },
+      {
+        &quot;line_start&quot;: 641,
+        &quot;line_end&quot;: 641,
+        &quot;quote&quot;: &quot;Adaptation Static Thresholds 47.1 72.1&quot;
+      },
+      {
+        &quot;line_start&quot;: 1070,
+        &quot;line_end&quot;: 1070,
+        &quot;quote&quot;: &quot;18: Update πθ by GRPO using groups in I&quot;
+      },
+      {
+        &quot;line_start&quot;: 1082,
+        &quot;line_end&quot;: 1082,
+        &quot;quote&quot;: &quot;29: Update Gθ by GRPO&quot;
+      },
+      {
+        &quot;line_start&quot;: 1119,
+        &quot;line_end&quot;: 1119,
+        &quot;quote&quot;: &quot;for RACE across three independent runs and use&quot;
+      },
+      {
+        &quot;line_start&quot;: 1120,
+        &quot;line_end&quot;: 1120,
+        &quot;quote&quot;: &quot;previously reported baseline results.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1184,
+        &quot;line_end&quot;: 1184,
+        &quot;quote&quot;: &quot;700 for RACE and step 1000 for EvoLM. At these&quot;
+      },
+      {
+        &quot;line_start&quot;: 1236,
+        &quot;line_end&quot;: 1236,
+        &quot;quote&quot;: &quot;Table 8: Full RewardBench2 evaluation. All scores are percentages.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1325,
+        &quot;line_end&quot;: 1325,
+        &quot;quote&quot;: &quot;Advantage collapse (σ(Srubric) = 0) 4.56%&quot;
+      },
+      {
+        &quot;line_start&quot;: 1336,
+        &quot;line_end&quot;: 1336,
+        &quot;quote&quot;: &quot;All 32,653 24.5 75.4 0.068&quot;
+      },
+      {
+        &quot;line_start&quot;: 1447,
+        &quot;line_end&quot;: 1447,
+        &quot;quote&quot;: &quot;puted from cached scalar scores and generated texts.&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文一致。首頁確認 arXiv:2610.40096v1 首次公開於 2026-10-29，符合年份門檻，所附原文未載正式出版資訊。RACE 的主要實驗確實以訓練訊號決定 rollout group 篩選、rubric 訓練資料選擇、訓練階段切換與門檻調整，並量測下游任務表現。然而，§5.1–5.3 的決策訊號來自完成回答的文字統計、凍結 encoder 的回答表徵、frozen judge 的最終純量評分及其衍生統計，以及訓練階段長度。依 G04、G05、G08，這些訊號均未證實為合格的 interpretability readout。原文未交代 frozen encoder 與受控模型的同系統關係，附錄 E 另明述 routing 與 controller 統計取自既存純量分數和生成文字。rubric 雖包含具體評分條件，judge 評分對象仍為完成回答，未見獨立評讀中間推理過程。各主要元件均缺合格讀數，依 criterion-1 列為候選。其資料分流、訓練階段控制、reward 設計及量化對照具有重用價值。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.40096v1&quot;,
+    &quot;source_sha256&quot;: &quot;580bff1973e30b72c75765fec53aaff9bbf65bad660cfb01ecf8bba612fafdca&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2610.40096v1&quot;,
+    &quot;research_purpose&quot;: &quot;改善開放式任務的 reinforcement learning 訓練，使共享參數的 policy 與 rubric generator 能依 reward 的區辨能力調整訓練資料與更新時機，減少 advantage collapse，提升下游任務表現與 rubric discrimination，並降低不必要的 rubric 更新次數。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

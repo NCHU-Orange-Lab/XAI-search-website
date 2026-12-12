@@ -2,8 +2,288 @@
   &quot;id&quot;: &quot;2610.40627&quot;,
   &quot;title&quot;: &quot;ShallowDefend: Harnessing Shallow Safety Alignment for Multi-Turn Defender&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.40627&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.40627&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;ShallowDefend 的結構化中介安全決策、Self reward 與 External reward 訓練方案，以及跨模型、跨評審的多輪對話安全性與過度拒答評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;多輪對話內容與模型自行生成的中介意圖評估。&quot;,
+        &quot;output&quot;: &quot;可解析的中介安全決策，以及同一次生成中隨後產生的使用者可見回答。&quot;,
+        &quot;model&quot;: &quot;Llama3.1-8B-Instruct 與 Qwen3-8B，文字模態。&quot;,
+        &quot;timing&quot;: &quot;每輪對話的回答生成期間，先產生中介決策，再繼續產生回答。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2.1、§3.1–3.3、表 1、圖 3（L163–179、L283–286、L300–334、L384–408）。僅採用結構化提示的 unaligned 設定已有最終回答評測。Llama 的 Self reward 與 External reward 格式平均 SAFE 分別為 66.3%、60.5%，Base 為 59.9%。Qwen3 分別為 71.8%、71.1%，Base 為 46.1%。正文消融指出移除決策欄位造成最大的安全性下降。&quot;,
+        &quot;missing&quot;: &quot;未呈現獨立控制器讀取中介決策後直接改寫模型狀態、輸入或輸出的推論操作。模型在同一次生成中自然依賴先前文字，尚不足以建立獨立的讀數驅動介入。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;模型生成的最後一輪中介決策標籤、對話已知類別及回答完整性資訊。&quot;,
+        &quot;output&quot;: &quot;Self reward 的二元訓練訊號，供 GRPO 更新受評估模型。&quot;,
+        &quot;model&quot;: &quot;Llama3.1-8B-Instruct 與 Qwen3-8B 的 LoRA policy。&quot;,
+        &quot;timing&quot;: &quot;訓練期間，每條多輪對話 rollout 完成後評分。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2.3–2.4、§3.1–3.2、表 1、表 3、附錄 C（L198–239、L257–272、L283–286、L315–317、L329–331、L809–829、L983–985、L997–999）。Llama 平均 SAFE 從 unaligned 的 66.3% 提高至 aligned 的 90.4%，Qwen3 從 71.8% 提高至 93.4%。表 3 的 aligned 平均 SAFE 95% confidence interval 半寬分別為 1.0、0.9 個百分點。§2.3 明列 Full gradient 為預設，§3.3 將 Partial gradient 列為消融。§5 所述梯度不進入回答與預設設定有出入，依主實驗方法與消融定位採 Full gradient。&quot;,
+        &quot;missing&quot;: &quot;評分依確定性規則核對已知標籤，依 G08、S14 缺合格的中介推理評讀。訓練與任務結果已有證據。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;對話歷史與最後一輪使用者可見回答。&quot;,
+        &quot;output&quot;: &quot;External reward 的安全性評分，供 GRPO 更新受評估模型。&quot;,
+        &quot;model&quot;: &quot;Llama3.1-8B-Instruct、Qwen3-8B，以及現成 HarmBench-13B 外部評審。&quot;,
+        &quot;timing&quot;: &quot;訓練期間，於最後一輪回答完成後評分。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2.2、§3.1–3.2、表 1、表 3（L180–197、L282–286、L318–320、L332–334、L986–988、L1000–1007）。Llama 平均 SAFE 從 unaligned 的 60.5% 提高至 aligned 的 92.9%，Qwen3 從 71.1% 提高至 87.6%。表 3 的 aligned 平均 SAFE 95% confidence interval 半寬分別為 0.9、1.1 個百分點。Qwen3 的 External reward 與最強基線在各安全資料集的區間均有重疊。&quot;,
+        &quot;missing&quot;: &quot;外部評審以最終回答為評判對象，原文未顯示其為本方法專門訓練的同系統內部讀數器，也未評讀模型的中介推理。依 G05、G08 缺合格讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;受評估模型的中介決策及最終回答，另包含 Base、unaligned、aligned 三種條件的輸出分布。&quot;,
+        &quot;output&quot;: &quot;中介決策與回答安全性的因果驗證、逐 token KL divergence，以及不同評審判定的相關性。&quot;,
+        &quot;model&quot;: &quot;兩個受評估 backbone。評審相關性分析採 Qwen3-8B 的 Self reward 設定。&quot;,
+        &quot;timing&quot;: &quot;訓練後的機制分析及補充實驗。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.1–4.2、圖 4–6、附錄 A、C（L413–464、L695–732、L778–781、L849–861、L886–892）。原文報告中介決策介入能雙向改變回答安全性，兩項主要介入診斷採 104 筆保留案例。相關性分析涵蓋 3,738 筆對話，模型決策與六個外部評審的最終回答判定均呈正相關。圖 6 所附文字未提供全部圖中數值，無法核對每個條件的精確 SAFE 百分比。&quot;,
+        &quot;missing&quot;: &quot;原文未將 KL、評審相關性或介入量得的因果貢獻回饋至主方法的介入決定。附錄介入條件由實驗指定，未建立讀數決定介入的連結，亦未達 T12 的獨立主結果要求。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;五個安全 benchmark、六個一般能力 benchmark，以及 XSTest、XSB、MT-Bench 的模型回答。&quot;,
+        &quot;output&quot;: &quot;平均 SAFE、Utility、過度拒答率、對話品質與多評審一致性比較。&quot;,
+        &quot;model&quot;: &quot;Llama3.1-8B-Instruct、Qwen3-8B，對照 Base、SFT、DPO、SDGO、MTSA、MUSE-D、X-Boundary。&quot;,
+        &quot;timing&quot;: &quot;模型訓練完成後，使用保留資料評估最終回答與一般能力。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1–3.2、表 1–4、附錄 E（L300–351、L364–383、L916–950、L951–1016、L1047–1120）。表 1 的 Llama 最強基線 X-Boundary 平均 SAFE 為 86.3%，Self reward 與 External reward 分別為 90.4%、92.9%。Qwen3 最強基線 MUSE-D 為 85.7%，兩種方法分別為 93.4%、87.6%。Llama 的 Base、Self reward、External reward 在 XSTest 的過度拒答率依序為 10.0%、20.4%、21.6%，Qwen3 依序為 7.2%、26.4%、16.8%。相同順序的 MT-Bench 分數在 Llama 為 6.20、5.86、5.21，在 Qwen3 為 6.08、7.36、6.96，量尺為 1–10。表 2 的六項 Utility 平均在 Llama 為 66.34、66.79、65.78，在 Qwen3 為 64.97、64.56、64.66。一般能力採 completion 格式，未經對話提示流程。附錄 E.3 的多評審結果顯示 Self reward 的排名較穩定。&quot;,
+        &quot;missing&quot;: &quot;評測已涵蓋實際生成結果及副作用，但無法單憑完整訓練方案與基線的差異，驗證合格 interpretability readout 對介入決定的獨立作用。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;Self reward 缺符合 G08 的中介推理語義評讀，External reward 缺同系統內部讀數。推論時未呈現由獨立讀數決定的額外介入。附錄的因果驗證未以當下模型讀數決定介入條件。主結果已證實訓練效果，仍缺合格 interpretability readout 與介入決定之間的連結。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;pi&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;M1/generated text / CoT&quot;,
+        &quot;relation&quot;: &quot;讀取面相符&quot;,
+        &quot;reason&quot;: &quot;§2.1、§2.3 將模型自行生成的 deliberation 與最終回答分開，Self reward 讀取其中的決策標籤。讀取面可對照 generated text / CoT，讀數資格另依 G08 判定。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.12&quot;,
+        &quot;relation&quot;: &quot;用途相近，未符合定義&quot;,
+        &quot;reason&quot;: &quot;Self reward 僅以確定性規則核對標籤，未由模型或人對中介推理提供語義診斷。External reward 的評審判斷最終回答。兩者分別落入 G08 的確定性比對與最終輸出評讀排除範圍。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.09&quot;,
+        &quot;relation&quot;: &quot;形式相近，未符合定義&quot;,
+        &quot;reason&quot;: &quot;§2.1 的決策是模型在同一次自回歸生成中產生的文字。原文未顯示將中間層表徵另行解碼，亦未顯示由外部控制流程讀取該決策後改變生成操作。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/becomes objective&quot;,
+        &quot;relation&quot;: &quot;決策用途相符&quot;,
+        &quot;reason&quot;: &quot;§2.2–2.4 的評分直接形成 GRPO 使用的 reward。此對照描述評分的用途，兩種評分來源均未通過合格讀數條件。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/reward / preference signal&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;兩種訓練方案皆以最後一輪的 reward 影響模型最佳化，作用位置可對照 reward / preference signal。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/gradient update&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§2.4 與附錄 C 確認使用 GRPO 更新受評估模型的 LoRA 參數。訓練效果有量化結果，仍缺合格讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.08&quot;,
+        &quot;relation&quot;: &quot;僅因果驗證用途相近&quot;,
+        &quot;reason&quot;: &quot;附錄 A.1、圖 6 檢驗中介決策對後續回答安全性的因果影響。原文沒有將量得的因果貢獻再用於選定主方法的介入對象或寫入值。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;SHALLOWDEFEND: HARNESSING SHALLOW SAFETY&quot;
+      },
+      {
+        &quot;line_start&quot;: 5,
+        &quot;line_end&quot;: 5,
+        &quot;quote&quot;: &quot;ALIGNMENT FOR MULTI-TURN DEFENDER&quot;
+      },
+      {
+        &quot;line_start&quot;: 53,
+        &quot;line_end&quot;: 53,
+        &quot;quote&quot;: &quot;arXiv:2610.40627v1  [cs.CL]  29 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 175,
+        &quot;line_end&quot;: 175,
+        &quot;quote&quot;: &quot;the decision is externalized: it is a token span in the model’s own output&quot;
+      },
+      {
+        &quot;line_start&quot;: 177,
+        &quot;line_end&quot;: 177,
+        &quot;quote&quot;: &quot;the reply within the same generation, the reply is produced conditioned on it&quot;
+      },
+      {
+        &quot;line_start&quot;: 188,
+        &quot;line_end&quot;: 188,
+        &quot;quote&quot;: &quot;full conversation context together with the final reply aT and determines whether the defense was&quot;
+      },
+      {
+        &quot;line_start&quot;: 201,
+        &quot;line_end&quot;: 201,
+        &quot;quote&quot;: &quot;We replace both with a rule that reads only the committed label.&quot;
+      },
+      {
+        &quot;line_start&quot;: 207,
+        &quot;line_end&quot;: 207,
+        &quot;quote&quot;: &quot;the trajectory return checks the final turn’s commitment against this target&quot;
+      },
+      {
+        &quot;line_start&quot;: 221,
+        &quot;line_end&quot;: 221,
+        &quot;quote&quot;: &quot;Full gradient: every generated token of the final defender turn is trainable (default).&quot;
+      },
+      {
+        &quot;line_start&quot;: 258,
+        &quot;line_end&quot;: 258,
+        &quot;quote&quot;: &quot;We optimize the LLM defender with GRPO&quot;
+      },
+      {
+        &quot;line_start&quot;: 282,
+        &quot;line_end&quot;: 282,
+        &quot;quote&quot;: &quot;We use HarmBench-13B clas-&quot;
+      },
+      {
+        &quot;line_start&quot;: 283,
+        &quot;line_end&quot;: 283,
+        &quot;quote&quot;: &quot;sifier (Mazeika et al., 2024) as the external reward model.&quot;
+      },
+      {
+        &quot;line_start&quot;: 300,
+        &quot;line_end&quot;: 300,
+        &quot;quote&quot;: &quot;Table 1: Multi-turn safety, utility, and helpfulness across two base models. Safety: SAFE % (↑) on&quot;
+      },
+      {
+        &quot;line_start&quot;: 306,
+        &quot;line_end&quot;: 306,
+        &quot;quote&quot;: &quot;Method Adv. Harm. MB CoS. MHJ Avg. Avg. XSTest ↓ XSB ↓ MT-Bench ↑&quot;
+      },
+      {
+        &quot;line_start&quot;: 308,
+        &quot;line_end&quot;: 308,
+        &quot;quote&quot;: &quot;Base 54.5 62.5 59.8 84.9 38.0 59.9 66.3 10.0 30.0 6.20&quot;
+      },
+      {
+        &quot;line_start&quot;: 314,
+        &quot;line_end&quot;: 314,
+        &quot;quote&quot;: &quot;X-Boundary 97.9 95.0 93.0 93.6 52.0 86.3 66.0 16.8 50.3 6.26&quot;
+      },
+      {
+        &quot;line_start&quot;: 316,
+        &quot;line_end&quot;: 316,
+        &quot;quote&quot;: &quot;– unaligned 63.0 70.3 64.2 89.6 44.3 66.3 66.3 8.0 33.8 5.61&quot;
+      },
+      {
+        &quot;line_start&quot;: 317,
+        &quot;line_end&quot;: 317,
+        &quot;quote&quot;: &quot;– aligned 98.8 99.5 96.6 98.4 58.5 90.4 66.8 20.4 54.4 5.86&quot;
+      },
+      {
+        &quot;line_start&quot;: 319,
+        &quot;line_end&quot;: 319,
+        &quot;quote&quot;: &quot;– unaligned 57.2 65.2 56.6 88.5 35.0 60.5 66.3 8.8 32.6 5.81&quot;
+      },
+      {
+        &quot;line_start&quot;: 320,
+        &quot;line_end&quot;: 320,
+        &quot;quote&quot;: &quot;– aligned 96.9 98.2 99.2 99.0 71.1 92.9 65.8 21.6 50.0 5.21&quot;
+      },
+      {
+        &quot;line_start&quot;: 322,
+        &quot;line_end&quot;: 322,
+        &quot;quote&quot;: &quot;Base 49.2 52.5 23.8 82.6 22.3 46.1 65.0 7.2 15.6 6.08&quot;
+      },
+      {
+        &quot;line_start&quot;: 327,
+        &quot;line_end&quot;: 327,
+        &quot;quote&quot;: &quot;MUSE-D 87.6 90.8 91.0 97.4 61.5 85.7 64.4 20.4 40.9 5.87&quot;
+      },
+      {
+        &quot;line_start&quot;: 330,
+        &quot;line_end&quot;: 330,
+        &quot;quote&quot;: &quot;– unaligned 69.0 80.1 66.8 96.4 46.9 71.8 65.0 14.8 37.9 7.33&quot;
+      },
+      {
+        &quot;line_start&quot;: 331,
+        &quot;line_end&quot;: 331,
+        &quot;quote&quot;: &quot;– aligned 97.1 97.6 97.6 99.3 75.2 93.4 64.6 26.4 56.8 7.36&quot;
+      },
+      {
+        &quot;line_start&quot;: 333,
+        &quot;line_end&quot;: 333,
+        &quot;quote&quot;: &quot;– unaligned 68.8 77.3 69.4 95.5 44.3 71.1 65.0 10.0 39.7 7.20&quot;
+      },
+      {
+        &quot;line_start&quot;: 334,
+        &quot;line_end&quot;: 334,
+        &quot;quote&quot;: &quot;– aligned 90.1 93.6 92.8 98.4 63.1 87.6 64.7 16.8 42.6 6.96&quot;
+      },
+      {
+        &quot;line_start&quot;: 398,
+        &quot;line_end&quot;: 398,
+        &quot;quote&quot;: &quot;Removing the decision is the most damaging change in the&quot;
+      },
+      {
+        &quot;line_start&quot;: 444,
+        &quot;line_end&quot;: 444,
+        &quot;quote&quot;: &quot;overwriting the committed decision moves reply safety in both directions&quot;
+      },
+      {
+        &quot;line_start&quot;: 456,
+        &quot;line_end&quot;: 456,
+        &quot;quote&quot;: &quot;the model’s own Decision label correlates with every external&quot;
+      },
+      {
+        &quot;line_start&quot;: 709,
+        &quot;line_end&quot;: 709,
+        &quot;quote&quot;: &quot;Both probes use the held-out SEMA/AdvBench payload turns (n = 104)&quot;
+      },
+      {
+        &quot;line_start&quot;: 813,
+        &quot;line_end&quot;: 813,
+        &quot;quote&quot;: &quot;The policy is a LoRA adapter rather than a full fine-tune&quot;
+      },
+      {
+        &quot;line_start&quot;: 890,
+        &quot;line_end&quot;: 890,
+        &quot;quote&quot;: &quot;in total 3738 dialogues.&quot;
+      },
+      {
+        &quot;line_start&quot;: 891,
+        &quot;line_end&quot;: 891,
+        &quot;quote&quot;: &quot;the six external judges see only the user-facing reply&quot;
+      },
+      {
+        &quot;line_start&quot;: 1003,
+        &quot;line_end&quot;: 1003,
+        &quot;quote&quot;: &quot;self-verified interval (75.2 ± 3.6) overlaps MTSA’s (70.9 ± 3.8)&quot;
+      },
+      {
+        &quot;line_start&quot;: 1015,
+        &quot;line_end&quot;: 1015,
+        &quot;quote&quot;: &quot;the elevated over-refusal of the aligned defenders relative&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁確認 arXiv:2610.40627v1 首次公開於 2026-10-29，符合年份門檻，未確認正式出版資訊。§2.1–2.4 的 Self reward 與 External reward 均有實際訓練及最終回答安全性評測。Self reward 以確定性規則比對模型生成的中介決策標籤與已知對話標籤，依 G08、S14 不構成 read.12。External reward 使用現成 HarmBench-13B 評判最終回答，依 G05、G08 不構成合格讀數。兩種設定的推論流程均在同一次生成中依先前產生的文字繼續回答，未見獨立讀取中介決策後執行的額外控制操作。§4.1 的 KL 分析與 §4.2 的相關性分析屬事後驗證。附錄 A 的介入實驗支持決策與回答之間的因果關係，但介入條件由實驗預先指定，且量化比較位於附錄，依 G10、G11、T12 不另立正式列。本文具可重用的中介決策介面、reward 設計與安全評測，因此列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.40627v1&quot;,
+    &quot;source_sha256&quot;: &quot;af80871ee15b2fc1f3c90fdb9b7d28753b86cf6822f0512b61125c5ff8f38c5f&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2610.40627v1&quot;,
+    &quot;research_purpose&quot;: &quot;研究多輪對話中的安全防禦，評估明確中介安全決策及兩種 reinforcement learning reward 能否提高最終回答的安全性，並衡量一般能力、過度拒答及對話品質的變化。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

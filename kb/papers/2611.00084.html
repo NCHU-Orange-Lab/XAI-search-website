@@ -2,8 +2,355 @@
   &quot;id&quot;: &quot;2611.00084&quot;,
   &quot;title&quot;: &quot;AdaptAD: Foundation Model Adaptation with Missing Modality Robustness for Alzheimer&#x27;s Disease Staging Across the Disease Continuum&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2611.00084&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2611.00084&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;MRI 切面 token occlusion、SmoothGrad 梯度歸因、Harvard-Oxford atlas 區域 enrichment、model-randomisation 檢驗，以及缺失模態處理與跨 cohort 分期評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;T1 MRI 的 16 個固定解剖切面、MRI-only 分支的 AD logit，以及影像加入 Gaussian noise 後的八份副本。&quot;,
+        &quot;output&quot;: &quot;SmoothGrad 的 |gradient × input| saliency map、投射至 MNI voxels 的歸因及 14 個 Harvard-Oxford atlas 區域的 enrichment。&quot;,
+        &quot;model&quot;: &quot;AdaptAD 的 ViT-B/16、LoRA 與 fusion transformer。另以相同程序比較 ViT full fine-tuning、3D CNN、MedicalNet、DAFT、FiLM、ShaSpec。&quot;,
+        &quot;timing&quot;: &quot;模型訓練完成後，在各 fold 未參與訓練的測試個案上計算。跨模型比較與群體彙整在方法鎖定後進行。&quot;,
+        &quot;verified&quot;: &quot;所附 arXiv 稿 §4.6、§5.6、圖 10–11、表 S12–S13（L985–998、L1434–1467、L1468–1483、L2341–2361、L2369–2384）。表 S12 的正確分類 AD 組（n = 76）與 CN 組（n = 222）之 lateral ventricles enrichment 分別為 2.82 [2.70, 2.94] 與 2.50 [2.42, 2.59]，hippocampus 分別為 1.74 [1.67, 1.81] 與 1.47 [1.44, 1.51]。表 S13 在全部 421 名 ADNI 完整個案的 16 個切面上，AdaptAD、ViT full fine-tuning、MedicalNet 的 medial temporal lobe enrichment 分別為 1.64 [1.61, 1.67]、1.74 [1.68, 1.80]、2.73 [2.68, 2.78]。這些數值為 saliency 占比相對於區域面積占比的倍數。&quot;,
+        &quot;missing&quot;: &quot;§6.5 明示描述性分析未改變方法及效能。缺依 saliency 或 enrichment 決定後續模型介入的控制流程與結果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;AdaptAD 的 16 個 MRI token，以及每個位置在相應 fold 的 validation 參與者中計算的平均 token。&quot;,
+        &quot;output&quot;: &quot;逐切面及分組 token occlusion 的 disease score 平均絕對變化、三分類 macro-AUC 與相對未遮蔽模型的 ΔAUC。&quot;,
+        &quot;model&quot;: &quot;AdaptAD MRI-only 分支，作用位置為 ViT 編碼後的 MRI token。保留原有校準，使用三個 seed 與翻轉影像的平均預測。&quot;,
+        &quot;timing&quot;: &quot;方法鎖定後的診斷實驗，逐一覆寫切面 token，另分別覆寫全部 axial 或全部 coronal token。&quot;,
+        &quot;verified&quot;: &quot;所附 arXiv 稿 §5.2、圖 6、§6.1、§6.5（L1192–1221、L1550–1560、L1682–1684）。ADNI 全部 597 人未遮蔽時 macro-AUC 為 0.751。遮蔽任何單一切面造成的變化至多為 0.004，16 個區間中有 15 個包含零。保留八個 coronal 切面時為 0.745，ΔAUC −0.006 [−0.016, 0.004]。保留八個 axial 切面時為 0.704，ΔAUC −0.047 [−0.072, −0.023]。位於 y = −10、−15、−20 mm 的 coronal 切面受到遮蔽時，disease score 平均絕對變化介於 0.047 至 0.064。&quot;,
+        &quot;missing&quot;: &quot;覆寫操作本身用於量測切面貢獻，作者沒有再依讀數決定另一項介入。§6.1 與 §6.6 明示僅用 coronal 切面從頭訓練仍待實驗，缺該方案的準確率及成本結果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;完成訓練的模型與重新初始化 LoRA、classification head 後的模型，以及 fold 0 的 30 名測試參與者。&quot;,
+        &quot;output&quot;: &quot;兩個模型所產生群體 saliency map 的 Spearman rank correlation。&quot;,
+        &quot;model&quot;: &quot;AdaptAD，保留預訓練 backbone，重新初始化 LoRA 與 classification head。&quot;,
+        &quot;timing&quot;: &quot;事後 model-randomisation check。&quot;,
+        &quot;verified&quot;: &quot;所附 arXiv 稿 §4.6、§5.6、圖 10d、§6.4（L995–998、L1448–1450、L1463–1466、L1655–1659）。訓練模型與自身比較的相關係數為 1，重新初始化後與訓練模型的相關係數為 ρ = 0.22。作者指出結果支持 saliency 反映模型學得的行為，但不能證明歸因完整忠實地描述模型推理。&quot;,
+        &quot;missing&quot;: &quot;重新初始化為預先安排的讀數驗證對照，沒有依 saliency 決定重設哪些參數，亦沒有量測相應的分期改善。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;固定位置的 16 個 2.5-D MRI 切面、132 項 FreeSurfer 特徵、資料可用性指標與 CN／MCI／AD 標籤。&quot;,
+        &quot;output&quot;: &quot;經 LoRA 適應的 MRI expert、learned [MISSING] token，以及完整模態與 MRI-only 預測之間的 distillation loss。&quot;,
+        &quot;model&quot;: &quot;ImageNet 預訓練 ViT-B/16，12 個 block 的四種 projection 使用 rank 8、α = 16 的 LoRA，另含 MRI token projection、FreeSurfer encoder、fusion transformer 與分類頭。&quot;,
+        &quot;timing&quot;: &quot;訓練前 30 個 epoch 為 MRI-only warm-up，第二階段引入 FreeSurfer、機率 0.3 的 dropout 與同一網路的 distillation。&quot;,
+        &quot;verified&quot;: &quot;所附 arXiv 稿 §3.2–3.6、§5.2、表 3、圖 4–5、表 S5–S6（L307–320、L350–365、L401–413、L476–505、L1091–1143、L2084–2089、L2130–2175）。表 S5 的總參數為 89,325,574，可訓練參數為 3,526,918（3.95%），其中 LoRA 為 1,179,648。表 3 固定 seed 42、ADNI 全部 597 人，MRI expert 參考 macro-AUC 為 0.741 [0.710, 0.770]。移除 distillation 為 0.743，ΔAUC +0.002 [−0.014, +0.017]，Holm p = 1.000。凍結 backbone 為 0.704，ΔAUC −0.037 [−0.064, −0.011]，Holm p = 0.066。full fine-tuning 為 0.720，ΔAUC −0.021 [−0.042, +0.001]，Holm p = 0.610。使用零向量、attention mask 取代 [MISSING] token 的 ΔAUC 分別為 −0.003、−0.014。&quot;,
+        &quot;missing&quot;: &quot;切面及 LoRA 掛載位置固定，dropout 依隨機抽樣，distillation 使用最終分類分布。未見合格解釋讀數篩選模態、決定訓練參數或產生蒸餾目標。表 S6 的 collapse guard 使用整體 training loss，且鎖定實驗未觸發。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;MRI-only 與 auxiliary head 的 validation macro-AUC、MRI expert 和 FreeSurfer logistic regression 的最終類別機率，以及 FreeSurfer 是否可用的指標。&quot;,
+        &quot;output&quot;: &quot;選定的 MRI expert、校準後的 MRI-only 三分類預測，以及依資料可用性切換的 late fusion 預測。&quot;,
+        &quot;model&quot;: &quot;AdaptAD 三 seed ensemble、single seed 變體及 missing-aware late-fusion stacker。&quot;,
+        &quot;timing&quot;: &quot;在 validation 切分選擇 expert、backbone、checkpoint 並擬合校準參數。推論時主模型固定使用 MRI-only 分支，late fusion 依 morphometry 可用性切換。&quot;,
+        &quot;verified&quot;: &quot;所附 arXiv 稿 §3.7、§4.4、§5.1、§5.4、表 2、表 4、表 S3–S4、表 S7、表 S11（L540–589、L759–768、L806–835、L2047–2076、L2195–2204、L2291–2315）。表 S3 的 pooled validation AUC 為 ViT-B/16 0.781、DINOv2 ViT-B/14 0.765，未達改用 DINOv2 的 0.791 門檻。表 2 在 ADNI 完整個案 421 人的 macro-AUC 為主模型 0.745、single seed 0.742、late fusion 0.732、ViT full fine-tuning 0.708。表 S7 在全部 597 人分別為 0.751、0.741、0.740、0.720。表 S11 的 OASIS-3 clinical label 主終點 988 人分別為 0.780、0.784、0.778、0.780。CDR label 次終點 999 人分別為 0.804、0.807、0.792、0.805。表 S11 的 ΔAUC 方向為 AdaptAD 減比較方法，與表 2 相反。&quot;,
+        &quot;missing&quot;: &quot;選擇與校準以 validation 任務指標及最終輸出分布為依據，分支由外部資料可用性決定。缺少模型內部解釋讀數參與決策的證據。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;ADNI 與 OASIS-3 的完整個案，按不同比例隨機隱藏 FreeSurfer 資料。&quot;,
+        &quot;output&quot;: &quot;缺失比例與 macro-AUC 的關係，以及完全移除 FreeSurfer 前後的效能差異。&quot;,
+        &quot;model&quot;: &quot;AdaptAD late fusion、MRI-only 與 DAFT、FiLM、ShaSpec 等比較方法。&quot;,
+        &quot;timing&quot;: &quot;模型鎖定後的缺失模態穩健性評測，各比例使用 20 次隨機抽樣。&quot;,
+        &quot;verified&quot;: &quot;所附 arXiv 稿 §4.6、§5.5、圖 9e、表 S11、圖 S5（L966–969、L1415–1425、L2333–2338、L2480–2484）。OASIS-3 移除比例為 0%、25%、50%、75%、100% 時，late fusion macro-AUC 的平均值 ± SD 依序為 0.778 ± 0.000、0.778 ± 0.003、0.778 ± 0.003、0.779 ± 0.003、0.780 ± 0.000。ADNI 完整個案 421 人的圖 S5 顯示 late fusion 從 0.732 變為 0.745，DAFT、FiLM、ShaSpec 分別下降 0.045、0.062、0.041。§5.5 將三 seed 的差值記為 +0.014，表 3 的 seed 42 參考實驗為 +0.011。§6.2 所述最多改變 0.011 未涵蓋前述三 seed 數值。&quot;,
+        &quot;missing&quot;: &quot;移除對象由隨機抽樣指定，評測只衡量模態缺失的影響，沒有依個別模態歸因或內部信心決定後續融合策略。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;MRI-only 分期模型的最終機率、MMSE、CDR-SB 與 ADNI 後續診斷資料。&quot;,
+        &quot;output&quot;: &quot;由 p(MCI) + 2 p(AD) 形成的 disease score、臨床嚴重度相關性、36 個月進展 AUC、Kaplan-Meier 分組與 decision-curve analysis。&quot;,
+        &quot;model&quot;: &quot;AdaptAD 的校準後三分類輸出。&quot;,
+        &quot;timing&quot;: &quot;完成 out-of-fold 預測及外部測試後的回溯性評估。&quot;,
+        &quot;verified&quot;: &quot;所附 arXiv 稿 §3.1、§5.3、圖 8、表 S10（L272–279、L1265–1276、L1289–1296、L2269–2288）。ADNI 的 disease score 與 MMSE 及 CDR-SB 的 Spearman ρ 分別為 −0.545（n = 588）與 0.563（n = 573）。36 個月內進展者 12 人與未進展至少 36 個月者 53 人的 AUC 為 0.786 [0.612, 0.926]，作者將此結果定位為探索性。143 名有追蹤資料的 MCI 參與者中發生 21 次 dementia 診斷，低、中、高分組分別為 1、3、17 次，log-rank χ² = 27.2，p = 1.3 × 10⁻⁶。&quot;,
+        &quot;missing&quot;: &quot;disease score 僅由最終輸出機率得到，作者明示未用於訓練。臨床關聯與 decision-curve analysis 未驗證依解釋讀數實際改變模型預測或臨床處置。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;作者已量測內部 token 覆寫造成的預測變化，也驗證 saliency 對模型權重的敏感性，但未使用這些讀數決定後續切面選擇、訓練更新或推論介入。主方法的 missing-aware stacker 和 distillation 亦未使用上述讀數。尚缺同一設定中由合格讀數驅動的控制決策、實際介入及其任務效果。&quot;,
+    &quot;missing&quot;: [
+      &quot;pi&quot;,
+      &quot;U&quot;,
+      &quot;E&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.01&quot;,
+        &quot;relation&quot;: &quot;讀數相符&quot;,
+        &quot;reason&quot;: &quot;§4.6 與圖 10 使用 SmoothGrad 計算 AD logit 對影像的 |gradient × input|，將歸因投射至 MNI voxels 並彙整區域重要性。此讀數用於事後解釋。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.08&quot;,
+        &quot;relation&quot;: &quot;診斷讀數相符&quot;,
+        &quot;reason&quot;: &quot;§5.2 圖 6 逐一覆寫已編碼的 MRI token，量測 disease score 與 macro-AUC 的變化，以定位各內部 token 的貢獻。作者未依所得分數決定後續寫入。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/clamp / overwrite&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;圖 6 將指定切面的 MRI token 替換為同一 fold 的 validation 參與者在相同位置的平均 token。此操作用於取得診斷讀數，未形成讀數驅動的改善機制。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/forward activation&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;圖 6 直接替換 ViT 編碼後、供 fusion transformer 處理的既有 MRI token 表徵。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/loss term&quot;,
+        &quot;relation&quot;: &quot;訓練作用位置相符&quot;,
+        &quot;reason&quot;: &quot;§3.6 式 (20)–(21) 將完整模態與 MRI-only 的最終分類分布之間的 KL distillation 納入 loss。依 G04，這項操作缺合格內部讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1:conditional routing&quot;,
+        &quot;relation&quot;: &quot;控制形式相符&quot;,
+        &quot;reason&quot;: &quot;§3.7 式 (26) 的 late fusion 依 FreeSurfer 是否可用決定分支。觸發訊號是外部資料可用性，未使用模型內部的解釋讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;選擇形式相符&quot;,
+        &quot;reason&quot;: &quot;§3.6–3.7 與表 S3 使用 validation macro-AUC 選擇 checkpoint、MRI expert 及 backbone。這些選擇依任務表現進行，不能作為合格讀數。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;AdaptAD: Foundation Model Adaptation with Missing Modality Robustness&quot;
+      },
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;for Alzheimer’s Disease Staging Across the Disease Continuum&quot;
+      },
+      {
+        &quot;line_start&quot;: 307,
+        &quot;line_end&quot;: 307,
+        &quot;quote&quot;: &quot;sixteen planes are extracted at fixed MNI coordinates&quot;
+      },
+      {
+        &quot;line_start&quot;: 353,
+        &quot;line_end&quot;: 353,
+        &quot;quote&quot;: &quot;to four projections in each of the 12 blocks&quot;
+      },
+      {
+        &quot;line_start&quot;: 401,
+        &quot;line_end&quot;: 401,
+        &quot;quote&quot;: &quot;When morphometry is absent, or deliberately hidden during training, the four tokens are replaced by four copies of a&quot;
+      },
+      {
+        &quot;line_start&quot;: 411,
+        &quot;line_end&quot;: 411,
+        &quot;quote&quot;: &quot;Bernoulli(0.3) for the main prediction in stage 2&quot;
+      },
+      {
+        &quot;line_start&quot;: 490,
+        &quot;line_end&quot;: 490,
+        &quot;quote&quot;: &quot;network evaluated on the same encoded tokens with all available morphometry and without gradients.&quot;
+      },
+      {
+        &quot;line_start&quot;: 496,
+        &quot;line_end&quot;: 496,
+        &quot;quote&quot;: &quot;The teacher’s softened distribution encodes how morphometry shifts the relative&quot;
+      },
+      {
+        &quot;line_start&quot;: 553,
+        &quot;line_end&quot;: 553,
+        &quot;quote&quot;: &quot;them was made automatically on pooled validation AUC, never on test data.&quot;
+      },
+      {
+        &quot;line_start&quot;: 586,
+        &quot;line_end&quot;: 586,
+        &quot;quote&quot;: &quot;AdaptAD, the headline model, applies the second branch to every&quot;
+      },
+      {
+        &quot;line_start&quot;: 587,
+        &quot;line_end&quot;: 587,
+        &quot;quote&quot;: &quot;participant and therefore needs nothing but a T1 scan. AdaptAD late fusion applies the full stacker and adds&quot;
+      },
+      {
+        &quot;line_start&quot;: 806,
+        &quot;line_end&quot;: 806,
+        &quot;quote&quot;: &quot;AdaptAD (ours) T1  MRI 3.53 M 0.745  [0.709,  0.781] 0.564 0.545 0.045 reference  0.780  [0.748,  0.814] reference&quot;
+      },
+      {
+        &quot;line_start&quot;: 852,
+        &quot;line_end&quot;: 852,
+        &quot;quote&quot;: &quot;ViT full fine-tuning T1  MRI 88.15 M 0.708  [0.670,  0.745] 0.506 0.531 0.068 −0.037  [−0.063, −0.012] 0.014&quot;
+      },
+      {
+        &quot;line_start&quot;: 985,
+        &quot;line_end&quot;: 985,
+        &quot;quote&quot;: &quot;saliency maps were computed with SmoothGrad [51], as the magnitude of gradient&quot;
+      },
+      {
+        &quot;line_start&quot;: 986,
+        &quot;line_end&quot;: 986,
+        &quot;quote&quot;: &quot;× input for the AD logit of the MRI-only prediction, averaged over 8 copies of the input perturbed with Gaussian noise&quot;
+      },
+      {
+        &quot;line_start&quot;: 996,
+        &quot;line_end&quot;: 996,
+        &quot;quote&quot;: &quot;randomisation test [54] recomputed the maps after re-initialising the trainable weights.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1111,
+        &quot;line_end&quot;: 1111,
+        &quot;quote&quot;: &quot;No full → MRI distillation 0.743  [0.712, 0.773] +0.002  [−0.014, +0.017] 1.000&quot;
+      },
+      {
+        &quot;line_start&quot;: 1194,
+        &quot;line_end&quot;: 1194,
+        &quot;quote&quot;: &quot;occluded by replacing its token with the mean token at that position over the fold’s validation participants&quot;
+      },
+      {
+        &quot;line_start&quot;: 1196,
+        &quot;line_end&quot;: 1196,
+        &quot;quote&quot;: &quot;coloured by the mean absolute change in disease score when the plane alone is occluded.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1199,
+        &quot;line_end&quot;: 1199,
+        &quot;quote&quot;: &quot;to the unoccluded model (macro-AUC 0.751 on all 597 participants)&quot;
+      },
+      {
+        &quot;line_start&quot;: 1209,
+        &quot;line_end&quot;: 1209,
+        &quot;quote&quot;: &quot;Occluding any one plane changed the macro-AUC by at most 0.004&quot;
+      },
+      {
+        &quot;line_start&quot;: 1214,
+        &quot;line_end&quot;: 1214,
+        &quot;quote&quot;: &quot;preserved almost all of the accuracy (macro-AUC 0.745; ΔAUC −0.006 [−0.016, 0.004])&quot;
+      },
+      {
+        &quot;line_start&quot;: 1215,
+        &quot;line_end&quot;: 1215,
+        &quot;quote&quot;: &quot;eight axial planes lowered it substantially (0.704; ΔAUC −0.047 [−0.072, −0.023]; Fig. 6c).&quot;
+      },
+      {
+        &quot;line_start&quot;: 1450,
+        &quot;line_end&quot;: 1450,
+        &quot;quote&quot;: &quot;weights were re-initialised (the trained model against itself gives 1).&quot;
+      },
+      {
+        &quot;line_start&quot;: 1465,
+        &quot;line_end&quot;: 1465,
+        &quot;quote&quot;: &quot;trained model at only ρ = 0.22 (30 test participants of fold 0; Fig. 10d)&quot;
+      },
+      {
+        &quot;line_start&quot;: 1559,
+        &quot;line_end&quot;: 1559,
+        &quot;quote&quot;: &quot;the start on the coronal planes alone may retain the accuracy of the present design at lower cost, although this remains&quot;
+      },
+      {
+        &quot;line_start&quot;: 1560,
+        &quot;line_end&quot;: 1560,
+        &quot;quote&quot;: &quot;to be tested rather than assumed.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1682,
+        &quot;line_end&quot;: 1682,
+        &quot;quote&quot;: &quot;Three analyses were carried out after the method was locked and are&quot;
+      },
+      {
+        &quot;line_start&quot;: 1683,
+        &quot;line_end&quot;: 1683,
+        &quot;quote&quot;: &quot;descriptive, namely the token occlusion, the comparison of saliency across methods and its population summary. None&quot;
+      },
+      {
+        &quot;line_start&quot;: 1684,
+        &quot;line_end&quot;: 1684,
+        &quot;quote&quot;: &quot;of them influenced the method or any reported performance.&quot;
+      },
+      {
+        &quot;line_start&quot;: 2065,
+        &quot;line_end&quot;: 2065,
+        &quot;quote&quot;: &quot;ViT = −0.016, so ViT-B/16 was retained. Test data were not read.&quot;
+      },
+      {
+        &quot;line_start&quot;: 2075,
+        &quot;line_end&quot;: 2075,
+        &quot;quote&quot;: &quot;Rule Ablations explain, never change, the method; the external test runs once on this lock&quot;
+      },
+      {
+        &quot;line_start&quot;: 2085,
+        &quot;line_end&quot;: 2085,
+        &quot;quote&quot;: &quot;AdaptAD (LoRA r = 8, locked) 2.5-D ViT 89,325,574 3,526,918 1,179,648 3.95&quot;
+      },
+      {
+        &quot;line_start&quot;: 2200,
+        &quot;line_end&quot;: 2200,
+        &quot;quote&quot;: &quot;AdaptAD (ours) 100.0% 597 0.751 0.562 0.563 0.557&quot;
+      },
+      {
+        &quot;line_start&quot;: 2203,
+        &quot;line_end&quot;: 2203,
+        &quot;quote&quot;: &quot;ViT full fine-tuning 100.0% 597 0.720 0.516 0.523 0.532&quot;
+      },
+      {
+        &quot;line_start&quot;: 2278,
+        &quot;line_end&quot;: 2278,
+        &quot;quote&quot;: &quot;AUC of the disease score, pMCI vs sMCI 0.786 [0.612, 0.926]&quot;
+      },
+      {
+        &quot;line_start&quot;: 2296,
+        &quot;line_end&quot;: 2296,
+        &quot;quote&quot;: &quot;AdaptAD (ours) 0.780  [0.748, 0.814] 0.545 [0.497, 0.594] 0.520 0.567 0.167 reference&quot;
+      },
+      {
+        &quot;line_start&quot;: 2305,
+        &quot;line_end&quot;: 2305,
+        &quot;quote&quot;: &quot;ViT full fine-tuning 0.780  [0.748, 0.814] 0.548 [0.500, 0.598] 0.528 0.589 0.144 −0.000 [−0.011, +0.011] 1.000&quot;
+      },
+      {
+        &quot;line_start&quot;: 2336,
+        &quot;line_end&quot;: 2336,
+        &quot;quote&quot;: &quot;Macro-AUC (mean ± SD, 20 draws) 0.778 ± 0.000 0.778 ± 0.003 0.778 ± 0.003 0.779 ± 0.003 0.780 ± 0.000&quot;
+      },
+      {
+        &quot;line_start&quot;: 2344,
+        &quot;line_end&quot;: 2344,
+        &quot;quote&quot;: &quot;Lateral ventricles 9,519 2.82 [2.70, 2.94] 2.50 [2.42, 2.59]&quot;
+      },
+      {
+        &quot;line_start&quot;: 2347,
+        &quot;line_end&quot;: 2347,
+        &quot;quote&quot;: &quot;Hippocampus 9,171 1.74 [1.67, 1.81] 1.47 [1.44, 1.51]&quot;
+      },
+      {
+        &quot;line_start&quot;: 2372,
+        &quot;line_end&quot;: 2372,
+        &quot;quote&quot;: &quot;AdaptAD (ours) 1.38 [1.35, 1.41] 1.64 [1.61, 1.67] 3.24 [3.16, 3.32] 2.54 [2.48, 2.60]&quot;
+      },
+      {
+        &quot;line_start&quot;: 2383,
+        &quot;line_end&quot;: 2383,
+        &quot;quote&quot;: &quot;same SmoothGrad procedure for every method. Post-lock, descriptive&quot;
+      },
+      {
+        &quot;line_start&quot;: 2483,
+        &quot;line_end&quot;: 2483,
+        &quot;quote&quot;: &quot;The late-fusion model improved slightly as FreeSurfer was removed (0.732 to 0.745, the level of the MRI-only&quot;
+      },
+      {
+        &quot;line_start&quot;: 2497,
+        &quot;line_end&quot;: 2497,
+        &quot;quote&quot;: &quot;evidence that any region is causal.&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目與正文首頁題名一致。書目所載首次公開年為 2026，符合年份門檻。所附 arXiv 全文未標示確切版本日期及正式出版資訊。AdaptAD 提供 SmoothGrad 歸因、MRI token occlusion、區域 enrichment 與 model-randomisation 驗證。§6.5 明確指出 token occlusion、跨模型 saliency 比較及其群體分析均在方法鎖定後進行，未影響方法或所報效能。圖 6 雖量測覆寫 token 後的 macro-AUC，實驗目的為診斷既有模型對切面的依賴，未將所得歸因回饋至後續介入。僅使用 coronal 切面重新訓練仍是未實作構想。依 G10、G11 與 B01，主要缺口為 criterion-2。另依 G04、G06，主模型、single seed 與 late fusion 的實際訓練及推論依據為固定解剖位置、資料可用性、隨機 dropout、任務輸出分布與 validation 指標，亦缺合格讀數驅動的決策。保留可重用的歸因、診斷介入及評測元件。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2611.00084&quot;,
+    &quot;source_sha256&quot;: &quot;5edaf6cff2d92c5480c7a69a4353ac48866a52a17635c1500c7966ff0e856d1b&quot;,
+    &quot;source_version&quot;: &quot;sha256:5edaf6cff2d92c5480c7a69a4353ac48866a52a17635c1500c7966ff0e856d1b&quot;,
+    &quot;research_purpose&quot;: &quot;研究以 ImageNet 預訓練的 ViT-B/16 搭配 LoRA，從單次 T1 MRI 進行 CN、MCI、AD 三分類的可行性，評估參數效率、FreeSurfer morphometry 缺失時的穩健性、跨 cohort 泛化、疾病嚴重度與後續進展的關聯，以及模型使用的解剖區域。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

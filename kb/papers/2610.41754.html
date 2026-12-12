@@ -2,8 +2,320 @@
   &quot;id&quot;: &quot;2610.41754&quot;,
   &quot;title&quot;: &quot;Multimodal In-Context Learning with Explicit Rule Induction&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.41754&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.41754&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;ERIM 的 rule-centric MICL 資料建構、外部 LLM 對代理 CoT 的規則一致性評讀、rejection sampling、推理鏈改寫、依生成成功率調整 SFT 與 DAPO 資料分配，以及跨模型規則一致性與答案正確率評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;VQAv1、VQAv2、IconQA、OCR-VQA、Super-CLEVR-3D 與合成數學資料的影像、問題、答案及標註。&quot;,
+        &quot;output&quot;: &quot;依共享規則組成的 support–query MICL episodes，包含答案重新映射、配對影像判斷、空間關係及數學規則。&quot;,
+        &quot;model&quot;: &quot;多模態訓練資料，供 Qwen2.5-VL-3B-Instruct 微調。&quot;,
+        &quot;timing&quot;: &quot;訓練前建立規則與組織資料。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2、附錄 A.1–A.2（L322–355、L1012–1065）說明依既有標註、相同問題及人工設計的規則建立 episodes。表 2（L564–569）顯示使用該資料的 Direct-SFT 平均 accuracy 為 60.08%，基礎模型為 49.71%。&quot;,
+        &quot;missing&quot;: &quot;規則建立與分組依據為外部標註及人工設計，缺少模型內部讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;影像、規則建構所用的標註，以及 Qwen2.5-VL-72B-Instruct 生成的候選 captions。&quot;,
+        &quot;output&quot;: &quot;由 Qwen2.5-72B-Instruct 判斷是否涵蓋標註內容，保留符合要求的 captions，據以建立 text-only ICL episodes。&quot;,
+        &quot;model&quot;: &quot;Qwen2.5-VL-72B-Instruct、Qwen2.5-72B-Instruct，後續供 QwQ-32B 生成推理鏈。&quot;,
+        &quot;timing&quot;: &quot;訓練前，在代理推理鏈生成之前。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.3、§4.1、附錄 B.2–B.3（L376–392、L540–545、L1117–1171）明載生成、語義完整性判斷與保留程序。圖 2（L301–304）將此步驟列為完整方法的一部分。&quot;,
+        &quot;missing&quot;: &quot;評讀的是 caption 生成器的完整輸出及外部標註，未讀取該模型的中間推理過程。原文亦未提供獨立的 caption 篩選效果比較。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;QwQ-32B 產生的候選 CoT、訓練 episode 的正確答案、規則描述與任務設定。&quot;,
+        &quot;output&quot;: &quot;先檢查答案是否正確，再由 Qwen2.5-72B-Instruct 判斷 CoT 是否正確套用規則，僅保留兩項均通過的推理鏈。&quot;,
+        &quot;model&quot;: &quot;QwQ-32B 為 text-only MICL 代理推理模型，Qwen2.5-72B-Instruct 為 LLM judge，Qwen2.5-VL-3B-Instruct 為受訓模型。&quot;,
+        &quot;timing&quot;: &quot;訓練前逐條候選推理鏈進行 rejection sampling。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.3、§4.1、附錄 B.4–B.5（L386–402、L540–547、L1172–1246）確認 LLM judge 直接評讀 CoT 的規則應用，評讀結果會決定資料保留。表 2（L564–571）完整 ERIM 的平均 accuracy 為 72.28%，Direct-SFT 為 60.08%，Think-RL 為 68.17%。&quot;,
+        &quot;missing&quot;: &quot;語義評讀符合 read.12 元件定義，但原文未建立 QwQ-32B 與受訓模型符合 G05 的同系統關係。表 2 同時改變監督資料及訓練策略，無法單獨歸因於 CoT 篩選。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;已通過答案正確性及規則一致性篩選的推理鏈，以及原始多模態 episodes 與 caption-based text-only episodes。&quot;,
+        &quot;output&quot;: &quot;改寫推理鏈中的 caption 指涉，產生 Explicit Rule-Induction Supervision，與直接答案監督共同組成 mixed SFT 資料。&quot;,
+        &quot;model&quot;: &quot;Qwen2.5-72B-Instruct 負責改寫，Qwen2.5-VL-3B-Instruct 接受 mixed SFT。&quot;,
+        &quot;timing&quot;: &quot;訓練前改寫，第一階段 mixed SFT 使用。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.3–3.4、附錄 B.6、表 5（L403–425、L1282–1302、L1334–1345）確認改寫後的推理鏈成為監督資料，SFT 共 6 epochs，凍結 vision tower 與 multimodal projector。表 1（L501–506）報告最終 ERIM-3B 平均 accuracy 為 72.28%，Qwen2.5-VL-3B 為 49.71%。&quot;,
+        &quot;missing&quot;: &quot;改寫承接外部代理模型的推理鏈篩選，沒有新增符合 G05 的讀數。原文未單獨量化改寫或 mixed SFT 初始化模型的效果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;各資料子集生成有效規則歸納推理鏈的成功率。&quot;,
+        &quot;output&quot;: &quot;成功率較高的子集配置較少資料給 SFT、較多資料給 DAPO，成功率較低的子集提高 SFT 配置比例。&quot;,
+        &quot;model&quot;: &quot;ERIM 的訓練資料分配流程，作用於 Qwen2.5-VL-3B-Instruct 的兩階段微調資料。&quot;,
+        &quot;timing&quot;: &quot;推理鏈生成完成後、兩階段訓練開始前。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 附錄 C.1（L1304–1321）明載依各子集生成成功率進行 adaptive data split，兩階段資料互不重疊。表 2（L564–571）提供使用完整訓練流程的結果。&quot;,
+        &quot;missing&quot;: &quot;成功率源自外部代理推理鏈的生成與篩選，缺少合格同系統讀數。原文未提供各子集成功率、實際分配比例或固定分配對照。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;mixed SFT 初始化後的 policy 所生成的候選輸出、指定格式及正確答案。&quot;,
+        &quot;output&quot;: &quot;格式 reward 與答案正確性 reward 的加權和、group-relative advantage，以及經 dynamic sampling 保留的訓練群組。&quot;,
+        &quot;model&quot;: &quot;以 Qwen2.5-VL-3B-Instruct 為基礎的 ERIM policy，使用 DAPO。&quot;,
+        &quot;timing&quot;: &quot;第二階段 reinforcement learning。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.4 式（4）–（8）、表 2、表 6（L426–449、L550–572、L1371–1389）確認 reward 計算與動態取樣。Think-RL 平均 accuracy 為 68.17%，完整 ERIM 為 72.28%。Clock 子集分別為 77.40% 與 76.00%，完整方法在此子集未超越 Think-RL。&quot;,
+        &quot;missing&quot;: &quot;作者明示此階段不使用 explicit rule-induction supervision。格式檢查及正確答案比對未評讀 CoT 的推理語義，缺少合格的 interpretability readout。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;多模態 support set、待回答的 query，以及模型在統一 prompt 下生成的規則歸納文字。&quot;,
+        &quot;output&quot;: &quot;模型先表述推理規則，再生成最終答案。&quot;,
+        &quot;model&quot;: &quot;ERIM-3B，vision-language 模態。&quot;,
+        &quot;timing&quot;: &quot;推論期單一 think-then-answer 生成流程。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1 式（2）–（3）、§4.3、表 3、附錄 B.1（L307–321、L573–588、L617–627、L1090–1114）。VL-ICL 的 zero-shot、few-shot、ERI prompt、ERIM-3B 平均 accuracy 依序為 20.34%、31.65%、40.30%、78.52%，TrueMICL 依序為 26.60%、30.93%、40.33%、61.87%。&quot;,
+        &quot;missing&quot;: &quot;原文明載兩個概念步驟以統一 prompt 實作。沒有獨立評讀、條件式分流、重新提示或依讀數改動模型狀態的推論介入。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;四個模型在 VL-ICL 與 TrueMICL 生成的推理鏈、規則描述、任務設定及最終答案。&quot;,
+        &quot;output&quot;: &quot;LLM judge 評定的 rule consistency，以及各模型的 answer correctness。&quot;,
+        &quot;model&quot;: &quot;ERIM-3B、Qwen2.5-VL-7B、OpenVLThinker-3B、VLAA-Thinker-3B，使用 Qwen2.5-72B-Instruct 評讀。&quot;,
+        &quot;timing&quot;: &quot;推論完成後的事後評測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.4、圖 5、附錄 B.5（L705–743、L758–768、L1213–1246）。ERIM-3B 在 VL-ICL 的答案正確率為 78.52%，規則一致率為 73.47%，Qwen2.5-VL-7B 分別為 64.62%、58.20%。TrueMICL 上 ERIM-3B 分別為 61.87%、50.00%，Qwen2.5-VL-7B 分別為 60.87%、48.80%。作者將跨模型趨勢描述為相關性。&quot;,
+        &quot;missing&quot;: &quot;具備對受評模型自身 CoT 的 read.12 評讀，但未將判斷結果回饋至同一設定的訓練或推論決策。缺少讀數驅動的介入及其效果，屬 criterion-2 的事後診斷。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;VL-ICL 與 TrueMICL 共八個 Case II 子集，以及額外的 ShapeWorld out-of-domain benchmark。&quot;,
+        &quot;output&quot;: &quot;不同 n-shot 設定下的 accuracy、各子集平均 accuracy 及跨子集平均 accuracy。&quot;,
+        &quot;model&quot;: &quot;ERIM-3B、Qwen2.5-VL-3B 與其他 MICL、一般多模態及推理模型基線。&quot;,
+        &quot;timing&quot;: &quot;兩階段訓練完成後的主要評測與額外泛化評測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.1–4.3、表 1–2、附錄 C.3–C.4、D、表 7–9（L450–467、L470–506、L550–572、L1359–1370、L1390–1436、L1438–1521）。表 1 的跨子集平均 accuracy 為 ERIM-3B 72.28%、OpenVLThinker-3B 54.20%、Qwen2.5-VL-3B 49.71%。表 7 的 Palindrome 平均 accuracy 為 ERIM-3B 70.80%、LLaVA-OneVision-7B 89.40%。表 9 的 ShapeWorld 2–6 shot 平均 accuracy 為 ERIM-3B 41.33%、VLAA-Thinker-3B 39.78%、Qwen2.5-VL-3B 32.67%。&quot;,
+        &quot;missing&quot;: &quot;已驗證完整方法的下游任務表現及部分負向比較結果。現有比較未固定其餘訓練條件並單獨替換 CoT 評讀或資料篩選訊號，不能由完整方法的改善推定該讀數的獨立因果效果。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;已確認外部 LLM 的語義判斷會改變受訓模型使用的資料，但被評讀的 CoT 來自現成代理推理模型，缺少符合 G05 的同系統讀數來源。受訓模型自身的 CoT 一致性評讀只用於事後評測，未回寫訓練資料、reward 或推論輸出。完整方法有量化改善，尚無單獨替換規則一致性讀數的受控比較。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;scope&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.12&quot;,
+        &quot;relation&quot;: &quot;評讀方式相符，模型範圍不符&quot;,
+        &quot;reason&quot;: &quot;§3.3 與附錄 B.5 使用另一個 LLM 判斷 CoT 是否正確套用指定規則，具有 G08 要求的中間推理語義判斷。§4.1 指明 CoT 由 QwQ-32B 生成，未證實該代理模型與受訓的 Qwen2.5-VL-3B-Instruct 符合 G05 的同系統條件。圖 5 另有受評模型自身 CoT 的評讀，但只用於分析。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M1/generated text / CoT&quot;,
+        &quot;relation&quot;: &quot;讀取內容相符&quot;,
+        &quot;reason&quot;: &quot;規則一致性判斷直接讀取生成的推理鏈，並搭配規則描述與任務設定進行語義評讀。資料建構階段的推理鏈來自外部代理模型。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.3 以 rejection sampling 保留最終答案正確且推理規則一致的候選推理鏈。最終答案比對本身不構成 interpretability readout。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/select / filter data&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;依 caption 完整性及推理鏈規則一致性判斷，決定哪些候選內容保留於監督資料建構流程。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/augment data&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.3 將保留的推理鏈改寫為適用於多模態情境的監督資料，並於 mixed SFT 使用。未具備合格同系統讀數，因此不建立 B20 正式列。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/training data&quot;,
+        &quot;relation&quot;: &quot;寫入位置相符&quot;,
+        &quot;reason&quot;: &quot;篩選和改寫直接影響 mixed SFT 所用的文字與多模態監督資料。附錄 C.1 另依各子集有效推理鏈生成成功率分配 SFT 與 DAPO 資料。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/reward / preference signal&quot;,
+        &quot;relation&quot;: &quot;寫入位置相符，讀數不符&quot;,
+        &quot;reason&quot;: &quot;§3.4 式（4）的 DAPO reward 只檢查格式及最終答案正確性，沒有納入 CoT 規則一致性評讀。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;view.05&quot;,
+        &quot;relation&quot;: &quot;用途相近&quot;,
+        &quot;reason&quot;: &quot;資料建構使用模型評讀結果篩選與改寫訓練資料，具有 data curation 的用途，但未符合正式收錄所需的模型來源限制。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Multimodal In-Context Learning with Explicit Rule Induction&quot;
+      },
+      {
+        &quot;line_start&quot;: 99,
+        &quot;line_end&quot;: 99,
+        &quot;quote&quot;: &quot;arXiv:2610.41754v1  [cs.AI]  30 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 318,
+        &quot;line_end&quot;: 318,
+        &quot;quote&quot;: &quot;In practice, these two steps are implemented using a unified&quot;
+      },
+      {
+        &quot;line_start&quot;: 319,
+        &quot;line_end&quot;: 319,
+        &quot;quote&quot;: &quot;think-then-answer prompt template&quot;
+      },
+      {
+        &quot;line_start&quot;: 382,
+        &quot;line_end&quot;: 382,
+        &quot;quote&quot;: &quot;uated by another LLM, which judges whether the caption&quot;
+      },
+      {
+        &quot;line_start&quot;: 393,
+        &quot;line_end&quot;: 393,
+        &quot;quote&quot;: &quot;reasoning chains that are both correct and rule-consistent.&quot;
+      },
+      {
+        &quot;line_start&quot;: 399,
+        &quot;line_end&quot;: 399,
+        &quot;quote&quot;: &quot;expressed in the reasoning chain is consistent with the un-&quot;
+      },
+      {
+        &quot;line_start&quot;: 402,
+        &quot;line_end&quot;: 402,
+        &quot;quote&quot;: &quot;rule description to another LLM for consistency judgment.&quot;
+      },
+      {
+        &quot;line_start&quot;: 410,
+        &quot;line_end&quot;: 410,
+        &quot;quote&quot;: &quot;each chain to eliminate caption-specific references and cor-&quot;
+      },
+      {
+        &quot;line_start&quot;: 421,
+        &quot;line_end&quot;: 421,
+        &quot;quote&quot;: &quot;episodes with explicit rule-induction supervision.&quot;
+      },
+      {
+        &quot;line_start&quot;: 429,
+        &quot;line_end&quot;: 429,
+        &quot;quote&quot;: &quot;out explicit rule-induction supervision, denoted as DRL.&quot;
+      },
+      {
+        &quot;line_start&quot;: 438,
+        &quot;line_end&quot;: 438,
+        &quot;quote&quot;: &quot;R(ˆy) = λfmtRfmt(ˆy) + λaccRacc(ˆy), (4)&quot;
+      },
+      {
+        &quot;line_start&quot;: 441,
+        &quot;line_end&quot;: 441,
+        &quot;quote&quot;: &quot;format, and Racc indicates whether the extracted answer&quot;
+      },
+      {
+        &quot;line_start&quot;: 501,
+        &quot;line_end&quot;: 501,
+        &quot;quote&quot;: &quot;Qwen2.5-VL-3B answer 12.00 19.00 24.00 27.00 31.00 22.60 40.74 43.37 52.83 55.48 56.12 49.71&quot;
+      },
+      {
+        &quot;line_start&quot;: 502,
+        &quot;line_end&quot;: 502,
+        &quot;quote&quot;: &quot;ERIM-3B (Ours) induction 35.00 37.00 46.00 44.00 32.00 38.80 58.69 71.91 77.36 78.02 75.40 72.28&quot;
+      },
+      {
+        &quot;line_start&quot;: 503,
+        &quot;line_end&quot;: 503,
+        &quot;quote&quot;: &quot;Table 1: Main results on Case II MICL benchmarks. We report accuracy (%) of different methods across benchmark subsets&quot;
+      },
+      {
+        &quot;line_start&quot;: 541,
+        &quot;line_end&quot;: 541,
+        &quot;quote&quot;: &quot;for generating captions is Qwen2.5-VL-72B-Instruct&quot;
+      },
+      {
+        &quot;line_start&quot;: 542,
+        &quot;line_end&quot;: 542,
+        &quot;quote&quot;: &quot;Qwen2.5-72B-Instruct (Qwen et al. 2025)&quot;
+      },
+      {
+        &quot;line_start&quot;: 543,
+        &quot;line_end&quot;: 543,
+        &quot;quote&quot;: &quot;serves as the LLM for judgment and rewriting.&quot;
+      },
+      {
+        &quot;line_start&quot;: 545,
+        &quot;line_end&quot;: 545,
+        &quot;quote&quot;: &quot;supervision is QwQ-32B (Team 2025). We adopt Qwen2.5-&quot;
+      },
+      {
+        &quot;line_start&quot;: 546,
+        &quot;line_end&quot;: 546,
+        &quot;quote&quot;: &quot;VL-3B-Instruct (Bai et al. 2025) as the base model&quot;
+      },
+      {
+        &quot;line_start&quot;: 565,
+        &quot;line_end&quot;: 565,
+        &quot;quote&quot;: &quot;+Direct-SFT Direct ✗ 31.00 31.00 31.00 30.00 31.00 30.80 46.42 62.78 63.16 64.36 63.67 60.08&quot;
+      },
+      {
+        &quot;line_start&quot;: 566,
+        &quot;line_end&quot;: 566,
+        &quot;quote&quot;: &quot;+Think-RL ✗ ✓ 23.00 24.00 22.00 19.00 21.00 21.80 54.25 69.41 72.26 72.18 72.73 68.17&quot;
+      },
+      {
+        &quot;line_start&quot;: 567,
+        &quot;line_end&quot;: 567,
+        &quot;quote&quot;: &quot;+ERIM Mixed ✓ 35.00 37.00 46.00 44.00 32.00 38.80 58.69 71.91 77.36 78.02 75.40 72.28&quot;
+      },
+      {
+        &quot;line_start&quot;: 574,
+        &quot;line_end&quot;: 574,
+        &quot;quote&quot;: &quot;VL-ICL 20.34 31.65 40.30 78.52&quot;
+      },
+      {
+        &quot;line_start&quot;: 575,
+        &quot;line_end&quot;: 575,
+        &quot;quote&quot;: &quot;TrueMICL 26.60 30.93 40.33 61.87&quot;
+      },
+      {
+        &quot;line_start&quot;: 741,
+        &quot;line_end&quot;: 741,
+        &quot;quote&quot;: &quot;using Qwen2.5-72B-Instruct as the LLM judge.&quot;
+      },
+      {
+        &quot;line_start&quot;: 765,
+        &quot;line_end&quot;: 765,
+        &quot;quote&quot;: &quot;induction leads to degraded performance. This correlation&quot;
+      },
+      {
+        &quot;line_start&quot;: 1226,
+        &quot;line_end&quot;: 1226,
+        &quot;quote&quot;: &quot;Your job is to check whether the CoT correctly applies&quot;
+      },
+      {
+        &quot;line_start&quot;: 1317,
+        &quot;line_end&quot;: 1317,
+        &quot;quote&quot;: &quot;an adaptive data split across subsets.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1318,
+        &quot;line_end&quot;: 1318,
+        &quot;quote&quot;: &quot;with higher induction-generation success rates allocate a&quot;
+      },
+      {
+        &quot;line_start&quot;: 1321,
+        &quot;line_end&quot;: 1321,
+        &quot;quote&quot;: &quot;rates allocate a larger fraction of data to SFT.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1518,
+        &quot;line_end&quot;: 1518,
+        &quot;quote&quot;: &quot;Qwen2.5-VL-3B answer 30.00 33.33 35.56 33.33 31.11 32.67&quot;
+      },
+      {
+        &quot;line_start&quot;: 1519,
+        &quot;line_end&quot;: 1519,
+        &quot;quote&quot;: &quot;ERIM-3B (Ours) induction 41.11 34.44 42.22 46.67 42.22 41.33&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文一致，首頁標示 arXiv:2610.41754v1，首次公開日為 2026-10-30，符合年份門檻。首頁的 2027 年版權聲明不足以確認正式出版年份。ERIM 的訓練資料建構包含 caption 篩選、CoT 規則一致性評讀及改寫。§4.1 明列 QwQ-32B 產生代理推理鏈，Qwen2.5-72B-Instruct 負責評讀與改寫，受訓模型則為 Qwen2.5-VL-3B-Instruct。CoT 語義評讀符合 G08 的 read.12 元件定義，但原文未建立代理推理模型與受訓模型之間符合 G05 的同系統關係，也未記載為本方法專門訓練或微調這些外部模型。caption 篩選只評讀完整圖像描述與外部標註。DAPO 使用格式及最終答案正確性計算 reward，推論則以統一的 think-then-answer prompt 完成規則歸納與作答，沒有另行讀取推理內容並決定介入的流程。圖 5 的規則一致性評讀只用於事後分析。各設定均未形成符合收錄條件的 loop，但資料篩選、CoT 評讀、訓練資料分配及量化評測具有可重用價值。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.41754v1&quot;,
+    &quot;source_sha256&quot;: &quot;d675b0cec8b6bb3a2fd90ad113932a5fc4c6244877ebce33236e0cef5e484220&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2610.41754v1&quot;,
+    &quot;research_purpose&quot;: &quot;提升 Case II Multimodal In-Context Learning 的規則歸納能力，使模型能從多模態示例推斷隱含規則並應用於新查詢，評估答案正確率、規則一致性及跨資料分布的泛化表現。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

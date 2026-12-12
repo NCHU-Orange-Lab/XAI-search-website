@@ -2,8 +2,287 @@
   &quot;id&quot;: &quot;2610.40454&quot;,
   &quot;title&quot;: &quot;Glance: The Generator Is Its Own Reranker&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.40454&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.40454&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;Glance 的共享 prefill、逐段 relevance scoring、top-3 context 選擇、Glance-Activated 的 cache reuse，以及同一生成模型下的 retrieval 與問答評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;查詢、BM25 候選段落及各決策分支的 hidden states。zero-shot 使用一般決策訓練資料，trained 另使用 MS MARCO 的 passage relevance 二元標籤，trained-long 再加入較長候選序列。&quot;,
+        &quot;output&quot;: &quot;packed_all 與 packed_q 產生逐段 relevance scores，listwise 產生候選選項分布，供後續排序。&quot;,
+        &quot;model&quot;: &quot;MiMo-V2.6-Distill-Qwen-9B，凍結的混合 Gated DeltaNet／full-attention backbone，搭配 rank-16 LoRA 與 256 維 pointer head。&quot;,
+        &quot;timing&quot;: &quot;先訓練決策元件，推論時由共享 prefill 延伸決策分支，在答案生成前完成評分。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2–3.6、§4.1–4.3、表 1–3（L114–165、L168–176、L229–248）。一般決策 adapter 使用 4.4k 筆資料。trained 使用 4,000 筆 MS MARCO 查詢，共 55,598 個有標籤的 probes，訓練 500 步、39 分鐘。表 3 的 SciFact／NFCorpus nDCG@10，packed_all 由 0.715／0.341 變為 0.741／0.345，packed_q 由 0.721／0.328 變為 0.738／0.338，listwise 由 0.684／0.331 變為 0.692／0.334。bge-reranker-v2-m3 為 0.721／0.326，BM25 為 0.662／0.306。BEIR 差異未做顯著性檢定。&quot;,
+        &quot;missing&quot;: &quot;三種 packing 均以學得的任務打分結果進行排序。§4.5（L341–343）明示監督為 passage relevance。依 R47，缺合格的獨立 interpretability readout。zero-shot 也未提供另行計算的內部診斷訊號。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;HotpotQA distractor 每題十段候選及 Glance 的 relevance scores。&quot;,
+        &quot;output&quot;: &quot;排名前三的段落重新組成生成 context，由同一個 9B backbone 在 adapter 關閉或開啟時產生答案。&quot;,
+        &quot;model&quot;: &quot;MiMo-V2.6-Distill-Qwen-9B，分別搭配 zero-shot 或 trained 決策 adapter。對照包含 bge-reranker-v2-m3 選出的前三段、全部十段及兩段 gold paragraphs。&quot;,
+        &quot;timing&quot;: &quot;推論期先排序，再重新 prefill 所選段落，最後生成答案。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1、§3.5、§4.5、表 5（L79–81、L154–158、L259–269、L298–303、L317–345）。前 300 題 HotpotQA validation questions 中，zero-shot、adapter off 的 Glance 與 cross-encoder 分別為 EM/F1 0.543／0.718、0.500／0.683，F1 差 +0.035，95% CI [−0.003, +0.074]。adapter on 時分別為 0.590／0.757、0.547／0.702，F1 差 +0.055，95% CI [+0.018, +0.093]。trained、adapter off 時分別為 0.553／0.729、0.503／0.684，F1 差 +0.045，95% CI [+0.014, +0.076]，R@2 分別為 0.897、0.863。trained、adapter on 時分別為 0.577／0.747、0.510／0.682，F1 差 +0.065，95% CI [+0.038, +0.094]。上半表全部十段的 F1 為 0.716，兩段 gold paragraphs 為 0.789。兩個區塊使用不同 GPU，應在各區塊內比較。&quot;,
+        &quot;missing&quot;: &quot;已有實際 context 選擇與回答改善的量化證據。缺口在排序訊號的資格，未見獨立於 retrieval 任務打分的合格讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;SciFact 的 BM25 top-k 候選，候選數為 10、20、50、100、200，段落截至 100 字詞。&quot;,
+        &quot;output&quot;: &quot;不同候選數與訓練設定下的 nDCG@10、每題延遲及 GPU 記憶體峰值。&quot;,
+        &quot;model&quot;: &quot;同一個 9B backbone 的 zero-shot、trained、trained-long adapter，搭配 bge-reranker-v2-m3 對照。&quot;,
+        &quot;timing&quot;: &quot;推論期共享候選 prefill，較大候選集合使用分批處理決策分支的 chunked path。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.4、表 4、圖 2（L209–225、L249–258、L273–297）。SciFact 前 100 題中，k=100 時 zero-shot、trained、trained-long、cross-encoder 的 nDCG@10 分別為 0.584、0.682、0.697、0.637。trained-long 每題 1049 ms，峰值 56.4 GiB。k=200 時共 43.4k tokens，trained-long 與 cross-encoder 分別為 0.717、0.659。trained-long 使用 chunked path，每題 15790 ms，峰值 20.5 GiB。另一次 zero-shot 的 k=200 測試僅涵蓋 38 題，nDCG@10 為 0.505，不能直接當作表 4 的百題結果。&quot;,
+        &quot;missing&quot;: &quot;候選數及分批方式由實驗設定指定，沒有由合格內部讀數動態決定資源配置的證據。此項可重用為效率與擴展性 benchmark。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;由 base weights 建立的完整候選 cache，以及只在決策分支啟用 adapter 所取得的 relevance scores。&quot;,
+        &quot;output&quot;: &quot;Glance-Activated 的候選排名，以及保留全部候選 cache 並直接延續生成的答案。&quot;,
+        &quot;model&quot;: &quot;MiMo-V2.6-Distill-Qwen-9B，使用 probe-only LoRA。另以 0.8B Qwen3.5 檢查 cache 數值一致性。&quot;,
+        &quot;timing&quot;: &quot;訓練與推論均只在 probe tokens 啟用 adapter。生成時由 base weights 延續原始 cache。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1、§4.7（L82–85、L370–395）。activated 與全 token 啟用 LoRA 的 matched control 均使用 1,200 筆 MS MARCO 資料、150 步及相同 seed。SciFact／NFCorpus 的 nDCG@10 分別為 0.740／0.351 與 0.744／0.351。100 題 HotpotQA 上，完整 cache continuation 的 EM/F1 為 0.61／0.750，重新 prefill 前三段為 0.59／0.754，回答延遲中位數分別為 138 ms、181 ms。告知模型最高分段落未帶來額外改善。此項結果只有一個 seed。&quot;,
+        &quot;missing&quot;: &quot;原文明示完整 cache continuation 保留全部十段，reranking scores 未選擇生成 context。缺合格讀數，也缺分數驅動的 cache 或生成輸入介入。另行重新 prefill 前三段的對照仍有 retrieval 任務打分的資格缺口。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;同一 backbone 上的不同 adapter、一般決策與聊天請求、不同候選排列及 Kev／vLLM 的相同評分請求。&quot;,
+        &quot;output&quot;: &quot;模式切換一致性、一般決策能力保留、排列敏感度、跨推論引擎的機率與排序一致性。&quot;,
+        &quot;model&quot;: &quot;MiMo-V2.6-Distill-Qwen-9B、一般決策與 reranking LoRA、Kev 及 vLLM。&quot;,
+        &quot;timing&quot;: &quot;推論期依請求指定模式，另於離線實驗比較能力保留、排列及推論引擎差異。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.5–4.6、表 6、§4.8–4.9（L304–313、L346–369、L396–420）。JevBench 的一般決策 adapter 為 184/231（79.7%），reranking adapter 為 175/231（75.8%），下降 9 題。表 6 的兩種決策模式與各自單獨載入時機率完全一致。100 題 SciFact 的五種排列使 nDCG@10 介於 0.678 至 0.693，平均各排列分數後為 0.689。vLLM 與 Kev 在 400 個 probes 上的機率平均差為 0.006，最大差為 0.10，Spearman rank correlation 為 0.995，4 個決策翻轉。&quot;,
+        &quot;missing&quot;: &quot;模式由請求指定，排列與跨引擎差異用於事後評測。原文未將這些診斷結果用作受評估模型下一次介入的決策訊號。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;主方法已驗證排序決策改變生成輸入及回答表現，但缺少獨立於 retrieval 任務監督的合格 interpretability readout。Glance-Activated 的 cache continuation 保留全部候選，另缺分數實際決定生成輸入的連結。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;U&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.05&quot;,
+        &quot;relation&quot;: &quot;表面相近，未符合&quot;,
+        &quot;reason&quot;: &quot;§3.2 的 pointer head 使用 hidden states 產生選項機率，但 §3.6、§4.5 的監督目標為 passage relevance。依 R47，retrieval 任務標籤不足以成立 trained probe，亦不能僅憑 pointer head 的名稱判定為線性 probe。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.06&quot;,
+        &quot;relation&quot;: &quot;未符合&quot;,
+        &quot;reason&quot;: &quot;LoRA 與 pointer head 的組合具有學得參數，但其任務是直接預測 passage relevance。原文沒有另行監督內部性質或錯誤的 nonlinear probe。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;未符合&quot;,
+        &quot;reason&quot;: &quot;§3.2 與 §4.9 說明 residual stream 經 final norm 後交給學得的 pointer head。沒有另外計算固定的內部統計量並直接用於排序或介入。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;主方法依逐段 relevance scores 排序，HotpotQA 從十段候選選出前三段。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/input / context&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;主方法將選出的段落重新 prefill，直接改變生成模型讀取的 context。依 B17，若具合格讀數，對應 mech.07。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/trigger retrieval&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;依 B17，改變 retrieval 排序且主要結果評估生成答案時，選出的證據段落可對應此操作。Glance-Activated 的完整 cache continuation 不適用此對照。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/KV cache&quot;,
+        &quot;relation&quot;: &quot;實作位置相近，未符合&quot;,
+        &quot;reason&quot;: &quot;Glance-Activated 重用原始候選 cache，保留全部十段。原文沒有依 relevance scores 選擇、驅逐或覆寫 cache 項目。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Glance: The Generator Is Its Own Reranker&quot;
+      },
+      {
+        &quot;line_start&quot;: 44,
+        &quot;line_end&quot;: 44,
+        &quot;quote&quot;: &quot;arXiv:2610.40454v1  [cs.CL]  29 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 80,
+        &quot;line_end&quot;: 80,
+        &quot;quote&quot;: &quot;the probes→ select the top-n passages→ re-prefill the selected passages with the adapter off&quot;
+      },
+      {
+        &quot;line_start&quot;: 117,
+        &quot;line_end&quot;: 117,
+        &quot;quote&quot;: &quot;A pointer head compares the hidden state at &lt;decide&gt; with the hidden&quot;
+      },
+      {
+        &quot;line_start&quot;: 118,
+        &quot;line_end&quot;: 118,
+        &quot;quote&quot;: &quot;state at each &lt;/opt&gt; and returns a softmax over options.&quot;
+      },
+      {
+        &quot;line_start&quot;: 119,
+        &quot;line_end&quot;: 119,
+        &quot;quote&quot;: &quot;The head and a rank-16 LoRA [9] adapter are the only trained&quot;
+      },
+      {
+        &quot;line_start&quot;: 120,
+        &quot;line_end&quot;: 120,
+        &quot;quote&quot;: &quot;parameters; the backbone is frozen.&quot;
+      },
+      {
+        &quot;line_start&quot;: 161,
+        &quot;line_end&quot;: 161,
+        &quot;quote&quot;: &quot;Each record packs one positive and 7–19 hard negatives, shuffled,&quot;
+      },
+      {
+        &quot;line_start&quot;: 162,
+        &quot;line_end&quot;: 162,
+        &quot;quote&quot;: &quot;in the packed_all format, with one binary label per probe.&quot;
+      },
+      {
+        &quot;line_start&quot;: 171,
+        &quot;line_end&quot;: 171,
+        &quot;quote&quot;: &quot;BoolQ, topic and sentiment classification, paraphrase, sentence-level answer containment&quot;
+      },
+      {
+        &quot;line_start&quot;: 232,
+        &quot;line_end&quot;: 232,
+        &quot;quote&quot;: &quot;bge-reranker-v2-m3 0.721 31 0.326 60&quot;
+      },
+      {
+        &quot;line_start&quot;: 233,
+        &quot;line_end&quot;: 233,
+        &quot;quote&quot;: &quot;Decision 9B, separate (k calls) 0.729 2210 0.323 2485&quot;
+      },
+      {
+        &quot;line_start&quot;: 234,
+        &quot;line_end&quot;: 234,
+        &quot;quote&quot;: &quot;Glance packed_all (1 pass) 0.715 614 0.341 670&quot;
+      },
+      {
+        &quot;line_start&quot;: 244,
+        &quot;line_end&quot;: 244,
+        &quot;quote&quot;: &quot;Glance packed_all (1 pass) 0.715 0.741 0.341 0.345&quot;
+      },
+      {
+        &quot;line_start&quot;: 245,
+        &quot;line_end&quot;: 245,
+        &quot;quote&quot;: &quot;Glance packed_q (1 pass) 0.721 0.738 0.328 0.338&quot;
+      },
+      {
+        &quot;line_start&quot;: 246,
+        &quot;line_end&quot;: 246,
+        &quot;quote&quot;: &quot;Glance listwise (1 pass) 0.684 0.692 0.331 0.334&quot;
+      },
+      {
+        &quot;line_start&quot;: 278,
+        &quot;line_end&quot;: 278,
+        &quot;quote&quot;: &quot;200† 43.4k – – 0.717 0.659 15790 20.5&quot;
+      },
+      {
+        &quot;line_start&quot;: 283,
+        &quot;line_end&quot;: 283,
+        &quot;quote&quot;: &quot;run on Kev’s chunked path (one prefill of the state, probe rows in several batches).&quot;
+      },
+      {
+        &quot;line_start&quot;: 319,
+        &quot;line_end&quot;: 319,
+        &quot;quote&quot;: &quot;(b) bge-reranker-v2-m3 top-3 0.500 0.683 0.863 0.918 29&quot;
+      },
+      {
+        &quot;line_start&quot;: 320,
+        &quot;line_end&quot;: 320,
+        &quot;quote&quot;: &quot;(c) Glance top-3, adapter off 0.543 0.718 0.762 0.865 378&quot;
+      },
+      {
+        &quot;line_start&quot;: 322,
+        &quot;line_end&quot;: 322,
+        &quot;quote&quot;: &quot;(c′) Glance top-3, adapter on 0.590 0.757 0.762 0.865 378&quot;
+      },
+      {
+        &quot;line_start&quot;: 325,
+        &quot;line_end&quot;: 325,
+        &quot;quote&quot;: &quot;(bt) bge-reranker-v2-m3 top-3, adapter off 0.503 0.684 0.863 0.918 24&quot;
+      },
+      {
+        &quot;line_start&quot;: 326,
+        &quot;line_end&quot;: 326,
+        &quot;quote&quot;: &quot;(ct) Glance trained top-3, adapter off 0.553 0.729 0.897 0.962 274&quot;
+      },
+      {
+        &quot;line_start&quot;: 328,
+        &quot;line_end&quot;: 328,
+        &quot;quote&quot;: &quot;(c′ t) Glance trained top-3, trained adapter on 0.577 0.747 0.897 0.962 274&quot;
+      },
+      {
+        &quot;line_start&quot;: 337,
+        &quot;line_end&quot;: 337,
+        &quot;quote&quot;: &quot;paired bootstrap 95% CI [+0.014, +0.076]).&quot;
+      },
+      {
+        &quot;line_start&quot;: 342,
+        &quot;line_end&quot;: 342,
+        &quot;quote&quot;: &quot;selection, but it does not show that the model has learned answer utility; our training labels are&quot;
+      },
+      {
+        &quot;line_start&quot;: 343,
+        &quot;line_end&quot;: 343,
+        &quot;quote&quot;: &quot;passage relevance, not answer quality.&quot;
+      },
+      {
+        &quot;line_start&quot;: 380,
+        &quot;line_end&quot;: 380,
+        &quot;quote&quot;: &quot;activated adapter reaches 0.740 / 0.351 nDCG@10 on SciFact / NFCorpus (packed_all, k=20),&quot;
+      },
+      {
+        &quot;line_start&quot;: 381,
+        &quot;line_end&quot;: 381,
+        &quot;quote&quot;: &quot;against 0.744 / 0.351 for the control&quot;
+      },
+      {
+        &quot;line_start&quot;: 389,
+        &quot;line_end&quot;: 389,
+        &quot;quote&quot;: &quot;Continuing the cache gives EM/F1 0.61 / 0.750 against 0.59 / 0.754 for re-prefilling the&quot;
+      },
+      {
+        &quot;line_start&quot;: 390,
+        &quot;line_end&quot;: 390,
+        &quot;quote&quot;: &quot;top-3 passages, with a lower answer latency (138ms vs. 181ms median).&quot;
+      },
+      {
+        &quot;line_start&quot;: 393,
+        &quot;line_end&quot;: 393,
+        &quot;quote&quot;: &quot;In this mode the generator sees all passages; the reranking scores&quot;
+      },
+      {
+        &quot;line_start&quot;: 394,
+        &quot;line_end&quot;: 394,
+        &quot;quote&quot;: &quot;do not select its context.&quot;
+      },
+      {
+        &quot;line_start&quot;: 411,
+        &quot;line_end&quot;: 411,
+        &quot;quote&quot;: &quot;and the residual stream at the readout positions is passed&quot;
+      },
+      {
+        &quot;line_start&quot;: 412,
+        &quot;line_end&quot;: 412,
+        &quot;quote&quot;: &quot;through the final norm and the 256-dimensional pointer head outside the engine.&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致，arXiv:2610.40454v1 首次公開於 2026-10-29，符合年份門檻。所附原文未確認正式出版資訊。Glance 使用同一個凍結的 9B backbone，透過 LoRA 與 pointer head 讀取 hidden states，產生逐段 relevance scores。主方法依分數選取前三段作為生成輸入，表 5 確實量到 HotpotQA 的回答改善。然而，§3.6 與 §4.5 明確指出訓練標籤為 passage relevance，屬 retrieval 任務本身的監督。依 G07、T38 與 R47，該打分元件屬 learned controller，未另有合格的 interpretability readout。zero-shot 使用既有的一般決策 adapter，其任務分類輸出同樣未提供獨立的內部診斷讀數。Glance-Activated 在 §4.7 保留全部候選段落，原文明示 reranking scores 未決定生成 context，另缺讀數驅動的生成介入。共享 prefill、候選排序、context 選擇及下游問答對照均具重用價值，因此列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.40454v1&quot;,
+    &quot;source_sha256&quot;: &quot;630ba9ce8792d15637218895a3c3947e1e74fde20925a549e865a7fda0cff4d8&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2610.40454v1&quot;,
+    &quot;research_purpose&quot;: &quot;研究 RAG 系統能否在同一個常駐生成模型上共享候選段落的 prefill，完成 reranking 與問答，降低額外模型的記憶體需求及重複計算，並評估 retrieval 品質、回答品質、候選數量擴展、延遲與 cache reuse 的取捨。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

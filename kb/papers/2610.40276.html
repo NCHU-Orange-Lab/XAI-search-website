@@ -2,8 +2,269 @@
   &quot;id&quot;: &quot;2610.40276&quot;,
   &quot;title&quot;: &quot;TaskFrame: Connecting Task-Level Planning with Frame-Level Control for Game Agents&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.40276&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.40276&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;以 goal token 的 hidden state 銜接 task planner 與 frame controller，搭配 dependency-aware GRPO、逐影格動作預測、目標條件消融及 Minecraft closed-loop 評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;遊戲觀測影格、高階指令、GameHorizon Suite 的 atomic instructions 與先後依賴標註，以及 planner 生成的計畫。&quot;,
+        &quot;output&quot;: &quot;依步數一致性、必要先後關係及其他順序一致性計算的 GRPO reward，以及經 SFT 與 GRPO 訓練的 planner。&quot;,
+        &quot;model&quot;: &quot;Qwen3.5-9B vision-language planner。凍結 vision encoder，訓練 language model 與 multimodal connector。&quot;,
+        &quot;timing&quot;: &quot;Stage 1，先執行 SFT，再以 dependency-aware GRPO 調整 planner。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1、式（3）至（10）、§4.3、表 2、附錄 A.1–A.5（L175–222、L324–335、L367–381、L620–687）。表 2 的 backbone、SFT、GRPO 設定分別取得 SSF1 0.2874、0.3312、0.3459，Task2 accuracy 分別為 23.2%、38.8%、40.0%，Unparsed 分別為 23.2%、14.0%、11.6%。SSF1 不提供目標步數，Task2 提供目標步數，共 250 題。§4.1 將 SSF1 評測集概述為 2.1K，附錄 A.1 與 A.2 明列 2,200 筆，採附錄的精確數字。&quot;,
+        &quot;missing&quot;: &quot;reward 來自生成計畫與外部參考標註的確定性比對。依 G08 缺合格內部讀數或對中間推理的獨立語義評讀。附錄 A.4 的權重分析使用標註圖統計，也未讀取模型內部狀態。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;VPT-100h 的遊戲影格、人工動作紀錄及對應的 atomic instruction。Stage 2 以凍結的通用 Qwen3.5-9B 產生 goal embedding。Stage 3 改用經過 GRPO 訓練的 planner 所產生的 goal token hidden state。&quot;,
+        &quot;output&quot;: &quot;以 goal embedding 為條件的 frame controller，以及經 joint alignment 調整的 planner LoRA adapters。&quot;,
+        &quot;model&quot;: &quot;Qwen3.5-9B planner、30 層 causal Transformer controller、凍結的 SigLIP visual encoder、MLP projection 與混合動作輸出頭。&quot;,
+        &quot;timing&quot;: &quot;Stage 2 執行 controller pretraining，Stage 3 依動作預測目標共同更新 controller 與 planner 的 LoRA adapters。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2–3.3、式（13）至（15）、§4.4、表 3、附錄 B.1、B.3、表 8 與附錄 C.6（L242–272、L337–346、L382–389、L699–717、L726–733、L742–759、L812–814、L826–831）。在 50 個與訓練資料分離的 clips 上，TaskFrame 的 Key macro-F1、Button macro-F1、Camera RMSE 分別為 0.27、0.49、5.6°，Cascade (text) 為 0.24、0.45、5.9°，Controller only 為 0.16、0.32、6.8°，Planner only 為 0.21、0.38、6.6°，Oracle goals 為 0.29、0.52、5.4°。&quot;,
+        &quot;missing&quot;: &quot;Stage 2 的通用 encoder 未提供合格的獨立讀數。Stage 3 雖使用同系統 planner，原始 hidden state 經 MLP projection 後作為動作預測特徵，依 T38 與 Q02 缺獨立讀數。附錄 B.3 的輔助動作描述與未來影格預測亦未提供讀數驅動的選擇決策。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;每項任務開始時取得的高階指令與影格、當前 atomic goal 的 cached embedding、近期影格及先前動作。&quot;,
+        &quot;output&quot;: &quot;每個遊戲步驟的離散鍵盤與滑鼠按鍵動作，以及連續視角變化。&quot;,
+        &quot;model&quot;: &quot;TaskFrame 的 adapted vision-language planner 與 causal Transformer frame controller，於 Minecraft／MineStudio 執行。&quot;,
+        &quot;timing&quot;: &quot;推論時每項高階任務執行一次 planner，controller 以 20 Hz 逐影格運作，使用 21 個影格的 context。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 圖 1–2、§3.1–3.4、§4.1–4.2、表 1、附錄 C.1 與表 9（L51–77、L161–168、L223–249、L273–279、L286–320、L762–768、L792–800）。表 1 在 3 個 seeds 下，每個 seed 的每項戰鬥任務測試 12 個 episodes，每項採礦任務測試 6 個 episodes。TaskFrame 的兩類平均成功率分別為 51±7.0% 與 96±6.2%，JARVIS-VLA-7B 為 31±6.6% 與 100±5.3%，STEVE-1 為 13±5.2% 與 62±9.2%，VPT-BC 為 15±5.4% 與 38±9.2%，VPT-RL 為 8±4.5% 與 29±8.8%。± 為作者以二項分布估計的跨 seeds 標準差。&quot;,
+        &quot;missing&quot;: &quot;實際動作與環境重觀測已獲驗證。逐影格更新使用一般視覺特徵及動作歷史，cached goal embedding 也未經獨立判讀。依 G03，環境重觀測仍須搭配合格內部讀數才能成立正式 L2。作者在 §5 明示未實作自主判定 atomic goal 完成與失敗後重新規劃。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;固定的已訓練模型，以及正常目標、空目標、錯置目標或未提供影像給 planner 的目標條件。&quot;,
+        &quot;output&quot;: &quot;不同目標條件下的實際任務成功率及逐任務比較。&quot;,
+        &quot;model&quot;: &quot;相同的 TaskFrame planner–controller 系統。&quot;,
+        &quot;timing&quot;: &quot;推論期控制實驗，固定模型並替換提供的目標條件。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.4、表 4、附錄 C.5、表 10（L347–352、L390–396、L807–811、L818–825）。每個 seed 的每項戰鬥任務測試 48 個 episodes，共 3 個 seeds。完整設定平均成功率為 51±3.5%，Empty goal 為 25±3.0%，Mismatched goal 為 13±2.3%，Planner w/o observation 為 31±3.1%。兩個表中的 ± 為二項分布估計的跨 seeds 標準差。表 4 與表 1 的評測 episodes 數不同，因此完整設定的誤差值分別保留。&quot;,
+        &quot;missing&quot;: &quot;此實驗證明目標條件及視覺資訊影響控制結果。條件由實驗者指定，未由模型內部診斷選出，也未將消融結果回用於後續決策，依 G10 屬驗證元件。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;相同的動作預測訓練資料、訓練排程與 held-out VPT-100h 影格，分別使用 discrete bins 與 flow matching camera head。&quot;,
+        &quot;output&quot;: &quot;視角 yaw 與 pitch 的預測值及 MAE。&quot;,
+        &quot;model&quot;: &quot;兩個僅 camera head 不同的 frame controllers。&quot;,
+        &quot;timing&quot;: &quot;訓練後的離線動作預測比較。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.4、表 5、附錄 B.4（L353–363、L397–399、L734–738）。Discrete bins 的 yaw MAE 為 2.1°、pitch MAE 為 1.2°，flow matching 分別為 1.7° 與 1.0°。&quot;,
+        &quot;missing&quot;: &quot;此比較驗證輸出頭設計對連續動作預測誤差的影響，缺少依 interpretability readout 選擇或調整輸出頭的決策。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;原始 JARVIS-VLA 任務設定與受評估模型的遊戲觀測。&quot;,
+        &quot;output&quot;: &quot;不同環境配置下的任務成功率，以及需要額外探索時的失敗結果。&quot;,
+        &quot;model&quot;: &quot;TaskFrame 與 JARVIS-VLA-7B。&quot;,
+        &quot;timing&quot;: &quot;附錄補充的 closed-loop 評測，使用 3 個 seeds，每個 seed 的每項任務測試 12 個 episodes。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 附錄 C.7、表 11（L832–846）。TaskFrame 在 Kill zombie 與 Mine stone 的成功率分別為 83±11.4% 與 0±5.6%，JARVIS-VLA-7B 分別為 42±14.3% 與 17±11.4%。作者將採礦失敗歸因於額外的搜尋需求、短 context 與訓練資料中較少見的探索行為。&quot;,
+        &quot;missing&quot;: &quot;此結果提供跨環境評測及負結果。作者未實作依內部讀數偵測探索失敗並觸發重新規劃的控制機制。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;主要控制路徑缺少獨立於端到端動作預測的合格 interpretability readout。原始 goal embedding 僅作為學得映射的輸入。作者明示解碼文字未傳入主要 controller，原子目標切換也仰賴外部執行程序。現有成功率與消融結果可驗證目標條件的作用，尚無合格讀數驅動控制決策的同設定證據。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;相近但未符合&quot;,
+        &quot;reason&quot;: &quot;§3.1 式（12）直接取出 goal token 的 hidden state，表 8 說明其後接 MLP projection。該向量作為 learned controller 的輸入，未經獨立統計判讀，也未直接用於覆寫或內插既有激活，依 T38 不成立 read.10。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.09&quot;,
+        &quot;relation&quot;: &quot;僅對照設定相近&quot;,
+        &quot;reason&quot;: &quot;§3.4 明示主要 controller 不接收解碼後的計畫文字。表 3 的 Cascade (text) 將解碼後的 atomic instructions 傳給 Stage-2 controller，但原文將其定位為比較階層架構與 joint alignment 的對照，依 T03 不另立正式列。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.13&quot;,
+        &quot;relation&quot;: &quot;語義相近但未符合&quot;,
+        &quot;reason&quot;: &quot;每個 goal token 對應一項具語義的 atomic instruction，但 controller 實際使用整個連續 hidden state。原文未建立具有可分辨概念值或原型的控制介面，也未依概念值決定介入。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.12&quot;,
+        &quot;relation&quot;: &quot;未符合&quot;,
+        &quot;reason&quot;: &quot;§3.1 的 dependency-aware GRPO 使用 Hungarian assignment、文字相似度、步數與標註的先後關係計算 reward。判分由確定性規則完成，依 G08 與 S14 不成立 read.12。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/reward / preference signal&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;§3.1 式（5）至（10）的步數與順序分數共同構成 GRPO reward。該元件可對照訓練期的 reward 寫入面，但分數依據為生成計畫與外部標註。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/becomes objective&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;planner 訓練將步數一致性與依賴順序分數納入 GRPO objective，具備可重用的評分及最佳化流程。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/output selection&quot;,
+        &quot;relation&quot;: &quot;作用位置相近&quot;,
+        &quot;reason&quot;: &quot;§3.2 與 §3.4 的 controller 逐步產生遊戲控制動作，具有 G03 所述環境控制輸出的形式。缺少符合條件的內部讀數，無法據此成立正式 mech.06。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;TaskFrame: Connecting Task-Level Planning&quot;
+      },
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;with Frame-Level Control for Game Agents&quot;
+      },
+      {
+        &quot;line_start&quot;: 48,
+        &quot;line_end&quot;: 48,
+        &quot;quote&quot;: &quot;arXiv:2610.40276v1  [cs.CV]  29 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 198,
+        &quot;line_end&quot;: 198,
+        &quot;quote&quot;: &quot;For each input, generated steps are aligned one-to-one with reference steps using Hungarian assignment.&quot;
+      },
+      {
+        &quot;line_start&quot;: 217,
+        &quot;line_end&quot;: 217,
+        &quot;quote&quot;: &quot;R = 0.3Rk + 0.7Rord. (10)&quot;
+      },
+      {
+        &quot;line_start&quot;: 226,
+        &quot;line_end&quot;: 226,
+        &quot;quote&quot;: &quot;The hidden state at this position provides a continuous&quot;
+      },
+      {
+        &quot;line_start&quot;: 247,
+        &quot;line_end&quot;: 247,
+        &quot;quote&quot;: &quot;aout t = fϕ(z, ot0 :t, at0 :t−1; ain)&quot;
+      },
+      {
+        &quot;line_start&quot;: 255,
+        &quot;line_end&quot;: 255,
+        &quot;quote&quot;: &quot;Lact = Lkey + Lbtn + λmouseLmouse, (14)&quot;
+      },
+      {
+        &quot;line_start&quot;: 270,
+        &quot;line_end&quot;: 270,
+        &quot;quote&quot;: &quot;controller parameters and ∆ while the base planner weights remain frozen.&quot;
+      },
+      {
+        &quot;line_start&quot;: 276,
+        &quot;line_end&quot;: 276,
+        &quot;quote&quot;: &quot;these tokens are cached as (z1, . . . , zˆk) (Equation (12)).&quot;
+      },
+      {
+        &quot;line_start&quot;: 278,
+        &quot;line_end&quot;: 278,
+        &quot;quote&quot;: &quot;The decoded text is available for inspection and evaluation but is not passed to&quot;
+      },
+      {
+        &quot;line_start&quot;: 279,
+        &quot;line_end&quot;: 279,
+        &quot;quote&quot;: &quot;the controller.&quot;
+      },
+      {
+        &quot;line_start&quot;: 286,
+        &quot;line_end&quot;: 286,
+        &quot;quote&quot;: &quot;Table 1 Closed-loop success rate (%) on atomic Minecraft tasks over 3 evaluation seeds&quot;
+      },
+      {
+        &quot;line_start&quot;: 294,
+        &quot;line_end&quot;: 294,
+        &quot;quote&quot;: &quot;JARVIS-VLA-7B (Li et al., 2025a) 17 33 50 25 31 ±6.6 100 ±5.3&quot;
+      },
+      {
+        &quot;line_start&quot;: 295,
+        &quot;line_end&quot;: 295,
+        &quot;quote&quot;: &quot;TaskFrame (Ours) 67 58 42 35 51 ±7.0 96 ±6.2&quot;
+      },
+      {
+        &quot;line_start&quot;: 347,
+        &quot;line_end&quot;: 347,
+        &quot;quote&quot;: &quot;We keep the trained model fixed and change only the goal it receives,&quot;
+      },
+      {
+        &quot;line_start&quot;: 380,
+        &quot;line_end&quot;: 380,
+        &quot;quote&quot;: &quot;+ SFT 0.3312 38.8 14.0&quot;
+      },
+      {
+        &quot;line_start&quot;: 381,
+        &quot;line_end&quot;: 381,
+        &quot;quote&quot;: &quot;+ GRPO (TaskFrame planner) 0.3459 40.0 11.6&quot;
+      },
+      {
+        &quot;line_start&quot;: 387,
+        &quot;line_end&quot;: 387,
+        &quot;quote&quot;: &quot;Cascade (text) 0.24 0.45 5.9&quot;
+      },
+      {
+        &quot;line_start&quot;: 388,
+        &quot;line_end&quot;: 388,
+        &quot;quote&quot;: &quot;TaskFrame 0.27 0.49 5.6&quot;
+      },
+      {
+        &quot;line_start&quot;: 393,
+        &quot;line_end&quot;: 393,
+        &quot;quote&quot;: &quot;TaskFrame (full) 51 ±3.5&quot;
+      },
+      {
+        &quot;line_start&quot;: 394,
+        &quot;line_end&quot;: 394,
+        &quot;quote&quot;: &quot;Empty goal 25 ±3.0&quot;
+      },
+      {
+        &quot;line_start&quot;: 395,
+        &quot;line_end&quot;: 395,
+        &quot;quote&quot;: &quot;Mismatched goal 13 ±2.3&quot;
+      },
+      {
+        &quot;line_start&quot;: 396,
+        &quot;line_end&quot;: 396,
+        &quot;quote&quot;: &quot;Planner w/o observation 31 ±3.1&quot;
+      },
+      {
+        &quot;line_start&quot;: 410,
+        &quot;line_end&quot;: 410,
+        &quot;quote&quot;: &quot;The agent does not decide on its own when an atomic goal is done&quot;
+      },
+      {
+        &quot;line_start&quot;: 411,
+        &quot;line_end&quot;: 411,
+        &quot;quote&quot;: &quot;execution protocol to switch to the next goal, and it does not replan after a failure.&quot;
+      },
+      {
+        &quot;line_start&quot;: 749,
+        &quot;line_end&quot;: 749,
+        &quot;quote&quot;: &quot;Goal condition hidden state at the goal token, MLP projection&quot;
+      },
+      {
+        &quot;line_start&quot;: 826,
+        &quot;line_end&quot;: 826,
+        &quot;quote&quot;: &quot;atomic goals are advanced at the annotated segment boundaries&quot;
+      },
+      {
+        &quot;line_start&quot;: 840,
+        &quot;line_end&quot;: 840,
+        &quot;quote&quot;: &quot;JARVIS-VLA-7B 42 ±14.3 17 ±11.4&quot;
+      },
+      {
+        &quot;line_start&quot;: 841,
+        &quot;line_end&quot;: 841,
+        &quot;quote&quot;: &quot;TaskFrame (Ours) 83 ±11.4 0 ±5.6&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致，arXiv:2610.40276v1 標示首次公開日為 2026-10-29，符合年份門檻。正文另署 2026-10-30，未提供正式出版資訊。TaskFrame 確實在 Minecraft 執行逐影格控制，並量測實際任務成功率。然而，§3.1–3.4、式（12）至（15）及表 8 顯示，主要設定將 goal token 的原始 hidden state 經 MLP projection 送入以動作預測目標訓練的 causal Transformer controller。原文未提出獨立的概念判讀、內部統計或診斷分數來決定介入。依 G07、T38 與 Q02，這條路徑屬 learned controller，記 criterion-4。解碼後的計畫文字僅供監督、檢視與評測，主要設定明確未將文字傳給 controller，因此不成立 G08 的 read.09。表 3 的 Cascade (text) 是用於比較的設定。另依 G08，planner 的 GRPO reward 由生成計畫與外部標註經確定性公式比對取得，該訓練設定缺合格讀數，對應 criterion-1。表 4 的目標條件消融證實 controller 依賴目標資訊，但未建立獨立 interpretability readout。全文具有可重用的階層式控制架構、目標條件驗證及評測資料，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.40276v1&quot;,
+    &quot;source_sha256&quot;: &quot;1ef07a54ef49b9048bb6059a354cf7e5a78e4504bc1108379913b807a1afb2e3&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2610.40276v1&quot;,
+    &quot;research_purpose&quot;: &quot;研究如何將低頻率的視覺語言任務規劃與高頻率的遊戲動作控制串接，改善 Minecraft 的指令分解、動作預測及實際任務成功率，並評估目標條件、joint alignment 與 flow matching 對控制表現的影響。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

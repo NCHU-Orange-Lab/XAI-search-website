@@ -2,8 +2,283 @@
   &quot;id&quot;: &quot;2610.40002&quot;,
   &quot;title&quot;: &quot;How Much Should a VLA Trust Its Reasoning? Step-Level Guidance as a Measured Action-Value Function&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.40002&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.40002&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;CoC-CFG 的逐步 guidance 操作、以實測 action value 訓練的 Q-adaptive controller、離線分支評分與反覆擬合程序，以及 Alpasim 和 Waymo 的規劃與駕駛評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;凍結的 Alpamayo 1.5 在完整 context 與移除 reasoning span 的 context 下產生的兩個速度輸出，以及當步 guidance weight。&quot;,
+        &quot;output&quot;: &quot;經重加權的生成速度與下一步 latent，最終解碼為駕駛軌跡。&quot;,
+        &quot;model&quot;: &quot;Alpamayo 1.5 的 VLM 與 flow-matching action expert，涵蓋視覺、文字與動作。&quot;,
+        &quot;timing&quot;: &quot;推論時的每個 Euler step。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3、圖 1、式（1）（L165–185、L219–237）定義 CoC-CFG。表 1（L306–319）在 358 個 Alpasim 保留場景中比較固定權重。w=0、w=1、w=0.5 的平均 reward 分別為 −1.1315、−1.1704、−1.0495。相對 w=1，後者的 displacement cost 降低 10.3%。&quot;,
+        &quot;missing&quot;: &quot;兩個速度均為 action expert 當次呼叫的輸出。固定權重依訓練場景的任務表現選定，缺合格內部讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;訓練場景中各候選 guidance weight 產生的完整計畫分數、同一狀態下的 anchor 分數及偏離 anchor 的成本。&quot;,
+        &quot;output&quot;: &quot;逐動作的相對價值標籤、擬合後的 critics 與供下一階段取得資料的 controller。&quot;,
+        &quot;model&quot;: &quot;凍結的 Alpamayo 1.5 與額外訓練的小型 critics。&quot;,
+        &quot;timing&quot;: &quot;部署前離線取得各階段標籤並反覆擬合。後續階段使用更新後的 controller 取得新資料。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4、圖 2、式（2）至（3）（L254–302、L333）明載標籤由完成計畫的分數差形成。表 1（L316–319）報告 Alpasim 第 1 至第 4 階段平均 reward 依序為 −0.9943、−0.9802、−0.9767、−0.9769。相對預設模型的 cost 降幅依序為 15.0%、16.3%、16.5%、16.5%。&quot;,
+        &quot;missing&quot;: &quot;監督目標是動作的任務價值，未提供內部性質、錯誤或其他合格 interpretability readout 的監督。分支量測也未建立模型內部元件的因果歸因。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;當步 context、生成狀態、前一步 guidance weight，以及 critics 對候選動作的預測。&quot;,
+        &quot;output&quot;: &quot;依 penalized argmax 選出的逐步 guidance weight，供 CoC-CFG 調整規劃輸出。&quot;,
+        &quot;model&quot;: &quot;Alpamayo 1.5 與 Q-adaptive guidance controller。&quot;,
+        &quot;timing&quot;: &quot;推論時每個 Euler step 重新決策。Waymo 設定使用 10 個 Euler steps。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4 式（4）、§5.2、表 3（L239–253、L334–340、L354–377、L392–405、L427–437）。Waymo 的 358 個保留影格中，第 2 階段 RFS 為 8.3032，預設 w=1 為 8.2363，最佳固定權重 w=0.75 為 8.2412，guidance rescale 為 8.2441，discrete SAC 為 8.2783，GRPO-style policy gradient 為 8.2493。第 4 階段為 8.2780，略低於 SAC。另一次評測中，逐步控制器四階段平均 RFS 為 8.1972，scene-level Q 為 8.1105，差值為 0.0867。&quot;,
+        &quot;missing&quot;: &quot;正文僅概述 critics 的輸入特徵來源，未證實有固定內部統計直接加入最終分數或具獨立消融證據。scene-level Q 屬對照設定，其監督同樣來自固定權重的任務分數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Alpasim 保留場景、各控制器輸出的駕駛計畫與模擬環境重新產生的觀測。&quot;,
+        &quot;output&quot;: &quot;open-loop displacement cost、closed-loop 通過場景數、肇責碰撞數、與紀錄軌跡的距離及綜合分數。&quot;,
+        &quot;model&quot;: &quot;Alpamayo 1.5 的第 3 階段 Q-adaptive controller、固定權重對照及 Alpasim 模擬器。&quot;,
+        &quot;timing&quot;: &quot;離線規劃評測及模擬駕駛期間。closed-loop 每個場景與每個設定各執行一次 rollout。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5.1、表 1–2（L306–332、L342–353、L382–390）。open-loop 使用 120 個訓練場景及 358 個保留場景。closed-loop 使用訓練池以外的 300 個場景。第 3 階段通過 262/300，肇責碰撞 7 次，平均最大軌跡差距 1.118 m，綜合分數 0.712。預設 w=1 依序為 252/300、13 次、1.232 m、0.695。anchor w=0.5 依序為 254/300、10 次、1.272 m、0.691。&quot;,
+        &quot;missing&quot;: &quot;已確認環境重觀測及實際控制結果。G03 所要求的合格內部讀數仍未成立，模擬環境形成閉環本身不足以建立正式收錄資格。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Waymo 官方隱藏測試集、經規則轉換的相機與車輛資料，以及第 2 階段 controller 產生的規劃結果。&quot;,
+        &quot;output&quot;: &quot;官方 RFS 與其他已發表方法的比較。&quot;,
+        &quot;model&quot;: &quot;凍結的 Alpamayo 1.5、規則式相機與車輛轉換、Q-adaptive guidance。&quot;,
+        &quot;timing&quot;: &quot;以保留資料選定第 2 階段後，進行官方隱藏測試。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5.2、表 4（L392–404、L410–426、L445–449）。完整系統的 RFS 為 8.135159，表列既有方法最高為 DriveMA-4B 的 8.079。此表為跨論文比較，未提供相同轉換條件下移除 controller 的隱藏測試結果。&quot;,
+        &quot;missing&quot;: &quot;完整系統已有獨立任務評測，但缺合格讀數及在隱藏測試集上隔離其作用的對照。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;固定 w=1 與 w=0 的兩條 rollout 在最後 Euler step 前的 latent 距離。&quot;,
+        &quot;output&quot;: &quot;依 late disagreement 與校準限制選擇 guidance weight 的 receding-horizon 規則。&quot;,
+        &quot;model&quot;: &quot;§5.2 所述 Waymo 規劃系統。&quot;,
+        &quot;timing&quot;: &quot;推論時逐 Euler step 評估候選 schedule。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5.2（L438–444）描述該規則及其訊號來源。表 3–4 未列出此規則的獨立評測數字，隱藏測試明確採用第 2 階段 Q-adaptive controller。&quot;,
+        &quot;missing&quot;: &quot;依 R27，兩條 rollout 的 sampled latent 距離不屬合格內部讀數。正文亦缺此規則的獨立量化結果及基準比較，無法確認其實際改善幅度。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;主方法已有逐步決策、實際介入及量化任務結果，但 critics 的監督來自完整計畫的任務分數差。正文未提供獨立的內部性質標籤、合格讀數近似目標，或固定內部統計直接決定控制分數的證據。late disagreement 規則另缺獨立的任務結果與對照。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§4 式（4）以 critics 的平均預測值扣除偏離 anchor 的成本，再從有限的 guidance weight 集合選取最高分者。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi2/learned controller&quot;,
+        &quot;label_zh&quot;: &quot;學得的控制器&quot;,
+        &quot;description_zh&quot;: &quot;透過訓練取得決策映射，根據當下狀態或讀數選擇介入動作或決定介入強度。控制器使用的訊號是否符合 interpretability readout 定義，須另行判定。&quot;,
+        &quot;relation&quot;: &quot;相符&quot;,
+        &quot;reason&quot;: &quot;critics 以各候選動作所產生的任務分數差作為回歸目標，負責決定逐步 guidance weight。依 G07，這類監督屬行為目標。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/decoding distribution&quot;,
+        &quot;label_zh&quot;: &quot;解碼分布&quot;,
+        &quot;description_zh&quot;: &quot;推論時直接改動生成模型當步的輸出分布、生成步驟的預測值或 guidance，亦涵蓋生成步驟之間的 latent 更新。&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;§3 式（1）直接調整 flow-matching expert 每個 Euler step 的輸出速度及後續 latent 更新，對應 B17 的生成步驟輸出介入。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/reweight decoding&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;CoC-CFG 以 guidance weight 調整兩個條件分支對當步生成結果的相對影響，對應 mech.06 的輸出重加權。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.06&quot;,
+        &quot;relation&quot;: &quot;用途相近，未符合定義&quot;,
+        &quot;reason&quot;: &quot;critics 雖執行回歸，監督目標是候選控制動作的最終任務價值。原文未提供明確內部性質或錯誤標籤，也未交代足以判定 nonlinear probe 的結構。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.08&quot;,
+        &quot;relation&quot;: &quot;量測形式相近，未符合定義&quot;,
+        &quot;reason&quot;: &quot;離線分支比較的是正式介入所使用的 guidance weight，並以完成計畫的任務分數決定其價值。未另外量測模型內部元件的因果貢獻或擬合逐元件歸因。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.10&quot;,
+        &quot;relation&quot;: &quot;統計形式相近，未符合讀取範圍&quot;,
+        &quot;reason&quot;: &quot;§5.2 的 late disagreement 計算兩個 rollout 在最後 Euler step 前的 latent 距離。依 R27，這些 sampled latent 屬生成步驟的輸出層級。主方法也未證實另有符合 G07 的固定內部統計直接參與控制。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;How Much Should a VLA Trust Its Reasoning?&quot;
+      },
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;Step-Level Guidance as a Measured Action-Value Function&quot;
+      },
+      {
+        &quot;line_start&quot;: 84,
+        &quot;line_end&quot;: 84,
+        &quot;quote&quot;: &quot;arXiv:2610.40002v1  [cs.RO]  29 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 103,
+        &quot;line_end&quot;: 103,
+        &quot;quote&quot;: &quot;each Euler step along the line through the two velocities.&quot;
+      },
+      {
+        &quot;line_start&quot;: 172,
+        &quot;line_end&quot;: 172,
+        &quot;quote&quot;: &quot;mayo planners C is the VLM’s key–value cache. The expert&quot;
+      },
+      {
+        &quot;line_start&quot;: 225,
+        &quot;line_end&quot;: 225,
+        &quot;quote&quot;: &quot;v(xk, tk, Cfull) − v(xk, tk, Cref)&quot;
+      },
+      {
+        &quot;line_start&quot;: 246,
+        &quot;line_end&quot;: 246,
+        &quot;quote&quot;: &quot;is zero until the last step and then the score R(xK ) of the&quot;
+      },
+      {
+        &quot;line_start&quot;: 264,
+        &quot;line_end&quot;: 264,
+        &quot;quote&quot;: &quot;label A(sk, a) = Gπ (sk, a) − Gπ (sk, a0) isolates the effect&quot;
+      },
+      {
+        &quot;line_start&quot;: 268,
+        &quot;line_end&quot;: 268,
+        &quot;quote&quot;: &quot;is supervised regression on measured values.&quot;
+      },
+      {
+        &quot;line_start&quot;: 294,
+        &quot;line_end&quot;: 294,
+        &quot;quote&quot;: &quot;Iterating The fitted controller πn becomes the next be-&quot;
+      },
+      {
+        &quot;line_start&quot;: 307,
+        &quot;line_end&quot;: 307,
+        &quot;quote&quot;: &quot;reward (negative displacement cost) over 358 scenes, and the cost&quot;
+      },
+      {
+        &quot;line_start&quot;: 312,
+        &quot;line_end&quot;: 312,
+        &quot;quote&quot;: &quot;w=1 (default) −1.1704 –&quot;
+      },
+      {
+        &quot;line_start&quot;: 313,
+        &quot;line_end&quot;: 313,
+        &quot;quote&quot;: &quot;best fixed w=0.5 (anchor) −1.0495 +10.3 %&quot;
+      },
+      {
+        &quot;line_start&quot;: 315,
+        &quot;line_end&quot;: 315,
+        &quot;quote&quot;: &quot;GRPO, best checkpoint −1.0091 +13.8 %&quot;
+      },
+      {
+        &quot;line_start&quot;: 318,
+        &quot;line_end&quot;: 318,
+        &quot;quote&quot;: &quot;ours, stage n=3 (driven in Table 2) −0.9767 +16.5 %&quot;
+      },
+      {
+        &quot;line_start&quot;: 328,
+        &quot;line_end&quot;: 328,
+        &quot;quote&quot;: &quot;passed at-fault coll. dist. to log (m) ↓ score ↑&quot;
+      },
+      {
+        &quot;line_start&quot;: 330,
+        &quot;line_end&quot;: 330,
+        &quot;quote&quot;: &quot;w=0.5 (anchor) 254/300 10 1.272 0.691&quot;
+      },
+      {
+        &quot;line_start&quot;: 331,
+        &quot;line_end&quot;: 331,
+        &quot;quote&quot;: &quot;w=1 (default) 252/300 13 1.232 0.695&quot;
+      },
+      {
+        &quot;line_start&quot;: 332,
+        &quot;line_end&quot;: 332,
+        &quot;quote&quot;: &quot;ours 262/300 7 1.118 0.712&quot;
+      },
+      {
+        &quot;line_start&quot;: 337,
+        &quot;line_end&quot;: 337,
+        &quot;quote&quot;: &quot;with ¯Q the mean of the critics Qm. The critics read features&quot;
+      },
+      {
+        &quot;line_start&quot;: 338,
+        &quot;line_end&quot;: 338,
+        &quot;quote&quot;: &quot;of sk, computed from the context and from what the denois-&quot;
+      },
+      {
+        &quot;line_start&quot;: 354,
+        &quot;line_end&quot;: 354,
+        &quot;quote&quot;: &quot;Table 3. Waymo, held-out, Alpamayo 1.5. RFS on the 358&quot;
+      },
+      {
+        &quot;line_start&quot;: 363,
+        &quot;line_end&quot;: 363,
+        &quot;quote&quot;: &quot;fixed w=0.75 8.2412 +0.062&quot;
+      },
+      {
+        &quot;line_start&quot;: 364,
+        &quot;line_end&quot;: 364,
+        &quot;quote&quot;: &quot;fixed w=1.0 (default, anchor) 8.2363 +0.067&quot;
+      },
+      {
+        &quot;line_start&quot;: 373,
+        &quot;line_end&quot;: 373,
+        &quot;quote&quot;: &quot;discrete SAC [3] 8.2783 +0.025&quot;
+      },
+      {
+        &quot;line_start&quot;: 375,
+        &quot;line_end&quot;: 375,
+        &quot;quote&quot;: &quot;scene-level Q, one w per scene‡ 8.1105 +0.0867&quot;
+      },
+      {
+        &quot;line_start&quot;: 376,
+        &quot;line_end&quot;: 376,
+        &quot;quote&quot;: &quot;Q-adaptive guidance (ours), n=2 8.3032&quot;
+      },
+      {
+        &quot;line_start&quot;: 377,
+        &quot;line_end&quot;: 377,
+        &quot;quote&quot;: &quot;stages n=1 / 3 / 4 8.2917 / 8.2922 / 8.2780&quot;
+      },
+      {
+        &quot;line_start&quot;: 425,
+        &quot;line_end&quot;: 425,
+        &quot;quote&quot;: &quot;DriveMA-4B [36] 8.079&quot;
+      },
+      {
+        &quot;line_start&quot;: 426,
+        &quot;line_end&quot;: 426,
+        &quot;quote&quot;: &quot;Alpamayo 1.5 + Q-adaptive guidance 8.135159&quot;
+      },
+      {
+        &quot;line_start&quot;: 439,
+        &quot;line_end&quot;: 439,
+        &quot;quote&quot;: &quot;the distance between the latents of the constant w=1 and&quot;
+      },
+      {
+        &quot;line_start&quot;: 440,
+        &quot;line_end&quot;: 440,
+        &quot;quote&quot;: &quot;w=0 rollouts entering the last Euler step, exists only after&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致，arXiv:2610.40002v1 首次公開於 2026-10-29，符合年份門檻。所附原文未確認正式出版資訊。§3 的 CoC-CFG 使用完整與移除 reasoning span 兩種條件下的 action expert 輸出速度差，依 S02、R28 屬每次 action denoiser 呼叫的輸出。§4 的 Q-adaptive guidance 以不同 guidance weight 所得完整計畫的任務分數差訓練 critics，屬 G07 所定的行為目標監督。原文未證實另有合格的內部統計直接參與控制分數或經獨立消融驗證。依 G04、G07 及 U03，主要設定缺合格 interpretability readout，優先記 criterion-1。§5.2 的 late disagreement 規則使用兩條 rollout 的 sampled latent 距離，依 R27 不構成合格內部讀數，且未報獨立量化結果。表 1–4 已驗證控制器對實際規劃輸出與模擬駕駛表現的影響，具可重用的控制、介入及評測元件，因此列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.40002v1&quot;,
+    &quot;source_sha256&quot;: &quot;1634b34016717f93d2bb430c64d047738fadedd545646f608d10f45bc6a14f96&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2610.40002v1&quot;,
+    &quot;research_purpose&quot;: &quot;研究 reasoning VLA 應如何逐步調整推理內容對動作規劃的影響，評估以實測 action value 訓練的控制器能否改善凍結模型的軌跡規劃品質與模擬駕駛表現。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.06.html">查有 read.06 · 非線性探測 的正式 loop</a></p><p><a href="../class-read.08.html">查有 read.08 · 元件的因果定位 的正式 loop</a></p><p><a href="../class-read.10.html">查有 read.10 · 模型內部統計量 的正式 loop</a></p></main></html>
