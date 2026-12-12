@@ -2,8 +2,317 @@
   &quot;id&quot;: &quot;2611.13356&quot;,
   &quot;title&quot;: &quot;When Are Predictions Enough? An Evaluation Protocol for Frozen Expert Composition&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2611.13356&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2611.13356&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;比較 frozen experts 的 prediction-space 與 feature-space 介面，提供線性與非線性 combiner、PCA 與監督式降維對照、逐一移除專家的敏感度分析，以及控制資料重疊與基準強度的分組評測協定。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;DF40 的 21 個 frozen binary detectors 所提供的最終 logits、類別機率及其衍生值，包括成對差異、entropy、離散程度、二次交互作用和排名轉換。&quot;,
+        &quot;output&quot;: &quot;PS 系列的 real/fake 預測，以及依每個測試 fold 的 AUROC 回溯選出的 PS ceiling。&quot;,
+        &quot;model&quot;: &quot;視覺模態。專家涵蓋 CLIP-base、CLIP-large、Xception、SRM、RECCE 與 RFM。combiner 包括 probability averaging、logistic regression、MLP、XGBoost 及其變體。&quot;,
+        &quot;timing&quot;: &quot;專家保持凍結。combiner 在 TRAIN 擬合，使用 SELECT 或 TRAIN 內的 cross-validation 調整設定。PS ceiling 在評測後回溯選定。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1–3.2、§4.1–4.3、附錄 A 表 A2、附錄 F 表 A11（L199–231、L265–310、L787–836、L1163–1175、L1230–1240）。主要 standard split 專家池比較 20 種 PS 方法，LOGO 每個 fold 比較 22 個候選。arch6 的 LOGO PS ceiling macro AUROC 為 0.817，單獨使用 PS4 為 0.727。兩者是不同基準。&quot;,
+        &quot;missing&quot;: &quot;PS 系列所有輸入均來自最終預測或其函數，依 G04 缺合格內部讀數。PS ceiling 是評測參考，作者明示不作部署選擇規則。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;各 frozen expert 的 penultimate representation，arch6 每筆共 9,984 個特徵值，clip4 每筆共 4,096 個特徵值。&quot;,
+        &quot;output&quot;: &quot;FS1 直接以串接的原始特徵進行 L2-regularized logistic regression。FS2 逐專家投影後串接並以 MLP 分類。FSD 使用原始特徵搭配 XGBoost。&quot;,
+        &quot;model&quot;: &quot;DF40 視覺 deepfake detection。arch6 固定 face-swap 訓練資料並改變架構，clip4 固定 CLIP-large 架構並改變訓練資料，另含 strong4 與 weak6 等專家池。&quot;,
+        &quot;timing&quot;: &quot;訓練時僅擬合 combiner。FS2 的 expert dropout 為隨機訓練操作，評測時全部專家均啟用。推論時由固定的 combiner 產生任務預測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.3、§4.2、§5.1–5.3、表 1、附錄 A 表 A2、附錄 D 表 A9、附錄 F 表 A11–A12（L232–244、L281–300、L315–357、L375–389、L837–868、L882–887、L1101–1113、L1163–1179、L1198–1204）。arch6 LOGO 的 macro AUROC 為 PS ceiling 0.817、FS1 0.898、FS2 0.896、FSD 0.869。FS1 相對 PS ceiling 增加 0.081，八個生成器中七個較佳，近似 bootstrap 95% CI 為 [+0.024, +0.140]，三項配對檢定均未達 p &lt; 0.05。FS2 相對 FS1 為 −0.002，95% CI 為 [−0.018, +0.012]。clip4、strong4、weak6 的 FS1 相對各自 PS ceiling 分別為 −0.074、−0.060、−0.102。差值依原文未四捨五入的數值計算。&quot;,
+        &quot;missing&quot;: &quot;主要 FS 設定將既有專家的原始 activation 作為任務分類器輸入。缺少以獨立診斷讀數決定介入的環節。無 selective routing，亦未評測依讀數切換或調整專家的 gate。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;arch6 的六組 penultimate features、TRAIN 的 real/fake 標籤，以及未使用標籤的 feature covariance。&quot;,
+        &quot;output&quot;: &quot;每個專家提供兩個 PCA values 或兩個 label-fitted values，共 12 個數值，再由 FS1 分類。另提供 participation ratio、k95、k99 和 t-SNE 表徵分析。&quot;,
+        &quot;model&quot;: &quot;arch6 與 clip4 的 frozen vision experts、PCA、logistic directions 及線性 combiner。附錄另有 FSA、FSB、FSC 等投影與容量對照。&quot;,
+        &quot;timing&quot;: &quot;降維映射與最終 FS1 均在 TRAIN 擬合。LOGO 逐 fold 重新擬合。表徵維度與視覺化分析另外使用彙整的測試資料。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5.2、附錄 B 表 A3、附錄 D.1–D.4 表 A8–A9、圖 A1–A2（L358–374、L953–965、L1016–1059、L1094–1125）。arch6 LOGO 的 macro AUROC 為 12 個 PCA values 0.730、12 個 label-fitted values 0.880、完整 FS1 0.898、PS4 0.727、完整 PS ceiling 0.817。PCA 相對 PS4 的差為 +0.003，95% CI 為 [−0.026, +0.033]。label-fitted values 相對完整 FS1 為 −0.018，95% CI 為 [−0.043, −0.001]。表 A8 的 arch6 feature 與 logit participation ratio 分別為 47.5 與 2.55。表 A3 的 clip4 standard split 上，FSA、FSB、FSC 的 macro AUROC 分別為 0.977、0.941、0.969。&quot;,
+        &quot;missing&quot;: &quot;PCA 為既有外部專家特徵的降維對照，label-fitted directions 使用下游分類任務標籤。作者未將表徵診斷結果轉為獨立的模型控制決定，也未證明維度差異對效果的因果作用。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;完整 clip4 或 arch6 專家池，以及逐一移除一個專家後的縮減專家池。&quot;,
+        &quot;output&quot;: &quot;每個縮減專家池重新訓練 FS2 後的 macro AUROC，以及完整專家池減去縮減專家池的 AUROC 差。&quot;,
+        &quot;model&quot;: &quot;DF40 frozen vision experts 與 FS2。clip4 的投影維度為 32，arch6 為 256。&quot;,
+        &quot;timing&quot;: &quot;在受資料重疊影響的 standard split 上，逐一移除專家並重新訓練，使用八個 seeds，保留原本的最佳化與 checkpoint 選擇程序。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 附錄 E 表 A10（L1129–1155）。clip4 完整 FS2 的 macro AUROC 為 0.980，移除單一專家後約下降 0.003–0.010。arch6 完整 FS2 為 0.969，移除 fs-clip-large 後為 0.943，下降 0.026，其餘移除設定的變化至多為 0.003。作者指出未重新擬合 PS baselines，亦未提供這些差值的不確定區間。&quot;,
+        &quot;missing&quot;: &quot;移除實驗是逐項敏感度診斷，未以所得效應決定下一次介入或正式部署的專家子集。缺讀數驅動的選擇與後續控制效果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;DF40 的 sample identifiers、影像路徑、cached features、生成器群組及 TRAIN／SELECT／TEST 資料分割。&quot;,
+        &quot;output&quot;: &quot;LOGO 的八個 folds、排除重疊資料後的訓練集合、去重敏感度估計，以及 strict path-disjoint refit 和 matched random removal 對照。&quot;,
+        &quot;model&quot;: &quot;DF40 的 PS 與 FS combiners。資料重疊檢查使用既有 frozen experts 的 cached features。&quot;,
+        &quot;timing&quot;: &quot;在 combiner 擬合與模型選擇之前建立各 fold 的資料分割，另行重訓以檢查去重方式對評測結果的影響。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.5、§4.1–4.2、§5.4、附錄 A 表 A1、附錄 F 表 A14（L251–258、L274–295、L402–410、L701–726、L737–766、L1156–1162、L1253–1274）。standard split 的 17,925 筆測試列中，11,886 筆（66.3%）與 TRAIN 或 SELECT 路徑相同，12,893 筆（71.9%）的 cached df40-clip-large features 相符。arch6 LOGO 去除重複訓練資料後，FS1 相對 PS ceiling 的 macro AUROC 差由 +0.081 變為 +0.078，勝出 folds 由 7/8 變為 6/8。strict path-disjoint refit 的 FS1 為 0.536、PS 為 0.764，差為 −0.228。matched random removal 的三個 seeds 平均差為 +0.149。後兩者使用原始十種 PS 方法，資料來源涵蓋程度仍不相同。&quot;,
+        &quot;missing&quot;: &quot;特徵一致性比對用於評測污染控制，依 G05 缺合格的同系統讀數。作者亦指出資料組成與來源多樣性同時改變，無法單獨估計移除重疊的因果效果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;不同 PS 基準集合、專家池、生成器群組、分割協定及逐組 AUROC、AUPRC 與類別比例。&quot;,
+        &quot;output&quot;: &quot;四項評測設計敏感度分析、逐組差值、勝出次數、paired bootstrap 區間、配對檢定，以及可重用的 Evaluation Protocol Card。&quot;,
+        &quot;model&quot;: &quot;主要實驗涵蓋 DF40 的 21 個 frozen detectors、九個 standard-split 專家池及四個 LOGO 專家池。附錄補充三分類與 20 個 frozen speech experts 的評測。&quot;,
+        &quot;timing&quot;: &quot;各 combiner 完成預測後進行分組比較、基準敏感度分析與不確定性估計。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5.4 表 2、附錄 F–J 表 A12、A15、A18–A22（L390–460、L1192–1204、L1237–1252、L1284–1311、L1317–1324、L1394–1426、L1463–1491、L1505–1525、L1526–1629）。weak6 standard split 只比較 PS1–PS3 時，FS1 的表面優勢為 +0.232，納入 PS4 後為 +0.060，相差 0.172 AUROC。arch6 LOGO 的 FS1 相對依 AUROC 選出的 PS 對照，macro AUPRC 增加 0.080。表 A18 的三分類 mean fold macro OvR AUROC 為 PS3-K3 0.954、FS1-K3 0.933、FS2-K3 0.945。表 A20 的 SpeechFake 八組 macro AUROC 為 PS 0.961、FS 0.960，差為 −0.0007。PartialSpoof 的 25,000 筆 pooled utterance AUROC 為 PS 0.974、FS 0.987，差為 +0.0133。兩個語音實驗的彙總單位與選擇程序不同。&quot;,
+        &quot;missing&quot;: &quot;評測協定可用來驗證未來的讀數介入方法。本文的基準排序依任務表現完成，語音層位亦依評測 AUROC 選取，沒有合格的內部讀數驅動介入。附錄三分類與語音設定屬探索性補充，未建立獨立正式 loop。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;主要設定缺少合格的 interpretability readout，以及由此讀數決定、可與一般任務分類區分的介入。PCA、表徵維度與專家移除分析具有可重用的診斷資訊，但未形成由診斷結果驅動後續模型改動並驗證其效果的完整流程。資料去重屬評測設計，使用既有外部專家的特徵，不能直接視為合格的資料篩選 loop。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;pi&quot;,
+      &quot;U&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;部分相符&quot;,
+        &quot;reason&quot;: &quot;附錄 D 的 PCA、covariance eigenvalues、participation ratio 與表徵維度統計符合 internal statistics 的計算形式。主要 FS1 與 FS2 則直接接收原始表徵，且未以這些診斷統計決定介入。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.05&quot;,
+        &quot;relation&quot;: &quot;形式相近&quot;,
+        &quot;reason&quot;: &quot;附錄 D.4 的 label-fitted values 由兩個 logistic directions 取得，形式接近線性 probe。其監督標籤直接對應 real/fake 分類任務，所得數值用於輸入寬度對照，依 G07 不構成獨立的性質診斷與控制讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.08&quot;,
+        &quot;relation&quot;: &quot;診斷方法相近&quot;,
+        &quot;reason&quot;: &quot;附錄 E 逐一移除專家並重訓 FS2，以完整與縮減專家池的 macro AUROC 差量測條件性影響。作者未以該影響量決定後續專家配置，且重訓同時改變可用表徵與 combiner 大小。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/select / filter data&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;LOGO 排除與保留測試影像具有相同 cached features 的資料列，附錄 A 另比較移除重複訓練資料的結果。此操作可對照整筆資料篩選，但使用既有專家特徵控制評測重疊，缺合格的同系統讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/training data&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;LOGO 與重複資料敏感度實驗直接改變 combiner 的 TRAIN／SELECT 資料組成。研究用途是檢查評測設計對估計結果的影響。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/delete / prune&quot;,
+        &quot;relation&quot;: &quot;操作相近&quot;,
+        &quot;reason&quot;: &quot;附錄 E 測試移除個別專家後重新訓練的結果。移除對象依序遍歷，沒有依先前量得的貢獻選擇正式剪枝對象。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;評測選擇程序相近&quot;,
+        &quot;reason&quot;: &quot;PS ceiling 依測試 AUROC 回溯選出最佳對照，strong4 與 weak6 亦參考個別專家的測試表現。這些選擇依據是任務輸出指標，作者明確限制其用途，不能當作部署時的讀數控制器。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;When Are Predictions Enough? An Evaluation&quot;
+      },
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;Protocol for Frozen Expert Composition&quot;
+      },
+      {
+        &quot;line_start&quot;: 46,
+        &quot;line_end&quot;: 46,
+        &quot;quote&quot;: &quot;40th Conference on Neural Information Processing Systems (NeurIPS 2026). Track on Evaluations and Datasets.&quot;
+      },
+      {
+        &quot;line_start&quot;: 47,
+        &quot;line_end&quot;: 47,
+        &quot;quote&quot;: &quot;arXiv:2611.13356v1  [cs.LG]  9 Nov 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 102,
+        &quot;line_end&quot;: 102,
+        &quot;quote&quot;: &quot;baselines, with all experts frozen throughout and only the combiner trained.&quot;
+      },
+      {
+        &quot;line_start&quot;: 147,
+        &quot;line_end&quot;: 147,
+        &quot;quote&quot;: &quot;we do not route inputs but combine outputs across&quot;
+      },
+      {
+        &quot;line_start&quot;: 167,
+        &quot;line_end&quot;: 167,
+        &quot;quote&quot;: &quot;Our setting uses inherited frozen third-party experts and compares interfaces against&quot;
+      },
+      {
+        &quot;line_start&quot;: 204,
+        &quot;line_end&quot;: 204,
+        &quot;quote&quot;: &quot;in prediction-space assembly (PS), g sees only (y1, . . . ,yN ); in feature-space assembly (FS), g&quot;
+      },
+      {
+        &quot;line_start&quot;: 234,
+        &quot;line_end&quot;: 234,
+        &quot;quote&quot;: &quot;FS1 applies L2-regularized logistic regression directly to&quot;
+      },
+      {
+        &quot;line_start&quot;: 235,
+        &quot;line_end&quot;: 235,
+        &quot;quote&quot;: &quot;the concatenated raw features&quot;
+      },
+      {
+        &quot;line_start&quot;: 238,
+        &quot;line_end&quot;: 238,
+        &quot;quote&quot;: &quot;FS2 maps each expert’s features to a common dimension d through a learned projection&quot;
+      },
+      {
+        &quot;line_start&quot;: 239,
+        &quot;line_end&quot;: 239,
+        &quot;quote&quot;: &quot;and applies an MLP combiner&quot;
+      },
+      {
+        &quot;line_start&quot;: 291,
+        &quot;line_end&quot;: 291,
+        &quot;quote&quot;: &quot;We exclude rows whose cached features are identical to those of a held-out&quot;
+      },
+      {
+        &quot;line_start&quot;: 330,
+        &quot;line_end&quot;: 330,
+        &quot;quote&quot;: &quot;Table 1: FS1 versus the PS ceiling, measured by macro AUROC across the eight held-out generators.&quot;
+      },
+      {
+        &quot;line_start&quot;: 331,
+        &quot;line_end&quot;: 331,
+        &quot;quote&quot;: &quot;Under LOGO, the PS ceiling is selected retrospectively on each fold’s test data, favoring PS.&quot;
+      },
+      {
+        &quot;line_start&quot;: 334,
+        &quot;line_end&quot;: 334,
+        &quot;quote&quot;: &quot;arch6 LOGO 0.817 0.898 +0.081 7/8&quot;
+      },
+      {
+        &quot;line_start&quot;: 335,
+        &quot;line_end&quot;: 335,
+        &quot;quote&quot;: &quot;clip4 LOGO 0.921 0.846 −0.074 5/8&quot;
+      },
+      {
+        &quot;line_start&quot;: 336,
+        &quot;line_end&quot;: 336,
+        &quot;quote&quot;: &quot;strong4 LOGO 0.910 0.850 −0.060 5/8&quot;
+      },
+      {
+        &quot;line_start&quot;: 337,
+        &quot;line_end&quot;: 337,
+        &quot;quote&quot;: &quot;weak6 LOGO 0.721 0.619 −0.102 3/8&quot;
+      },
+      {
+        &quot;line_start&quot;: 353,
+        &quot;line_end&quot;: 353,
+        &quot;quote&quot;: &quot;−0.002, 95% CI [−0.018, +0.012]&quot;
+      },
+      {
+        &quot;line_start&quot;: 372,
+        &quot;line_end&quot;: 372,
+        &quot;quote&quot;: &quot;These controls suggest that the gain depends on which information reaches the combiner, but do not&quot;
+      },
+      {
+        &quot;line_start&quot;: 749,
+        &quot;line_end&quot;: 749,
+        &quot;quote&quot;: &quot;arch6 LOGO: FS1 − PS ceiling +0.081 [+0.024, +0.140], 7/8 +0.078 [+0.025, +0.135], 6/8&quot;
+      },
+      {
+        &quot;line_start&quot;: 1054,
+        &quot;line_end&quot;: 1054,
+        &quot;quote&quot;: &quot;Label-fitted values come from a logistic direction separating real from fake, followed by a&quot;
+      },
+      {
+        &quot;line_start&quot;: 1055,
+        &quot;line_end&quot;: 1055,
+        &quot;quote&quot;: &quot;second logistic direction fitted after projecting out the first. PCA instead retains two highest-variance&quot;
+      },
+      {
+        &quot;line_start&quot;: 1105,
+        &quot;line_end&quot;: 1105,
+        &quot;quote&quot;: &quot;PS4: XGBoost on logits 12 - 0.843 0.939 0.727 0.730&quot;
+      },
+      {
+        &quot;line_start&quot;: 1106,
+        &quot;line_end&quot;: 1106,
+        &quot;quote&quot;: &quot;FS1: Logistic regression on raw features 9,984 10.0K 0.966 0.965 0.898 0.846&quot;
+      },
+      {
+        &quot;line_start&quot;: 1107,
+        &quot;line_end&quot;: 1107,
+        &quot;quote&quot;: &quot;FS2: Learned projections + MLP 9,984 3.5M 0.969 0.980 0.896 0.893&quot;
+      },
+      {
+        &quot;line_start&quot;: 1109,
+        &quot;line_end&quot;: 1109,
+        &quot;quote&quot;: &quot;FS1 on 12 PCA values 12 13∗ 0.740 - 0.730 -&quot;
+      },
+      {
+        &quot;line_start&quot;: 1110,
+        &quot;line_end&quot;: 1110,
+        &quot;quote&quot;: &quot;FS1 on 12 label-fitted values 12 13∗ 0.958 - 0.880 -&quot;
+      },
+      {
+        &quot;line_start&quot;: 1130,
+        &quot;line_end&quot;: 1130,
+        &quot;quote&quot;: &quot;We remove each expert and retrain FS2, retaining the standard split, eight seeds, optimization and&quot;
+      },
+      {
+        &quot;line_start&quot;: 1143,
+        &quot;line_end&quot;: 1143,
+        &quot;quote&quot;: &quot;arch6 fs-clip-large 0.943 +0.026&quot;
+      },
+      {
+        &quot;line_start&quot;: 1173,
+        &quot;line_end&quot;: 1173,
+        &quot;quote&quot;: &quot;Macro AUROC 0.817 - 0.898 +0.081 0.896 +0.079&quot;
+      },
+      {
+        &quot;line_start&quot;: 1200,
+        &quot;line_end&quot;: 1200,
+        &quot;quote&quot;: &quot;FS1 versus PS ceiling +0.081 0.070 0.055 0.055 [+0.024, +0.140]&quot;
+      },
+      {
+        &quot;line_start&quot;: 1203,
+        &quot;line_end&quot;: 1203,
+        &quot;quote&quot;: &quot;Both intervals exclude zero, but none of the three tests reaches p &lt; 0.05.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1309,
+        &quot;line_end&quot;: 1309,
+        &quot;quote&quot;: &quot;FS1’s apparent advantage is therefore +0.232 versus +0.060: the +0.172 inflation in Table 2.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1482,
+        &quot;line_end&quot;: 1482,
+        &quot;quote&quot;: &quot;SpeechFake: eight held-out families 0.961 0.960 −0.0007 [−0.0033, +0.0020] Families, then utterances&quot;
+      },
+      {
+        &quot;line_start&quot;: 1483,
+        &quot;line_end&quot;: 1483,
+        &quot;quote&quot;: &quot;PartialSpoof: 25,000 utterances 0.974 0.987 +0.0133 [+0.0114, +0.0153] Utterances&quot;
+      },
+      {
+        &quot;line_start&quot;: 1533,
+        &quot;line_end&quot;: 1533,
+        &quot;quote&quot;: &quot;Joint expert optimization, selective routing, and many-class or structured-output&quot;
+      },
+      {
+        &quot;line_start&quot;: 1535,
+        &quot;line_end&quot;: 1535,
+        &quot;quote&quot;: &quot;no such gate was evaluated.&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2611.13356v1，首次公開日為 2026-11-09，並列 NeurIPS 2026 Track on Evaluations and Datasets，符合年份門檻。本文主要貢獻是 frozen expert composition 的評測協定。PS 系列僅使用專家的最終預測及其衍生統計，依 G04 缺合格讀數。FS1、FS2 與 FSD 直接用既有專家的原始表徵訓練下游任務分類器，未以獨立的 interpretability readout 決定介入，依 G05、G07 與 T38 不成立正式 loop。§5.2 的 PCA 與 label-fitted width controls 用於比較資訊保留程度，未據此控制專家或另外決定模型介入。附錄 E 的逐一移除專家與重訓只量測敏感度，依 G10 屬診斷。LOGO 的特徵比對用於控制評測資料重疊，未建立同系統合格讀數驅動的改善方法。附錄 J.2 明示未評測 selective routing 或 gate。本文具有可重用的表徵比較、資料切分、基準設計及負結果，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2611.13356v1&quot;,
+    &quot;source_sha256&quot;: &quot;bea377f28c7bef06da873c650fe648d769465179b5a3982138e8b726873cac41&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2611.13356v1&quot;,
+    &quot;research_purpose&quot;: &quot;建立可重用的 frozen expert composition 評測協定，研究何時使用專家內部表徵能改善 deepfake detection，區分介面資訊與 combiner 容量的影響，並檢驗基準強度、資料重疊、專家池組成及分組報告方式如何改變跨生成器泛化的結論。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

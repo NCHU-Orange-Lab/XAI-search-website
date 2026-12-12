@@ -2,8 +2,249 @@
   &quot;id&quot;: &quot;2611.14100&quot;,
   &quot;title&quot;: &quot;Sckwoky at SHROOM-Visions: Character-Level Hallucination-Span Detection in Image-Conditioned VLMs via Dual-Prompted LoRA Decoders&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2611.14100&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2611.14100&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;多模態幻覺偵測器，包含重複回答的 contextualization、跨層 hidden states 的字元級 nonlinear probe、回答級 abstention gate、五類 span-type classifier，以及多語言定位與影像依賴性評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;影像、文字問題與已生成的候選回答。固定將回答放入同一 prompt 兩次，取第二份回答的 token hidden states。&quot;,
+        &quot;output&quot;: &quot;具有完整前一份回答脈絡的 token 表徵，供字元級幻覺定位使用。&quot;,
+        &quot;model&quot;: &quot;vision-language，凍結的 Gemma-4-12B-it backbone。定位階段啟用 LoRA，作用於第 24–47 層的 q、k、v、o attention projections，rank 16，約 10.7M 個可訓練參數。&quot;,
+        &quot;timing&quot;: &quot;回答生成完成後，以一次 non-autoregressive forward pass 執行定位。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §1、圖 2、§4.1、§6.1、表 2、附錄 B（L67–89、L132–142、L276–302、L363–377、L556–566）。在 post-processing 前，重複回答與單份回答的英文 IoU 分別為 tune-202 的 0.415、0.386，以及 held-out-157 的 0.385、0.376。採提交版 post-processing 後，兩組差距分別為 0.035 與 0.006。只計含幻覺回答時，重複回答與單份回答的 IoU 分別為 tune-202 的 0.326、0.283，以及 held-out-157 的 0.294、0.235。&quot;,
+        &quot;missing&quot;: &quot;重複回答是固定設計，未依幻覺讀數選擇輸入處理方式。實驗只驗證偵測器的定位效果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Gemma-4-12B-it 第 24、32、40、47 層的 hidden states、字元在 token 內的位置，以及訓練時的人工作答標記、幻覺區段與 BIO 標籤。&quot;,
+        &quot;output&quot;: &quot;逐字元幻覺 logit、輔助定位 logit、BIO tags 及回答級 gate 分數。&quot;,
+        &quot;model&quot;: &quot;LoRA-enabled Gemma-4-12B-it 與 locator decoder。LayerMix 後投影至 768 維，串接 32 維字元位置 embedding，再以兩層 Conv1d、GELU、BiGRU 與四個輸出頭預測。&quot;,
+        &quot;timing&quot;: &quot;訓練時共同最佳化 locator decoder 與 LoRA。推論時於候選回答生成後讀取中間層。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.2、圖 3、§5 式（1）、表 1–2、附錄 A（L143–167、L183–208、L317–326、L363–377、L542–555）。表 2 在英文開發集上加入 LoRA 相對 frozen backbone 的 IoU 增加 0.039，加入 visual-token cross-attention 的變化約為 0，中文開發集採聯合多語訓練的 IoU 增加 0.032。表 1 完整系統的四語言 macro-average Cor 為 0.4669，官方基線為 0.1854。&quot;,
+        &quot;missing&quot;: &quot;已驗證受監督的幻覺讀數與偵測器訓練，未驗證用這些讀數修改原回答生成器的訓練或交付內容。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;回答級 gate 分數 g、字元幻覺機率最高五項的平均值 Top5Mean(p)，以及 BIO argmax 擷取的候選區段。&quot;,
+        &quot;output&quot;: &quot;依門檻決定是否輸出幻覺區段，再修整、過濾過短區段及合併鄰近區段。&quot;,
+        &quot;model&quot;: &quot;Gemma-4-12B-it locator 的偵測輸出與固定 post-processing 規則。&quot;,
+        &quot;timing&quot;: &quot;訓練時以 Top5Mean 作為 gate 的 self-consistency target。推論時於 locator 預測後、span-type classifier 重新標記前執行。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5、§6.1、表 4、附錄 B（L187–214、L336–360、L564–566、L570–588）。提交版最短區段為 3 個字元，合併間距為 2 個字元。中文開發集最短區段由 3 改為 1 時，IoU 從 0.500 增至 0.515。改用預先固定的英文門檻 τ = 0、gthr = 0.5，相對各語言調整後的門檻，法文、義大利文與中文 IoU 分別改變 −0.032、−0.002、−0.014。僅法文的 95% CI 不含零，為 [−0.058, −0.008]。&quot;,
+        &quot;missing&quot;: &quot;控制與處理僅作用於偵測標記。缺少因 gate 而拒絕交付、修正或重新生成原回答的實驗。門檻掃描也未提供移除 gate 的獨立問答效果對照。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;候選幻覺區段涵蓋 token 的跨層平均 frozen hidden states，以及三項長度與位置特徵。訓練使用各語言的 gold spans。&quot;,
+        &quot;output&quot;: &quot;為每個預測區段指定 Invention、Mischaracterization、OCR Problem、Miscounting 或 Other 其中一類。&quot;,
+        &quot;model&quot;: &quot;停用 LoRA 的同一 Gemma-4-12B-it base checkpoint，以及按語言分別訓練、包含 LayerNorm、GELU、dropout 與兩個線性層的 MLP。&quot;,
+        &quot;timing&quot;: &quot;訓練時獨立擬合各語言分類器。推論時於定位後進行第二次 backbone forward pass，再對預測區段分類。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §1、§4.3、§6、Limitations、附錄 A（L85–89、L168–182、L254–264、L423–427、L552–555）。相較所有區段一律指定最常見類型的 constant-label 對照，學得的分類器將四語言 macro-average Cor+Lbl 從 0.2476 提高至 0.3361，增加 0.0885。Cor 從 0.4631 提高至 0.4669，增加 0.0038。原文指出訓練採 gold spans，部署採預測區段，且分類器驗證集按區段隨機切分。&quot;,
+        &quot;missing&quot;: &quot;分類器只改變幻覺類型標記。未依辨識出的錯誤類型採取回答修正或其他問答系統處置。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;SHROOM-visions 2026 的 SHEEP benchmark，包含英文、法文、義大利文與中文的影像、問題、模型回答及逐字元人工標記。另以正確影像、打亂影像及移除影像作對照。&quot;,
+        &quot;output&quot;: &quot;IoU 衡量幻覺字元定位，Cor 衡量預測機率與多位標記者所給機率的相關性，Cor+Lbl 另要求類型正確。影像對照提供偵測器依賴視覺資訊的量化證據。&quot;,
+        &quot;model&quot;: &quot;完整 Gemma-4-12B-it 幻覺偵測流程、官方 SHROOM-visions baseline 與各語言已提交的 checkpoint。&quot;,
+        &quot;timing&quot;: &quot;官方封閉測試集評估完整系統。開發集執行單一 seed 的消融及影像替換診斷，英文另保留 held-out-157。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2–3、§6、§6.1、表 1、表 3、Limitations、附錄 B（L97–131、L215–253、L267–275、L303–335、L378–389、L404–442、L585–603）。表 1 四語言未加權 macro-average 的 Cor+Lbl、Cor、IoU 分別為 0.3361、0.4669、0.4404，官方基線三者均為 0.1854。各語言完整系統與基線的 IoU 分別為英文 0.4189／0.1549、法文 0.4468／0.1679、義大利文 0.4293／0.1635、中文 0.4665／0.2554。表 3 英文 held-out-157 的正確影像、打亂影像、無影像 IoU 分別為 0.381、0.211、0.271，predict-nothing floor 為 0.210。中文開發集依序為 0.500、0.225、0.398，floor 為 0.355。原文僅對 frozen baseline 估計跨次執行波動，為 ±0.0060 IoU，且法文、義大利文、中文缺少未參與調整的獨立開發保留集。&quot;,
+        &quot;missing&quot;: &quot;影像替換與移除用於診斷輸入依賴性，沒有把量測結果轉為後續介入決策。全部主指標評估幻覺偵測品質，缺少對實際交付回答的控制或改善指標。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;缺少將幻覺讀數用於原回答生成器或問答系統實際處置的介入，以及介入後交付回答的正確性、幻覺率或拒答成效。原文提及生成器與偵測器可共用 backbone，但未報告整合後的問答控制實驗。偵測器內部的 abstention 僅使預測的幻覺區段留空。&quot;,
+    &quot;missing&quot;: [
+      &quot;pi&quot;,
+      &quot;U&quot;,
+      &quot;E&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.06&quot;,
+        &quot;relation&quot;: &quot;讀數元件相符&quot;,
+        &quot;reason&quot;: &quot;§4.2 的 locator 將四層 hidden states 經 LayerMix、Conv1d、BiGRU 與多個預測頭轉為幻覺分數及 BIO 標記，並以人工幻覺標籤監督。依 G07，具有明確錯誤性質監督與非線性結構的 probe 符合 read.06。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.06&quot;,
+        &quot;relation&quot;: &quot;讀數元件相符&quot;,
+        &quot;reason&quot;: &quot;§4.3 的 span-type classifier 使用凍結模型的區段 hidden states 與長度、位置特徵，以 gold spans 訓練含 GELU 隱藏層的 MLP，辨識五種幻覺類型。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/threshold gate&quot;,
+        &quot;relation&quot;: &quot;偵測器內部操作相符&quot;,
+        &quot;reason&quot;: &quot;§5 將回答級 gate 分數與最高五個字元幻覺機率的平均值分別與門檻比較，決定是否保留幻覺區段預測。未驗證該決定能觸發原問答系統的介入。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/abstain / refuse / defer&quot;,
+        &quot;relation&quot;: &quot;操作相近，作用對象不同&quot;,
+        &quot;reason&quot;: &quot;§5 的 abstention 使偵測器不標出幻覺區段。§6.1 與附錄 B 以空白標記及定位品質評估此行為，沒有證據顯示系統停止交付原回答、轉交人工或拒絕回答。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/input / context&quot;,
+        &quot;relation&quot;: &quot;輸入位置相符，缺讀數驅動&quot;,
+        &quot;reason&quot;: &quot;§1 與圖 2 將候選回答固定重複兩次，讓第二份回答的 token 可參照第一份回答。此操作在讀取幻覺分數之前執行，未依個別讀數決定是否重複或改寫內容。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/loss term&quot;,
+        &quot;relation&quot;: &quot;僅偵測工具訓練相符&quot;,
+        &quot;reason&quot;: &quot;§5 式（1）以 Top5Mean 作為回答級 gate 的 self-consistency target，附錄 A 說明 locator 與 LoRA 共同最佳化。這項訓練僅建構幻覺偵測工具，適用 G02 與 T15。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Sckwoky at SHROOM-Visions:&quot;
+      },
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;Character-Level Hallucination-Span Detection&quot;
+      },
+      {
+        &quot;line_start&quot;: 5,
+        &quot;line_end&quot;: 5,
+        &quot;quote&quot;: &quot;in Image-Conditioned VLMs via Dual-Prompted LoRA Decoders&quot;
+      },
+      {
+        &quot;line_start&quot;: 82,
+        &quot;line_end&quot;: 82,
+        &quot;quote&quot;: &quot;arXiv:2611.14100v1  [cs.CL]  10 Nov 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 85,
+        &quot;line_end&quot;: 85,
+        &quot;quote&quot;: &quot;After response generation, localization requires one&quot;
+      },
+      {
+        &quot;line_start&quot;: 105,
+        &quot;line_end&quot;: 105,
+        &quot;quote&quot;: &quot;therefore output, per character, a hallucination prob-&quot;
+      },
+      {
+        &quot;line_start&quot;: 106,
+        &quot;line_end&quot;: 106,
+        &quot;quote&quot;: &quot;ability together with a per-span type label.&quot;
+      },
+      {
+        &quot;line_start&quot;: 150,
+        &quot;line_end&quot;: 150,
+        &quot;quote&quot;: &quot;layers l ∈ {24, 32, 40, 47} (Figure 3).&quot;
+      },
+      {
+        &quot;line_start&quot;: 158,
+        &quot;line_end&quot;: 158,
+        &quot;quote&quot;: &quot;The character refiner consists of two Conv1d lay-&quot;
+      },
+      {
+        &quot;line_start&quot;: 160,
+        &quot;line_end&quot;: 160,
+        &quot;quote&quot;: &quot;2016), followed by a bidirectional GRU&quot;
+      },
+      {
+        &quot;line_start&quot;: 175,
+        &quot;line_end&quot;: 175,
+        &quot;quote&quot;: &quot;It is trained per track on gold spans.&quot;
+      },
+      {
+        &quot;line_start&quot;: 191,
+        &quot;line_end&quot;: 191,
+        &quot;quote&quot;: &quot;+ 0.3 · MSE(σ(zg), Top5Mean(σ(zp)))&quot;
+      },
+      {
+        &quot;line_start&quot;: 210,
+        &quot;line_end&quot;: 210,
+        &quot;quote&quot;: &quot;tracted via BIO argmax. Abstention is applied if&quot;
+      },
+      {
+        &quot;line_start&quot;: 211,
+        &quot;line_end&quot;: 211,
+        &quot;quote&quot;: &quot;g &lt; gthr or Top5Mean(p) &lt; τ . Spans are trimmed,&quot;
+      },
+      {
+        &quot;line_start&quot;: 214,
+        &quot;line_end&quot;: 214,
+        &quot;quote&quot;: &quot;external classifier relabels the spans.&quot;
+      },
+      {
+        &quot;line_start&quot;: 260,
+        &quot;line_end&quot;: 260,
+        &quot;quote&quot;: &quot;score from 0.2476 to 0.3361 (+0.0885), whereas&quot;
+      },
+      {
+        &quot;line_start&quot;: 317,
+        &quot;line_end&quot;: 317,
+        &quot;quote&quot;: &quot;Track System Cor+Lbl Cor IoU&quot;
+      },
+      {
+        &quot;line_start&quot;: 322,
+        &quot;line_end&quot;: 322,
+        &quot;quote&quot;: &quot;Avg. Baseline 0.1854 0.1854 0.1854 Our system 0.3361 0.4669 0.4404&quot;
+      },
+      {
+        &quot;line_start&quot;: 364,
+        &quot;line_end&quot;: 364,
+        &quot;quote&quot;: &quot;Add LoRA adapters (vs. frozen backbone) +0.039&quot;
+      },
+      {
+        &quot;line_start&quot;: 367,
+        &quot;line_end&quot;: 367,
+        &quot;quote&quot;: &quot;Single answer copy (vs. echo), tune-202 −0.029&quot;
+      },
+      {
+        &quot;line_start&quot;: 368,
+        &quot;line_end&quot;: 368,
+        &quot;quote&quot;: &quot;held-out-157 −0.009&quot;
+      },
+      {
+        &quot;line_start&quot;: 378,
+        &quot;line_end&quot;: 378,
+        &quot;quote&quot;: &quot;Split Floor Correct Shuffled No image&quot;
+      },
+      {
+        &quot;line_start&quot;: 380,
+        &quot;line_end&quot;: 380,
+        &quot;quote&quot;: &quot;EN held-out 0.210 0.381/0.423 0.211/0.169 0.271/0.311&quot;
+      },
+      {
+        &quot;line_start&quot;: 392,
+        &quot;line_end&quot;: 392,
+        &quot;quote&quot;: &quot;character-level hallucination detection pipeline.&quot;
+      },
+      {
+        &quot;line_start&quot;: 410,
+        &quot;line_end&quot;: 410,
+        &quot;quote&quot;: &quot;only for the frozen baseline (±0.0060 IoU),&quot;
+      },
+      {
+        &quot;line_start&quot;: 553,
+        &quot;line_end&quot;: 553,
+        &quot;quote&quot;: &quot;LoRA adapters are optimized jointly, while the&quot;
+      },
+      {
+        &quot;line_start&quot;: 575,
+        &quot;line_end&quot;: 575,
+        &quot;quote&quot;: &quot;ZH dev 0.515 0.513 0.500 0.477 0.458&quot;
+      },
+      {
+        &quot;line_start&quot;: 599,
+        &quot;line_end&quot;: 599,
+        &quot;quote&quot;: &quot;fled, the share of clean answers left empty drops&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目與正文題名一致。首頁確認 arXiv:2611.14100v1 首次公開於 2026-11-10，符合年份門檻，所附原文未確認正式出版資訊。§4.2–4.3 的 locator 與 span-type classifier 從 Gemma-4-12B-it 的 hidden states 辨識幻覺位置與類型，具可重用的 nonlinear probe。§5 的 abstention gate 決定是否輸出幻覺標記，並未使原回答生成器拒答、修改回答或重新生成。§6 的主結果與消融均衡量偵測、定位、分類或校準品質。依 G02、T15、T21 與 S03，現有證據只支持偵測工具及其輸出處理，未形成改變原任務回答的合格 loop，記 criterion-2。重複回答是固定的輸入設計，影像替換是依賴性診斷，兩者均未由讀數決定。保留候選元件及量化對照。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2611.14100v1&quot;,
+    &quot;source_sha256&quot;: &quot;17cecc0ab9813846542cd7cb4cc33ea9c61654ee5450e9ad953ac1682641e52a&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2611.14100v1&quot;,
+    &quot;research_purpose&quot;: &quot;改善 image-conditioned VLM 回答中幻覺的字元級定位、信心校準與類型辨識，評估重複回答、LoRA、跨語言訓練及影像資訊對偵測效果的影響，並探討共用 backbone 的本地部署可行性。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

@@ -2,7 +2,7 @@
   &quot;id&quot;: &quot;2611.15087&quot;,
   &quot;title&quot;: &quot;Scaffolding Self-Transduction with Alignment Attention Mask for Aligner-Encoder ASR&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2611.15087&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;excluded&quot;,
   &quot;history&quot;: [
     {
@@ -11,5 +11,243 @@
       &quot;former_loop_id&quot;: null
     }
   ],
-  &quot;source_note&quot;: &quot;對齊路徑來自外部 RNN-T teacher 的輸出 lattice 後驗，非內部讀數，§IV-A&quot;
+  &quot;source_note&quot;: &quot;對齊路徑來自外部 RNN-T teacher 的輸出 lattice 後驗，非內部讀數，§IV-A&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2611.15087&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;將外部 forced alignment 或目標長度轉換為 encoder self-attention mask 的規則、訓練期漸退排程、持續遮罩的 oracle 診斷設定，以及跨語言與語句長度的 ASR 評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;聲學序列長度 T、參考逐字稿的目標 token 長度 U，以及固定半寬 b=5。&quot;,
+        &quot;output&quot;: &quot;length band 以兩端點建立線性中心，依式（9）產生各 token query 的允許 frame 範圍。faded 設定在第 17 層的 1 個 head 套用遮罩。&quot;,
+        &quot;model&quot;: &quot;語音模態的 Aligner-Encoder，使用約 115M 參數、17 層、每層 8 個 attention heads 的 Conformer-L encoder。&quot;,
+        &quot;timing&quot;: &quot;訓練期間施加遮罩，從第 2,000 至第 10,000 個 optimizer step 線性解除限制，推論時完全移除。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §IV-A–B、§V-A–B、表 I（L141–161、L181–211、L226–243、L245–271）。LibriSpeech 960 h 的 faded length band 在 test-clean／test-other 的 WER 為 3.9%／6.4%，與 Aligner baseline 的 3.9%／6.4% 持平，屬已量測的 null 結果。&quot;,
+        &quot;missing&quot;: &quot;遮罩中心只由序列長度和參考標註計算，缺合格內部讀數。排程只依 optimizer step，未依模型對齊狀態調整。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;語音、參考逐字稿及外部 pretrained RNN-T forced alignment 所得的逐 frame posterior-expected token index，半寬 b=1。&quot;,
+        &quot;output&quot;: &quot;path band 將局部 frame-to-token 對齊路徑轉為 attention mask，於第 17 層的 1 個 head 限制 band 外的 attention scores。&quot;,
+        &quot;model&quot;: &quot;RNN-T teacher 提供對齊結果，接受介入的模型為 Aligner-Encoder student。兩者使用相同語料和 Conformer-L encoder 架構。&quot;,
+        &quot;timing&quot;: &quot;訓練前向期間套用，從第 2,000 至第 10,000 個 optimizer step 漸退，之後維持原始 Aligner-Encoder 訓練及推論流程。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §IV-A–B、§V-A–C、表 I–III（L162–180、L182–211、L226–243、L256–313、L314–382、L400–407）。LibriSpeech test-clean／test-other WER 從 Aligner baseline 的 3.9%／6.4% 降至 3.5%／5.9%，RNN-T teacher 為 2.2%／5.1%。Common Voice 16.1 五語平均 WER 從 12.4% 降至 12.0%，teacher 為 10.9%。LibriSpeech 超過 17 秒的語句，test-clean／test-other WER 從 11.7%／12.8% 降至 9.3%／10.8%。&quot;,
+        &quot;missing&quot;: &quot;已確認外部對齊結果決定遮罩並改善實際辨識表現，但缺合格內部讀數。相同訓練語料與 encoder 架構不足以證實 teacher 為同一 checkpoint 系譜，原文也未以 teacher 的內部表徵或 student 自身 attention 診斷取代 forced alignment。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;聲學序列長度 T、測試參考逐字稿的正確目標長度 U，以及半寬 b=5。&quot;,
+        &quot;output&quot;: &quot;oracle length band 持續提供全域 frame-to-token 比率，於第 15 層的 4 個 heads 套用 attention mask。&quot;,
+        &quot;model&quot;: &quot;Conformer-L Aligner-Encoder，保留 autoregressive decoding。&quot;,
+        &quot;timing&quot;: &quot;訓練與推論期間持續啟用，band 外係數維持 10⁻⁴。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §IV-B、§V-A–B、§V-E、表 I、圖 5（L212–218、L240–255、L256–277、L412、L435–447）。LibriSpeech test-clean／test-other WER 為 2.3%／5.3%，對照 Aligner baseline 為 3.9%／6.4%，faded length band 為 3.9%／6.4%。圖 5 顯示第 14 層出現接近對角線的 attention pattern。&quot;,
+        &quot;missing&quot;: &quot;長度由測試參考逐字稿提供，依 G10 屬 oracle 診斷。圖 5 的 attention pattern 是介入後的觀察，未用來決定後續遮罩。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;外部 RNN-T 根據語音及測試參考逐字稿估計的完整 alignment path，半寬 b=1。&quot;,
+        &quot;output&quot;: &quot;oracle path band 在第 15 層的 4 個 heads 持續提供局部 token timing，限制 attention 的可用區域。&quot;,
+        &quot;model&quot;: &quot;RNN-T forced aligner 與 Conformer-L Aligner-Encoder，辨識端維持 autoregressive decoding。&quot;,
+        &quot;timing&quot;: &quot;訓練與推論期間持續啟用，band 外係數維持 10⁻⁴。推論時使用參考資訊產生路徑，但 predictor 未使用參考 token prefix。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §IV-A–B、§V-A–C、表 I–III（L162–180、L212–218、L240–255、L256–382、L390–411）。LibriSpeech test-clean／test-other WER 為 1.2%／2.9%，對照 Aligner baseline 為 3.9%／6.4%，faded path band 為 3.5%／5.9%。Common Voice 五語平均 WER 為 5.7%，對照 Aligner baseline 為 12.4%，faded path band 為 12.0%。LibriSpeech 超過 17 秒的語句，test-clean／test-other WER 為 1.3%／2.2%。&quot;,
+        &quot;missing&quot;: &quot;外部 forced alignment 未提供合格內部讀數，且推論路徑依賴測試參考逐字稿。作者明示此設定無法直接部署，非 oracle alignment prediction 列為未來工作。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;不同 masked layer、fade 結束步數、語句長度分組，以及介入後的 attention pattern 與 validation loss。&quot;,
+        &quot;output&quot;: &quot;遮罩位置與排程的比較、依語句長度分組的 WER，以及遮罩解除前後的 validation loss 變化。&quot;,
+        &quot;model&quot;: &quot;LibriSpeech 上的 Aligner-Encoder，包括 faded path band 與 oracle length band 設定。&quot;,
+        &quot;timing&quot;: &quot;開發集超參數比較、訓練過程觀察及介入後的診斷分析。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §V-C–F、表 III、圖 3–6（L314–382、L398–459）。圖 3 以 overall dev WER 比較遮罩位置，faded path band 在第 17 層最佳，oracle length band 在第 15 層附近最佳。圖 4 的最佳 fade 區間為第 2,000 至第 10,000 個 optimizer step。圖 6 顯示完全解除遮罩時 validation loss 出現尖峰。§V-D 開頭將兩張圖均寫為 Figure 4，依 L398–399 的圖說分別辨識為圖 3 與圖 4。&quot;,
+        &quot;missing&quot;: &quot;以相同遮罩操作掃描位置並依 WER 選擇屬超參數調整。attention 視覺化及 validation loss 尖峰未驅動後續介入，無法建立獨立的讀數控制迴圈。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;四個主要設定均缺合格的模型內部讀數。faded path band 已驗證訓練介入能改善部署後的 WER，但對齊訊號來自外部 forced alignment。oracle 設定另依賴測試參考資訊。原文未實作由受控模型內部訊號估計對齊並據以調整遮罩的非 oracle 方法。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;相近但不符合&quot;,
+        &quot;reason&quot;: &quot;§IV-A 的 path band 使用外部 RNN-T forced alignment 所得的逐 frame 預期 token index。原文未提供直接讀取合格模型內部狀態的證據。§V-E 雖呈現 encoder attention pattern，該觀察未參與遮罩決策。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/threshold gate&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§IV-A 式（9）以 token query 與 band center 的距離是否超過半寬決定各 frame 所屬區域，§IV-B 式（12）再依區域決定縮放係數。其控制規則可重用，訊號來源仍缺正式資格。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/training-time activation operator&quot;,
+        &quot;relation&quot;: &quot;寫入位置相符&quot;,
+        &quot;reason&quot;: &quot;兩種 faded 設定在訓練前向計算中直接限制指定 encoder self-attention heads，保留原本的 CE 訓練方式。作用位置可對照 mech.03。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/attention&quot;,
+        &quot;relation&quot;: &quot;oracle 推論寫入位置相符&quot;,
+        &quot;reason&quot;: &quot;§IV-B 的 oracle 設定在推論期間持續改變指定 heads 的 attention scores，操作位置可對照 mech.05，但使用測試參考資訊。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/scale / mask / reweight&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;式（12）保留 band 內的 attention scores，並依排程縮放 band 外的 scores，數值下限為 10⁻⁴。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 9,
+        &quot;line_end&quot;: 9,
+        &quot;quote&quot;: &quot;arXiv:2611.15087v1 [eess.AS] 11 Nov 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 10,
+        &quot;line_end&quot;: 10,
+        &quot;quote&quot;: &quot;Scaffolding Self-Transduction with Alignment Attention Mask for Aligner-Encoder ASR&quot;
+      },
+      {
+        &quot;line_start&quot;: 38,
+        &quot;line_end&quot;: 38,
+        &quot;quote&quot;: &quot;an external forced-alignment path is converted into an attention mask applied to selected encoder self-attention heads.&quot;
+      },
+      {
+        &quot;line_start&quot;: 135,
+        &quot;line_end&quot;: 135,
+        &quot;quote&quot;: &quot;We therefore apply the mask only to selected attention heads in a single encoder layer.&quot;
+      },
+      {
+        &quot;line_start&quot;: 160,
+        &quot;line_end&quot;: 160,
+        &quot;quote&quot;: &quot;uses is the target length $U$ ; it does not use any token-level timing or&quot;
+      },
+      {
+        &quot;line_start&quot;: 176,
+        &quot;line_end&quot;: 176,
+        &quot;quote&quot;: &quot;obtain from a pretrained RNN-T model in this study.&quot;
+      },
+      {
+        &quot;line_start&quot;: 177,
+        &quot;line_end&quot;: 177,
+        &quot;quote&quot;: &quot;reference transcript and running the standard forward–backward pass over the&quot;
+      },
+      {
+        &quot;line_start&quot;: 179,
+        &quot;line_end&quot;: 179,
+        &quot;quote&quot;: &quot;posterior-expected token index $\\hat{U}(t)$ , which we take as the path center&quot;
+      },
+      {
+        &quot;line_start&quot;: 182,
+        &quot;line_end&quot;: 182,
+        &quot;quote&quot;: &quot;The mask acts multiplicatively on the pre-softmax attention weights of the&quot;
+      },
+      {
+        &quot;line_start&quot;: 197,
+        &quot;line_end&quot;: 197,
+        &quot;quote&quot;: &quot;In the faded regime, the mask is gradually faded out during training, and is not used at inference.&quot;
+      },
+      {
+        &quot;line_start&quot;: 212,
+        &quot;line_end&quot;: 212,
+        &quot;quote&quot;: &quot;In the oracle regime, the mask remains active through both training and inference.&quot;
+      },
+      {
+        &quot;line_start&quot;: 214,
+        &quot;line_end&quot;: 214,
+        &quot;quote&quot;: &quot;This setting is intentionally non-deployable because the length band uses the reference target length $U$&quot;
+      },
+      {
+        &quot;line_start&quot;: 217,
+        &quot;line_end&quot;: 217,
+        &quot;quote&quot;: &quot;only the target length $U$ or the alignment path is reference-derived.&quot;
+      },
+      {
+        &quot;line_start&quot;: 226,
+        &quot;line_end&quot;: 226,
+        &quot;quote&quot;: &quot;All systems use the same Conformer-L encoder&quot;
+      },
+      {
+        &quot;line_start&quot;: 232,
+        &quot;line_end&quot;: 232,
+        &quot;quote&quot;: &quot;alignments are obtained from an RNN-T teacher trained on the same corpus as the&quot;
+      },
+      {
+        &quot;line_start&quot;: 243,
+        &quot;line_end&quot;: 243,
+        &quot;quote&quot;: &quot;$(s,K)=(17,1)$ for faded masks and $(s,K)=(15,4)$ for oracle masks.&quot;
+      },
+      {
+        &quot;line_start&quot;: 247,
+        &quot;line_end&quot;: 247,
+        &quot;quote&quot;: &quot;the faded length band yields similar performance to the baseline, with $3.9/6.4$&quot;
+      },
+      {
+        &quot;line_start&quot;: 250,
+        &quot;line_end&quot;: 250,
+        &quot;quote&quot;: &quot;band improves WER to $3.5/5.9$ , showing that local alignment-path information can&quot;
+      },
+      {
+        &quot;line_start&quot;: 252,
+        &quot;line_end&quot;: 252,
+        &quot;quote&quot;: &quot;the oracle length band reaches $2.3/5.3$&quot;
+      },
+      {
+        &quot;line_start&quot;: 255,
+        &quot;line_end&quot;: 255,
+        &quot;quote&quot;: &quot;improves WER to $1.2/2.9$ .&quot;
+      },
+      {
+        &quot;line_start&quot;: 256,
+        &quot;line_end&quot;: 256,
+        &quot;quote&quot;: &quot;TABLE I: LibriSpeech results (WER, test-clean/test-other).&quot;
+      },
+      {
+        &quot;line_start&quot;: 278,
+        &quot;line_end&quot;: 278,
+        &quot;quote&quot;: &quot;TABLE II: Common Voice per-language WER.&quot;
+      },
+      {
+        &quot;line_start&quot;: 383,
+        &quot;line_end&quot;: 383,
+        &quot;quote&quot;: &quot;The RNN-T teacher is stronger than the deployable Aligner systems with faded masks, achieving $2.2/5.1$ WER&quot;
+      },
+      {
+        &quot;line_start&quot;: 391,
+        &quot;line_end&quot;: 391,
+        &quot;quote&quot;: &quot;The faded path band improves all five languages, reducing average WER from $12.4$ to $12.0$&quot;
+      },
+      {
+        &quot;line_start&quot;: 405,
+        &quot;line_end&quot;: 405,
+        &quot;quote&quot;: &quot;test-other, the same long-utterance bucket improves from $12.8\\%$ to $10.8\\%$ .&quot;
+      },
+      {
+        &quot;line_start&quot;: 398,
+        &quot;line_end&quot;: 398,
+        &quot;quote&quot;: &quot;Masked-layer ablation on LibriSpeech (overall dev WER).&quot;
+      },
+      {
+        &quot;line_start&quot;: 437,
+        &quot;line_end&quot;: 437,
+        &quot;quote&quot;: &quot;condition. When the length band is applied at layer 15, a near-diagonal&quot;
+      },
+      {
+        &quot;line_start&quot;: 450,
+        &quot;line_end&quot;: 450,
+        &quot;quote&quot;: &quot;training. A clear spike appears when the remaining alignment bias is removed at&quot;
+      },
+      {
+        &quot;line_start&quot;: 468,
+        &quot;line_end&quot;: 468,
+        &quot;quote&quot;: &quot;non-oracle alignment prediction, alternative alignment sources, and streaming or&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文一致。首頁確認 arXiv:2611.15087v1 首次公開於 2026-11-11，符合年份門檻，未見正式出版資訊。§IV-A 的 length band 只使用輸入長度與參考逐字稿長度，path band 則使用外部 pretrained RNN-T 在參考逐字稿條件下計算的 alignment lattice posterior-expected token index。§V-A 確認 teacher 與 student 使用相同語料及相同 Conformer-L encoder 架構，但未證實兩者具有 checkpoint 衍生關係，亦未顯示方法讀取 teacher 的內部激活、注意力或其他合格內部狀態。實際決定遮罩的是外部 forced alignment 結果。依 G04、G05，兩種 faded 設定均缺合格讀數，記 criterion-1。兩種 oracle 設定另依賴測試參考逐字稿的長度或對齊路徑，依 G10 亦不具正式資格。§V-D 的位置選擇依 WER 掃描，§V-E 的 attention 視覺化屬事後分析，均未提供獨立驅動介入的合格讀數。論文已實作並量化 attention mask、漸退排程與對照實驗，具可重用元件，故列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2611.15087v1&quot;,
+    &quot;source_sha256&quot;: &quot;acc7e7a64f5b9911e3368f445a967e0b7806a087db4d7d26b567edec0162bf17&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2611.15087v1&quot;,
+    &quot;research_purpose&quot;: &quot;研究 Aligner-Encoder ASR 中 frame-to-token alignment 對辨識表現的影響，檢驗訓練期間暫時提供對齊資訊能否改善無外部 aligner 的部署模型，並以 oracle 遮罩估計已知對齊資訊時的辨識表現上限。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

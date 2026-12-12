@@ -2,8 +2,260 @@
   &quot;id&quot;: &quot;2611.13545&quot;,
   &quot;title&quot;: &quot;Closing the BF16-FP16 Convergence Speed Gap in RL Post-Training with Stochastic Rounding&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2611.13545&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2611.13545&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;weight sticking 統計、FP32 shadow weights 至 BF16 的 stochastic rounding、training-inference numerical parity 對照，以及 RLVR 收斂速度與 policy drift 的聯合評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;初始 BF16 checkpoint、各 optimizer step 後的量化權重、FP32 shadow weights、更新量及目標格式的 ULP。&quot;,
+        &quot;output&quot;: &quot;量化權重仍等於初始 checkpoint 值的百分比、權重大小分布，以及不同數值格式的 weight sticking 比較。&quot;,
+        &quot;model&quot;: &quot;DeepSeek-R1-Distill-Qwen-1.5B 的 transformer blocks，MATH-1460，BF16 與 FP16。&quot;,
+        &quot;timing&quot;: &quot;第一個 RL iteration 內的四個 optimizer steps，LR 為 10⁻⁶。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2 式（2）–（3）、§3.2 與表 1（L110–122、L186–194、L232–238）。第 1 至第 4 步仍等於初始值的權重比例，BF16 依序為 99.42%、99.23%、98.93%、98.84%，FP16 依序為 95.35%、93.86%、91.51%、90.79%。第 4 步已改變的權重比例分別為 1.16% 與 9.21%。表 1 實測的是相對初始 checkpoint 的未變比例，未逐一確認每個未變權重都有非零 FP32 更新。&quot;,
+        &quot;missing&quot;: &quot;weight sticking 統計只用於診斷，未接入選擇權重、切換取整方法或調整訓練設定的 controller。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;每個 FP32 shadow weight 及其相鄰的兩個 BF16 可表示值。&quot;,
+        &quot;output&quot;: &quot;依相鄰值之間的相對位置隨機取整所得的 BF16 權重，供 rollout 與訓練的 forward passes 使用。&quot;,
+        &quot;model&quot;: &quot;DeepSeek-R1-Distill-Qwen-1.5B、DeepSeek-R1-Distill-Qwen-14B、Qwen3-30B-A3B，文字模態的 RLVR。&quot;,
+        &quot;timing&quot;: &quot;訓練期間。作者建議每次 optimizer step 後取整一次，兩個 backend 共用所得權重至下一次 optimizer step。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2 式（4）、§3.1、§3.2 與圖 1（L42–44、L74–80、L123–139、L142–158、L241–243、L307–315）。在 MATH-1460 的三個模型及 DAPO-Math-17k 的 14B 模型上，BF16+SR 的 mean reward 軌跡與 FP16 接近。作者以達到指定 reward 所需的 RL iterations 衡量收斂速度，未據此證明相同比例的實際執行時間縮減。&quot;,
+        &quot;missing&quot;: &quot;SR 是固定逐值量化算子。取整機率直接由數值位置決定，沒有獨立的合格診斷讀數或讀數驅動的介入選擇。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;相同模型權重與輸入、rollout 和 training backend 的 log-probabilities，以及 TorchInductor 開關與 BF16、FP16 格式設定。&quot;,
+        &quot;output&quot;: &quot;排除 training-inference mismatch 干擾的對照結果，以及 reward collapse 和收斂差距的比較。&quot;,
+        &quot;model&quot;: &quot;DeepSeek-R1-Distill-Qwen-1.5B、Qwen3-1.7B，MATH-1460。數值一致性下的 BF16 與 FP16 比較使用前者。&quot;,
+        &quot;timing&quot;: &quot;訓練實驗前固定 backend 設定，訓練期間比較 mean reward 與下游表現。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1–3.2、圖 2–3（L162–170、L176–185、L212–213、L227–231）。停用 TorchInductor 可避免所測設定的 BF16 reward collapse，end-to-end step time 增幅低於 2%。在 numerical parity 下，FP16 達到相同 mean reward 與 AIME mean@32 分數仍需較少 RL iterations。FP16 對照中 ShardedGradScaler 未跳過 optimizer step。&quot;,
+        &quot;missing&quot;: &quot;數值一致性及 compiler 設定屬實驗控制條件，未以合格模型內部讀數動態決定 backend 操作。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;保留 8 個 exponent bits 的模擬 BF16-like 格式、不同 mantissa bits，以及預設的 BF16、FP16 learning rate 設定。&quot;,
+        &quot;output&quot;: &quot;不同數值精度及 LR 下的 mean reward 收斂軌跡。&quot;,
+        &quot;model&quot;: &quot;DeepSeek-R1-Distill-Qwen-1.5B，MATH-1460。&quot;,
+        &quot;timing&quot;: &quot;各次訓練開始前固定格式與 LR，跨訓練實驗比較。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2、圖 4a–4b（L195–200、L239–240、L249–250、L256–276）。模擬格式分別使用 8、9、10 個 mantissa bits，對照為原生 BF16 的 7 個與 FP16 的 10 個。增加 mantissa bits 可加速收斂，模擬的 10-bit 設定接近 FP16。LR 掃描包含 10⁻⁶、2×10⁻⁶、4×10⁻⁶、8×10⁻⁶，FP16 在各相同 LR 下均領先 BF16。BF16 使用 2×10⁻⁶ 時的 reward 軌跡接近 FP16 使用 10⁻⁶ 的結果。&quot;,
+        &quot;missing&quot;: &quot;這些比較採人工預設的數值格式與超參數，沒有依 weight sticking 的量化讀數決定各權重精度或 LR 的規則。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;BF16、FP16、BF16+SR 訓練所產生的 reward、AIME 回答、response length，以及相對於 reference model 的 KL divergence。&quot;,
+        &quot;output&quot;: &quot;AIME mean@32、平均回答長度、相同 reward 下的最低實測 policy drift。&quot;,
+        &quot;model&quot;: &quot;圖 5–6 涵蓋 DeepSeek-R1-Distill-Qwen-1.5B、14B 與 Qwen3-30B-A3B 的四個模型及資料集組合。圖 7 使用 DeepSeek-R1-Distill-Qwen-1.5B 與 MATH-1460。&quot;,
+        &quot;timing&quot;: &quot;訓練期間追蹤下游表現與回答長度，另按相同 reward 水準比較 drift。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1–3.2、圖 5–7（L147–149、L241–248、L298–306、L354–373）。AIME 2024、2025 的 mean@32 為每題 32 個抽樣回答的平均正確率，BF16 早期落後，後期通常追上。Qwen3-30B-A3B 的 BF16+SR 回答比另外兩種設定約短 25%。圖 7 使用 k3 estimator，在 mean reward 高於 0.7 時，LR 為 2×10⁻⁶ 的 BF16 drift 約為 LR 為 10⁻⁶ 的 FP16 的 1.5 倍，LR 為 10⁻⁶ 的 BF16+SR 則接近 FP16。&quot;,
+        &quot;missing&quot;: &quot;這些指標驗證固定量化方案的效果與代價，未用於驅動下一次介入。原文亦未直接量測知識遺忘程度。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;各種 SR 套用時機與位置，包括每次 forward pass 重新取樣、每次 optimizer step 後取樣、額外作用於 backward-pass weights 或 gradients，以及僅作用於 rollout backend。&quot;,
+        &quot;output&quot;: &quot;不同 SR 變體的 reward 軌跡、額外操作無增益及僅使用 rollout SR 的負結果。&quot;,
+        &quot;model&quot;: &quot;DeepSeek-R1-Distill-Qwen-1.5B，MATH-1460。&quot;,
+        &quot;timing&quot;: &quot;訓練期間依各實驗事先指定的時機及作用位置執行。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2（L307–315）。每次 forward pass 重新取樣與每次 optimizer step 後取樣並共用所得權重具有相同的 reward 軌跡。額外對 backward-pass weights 或 gradients 套用 SR 未進一步加速收斂。僅在 rollout backend 套用 SR 時，mean reward 停滯於明顯低於 FP16 的水準。該段未提供各變體的精確分數或獨立量化表格。&quot;,
+        &quot;missing&quot;: &quot;變體比較未使用合格讀數決定 SR 套用位置或時機，亦未提供依診斷結果切換變體的實驗。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Qwen3.5-397B-A17B 的初步 FP16 RLVR 與 asynchronous RLVR 設定。&quot;,
+        &quot;output&quot;: &quot;FP16 overflow 的初步觀察，以及 BF16 與 MXFP8 使用 SR 的收斂趨勢。&quot;,
+        &quot;model&quot;: &quot;Qwen3.5-397B-A17B。FP16 初步實驗使用 agentic software engineering 任務。&quot;,
+        &quot;timing&quot;: &quot;初步訓練實驗，asynchronous RLVR 的 rollout 最多落後四個 policy versions。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4（L321–324、L374–377）。作者報告 FP16 即使使用 1,024 的 loss scale 仍頻繁 overflow，另指出初步 asynchronous RLVR 結果顯示 SR 可能加快 BF16 與 MXFP8 收斂。作者明示低精度格式的詳細研究留待未來。&quot;,
+        &quot;missing&quot;: &quot;缺少完整量化對照及合格讀數驅動的控制設定。這些初步觀察無法確立獨立的正式 loop。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;作者已量測權重停滯與實際訓練效果，但未將 weight sticking 統計或其他合格內部讀數接入控制決策。SR 的取整機率由固定數值轉換公式直接產生，缺少依診斷結果決定介入的連結。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;pi&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;診斷元件相符&quot;,
+        &quot;reason&quot;: &quot;§3.2 與表 1 統計量化權重仍等於初始 checkpoint 值的比例，並分析權重大小分布，符合模型內部統計量的定義。這些統計沒有直接決定後續寫入。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/quantize&quot;,
+        &quot;label_zh&quot;: &quot;量化&quot;,
+        &quot;description_zh&quot;: &quot;將模型權重或激活等數值轉換成指定精度的離散可表示值。本文比較 RN 與 SR 將 FP32 shadow weights 轉換成低精度權重的效果。&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§2 式（1）與式（4）分別定義 round-to-nearest（RN）和 SR，將 FP32 shadow weights 轉成低精度權重。量化操作可重用，但固定逐值取整規則本身不構成合格讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/model parameters&quot;,
+        &quot;label_zh&quot;: &quot;模型參數&quot;,
+        &quot;description_zh&quot;: &quot;介入直接作用於模型的權重或其他參數。本文涉及由 FP32 shadow weights 量化而成、供 rollout 與訓練使用的低精度權重副本。&quot;,
+        &quot;relation&quot;: &quot;作用位置相近&quot;,
+        &quot;reason&quot;: &quot;§2、§3.1 及 §3.2 說明 optimizer 更新 FP32 shadow weights，量化後的 BF16 權重供 rollout 與訓練使用。改動涉及模型權重的低精度副本，沒有依診斷讀數直接改寫 FP32 shadow weights 的證據。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;view.04&quot;,
+        &quot;label_zh&quot;: &quot;壓縮與效率&quot;,
+        &quot;description_zh&quot;: &quot;涵蓋模型壓縮、低精度計算及改善訓練或推論效率的研究。&quot;,
+        &quot;relation&quot;: &quot;研究主題相符&quot;,
+        &quot;reason&quot;: &quot;研究評估低精度 RL post-training 達到指定 reward 或下游分數所需的 RL iterations，並比較不同數值格式與取整方法的收斂效率。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Closing the BF16–FP16 Convergence Speed Gap in&quot;
+      },
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;RL Post-Training with Stochastic Rounding&quot;
+      },
+      {
+        &quot;line_start&quot;: 45,
+        &quot;line_end&quot;: 45,
+        &quot;quote&quot;: &quot;arXiv:2611.13545v1  [cs.LG]  10 Nov 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 60,
+        &quot;line_end&quot;: 60,
+        &quot;quote&quot;: &quot;measure convergence speed by the number of RL iterations needed to reach a given reward or score.&quot;
+      },
+      {
+        &quot;line_start&quot;: 75,
+        &quot;line_end&quot;: 75,
+        &quot;quote&quot;: &quot;rounds each shadow weight to one of its neighboring BF16 values, with probabilities set by the&quot;
+      },
+      {
+        &quot;line_start&quot;: 76,
+        &quot;line_end&quot;: 76,
+        &quot;quote&quot;: &quot;shadow weight’s position between them.&quot;
+      },
+      {
+        &quot;line_start&quot;: 110,
+        &quot;line_end&quot;: 110,
+        &quot;quote&quot;: &quot;Under RN quantization, weight sticking occurs when a nonzero update u to an FP32 shadow weight&quot;
+      },
+      {
+        &quot;line_start&quot;: 111,
+        &quot;line_end&quot;: 111,
+        &quot;quote&quot;: &quot;w leaves its quantized value unchanged, i.e., QRN(w + u) = QRN(w).&quot;
+      },
+      {
+        &quot;line_start&quot;: 139,
+        &quot;line_end&quot;: 139,
+        &quot;quote&quot;: &quot;leaving the rest of the training recipe unchanged.&quot;
+      },
+      {
+        &quot;line_start&quot;: 183,
+        &quot;line_end&quot;: 183,
+        &quot;quote&quot;: &quot;TorchInductor disabled and parity enforced, FP16 still reaches a given reward level in fewer RL&quot;
+      },
+      {
+        &quot;line_start&quot;: 194,
+        &quot;line_end&quot;: 194,
+        &quot;quote&quot;: &quot;8× as many weights as BF16 by the end of the first RL iteration (9.21% versus 1.16%).&quot;
+      },
+      {
+        &quot;line_start&quot;: 232,
+        &quot;line_end&quot;: 232,
+        &quot;quote&quot;: &quot;Table 1: Percentage of quantized weights equal to their initial checkpoint values after each optimizer&quot;
+      },
+      {
+        &quot;line_start&quot;: 233,
+        &quot;line_end&quot;: 233,
+        &quot;quote&quot;: &quot;step in the first RL iteration (DeepSeek-R1-1.5B, MATH-1460, η = 10−6).&quot;
+      },
+      {
+        &quot;line_start&quot;: 234,
+        &quot;line_end&quot;: 234,
+        &quot;quote&quot;: &quot;Optimizer Step BF16 FP16&quot;
+      },
+      {
+        &quot;line_start&quot;: 235,
+        &quot;line_end&quot;: 235,
+        &quot;quote&quot;: &quot;1 99.42% 95.35%&quot;
+      },
+      {
+        &quot;line_start&quot;: 236,
+        &quot;line_end&quot;: 236,
+        &quot;quote&quot;: &quot;2 99.23% 93.86%&quot;
+      },
+      {
+        &quot;line_start&quot;: 237,
+        &quot;line_end&quot;: 237,
+        &quot;quote&quot;: &quot;3 98.93% 91.51%&quot;
+      },
+      {
+        &quot;line_start&quot;: 238,
+        &quot;line_end&quot;: 238,
+        &quot;quote&quot;: &quot;4 98.84% 90.79%&quot;
+      },
+      {
+        &quot;line_start&quot;: 241,
+        &quot;line_end&quot;: 241,
+        &quot;quote&quot;: &quot;Stochastic rounding closes the convergence speed gap. BF16+SR matches the FP16 reward&quot;
+      },
+      {
+        &quot;line_start&quot;: 275,
+        &quot;line_end&quot;: 275,
+        &quot;quote&quot;: &quot;(a) A simulated BF16-like format with 10 mantissa bits tracks FP16. (b) A higher LR speeds up&quot;
+      },
+      {
+        &quot;line_start&quot;: 300,
+        &quot;line_end&quot;: 300,
+        &quot;quote&quot;: &quot;Figure 5: AIME 2024 and AIME 2025 scores (mean@32). BF16 initially trails FP16 and BF16+SR&quot;
+      },
+      {
+        &quot;line_start&quot;: 304,
+        &quot;line_end&quot;: 304,
+        &quot;quote&quot;: &quot;measured drift at each reward level. For mean rewards above 0.7, BF16 at η = 2 × 10−6 drifts about&quot;
+      },
+      {
+        &quot;line_start&quot;: 305,
+        &quot;line_end&quot;: 305,
+        &quot;quote&quot;: &quot;1.5× as much as FP16, whereas BF16+SR stays close to FP16.&quot;
+      },
+      {
+        &quot;line_start&quot;: 311,
+        &quot;line_end&quot;: 311,
+        &quot;quote&quot;: &quot;applying SR to the weights in the backward pass, or to the gradients, does not speed up convergence&quot;
+      },
+      {
+        &quot;line_start&quot;: 312,
+        &quot;line_end&quot;: 312,
+        &quot;quote&quot;: &quot;further. Applying SR only in the rollout backend, however, is not enough: the mean reward plateaus&quot;
+      },
+      {
+        &quot;line_start&quot;: 313,
+        &quot;line_end&quot;: 313,
+        &quot;quote&quot;: &quot;at a value well below FP16’s. We therefore recommend the simplest variant: apply SR once after&quot;
+      },
+      {
+        &quot;line_start&quot;: 314,
+        &quot;line_end&quot;: 314,
+        &quot;quote&quot;: &quot;each optimizer step, use the resulting BF16 weights for all forward passes in both backends until the&quot;
+      },
+      {
+        &quot;line_start&quot;: 370,
+        &quot;line_end&quot;: 370,
+        &quot;quote&quot;: &quot;FP16, lr=1e-6 BF16, lr=2e-6 BF16+SR, lr=1e-6&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致，arXiv:2611.13545v1 首次公開於 2026-11-10，符合年份門檻。所附原文未確認正式出版資訊。§2 式（4）的 stochastic rounding（SR）依每個 FP32 shadow weight 在相鄰 BF16 可表示值之間的位置設定取整機率，對所有權重套用相同的量化規則。§3.2 表 1 的 weight sticking 統計用於診斷收斂差距，未用來選擇介入對象、觸發 SR 或調整其強度。圖 4 的 mantissa bit-width 與 learning rate（LR）比較屬預設設定掃描，SR 的不同套用時機也採固定設定。依 G06、G11、T18 與 T28，這些設定均缺少實際驅動介入的合格 interpretability readout。論文提供可重用的權重診斷、量化操作、受控比較及負結果，因此列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2611.13545v1&quot;,
+    &quot;source_sha256&quot;: &quot;bebcd230af1fa9d8a37ae3f31e2fd4dea0801e9c4950e7b4c4f7b19275ca302d&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2611.13545v1&quot;,
+    &quot;research_purpose&quot;: &quot;釐清低 LR 的 RLVR 中 BF16 相較於 FP16 收斂較慢的原因，驗證 SR 能否減少 weight sticking 對訓練的影響，在維持 BF16 動態範圍的同時縮短達到指定表現所需的 RL iterations，並限制相對於 reference model 的 policy drift。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

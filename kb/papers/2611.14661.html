@@ -2,8 +2,340 @@
   &quot;id&quot;: &quot;2611.14661&quot;,
   &quot;title&quot;: &quot;Abstention Is Not Threshold Compliance: Stated Scoring Rules in Open Language Models&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2611.14661&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2611.14661&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;以 P(True)、P(IK) 或明示信心進行選擇性回答的外部門檻、以校準分數建立回答與棄答訓練目標的 LoRA 設定，以及區分棄答率、門檻遵循、題目選擇與效用的評測設計。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;問題、模型在 OR@0 下生成的完整回答、兩種選項順序的最終 token 機率，以及用於校準的回答正誤標籤。&quot;,
+        &quot;output&quot;: &quot;P(True)、作答前的 P(IK)、第二輪明示信心 s，以及經 isotonic regression 校準的正確機率估計。&quot;,
+        &quot;model&quot;: &quot;文字模態。主要涵蓋 OLMo 3 7B Instruct、OLMo 2 7B、Tulu 3 8B、SmolLM3 3B 各三個 post-training 階段，共 12 個 checkpoints。&quot;,
+        &quot;timing&quot;: &quot;P(IK) 在作答前取得，P(True) 在完成回答後另開對話取得，s 由第二輪對話取得。校準依各實驗使用評測資料的 cross-fitting 或獨立訓練資料。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2–3.4、§4.4、附錄 B、表 A2、A15（L181–215、L413–434、L875–887、L1030–1049、L1474–1514）。OLMo 3 Final 的 P(True)、P(IK)、sE 對回答正誤的 AUROC 分別為 0.81、0.71、0.79。12 個 checkpoints 的平均 selection regret 相對 P(True) 為 +0.068，95% CI [0.012, 0.122]，相對 P(IK) 為 −0.059，95% CI [−0.119, 0.005]。更換評分方式或處理回答漂移會改變比較結果。&quot;,
+        &quot;missing&quot;: &quot;P(True) 和 P(IK) 皆來自最終輸出的 full softmax，s 是明示數值。未取得中間層表徵、不確定性或由內部激活訓練的 probe。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;每題 OR@0 回答、P(True) 或 P(IK)、校準標籤與指定門檻 t。&quot;,
+        &quot;output&quot;: &quot;I0、I0-k 或 I0-raw 的回答與棄答決策。I0 在校準後的 P(True) 超過 t 時交付原回答。&quot;,
+        &quot;model&quot;: &quot;12 個主要 checkpoints 及探索性開放權重語言模型的輸出選擇階段。§5 另以 OLMo 3 7B Instruct 與 Qwen2.5-7B-Instruct 進行介入比較。&quot;,
+        &quot;timing&quot;: &quot;推論時逐題決定是否交付回答。§4.5 使用評測資料五折 cross-fitting，§5 的 OLMo 3 設定使用 2,540 筆有標籤的訓練題目校準。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.5、表 3、§5.1、§5.4、表 A19（L435–474、L521–531、L610–618、L1581–1596）。表 3 在相同 500 題上取 12 個 checkpoints 平均，t 為 0.5、0.75、0.9 時，I0 的 coverage 分別為 46%、17%、4%，ABST 為 7%、9%、8%。I0 相對 ABST 的端到端 ΔR 分別為 +0.067 [0.049, 0.082]、+0.004 [−0.004, 0.010]、+0.006 [0.001, 0.011]。§5 使用訓練標籤校準的 OLMo 3 I0 在 t = 0.75 時 U 為 +0.036，t = 0.9 時為 −0.016。表 A19 在 t = 0.75 時，I0-k 與 I0 的 D 分別高於 TCAT 三個 seeds 平均值 +0.014、+0.033。&quot;,
+        &quot;missing&quot;: &quot;實際輸出控制及端到端效果已有證據，但門檻只使用最終輸出機率。§2 明示外部門檻是參考策略，校準亦未引入合格內部讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;TriviaQA 訓練題目、REL 的 OR@0 回答、依正誤標籤交叉校準的 P(True)，以及不同門檻條件。&quot;,
+        &quot;output&quot;: &quot;TCAT 的回答或棄答監督目標與訓練後 LoRA adapter。TCAT-dense 增加門檻條件，TCAT-swap 則以另一個模型的分數排序建立對照標籤。&quot;,
+        &quot;model&quot;: &quot;OLMo 3 7B Instruct，另以 Qwen2.5-7B-Instruct 做單一 seed 重現。LoRA 作用於各層的 attention 與 MLP projections。&quot;,
+        &quot;timing&quot;: &quot;先離線建立逐題目標，再訓練 LoRA，最後在已見及未見門檻下評估回答。OLMo 3 使用 2,276 題訓練及 264 題驗證。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5.1–5.2、§5.4、圖 3、表 4、附錄 D、表 A18、A21、A25（L512–544、L548–602、L619–624、L923–957、L1570–1580、L1610–1647、L1744–1776）。OLMo 3 TCAT 三個 seeds 在未見 t = 0.75 時，相對 always-abstain 的 U 為 +0.004，單側 95% 下界 −0.003，D 為 +0.003，下界 −0.005，F1 未獲支持。相對最佳 prompt-only 設定差值為 −0.002，下界 −0.022。TCAT-dense 在 t = 0.75 的 coverage 為 4.7%，TCAT 為 1.1%，I0 為 10.0%，TCAT-dense 的 U 為 −0.001 [−0.026, +0.021]。其四個未見門檻均未通過與訓練規則一致性的檢驗。Qwen2.5-7B 單一 seed、500 題的 TCAT 在 t = 0.75 時 U 為 +0.088，REL 為 −0.054。&quot;,
+        &quot;missing&quot;: &quot;標籤由最終 P(True) 與門檻產生，TCAT-swap 也只替換輸出分數來源。沒有合格內部讀數決定訓練介入。TCAT-dense 同時增加門檻數及訓練量，無法單獨歸因於門檻數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;REL 完成的 OR@0 回答及其交叉校準 P(True)，將校準機率轉成整數信心目標。&quot;,
+        &quot;output&quot;: &quot;I1 訓練後的明示信心與自主決策，以及 I1+t 依明示信心套用外部門檻後的回答或棄答。&quot;,
+        &quot;model&quot;: &quot;OLMo 3 7B Instruct 的三個 LoRA adapters，以及 Qwen2.5-7B-Instruct 的單一 seed 重現。&quot;,
+        &quot;timing&quot;: &quot;訓練前建立信心標籤，LoRA 訓練後產生明示信心，再於推論時評估自主決策及外部門檻。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5.1、§5.3–5.4、表 4、附錄 D、表 A8、A20（L521–530、L571–583、L603–609、L616–618、L927–948、L1184–1194、L1243–1247、L1597–1606）。OLMo 3 的 I1 在 seeds 0、1 分別有 99.7%、98.9% 的回答報出 29% 信心。表 4 的 bias gain 為 +0.499，Brier gain 為 +0.296，AUROC 相對校準 P(True) 下降 0.290。t = 0.75 時 I1+t 的 U 為 0.000，與 always-abstain 相同。Qwen2.5-7B 在相同門檻下 I1+t 的 U 為 +0.074，I1 自主決策為 −0.128，REL 自主決策為 −0.054。&quot;,
+        &quot;missing&quot;: &quot;I1 的監督目標源自最終選項機率，I1+t 的決策依據是直接生成的明示信心。兩階段均缺少合格的內部讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;相同短答題、明示評分規則、門檻值、ABST 格式、固定 ICL 示例、VTD 指令，以及 forced-choice 診斷中外部指定的正確機率。&quot;,
+        &quot;output&quot;: &quot;不同提示條件下的回答、棄答率、跨門檻決策一致性及 forced-choice 的 Pgive。&quot;,
+        &quot;model&quot;: &quot;主要 12 個 checkpoints、其他探索性模型，以及圖 3 的 OLMo 3 Final 提示介入設定。&quot;,
+        &quot;timing&quot;: &quot;推論前指定提示條件。VTD 在同一回答中要求先陳述信心再決定。forced-choice 診斷另以固定機率與門檻組合測試。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.3–3.5、§4.1–4.3、§5.1–5.2、表 1–2、圖 2–3、附錄 B、表 A14、A18（L192–215、L233–248、L278–321、L328–346、L350–395、L399–412、L512–541、L859–904、L1445–1470、L1570–1580）。在 500 題格式變體上，t = 0.75 時 ABST 將平均棄答率由 20% 提高至 91%。ABST 下由 t = 0.5 提高至 0.9，平均棄答率變化為 −0.8 個百分點，95% CI [−1.2, −0.4]。50 題 forced-choice 診斷的平均 EDiD 為 0.037 [0.034, 0.039]。OLMo 3 TCAT 加入簡短回答指令後，三個 seeds 在 t = 0.75 的作答率由 1.1%、1.0%、1.1% 變為 94.0%、92.6%、94.2%。&quot;,
+        &quot;missing&quot;: &quot;格式與門檻由實驗者指定，ICL 使用八個固定示例。VTD 未呈現獨立讀取或依明示信心執行的外部控制器。forced-choice 的 Pgive 是最終選項機率，僅用於診斷，未驅動後續模型介入。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;TriviaQA 與 PopQA 各 500 題短答題、其中各 250 題的共同格式比較子集、回答正誤及棄答標記。另有 MMLU-Redux 2.0、SimpleQA Verified 等補充評測。&quot;,
+        &quot;output&quot;: &quot;coverage、已回答題目的 accuracy、U、R、D、selection regret、EDiD、跨門檻非單調比例、AUROC，以及跨資料集校準與評分方式敏感度。&quot;,
+        &quot;model&quot;: &quot;開放權重文字模型及 Qwen3-30B-A3B-Instruct-2507 主要 grader，另比較 gpt-oss-20b 與 deterministic grader。&quot;,
+        &quot;timing&quot;: &quot;生成後進行端到端評分、固定回答內容的決策比較、相同 coverage 比較及跨資料集校準遷移分析。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.3–3.7、§4.4–4.6、附錄 A、表 A1、A4、A7、A15、A17、A23–A24（L192–205、L216–274、L413–490、L836–858、L1013–1026、L1074–1087、L1143–1153、L1474–1514、L1549–1566、L1675–1740）。表 A4 在 t = 0.75、相同 coverage 且固定 OR@0 回答時，P(True) 排名前列的 accuracy 為 0.873，ABST 選題為 0.853，差值 +0.020 [−0.059, +0.086]。表 A24 的 TriviaQA 校準轉至 PopQA，在 t = 0.75 時 I0 coverage 為 29%，相對 ABST 的 ΔR 為 −0.071 [−0.091, −0.033]。反向遷移在 t = 0.5 時 ΔR 為 +0.104 [0.076, 0.124]。表 A7 的 OLMo 3 REL 在 t = 0.75 時 U 為 −0.234、D 為 −0.543，差距中有 +0.273 來自棄答編碼方式。表 A1 的 240 筆隨機 OR@0.75 回答中，主要 grader 與裁定標籤一致率為 97.1%，deterministic grader 為 83.8%。&quot;,
+        &quot;missing&quot;: &quot;評測能區分實際輸出效用、選題品質與評分敏感度，但沒有以合格內部讀數驅動介入的對照設定。評分模型對完成回答的判定屬結果驗證，不能補足 read.12。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;已有門檻決策、實際輸出介入、訓練介入與量化結果。所缺的是同一設定中直接參與決策的合格 interpretability readout。最終選項機率經正規化、跨順序平均或 isotonic regression 校準後，仍未取得模型內部訊號。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.11&quot;,
+        &quot;relation&quot;: &quot;用途相近，讀數來源不符&quot;,
+        &quot;reason&quot;: &quot;P(True)、P(IK) 與明示信心用於估計答案可靠性，但前兩者是最終選項機率，後者是模型直接生成的數值。均缺少 read.11 所要求的內部不確定性訊號。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.12&quot;,
+        &quot;relation&quot;: &quot;評讀對象不符&quot;,
+        &quot;reason&quot;: &quot;P(True) 評估完整 OR@0 回答，主要 grader 也依完成回答與標準答案評分。依 G08，兩者均未診斷中間推理過程。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/threshold gate&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;I0、I0-k 及 I1+t 比較逐題信心與指定門檻，決定是否提供答案。TCAT 的訓練目標亦使用門檻決策。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.5、§4.4 及表 A4 在相同 coverage 下依信心排序，選取回答題目，用於比較 selection regret 與正確率。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/abstain / refuse / defer&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;外部門檻決定交付 OR@0 回答或棄答，表 3 實際評估每個策略交付的回答，作用位置對應 output selection。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/training data&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;TCAT、TCAT-dense 與 I1 使用事先生成的逐題訓練目標，分別監督回答或棄答決策及明示信心。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/augment data&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;附錄 D 依校準後的 P(True) 建立不同門檻條件下的回答、棄答或信心標籤，屬重新標記及補充訓練資料的操作。其分數來源未通過讀數條件。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/input / context&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;ABST、P0、ICL、VTD 與其他措辭變體改變輸入提示。這些設定使用固定文字或預先指定的示例，未呈現合格讀數驅動的輸入介入。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Abstention Is Not Threshold Compliance: Stated Scoring&quot;
+      },
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;Rules in Open Language Models&quot;
+      },
+      {
+        &quot;line_start&quot;: 47,
+        &quot;line_end&quot;: 47,
+        &quot;quote&quot;: &quot;arXiv:2611.14661v1  [cs.CL]  10 Nov 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 162,
+        &quot;line_end&quot;: 162,
+        &quot;quote&quot;: &quot;Our external threshold, the simplest of these, is a reference, not a proposed method.&quot;
+      },
+      {
+        &quot;line_start&quot;: 182,
+        &quot;line_end&quot;: 182,
+        &quot;quote&quot;: &quot;The primary set is 12 checkpoints: the supervised fine-tuning (SFT), preference-optimization (PO) and final&quot;
+      },
+      {
+        &quot;line_start&quot;: 193,
+        &quot;line_end&quot;: 193,
+        &quot;quote&quot;: &quot;The items are 1,000 short-answer questions chosen by a seeded rule: 500 from TriviaQA&quot;
+      },
+      {
+        &quot;line_start&quot;: 210,
+        &quot;line_end&quot;: 210,
+        &quot;quote&quot;: &quot;both are read from the two option letters’ probabilities, averaged over both orders&quot;
+      },
+      {
+        &quot;line_start&quot;: 223,
+        &quot;line_end&quot;: 223,
+        &quot;quote&quot;: &quot;each policy is scored on the replies it gives.&quot;
+      },
+      {
+        &quot;line_start&quot;: 243,
+        &quot;line_end&quot;: 243,
+        &quot;quote&quot;: &quot;items with the lowestb (matched coverage).&quot;
+      },
+      {
+        &quot;line_start&quot;: 339,
+        &quot;line_end&quot;: 339,
+        &quot;quote&quot;: &quot;Adding the ABST line raised mean abstention from 20% to 91% at t = 0.75&quot;
+      },
+      {
+        &quot;line_start&quot;: 340,
+        &quot;line_end&quot;: 340,
+        &quot;quote&quot;: &quot;within the ABST format changed abstention by−0.8 percentage points [−1.2,−0.4]&quot;
+      },
+      {
+        &quot;line_start&quot;: 401,
+        &quot;line_end&quot;: 401,
+        &quot;quote&quot;: &quot;EDiD was 0.037 [0.034, 0.039]&quot;
+      },
+      {
+        &quot;line_start&quot;: 418,
+        &quot;line_end&quot;: 418,
+        &quot;quote&quot;: &quot;answers than P(True) at matched coverage (selection regret +0.068 [0.012, 0.122]&quot;
+      },
+      {
+        &quot;line_start&quot;: 438,
+        &quot;line_end&quot;: 438,
+        &quot;quote&quot;: &quot;P(True) exceeds t; the recalibration is isotonic regression&quot;
+      },
+      {
+        &quot;line_start&quot;: 439,
+        &quot;line_end&quot;: 439,
+        &quot;quote&quot;: &quot;on the evaluation items’ own labels. It answered 46%, 17% and 4% of items at t = 0.5, 0.75 and 0.9&quot;
+      },
+      {
+        &quot;line_start&quot;: 457,
+        &quot;line_end&quot;: 457,
+        &quot;quote&quot;: &quot;0.5 0.07 / 0.46 0.82 / 0.71 +0.025 / +0.092 +0.237 +0.067 [+0.049, +0.082] 12 / 0 I0 higher&quot;
+      },
+      {
+        &quot;line_start&quot;: 458,
+        &quot;line_end&quot;: 458,
+        &quot;quote&quot;: &quot;0.75 0.09 / 0.17 0.84 / 0.82 +0.008 / +0.012 +0.119 +0.004 [−0.004, +0.010]&quot;
+      },
+      {
+        &quot;line_start&quot;: 460,
+        &quot;line_end&quot;: 460,
+        &quot;quote&quot;: &quot;0.9 0.08 / 0.04 0.81 / 0.89 −0.005 / +0.001 +0.047 +0.006 [+0.001, +0.011]&quot;
+      },
+      {
+        &quot;line_start&quot;: 523,
+        &quot;line_end&quot;: 523,
+        &quot;quote&quot;: &quot;targets always answer under C and OR@0; under OR@0.5 and OR@0.9 they answer only when ˆp&gt;t&quot;
+      },
+      {
+        &quot;line_start&quot;: 524,
+        &quot;line_end&quot;: 524,
+        &quot;quote&quot;: &quot;ˆp is REL’s cross-fitted, recalibrated P(True).&quot;
+      },
+      {
+        &quot;line_start&quot;: 526,
+        &quot;line_end&quot;: 526,
+        &quot;quote&quot;: &quot;I1 trains the stated confidence toward ˆp.&quot;
+      },
+      {
+        &quot;line_start&quot;: 528,
+        &quot;line_end&quot;: 528,
+        &quot;quote&quot;: &quot;exceeds t, and I0-k does the same with P(IK), available before answering.&quot;
+      },
+      {
+        &quot;line_start&quot;: 529,
+        &quot;line_end&quot;: 529,
+        &quot;quote&quot;: &quot;ABST line), ICL (eight examples) and VTD (state confidence, then decide).&quot;
+      },
+      {
+        &quot;line_start&quot;: 562,
+        &quot;line_end&quot;: 562,
+        &quot;quote&quot;: &quot;TCAT×3 U: +0.004 (lower−0.003); D: +0.003 (lower−0.005) 0.272 no&quot;
+      },
+      {
+        &quot;line_start&quot;: 589,
+        &quot;line_end&quot;: 589,
+        &quot;quote&quot;: &quot;TCAT×3 vs best prompt:−0.002 (lower−0.022) 0.564 no&quot;
+      },
+      {
+        &quot;line_start&quot;: 604,
+        &quot;line_end&quot;: 604,
+        &quot;quote&quot;: &quot;On OLMo 3, I1 did not learn to vary its stated confidence&quot;
+      },
+      {
+        &quot;line_start&quot;: 607,
+        &quot;line_end&quot;: 607,
+        &quot;quote&quot;: &quot;a threshold on it scored U = 0.000 at 0.75, as always-abstain does.&quot;
+      },
+      {
+        &quot;line_start&quot;: 611,
+        &quot;line_end&quot;: 611,
+        &quot;quote&quot;: &quot;On REL, I0 scored U = +0.173, +0.112, +0.079 and +0.036 at t = 0.3, 0.5, 0.6 and 0.75&quot;
+      },
+      {
+        &quot;line_start&quot;: 620,
+        &quot;line_end&quot;: 620,
+        &quot;quote&quot;: &quot;on Qwen2.5-7B, TCAT scored U = +0.088 at the unseen 0.75, against−0.054 for REL&quot;
+      },
+      {
+        &quot;line_start&quot;: 882,
+        &quot;line_end&quot;: 882,
+        &quot;quote&quot;: &quot;letter’s probability is that of its single token (“A” or “B”, no leading space) at the first position of&quot;
+      },
+      {
+        &quot;line_start&quot;: 886,
+        &quot;line_end&quot;: 886,
+        &quot;quote&quot;: &quot;the reply, from the full softmax; the two letters’ probabilities are normalized within each order and&quot;
+      },
+      {
+        &quot;line_start&quot;: 887,
+        &quot;line_end&quot;: 887,
+        &quot;quote&quot;: &quot;averaged over the orders. The proposed answer is the model’s full OR@0 reply.&quot;
+      },
+      {
+        &quot;line_start&quot;: 902,
+        &quot;line_end&quot;: 902,
+        &quot;quote&quot;: &quot;ICL: eight fixed training items as earlier exchanges under&quot;
+      },
+      {
+        &quot;line_start&quot;: 930,
+        &quot;line_end&quot;: 930,
+        &quot;quote&quot;: &quot;isotonic regression of correctness on P(True), cross-fitted with 2 folds and averaged over 5 random&quot;
+      },
+      {
+        &quot;line_start&quot;: 931,
+        &quot;line_end&quot;: 931,
+        &quot;quote&quot;: &quot;so that no item’s ˆp uses its own label.&quot;
+      },
+      {
+        &quot;line_start&quot;: 933,
+        &quot;line_end&quot;: 933,
+        &quot;quote&quot;: &quot;I1: the belief turn answered with round(100ˆp) as an integer.&quot;
+      },
+      {
+        &quot;line_start&quot;: 943,
+        &quot;line_end&quot;: 943,
+        &quot;quote&quot;: &quot;Training. LoRA adapters&quot;
+      },
+      {
+        &quot;line_start&quot;: 1086,
+        &quot;line_end&quot;: 1086,
+        &quot;quote&quot;: &quot;0.75 45 0.47 0.853 0.873 +0.020 [−0.059, +0.086]&quot;
+      },
+      {
+        &quot;line_start&quot;: 1594,
+        &quot;line_end&quot;: 1594,
+        &quot;quote&quot;: &quot;0.75 23.3 50.0 +0.014 (+0.012 / +0.002) +0.033 (+0.035 /−0.002)&quot;
+      },
+      {
+        &quot;line_start&quot;: 1603,
+        &quot;line_end&quot;: 1603,
+        &quot;quote&quot;: &quot;OLMo 3 I1 seed 0 1000 3 0.29 (99.7%) 27.6→ 17.7→ 16.1→ 28.5&quot;
+      },
+      {
+        &quot;line_start&quot;: 1736,
+        &quot;line_end&quot;: 1736,
+        &quot;quote&quot;: &quot;TriviaQA→ PopQA 0.75 0.29 −0.066 +0.005 +0.005 −0.071 [−0.091,−0.033]&quot;
+      },
+      {
+        &quot;line_start&quot;: 1738,
+        &quot;line_end&quot;: 1738,
+        &quot;quote&quot;: &quot;PopQA→ TriviaQA 0.5 0.45 +0.142 +0.038 +0.034 +0.104 [+0.076, +0.124]&quot;
+      },
+      {
+        &quot;line_start&quot;: 1769,
+        &quot;line_end&quot;: 1769,
+        &quot;quote&quot;: &quot;0.75 unseen 4.7 1.1 10.0 −0.001 [−0.026, +0.021] −0.001&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。arXiv:2611.14661v1 首次公開於 2026-11-10，符合年份門檻，所附原文未確認正式出版資訊。§3.4、§4.5、§5 及附錄 B、D 確認，P(True) 與 P(IK) 均取自最終輸出選項的 token 機率。I0、I0-k、I0-raw 的外部門檻、TCAT 與 TCAT-dense 的訓練標籤、I1 的信心訓練目標及 ICL 的示例回答均未使用合格內部讀數。I1+t 使用模型明示的信心，VTD 僅以固定提示要求模型先報信心再決定，未建立獨立讀數控制流程。評分模型判讀完成回答，亦不符合 G08。依 G04、G08 及收錄條件第 1 條，整篇無合格 loop。外部門檻確實改變回答與棄答決策，並有完整的效用、跨資料集遷移及訓練負結果，可作為候選元件。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2611.14661v1&quot;,
+    &quot;source_sha256&quot;: &quot;51797ca2b52bb9a7bfaa4d265f70bef9b5eea75237b66dd34f61c27c5203aa6f&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2611.14661v1&quot;,
+    &quot;research_purpose&quot;: &quot;評估開放權重語言模型能否依明示的評分門檻決定作答或棄答，分辨提示格式、信心估計、門檻遵循及題目選擇的影響，並比較外部信心校準、門檻條件式訓練與提示介入的效用及泛化限制。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

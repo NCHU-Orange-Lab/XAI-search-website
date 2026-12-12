@@ -2,8 +2,323 @@
   &quot;id&quot;: &quot;2611.14699&quot;,
   &quot;title&quot;: &quot;Conformal Risk Certificates for Portfolio Optimization Under Uncertainty: A Gated Reinforcement-Learning Approach&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2611.14699&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2611.14699&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;Gated-CSRC 的外部語義風險抽取、rolling conformal calibration、PPO 風險獎勵、現金下限、threshold gate、SOCP 連續配置修正，以及 walk-forward 回測與配對違規檢定。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;交易決策前已公開的金融新聞，取標題及內文前 200 個字元，每日最多 20 篇，搭配固定 JSON schema。&quot;,
+        &quot;output&quot;: &quot;市場狀態、事件嚴重度、不確定性、總體經濟壓力、流動性壓力、盈餘壓力、信心及各產業受影響程度。&quot;,
+        &quot;model&quot;: &quot;現成 Llama-3-Instruct 8B，採 4-bit 權重量化與離線批次推論。PPO 將其中六個連續欄位作為觀測輸入。&quot;,
+        &quot;timing&quot;: &quot;每日新聞依發布時間對齊，收盤後發布的資料移至下一個合適交易日。語義狀態在配置決策前取得並快取。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2、§4.1–4.3、表 1（L297–316、L523–561、L572–596）交代資料來源、模型及結構化抽取方式。§5.4 表 7（L883–913）比較時間對齊、Neutral、Shuffled LLM 與 Loughran–McDonald lexicon 的執行結果。&quot;,
+        &quot;missing&quot;: &quot;依 G05，現成外部 LLM 對新聞的評分不屬受控模型的內部讀數。其 JSON 為外部資料抽取結果，亦不符合 G08 的中間推理評讀條件。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;每日語義風險欄位、前 252 個交易日的 ETF 報酬 covariance，以及過往已實現報酬的 nonconformity scores。&quot;,
+        &quot;output&quot;: &quot;語義風險中心、形狀矩陣、conformal radius、動態損失預算及各候選配置的 worst-case semantic loss。&quot;,
+        &quot;model&quot;: &quot;Gated-CSRC 的固定語義轉換、rolling conformal calibration 與 ellipsoidal uncertainty set。&quot;,
+        &quot;timing&quot;: &quot;逐交易日更新。採用過去 504 個交易日的校準區間，分組樣本少於 60 筆時，在整體歷史至少有 126 筆的條件下改用整體校準。主要設定的 nominal coverage 為 90%。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2–3.6 式（2）–（16）、§4.5 表 2–3（L304–437、L619–670、L686–698）定義風險集合與預算。§5.5 表 8–9（L942–989）驗證不同風險設定下的介入率、報酬及嚴格違規率。&quot;,
+        &quot;missing&quot;: &quot;校準統計來自外部文本欄位與已實現市場報酬，未讀取 PPO 內部表徵。90% 是設定的 nominal coverage，原文未另報相應的樣本外因子衝擊實測涵蓋率，不能以零配置違規率代替。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;PPO 的市場觀測、外部語義欄位、既有持倉、交易成本、投影前配置與語義損失預算。&quot;,
+        &quot;output&quot;: &quot;包含淨成長、換手懲罰及語義預算超額懲罰的逐步 reward，據此更新 PPO 參數。&quot;,
+        &quot;model&quot;: &quot;PPO actor-critic，actor 與 critic 的隱藏層為 [128, 64]，使用 Tanh。&quot;,
+        &quot;timing&quot;: &quot;每個 48 個月的訓練區間內進行 50,000 次環境互動。梯度更新流程不求解 SOCP，測試年度凍結策略參數。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.7 式（20）、§4.4–4.5 表 2（L488–502、L597–607、L615–618、L630–648）確認語義超額懲罰權重為 20。§4.6、§5.2 表 5（L701–703、L753–764、L787–792）確認 Raw PPO 保有語義輸入，五個測試年度的平均年報酬率為 12.7%、平均 Sharpe ratio 為 1.13、平均語義違規率為 4.05%。&quot;,
+        &quot;missing&quot;: &quot;reward 的語義懲罰由現成外部 LLM 輸出、環境統計與策略最終配置決定，依 G04、G05 缺合格讀數。Raw PPO 對照移除執行期投影，未單獨移除訓練期語義懲罰，無法分離該懲罰的效果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;PPO 提出的九檔 ETF 與現金配置、前期持倉、語義風險狀態及當日風險預算。&quot;,
+        &quot;output&quot;: &quot;先執行現金下限與換手預處理，再依風險門檻保留預處理後配置或以 SOCP 修正連續權重。前期執行配置亦進入後續觀測及預算計算。&quot;,
+        &quot;model&quot;: &quot;PPO 配置輸出及其後的 Gated-CSRC 執行層，作用於連續動作。&quot;,
+        &quot;timing&quot;: &quot;推論期間逐交易日執行。現金下限先於 gate，只有預處理後配置超出預算才呼叫投影求解器。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.6、Algorithm 1（L416–487）確認寫入順序及條件。§5.2 表 5、圖 2（L750–828）報告五個年度平均值，Raw PPO、Hard CSRC、Gated CSRC 的年報酬率依序為 12.7%、10.9%、11.7%，Sharpe ratio 為 1.13、1.04、1.09，語義違規率為 4.05%、0.00%、0.00%。§5.3 表 6（L829–849）顯示 Gated-CSRC 在 2020 年介入率為 77.9%，2023 年為 1.6%，兩年最終違規率均為 0.00%。&quot;,
+        &quot;missing&quot;: &quot;已驗證連續配置修正與跨交易日回饋，但 gate 依據外部風險證書及 PPO 最終動作，缺合格內部讀數。正文未單獨量化現金下限的貢獻。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;2015–2023 年九檔美國 Select Sector SPDR ETF 的每日價格、Financial News and Stock Price Integration Dataset 新聞，以及各策略的每日執行配置。&quot;,
+        &quot;output&quot;: &quot;2019–2023 年五個 walk-forward 測試年度的財務指標、語義違規率、介入率與配對統計檢定。&quot;,
+        &quot;model&quot;: &quot;Raw PPO、Hard CSRC、Gated CSRC，另含 Equal Weight、Inverse Volatility、Momentum Top-3 與 LegacyCap 等對照。&quot;,
+        &quot;timing&quot;: &quot;每個 fold 使用 48 個月訓練及 12 個月測試。配對違規檢定共涵蓋 1,256 個樣本外交易日。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.1、§4.4–4.6、§5.1–5.2、§5.6，表 4、5、10（L507–528、L562–568、L671–708、L740–764、L787–792、L1028–1061）。表 4 的 Equal Weight 無投影時年報酬率為 12.06%、違規率為 0.00%。Momentum Top-3 加入 CSRC 後違規率由 23.48% 降至 0.10%。表 10 中 Raw PPO 有 51／1,256 日違規，合併比例為 4.06%，與表 5 五個年度平均的 4.05% 分母不同。Gated CSRC 為 0／1,256，與 Raw PPO 的 exact McNemar 檢定 p &lt; 10⁻¹⁵，與 Hard CSRC 比較為 p = 1.000。Sharpe ratio 與平均報酬差異的檢定分別為 p = 0.493、p = 0.175。&quot;,
+        &quot;missing&quot;: &quot;實驗已驗證樣本外語義限制的遵循情形，但無合格內部讀數。財務差異未達統計顯著，無法據此推論報酬相等或具有報酬優勢。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;時間對齊的 LLM 風險證書、Neutral、Shuffled LLM、Loughran–McDonald lexicon，以及 Conservative、Moderate、Aggressive 三種風險設定。&quot;,
+        &quot;output&quot;: &quot;替換語義來源及調整風險容忍度後的年報酬率、Sharpe ratio、介入率與統一基準下的違規率。&quot;,
+        &quot;model&quot;: &quot;Gated-CSRC 的語義來源對照與風險參數敏感度分析。&quot;,
+        &quot;timing&quot;: &quot;樣本外執行後，語義來源對照統一以時間對齊的 LLM 證書評分，風險設定比較統一以 Conservative 證書重新評分。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5.4 表 7、圖 4（L883–941）顯示 True LLM、Neutral、Shuffled LLM、Loughran–McDonald lexicon 的最終違規率依序為 0.00%、4.45%、4.05%、4.45%。§5.5 表 8–9、圖 5（L942–1027）顯示 Conservative、Moderate、Aggressive 的平均年報酬率依序為 11.7%、11.8%、12.9%，平均 Sharpe ratio 為 1.09、1.10、1.14，介入率為 21.1%、15.0%、0.0%，嚴格違規率為 0.0%、3.7%、3.3%。&quot;,
+        &quot;missing&quot;: &quot;替換實驗支持語義來源及時間對齊對執行結果的影響，但來源仍屬外部文件訊號。違規評分以時間對齊的 LLM 證書或 Conservative 證書為基準，未獨立驗證語義欄位的真實性或未來市場損失的涵蓋保證。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;訓練與推論設定均缺合格的模型內部讀數。風險欄位來自現成外部 LLM 對新聞的最終結構化輸出，conformal radius 來自歷史市場報酬殘差，gate 評估的是 PPO 最終配置。原文已證明控制器會改變執行結果，但未建立由合格 interpretability readout 驅動介入的連結。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.11&quot;,
+        &quot;relation&quot;: &quot;用途相近，讀數來源不符&quot;,
+        &quot;reason&quot;: &quot;§3.4 以歷史實現報酬相對於語義風險集合的 nonconformity score 校準不確定性。這項統計描述市場因子風險，沒有從 PPO 中間層或其他合格內部訊號估計模型輸出的不確定性。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.12&quot;,
+        &quot;relation&quot;: &quot;不符合&quot;,
+        &quot;reason&quot;: &quot;§3.2、§4.2–4.3 的 Llama-3-Instruct 評讀外部新聞，輸出市場風險欄位。其評讀對象未包含 PPO 中間推理、內部狀態或行動軌跡。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.13&quot;,
+        &quot;relation&quot;: &quot;語義形式相近，模型結構不符&quot;,
+        &quot;reason&quot;: &quot;風險欄位具有明確金融語義，但由外部 LLM 根據固定 JSON schema 產生，再作為 PPO 的觀測輸入。原文未將其建構為 PPO 架構內建的 concept bottleneck 或 prototype。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/becomes objective&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.7 式（20）將投影前配置超出語義損失預算的部分納入 PPO reward，直接影響策略最佳化。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/reward / preference signal&quot;,
+        &quot;relation&quot;: &quot;寫入位置相符&quot;,
+        &quot;reason&quot;: &quot;訓練期間直接改變 PPO 的逐步 reward，對應 mech.02 的寫入位置。正式資格仍缺合格讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/threshold gate&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.6 與 Algorithm 1 將預處理後配置的 worst-case semantic loss 與當日預算比較，超出預算才啟動 SOCP。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/continuous output correction&quot;,
+        &quot;label_zh&quot;: &quot;連續輸出修正&quot;,
+        &quot;description_zh&quot;: &quot;推論時依控制決策直接修改模型產生的連續動作或迴歸值，使修正後的數值成為實際交付或執行的輸出。依 B17 對應 mech.06，直接寫入面為 M2 的 output selection。&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.6 式（17）–（19）直接修正現金及 ETF 的連續配置權重，符合 B17 的連續輸出修正定義。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/output selection&quot;,
+        &quot;label_zh&quot;: &quot;輸出選擇&quot;,
+        &quot;description_zh&quot;: &quot;推論時決定實際交付或執行的輸出，包含候選選擇、停止生成及依 B17 歸入此寫入面的連續動作或迴歸值修正。&quot;,
+        &quot;relation&quot;: &quot;寫入位置相符&quot;,
+        &quot;reason&quot;: &quot;依 B17，推論時直接修改 PPO 的連續配置輸出，最接近的寫入面為 output selection，對應 mech.06。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Conformal Risk Certificates for Portfolio Optimization&quot;
+      },
+      {
+        &quot;line_start&quot;: 40,
+        &quot;line_end&quot;: 40,
+        &quot;quote&quot;: &quot;arXiv:2611.14699v1  [q-fin.PM]  10 Nov 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 99,
+        &quot;line_end&quot;: 99,
+        &quot;quote&quot;: &quot;to the hidden activations of the language model.&quot;
+      },
+      {
+        &quot;line_start&quot;: 300,
+        &quot;line_end&quot;: 300,
+        &quot;quote&quot;: &quot;returns a JSON state zt rather than a trade direction.&quot;
+      },
+      {
+        &quot;line_start&quot;: 329,
+        &quot;line_end&quot;: 329,
+        &quot;quote&quot;: &quot;The semantic-to-geometry mapping is treated as a frozen domain-prior configuration&quot;
+      },
+      {
+        &quot;line_start&quot;: 359,
+        &quot;line_end&quot;: 359,
+        &quot;quote&quot;: &quot;The score records how far the realized return lies from the text-conditioned center under&quot;
+      },
+      {
+        &quot;line_start&quot;: 381,
+        &quot;line_end&quot;: 381,
+        &quot;quote&quot;: &quot;is always computed from past dates only.&quot;
+      },
+      {
+        &quot;line_start&quot;: 398,
+        &quot;line_end&quot;: 398,
+        &quot;quote&quot;: &quot;This scalar is the pre-trade quantity checked by the gate.&quot;
+      },
+      {
+        &quot;line_start&quot;: 420,
+        &quot;line_end&quot;: 420,
+        &quot;quote&quot;: &quot;proposal is admissible, execution uses wt = ¯wt and no conic program is called.&quot;
+      },
+      {
+        &quot;line_start&quot;: 437,
+        &quot;line_end&quot;: 437,
+        &quot;quote&quot;: &quot;The gate fires only when Lt( ¯wr t ) &gt; lt.&quot;
+      },
+      {
+        &quot;line_start&quot;: 438,
+        &quot;line_end&quot;: 438,
+        &quot;quote&quot;: &quot;A fired gate solves a second-order cone projection for the executable allocation.&quot;
+      },
+      {
+        &quot;line_start&quot;: 464,
+        &quot;line_end&quot;: 464,
+        &quot;quote&quot;: &quot;The semantic cash floor operates before the gate.&quot;
+      },
+      {
+        &quot;line_start&quot;: 489,
+        &quot;line_end&quot;: 489,
+        &quot;quote&quot;: &quot;The actor observes market history, semantic scalars, and inherited holdings.&quot;
+      },
+      {
+        &quot;line_start&quot;: 497,
+        &quot;line_end&quot;: 497,
+        &quot;quote&quot;: &quot;The step reward combines cost-aware log growth with penalties for turnover and&quot;
+      },
+      {
+        &quot;line_start&quot;: 499,
+        &quot;line_end&quot;: 499,
+        &quot;quote&quot;: &quot;rt+1 = κR ln(1 + Rp,t+1) − λturn∥ ¯wt − wt−1∥1 − λsem max (0, Lt( ¯wr t ) − lt) . (20)&quot;
+      },
+      {
+        &quot;line_start&quot;: 535,
+        &quot;line_end&quot;: 535,
+        &quot;quote&quot;: &quot;Structured extraction then uses the 8-billion-parameter Llama-3-Instruct model,&quot;
+      },
+      {
+        &quot;line_start&quot;: 544,
+        &quot;line_end&quot;: 544,
+        &quot;quote&quot;: &quot;ties. The actor receives these scalars as observations, whereas the certificate construction in&quot;
+      },
+      {
+        &quot;line_start&quot;: 701,
+        &quot;line_end&quot;: 701,
+        &quot;quote&quot;: &quot;Raw PPO receives the same semantic&quot;
+      },
+      {
+        &quot;line_start&quot;: 704,
+        &quot;line_end&quot;: 704,
+        &quot;quote&quot;: &quot;The Hard CSRC baseline applies the projection layer every trading day regardless of&quot;
+      },
+      {
+        &quot;line_start&quot;: 788,
+        &quot;line_end&quot;: 788,
+        &quot;quote&quot;: &quot;averages over the five annual test folds.&quot;
+      },
+      {
+        &quot;line_start&quot;: 789,
+        &quot;line_end&quot;: 789,
+        &quot;quote&quot;: &quot;Strategy Mean annual return Mean Sharpe Mean semantic violation rate&quot;
+      },
+      {
+        &quot;line_start&quot;: 790,
+        &quot;line_end&quot;: 790,
+        &quot;quote&quot;: &quot;Raw PPO 12.7% 1.13 4.05%&quot;
+      },
+      {
+        &quot;line_start&quot;: 791,
+        &quot;line_end&quot;: 791,
+        &quot;quote&quot;: &quot;Hard CSRC 10.9% 1.04 0.00%&quot;
+      },
+      {
+        &quot;line_start&quot;: 792,
+        &quot;line_end&quot;: 792,
+        &quot;quote&quot;: &quot;Gated CSRC 11.7% 1.09 0.00%&quot;
+      },
+      {
+        &quot;line_start&quot;: 846,
+        &quot;line_end&quot;: 846,
+        &quot;quote&quot;: &quot;2020 77.9% 0.00% High intervention during stress&quot;
+      },
+      {
+        &quot;line_start&quot;: 849,
+        &quot;line_end&quot;: 849,
+        &quot;quote&quot;: &quot;2023 1.6% 0.00% Minimal intervention&quot;
+      },
+      {
+        &quot;line_start&quot;: 886,
+        &quot;line_end&quot;: 886,
+        &quot;quote&quot;: &quot;dictionary-based controls while preserving the same projection geometry.&quot;
+      },
+      {
+        &quot;line_start&quot;: 888,
+        &quot;line_end&quot;: 888,
+        &quot;quote&quot;: &quot;the true time-aligned LLM certificate.&quot;
+      },
+      {
+        &quot;line_start&quot;: 910,
+        &quot;line_end&quot;: 910,
+        &quot;quote&quot;: &quot;True LLM 11.7% 1.09 0.00%&quot;
+      },
+      {
+        &quot;line_start&quot;: 911,
+        &quot;line_end&quot;: 911,
+        &quot;quote&quot;: &quot;Neutral 11.8% 1.09 4.45%&quot;
+      },
+      {
+        &quot;line_start&quot;: 912,
+        &quot;line_end&quot;: 912,
+        &quot;quote&quot;: &quot;Shuffled LLM 11.6% 1.08 4.05%&quot;
+      },
+      {
+        &quot;line_start&quot;: 913,
+        &quot;line_end&quot;: 913,
+        &quot;quote&quot;: &quot;Loughran–McDonald lexicon 11.7% 1.09 4.45%&quot;
+      },
+      {
+        &quot;line_start&quot;: 987,
+        &quot;line_end&quot;: 987,
+        &quot;quote&quot;: &quot;Conservative 11.7% 1.09 21.1% 0.0%&quot;
+      },
+      {
+        &quot;line_start&quot;: 988,
+        &quot;line_end&quot;: 988,
+        &quot;quote&quot;: &quot;Moderate 11.8% 1.10 15.0% 3.7%&quot;
+      },
+      {
+        &quot;line_start&quot;: 989,
+        &quot;line_end&quot;: 989,
+        &quot;quote&quot;: &quot;Aggressive 12.9% 1.14 0.0% 3.3%&quot;
+      },
+      {
+        &quot;line_start&quot;: 1052,
+        &quot;line_end&quot;: 1052,
+        &quot;quote&quot;: &quot;Gated CSRC vs Raw PPO 0.00% 4.06% 0 51 &lt; 10−15&quot;
+      },
+      {
+        &quot;line_start&quot;: 1054,
+        &quot;line_end&quot;: 1054,
+        &quot;quote&quot;: &quot;Gated CSRC vs Hard CSRC 0.00% 0.00% 0 0 1.000&quot;
+      },
+      {
+        &quot;line_start&quot;: 1064,
+        &quot;line_end&quot;: 1064,
+        &quot;quote&quot;: &quot;can reproduce the safety test without interpreting the hidden state of the policy network&quot;
+      },
+      {
+        &quot;line_start&quot;: 1065,
+        &quot;line_end&quot;: 1065,
+        &quot;quote&quot;: &quot;or the internal activations of the language model.&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2611.14699v1，首次公開日為 2026-11-10，符合年份門檻。所附原文未確認正式出版資訊。Gated-CSRC 使用現成 Llama-3-Instruct 8B 從外部金融新聞抽取 JSON 風險欄位，再結合歷史市場報酬、PPO 最終配置及既有持倉建立風險限制。§3.7 的訓練獎勵、§3.6 的現金下限與條件式投影均使用這些訊號。依 G04、G05，現成外部模型的文件評分、環境統計及最終配置不構成合格的 interpretability readout。LLM 未評讀 PPO 的中間推理或內部狀態，亦未由受控模型自行生成中介描述，因此不符合 G08。表 5、表 7、表 10 已驗證實際配置改變及違規率改善，但無法補足讀數來源的缺口。其風險校準、條件式控制、連續輸出修正與對照設計具有可重用價值，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2611.14699v1&quot;,
+    &quot;source_sha256&quot;: &quot;980ea896c1298a805c4f295cb38a022255bf6f97271f8fe0747be2238d4487fa&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2611.14699v1&quot;,
+    &quot;research_purpose&quot;: &quot;建立可追溯的投資組合執行前風險控制機制，評估以金融新聞建立的 conformal risk certificate 能否降低 PPO 配置的語義風險違規率，並量化條件式投影、持續投影及不同風險容忍設定對報酬與 Sharpe ratio 的影響。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

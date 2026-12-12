@@ -2,8 +2,356 @@
   &quot;id&quot;: &quot;2611.14931&quot;,
   &quot;title&quot;: &quot;Hint-Informed Self-Distillation for Reasoning Segmentation&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2611.14931&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2611.14931&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;HISD 的離線 Segment Hint 建構、EMA teacher 與 student 的逐 token evidence ratio、正 advantage 重加權、GRPO 訓練程序，以及分割品質與推理長度的聯合評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;RefCOCOg 訓練影像、query、ground-truth bounding box 與兩個目標內部正樣本點。&quot;,
+        &quot;output&quot;: &quot;包含 target、cues、others、steps 四個欄位的 Segment Hint，分別描述目標、辨識線索、易混淆物件及定位路徑。&quot;,
+        &quot;model&quot;: &quot;外部 Gemini 2.5 Pro 產生視覺與文字提示，供 Qwen2.5-VL-7B-Instruct 的 EMA teacher 使用。&quot;,
+        &quot;timing&quot;: &quot;訓練前逐樣本離線產生一次，訓練時作為固定 teacher context。student 推論時不使用提示。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2、§4.3、附錄 A.1 演算法 1 及附錄 C（L223–245、L349–356、L769–772、L872–907）。表 5(b)（L551–555）的 ReasonSeg test gIoU/cIoU 分別為 No privileged information 57.45%/53.94%、Answer-only 59.69%/56.57%、Gaussian blur 56.17%/52.13%、Segment Hint 60.45%/57.49%。&quot;,
+        &quot;missing&quot;: &quot;外部模型根據影像和人工標註生成提示，沒有讀取 student 的內部狀態。依 G05 不構成合格讀數。§5（L652–654）明示各提示欄位的獨立貢獻及跨生成器、模型尺寸和資料領域的泛化仍待評估。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;student 已生成的完整 trajectory、影像與 query，以及只提供給 EMA teacher 的 Segment Hint。teacher 與 student 分別輸出每個位置的 next-token 分布。&quot;,
+        &quot;output&quot;: &quot;在 teacher Top-K 與實際抽樣 token 的聯集上重新正規化分布，取抽樣 token 的 teacher 與 student log-prob 差，經 stop-gradient、指數轉換與 clipping 得到逐 token 重加權係數。&quot;,
+        &quot;model&quot;: &quot;Qwen2.5-VL-7B-Instruct student 與從 student 初始化的 EMA teacher，屬同一 vision-language 系統。&quot;,
+        &quot;timing&quot;: &quot;訓練期間，每批次完成 trajectory 抽樣後進行無梯度評分。每次 optimizer step 後更新 EMA teacher。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1、§3.3–3.4、§4.3、演算法 1、表 A1（L192–205、L248–264、L297–302、L350–356、L780–786、L795–799、L834–844）。主設定 K = 16，權重範圍為 [0.9, 1.1]，EMA 每步混入 0.05 的 student 參數。表 5(a)（L546–550）中 ReasonSeg validation cIoU 為 Current policy 53.87%、每 10 步 Hard update 49.23%、Frozen policy 54.79%、EMA 61.98%。&quot;,
+        &quot;missing&quot;: &quot;公式（5）的訊號完全由最終輸出分布構成。依 G04，即使兩模型具有 EMA 衍生關係，仍缺合格的內部讀數。teacher 未另外輸出對中間推理的語義診斷，亦不成立 read.12。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;每筆訓練樣本抽取的 8 個 responses、環境 reward、group-relative advantage、逐 token evidence ratio 及隨訓練步數變化的混合係數。&quot;,
+        &quot;output&quot;: &quot;正 advantage 依逐 token 係數縮放，非正 advantage 保持原值。修正後的 advantage 進入 GRPO clipped objective 並更新 student 參數。&quot;,
+        &quot;model&quot;: &quot;可訓練的 Qwen2.5-VL-7B-Instruct policy，搭配 frozen SAM2-Large 分割模組及 frozen CLIP ViT-B/32 discriminative reward。&quot;,
+        &quot;timing&quot;: &quot;訓練期間逐批次執行。混合係數從 0.5 線性衰減，在前 25% optimizer steps 結束時降至零。訓練資料為 3,000 筆 RefCOCOg 樣本，共訓練一個 epoch。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.3–3.4、§4.1、§4.3、表 5(c)、演算法 1、表 A1（L260–315、L326–331、L350–356、L556–559、L773–799、L827–844）。五個切分的平均 gIoU/cIoU 為 Top-K 正負 advantage 皆重加權 70.37%/67.16%、只對 sampled token 的正 advantage 重加權 70.41%/67.41%、完整 HISD 71.68%/69.83%。完整方法的平均 cIoU 分別高出 2.67、2.42 個百分點。&quot;,
+        &quot;missing&quot;: &quot;已確認控制決策、訓練寫入與任務效果。驅動重加權的訊號僅為最終輸出分布差，正負判斷來自環境 reward，外部 CLIP 也不提供同系統合格讀數。表 5(c) 比較同類訊號的設計變體，未建立合格讀數的獨立作用。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;測試影像與 query、policy 預測的定位集合及各資料集的分割標註。&quot;,
+        &quot;output&quot;: &quot;由 frozen SAM2-Large 產生的 segmentation mask，以及 gIoU、cIoU 和依 query 類型、難度分層的評測結果。&quot;,
+        &quot;model&quot;: &quot;SegZero、DPAD 與 HISD 共用 Qwen2.5-VL-7B-Instruct 和 frozen SAM2-Large。分層分析另使用 frozen Qwen2.5-VL-72B 與既有 ReasonSeg-Diff 標籤。&quot;,
+        &quot;timing&quot;: &quot;訓練完成後獨立推論，student 不接受 teacher 或 Segment Hint。另於評測階段進行分層分析。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.1–4.4、表 1–3、演算法 1（L326–340、L357–418、L425–438、L775–777）。表 1 的 ReasonSeg test gIoU/cIoU 為 SegZero 56.36%/53.39%、DPAD 57.45%/53.94%、HISD 60.45%/57.49%，HISD 相對重現的 DPAD 提升 3.00、3.55 個百分點。validation 分別提升 3.31、4.60 個百分點。表 2 的 RefCOCO testA、RefCOCO+ testA、RefCOCOg test cIoU，HISD 分別為 80.10%、76.31%、73.24%，DPAD 為 79.12%、75.02%、71.24%。表 3 的 Hard 組共 189 筆，HISD gIoU 為 48.47%，DPAD 為 46.03%。&quot;,
+        &quot;missing&quot;: &quot;分割結果充分支持完整方法的任務改善。定位集合交由 SAM2-Large 處理是共用任務流程，沒有獨立提出或評估由合格內部讀數決定的推論介入。分層分類器只用於評測。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;各方法可成功解析且完整閉合的推理文字、anchored descriptions、ground-truth ROI、完整影像及已生成的完整 responses。&quot;,
+        &quot;output&quot;: &quot;平均推理 token 數、CLIP 對齊指標、ROI/AOI 相似度比值，以及固定完整 response 預算下的離線截斷重播結果。&quot;,
+        &quot;model&quot;: &quot;SegZero、DPAD、HISD 的生成結果，另以 frozen CLIP ViT-B/32 進行事後診斷。&quot;,
+        &quot;timing&quot;: &quot;生成完成後的評測與離線重播，不涉及訓練回寫或生成期間的動態預算控制。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.2、§4.4、表 4、圖 4–5、附錄 B 表 B1（L341–348、L442–454、L474–499、L503–515、L580–597、L800–821、L845–868）。表 4 的 ReasonSeg test 平均有效推理長度為 SegZero 125.04、DPAD 78.69、HISD 14.07 tokens。五個切分相對 DPAD 的減幅為 80.17–91.83%。ReasonSeg test 的 TSNR 從 DPAD 0.99 提高至 HISD 1.02，但推理文字的絕對 ROI 相似度從 29.09 降至 27.25。圖 5 僅計 762 筆三模型皆有效的配對樣本，平均長度為 HISD 14.10、DPAD 78.73、SegZero 125.04 tokens。表 B1 的 ReasonSeg test 固定完整 response 預算為 105 tokens，截斷後 HISD、DPAD、SegZero 的 gIoU 分別為 60.34%、1.27%、0.00%，可解析比例分別為 99.61%、1.93%、0.00%。&quot;,
+        &quot;missing&quot;: &quot;CLIP 對齊分析提供事後診斷，沒有據此介入同一次輸出。附錄 B 明示只截斷既有 responses 並重新解析，未在生成時施加預算重新解碼。這些結果不能建立讀數驅動的推論控制迴路。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;主要方法缺少合格的 interpretability readout。已驗證的訓練決策只依最終輸出機率差、環境 reward 與外部提示資訊運作。原文未以模型內部表徵、注意力、梯度歸因或獨立的推理語義評讀驅動同一介入。此為方法本身的訊號來源限制，介入成效已有量化數據。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;pi1/becomes objective&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.3–3.4 的公式（7）及（10）將 teacher 與 student 的 evidence ratio 所決定的逐 token advantage 納入 GRPO objective。訊號來源仍受 G04 限制。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/reward / preference signal&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;依 B19，直接調整 policy 自行生成之 trajectory 的逐 token advantage，對應訓練期的 reward / preference signal，機制接近 mech.02。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/scale / mask / reweight&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;公式（6）–（7）對正 advantage 施加經 clipping 與混合的連續權重，非正 advantage 維持原值。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.12&quot;,
+        &quot;relation&quot;: &quot;用途相近，未符合定義&quot;,
+        &quot;reason&quot;: &quot;EMA teacher 在既有 student trajectory 上逐 token 計算條件機率。演算法 1 與公式（5）直接以兩個輸出分布的 log-prob 差構成分數，沒有獨立評讀中間推理並產生語義診斷的程序。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.09&quot;,
+        &quot;relation&quot;: &quot;相鄰元件，未符合主要方法定義&quot;,
+        &quot;reason&quot;: &quot;附錄演算法 1 將 policy 預測的定位集合交給 frozen SAM2-Large 產生 mask。此為共用的定位與分割流程，HISD 的新增控制訊號沒有使用中間層解碼結果或另行依中介座標決定取圖、分流或早退。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.10&quot;,
+        &quot;relation&quot;: &quot;計算形式相近，來源不符&quot;,
+        &quot;reason&quot;: &quot;表 4 的 CLIP 相似度及 ROI/AOI 比值用於事後診斷。表 A1 的 discriminative reward 也使用現成 frozen CLIP ViT-B/32。依 G05，這些外部模型訊號不能作為受控 policy 的合格內部統計讀數。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;HINT-INFORMED SELF-DISTILLATION&quot;
+      },
+      {
+        &quot;line_start&quot;: 5,
+        &quot;line_end&quot;: 5,
+        &quot;quote&quot;: &quot;FOR REASONING SEGMENTATION&quot;
+      },
+      {
+        &quot;line_start&quot;: 62,
+        &quot;line_end&quot;: 62,
+        &quot;quote&quot;: &quot;arXiv:2611.14931v1  [cs.CV]  11 Nov 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 198,
+        &quot;line_end&quot;: 198,
+        &quot;quote&quot;: &quot;PT(yt | x, H, y&lt;t) = π¯θ (yt | I, Q ⊕ H, y&lt;t). (2)&quot;
+      },
+      {
+        &quot;line_start&quot;: 243,
+        &quot;line_end&quot;: 243,
+        &quot;quote&quot;: &quot;from anchors to the target. The hint H is generated offline&quot;
+      },
+      {
+        &quot;line_start&quot;: 244,
+        &quot;line_end&quot;: 244,
+        &quot;quote&quot;: &quot;once per sample and then serves as fixed teacher context for&quot;
+      },
+      {
+        &quot;line_start&quot;: 249,
+        &quot;line_end&quot;: 249,
+        &quot;quote&quot;: &quot;between the teacher and student distributions at each position&quot;
+      },
+      {
+        &quot;line_start&quot;: 251,
+        &quot;line_end&quot;: 251,
+        &quot;quote&quot;: &quot;Top-K tokens and the sampled token yt; ePT and ePS denote&quot;
+      },
+      {
+        &quot;line_start&quot;: 257,
+        &quot;line_end&quot;: 257,
+        &quot;quote&quot;: &quot;log ePT(yt | x, H, y&lt;t)&quot;
+      },
+      {
+        &quot;line_start&quot;: 258,
+        &quot;line_end&quot;: 258,
+        &quot;quote&quot;: &quot;− log ePS(yt | x, y&lt;t)&quot;
+      },
+      {
+        &quot;line_start&quot;: 259,
+        &quot;line_end&quot;: 259,
+        &quot;quote&quot;: &quot;Here, sg denotes the stop-gradient operator.&quot;
+      },
+      {
+        &quot;line_start&quot;: 265,
+        &quot;line_end&quot;: 265,
+        &quot;quote&quot;: &quot;this weight only to positive-advantage trajectories, while&quot;
+      },
+      {
+        &quot;line_start&quot;: 272,
+        &quot;line_end&quot;: 272,
+        &quot;quote&quot;: &quot;A(i), A(i) ≤ 0. (7)&quot;
+      },
+      {
+        &quot;line_start&quot;: 300,
+        &quot;line_end&quot;: 300,
+        &quot;quote&quot;: &quot;update them after every optimizer step:&quot;
+      },
+      {
+        &quot;line_start&quot;: 329,
+        &quot;line_end&quot;: 329,
+        &quot;quote&quot;: &quot;methods use Qwen2.5-VL-7B-Instruct [1] as the trainable&quot;
+      },
+      {
+        &quot;line_start&quot;: 330,
+        &quot;line_end&quot;: 330,
+        &quot;quote&quot;: &quot;policy and a frozen SAM2-Large [14] as the deterministic&quot;
+      },
+      {
+        &quot;line_start&quot;: 350,
+        &quot;line_end&quot;: 350,
+        &quot;quote&quot;: &quot;HISD uses Gemini 2.5 Pro [4] to generate Segment Hints.&quot;
+      },
+      {
+        &quot;line_start&quot;: 356,
+        &quot;line_end&quot;: 356,
+        &quot;quote&quot;: &quot;decays linearly to zero over the first 25% of training steps.&quot;
+      },
+      {
+        &quot;line_start&quot;: 367,
+        &quot;line_end&quot;: 367,
+        &quot;quote&quot;: &quot;Table 1. ReasonSeg results (%). †: Results reproduced by us.&quot;
+      },
+      {
+        &quot;line_start&quot;: 377,
+        &quot;line_end&quot;: 377,
+        &quot;quote&quot;: &quot;SegZero† [10] 60.05 53.97 56.36 53.39&quot;
+      },
+      {
+        &quot;line_start&quot;: 378,
+        &quot;line_end&quot;: 378,
+        &quot;quote&quot;: &quot;DPAD† [22] 60.45 57.38 57.45 53.94&quot;
+      },
+      {
+        &quot;line_start&quot;: 379,
+        &quot;line_end&quot;: 379,
+        &quot;quote&quot;: &quot;HISD (Ours) 63.76 61.98 60.45 57.49&quot;
+      },
+      {
+        &quot;line_start&quot;: 380,
+        &quot;line_end&quot;: 380,
+        &quot;quote&quot;: &quot;Table 2. cIoU (%) on the RefCOCO-family datasets. All three&quot;
+      },
+      {
+        &quot;line_start&quot;: 395,
+        &quot;line_end&quot;: 395,
+        &quot;quote&quot;: &quot;DPAD† [22] 79.12 75.02 71.24&quot;
+      },
+      {
+        &quot;line_start&quot;: 396,
+        &quot;line_end&quot;: 396,
+        &quot;quote&quot;: &quot;HISD (Ours) 80.10 76.31 73.24&quot;
+      },
+      {
+        &quot;line_start&quot;: 438,
+        &quot;line_end&quot;: 438,
+        &quot;quote&quot;: &quot;Hard 189 43.67 / 125.92 46.03 / 82.33 48.47 / 15.52&quot;
+      },
+      {
+        &quot;line_start&quot;: 448,
+        &quot;line_end&quot;: 448,
+        &quot;quote&quot;: &quot;text are higher on every split, while its absolute ROI similar-&quot;
+      },
+      {
+        &quot;line_start&quot;: 482,
+        &quot;line_end&quot;: 482,
+        &quot;quote&quot;: &quot;DPAD 78.69 28.27 1.13 29.09 0.99&quot;
+      },
+      {
+        &quot;line_start&quot;: 483,
+        &quot;line_end&quot;: 483,
+        &quot;quote&quot;: &quot;HISD 14.07 28.15 1.16 27.25 1.02&quot;
+      },
+      {
+        &quot;line_start&quot;: 517,
+        &quot;line_end&quot;: 517,
+        &quot;quote&quot;: &quot;We ablate three HISD design choices: teacher updates, priv-&quot;
+      },
+      {
+        &quot;line_start&quot;: 534,
+        &quot;line_end&quot;: 534,
+        &quot;quote&quot;: &quot;Entries are gIoU / cIoU (%); bold indicates the best result in each panel.&quot;
+      },
+      {
+        &quot;line_start&quot;: 547,
+        &quot;line_end&quot;: 547,
+        &quot;quote&quot;: &quot;Current policy (every step) 58.52 / 53.64 61.80 / 53.87&quot;
+      },
+      {
+        &quot;line_start&quot;: 548,
+        &quot;line_end&quot;: 548,
+        &quot;quote&quot;: &quot;Hard update (every 10 steps) 54.64 / 48.23 58.92 / 49.23&quot;
+      },
+      {
+        &quot;line_start&quot;: 549,
+        &quot;line_end&quot;: 549,
+        &quot;quote&quot;: &quot;Frozen policy 54.51 / 49.12 60.21 / 54.79&quot;
+      },
+      {
+        &quot;line_start&quot;: 550,
+        &quot;line_end&quot;: 550,
+        &quot;quote&quot;: &quot;EMA (Ours) 60.45 / 57.49 63.76 / 61.98&quot;
+      },
+      {
+        &quot;line_start&quot;: 552,
+        &quot;line_end&quot;: 552,
+        &quot;quote&quot;: &quot;No privileged information 57.45 / 53.94 60.45 / 57.38&quot;
+      },
+      {
+        &quot;line_start&quot;: 553,
+        &quot;line_end&quot;: 553,
+        &quot;quote&quot;: &quot;Answer-only 59.69 / 56.57 60.99 / 59.39&quot;
+      },
+      {
+        &quot;line_start&quot;: 554,
+        &quot;line_end&quot;: 554,
+        &quot;quote&quot;: &quot;Gaussian blur 56.17 / 52.13 62.08 / 57.32&quot;
+      },
+      {
+        &quot;line_start&quot;: 555,
+        &quot;line_end&quot;: 555,
+        &quot;quote&quot;: &quot;Segment Hint (Ours) 60.45 / 57.49 63.76 / 61.98&quot;
+      },
+      {
+        &quot;line_start&quot;: 557,
+        &quot;line_end&quot;: 557,
+        &quot;quote&quot;: &quot;Top-K, positive + negative 57.88 / 53.13 62.35 / 57.17&quot;
+      },
+      {
+        &quot;line_start&quot;: 558,
+        &quot;line_end&quot;: 558,
+        &quot;quote&quot;: &quot;Sampled token, positive only 57.73 / 54.09 62.30 / 56.67&quot;
+      },
+      {
+        &quot;line_start&quot;: 559,
+        &quot;line_end&quot;: 559,
+        &quot;quote&quot;: &quot;Top-K, positive only (Ours) 60.45 / 57.49 63.76 / 61.98&quot;
+      },
+      {
+        &quot;line_start&quot;: 781,
+        &quot;line_end&quot;: 781,
+        &quot;quote&quot;: &quot;scores each completed trajectory under (I, Q ⊕ H) without&quot;
+      },
+      {
+        &quot;line_start&quot;: 785,
+        &quot;line_end&quot;: 785,
+        &quot;quote&quot;: &quot;Ct. Compute the teacher–student endorsement gap ∆(i) t and&quot;
+      },
+      {
+        &quot;line_start&quot;: 789,
+        &quot;line_end&quot;: 789,
+        &quot;quote&quot;: &quot;reweighting to trajectories with A(i) &gt; 0, and retain the original&quot;
+      },
+      {
+        &quot;line_start&quot;: 793,
+        &quot;line_end&quot;: 793,
+        &quot;quote&quot;: &quot;ing to Eq. (10), and backpropagate only to the student parame-&quot;
+      },
+      {
+        &quot;line_start&quot;: 806,
+        &quot;line_end&quot;: 806,
+        &quot;quote&quot;: &quot;mates performance under truncation; it does not evaluate the results&quot;
+      },
+      {
+        &quot;line_start&quot;: 830,
+        &quot;line_end&quot;: 830,
+        &quot;quote&quot;: &quot;CLIP ViT-B/32 [13], frozen&quot;
+      },
+      {
+        &quot;line_start&quot;: 855,
+        &quot;line_end&quot;: 855,
+        &quot;quote&quot;: &quot;gIoU 56.36 → 0.00 57.45 → 1.27 60.45 → 60.34&quot;
+      },
+      {
+        &quot;line_start&quot;: 856,
+        &quot;line_end&quot;: 856,
+        &quot;quote&quot;: &quot;Retained 97.82 → 0.00 100.00 → 1.93 100.00 → 99.61&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名 Hint-Informed Self-Distillation for Reasoning Segmentation 與正文首頁一致。arXiv:2611.14931v1 首次公開於 2026-11-11，符合年份門檻，所附版本為預印本，未確認正式出版資訊。§3.1–3.4、公式（2）及（5）–（10）與附錄演算法 1 顯示，HISD 以 EMA teacher 和 student 的最終 next-token 輸出分布計算 log-prob 差，再據此調整正 advantage 的逐 token 權重。雖然 teacher 與 student 屬於同一系統，實際計算仍僅使用最終輸出分布，依 G04 記 criterion-1。teacher 沒有另行產生推理過程的語義診斷、歸因判斷或改寫指導，不符合 G08 的 read.12。Gemini 2.5 Pro 離線產生的 Segment Hints 來自外部模型與訓練標註，既有 frozen CLIP 提供的 reward 亦不符合 G05。表 5 的 teacher 更新、privileged inputs 與 token reweighting 消融均未引入合格內部讀數。由定位結果交給 frozen SAM2-Large 產生 mask 是各比較方法共用的任務流程，未提出獨立的讀數控制方法。本文具可重用的 advantage 重加權機制、消融與實際分割效果，因此列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2611.14931v1&quot;,
+    &quot;source_sha256&quot;: &quot;5d98fcf5357313646f2a4322b9a7092f1a458ff75cca6f9600e6e2b573a9c859&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2611.14931v1&quot;,
+    &quot;research_purpose&quot;: &quot;改善 reasoning segmentation 中相似物件的辨識與定位，利用訓練標註產生的 Segment Hints 提供逐 token credit assignment，在維持或提升分割品質的同時縮短推理文字，並使 student 在推論時不需 teacher 或 hints。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.12.html">查有 read.12 · 評讀模型推理或內部輸出 的正式 loop</a></p><p><a href="../class-read.09.html">查有 read.09 · 中間表徵解碼 的正式 loop</a></p><p><a href="../class-read.10.html">查有 read.10 · 模型內部統計量 的正式 loop</a></p></main></html>

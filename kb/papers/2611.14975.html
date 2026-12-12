@@ -2,8 +2,302 @@
   &quot;id&quot;: &quot;2611.14975&quot;,
   &quot;title&quot;: &quot;Aggregate Accuracy Hides Diagnosis-Specific Failure in Medical Vision-Language Models&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2611.14975&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2611.14975&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;以 decision-token hidden state 訓練的 linear probe、逐層可解碼性分析、drain direction 干擾因素檢驗、最終輸出信心與校準分析，以及跨資料集的逐診斷平衡評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;ChestX-ray14 與 SIIM-ACR 的胸部 X 光影像、pneumothorax 標籤，以及各 VLM 的 decision-token hidden state。&quot;,
+        &quot;output&quot;: &quot;logistic regression probe 的病灶預測分數、最後一層 AUC、逐層可解碼性分布與 patient-clustered bootstrap 95% 信賴區間。&quot;,
+        &quot;model&quot;: &quot;MedGemma-4B、Lingshu-7B、HuatuoGPT-Vision-7B、Qwen2.5-VL-7B 的 vision-language 表徵，另行擬合 linear probe。&quot;,
+        &quot;timing&quot;: &quot;VLM 推論取得 hidden state 後進行離線分析，以病人分組的 5-fold cross-validation 評估 probe。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.6、表 5（L331–347、L368–378）。最後一層 pneumothorax AUC 在 ChestX-ray14／SIIM-ACR 分別為 MedGemma 0.819／0.891、Lingshu 0.786／0.851、HuatuoGPT 0.613／0.746、Qwen 0.545／0.716。SIIM-ACR 上 HuatuoGPT 與 Qwen 的 95% 信賴區間分別為 [0.713, 0.778]、[0.683, 0.751]，兩者在表 3 的實際 recall 均為 0.000。表 5 註明 MedGemma 使用不同 backbone，其 SIIM AUC 不宜與 Qwen 家族直接比較。Qwen 事後挑選最佳層的 AUC 為 0.634，在 cross-validation 內選層時降至 0.578。&quot;,
+        &quot;missing&quot;: &quot;作者明示 probe 只能證明訊號可解碼，無法據此證明模型使用該訊號。未實作依 probe 分數控制診斷輸出的決策與介入，亦無介入後的任務成效。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;ChestX-ray14 的 decision-token 特徵、drain direction、無明顯胸管的陽性子集，以及 SIIM-ACR 的 radiologist-drawn masks。&quot;,
+        &quot;output&quot;: &quot;排除胸管相關干擾後的 probe AUC、方向移除前後的 AUC 變化及跨資料集結果。&quot;,
+        &quot;model&quot;: &quot;四個接受 linear probe 分析的 VLM 及其離線特徵。&quot;,
+        &quot;timing&quot;: &quot;取得 VLM 表徵後，於 probe 診斷與干擾因素檢驗階段。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.6、表 5（L348–357、L368–378）。無胸管陽性子集為 92 例，Lingshu 的 AUC 從 0.786 降至 0.598，HuatuoGPT 從 0.613 降至 0.411，Qwen 從 0.545 降至 0.421，MedGemma 從 0.819 降至 0.631。移除 drain direction 後，AUC 變化最多為 0.067。作者指出該子集規模小且由模型標註，另採 SIIM-ACR 驗證。&quot;,
+        &quot;missing&quot;: &quot;方向移除僅驗證 probe 對干擾因素的依賴程度。未報告將修改後的特徵送回 VLM 產生診斷答案，亦無相應的輸出控制或改善結果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;第一個答案 token 的 Yes／No 最終輸出機率、大小寫變體，以及 pneumothorax 真實標籤。&quot;,
+        &quot;output&quot;: &quot;正規化 P (Yes)、log-prob margin、Margin-AUROC、平均信心、accuracy 與 ECE。&quot;,
+        &quot;model&quot;: &quot;MedGemma-4B、Lingshu-7B、HuatuoGPT-Vision-7B、Qwen2.5-VL-7B 的最終答案分布。&quot;,
+        &quot;timing&quot;: &quot;推論取得答案 token 分布後進行離線信心與校準評測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.5、表 4（L298–330）。432 例陽性影像上，Qwen 的 P (Yes) 為 0.026、margin 為 −3.91，HuatuoGPT 為 0.253、−1.10，Lingshu 為 0.715、+1.41。包含 432 例陽性與 432 例陰性的完整評測中，Qwen 的平均信心、accuracy、ECE 分別為 0.976、0.500、0.476，HuatuoGPT 為 0.759、0.500、0.259，Lingshu 為 0.841、0.767、0.074。Qwen 的 Margin-AUROC 為 0.586。&quot;,
+        &quot;missing&quot;: &quot;依 G04，最終答案分布不足以構成合格內部讀數。文章未依信心或 margin 實施決策門檻調整，亦未評測調整後的交付答案。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;ChestX-ray14 的 6,048 個問答項目，來自 4,054 名病人，依性別、年齡、七種診斷與陽陰性標籤組成 84 個分組，每組 72 張影像。另使用 SIIM-ACR 的 432 張陽性及 432 張陰性影像。&quot;,
+        &quot;output&quot;: &quot;整體 accuracy、逐診斷 recall、specificity、balanced accuracy、grounding，以及獨立資料集的病灶大小分組結果。&quot;,
+        &quot;model&quot;: &quot;MedGemma-4B、Lingshu-7B、HuatuoGPT-Vision-7B、Qwen2.5-VL-7B、MedVLM-R1。ChestX-ray14 逐診斷與 grounding 分析排除 MedVLM-R1。&quot;,
+        &quot;timing&quot;: &quot;預先建立平衡評測集與固定影像條件，模型完成推論後比較答案及真實標籤。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1–3.5、§4.1、§4.4、表 1–3（L95–155、L178–204、L210–232、L263–271、L288–297）。表 1 的整體 accuracy 依上述模型順序為 0.698、0.620、0.534、0.518、0.502。表 2 的 pneumothorax recall 依前四個模型順序為 0.377、0.671、0.000、0.000。表 3 的 SIIM-ACR 評測中，Lingshu 與 MedGemma 的 recall 分別為 0.861、0.470，balanced accuracy 分別為 0.806、0.711。HuatuoGPT、Qwen 與 MedVLM-R1 各自檢出 0/432 例陽性，最大病灶組也各為 0/144，balanced accuracy 均為 0.500。SIIM-ACR 僅驗證 pneumothorax，未涵蓋其他診斷與人口分組。&quot;,
+        &quot;missing&quot;: &quot;已驗證原始模型的逐診斷失敗及跨資料集重現性。缺少同一評測下由內部讀數驅動介入後的結果，既有數值不能解讀為介入效果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;原始影像、相反標籤且拍攝方向匹配的其他病人影像、輕微影像變換及空白影像，另有四種 prompt 格式、不同解析度、單一標籤子集與不同模型規模。&quot;,
+        &quot;output&quot;: &quot;影像條件下的答案翻轉率差、逐診斷 recall、balanced accuracy，以及不同評測條件下的失敗重現結果。&quot;,
+        &quot;model&quot;: &quot;主要評測的五個 VLM，另以 Qwen2.5-VL-72B 和 MedGemma-27B 檢驗規模差異。Qwen2.5-VL-72B 使用 AWQ 4-bit quantization。&quot;,
+        &quot;timing&quot;: &quot;推論前固定各項對照條件，推論後比較模型回答。影像變體預先產生並快取供各模型共用。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.3、§3.5、§4.2–4.4、表 1（L124–139、L178–193、L233–259、L274–297）。grounding 為 swap 與 augment 條件的答案翻轉機率差，MedGemma、Lingshu、HuatuoGPT、Qwen 分別為 0.418、0.457、0.091、0.075。固定 forced prompt 時，HuatuoGPT 的 nodule、effusion、pneumothorax recall 分別為 79.2%、69.4%、6.2%。Qwen 的 pneumothorax recall 在四種 prompt 下均為 0.000，在 512px 與 1024px 各檢出 0/100 例。Qwen 從 7B 增至 72B 時，pneumothorax recall 從 0.000 增至 0.044（19/432），balanced accuracy 從 0.500 增至 0.516。MedGemma 從 4B 增至 27B 時，recall 從 0.377 增至 0.565。&quot;,
+        &quot;missing&quot;: &quot;各項改動均為事先指定的診斷對照，未根據當下或離線的合格內部讀數選定。答案翻轉與 recall 差異可供評測使用，但未形成讀數驅動的控制流程。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;作者已驗證 pneumothorax 訊號可從內部表徵解碼，但未以 probe 分數或逐層分析結果決定介入，亦未量測介入後實際診斷答案的 recall、specificity 或 balanced accuracy。作者明示輸出介入仍待測試。既有影像與 prompt 對照無法補上此連結。&quot;,
+    &quot;missing&quot;: [
+      &quot;pi&quot;,
+      &quot;U&quot;,
+      &quot;E&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.05&quot;,
+        &quot;relation&quot;: &quot;讀數元件相符&quot;,
+        &quot;reason&quot;: &quot;§4.6 以 pneumothorax 有無的標籤監督 logistic regression，從 VLM 的 decision-token hidden state 預測病灶是否存在，符合 trained probe 定義。表 5 提供可解碼性驗證，未將預測結果用於控制 VLM。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M1/residual stream&quot;,
+        &quot;relation&quot;: &quot;讀取位置相符&quot;,
+        &quot;reason&quot;: &quot;§4.6 讀取產生答案前的 decision-token hidden state，主結果採最後一層，另比較各 transformer layer 的表徵。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.11&quot;,
+        &quot;relation&quot;: &quot;用途相近但不符合定義&quot;,
+        &quot;reason&quot;: &quot;§4.5 分析信心與校準，但使用第一個答案 token 的最終 Yes／No 機率及 log-prob margin。依 G04，缺少由中間層訊號估計輸出不確定性的讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/projection removal&quot;,
+        &quot;relation&quot;: &quot;僅診斷操作相近&quot;,
+        &quot;reason&quot;: &quot;§4.6 從 probe 使用的特徵中移除 drain direction，以檢驗干擾因素對 AUC 的影響。原文未報告將此操作套入 VLM 的答案生成流程，依 G02 與 G10 不構成正式介入。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/input / context&quot;,
+        &quot;relation&quot;: &quot;僅實驗對照位置相近&quot;,
+        &quot;reason&quot;: &quot;§3.3 與 §4.2 比較預先安排的影像條件及 prompt 格式，實際輸入有所改變，但改動未依 probe 或其他合格讀數決定。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Aggregate Accuracy Hides Diagnosis-Specific Failure&quot;
+      },
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;in Medical Vision–Language Models&quot;
+      },
+      {
+        &quot;line_start&quot;: 48,
+        &quot;line_end&quot;: 48,
+        &quot;quote&quot;: &quot;40th Conference on Neural Information Processing Systems (NeurIPS 2026). Workshop: Medical Reasoning with Vision&quot;
+      },
+      {
+        &quot;line_start&quot;: 50,
+        &quot;line_end&quot;: 50,
+        &quot;quote&quot;: &quot;arXiv:2611.14975v1  [eess.IV]  11 Nov 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 102,
+        &quot;line_end&quot;: 102,
+        &quot;quote&quot;: &quot;This yields 6,048 items from 4,054 patients with identical finding and&quot;
+      },
+      {
+        &quot;line_start&quot;: 103,
+        &quot;line_end&quot;: 103,
+        &quot;quote&quot;: &quot;label distributions across demographic groups and 432 positives and 432 negatives per finding.&quot;
+      },
+      {
+        &quot;line_start&quot;: 138,
+        &quot;line_end&quot;: 138,
+        &quot;quote&quot;: &quot;All variants were generated once with a fixed seed and cached so every model received identical&quot;
+      },
+      {
+        &quot;line_start&quot;: 190,
+        &quot;line_end&quot;: 190,
+        &quot;quote&quot;: &quot;grounding = P (flip | swap) − P (flip | augment).&quot;
+      },
+      {
+        &quot;line_start&quot;: 210,
+        &quot;line_end&quot;: 210,
+        &quot;quote&quot;: &quot;Table 2: Per-finding recall on 432 positive cases per finding.&quot;
+      },
+      {
+        &quot;line_start&quot;: 211,
+        &quot;line_end&quot;: 211,
+        &quot;quote&quot;: &quot;Finding MedGemma Lingshu HuatuoGPT Qwen&quot;
+      },
+      {
+        &quot;line_start&quot;: 218,
+        &quot;line_end&quot;: 218,
+        &quot;quote&quot;: &quot;Pneumothorax 0.377 0.671 0.000 0.000&quot;
+      },
+      {
+        &quot;line_start&quot;: 237,
+        &quot;line_end&quot;: 237,
+        &quot;quote&quot;: &quot;HuatuoGPT reaches 79.2% recall on nodule and 69.4% on effusion, but&quot;
+      },
+      {
+        &quot;line_start&quot;: 238,
+        &quot;line_end&quot;: 238,
+        &quot;quote&quot;: &quot;only 6.2% on pneumothorax.&quot;
+      },
+      {
+        &quot;line_start&quot;: 243,
+        &quot;line_end&quot;: 243,
+        &quot;quote&quot;: &quot;Its pneumothorax recall is exactly 0.000 under every prompt.&quot;
+      },
+      {
+        &quot;line_start&quot;: 263,
+        &quot;line_end&quot;: 263,
+        &quot;quote&quot;: &quot;Table 3: SIIM-ACR results on 432 positive and 432 negative images.&quot;
+      },
+      {
+        &quot;line_start&quot;: 267,
+        &quot;line_end&quot;: 267,
+        &quot;quote&quot;: &quot;Lingshu-7B 0.861 0.250 0.806 0.847 0.903 0.833 0.613&quot;
+      },
+      {
+        &quot;line_start&quot;: 268,
+        &quot;line_end&quot;: 268,
+        &quot;quote&quot;: &quot;MedGemma-4B 0.470 0.049 0.711 0.396 0.465 0.549 0.396&quot;
+      },
+      {
+        &quot;line_start&quot;: 269,
+        &quot;line_end&quot;: 269,
+        &quot;quote&quot;: &quot;HuatuoGPT-7B 0.000 0.000 0.500 0.000 0.000 0.000 —&quot;
+      },
+      {
+        &quot;line_start&quot;: 270,
+        &quot;line_end&quot;: 270,
+        &quot;quote&quot;: &quot;Qwen2.5-VL-7B 0.000 0.000 0.500 0.000 0.000 0.000 —&quot;
+      },
+      {
+        &quot;line_start&quot;: 281,
+        &quot;line_end&quot;: 281,
+        &quot;quote&quot;: &quot;recall rises only from 0.000 to 0.044 (19 of 432) and balanced accuracy from 0.500 to 0.516&quot;
+      },
+      {
+        &quot;line_start&quot;: 300,
+        &quot;line_end&quot;: 300,
+        &quot;quote&quot;: &quot;we read the decision from the first answer token&quot;
+      },
+      {
+        &quot;line_start&quot;: 319,
+        &quot;line_end&quot;: 319,
+        &quot;quote&quot;: &quot;Model P (Yes)+ Margin+ Margin-AUROC Mean conf. Accuracy ECE&quot;
+      },
+      {
+        &quot;line_start&quot;: 321,
+        &quot;line_end&quot;: 321,
+        &quot;quote&quot;: &quot;Lingshu-7B 0.715 +1.41 0.841 0.841 0.767 0.074&quot;
+      },
+      {
+        &quot;line_start&quot;: 322,
+        &quot;line_end&quot;: 322,
+        &quot;quote&quot;: &quot;HuatuoGPT-7B 0.253 −1.10 0.641 0.759 0.500 0.259&quot;
+      },
+      {
+        &quot;line_start&quot;: 323,
+        &quot;line_end&quot;: 323,
+        &quot;quote&quot;: &quot;Qwen2.5-VL-7B 0.026 −3.91 0.586 0.976 0.500 0.476&quot;
+      },
+      {
+        &quot;line_start&quot;: 333,
+        &quot;line_end&quot;: 333,
+        &quot;quote&quot;: &quot;linear probe (logistic regression) on the decision-token hidden state to predict whether pneumothorax&quot;
+      },
+      {
+        &quot;line_start&quot;: 334,
+        &quot;line_end&quot;: 334,
+        &quot;quote&quot;: &quot;patient-grouped 5-fold cross-validation and AUC&quot;
+      },
+      {
+        &quot;line_start&quot;: 340,
+        &quot;line_end&quot;: 340,
+        &quot;quote&quot;: &quot;Qwen peaks at 0.634 in layer 1 but falls to&quot;
+      },
+      {
+        &quot;line_start&quot;: 341,
+        &quot;line_end&quot;: 341,
+        &quot;quote&quot;: &quot;0.578 once the layer is chosen inside cross-validation&quot;
+      },
+      {
+        &quot;line_start&quot;: 351,
+        &quot;line_end&quot;: 351,
+        &quot;quote&quot;: &quot;projecting the drain direction out of the features changes&quot;
+      },
+      {
+        &quot;line_start&quot;: 352,
+        &quot;line_end&quot;: 352,
+        &quot;quote&quot;: &quot;the AUC by at most 0.067&quot;
+      },
+      {
+        &quot;line_start&quot;: 368,
+        &quot;line_end&quot;: 368,
+        &quot;quote&quot;: &quot;Table 5: Linear-probe AUC for pneumothorax on the decision-token hidden state&quot;
+      },
+      {
+        &quot;line_start&quot;: 374,
+        &quot;line_end&quot;: 374,
+        &quot;quote&quot;: &quot;Model ChestX-ray14 Drain-free SIIM-ACR ChestX-ray14&quot;
+      },
+      {
+        &quot;line_start&quot;: 375,
+        &quot;line_end&quot;: 375,
+        &quot;quote&quot;: &quot;MedGemma-4B 0.819 [.791,.848] 0.631 0.891 [.869,.912]† 0.684&quot;
+      },
+      {
+        &quot;line_start&quot;: 376,
+        &quot;line_end&quot;: 376,
+        &quot;quote&quot;: &quot;Lingshu-7B 0.786 [.752,.817] 0.598 0.851 [.826,.876] 0.619&quot;
+      },
+      {
+        &quot;line_start&quot;: 377,
+        &quot;line_end&quot;: 377,
+        &quot;quote&quot;: &quot;HuatuoGPT-7B 0.613 [.574,.650] 0.411 0.746 [.713,.778] 0.543&quot;
+      },
+      {
+        &quot;line_start&quot;: 378,
+        &quot;line_end&quot;: 378,
+        &quot;quote&quot;: &quot;Qwen2.5-VL-7B 0.545 [.507,.583] 0.421 0.716 [.683,.751] 0.549&quot;
+      },
+      {
+        &quot;line_start&quot;: 382,
+        &quot;line_end&quot;: 382,
+        &quot;quote&quot;: &quot;is decodable from the hidden states, not that the model uses it.&quot;
+      },
+      {
+        &quot;line_start&quot;: 407,
+        &quot;line_end&quot;: 407,
+        &quot;quote&quot;: &quot;Whether a targeted intervention at the output can recover detection&quot;
+      },
+      {
+        &quot;line_start&quot;: 408,
+        &quot;line_end&quot;: 408,
+        &quot;quote&quot;: &quot;pattern holds across other findings and datasets, remains to be tested.&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致，arXiv:2611.14975v1 首次公開於 2026-11-11，符合年份門檻。首頁標示 NeurIPS 2026 Med-Reasoner Workshop，所附資料未確認正式出版紀錄。§4.6 使用 logistic regression probe 從 decision-token hidden state 解碼 pneumothorax，符合 read.05，但只驗證內部表徵的可解碼性。移除 drain direction 的實驗也只量測 probe AUC，未改變受評估 VLM 的實際診斷輸出。§4.5 的信心分析僅使用最終答案 token 的機率，依 G04 不構成合格讀數。§3.3、§4.2–4.4 的影像、prompt、解析度與模型規模對照均未由內部讀數驅動。§6 明確指出針對輸出的介入仍待測試。依 G02、G10、B01 與 T21，整篇缺少讀數驅動的任務介入，保留為具有可重用 probe、診斷評測與外部驗證設計的候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2611.14975v1&quot;,
+    &quot;source_sha256&quot;: &quot;408550c3b331021746893602f2a4c480cd6ced0aa6cb5622787980ad3a55b3b7&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2611.14975v1&quot;,
+    &quot;research_purpose&quot;: &quot;醫療模型安全性與可靠性評測。研究整體 accuracy 是否掩蓋特定診斷的系統性失敗，並透過逐診斷評測、信心校準、內部表徵分析及獨立資料集驗證，區分病灶訊號的可解碼性與模型實際診斷表現。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>
