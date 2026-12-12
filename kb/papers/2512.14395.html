@@ -2,51 +2,75 @@
   &quot;id&quot;: &quot;2512.14395&quot;,
   &quot;title&quot;: &quot;Massive Editing for Large Language Models Based on Dynamic Weight Generation&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2512.14395&quot;,
-  &quot;status&quot;: &quot;待規則裁定&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
   &quot;source_note&quot;: &quot;&quot;,
   &quot;review&quot;: {
     &quot;id&quot;: &quot;2512.14395&quot;,
-    &quot;status&quot;: &quot;rule_pending&quot;,
-    &quot;component&quot;: &quot;以作者微調的 BERT CLS embedding 與 Familiarity Network 輸出 entropy 做 edited／irrelevant 二元路由，並以 DiT 依 query embedding 生成單一 dynamic neuron 權重掛到 LLM FFN 層的大規模 knowledge editing 流程，及 ZsRE、COUNTERFACT 上 Reliability／Generality／Locality 評測。&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;MeG 使用經 InfoNCE 微調的 BERT CLS embedding 與 Familiarity Network 輸出 entropy，對待編輯知識與無關知識進行二元路由，再由 DiT 依 query embedding 生成單一 dynamic neuron 權重並掛到 LLM 的 FFN 層。另提供 ZsRE、COUNTERFACT 上的 Reliability、Generality、Locality 評測及元件消融。&quot;,
     &quot;components&quot;: [
       {
-        &quot;input&quot;: &quot;當下 knowledge query 文字。&quot;,
-        &quot;output&quot;: &quot;作者微調 BERT 的 CLS embedding z，及 Familiarity Network 輸出分布的 entropy H。&quot;,
-        &quot;model&quot;: &quot;BERT text encoder（InfoNCE 微調）與 5 個 FFN block 的 10 類 classifier，均獨立於被編輯 LLM。&quot;,
-        &quot;timing&quot;: &quot;推論時，每筆 query 進 LLM 之前。&quot;,
-        &quot;verified&quot;: &quot;§4.1 a–b、§4.2 式 9（L167–171、L240–258、L301–309）。附錄 A.5 表 16 以 grid search 選 ϵ = 0.1（L1108–1147）。&quot;,
-        &quot;missing&quot;: &quot;未讀被編輯 LLM 內部計算，是否屬合格讀數待裁定。&quot;
+        &quot;input&quot;: &quot;當下 knowledge query 文字。BERT 以 pseudo-edited knowledge 的原始敘述與等義改寫進行 InfoNCE 微調，Familiarity Network 使用待編輯 query 與隨機類別標籤訓練。&quot;,
+        &quot;output&quot;: &quot;BERT 的 CLS embedding z，以及 Familiarity Network 輸出分布的 entropy H，作為熟悉度／OOD 代理指標。&quot;,
+        &quot;model&quot;: &quot;外部 BERT text encoder 與具有 5 個 FFN blocks 的 10 類 Familiarity Network，均獨立於被編輯 LLM。&quot;,
+        &quot;timing&quot;: &quot;先微調 BERT，再凍結 BERT 訓練 Familiarity Network。推論時在被編輯 LLM 作答前逐筆處理 query。&quot;,
+        &quot;verified&quot;: &quot;arXiv v4，§4.1 a–b、§4.2 式 9（L167–171、L218–258、L301–309）。§5.3 表 4（L487–502）在 COUNTERFACT／GPT-J／1,024 筆編輯下比較 Frozen BERT、MSE-Tuned BERT、InfoNCE-Tuned BERT，Generality AG 分別為 18.46%、56.54%、84.96%，TF 分別為 18.46%、56.93%、86.33%。&quot;,
+        &quot;missing&quot;: &quot;外部 encoder 與 classifier 只處理 query，未讀取被編輯 LLM 的內部表徵或參數，依個案 #117 不構成合格 R。&quot;
       },
       {
-        &quot;input&quot;: &quot;z 與 H。&quot;,
-        &quot;output&quot;: &quot;H &lt; ϵ 時以 DiT 生成單一 neuron 權重並掛到 LLM 指定 FFN 層，否則權重為 0。&quot;,
-        &quot;model&quot;: &quot;Phi-2、GPT-J、Llama-3 的指定 FFN 層。&quot;,
-        &quot;timing&quot;: &quot;推論時逐筆 query。&quot;,
-        &quot;verified&quot;: &quot;§4.2 式 10–12（L309–332）；表 5（L503–509）ZsRE／Phi-2／1024 筆，Locality AG 53.81→88.67、TF 83.54→95.75，Score 81.32→91.30。&quot;,
-        &quot;missing&quot;: &quot;R 的資格待裁定。&quot;
+        &quot;input&quot;: &quot;外部 query embedding z、Familiarity Network 的 entropy H 與門檻 ϵ。&quot;,
+        &quot;output&quot;: &quot;H &lt; ϵ 時以 DiT 生成單一 neuron 權重並載入指定 FFN 層，H ≥ ϵ 時將新增 neuron 權重設為 0。&quot;,
+        &quot;model&quot;: &quot;Phi-2（2.7B）、GPT-J（6B）、Llama-3（8B），分別作用於第 29、9、14 層 FFN。&quot;,
+        &quot;timing&quot;: &quot;推論時逐筆 query 決定是否啟用動態 neuron，再由 LLM 生成回答。&quot;,
+        &quot;verified&quot;: &quot;arXiv v4，§4.2 式 9–12（L301–332）、附錄 A.4–A.5（L1095–1117、L1135–1147）。表 5（L503–516）在 ZsRE／Phi-2／1,024 筆編輯下比較 w/o FN 與完整 MeG。Locality AG 從 53.81% 升至 88.67%，增加 34.86 個百分點，TF 從 83.54% 升至 95.75%，增加 12.21 個百分點，Score 從 81.32 升至 91.30。Generality AG 從 83.50% 降至 80.37%，TF 從 89.48% 降至 87.24%。附錄 A.5 選定 ϵ = 0.1，表 16（L1085–1094）該列 Locality AG 為 89.67%，與表 5、表 9 的 88.67% 有出入，元件消融採表 5。&quot;,
+        &quot;missing&quot;: &quot;已驗證門檻決策、外掛權重載入及實際回答效果，但決策與權重生成條件均缺少合格 R。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;各筆待編輯 query、目標答案，以及在凍結原 LLM 後單獨最佳化所得的新增 neuron 權重。&quot;,
+        &quot;output&quot;: &quot;knowledge-weight pairs 與依 query 條件生成新增 neuron 權重的 DiT。&quot;,
+        &quot;model&quot;: &quot;凍結的 Phi-2、GPT-J、Llama-3 與另行訓練的 DiT。正文另以 MLP 替換 DiT 作消融對照。&quot;,
+        &quot;timing&quot;: &quot;部署前蒐集權重並訓練生成模型，推論時依 query 生成權重。&quot;,
+        &quot;verified&quot;: &quot;arXiv v4，§4.1 c.1–c.2（L266–299）、§6.2 表 7（L568–577、L582–590）。Llama-3／ZsRE／10,000 筆編輯下，MLP 與 DiT 的 Generality AG 分別為 45.49%、61.33%，TF 為 70.82%、78.95%，Score 為 76.21、83.90。MLP 的 Locality AG 與 TF 分別為 86.73%、95.04%，高於 DiT 的 85.02%、94.23%。&quot;,
+        &quot;missing&quot;: &quot;權重蒐集以目標答案進行直接最佳化，沒有獨立的內部歸因或診斷讀數決定更新。權重生成條件仍為外部 BERT 表徵。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;不同 FFN 層加入同一類新增 neuron 後的編輯結果。&quot;,
+        &quot;output&quot;: &quot;依 Reliability 選出的固定 FFN 掛載位置。&quot;,
+        &quot;model&quot;: &quot;Phi-2、GPT-J、Llama-3。&quot;,
+        &quot;timing&quot;: &quot;部署前選定各模型的掛載層。&quot;,
+        &quot;verified&quot;: &quot;arXiv v4，§4.1 c（L268–271）、附錄 A.4 圖 5–7（L1066–1067、L1079–1080、L1095–1107、L1129–1130）。作者在 ZsRE 與 COUNTERFACT 逐層測試加入單一 neuron 後的 AG Reliability，據此選定 Phi-2 第 29 層、GPT-J 第 9 層與 Llama-3 第 14 層。&quot;,
+        &quot;missing&quot;: &quot;依 T22，逐層試做正式介入並以任務輸出指標選層屬超參數掃描，缺少獨立的元件因果定位讀數。附錄 A.12 的 causal tracing 僅用於基線。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;ZsRE 與 COUNTERFACT 的待編輯知識、等義改寫、無關知識 query，以及編輯前後的模型回答。&quot;,
+        &quot;output&quot;: &quot;Reliability、Generality、Locality 在 AG、TF 兩種生成設定的六項結果，以及六項結果的調和平均 Score。&quot;,
+        &quot;model&quot;: &quot;Phi-2、GPT-J、Llama-3。主要比較方法包括 FT、MEMIT、PMET、MALMEN，SCEN 僅評至 2,048 筆編輯。&quot;,
+        &quot;timing&quot;: &quot;每批 1,024、2,048、4,096 或 10,000 筆知識編輯完成後評估。&quot;,
+        &quot;verified&quot;: &quot;arXiv v4，§3、§5.1–5.2、表 1–2（L153–159、L335–373、L404–447）。10,000 筆編輯下，MeG 在 ZsRE 的 Phi-2、GPT-J、Llama-3 Score 依序為 82.80、83.20、83.90，各模型最佳基線依序為 MALMEN 45.64、MEMIT 52.70、MALMEN 70.03。COUNTERFACT 的 MeG Score 依序為 69.09、71.19、64.45，各模型最佳基線均為 PMET，依序為 29.00、51.94、39.30。附錄表 12（L974–980）另顯示 COUNTERFACT／GPT-J／1,024 筆編輯時 MeG Score 為 69.68，低於 MEMIT 的 72.12 與 PMET 的 71.12，因此正文所稱所有規模均勝過基線未獲全部表格支持。&quot;,
+        &quot;missing&quot;: &quot;評測已確認實際輸出與對照差異，仍缺少驅動編輯介入的合格內部讀數。&quot;
       }
     ],
-    &quot;gap&quot;: &quot;gate 與條件訊號都來自外接、另訓的 BERT encoder 與其上的 classifier，未讀被編輯 LLM 的激活、梯度或其他內部量；這類讀數是否符合 criterion-1 的同系統讀數須由使用者裁定。&quot;,
+    &quot;gap&quot;: &quot;決定是否載入外掛權重及生成何種權重的訊號均來自外部 query encoder 與 Familiarity Network，缺少來自被編輯 LLM 內部計算、實際驅動介入的 interpretability readout。現有實驗已量測介入效果。&quot;,
     &quot;missing&quot;: [
       &quot;R&quot;
     ],
     &quot;mapping&quot;: [
       {
-        &quot;target&quot;: &quot;R1/read.10&quot;,
-        &quot;relation&quot;: &quot;待裁定&quot;,
-        &quot;reason&quot;: &quot;§4.2 以 Familiarity Network 輸出分布的 entropy（式 9）作為 gate 訊號；該 classifier 建於作者微調的 BERT encoder 之上，不在被編輯 LLM 內。&quot;
+        &quot;target&quot;: &quot;pi1/threshold gate&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§4.2 式 9–10 將 Familiarity Network 的輸出 entropy 與門檻比較，決定是否啟用動態權重。該訊號僅為外部熟悉度／OOD 代理指標。&quot;
       },
       {
         &quot;target&quot;: &quot;U2/affine map / adapter / flow&quot;,
         &quot;relation&quot;: &quot;操作相近&quot;,
-        &quot;reason&quot;: &quot;推論時依當下 query 生成並掛上一個 FFN neuron 權重，屬執行期掛上外掛模組（mech.05）。&quot;
+        &quot;reason&quot;: &quot;§4.2 在推論時依 query 生成並載入額外 FFN neuron 的權重，與執行期掛載外掛模組的介入操作相近。&quot;
       },
       {
-        &quot;target&quot;: &quot;M2/input / context&quot;,
-        &quot;relation&quot;: &quot;不相符&quot;,
-        &quot;reason&quot;: &quot;寫入位置是 LLM 指定 FFN 層新增 neuron 的權重，不是輸入；列出以排除誤歸。&quot;
+        &quot;target&quot;: &quot;M2/add-on module&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;圖 2 與 §4.2 式 10–12 顯示直接寫入面是指定 FFN 層新增的單一 neuron，原 LLM 權重保持固定，對應 mech.05 的執行期外掛模組。&quot;
       }
     ],
     &quot;roles&quot;: [
@@ -64,14 +88,34 @@
         &quot;quote&quot;: &quot;Published as a conference paper at ICLR 2026&quot;
       },
       {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;MASSIVE EDITING FOR LARGE LANGUAGE MODELS&quot;
+      },
+      {
+        &quot;line_start&quot;: 5,
+        &quot;line_end&quot;: 5,
+        &quot;quote&quot;: &quot;BASED ON DYNAMIC WEIGHT GENERATION&quot;
+      },
+      {
         &quot;line_start&quot;: 52,
         &quot;line_end&quot;: 52,
         &quot;quote&quot;: &quot;arXiv:2512.14395v4  [cs.AI]  22 Mar 2026&quot;
       },
       {
         &quot;line_start&quot;: 169,
+        &quot;line_end&quot;: 169,
+        &quot;quote&quot;: &quot;pre-trained BERT (Devlin et al., 2019) as the architecture and initial weights of the Text Encoder&quot;
+      },
+      {
+        &quot;line_start&quot;: 170,
         &quot;line_end&quot;: 170,
         &quot;quote&quot;: &quot;employing the CLS token embedding from the output end as the aforementioned representation&quot;
+      },
+      {
+        &quot;line_start&quot;: 224,
+        &quot;line_end&quot;: 224,
+        &quot;quote&quot;: &quot;employ the InfoNCE loss below to fine-tune fT E&quot;
       },
       {
         &quot;line_start&quot;: 245,
@@ -84,6 +128,31 @@
         &quot;quote&quot;: &quot;editing knowledge queries Xe, and assign an random category label yc from 0 to K − 1 to each&quot;
       },
       {
+        &quot;line_start&quot;: 275,
+        &quot;line_end&quot;: 275,
+        &quot;quote&quot;: &quot;frozen, optimizing we to make y = ye, then we get one knowledge-weight pair&quot;
+      },
+      {
+        &quot;line_start&quot;: 284,
+        &quot;line_end&quot;: 284,
+        &quot;quote&quot;: &quot;passed through the encoder, and the [CLS] token embedding is used as the condition input to the&quot;
+      },
+      {
+        &quot;line_start&quot;: 302,
+        &quot;line_end&quot;: 302,
+        &quot;quote&quot;: &quot;the current knowledge query x is input into the Text Encoder fT E&quot;
+      },
+      {
+        &quot;line_start&quot;: 303,
+        &quot;line_end&quot;: 303,
+        &quot;quote&quot;: &quot;representation z = fT E (x). Then we put z into the Familiarity Network to get the output distribution&quot;
+      },
+      {
+        &quot;line_start&quot;: 304,
+        &quot;line_end&quot;: 304,
+        &quot;quote&quot;: &quot;Pµ = fµ(z). Calculating the entropy through the above distribution as&quot;
+      },
+      {
         &quot;line_start&quot;: 309,
         &quot;line_end&quot;: 309,
         &quot;quote&quot;: &quot;We compare H with a hyperparameter ϵ, if H &lt; ϵ, means&quot;
@@ -94,6 +163,31 @@
         &quot;quote&quot;: &quot;we load the weight into this neuron&quot;
       },
       {
+        &quot;line_start&quot;: 352,
+        &quot;line_end&quot;: 352,
+        &quot;quote&quot;: &quot;which is defined as the harmonic mean of the 6 results of the afore-mentioned 3 evaluation metrics&quot;
+      },
+      {
+        &quot;line_start&quot;: 412,
+        &quot;line_end&quot;: 412,
+        &quot;quote&quot;: &quot;MALMEN 71.79 85.94 41.54 68.67 18.22 80.78 45.64&quot;
+      },
+      {
+        &quot;line_start&quot;: 413,
+        &quot;line_end&quot;: 413,
+        &quot;quote&quot;: &quot;MeG (ours) 95.07 97.04 59.69 74.17 91.14 95.84 82.80&quot;
+      },
+      {
+        &quot;line_start&quot;: 489,
+        &quot;line_end&quot;: 489,
+        &quot;quote&quot;: &quot;TE BERT MSE-Tuned BERT InfoNCE-Tuned BERT&quot;
+      },
+      {
+        &quot;line_start&quot;: 490,
+        &quot;line_end&quot;: 490,
+        &quot;quote&quot;: &quot;Generality AG 18.46 56.54 84.96 TF 18.46 56.93 86.33&quot;
+      },
+      {
         &quot;line_start&quot;: 508,
         &quot;line_end&quot;: 508,
         &quot;quote&quot;: &quot;w/o FN 99.71 99.55 83.50 89.48 53.81 83.54 81.32&quot;
@@ -102,13 +196,53 @@
         &quot;line_start&quot;: 509,
         &quot;line_end&quot;: 509,
         &quot;quote&quot;: &quot;Ours 99.61 99.49 80.37 87.24 88.67 95.75 91.30&quot;
+      },
+      {
+        &quot;line_start&quot;: 590,
+        &quot;line_end&quot;: 590,
+        &quot;quote&quot;: &quot;10000 MLP 95.84 98.64 45.49 70.82 86.73 95.04 76.21 DiT 98.90 99.44 61.33 78.95 85.02 94.23 83.90&quot;
+      },
+      {
+        &quot;line_start&quot;: 1090,
+        &quot;line_end&quot;: 1090,
+        &quot;quote&quot;: &quot;0.1 99.61 99.49 80.37 87.24 89.67 95.75&quot;
+      },
+      {
+        &quot;line_start&quot;: 1098,
+        &quot;line_end&quot;: 1098,
+        &quot;quote&quot;: &quot;this, we test the Reliability of editing on the ZsRE and COUNTERFACT datasets by adding a single&quot;
+      },
+      {
+        &quot;line_start&quot;: 1102,
+        &quot;line_end&quot;: 1102,
+        &quot;quote&quot;: &quot;Based on these findings, our MeG selects the FFN block in layer 29 for Phi-2, layer 9 for GPT-J,&quot;
+      },
+      {
+        &quot;line_start&quot;: 1103,
+        &quot;line_end&quot;: 1103,
+        &quot;quote&quot;: &quot;and layer 14 for Llama-3 as the optimal layer for dynamic neuron adding.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1110,
+        &quot;line_end&quot;: 1110,
+        &quot;quote&quot;: &quot;We determine ϵ via grid search to balance Generality and Locality.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1147,
+        &quot;line_end&quot;: 1147,
+        &quot;quote&quot;: &quot;set the entropy threshold here to 0.1.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1475,
+        &quot;line_end&quot;: 1475,
+        &quot;quote&quot;: &quot;however, we apply the layer selection procedure provided by the MEMIT localization code.&quot;
       }
     ],
-    &quot;reason&quot;: &quot;書目題名與正文首頁一致，首頁標示 ICLR 2026 會議論文，arXiv v4 日期為 2026-03-22，符合年份門檻。MeG 在推論時把當下 knowledge query 輸入作者以 InfoNCE 微調的 BERT text encoder，取 CLS embedding z；z 輸入作者另訓的 Familiarity Network（以隨機類別標籤訓練的 10 類 classifier），以輸出分布的 entropy H 與門檻 ϵ 比較，H &lt; ϵ 時由 DiT 以 z 為條件生成單一 neuron 權重並掛到 LLM 指定 FFN 層，否則該 neuron 權重為 0（§4.2 式 9–10）。表 5 顯示加入 Familiarity Network 後 Locality AG 由 53.81 升至 88.67。決定寫入的訊號全部來自另一個 BERT encoder 及其上另訓的 classifier，未讀被編輯 LLM 本身的內部計算。現行規則一方面允許推論期對當下單位在「方法建構或微調的參考模型」（含作者另訓的 encoder）內部計算上的讀取，另一方面將「同一系統」限於被改動模型、同 backbone 衍生或前身 checkpoint、教師或參考變體；作者微調、與被編輯 LLM 不同 backbone、只編碼輸入文字的 BERT 是否屬可收錄的同系統讀數，以及其上隨機標籤 classifier 的 entropy 是否算 read.10，規則未明確界定，列待裁定。&quot;,
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。書目所載首次公開年為 2025，正文首頁確認為 ICLR 2026 正式會議論文，所附 arXiv v4 日期為 2026-03-22，符合年份門檻。依個案 #117 與 G05，MeG 的 BERT text encoder 與 Familiarity Network 僅對輸入 query 進行外部熟悉度分類，未讀取被編輯 LLM 的內部表徵或參數。隨機類別標籤網路的輸出 entropy 屬熟悉度／OOD 代理指標，不編正式 R1。§4.1 的新增 neuron 權重最佳化以任務輸出為目標，附錄 A.4 的 FFN 層選擇則依相同介入的 Reliability 掃描結果決定，均未提供另一個合格讀數。附錄 A.12 的 causal tracing 用於 MEMIT、PMET 基線。表 5 已驗證外部路由對實際編輯結果的影響，具可重用的控制與介入元件，因此依 criterion-1 排除正式收錄並列為 candidate。&quot;,
     &quot;source_url&quot;: &quot;https://arxiv.org/abs/2512.14395v4&quot;,
     &quot;source_sha256&quot;: &quot;f639ed089dc6fcc54de8f58bdf5130f90a53019d3bc669d91476403801892421&quot;,
     &quot;source_version&quot;: &quot;https://arxiv.org/abs/2512.14395v4&quot;,
-    &quot;research_purpose&quot;: &quot;在大規模（至 10000 筆）knowledge editing 下同時維持 Reliability、Generality 與 Locality，避免修改既有權重造成的干擾累積。&quot;,
+    &quot;research_purpose&quot;: &quot;研究如何在最多 10,000 筆的批次 knowledge editing 中，同時維持新知識回答的 Reliability、等義改寫的 Generality，以及無關知識回答的 Locality，降低大量修改既有權重造成的累積干擾。&quot;,
     &quot;proposals&quot;: []
   }
 }</pre></main></html>
