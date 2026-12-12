@@ -2,7 +2,7 @@
   &quot;id&quot;: &quot;2610.19804&quot;,
   &quot;title&quot;: &quot;Efficient contextual partial monitoring with general function approximation&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.19804&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;excluded&quot;,
   &quot;history&quot;: [
     {
@@ -11,5 +11,246 @@
       &quot;former_loop_id&quot;: null
     }
   ],
-  &quot;source_note&quot;: &quot;LLM routing 僅以快取回應離線評估轉交決策的成本，未驗證交付輸出（§4、附錄 E；S03）&quot;
+  &quot;source_note&quot;: &quot;LLM routing 僅以快取回應離線評估轉交決策的成本，未驗證交付輸出（§4、附錄 E；S03）&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.19804&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;SquareCB.PMSide 的弱模型 hidden states PCA 特徵、linear-logistic 與 HGB 分歧機率估計器、inverse gap weighting 路由決策，以及具部分回饋的 BoolQ 成本與一致率評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;BoolQ 的 prompt、Qwen2.5-0.5B-Instruct 的 uncertainty 與 probability 統計、hidden states，以及 context-free prompt embedding。&quot;,
+        &quot;output&quot;: &quot;138 維 context，包含 10 個弱模型統計量、64 個弱模型 hidden states 的 whitened principal components，以及 64 個 prompt embedding 的 whitened principal components。&quot;,
+        &quot;model&quot;: &quot;文字模態，弱模型為 Qwen2.5-0.5B-Instruct，強參考模型為 Llama-2-13B-Chat。&quot;,
+        &quot;timing&quot;: &quot;快取資料準備完成後，於每筆查詢進行路由決策前提供特徵。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4、附錄 E（L398、L1923）。原始快取包含 12,697 個 prompt，其中 12,648 筆具有兩模型均可解析的回答。兩種 SquareCB.PMSide 設定共用上述特徵。&quot;,
+        &quot;missing&quot;: &quot;原文未逐項說明 10 個統計量的計算來源，亦未提供移除或替換 hidden states PCA 特徵的獨立比較，無法將整體成本改善單獨歸因於該內部訊號。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;138 維 context，以及先前轉交強模型後揭露的回答分歧標籤，使用上限為 10 的 inverse-propensity weights。&quot;,
+        &quot;output&quot;: &quot;linear-logistic 分歧機率估計，供 SquareCB.PMSide 計算各動作的估計 loss。&quot;,
+        &quot;model&quot;: &quot;具有 L2 regularization 的 logistic regression，C=1，使用 lbfgs 與 weighted standardization。&quot;,
+        &quot;timing&quot;: &quot;逐輪估計分歧機率，每 32 輪使用先前累積且已揭露的加權回饋重新擬合。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2 Algorithm 3、§4 圖 2(a)、附錄 E（L378–390、L398–413、L1923–1927、L1938）。linear-logistic SquareCB.PMSide 在所評估的成本設定下，mean realized total cost 低於 CBPSide。&quot;,
+        &quot;missing&quot;: &quot;監督標籤為快取回答是否分歧。未提供依此設定實際交付答案後的 BoolQ 正確率或其他獨立答案品質指標。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;與 linear-logistic 設定相同的 138 維 context、已揭露分歧標籤及 inverse-propensity weights。&quot;,
+        &quot;output&quot;: &quot;非線性分歧機率估計，供相同的 SquareCB.PMSide 路由規則使用。&quot;,
+        &quot;model&quot;: &quot;scikit-learn HGB classifier，使用 binary log loss、50 次 boosting iterations、learning rate 0.05、每棵樹最多 15 個 leaves、每個 leaf 至少 20 筆樣本、L2 regularization 1，停用 early stopping。&quot;,
+        &quot;timing&quot;: &quot;逐輪決策，每 32 輪以完整累積的加權回饋重新擬合。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4 圖 2(a)、附錄 E 圖 3–4（L413、L1923–1927、L1936–1940、L1960–1973、L1983–1990）。HGB SquareCB.PMSide 的 mean realized total cost 低於 CBPSide 與 PG-TS。作者報告其回答一致率與強模型呼叫比例之間的權衡最佳。&quot;,
+        &quot;missing&quot;: &quot;圖 3 的 accuracy 定義為與快取強模型回答一致。未提供依此設定交付答案後的真實正確率，亦未證明非線性估計器的改善來自特定內部特徵。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;估計的回答分歧機率、路由 loss matrix、探索參數及目前查詢的 context。&quot;,
+        &quot;output&quot;: &quot;以 inverse gap weighting 產生保留弱模型回答或轉交強模型的動作機率，再抽樣決定路由。轉交時才揭露兩模型回答是否一致。&quot;,
+        &quot;model&quot;: &quot;SquareCB.PMSide 搭配 linear-logistic 或 HGB 分歧估計器的雙模型路由系統。&quot;,
+        &quot;timing&quot;: &quot;每筆查詢決策一次，跨查詢累積部分回饋，定期更新估計器。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §1 Example 1、§3 Algorithms 1、3、附錄 E 表 2（L54–61、L254–270、L378–390、L1923–1927、L1951–1953）。強模型查詢成本為 1，弱模型回答與強模型不一致時的成本為 ℓ₀₁。兩種設定均使用 μ=2、κ=s√T。&quot;,
+        &quot;missing&quot;: &quot;已實作快取資料上的路由動作與回饋更新。依 S03，仍缺同一策略實際改變交付輸出及驗證其結果的證據。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;12,648 筆有效 BoolQ 快取資料、各路由策略、九個 ℓ₀₁ 設定及 20 組配對隨機到達順序。&quot;,
+        &quot;output&quot;: &quot;mean realized total cost、與快取強模型回答的一致率、強模型呼叫比例，以及相對固定參考策略的 cumulative empirical regret。&quot;,
+        &quot;model&quot;: &quot;SquareCB.PMSide 的 linear-logistic 與 HGB 設定，對照 CBPSide、linear-logistic ETC、HGB ETC、PG-TS 及 random。&quot;,
+        &quot;timing&quot;: &quot;對各策略及各成本設定分別調整 multiplier，再以相同的 20 組排列評估。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4 圖 2(a)、附錄 E 表 2、圖 3–4（L399–416、L1932–1940、L1941–1990）。ℓ₀₁ 取 1.8、2.0、2.2、2.4、2.6、2.8、3.0、3.2、3.3。multiplier 取 0.1、0.3、1、3、10。圖 2(a) 與圖 4 使用逐點 95% Student-t confidence intervals。圖 4 的固定參考策略採 five-fold cross-fitted HGB，僅用於評估。兩種自提設定的成本均低於 CBPSide，HGB 另優於 PG-TS，ETC 亦具競爭力。&quot;,
+        &quot;missing&quot;: &quot;所附圖說及正文未列各資料點的精確成本、一致率與呼叫比例，故僅保留原文支持的比較方向。調參與評估共用排列，作者將結果定位為探索性比較。random 的實作描述亦有差異，§4 與附錄 E 前段記載固定機率掃描，L1936 另記載依選定的 HGB SquareCB.PMSide 路由比例進行解析計算，無法據此確認同預算的獨立讀數驗證。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;合成的 10 維 context、固定權重向量所界定的二元結果，以及查詢專家的成本 c。&quot;,
+        &quot;output&quot;: &quot;兩種分類動作或查詢專家的決策，以及各策略的 total cost 與 cumulative regret。&quot;,
+        &quot;model&quot;: &quot;contextual label-efficient prediction 的 SquareCB.PMSide，對照 ETC、CBPSide、RandCBPSide 等策略。&quot;,
+        &quot;timing&quot;: &quot;每次實驗執行 3,000 輪，使用 20 個獨立 seeds，依各成本設定選擇 multiplier。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4 圖 2(b)、附錄 E 圖 5（L417–418、L1991–2015）。c 取 0.1、0.2、0.3、0.4、0.45。作者報告 SquareCB.PMSide 在所有受測成本設定下優於 ETC 與 CBPSide，部分設定優於 RandCBPSide。附錄 E 明確記載以加權輸入達到 0.5 的 deterministic threshold 產生二元結果，較正文的 linear logistic model 概述更具體。&quot;,
+        &quot;missing&quot;: &quot;決策依合成 context、估計 outcome distribution 與環境回饋進行，缺合格的模型內部 interpretability readout，依 G04 對應 criterion-1。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;歷史 context、action、feedback symbol，以及已知 loss matrix 與 feedback matrix。&quot;,
+        &quot;output&quot;: &quot;E2D.PMSide 的線上探索分布，以及 OE2D.PMSide 依 epoch 更新的離線估計策略。&quot;,
+        &quot;model&quot;: &quot;支援 general function approximation 的 contextual partial monitoring framework，包含 ε-Greedy.PMSide 與 SquareCB.PMSide。&quot;,
+        &quot;timing&quot;: &quot;線上版本逐輪估計，離線版本在各 epoch 間更新估計器。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1–3.2、附錄 D（L283–324、L325–354、L391–394、L1500–1555、L1579–1586、L1783–1810）。作者在相應假設下推導 globally observable 與 locally observable games 的 regret 保證。§4 的實證比較集中於 SquareCB.PMSide。&quot;,
+        &quot;missing&quot;: &quot;ε-Greedy.PMSide 與 OE2D.PMSide 未另提供以模型內部讀數驅動介入及驗證交付輸出的主實驗。理論 regret 保證無法補足這些連結。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;LLM routing 已驗證快取資料上的分流決策及成本，但缺少同一設定下實際交付答案的驗證。圖 3 的一致率以快取強模型回答為基準，無法確認所選答案的真實正確率。另缺獨立替換或移除 hidden states 特徵的實驗，無法單獨歸因其決策貢獻。合成預測實驗則缺合格的模型內部讀數。&quot;,
+    &quot;missing&quot;: [
+      &quot;U&quot;,
+      &quot;E&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;特徵元件相符&quot;,
+        &quot;reason&quot;: &quot;附錄 E 將弱模型 hidden states 降維為 64 個 whitened principal components，符合單一組表徵的 PCA 統計。這些特徵與其他訊號共同輸入估計器，未獨立驗證其決策貢獻。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.05&quot;,
+        &quot;relation&quot;: &quot;線性估計器結構相近&quot;,
+        &quot;reason&quot;: &quot;linear-logistic 設定以包含弱模型內部表徵的混合特徵及兩模型回答分歧標籤擬合 logistic regression。監督目標是相對於強模型的分歧，不能直接等同於經 BoolQ 真值驗證的錯誤偵測。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.06&quot;,
+        &quot;relation&quot;: &quot;非線性估計器結構相近&quot;,
+        &quot;reason&quot;: &quot;HGB 設定以相同混合特徵及分歧標籤訓練非線性分類器。原文驗證完整路由策略的成本與一致率，未單獨驗證內部表徵的作用。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1:conditional routing&quot;,
+        &quot;relation&quot;: &quot;決策操作相符&quot;,
+        &quot;reason&quot;: &quot;Algorithm 3 依各動作的估計 loss 差距分配抽樣機率，在保留弱模型回答與轉交強模型之間選擇。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/abstain / refuse / defer&quot;,
+        &quot;relation&quot;: &quot;轉交設計相符&quot;,
+        &quot;reason&quot;: &quot;§1 Example 1 明確定義保留弱模型回答或轉交強模型的動作。§4 與附錄 E 以快取資料模擬此決策，尚缺符合 S03 的交付輸出驗證。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/select candidate&quot;,
+        &quot;relation&quot;: &quot;輸出選擇用途相近&quot;,
+        &quot;reason&quot;: &quot;路由設計涉及選擇弱模型或強模型提供的回答。實驗依兩者的快取回答是否一致計算成本與一致率，未證實實際交付的答案品質。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 9,
+        &quot;line_end&quot;: 9,
+        &quot;quote&quot;: &quot;arXiv:2610.19804v1 [cs.LG] 14 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 10,
+        &quot;line_end&quot;: 10,
+        &quot;quote&quot;: &quot;Efficient contextual partial monitoring with general function approximation&quot;
+      },
+      {
+        &quot;line_start&quot;: 55,
+        &quot;line_end&quot;: 55,
+        &quot;quote&quot;: &quot;the router then either serves the weak response ( $a_{1}$ ) or queries the strong model and serves its response&quot;
+      },
+      {
+        &quot;line_start&quot;: 58,
+        &quot;line_end&quot;: 58,
+        &quot;quote&quot;: &quot;strong model to be correct and to cost $1$ per query&quot;
+      },
+      {
+        &quot;line_start&quot;: 270,
+        &quot;line_end&quot;: 270,
+        &quot;quote&quot;: &quot;Choose action $A_{t}\\sim p_{t}$ and update the estimation oracle with $(A_{t},x_{t},\\sigma_{t})$&quot;
+      },
+      {
+        &quot;line_start&quot;: 386,
+        &quot;line_end&quot;: 386,
+        &quot;quote&quot;: &quot;compute $\\hat{\\ell}_{a}=e_{a}^{\\top}\\bm{L}\\hat{q}(x)$&quot;
+      },
+      {
+        &quot;line_start&quot;: 388,
+        &quot;line_end&quot;: 388,
+        &quot;quote&quot;: &quot;define $p_{a}=\\frac{1}{\\mu+\\kappa(\\hat{\\ell}_{a}-\\hat{\\ell}_{b})}$&quot;
+      },
+      {
+        &quot;line_start&quot;: 398,
+        &quot;line_end&quot;: 398,
+        &quot;quote&quot;: &quot;We use Qwen2.5-0.5B-Instruct as the weak model and Llama-2-13B-Chat as the strong model.&quot;
+      },
+      {
+        &quot;line_start&quot;: 413,
+        &quot;line_end&quot;: 413,
+        &quot;quote&quot;: &quot;both the linear-logistic and nonlinear HGB instantiations of SquareCB.PMSide achieve lower mean realized total cost than CBPSide&quot;
+      },
+      {
+        &quot;line_start&quot;: 413,
+        &quot;line_end&quot;: 413,
+        &quot;quote&quot;: &quot;the nonlinear HGB variant also outperforms PG-TS.&quot;
+      },
+      {
+        &quot;line_start&quot;: 418,
+        &quot;line_end&quot;: 418,
+        &quot;quote&quot;: &quot;Our method consistently outperforms ETC and CBPSide across the evaluated settings and remains competitive with RandCBPSide&quot;
+      },
+      {
+        &quot;line_start&quot;: 1923,
+        &quot;line_end&quot;: 1923,
+        &quot;quote&quot;: &quot;The binary routing outcome indicates whether their cached responses disagree; BoolQ gold labels are not used as routing outcomes.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1923,
+        &quot;line_end&quot;: 1923,
+        &quot;quote&quot;: &quot;$64$ whitened principal components of the weak model’s hidden states&quot;
+      },
+      {
+        &quot;line_start&quot;: 1923,
+        &quot;line_end&quot;: 1923,
+        &quot;quote&quot;: &quot;Each policy makes a routing decision at every round, whereas its estimator is updated only once in $32$ rounds&quot;
+      },
+      {
+        &quot;line_start&quot;: 1927,
+        &quot;line_end&quot;: 1927,
+        &quot;quote&quot;: &quot;Their only intended difference is the disagreement-probability estimator.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1927,
+        &quot;line_end&quot;: 1927,
+        &quot;quote&quot;: &quot;The linear variant fits an $L_{2}$ -regularized logistic model with $C=1$&quot;
+      },
+      {
+        &quot;line_start&quot;: 1927,
+        &quot;line_end&quot;: 1927,
+        &quot;quote&quot;: &quot;The nonlinear variant uses scikit-learn’s histogram gradient-boosting (HGB) classifier with binary log loss&quot;
+      },
+      {
+        &quot;line_start&quot;: 1936,
+        &quot;line_end&quot;: 1936,
+        &quot;quote&quot;: &quot;Because multiplier selection and evaluation use the same permutations, all selected-policy results are interpreted as exploratory tuned comparisons.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1940,
+        &quot;line_end&quot;: 1940,
+        &quot;quote&quot;: &quot;SquareCB.PMSide with the HGB model attains the best trade-off among the algorithms compared.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1963,
+        &quot;line_end&quot;: 1963,
+        &quot;quote&quot;: &quot;strong model, while the vertical axis reports agreement with the&quot;
+      },
+      {
+        &quot;line_start&quot;: 1964,
+        &quot;line_end&quot;: 1964,
+        &quot;quote&quot;: &quot;cached strong-model response.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1984,
+        &quot;line_end&quot;: 1984,
+        &quot;quote&quot;: &quot;Cumulative empirical regret, measured as excess realized cost relative&quot;
+      },
+      {
+        &quot;line_start&quot;: 1985,
+        &quot;line_end&quot;: 1985,
+        &quot;quote&quot;: &quot;to the fixed five-fold cross-fitted HGB reference policy&quot;
+      },
+      {
+        &quot;line_start&quot;: 1996,
+        &quot;line_end&quot;: 1996,
+        &quot;quote&quot;: &quot;The binary outcome is the deterministic threshold&quot;
+      },
+      {
+        &quot;line_start&quot;: 1999,
+        &quot;line_end&quot;: 1999,
+        &quot;quote&quot;: &quot;Each experiment uses horizon $T=3000$ and is repeated over $20$ independent&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文一致。首頁確認 arXiv:2610.19804v1 首次公開於 2026-10-14，符合年份門檻。所附原文未確認正式出版資訊。§4 與附錄 E 的 SquareCB.PMSide 兩種 LLM routing 設定，均使用弱模型 hidden states 的 PCA 特徵及其他訊號估計兩模型回答分歧的機率，再依估計成本決定是否轉交強模型。圖 2(a) 驗證快取資料上的路由成本，圖 3 驗證與快取強模型回答的一致率及轉交比例，圖 4 驗證相對於固定參考策略的累積成本差。實驗未以 BoolQ gold labels 驗證實際交付答案，亦未提供交付改變後輸出的獨立評估，依 S03 記 criterion-2。另一項合成 contextual label-efficient prediction 實驗僅依外部 context、預測分布及環境回饋決策，依 G04 缺合格內部讀數。論文提供可重用的內部特徵、分歧估計器、條件式分流與成本評測方法，因此列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.19804v1&quot;,
+    &quot;source_sha256&quot;: &quot;4fffd4a5a0ea764a23f1bead9c02a4e3b37ab15c5de67fe3aa053e85f6a97fa9&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2610.19804v1&quot;,
+    &quot;research_purpose&quot;: &quot;研究具 side information 的 stochastic partial monitoring，建立支援 general function approximation 且具最佳 regret 階數的高效率探索方法，並以 LLM routing 和 contextual label-efficient prediction 評估部分回饋下的決策成本。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

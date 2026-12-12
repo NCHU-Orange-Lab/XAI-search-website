@@ -2,8 +2,329 @@
   &quot;id&quot;: &quot;2610.20584&quot;,
   &quot;title&quot;: &quot;Player-1: Learning to Play from Synthetic Experience&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.20584&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.20584&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;Player-1-Data 的示範資料標準化、外部 VLM 標註與 action-balanced sampling，Player-1-Gym 的多環境 PPO 訓練及可驗證 reward，逐步視覺回饋控制介面，以及跨遊戲遷移與一般能力保留評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;四個公開資料集及自行錄製的人類遊戲畫面、鍵盤與滑鼠操作、時間戳記及遊戲資訊。&quot;,
+        &quot;output&quot;: &quot;Player-1-Data，共 6,044 條 trajectories、295,097 個 turns、16.4 小時，涵蓋 172 款遊戲。資料包含標準化操作、任務指令及逐步 visual reasoning。&quot;,
+        &quot;model&quot;: &quot;Gemini 3.8 Flash 產生標註，Qwen3.5-9B 與 Qwen3.5-35B-A3B 用於後續 SFT，模態為 vision-language。&quot;,
+        &quot;timing&quot;: &quot;SFT 前進行資料整理、操作標準化及標註。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §3.2、圖 2、附錄 B.1–B.3、圖 9、表 7–8（L248–256、L261–269、L789–794、L843–851、L875–913、L925–927）。作者以 Gemini 3.8 Flash 補充任務及 reasoning 標註，保留人類錄製的動作標籤。表 2（L472–475）顯示 MineDojo-300 整體成功率由 Qwen3.5-9B 的 9.21% 提升至 SFT 的 10.54%，35B-A3B 則由 7.79% 提升至 23.38%。&quot;,
+        &quot;missing&quot;: &quot;標註依據為人類示範和外部觀察，缺少受控模型或同系統模型的合格內部讀數。原文也未單獨量測 Gemini 標註對成功率的貢獻。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Player-1-Data 各 turn 的錄製動作類別、任務指令、當前畫面與保留的互動歷史。&quot;,
+        &quot;output&quot;: &quot;依九個動作池及 Other 的固定取樣權重組成 SFT 訓練資料，以當前 turn 的 reasoning 和動作作為 token-level cross-entropy 目標，產生兩種規模的 SFT policy。&quot;,
+        &quot;model&quot;: &quot;Qwen3.5-9B 與 Qwen3.5-35B-A3B。&quot;,
+        &quot;timing&quot;: &quot;SFT 訓練期間，每次先選取動作池，再從該池均勻取樣，兩種模型均訓練兩個 epochs。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §3.2、§4.1、附錄 D.1、表 12（L331–337、L435–438、L1095–1107、L1293–1298）。九個動作池的權重各為 1，Other 為 0.1。§5.2 圖 8(a)（L686–699、L716–719）在固定的 100 項 MineDojo 開發任務、每項三次試驗下，9B 的 Base→RL 成功率為 16.67%，SFT→RL 為 51.67%。&quot;,
+        &quot;missing&quot;: &quot;動作池由外部錄製動作分類，取樣權重預先指定，未讀取模型內部狀態。圖 8(a) 比較整體初始化方式，未單獨驗證 action-balanced sampling 的效果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Player-1-Gym 的 16 個合成環境、policy 產生的 trajectories、遊戲狀態分數增量、動作有效性、生成 reasoning 長度及 critic 的估計。&quot;,
+        &quot;output&quot;: &quot;包含無效動作與文字長度懲罰的 reward、跨 turn 的 return-to-go、按環境正規化的 advantage，以及 PPO 更新後的 policy。&quot;,
+        &quot;model&quot;: &quot;Player-1-9B 與 Player-1-35B-A3B 的 actor，兩者搭配由 Qwen3.5-9B 初始化的 dense critic。&quot;,
+        &quot;timing&quot;: &quot;SFT 後進行多環境 RL。主要設定共 200 個 RL steps，每步 256 個 episodes，平均分配至 16 個環境。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §3.3、§4.1–4.2、式（1）、附錄 C.1–C.2、D.2–D.3、式（3）–（4）、表 12（L338–354、L415–438、L1072–1074、L1108–1131、L1262–1279、L1289–1317）。表 2（L459–477）顯示 MineDojo-300 的 9B 整體成功率由 SFT 的 10.54% 提升至 38.33%，35B-A3B 由 23.38% 提升至 41.04%，GameScaling-27B-S3 為 23.29%。&quot;,
+        &quot;missing&quot;: &quot;環境分數、動作有效性與文字 token 計數均未提供合格的模型內部診斷。常規 critic 輸出與 GAE 正規化也未形成獨立的 interpretability readout。原文未單獨驗證 reasoning 長度懲罰或 advantage 正規化的效果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;任務指令、當前 screenshot、最近兩個 visual–action turns 及更早兩個 action-only turns。&quot;,
+        &quot;output&quot;: &quot;當前 turn 的 reasoning 與可執行動作，透過環境執行後取得下一步畫面。控制介面支援相對位移、持續輸入與複合動作。&quot;,
+        &quot;model&quot;: &quot;Player-1-9B 與 Player-1-35B-A3B 的 vision-language policy。&quot;,
+        &quot;timing&quot;: &quot;RL rollout 與推論評測期間逐控制步執行。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §3.1–3.2、附錄 A.1–A.3、圖 11（L210–243、L331–335、L759–787、L1235–1266）。§5.1 圖 7（L599–603、L667–685）顯示 9B 在 Player-1-Gym 驗證 trajectories 中使用複合動作的 turns 比例由第 0 步的 64.7% 增至第 50 步的 85.4% 及第 100 步的 93.2%。作者明示未額外獎勵複合動作。圖 4（L519–523、L566–568）另提供 Watch Dogs 2 的定性示例。&quot;,
+        &quot;missing&quot;: &quot;環境畫面重觀測確實存在，但原文未呈現合格內部讀數驅動的控制決策。歷史 reasoning 已被省略，複合動作比例只作事後分析，未用於控制後續介入。圖 4 缺資料集層級量化比較。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;相同的 9B SFT checkpoint、不同數量的合成訓練環境，以及固定的 MineDojo 開發任務和試驗 seeds。&quot;,
+        &quot;output&quot;: &quot;不同環境數量與初始化方式下的 Minecraft 任務成功率。&quot;,
+        &quot;model&quot;: &quot;Player-1-9B。&quot;,
+        &quot;timing&quot;: &quot;獨立訓練各環境組合後，在固定的開發評測集進行比較。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §5.2 圖 8(b)、附錄 D.4、表 13（L686–691、L710–723、L1281–1285、L1318–1324）。各 RL 設定均使用 100 個 RL steps、25,600 個 episodes。100 項開發任務各試驗三次，SFT 參考值為 17.67%，使用 2、4、8、16 個環境時成功率依序為 39.33%、44.67%、48.00%、51.67%。&quot;,
+        &quot;missing&quot;: &quot;環境組合由實驗設計預先指定，未依模型內部讀數調整。作者指出不同 episodes 的互動長度與運算量可能不同，等量 episodes 不能直接視為等量運算。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;各模型的 base、SFT、RL checkpoints，以及遊戲專用模型與 computer-use agent 基線。&quot;,
+        &quot;output&quot;: &quot;MineDojo-300 的成功率與任務涵蓋數、ViZDoom-10 的 scaled return、GameWorld 的成功率與 progress，以及文字、程式碼、影像和影片的一般能力評測。&quot;,
+        &quot;model&quot;: &quot;Player-1-9B、Player-1-35B-A3B、對應的 Qwen3.5 backbones、SFT checkpoints，以及 GameScaling、GameWAM 等基線。&quot;,
+        &quot;timing&quot;: &quot;完成各訓練階段後，使用固定的外部評測任務、試驗 seeds 與決策預算。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §4.1–4.2、§5.3、表 2–5、附錄 E、表 14–17（L440–456、L459–515、L727–747、L1328–1340、L1391–1415、L1444–1454、L1465–1510）。完整外部評測每個模型共 3,410 個 episodes。表 3 的 ViZDoom-10 每張地圖試驗 50 次，9B 的整體 scaled return 由 SFT 的 0.4361 提升至 0.6922，35B-A3B 由 0.5644 提升至 0.7236。表 4 的 GameWorld 共 170 項任務，每項三次，9B 的 progress 由 31.43% 提升至 34.45%，35B-A3B 由 34.60% 提升至 38.79%。表 5 的四領域等權平均分數，9B 的 base、SFT、RL 分別為 48.72%、46.80%、49.62%，35B-A3B 分別為 56.23%、55.84%、57.48%。&quot;,
+        &quot;missing&quot;: &quot;評測足以量測整體訓練和跨遊戲遷移效果，但缺以合格讀數驅動介入的實驗設定及其對照。圖 1 的週期性評測採不同試驗數，不能與表 2–4 的完整評測數字混用。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;主要設定缺少實際參與控制決策的合格模型內部讀數。Gemini 3.8 Flash 標註人類示範，未評讀受控 policy 的中間推理。PPO 使用環境回饋與常規訓練統計，reasoning 長度只由 token 計數取得。推論階段雖有跨步畫面回饋，仍缺由合格讀數決定動作或修正輸出的證據。現有結果可驗證整體訓練方法，無法驗證讀數驅動介入的效果。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;M2/training data&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;§3.2 與附錄 B、D.1 將人類示範、任務指令及逐步 reasoning 組成訓練資料，並依錄製動作類別調整取樣。資料建構與取樣均缺合格讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/augment data&quot;,
+        &quot;relation&quot;: &quot;操作相近&quot;,
+        &quot;reason&quot;: &quot;附錄 B.3 使用 Gemini 3.8 Flash 為既有示範補充任務目標與逐步 reasoning。標註依據為遊戲畫面及人類操作紀錄，未見以同系統內部讀數 steer 生成器，因此不構成 B20。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/set sampling weights&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;附錄 D.1 與表 12 將示範依錄製動作分成重疊的取樣池，使用固定權重調整取樣比例。權重來源為預設規則，未由模型讀數決定。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/reward / preference signal&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;§3.3 與附錄 D.2 將遊戲分數增量、無效動作懲罰及 reasoning 長度懲罰納入 PPO reward，並正規化 advantage。這些訊號來自環境、輸出格式及常規 RL 計算。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/becomes objective&quot;,
+        &quot;relation&quot;: &quot;運算形式相符&quot;,
+        &quot;reason&quot;: &quot;式（1）、（3）、（4）說明 reward 與正規化 advantage 如何進入 PPO 訓練目標，缺少合格的 interpretability readout。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/gradient update&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;附錄 D.1–D.3 與表 12 說明 SFT 和 PPO 更新 policy 參數。梯度用於一般訓練，未作為元件或樣本歸因讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M1/generated text / CoT&quot;,
+        &quot;relation&quot;: &quot;讀取面部分相符&quot;,
+        &quot;reason&quot;: &quot;附錄 D.2 明確計算生成 reasoning 或 prose 的 token 數，據此施加長度懲罰。此處只計算文字長度，沒有語義診斷、歸因或改寫指導。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.12&quot;,
+        &quot;relation&quot;: &quot;用途相近但不符合定義&quot;,
+        &quot;reason&quot;: &quot;附錄 B.3 的 VLM 根據人類示範產生標註，未評讀受控模型的中間推理。附錄 D.2 的 reasoning 長度懲罰由確定性公式計算，不符合 G08。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.09&quot;,
+        &quot;relation&quot;: &quot;用途相近但不符合定義&quot;,
+        &quot;reason&quot;: &quot;§3.1 的 reasoning 與動作由同一 policy 生成。原文未呈現將中介感官描述或結構化中介座標另行讀出後驅動控制的流程。滑鼠座標直接構成執行動作，附錄 A.3 也明示歷史 reasoning 會被省略。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Player-1:&quot;
+      },
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;Learning to Play from Synthetic Experience&quot;
+      },
+      {
+        &quot;line_start&quot;: 45,
+        &quot;line_end&quot;: 45,
+        &quot;quote&quot;: &quot;arXiv:2610.20584v2  [cs.CV]  30 Nov 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 212,
+        &quot;line_end&quot;: 212,
+        &quot;quote&quot;: &quot;the policy receives task instruction 𝑞, screenshot 𝐼𝑡, and interaction history&quot;
+      },
+      {
+        &quot;line_start&quot;: 215,
+        &quot;line_end&quot;: 215,
+        &quot;quote&quot;: &quot;Here 𝑧𝑡 is reasoning and ˆ𝑎𝑡 the proposed action.&quot;
+      },
+      {
+        &quot;line_start&quot;: 250,
+        &quot;line_end&quot;: 250,
+        &quot;quote&quot;: &quot;curates 6,044 trajectories totaling 295,097 turns and 16.4 hours, spanning 172 diverse games&quot;
+      },
+      {
+        &quot;line_start&quot;: 334,
+        &quot;line_end&quot;: 334,
+        &quot;quote&quot;: &quot;two recent visual–action turns and two earlier action-only turns, with reasoning omitted.&quot;
+      },
+      {
+        &quot;line_start&quot;: 347,
+        &quot;line_end&quot;: 347,
+        &quot;quote&quot;: &quot;task-specific scoring rules over underlying game states. Score increments serve as dense, step-level verifiable&quot;
+      },
+      {
+        &quot;line_start&quot;: 348,
+        &quot;line_end&quot;: 348,
+        &quot;quote&quot;: &quot;rewards without relying on external learned judges.&quot;
+      },
+      {
+        &quot;line_start&quot;: 417,
+        &quot;line_end&quot;: 417,
+        &quot;quote&quot;: &quot;we apply per-environment advantage normalization to&quot;
+      },
+      {
+        &quot;line_start&quot;: 437,
+        &quot;line_end&quot;: 437,
+        &quot;quote&quot;: &quot;trained with PPO in Player-1-Gym for 200 steps, with 256 episodes per step distributed equally across the&quot;
+      },
+      {
+        &quot;line_start&quot;: 459,
+        &quot;line_end&quot;: 459,
+        &quot;quote&quot;: &quot;Table 2. Task success, coverage, and mean steps on MineDojo-300. Eight trials per task&quot;
+      },
+      {
+        &quot;line_start&quot;: 471,
+        &quot;line_end&quot;: 471,
+        &quot;quote&quot;: &quot;GameScaling-27B-S3 [51] 28.00 13.88 23.29 [20.67, 26.00] 185 144 68 833.28&quot;
+      },
+      {
+        &quot;line_start&quot;: 474,
+        &quot;line_end&quot;: 474,
+        &quot;quote&quot;: &quot;Player-1-9B-SFT 12.50 6.63 10.54 [8.67, 12.50] 120 63 20 934.85&quot;
+      },
+      {
+        &quot;line_start&quot;: 475,
+        &quot;line_end&quot;: 475,
+        &quot;quote&quot;: &quot;Player-1-35B-A3B-SFT 30.31 9.50 23.38 [20.63, 26.21] 172 133 76 839.34&quot;
+      },
+      {
+        &quot;line_start&quot;: 476,
+        &quot;line_end&quot;: 476,
+        &quot;quote&quot;: &quot;Player-1-9B 52.31 10.38 38.33 [35.13, 41.58] 209 173 136 706.35&quot;
+      },
+      {
+        &quot;line_start&quot;: 477,
+        &quot;line_end&quot;: 477,
+        &quot;quote&quot;: &quot;Player-1-35B-A3B 55.56 12.00 41.04 [37.83, 44.29] 224 182 142 705.67&quot;
+      },
+      {
+        &quot;line_start&quot;: 493,
+        &quot;line_end&quot;: 493,
+        &quot;quote&quot;: &quot;Player-1-9B-SFT 0.4403 0.1839 0.5293 0.5423 0.4361&quot;
+      },
+      {
+        &quot;line_start&quot;: 495,
+        &quot;line_end&quot;: 495,
+        &quot;quote&quot;: &quot;Player-1-9B 1.0772 0.5974 0.3033 0.7927 0.6922&quot;
+      },
+      {
+        &quot;line_start&quot;: 508,
+        &quot;line_end&quot;: 508,
+        &quot;quote&quot;: &quot;Player-1-35B-A3B-SFT 15.49 34.60&quot;
+      },
+      {
+        &quot;line_start&quot;: 510,
+        &quot;line_end&quot;: 510,
+        &quot;quote&quot;: &quot;Player-1-35B-A3B 17.25 38.79&quot;
+      },
+      {
+        &quot;line_start&quot;: 601,
+        &quot;line_end&quot;: 601,
+        &quot;quote&quot;: &quot;64.7% at step 0 to 93.2% after 100 RL steps. Notably, this increase occurs without explicit bonuses for composite&quot;
+      },
+      {
+        &quot;line_start&quot;: 694,
+        &quot;line_end&quot;: 694,
+        &quot;quote&quot;: &quot;(Base→ RL) plateaus at only 16.67% success&quot;
+      },
+      {
+        &quot;line_start&quot;: 697,
+        &quot;line_end&quot;: 697,
+        &quot;quote&quot;: &quot;(SFT→ RL) reaches 51.67%&quot;
+      },
+      {
+        &quot;line_start&quot;: 721,
+        &quot;line_end&quot;: 721,
+        &quot;quote&quot;: &quot;Minecraft success scales monotonically with suite size, rising from 39.33% with two environments to 51.67%&quot;
+      },
+      {
+        &quot;line_start&quot;: 740,
+        &quot;line_end&quot;: 740,
+        &quot;quote&quot;: &quot;Qwen3.5-9B 63.08 50.29 48.67 32.83 48.72&quot;
+      },
+      {
+        &quot;line_start&quot;: 744,
+        &quot;line_end&quot;: 744,
+        &quot;quote&quot;: &quot;Player-1-9B 62.10 53.14 48.41 34.83 49.62&quot;
+      },
+      {
+        &quot;line_start&quot;: 786,
+        &quot;line_end&quot;: 786,
+        &quot;quote&quot;: &quot;reasoning in all retained historical turns is&quot;
+      },
+      {
+        &quot;line_start&quot;: 787,
+        &quot;line_end&quot;: 787,
+        &quot;quote&quot;: &quot;replaced by &lt;thinking omitted&gt;.&quot;
+      },
+      {
+        &quot;line_start&quot;: 899,
+        &quot;line_end&quot;: 899,
+        &quot;quote&quot;: &quot;we employ Gemini 3.8 Flash in a three-stage pipeline to annotate semantic intent&quot;
+      },
+      {
+        &quot;line_start&quot;: 910,
+        &quot;line_end&quot;: 910,
+        &quot;quote&quot;: &quot;standardized human actions serve directly as target labels 𝑎𝑡 and are never&quot;
+      },
+      {
+        &quot;line_start&quot;: 911,
+        &quot;line_end&quot;: 911,
+        &quot;quote&quot;: &quot;generated or modified by the VLM&quot;
+      },
+      {
+        &quot;line_start&quot;: 1073,
+        &quot;line_end&quot;: 1073,
+        &quot;quote&quot;: &quot;evaluation use privileged state, while the policy receives only screenshots and task/control text.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1102,
+        &quot;line_end&quot;: 1102,
+        &quot;quote&quot;: &quot;We classify each turn by its&quot;
+      },
+      {
+        &quot;line_start&quot;: 1103,
+        &quot;line_end&quot;: 1103,
+        &quot;quote&quot;: &quot;current recorded action into overlapping pools&quot;
+      },
+      {
+        &quot;line_start&quot;: 1109,
+        &quot;line_end&quot;: 1109,
+        &quot;quote&quot;: &quot;we use synchronous PPO with a dense critic initialized from Qwen3.5-9B for both actor sizes.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1119,
+        &quot;line_end&quot;: 1119,
+        &quot;quote&quot;: &quot;is the game-score increment (Appendix C.1)&quot;
+      },
+      {
+        &quot;line_start&quot;: 1122,
+        &quot;line_end&quot;: 1122,
+        &quot;quote&quot;: &quot;counts generated reasoning/prose tokens. An invalid action executes the runtime’s wait fallback.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1125,
+        &quot;line_end&quot;: 1125,
+        &quot;quote&quot;: &quot;We normalize advantages globally in GAE, then within environ-&quot;
+      },
+      {
+        &quot;line_start&quot;: 1296,
+        &quot;line_end&quot;: 1296,
+        &quot;quote&quot;: &quot;Sampling Pool weights: nine action pools 1 each; Other 0.1&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名 Player-1: Learning to Play from Synthetic Experience 與正文首頁一致。書目所載首次公開年為 2026，首頁確認所讀版本為 2026 年 11 月 30 日的 arXiv v2，符合年份門檻。所附資料未確認正式出版資訊。§3.1–3.3 與附錄 A–D 顯示，Player-1-Data 以人類遊戲操作紀錄及外部 Gemini 3.8 Flash 生成的標註進行 SFT，取樣依據為錄製動作的類別。Player-1-Gym 的 PPO 訓練使用遊戲狀態分數增量、動作有效性、生成文字長度及按環境正規化的 advantage。推論時由 policy 根據畫面、指令和互動歷史直接生成 reasoning 與動作，未見獨立讀數器評讀 reasoning 或依內部表徵決定介入。依 G04、G05、G07、G08，這些訊號均不足以構成合格的 interpretability readout。圖 7 的複合動作比例僅用於事後分析。表 2–5 與圖 8 已實際驗證訓練效果及跨遊戲遷移，但未建立合格讀數驅動的介入。資料集、互動訓練環境、控制介面及評測流程具重用價值，因此列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.20584v2&quot;,
+    &quot;source_sha256&quot;: &quot;e407c4c64cab28f8846f176c0ded9ff3254ab8597f383988dcb6d26253daf317&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2610.20584v2&quot;,
+    &quot;research_purpose&quot;: &quot;研究以人類遊戲示範進行 SFT，再透過多樣化合成環境與可驗證 reward 進行 PPO，能否提升視覺語言代理的遊戲控制能力、跨遊戲遷移及一般能力保留，並分析示範初始化、環境多樣性與複合動作使用的影響。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

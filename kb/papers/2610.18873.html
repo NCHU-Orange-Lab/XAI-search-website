@@ -2,8 +2,320 @@
   &quot;id&quot;: &quot;2610.18873&quot;,
   &quot;title&quot;: &quot;LoopWAM: Closed-Loop Generalist Policy Improvement from Deployment Rollouts&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.18873&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.18873&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;混合品質 rollout 的人工評分、quality steering、quality-weighted action supervision、依資料來源調整 noise sampling、聯合 video-action denoising、反覆部署與再訓練流程，以及跨實體與模擬環境的評測及消融對照。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;實體機器人的完整 rollout、人工判定的任務完成度及成功或失敗結果。&quot;,
+        &quot;output&quot;: &quot;逐軌跡品質分數 q，所有由該軌跡擷取的訓練片段共用同一分數。rollout 採 1–10 分，失敗固定為 1，expert demonstrations 為 12。&quot;,
+        &quot;model&quot;: &quot;RoboChallenge Table30-V2 的四種機器人平台及 DOS-W1 的單一摺衣任務，使用 LoopWAM。&quot;,
+        &quot;timing&quot;: &quot;每次部署的軌跡完成後、下一輪訓練前。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §3.2、§4.4、附錄 A.1（L315–330、L459–469、L750–763）確認採人工逐軌跡評分。Table30-V2 直接使用官方平台評分並重新指定失敗分數，摺衣任務由資料蒐集者評估完成度。&quot;,
+        &quot;missing&quot;: &quot;人工評分依據為外部任務完成結果，未評讀模型中間推理或內部表徵。§3.2 所述 VLM 逐軌跡評分是支援的選項，附錄未將其列為上述主實驗的實際評分方式。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;各來源 policy 的跨任務 rollout 成功率、人工抽查約 0.7% 軌跡所得的動作流暢度及準確性，以及個別軌跡的成功或失敗結果。&quot;,
+        &quot;output&quot;: &quot;RoboTwin 2.0 的成功軌跡分數為 LoopWAM 4、X-VLA 3、π0.5 3。RoboCasa365 的成功軌跡分數為 Policy 1（64-step）3、Policy 2（32-step）4、RLDX-1 2。兩組實驗的失敗軌跡均為 1，expert demonstrations 均為 5。&quot;,
+        &quot;model&quot;: &quot;RoboTwin 2.0 與 RoboCasa365 的多來源機器人 policy，受訓模型為 LoopWAM。&quot;,
+        &quot;timing&quot;: &quot;模擬 rollout 蒐集後、混合資料訓練前，依來源 policy 指定共用品質分數。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §4.2、附錄 A.1（L402–418、L764–777）確認兩個 benchmark 的 coarse-level annotation 實作及分數。RoboTwin 2.0 包含三種 policy、50 項任務，共 22,500 筆 rollout。&quot;,
+        &quot;missing&quot;: &quot;成功率及人工觀察動作品質未提供模型內部讀數。來源 policy 身分只用於分組，未比較不同 checkpoint 的內部激活。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;初始視覺觀測、機器人狀態、語言指令、64-step action chunk、包含初始觀測的九幀 RGB 影像，以及 expert 或 rollout 資料來源標記。&quot;,
+        &quot;output&quot;: &quot;依資料來源指定 video 與 action 的 noise sampling 分布，透過雙向 joint attention 聯合預測未來影像及動作。&quot;,
+        &quot;model&quot;: &quot;以 Wan2.2-TI2V-5B 初始化 video backbone 的雙分支 diffusion transformer，action DiT 的 hidden dimension 為 1024。&quot;,
+        &quot;timing&quot;: &quot;訓練時依來源抽取 noise level，訓練及推論均執行聯合 denoising。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §3.1–3.2 式（1）–（4）、§4.1、附錄 A.2（L249–263、L268–288、L296–314、L375–385、L779–789、L807–818）描述模型與取樣方式。表 1–3 提供完整方法結果，表 4 未單獨消融 noise sampling 或 joint attention。&quot;,
+        &quot;missing&quot;: &quot;noise sampling 由資料來源決定，joint attention 為架構原生運算。未見獨立讀取影像預測、中間表徵或 attention 統計後再選擇介入的決策。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;人工指定的軌跡品質分數 q、原始任務指令、video loss 與 action loss。&quot;,
+        &quot;output&quot;: &quot;將品質分數附加於指令，依非遞減的 λ(q) 加權 action loss。expert 使用完整動作監督，失敗軌跡的動作權重為零，所有軌跡均保留 video supervision。部署時固定採 expert score。&quot;,
+        &quot;model&quot;: &quot;LoopWAM 的 video 與 action 分支、指令 conditioning 及聯合訓練 objective。&quot;,
+        &quot;timing&quot;: &quot;訓練時逐片段使用軌跡標記並在 minibatch 內加權，部署時使用固定的最高品質條件。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §3.2 式（5）–（6）、§4.5 表 4（L315–357、L516–523、L593–606）。RoboTwin 2.0 平均成功率在無 steering、無品質加權時為 72.3%。Extra-coarse 未加權與加權分別為 92.8% 和 93.6%，Coarse 未加權與加權分別為 92.7% 和 94.5%。Coarse 加權相較相同標註方式未加權提高 1.8 個百分點。&quot;,
+        &quot;missing&quot;: &quot;已驗證 conditioning 與 loss 加權對任務表現的影響，但其共同決策訊號為外部品質標記。表 4 未提供合格內部讀數替換對照。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;各平台 expert-trained checkpoint、expert demonstrations，以及每輪自身部署蒐集並評分的全部累積 rollout。&quot;,
+        &quot;output&quot;: &quot;重新訓練並部署更新後的多任務 policy，以及單一摺衣任務的 post-training policy。&quot;,
+        &quot;model&quot;: &quot;RoboChallenge Table30-V2 的 ALOHA、DOS-W1、ARX5、UR5，以及摺衣任務的 DOS-W1。&quot;,
+        &quot;timing&quot;: &quot;多任務進行三輪部署與訓練，單一任務在 expert post-training 後進行兩輪部署與訓練。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §3.3、§4.2–4.4、表 1、圖 3（L359–372、L393–401、L430–447、L459–470、L510–515、L589–592）。Table30-V2 涵蓋 30 項任務，每輪每項約蒐集 100 筆 rollout。整體成功率依序為 23.67%、28.00%、37.67%、43.33%，Score 依序為 36.10、42.63、51.65、56.80。表 1 的 VLA-DM0.5 為 40.67% 與 54.42 分。摺衣任務成功率依序為 13.20%、32.54%、55.56%，Score 依序為 14.44、38.89、67.78。&quot;,
+        &quot;missing&quot;: &quot;部署與重新訓練之間確有反覆回饋，但回饋訊號是外部執行結果及人工品質標記，未形成由合格內部讀數驅動的 L2。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;RoboTwin 2.0 的 clean 與 randomized 評測場景，以及 RoboCasa365 的 Atomic-Seen、Composite-Seen、Composite-Unseen 任務。&quot;,
+        &quot;output&quot;: &quot;各評測切分的任務成功率及整體比較結果。&quot;,
+        &quot;model&quot;: &quot;LoopWAM 與 LingBot-VA 2.0、AHA-WAM、ABot-M0.6 等 benchmark 對照方法。&quot;,
+        &quot;timing&quot;: &quot;混合 expert 與 rollout 資料訓練完成後，使用不同於蒐集階段的 random seeds 評估。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §4.2–4.3、表 2–3（L402–418、L448–458、L479–509）。表 2 的 LoopWAM 成功率依 Clean、Rand.、Average 為 94.6%、94.4%、94.5%，LingBot-VA 2.0 為 93.8%、93.4%、93.6%，AHA-WAM 為 93.4%、92.2%、92.8%。正文另報 LoopWAM 未四捨五入的 94.58%、94.42%、94.50%。表 3 的 LoopWAM 依 Atomic Seen、Composite Seen、Composite Unseen、Overall 為 79.7%、50.3%、14.9%、49.5%，ABot-M0.6 為 79.4%、48.3%、7.9%、46.6%。兩表均標示 LoopWAM 未使用額外 embodied pretraining。&quot;,
+        &quot;missing&quot;: &quot;已量測完整方法的任務結果，但無法由這些比較歸因於合格 interpretability readout。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Table30-V2 四項任務的執行情境及階段性語言指令。&quot;,
+        &quot;output&quot;: &quot;由 Qwen2.5-VL-7B 執行 subtask segmentation，於線上執行期間切換階段性指令，其餘任務保留完整指令。&quot;,
+        &quot;model&quot;: &quot;Qwen2.5-VL-7B 與 LoopWAM，涵蓋按鈕操作、澆花、碎紙及蓋章定位。&quot;,
+        &quot;timing&quot;: &quot;實體機器人線上執行期間。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 附錄 A.3–A.4、表 5、圖 4–7（L794–806、L819–827、L840–866）確認四項任務的指令切換及各一條示例軌跡。&quot;,
+        &quot;missing&quot;: &quot;未說明 Qwen2.5-VL-7B 是否取得受控 policy 的內部推理或表徵，亦未報告開啟與關閉子任務切換的獨立量化比較。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;初次執行未完成任務後的環境觀測，以及模型預測的未來影像與實際執行影像。&quot;,
+        &quot;output&quot;: &quot;後續修正動作的定性案例，以及未來影像預測與實際觀測的視覺比較。&quot;,
+        &quot;model&quot;: &quot;LoopWAM 的機器人控制與未來影像預測分支。&quot;,
+        &quot;timing&quot;: &quot;部署執行期間重新觀察環境，另於評估時比較預測影像及實際影像。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 附錄 C–D、圖 9–10（L831–835、L871–881、L929–931、L954–956）展示失敗後的修正行為及未來影像預測案例。&quot;,
+        &quot;missing&quot;: &quot;未提供獨立的內部讀數決策、資料集層級的失敗恢復率，或使用與停用預測表徵控制的量化對照。依 G10 僅保留定性證據。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;主要實驗已有品質分數驅動的訓練介入及實際任務改善，但缺少來自受控模型內部計算的合格 interpretability readout。未證實預測的未來影像或中間表徵經獨立判讀後決定動作、訓練權重或其他介入。附錄的子任務切換及失敗恢復亦缺合格讀數與相應的獨立量化驗證。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;pi1/becomes objective&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.2 式（6）將軌跡品質分數決定的 λ(q) 納入 action denoising loss。分數來自外部評分，未符合正式讀數條件。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/loss term&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;品質權重直接調整 action supervision，所有品質的軌跡仍保留 video supervision。依 B19，失敗軌跡的 action loss 權重為零仍有其他 loss 貢獻，不能視為排除整筆訓練資料。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/scale / mask / reweight&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;對次佳軌跡降低動作模仿權重，對失敗軌跡遮罩動作監督，並保留影像預測監督。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/input / context&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;§3.2 將品質分數附加於訓練指令，部署時採用固定 expert score。附錄 A.3 另在四項任務執行時切換子任務指令。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/mark context&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;quality steering 將數值品質標記附加於語言指令，供 video 與 action 兩個分支共同使用。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/re-prompt&quot;,
+        &quot;relation&quot;: &quot;附錄操作相符&quot;,
+        &quot;reason&quot;: &quot;附錄 A.3–A.4 描述執行期間切換階段性指令。未提供由受控 policy 內部讀數決定切換的證據。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/training data&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;§3.3 將累積的部署 rollout 與 expert demonstrations 合併後重新訓練。資料累積未由合格讀數決定。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.12&quot;,
+        &quot;relation&quot;: &quot;評分形式相近，未符合定義&quot;,
+        &quot;reason&quot;: &quot;§3.2 提及人工或 VLM 逐軌跡評分。附錄 A.1 記載的實際評分依據為任務完成度、成功率、動作流暢度及準確性，未顯示對模型中間推理或內部計算進行語義診斷。依 G08 不列為 read.12。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.13&quot;,
+        &quot;relation&quot;: &quot;架構用途相近，未符合定義&quot;,
+        &quot;reason&quot;: &quot;§3.1 的未來影像預測具有物理意義，但透過原生 joint attention 與動作共同生成。未見明確的概念讀取、獨立控制決策或依該概念執行的介入，未符合 G03 的內部讀數條件。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 47,
+        &quot;line_end&quot;: 47,
+        &quot;quote&quot;: &quot;LoopWAM: Closed-Loop Generalist Policy Improvement from Deployment Rollouts&quot;
+      },
+      {
+        &quot;line_start&quot;: 44,
+        &quot;line_end&quot;: 44,
+        &quot;quote&quot;: &quot;arXiv:2610.18873v2  [cs.RO]  15 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 260,
+        &quot;line_end&quot;: 260,
+        &quot;quote&quot;: &quot;transformer parameters, and prediction heads, with joint attention connecting the streams at every layer.&quot;
+      },
+      {
+        &quot;line_start&quot;: 301,
+        &quot;line_end&quot;: 301,
+        &quot;quote&quot;: &quot;Specifically, we select different noise&quot;
+      },
+      {
+        &quot;line_start&quot;: 302,
+        &quot;line_end&quot;: 302,
+        &quot;quote&quot;: &quot;distributions for expert and rollout segments, while drawing video and action noise levels independently within&quot;
+      },
+      {
+        &quot;line_start&quot;: 316,
+        &quot;line_end&quot;: 316,
+        &quot;quote&quot;: &quot;We encode quality as a suffix to the instruction,&quot;
+      },
+      {
+        &quot;line_start&quot;: 330,
+        &quot;line_end&quot;: 330,
+        &quot;quote&quot;: &quot;During deployment, we condition on 𝑞 = 𝑞⋆ to steer sampling toward expert-quality behavior.&quot;
+      },
+      {
+        &quot;line_start&quot;: 354,
+        &quot;line_end&quot;: 354,
+        &quot;quote&quot;: &quot;The source indicator determines corruption, whereas quality controls the behavior condition and action weight.&quot;
+      },
+      {
+        &quot;line_start&quot;: 355,
+        &quot;line_end&quot;: 355,
+        &quot;quote&quot;: &quot;In particular, 𝜆(𝑞) = 0 removes direct imitation of a trajectory’s actions while preserving world-model gradients&quot;
+      },
+      {
+        &quot;line_start&quot;: 366,
+        &quot;line_end&quot;: 366,
+        &quot;quote&quot;: &quot;rollouts, then update the model on expert demonstrations and all accumulated rollouts using Equation 6. Each&quot;
+      },
+      {
+        &quot;line_start&quot;: 367,
+        &quot;line_end&quot;: 367,
+        &quot;quote&quot;: &quot;updated model is redeployed with the expert score 𝑞⋆ to continue the deployment–learning loop.&quot;
+      },
+      {
+        &quot;line_start&quot;: 756,
+        &quot;line_end&quot;: 756,
+        &quot;quote&quot;: &quot;We use human episode-level annotations from the official RoboChallenge platform.&quot;
+      },
+      {
+        &quot;line_start&quot;: 761,
+        &quot;line_end&quot;: 761,
+        &quot;quote&quot;: &quot;the data collector assesses task completion before resetting the scene and assigns a score on a 1–10 scale,&quot;
+      },
+      {
+        &quot;line_start&quot;: 765,
+        &quot;line_end&quot;: 765,
+        &quot;quote&quot;: &quot;For each policy, we compute its overall rollout success rate across all tasks and manually inspect&quot;
+      },
+      {
+        &quot;line_start&quot;: 766,
+        &quot;line_end&quot;: 766,
+        &quot;quote&quot;: &quot;approximately 0.7% of its trajectories for motion smoothness and action accuracy.&quot;
+      },
+      {
+        &quot;line_start&quot;: 772,
+        &quot;line_end&quot;: 772,
+        &quot;quote&quot;: &quot;RoboCasa365. We use the same coarse-level protocol, assessing each source policy through its overall rollout&quot;
+      },
+      {
+        &quot;line_start&quot;: 445,
+        &quot;line_end&quot;: 445,
+        &quot;quote&quot;: &quot;VLA-DM0.5 26.50 18.00 55.45 42.00 79.07 58.57 86.50 70.00 54.42 40.67&quot;
+      },
+      {
+        &quot;line_start&quot;: 446,
+        &quot;line_end&quot;: 446,
+        &quot;quote&quot;: &quot;LoopWAM (expert-trained) 23.05 8.00 46.35 38.00 37.00 24.29 43.33 26.67 36.10 23.67&quot;
+      },
+      {
+        &quot;line_start&quot;: 447,
+        &quot;line_end&quot;: 447,
+        &quot;quote&quot;: &quot;LoopWAM 38.65 26.00 54.90 42.00 76.21 55.71 78.33 76.67 56.80 43.33&quot;
+      },
+      {
+        &quot;line_start&quot;: 467,
+        &quot;line_end&quot;: 467,
+        &quot;quote&quot;: &quot;23.67% to 28.00%, 37.67%, and 43.33%, while the scores rise from 36.10 to 42.63, 51.65, and 56.80.&quot;
+      },
+      {
+        &quot;line_start&quot;: 493,
+        &quot;line_end&quot;: 493,
+        &quot;quote&quot;: &quot;LingBot-VA 2.0 (Zhang et al., 2026a) ✓ 93.8 93.4 93.6&quot;
+      },
+      {
+        &quot;line_start&quot;: 494,
+        &quot;line_end&quot;: 494,
+        &quot;quote&quot;: &quot;LoopWAM ✗ 94.6 94.4 94.5&quot;
+      },
+      {
+        &quot;line_start&quot;: 508,
+        &quot;line_end&quot;: 508,
+        &quot;quote&quot;: &quot;ABot-M0.6 (Yang et al., 2026) ✓ 79.4 48.3 7.9 46.6&quot;
+      },
+      {
+        &quot;line_start&quot;: 509,
+        &quot;line_end&quot;: 509,
+        &quot;quote&quot;: &quot;LoopWAM ✗ 79.7 50.3 14.9 49.5&quot;
+      },
+      {
+        &quot;line_start&quot;: 512,
+        &quot;line_end&quot;: 512,
+        &quot;quote&quot;: &quot;serves as the starting point for two rounds of deployment and self-improvement. Success rises from 13.20%&quot;
+      },
+      {
+        &quot;line_start&quot;: 513,
+        &quot;line_end&quot;: 513,
+        &quot;quote&quot;: &quot;to 32.54% and 55.56%, while the scores increase from 14.44 to 38.89 and 67.78.&quot;
+      },
+      {
+        &quot;line_start&quot;: 595,
+        &quot;line_end&quot;: 595,
+        &quot;quote&quot;: &quot;Quality Steering Quality-weighted Act. Clean Rand. Average&quot;
+      },
+      {
+        &quot;line_start&quot;: 596,
+        &quot;line_end&quot;: 596,
+        &quot;quote&quot;: &quot;None ✗ 73.5 71.1 72.3&quot;
+      },
+      {
+        &quot;line_start&quot;: 597,
+        &quot;line_end&quot;: 597,
+        &quot;quote&quot;: &quot;Extra-coarse ✗ 92.2 93.3 92.8&quot;
+      },
+      {
+        &quot;line_start&quot;: 598,
+        &quot;line_end&quot;: 598,
+        &quot;quote&quot;: &quot;Extra-coarse ✓ 93.9 93.3 93.6&quot;
+      },
+      {
+        &quot;line_start&quot;: 599,
+        &quot;line_end&quot;: 599,
+        &quot;quote&quot;: &quot;Coarse ✗ 93.2 92.2 92.7&quot;
+      },
+      {
+        &quot;line_start&quot;: 600,
+        &quot;line_end&quot;: 600,
+        &quot;quote&quot;: &quot;Coarse (ours) ✓ 94.6 94.4 94.5&quot;
+      },
+      {
+        &quot;line_start&quot;: 820,
+        &quot;line_end&quot;: 820,
+        &quot;quote&quot;: &quot;We use Qwen2.5-VL-7B for subtask segmentation, switching between stage-specific language instructions&quot;
+      },
+      {
+        &quot;line_start&quot;: 929,
+        &quot;line_end&quot;: 929,
+        &quot;quote&quot;: &quot;Figure 9: Qualitative examples of iterative execution and failure recovery.&quot;
+      },
+      {
+        &quot;line_start&quot;: 954,
+        &quot;line_end&quot;: 954,
+        &quot;quote&quot;: &quot;Figure 10: Qualitative comparison between predicted future observations from LoopWAM and ground-truth&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文一致。書目所載首次公開年為 2026，首頁標示 arXiv:2610.18873v2，日期為 2026-10-15，符合年份門檻。所附原文未確認正式出版資訊。LoopWAM 確實透過部署、蒐集 rollout、評分、重新訓練及再部署改善機器人操作表現，但附錄 A.1 確認實體機器人的評分來自人工判定任務完成度，模擬實驗則依各來源 policy 的整體成功率及人工抽查動作品質評分。依 G04、G08，這些外部行為與環境結果未構成合格的模型內部讀數。source-dependent noise sampling 取決於資料來源，雙向 joint attention 屬模型原生計算，依 G06 均未提供獨立的讀數決策。部署時固定使用 expert score，亦未依當下模型內部診斷調整。附錄 A.3 的 Qwen2.5-VL-7B 負責子任務切換，未證實其評讀 policy 的內部推理或表徵。附錄 C、D 僅提供定性案例。全篇未形成符合收錄條件的 interpretability loop，但品質加權訓練、部署回饋流程與量化對照具重用價值，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.18873v2&quot;,
+    &quot;source_sha256&quot;: &quot;86f8a06ba116c9c064b721a49f3510ed86f86e8b3841629efff37fb02cbf5e18&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2610.18873v2&quot;,
+    &quot;research_purpose&quot;: &quot;改善通用機器人操作 policy，使模型能從自身及其他 policy 部署後產生的成功、次佳與失敗軌跡學習物理後果，同時降低模仿不良動作的程度，並驗證多任務及單一任務反覆部署後的改善。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.12.html">查有 read.12 · 評讀模型推理或內部輸出 的正式 loop</a></p><p><a href="../class-read.13.html">查有 read.13 · 模型架構內建的概念或原型 的正式 loop</a></p></main></html>

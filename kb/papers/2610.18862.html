@@ -2,8 +2,308 @@
   &quot;id&quot;: &quot;2610.18862&quot;,
   &quot;title&quot;: &quot;DoubtLess: Training-Free Contrastive Decoding for Efficient Reasoning&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.18862&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.18862&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;DoubtLess 的逐 token contrastive decoding、限制候選集合的分布重加權、random-target control、CoT 分段分析、跨模型與 coding agent 評測，以及 ASC 基線的表徵對比介入。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;大型模型當下的 CoT 前綴、原始 next-token logits，以及小型模型在 brief 與 verbose 兩種指令下各自產生的最終 next-token logits。&quot;,
+        &quot;output&quot;: &quot;依兩組 logits 差及固定強度 α 計算的解碼調整量，以及重加權後的 next-token distribution。保留大型模型原有的 top-p 候選集合與結束標記 logits。&quot;,
+        &quot;model&quot;: &quot;文字生成模型。主要配對為 Qwen3-32B 與 Qwen3-0.6B，兩者共用 tokenizer。&quot;,
+        &quot;timing&quot;: &quot;推論時逐 token 計算，僅作用於 CoT。每次取樣後，三個生成分支都接收該 token。CoT 結束後由大型模型獨自生成答案。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2.2、式（5）–（6）、附錄 A 演算法 1、附錄 D（L247–258、L283–309、L364–371、L1124–1141、L1281–1294）確認實際介入位置及計算方式。即使實作先取得三組 hidden states，介入也在三個 output heads 產生 logits 後才計算。§3、附錄 F 表 6（L495–500、L1534–1542、L1548–1561）說明預設 α=5 由 AIME 2026 的任務表現與長度比較選定。&quot;,
+        &quot;missing&quot;: &quot;缺合格 interpretability readout。兩個分支只提供最終輸出分布，未對 CoT 另作語義評讀。以任務指標選擇 α 屬超參數調整。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;七個 benchmark 的 528 道題目，每題三個 seeds，以及 plain decoding、Concise prompt、NoWait、DEER、ThinkBrake、ASC 與 DoubtLess 的實際生成結果。&quot;,
+        &quot;output&quot;: &quot;任務正確率、平均 thinking tokens、達到預算上限的比例及相對 plain decoding 的變化。&quot;,
+        &quot;model&quot;: &quot;Qwen3-32B，DoubtLess 使用 Qwen3-0.6B。評測涵蓋 AIME 2024、AIME 2025、HMMT February 2025、AMC 2023、OlympiadBench、GPQA-Diamond 與 LiveCodeBench。&quot;,
+        &quot;timing&quot;: &quot;推論完成後評分。以全部題目統計 thinking tokens，另報兩種方法均答對的題目子集。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3–4.1、表 1、附錄 E–G 表 3、表 7（L313–341、L383–399、L501–509、L1442–1452、L1477–1503、L1651–1656、L1720–1728）。合併七個 benchmark 後，plain decoding 正確率為 70.8%，平均 10,254 tokens，達預算上限比例為 2.4%。DoubtLess 分別為 69.9%、7,120 tokens、0.4%。正確率差為 −0.9 個百分點，95% bootstrap interval 為 [−2.8, +1.0] 個百分點。thinking tokens 減少 31%，95% interval 為 [−33%, −28%]。Concise prompt、NoWait、DEER、ThinkBrake、ASC 分別減少 25%、20%、10%、21%、5%。作者所稱正確率維持不變，指差異區間包含零，點估計仍有下降。&quot;,
+        &quot;missing&quot;: &quot;已驗證介入後的實際輸出及效率改善。缺少合格讀數驅動同一介入的主要設定。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;與 DoubtLess 相同的逐 token 調整值及 top-p 候選集合，另將候選集合內的調整值隨機置換。&quot;,
+        &quot;output&quot;: &quot;保留調整規模與作用範圍的 random-target control，用於檢驗調整值與目標 token 的對應關係。&quot;,
+        &quot;model&quot;: &quot;Qwen3-32B 與 Qwen3-0.6B，使用與主方法相同的解碼架構。&quot;,
+        &quot;timing&quot;: &quot;每個 CoT 解碼步驟，在形成 logits 差後置換其作用對象，再執行相同的解碼程序。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §6.1、附錄 A、附錄 G 表 7、附錄 K 圖 10（L742–754、L1156–1164、L1720–1725、L1868–1881、L1899–1904）。七個 benchmark 合併後，random-target control 平均 10,140 tokens，相對 plain decoding 為 −1%，95% interval 為 [−3%, +1%]，正確率為 71.6%。DoubtLess 為 7,120 tokens、−31%、正確率 69.9%。對照支持調整方向對縮短 CoT 的作用。&quot;,
+        &quot;missing&quot;: &quot;此對照能驗證解碼調整方向的效果，但被置換的訊號仍來自最終 logits，無法補足 G04 要求的內部讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;相同模型家族中共享 tokenizer 的大型與小型模型，以及 AIME 2025、AMC 2023 共 70 道題目，每題三個 seeds。&quot;,
+        &quot;output&quot;: &quot;不同模型家族在 plain decoding、Concise prompt 及 DoubtLess 下的正確率與 thinking-token 變化。&quot;,
+        &quot;model&quot;: &quot;Qwen3-32B／0.6B、EXAONE-4.0-32B／1.2B、Granite-4.2-30B／3B。&quot;,
+        &quot;timing&quot;: &quot;推論時以相同指令及 α=5 執行，再比較各家族的生成結果。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.2、圖 4b、附錄 H 表 8（L569–582、L1583–1597、L1754–1769）。Qwen3 的正確率由 86.2% 變為 86.7%，thinking tokens 減少 31%。EXAONE-4.0 由 88.6% 變為 90.5%，減少 25%。Granite-4.2 由 89.0% 變為 91.4%，減少 40%。Concise prompt 在三個家族分別減少 29%、8%、14%。&quot;,
+        &quot;missing&quot;: &quot;同架構家族的配對符合 G05 的模型關係範圍，但各配對均只比較最終輸出分布，仍缺合格讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;HumanEval+ 的 164 道程式題目、每回合的 CoT，以及首次程式測試失敗時產生的錯誤訊息。&quot;,
+        &quot;output&quot;: &quot;單題最多兩回合的程式生成與修正結果、通過率及每回合平均 thinking tokens。&quot;,
+        &quot;model&quot;: &quot;以 Qwen3-32B 為主要生成模型、Qwen3-0.6B 為解碼輔助模型的 self-debugging coding agent。&quot;,
+        &quot;timing&quot;: &quot;每一回合的 CoT 內執行 DoubtLess。首次程式未通過測試時，另提供一次修正機會。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.3、表 1 Agent 欄、附錄 J（L313–341、L583–599、L1810–1824、L1841–1867）。plain decoding 通過率為 88.4%，每回合平均 2,718 thinking tokens。DoubtLess 相對基準減少 20%，通過率增加 2.0 個百分點。DEER 減少 41%，通過率增加 4.5 個百分點。random-target control 的每回合推理長度與基準相差不超過 1%，通過率相差不超過 1.2 個百分點。&quot;,
+        &quot;missing&quot;: &quot;每回合的解碼調整仍只由最終 logits 差決定。額外修正回合由程式測試結果觸發，未使用模型內部讀數或對中間推理的語義評讀。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;經 LACONIC 微調的 Qwen3-32B checkpoint，以及 Qwen3-0.6B 兩種指令下的逐步輸出。&quot;,
+        &quot;output&quot;: &quot;既有訓練式壓縮模型再套用 DoubtLess 後的 thinking-token 變化與任務表現。&quot;,
+        &quot;model&quot;: &quot;LACONIC-Qwen3-32B-3000 與 Qwen3-0.6B。&quot;,
+        &quot;timing&quot;: &quot;既有模型訓練完成後，於推論期套用 α=5 的 DoubtLess。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5.2、表 2（L692–707、L711–727）。OlympiadBench、GPQA-Diamond、HumanEval+ agent 的 LACONIC 基準正確率或通過率依序為 64.7%、65.5%、91.9%，平均 thinking tokens 為 5,718、3,483、1,725，最後一項以每回合計。加入 DoubtLess 後依序減少 42%、52%、29%，正確率或通過率分別改變 −1.3、−1.7、−1.2 個百分點，三項 95% intervals 均包含零。&quot;,
+        &quot;missing&quot;: &quot;此設定驗證與既有訓練式壓縮的相容性。推論期仍缺合格讀數，LACONIC 的既有訓練程序亦非本文以讀數驅動的新介入。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;AIME 2025 的 30 道題目、每題三個 seeds、不同 α 及不同輔助模型尺寸。&quot;,
+        &quot;output&quot;: &quot;解碼強度與輔助模型尺寸對 CoT 長度、正確率及預算耗盡比例的影響，包括反向控制與負結果。&quot;,
+        &quot;model&quot;: &quot;Qwen3-32B 搭配 Qwen3-0.6B、1.7B、4B，或由 Qwen3-32B 自身提供兩個對比分支。&quot;,
+        &quot;timing&quot;: &quot;推論期分別固定各個強度及模型配對，再與 plain decoding 比較。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §6.2–6.3、圖 8、附錄 F 表 4–5（L755–772、L828–830、L1509–1533）。plain decoding 正確率為 72.2%，平均 15,606 tokens。0.6B 在 α=−5、2.5、5、10 時，thinking tokens 分別改變 +26%、−23%、−29%、−36%，正確率分別為 73.3%、74.4%、72.2%、64.4%。α=5 時換成 1.7B、4B，分別減少 58%、59%，正確率分別下降 22.2、20.0 個百分點。32B 自身作為兩個分支且 α=1 時減少 26%，正確率為 73.3%。&quot;,
+        &quot;missing&quot;: &quot;已量到雙向長度控制及過強介入造成的正確率損失。各設定均沿用最終 logits 差，自身模型提供兩個分支也未引入內部讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;plain decoding 與 DoubtLess 的 CoT、正確答案首次出現的位置、兩種指令下的 next-token distributions，以及人工標記的答案邊界。&quot;,
+        &quot;output&quot;: &quot;答案出現前後的平均 thinking tokens、移除 token 的位置比例、KL divergence 與特定詞彙頻率。&quot;,
+        &quot;model&quot;: &quot;Qwen3-32B 與 Qwen3-0.6B，涵蓋六個能定位答案的 benchmark 及 AIME 2025 的深入分析。&quot;,
+        &quot;timing&quot;: &quot;生成完成後按答案邊界分段，重新計算分布差異及行為統計。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5.1、圖 5–7、附錄 I 表 9–11（L629–651、L1598–1647、L1770–1784、L1789–1802、L1828–1840）。表 11 在兩種方法均答對且可定位答案的配對 runs 中，首次答案出現後移除的 tokens 占總移除量的 65%–89%。AIME 2025 的 56 組配對 runs 中，答案前平均 tokens 由 6,310 降至 5,183，答案後由 3,700 降至 1,630。另以 39 條 AIME 2025 traces 驗證答案邊界，兩組人工標記得到的答案後與答案前平均 divergence 比值為 7.1、7.4，自動比對為 7.4。&quot;,
+        &quot;missing&quot;: &quot;分段位置與 divergence 僅用於事後診斷。執行時未依這些分析結果決定是否介入，亦未將人工標記回寫模型。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Qwen3-32B 在 MATH-500 的 100 道校準題目上，依一般及簡短指令生成的成對 CoT 末端 hidden states。&quot;,
+        &quot;output&quot;: &quot;ASC 的固定平均差 steering vector，以及其對模型生成長度與正確率的影響。&quot;,
+        &quot;model&quot;: &quot;Qwen3-32B 的第 57 層輸出，共 64 層。&quot;,
+        &quot;timing&quot;: &quot;離線建立固定向量，推論時於每次 forward pass 加入。強度 ρ=0.2 由 AIME 2026 選定。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3、附錄 D、附錄 F 表 6、附錄 G 表 7（L433–447、L1418–1438、L1548–1564、L1720–1728）。作者使用 ASC 已公開的 training-free 版本。七個 benchmark 合併後，ASC 正確率為 71.0%，平均 9,784 thinking tokens。相對 plain decoding 正確率增加 0.2 個百分點，thinking tokens 減少 5%，95% interval 為 [−7%, −2%]。&quot;,
+        &quot;missing&quot;: &quot;此基線具備 read.04 與推論期向量介入，但原文明確將其列為沿用的比較方法。依 G11，本文未以改良或系統性分析 ASC 核心讀數為主要貢獻。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;七個 benchmark 各抽取兩題，共 14 題，在單張 B200 GPU 上逐題執行的完整推論請求。&quot;,
+        &quot;output&quot;: &quot;平均端到端推論延遲與額外 FLOPs 估計。&quot;,
+        &quot;model&quot;: &quot;Qwen3-32B 與 Qwen3-0.6B，使用 vLLM 0.29。&quot;,
+        &quot;timing&quot;: &quot;從提交已完成 tokenization 的請求至完整回應返回，包含 prefill 與 decoding。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5.3、附錄 D（L728–738、L1233–1236、L1294–1306）。DoubtLess 平均每題 119.4 秒，plain decoding 為 156.2 秒，Concise prompt 為 137.5 秒，分別降低 24% 及 13%。小型模型的兩次 forward passes 約增加大型模型 4% 的 FLOPs。延遲實測範圍限於上述 14 題。&quot;,
+        &quot;missing&quot;: &quot;提供實際運算效率比較，但未引入合格 interpretability readout。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;DoubtLess 已實際改變生成分布並量測推理長度、任務正確率及延遲，但驅動介入的訊號僅為最終 logits 差。CoT 分段、KL divergence 與人工標記均用於事後分析，未參與介入決策。具合格內部讀數的 ASC 僅作既有方法基線，未形成本文自提的合格 loop。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;scope&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;M1/generated text / CoT&quot;,
+        &quot;relation&quot;: &quot;輸入位置相符&quot;,
+        &quot;reason&quot;: &quot;§2.2 與演算法 1 顯示小型模型逐步接收大型模型已生成的 CoT。該文字作為 next-token prediction 的共同前綴，未經獨立語義評讀。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.12&quot;,
+        &quot;relation&quot;: &quot;用途相近，未符合定義&quot;,
+        &quot;reason&quot;: &quot;小型模型在不同指令下接收中間 CoT，但式（5）直接使用兩組最終 logits 差，沒有對推理內容另作語義診斷、歸因或改寫建議，依 G08 不構成 model-as-judge。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.04&quot;,
+        &quot;relation&quot;: &quot;僅 ASC 基線相符&quot;,
+        &quot;reason&quot;: &quot;§3 與附錄 D 的 ASC 使用簡短及冗長 CoT 的末端 hidden states 平均差。DoubtLess 自身比較的是兩種指令下的最終 logits，未取得內部 activation 對比方向。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/reweight decoding&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;式（5）與式（6）以兩組輸出分布的對比調整大型模型當步的 next-token distribution，對應 mech.06 的 decoding distribution。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/add / subtract vector&quot;,
+        &quot;relation&quot;: &quot;僅 ASC 基線相符&quot;,
+        &quot;reason&quot;: &quot;附錄 D 的 ASC 在第 57 層之後加入固定 steering vector，對應 mech.05 的 forward activation。依 G11 僅保留為既有方法的比較元件。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;DoubtLess: Training-Free Contrastive Decoding for Efficient Reasoning&quot;
+      },
+      {
+        &quot;line_start&quot;: 96,
+        &quot;line_end&quot;: 96,
+        &quot;quote&quot;: &quot;arXiv:2610.18862v1  [cs.CL]  13 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 251,
+        &quot;line_end&quot;: 251,
+        &quot;quote&quot;: &quot;Definition. At every decoding step, D reads the&quot;
+      },
+      {
+        &quot;line_start&quot;: 285,
+        &quot;line_end&quot;: 285,
+        &quot;quote&quot;: &quot;the two resulting logit vectors, the next token is&quot;
+      },
+      {
+        &quot;line_start&quot;: 287,
+        &quot;line_end&quot;: 287,
+        &quot;quote&quot;: &quot;z = zbase + α (zbrief − zverbose), (5)&quot;
+      },
+      {
+        &quot;line_start&quot;: 288,
+        &quot;line_end&quot;: 288,
+        &quot;quote&quot;: &quot;restricted to the top-p set of softmax(zbase), the&quot;
+      },
+      {
+        &quot;line_start&quot;: 365,
+        &quot;line_end&quot;: 365,
+        &quot;quote&quot;: &quot;only on the CoT. The answer after &lt;/think&gt; is&quot;
+      },
+      {
+        &quot;line_start&quot;: 438,
+        &quot;line_end&quot;: 438,
+        &quot;quote&quot;: &quot;vector is the mean difference between the hidden&quot;
+      },
+      {
+        &quot;line_start&quot;: 590,
+        &quot;line_end&quot;: 590,
+        &quot;quote&quot;: &quot;20% less per turn and improves its pass rate by&quot;
+      },
+      {
+        &quot;line_start&quot;: 591,
+        &quot;line_end&quot;: 591,
+        &quot;quote&quot;: &quot;2.0 points over plain decoding (Table 1, Agent col-&quot;
+      },
+      {
+        &quot;line_start&quot;: 727,
+        &quot;line_end&quot;: 727,
+        &quot;quote&quot;: &quot;[−4.7, +1.7] [−4.9, +1.5] [−4.3, +1.6]+DoubtLess (0.6B) Token change −42% −52% −29%&quot;
+      },
+      {
+        &quot;line_start&quot;: 732,
+        &quot;line_end&quot;: 732,
+        &quot;quote&quot;: &quot;marks. DoubtLess takes 119.4 seconds per problem&quot;
+      },
+      {
+        &quot;line_start&quot;: 733,
+        &quot;line_end&quot;: 733,
+        &quot;quote&quot;: &quot;on average, compared with 156.2 seconds for plain&quot;
+      },
+      {
+        &quot;line_start&quot;: 747,
+        &quot;line_end&quot;: 747,
+        &quot;quote&quot;: &quot;α(zbrief − zverbose) but assigns them to randomly&quot;
+      },
+      {
+        &quot;line_start&quot;: 1132,
+        &quot;line_end&quot;: 1132,
+        &quot;quote&quot;: &quot;4: g ← zbrief − zverbose&quot;
+      },
+      {
+        &quot;line_start&quot;: 1133,
+        &quot;line_end&quot;: 1133,
+        &quot;quote&quot;: &quot;5: z ← zbase + α g&quot;
+      },
+      {
+        &quot;line_start&quot;: 1164,
+        &quot;line_end&quot;: 1164,
+        &quot;quote&quot;: &quot;two logits and the mask, is identical to DoubtLess.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1283,
+        &quot;line_end&quot;: 1283,
+        &quot;quote&quot;: &quot;logits step we apply the three output heads, form&quot;
+      },
+      {
+        &quot;line_start&quot;: 1284,
+        &quot;line_end&quot;: 1284,
+        &quot;quote&quot;: &quot;zbase + α(zbrief − zverbose) for the requests that are&quot;
+      },
+      {
+        &quot;line_start&quot;: 1518,
+        &quot;line_end&quot;: 1518,
+        &quot;quote&quot;: &quot;α= − 5 73.3 21.1 19,676 +26% [+17, +39] +1.1&quot;
+      },
+      {
+        &quot;line_start&quot;: 1521,
+        &quot;line_end&quot;: 1521,
+        &quot;quote&quot;: &quot;α=5 (default) 72.2 1.1 11,092 −29% [−37, −21] 0.0&quot;
+      },
+      {
+        &quot;line_start&quot;: 1522,
+        &quot;line_end&quot;: 1522,
+        &quot;quote&quot;: &quot;α=10 64.4 3.3 9,999 −36% [−44, −28] −7.8&quot;
+      },
+      {
+        &quot;line_start&quot;: 1531,
+        &quot;line_end&quot;: 1531,
+        &quot;quote&quot;: &quot;Qwen3-1.7B 50.0 0.0 6,584 −58% [−64, −51] −22.2&quot;
+      },
+      {
+        &quot;line_start&quot;: 1532,
+        &quot;line_end&quot;: 1532,
+        &quot;quote&quot;: &quot;Qwen3-4B 52.2 0.0 6,461 −59% [−64, −53] −20.0&quot;
+      },
+      {
+        &quot;line_start&quot;: 1533,
+        &quot;line_end&quot;: 1533,
+        &quot;quote&quot;: &quot;Qwen3-32B itself 73.3 4.4 11,590 −26% [−32, −20] +1.1&quot;
+      },
+      {
+        &quot;line_start&quot;: 1720,
+        &quot;line_end&quot;: 1720,
+        &quot;quote&quot;: &quot;All seven benchmarks, pooled (528 problems, three seeds each)&quot;
+      },
+      {
+        &quot;line_start&quot;: 1721,
+        &quot;line_end&quot;: 1721,
+        &quot;quote&quot;: &quot;Plain decoding 70.8 – 2.4 10,254 – –&quot;
+      },
+      {
+        &quot;line_start&quot;: 1724,
+        &quot;line_end&quot;: 1724,
+        &quot;quote&quot;: &quot;DoubtLess (0.6B) 69.9 −0.9 [−2.8, +1.0] 0.4 7,120 −31% [−33, −28] −33% [−36, −30] (281)&quot;
+      },
+      {
+        &quot;line_start&quot;: 1725,
+        &quot;line_end&quot;: 1725,
+        &quot;quote&quot;: &quot;Random-target control 71.6 +0.8 [−0.9, +2.5] 2.3 10,140 −1% [−3, +1] 0% [−3, +2] (284)&quot;
+      },
+      {
+        &quot;line_start&quot;: 1728,
+        &quot;line_end&quot;: 1728,
+        &quot;quote&quot;: &quot;ASC 71.0 +0.2 [−1.6, +2.0] 2.3 9,784 −5% [−7, −2] −7% [−10, −5] (287)&quot;
+      },
+      {
+        &quot;line_start&quot;: 1766,
+        &quot;line_end&quot;: 1766,
+        &quot;quote&quot;: &quot;EXAONE-4.0-32B 88.6 88.6 −8% 90.5 −25%&quot;
+      },
+      {
+        &quot;line_start&quot;: 1768,
+        &quot;line_end&quot;: 1768,
+        &quot;quote&quot;: &quot;Granite-4.2-30B 89.0 88.1 −14% 91.4 −40%&quot;
+      },
+      {
+        &quot;line_start&quot;: 1836,
+        &quot;line_end&quot;: 1836,
+        &quot;quote&quot;: &quot;AIME 2025 56 6,310 3,700 5,183 1,630 −18% −56% 65%&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。arXiv:2610.18862v1 首次公開於 2026-10-13，符合年份門檻。所附原文未確認正式出版資訊。DoubtLess 在每個 CoT 解碼步驟以兩種指令下的最終 next-token logits 差調整大型模型的解碼分布。依 G04，決定介入的訊號全部來自最終輸出分布，缺合格的 interpretability readout。雖然小型模型接收尚未完成的 CoT，但它預測下一個 token，未另行提供 G08 所要求的語義診斷、歸因分數或改寫指導。跨模型家族、coding agent、LACONIC checkpoint、不同強度與模型尺寸設定均沿用此計算。ASC 基線具備內部表徵對比讀數，但依 G11 僅屬沿用既有方法的比較實驗。本文已驗證解碼介入效果，並提供可重用的隨機對照及行為分析，因此列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.18862v1&quot;,
+    &quot;source_sha256&quot;: &quot;c45ecb2a62d186486333fdeb71300087af7cca1759e81e5c67d263be8ac43c74&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2610.18862v1&quot;,
+    &quot;research_purpose&quot;: &quot;研究如何在無須額外訓練的情況下縮短 reasoning model 的 CoT，減少重複驗算與推論成本，同時維持數學、科學、程式生成及 coding agent 的任務表現，並分析不同模型家族及既有訓練式壓縮方法的適用性。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

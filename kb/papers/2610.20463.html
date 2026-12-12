@@ -2,8 +2,281 @@
   &quot;id&quot;: &quot;2610.20463&quot;,
   &quot;title&quot;: &quot;Selective Growing Q-Networks (SGQN): An Analysis of Adaptive Action Grids in Decoupled Q-Learning&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.20463&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.20463&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;SGQN 的逐維 action grid 成長與剪枝控制器、active mask、輸出權重插值初始化、optimizer moments 重設，以及網格配置診斷與控制任務消融評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;各 action dimension 的 Q-value head 對每個 bin 輸出的 Q-value、bin 啟用後的選取次數及經歷的剪枝事件數。&quot;,
+        &quot;output&quot;: &quot;各 bin 自最近一次啟用以來的 running mean Q-value、選取次數與存續時間，供成長及剪枝規則使用。&quot;,
+        &quot;model&quot;: &quot;SGQN 的 twin critics，使用共享 MLP trunk 與逐維 Q-value heads，每維固定輸出 9 個 Q-value。&quot;,
+        &quot;timing&quot;: &quot;訓練期間收集 episode 後更新統計，bin 重新啟用時重設相應 running mean。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2、§4.1、§4.5–4.6、Algorithm 1（L165–178、L193–202、L240–247、L254–259）明確交代統計來源及更新流程。§5.3 表 3 顯示，最後 checkpoint 各任務的逐維 Q-value 範圍占平均值的中位數為 0.5%–2.9%。&quot;,
+        &quot;missing&quot;: &quot;依 G04，逐維 Q-value 仍為模型最終輸出。跨狀態計算平均值不使其成為合格內部讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;各維 active bin 的 running mean Q-value、當維最高平均值、目前 active mask 與重新啟用限制。&quot;,
+        &quot;output&quot;: &quot;依門檻選出的鄰近 bin、新的 active mask、插值初始化的 online network 與 target network 輸出權重，以及歸零的對應 optimizer moments。&quot;,
+        &quot;model&quot;: &quot;SGQN 的 action grid、逐維輸出頭及 Adam optimizer。&quot;,
+        &quot;timing&quot;: &quot;訓練期間，預設 warm-up 為 50 episodes，每 300 episodes 檢查成長條件，預設 Q-value 比例門檻為 0.85。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.3、Algorithm 1、附錄 A 表 6（L209–221、L261–263、L1035–1046）交代成長與初始化操作。§5.3 圖 2–3、表 3（L495–496、L536–551、L661–676）顯示所有任務及 seeds 的網格均由每維 3 個 bin 成長至 7 個，再至 9 個。§5.4 表 4（L731–737、L776–781）顯示 uniform growth 與完整方法在 20 次執行中有 19 次的回報四捨五入後相同，剩餘一次為 Quadruped Walk，兩者相差 7 分。&quot;,
+        &quot;missing&quot;: &quot;成長決定缺合格內部讀數。權重插值使用相鄰 bin 的既有權重，但未依權重診斷選擇介入位置。作者另明示未單獨消融 warm start，現有結果也未證實 value-guided growth 具有選擇性優勢。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;成熟 active bin 的 running mean Q-value 分布、anchor 保護條件、選取次數、存續時間及最低 active bin 數。&quot;,
+        &quot;output&quot;: &quot;停用符合資格的低 Q-value bin，更新後的 active mask 限制後續動作選擇及 TD target 最大化範圍。&quot;,
+        &quot;model&quot;: &quot;SGQN 的逐維 action grid 與 decoupled Q-learning 決策流程。&quot;,
+        &quot;timing&quot;: &quot;訓練期間預設每 50 episodes 檢查一次，採成熟 bin 的 0.5 分位數門檻，保留至少 3 個 active bin。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.1、§4.4、附錄 A 表 6（L193–202、L222–232、L1035–1046）定義介入。§5.3 圖 4（L642–651、L711–714）記錄 56 次執行共 903 次剪枝事件，被移除 bin 位於 Q-value 排名最低五分之一的比例為 29%，依各事件候選數計算的隨機移除期望值為 17.8%。最低兩個五分位合計為 50%，隨機期望值為 36%。表 3 顯示八項任務最後 300 episodes 每維平均啟用 7.5／9 個 bin。§5.4 表 4 顯示移除剪枝後，四項任務的平均回報相對完整方法變化為 −0.4% 至 +1.1%，均在一個跨 seeds 標準差以內。&quot;,
+        &quot;missing&quot;: &quot;剪枝決定缺合格內部讀數。隨機移除數字為依候選數計算的期望值，沒有實際採用隨機剪枝並比較任務回報的實驗。原文亦未隔離 bin 存續時間對 running mean 的影響。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;DMControl 八項任務的 state observations、active mask、各維 Q-value 及 ε-greedy 探索排程。&quot;,
+        &quot;output&quot;: &quot;各維選出的離散動作、環境互動結果、訓練回報與跨 seeds 標準差。&quot;,
+        &quot;model&quot;: &quot;SGQN，並與 GQN、DecQN、CQN、Bang-Bang PPO、Bang-Bang MPO 及早期 SGQN 實作比較。&quot;,
+        &quot;timing&quot;: &quot;主要實驗各執行 1M environment steps，以最後 100 個訓練 episodes 的平均回報評測。SGQN 每項任務使用 7 個 seeds。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.2、§5.1–5.2 表 1–2、圖 1（L203–208、L269–296、L304–318、L377–406、L482–488）。依表 2 欄序，SGQN 在 Cheetah Run、Fish Swim、Hopper Hop、Quadruped Walk、Reacher Easy、Reacher Hard、Walker Run、Walker Walk 的平均回報依序為 788±37、715±17、257±11、924±10、962±12、951±16、713±13、957±3。GQN 依序為 603±14、561±19、174±55、739±208、966±4、953±4、585±11、948±2。SGQN 在前四項任務的平均回報最高。Bang-Bang MPO 在 Walker Run 與 Walker Walk 分別為 738±5、967±2，高於 SGQN。&quot;,
+        &quot;missing&quot;: &quot;動作選擇使用最終 Q-value 與隨機探索，未使用合格內部讀數。SGQN 每個 environment step 更新一次，GQN 與 DecQN 每八步更新一次，另有網路架構、探索排程與 replay 設定差異。CQN 使用影像輸入，其他方法使用 state。作者未提供獨立 evaluation episodes 或顯著性檢定，無法將跨方法差距歸因於網格調整。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;完整 SGQN、移除剪枝、uniform growth、從全部 9 個 bin 開始，以及以 annealed softmax 替換 ε-greedy 的設定，另包含逐項變動超參數的實驗。&quot;,
+        &quot;output&quot;: &quot;各設定最後 100 個訓練 episodes 的平均回報、跨 seeds 標準差、個別 seed 失敗情形及超參數敏感度。&quot;,
+        &quot;model&quot;: &quot;SGQN 的元件消融與訓練穩定性評測。&quot;,
+        &quot;timing&quot;: &quot;§5.4 元件消融使用四項任務及相同的 5 個 seeds，敏感度實驗使用 Hopper Hop、Walker Run 及 3 個 seeds。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5.4 表 4、圖 5（L715–721、L731–739、L771–787、L813–823）。依 Fish Swim、Hopper Hop、Quadruped Walk、Walker Run 的順序，完整方法為 718±13、254±12、927±10、713±15，移除剪枝為 726±12、255±12、928±8、710±16，uniform growth 為 718±13、254±12、926±11、713±15，從 9 個 bin 開始為 722±14、252±32、818±132、684±49，annealed softmax 為 508±19、0±0、250±44、547±21。表 5、圖 6（L791–812、L824–837、L888–896）顯示，在測試範圍內單獨改變剪枝門檻、成長門檻或剪枝間隔，兩項任務的平均回報變化均不超過 3 分。&quot;,
+        &quot;missing&quot;: &quot;這些結果可驗證設計元件的作用與負結果，但未補足合格內部讀數。作者明示缺少固定 3 個 bin 且全程不成長的同方法對照，無法分離粗網格起始與後續成長的效益。表 2 的早期 SGQN 同時改動多項設定，不能替代表 4 的單一元件消融。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;兩項網格調整機制均缺來自模型內部表徵、梯度或結構診斷的合格讀數。原文已驗證實際介入及任務回報，但未建立合格內部讀數驅動這些介入的連結。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;pi1/threshold gate&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§4.3 以各維度最佳 running mean Q-value 的指定比例決定哪些 bin 可觸發鄰近位置的啟用。§4.4 則以成熟 bin 的分位數及資格條件決定是否停用。兩者的分數來源均受 G04 限制。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;部分相符&quot;,
+        &quot;reason&quot;: &quot;Lazy pruning 使用成熟 bin 的 Q-value 分布及相對排名形成候選集合，再依保護條件篩選。最終決定仍包含門檻判斷。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/scale / mask / reweight&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§4.1 的 binary active mask 同時限制動作選擇及 TD target 的最大化範圍。完整輸出頭仍保有每維 9 個 bin。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/delete / prune&quot;,
+        &quot;relation&quot;: &quot;部分相符&quot;,
+        &quot;reason&quot;: &quot;§4.4 暫時停用符合條件的 action bin，之後可重新啟用。原文未顯示永久刪除網路權重或縮減輸出頭維度。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/initialization&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§4.3 在啟用新 bin 時，利用相鄰 active bin 的輸出權重插值初始化 online network 與 target network 的對應權重。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/parameter / optimizer reset&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§4.3 將新啟用 bin 對應權重的 optimizer moments 歸零。觸發此操作的訊號仍來自最終 Q-value。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.10&quot;,
+        &quot;relation&quot;: &quot;不符合讀數來源限制&quot;,
+        &quot;reason&quot;: &quot;§4.1 的 running mean 雖為跨狀態統計，§4.5–4.6 明示其原始數值是各維度 Q-value head 的最終輸出。選取次數及 bin 存續時間也是操作紀錄，未提供獨立的模型內部統計讀數。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Selective Growing Q-Networks (SGQN): An Analysis of Adap-&quot;
+      },
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;tive Action Grids in Decoupled Q-Learning&quot;
+      },
+      {
+        &quot;line_start&quot;: 46,
+        &quot;line_end&quot;: 46,
+        &quot;quote&quot;: &quot;arXiv:2610.20463v1  [cs.LG]  14 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 188,
+        &quot;line_end&quot;: 188,
+        &quot;quote&quot;: &quot;growth and pruning, both driven by running estimates of the Q-value of each bin.&quot;
+      },
+      {
+        &quot;line_start&quot;: 196,
+        &quot;line_end&quot;: 196,
+        &quot;quote&quot;: &quot;in action selection and in the Q-value maximisation of the TD target.&quot;
+      },
+      {
+        &quot;line_start&quot;: 200,
+        &quot;line_end&quot;: 200,
+        &quot;quote&quot;: &quot;For each bin, SGQN keeps a running mean ¯Qi j of the Q-value of that bin over the states on which it was&quot;
+      },
+      {
+        &quot;line_start&quot;: 213,
+        &quot;line_end&quot;: 213,
+        &quot;quote&quot;: &quot;For each j ∈Hi, SGQN activates the inactive immediate neighbours&quot;
+      },
+      {
+        &quot;line_start&quot;: 218,
+        &quot;line_end&quot;: 218,
+        &quot;quote&quot;: &quot;network, are interpolated from the nearest active bins on either side, and the optimiser moments of those&quot;
+      },
+      {
+        &quot;line_start&quot;: 219,
+        &quot;line_end&quot;: 219,
+        &quot;quote&quot;: &quot;weights are reset to zero.&quot;
+      },
+      {
+        &quot;line_start&quot;: 224,
+        &quot;line_end&quot;: 224,
+        &quot;quote&quot;: &quot;Among the mature active bins of a dimension, a bin is flagged if its running mean Q-value lies below the&quot;
+      },
+      {
+        &quot;line_start&quot;: 225,
+        &quot;line_end&quot;: 225,
+        &quot;quote&quot;: &quot;τp-quantile of the mature bins’ running means. A flagged bin is pruned only if it is eligible, that is,&quot;
+      },
+      {
+        &quot;line_start&quot;: 241,
+        &quot;line_end&quot;: 241,
+        &quot;quote&quot;: &quot;trunk with layer normalisation (Ba et al., 2016) feeds per-dimension Q-value heads, each outputting N values,&quot;
+      },
+      {
+        &quot;line_start&quot;: 246,
+        &quot;line_end&quot;: 246,
+        &quot;quote&quot;: &quot;Like GQN and DecQN, SGQN maintains O(d×N) Q-values in the network output layer.&quot;
+      },
+      {
+        &quot;line_start&quot;: 377,
+        &quot;line_end&quot;: 377,
+        &quot;quote&quot;: &quot;Mean training episode return over the final 100 episodes (mean±standard deviation over seeds).&quot;
+      },
+      {
+        &quot;line_start&quot;: 382,
+        &quot;line_end&quot;: 382,
+        &quot;quote&quot;: &quot;Method Cheetah Run Fish Swim Hopper Hop Quadruped Walk Reacher Easy Reacher Hard Walker Run Walker Walk&quot;
+      },
+      {
+        &quot;line_start&quot;: 383,
+        &quot;line_end&quot;: 383,
+        &quot;quote&quot;: &quot;SGQN (Ours) 788 ± 37 715 ± 17 257 ± 11 924 ± 10 962 ± 12 951 ± 16 713 ± 13 957 ± 3&quot;
+      },
+      {
+        &quot;line_start&quot;: 385,
+        &quot;line_end&quot;: 385,
+        &quot;quote&quot;: &quot;GQN 603 ± 14 561 ± 19 174 ± 55 739 ± 208 966 ± 4 953 ± 4 585 ± 11 948 ± 2&quot;
+      },
+      {
+        &quot;line_start&quot;: 389,
+        &quot;line_end&quot;: 389,
+        &quot;quote&quot;: &quot;Bang-Bang MPO 648 ± 244† 485 ± 136 203 ± 30 812 ± 199 959 ± 17 943 ± 17 738 ± 5 967 ± 2&quot;
+      },
+      {
+        &quot;line_start&quot;: 543,
+        &quot;line_end&quot;: 543,
+        &quot;quote&quot;: &quot;every dimension: the grid always grows from three to seven to nine bins, as it would under uniform growth.&quot;
+      },
+      {
+        &quot;line_start&quot;: 642,
+        &quot;line_end&quot;: 642,
+        &quot;quote&quot;: &quot;Across the 56 runs there were 903 pruning events.&quot;
+      },
+      {
+        &quot;line_start&quot;: 645,
+        &quot;line_end&quot;: 645,
+        &quot;quote&quot;: &quot;removed bin was in the lowest fifth in 29% of events, against 17.8% expected if a candidate were removed at&quot;
+      },
+      {
+        &quot;line_start&quot;: 662,
+        &quot;line_end&quot;: 662,
+        &quot;quote&quot;: &quot;dimension averaged over the last 300 episodes, which is one full growth interval&quot;
+      },
+      {
+        &quot;line_start&quot;: 672,
+        &quot;line_end&quot;: 672,
+        &quot;quote&quot;: &quot;Quadruped Walk 12 7.5 / 9 1.001 2.6% 924&quot;
+      },
+      {
+        &quot;line_start&quot;: 734,
+        &quot;line_end&quot;: 734,
+        &quot;quote&quot;: &quot;Variant Fish Swim Hopper Hop Quadruped Walk Walker Run&quot;
+      },
+      {
+        &quot;line_start&quot;: 735,
+        &quot;line_end&quot;: 735,
+        &quot;quote&quot;: &quot;Full method 718 (13) 254 (12) 927 (10) 713 (15)&quot;
+      },
+      {
+        &quot;line_start&quot;: 736,
+        &quot;line_end&quot;: 736,
+        &quot;quote&quot;: &quot;No pruning 726 (12) 255 (12) 928 (8) 710 (16)&quot;
+      },
+      {
+        &quot;line_start&quot;: 737,
+        &quot;line_end&quot;: 737,
+        &quot;quote&quot;: &quot;Uniform instead of value-guided growth 718 (13) 254 (12) 926 (11) 713 (15)&quot;
+      },
+      {
+        &quot;line_start&quot;: 738,
+        &quot;line_end&quot;: 738,
+        &quot;quote&quot;: &quot;Start with all 9 bins (no growth) 722 (14) 252 (32) 818 (132) 684 (49)&quot;
+      },
+      {
+        &quot;line_start&quot;: 739,
+        &quot;line_end&quot;: 739,
+        &quot;quote&quot;: &quot;Annealed softmax instead of ε-greedy 508 (19) 0 (0) 250 (44) 547 (21)&quot;
+      },
+      {
+        &quot;line_start&quot;: 783,
+        &quot;line_end&quot;: 783,
+        &quot;quote&quot;: &quot;by between −0.4% and +1.1% on the four tasks, within one standard deviation across seeds in every case.&quot;
+      },
+      {
+        &quot;line_start&quot;: 785,
+        &quot;line_end&quot;: 785,
+        &quot;quote&quot;: &quot;effect on the return, so its benefit in our experiments is a smaller grid, not a better policy.&quot;
+      },
+      {
+        &quot;line_start&quot;: 939,
+        &quot;line_end&quot;: 939,
+        &quot;quote&quot;: &quot;report training returns over the final 100 episodes rather than separate evaluation episodes.&quot;
+      },
+      {
+        &quot;line_start&quot;: 944,
+        &quot;line_end&quot;: 944,
+        &quot;quote&quot;: &quot;We ran no significance tests.&quot;
+      },
+      {
+        &quot;line_start&quot;: 947,
+        &quot;line_end&quot;: 947,
+        &quot;quote&quot;: &quot;network of SGQN, so the advantage over GQN cannot be attributed to a specific design choice.&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。arXiv:2610.20463v1 首次公開於 2026-10-14，符合年份門檻，所附原文未載正式出版資訊。§4.1–4.5 明確指出，各 action bin 的 Q-value 來自 Q-network 的最終輸出頭。Selective growth 與 lazy pruning 均以這些輸出的 running mean 決定 active mask，另以選取次數、存續時間及固定條件限制操作。新啟用 bin 的權重插值及 optimizer moments 重設屬介入實作，未提供獨立的內部診斷讀數。依 G04，最終 Q-value 的跨狀態彙總不足以構成合格 interpretability readout。§5.3–5.4 已量測網格變化與任務回報，並提供可重用的對照及負結果。依 G10，負結果本身不構成排除理由，但本案仍缺合格讀數，因此列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.20463v1&quot;,
+    &quot;source_sha256&quot;: &quot;b1d3b4f80cb134efd9c53148541196860d36ff41880b9d28468f50944a51e069&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2610.20463v1&quot;,
+    &quot;research_purpose&quot;: &quot;研究 decoupled Q-learning 中依估計動作價值調整離散 action grid，能否兼顧早期探索與後期控制精度，並透過網格配置分析、元件消融及超參數敏感度實驗，辨識影響連續控制任務回報與訓練穩定性的因素。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.10.html">查有 read.10 · 模型內部統計量 的正式 loop</a></p></main></html>

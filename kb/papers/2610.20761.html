@@ -2,8 +2,338 @@
   &quot;id&quot;: &quot;2610.20761&quot;,
   &quot;title&quot;: &quot;Purify Before You Align: Improving Representation Alignment for Diffusion Models&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.20761&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.20761&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;LAP-L 與 LAP-N 的局部可預測成分分離、linear class probe 驅動的 receptive field 選擇、C0 診斷與 encoder 篩選、SiT hidden-state probe 和 subspace ablation，以及使用 EMA self-teacher 的 ARC 對照實驗。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;凍結外部視覺 encoder 的 patch tokens，以及 SD-VAE 等 tokenizer 產生的 clean latent patches。&quot;,
+        &quot;output&quot;: &quot;LAP-L 以每批 ordinary least squares 擬合 affine predictor，從 teacher tokens 扣除局部預測成分，將帶有 stop-gradient 的 residual 作為 cosine alignment target。&quot;,
+        &quot;model&quot;: &quot;class-conditional SiT-B/2，主要作用於 block 8 的 MLP projector 所對應的 alignment loss。外部 teacher 包含 MAE ViT-L、AIMv2 ViT-L、CLIP ViT-L、DINOv3 ViT-B、DINOv2 ViT-B。&quot;,
+        &quot;timing&quot;: &quot;diffusion training 期間逐 local minibatch 重估，每次 affine fit 使用 64 張影像、每張 256 個 tokens。不同 GPU 與 gradient accumulation 步驟之間不合併特徵。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2.1、§4.1、§5.1–5.2、附錄 D.2、I，表 1、34（L148–163、L347–358、L443–487、L2365–2373、L3385–3388、L3599–3623）。ImageNet-1k 256 × 256、400K steps、batch 64、無 guidance，採 ADM FID-50K，數值為兩個 training seeds 的平均值 ± sample SD，越低越好。依 raw REPA 至 LAP-L 比較，MAE 為 53.05 ±0.90 至 45.15 ±0.48，AIMv2 為 47.97 ±0.15 至 44.31 ±0.13，CLIP 為 44.74 ±0.01 至 42.69 ±0.87，DINOv3 為 42.73 ±0.86 至 42.07 ±1.63，DINOv2 為 41.75 ±0.56 至 41.47 ±1.21。無 alignment 為 53.92 ±0.03。DINOv3 與 DINOv2 的改善在 seed 變異範圍內。&quot;,
+        &quot;missing&quot;: &quot;依 G05，外部現成 encoder 的特徵即使經過 affine residualization，仍屬外部對齊目標。每批重估所用的資料不受 SiT 參數更新影響，未提供合格的同系統讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;現成凍結外部 encoder 的目標 tokens、clean latent 的局部鄰域，以及針對各 teacher 擬合的 convolutional predictor。&quot;,
+        &quot;output&quot;: &quot;LAP-N 產生扣除非線性局部預測後的 residual，替換 REPA 的原始 alignment target。&quot;,
+        &quot;model&quot;: &quot;SiT-B/2、SiT-L/2、SiT-XL/2 影像生成模型，搭配外部視覺 teacher 與個別擬合的 frozen local predictor。&quot;,
+        &quot;timing&quot;: &quot;在 diffusion training 前以 MSE 訓練 local predictor 20K steps，之後凍結。訓練 SiT 時每批執行一次 predictor，sampling 時移除。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.1、§5.2、附錄 E.1、I，圖 4，表 1、20、34（L344–366、L443–487、L2454–2466、L2725–2744、L3371–3375、L3599–3623）。與 LAP-L 相同的主評測條件下，raw REPA 至 LAP-N 的 FID-50K，MAE 為 53.05 ±0.90 至 42.30 ±1.08，AIMv2 為 47.97 ±0.15 至 44.56 ±0.82，CLIP 為 44.74 ±0.01 至 42.21 ±0.16，DINOv3 為 42.73 ±0.86 至 43.27 ±0.24，DINOv2 為 41.75 ±0.56 至 42.11 ±0.30。後兩者平均 FID 上升。表 20 的 SiT-XL/2、batch 256、400K steps、無 guidance 設定，raw MAE 為 13.65，LAP-N 為 9.67，DINOv2 REPA 為 8.10。&quot;,
+        &quot;missing&quot;: &quot;local predictor 的監督訊號是外部 encoder 特徵的重建目標，沒有以 SiT 內部性質或錯誤標籤訓練，也未近似 SiT 的合格歸因讀數。依 G05、G07，作者自行擬合 predictor 不足以使外部 target 成為同系統讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;候選 receptive field 所產生的 residual 和 predicted component、linear residual 參考值，以及類別標籤。linear softmax probes 使用 21,000 張影像擬合，另以 4,096 張影像評估。&quot;,
+        &quot;output&quot;: &quot;依 pooled 與 token 的 top-1 accuracy 判斷候選是否同時符合兩項容許差條件，再選擇最大合格 receptive field。MAE、AIMv2、DINOv3 選 k = 5，DINOv2、CLIP 主比較固定 k = 3。&quot;,
+        &quot;model&quot;: &quot;LAP-N local predictor 與外部 teacher 衍生表徵上的 linear class probes。&quot;,
+        &quot;timing&quot;: &quot;在 diffusion training 前選定 predictor 設定，MAE 使用 dev-200，AIMv2 與 DINOv3 直接使用 ImageNet-1k 的驗證結果。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 附錄 E.1、E.3，表 15、16、18（L2467–2488、L2491–2535、L2637–2658）。MAE k = 5 的 pooled residual／predicted-component accuracy 為 0.6868／0.2170，token accuracy 為 0.5452／0.0996。AIMv2 同設定分別為 0.7812／0.1165、0.6748／0.0581，DINOv3 為 0.7166／0.1306、0.7058／0.0796。表 16 所列候選均通過。表 18 的 CLIP dev-200/50K FID-DINOv2，固定 k = 3 為 1517.9，k = 5 為 1522.0，raw CLIP 為 1550.9，兩個 seeds 不足以判定最佳變體。&quot;,
+        &quot;missing&quot;: &quot;probe 確實參與部分設定的選擇，但判讀的是外部 teacher 衍生目標，且選擇的是 predictor 的 receptive field 尺寸。未建立以受訓 SiT 內部讀數決定介入的連結。DINOv2、CLIP 的 feasibility checks 未決定主設定。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;外部 encoder 的 normalized patch tokens，跨影像與位置計算平均向量，主要診斷取樣為 2,048 張影像。&quot;,
+        &quot;output&quot;: &quot;constant-readout score C0，表示不使用 denoiser hidden state 時，共用固定方向可達到的最佳平均 cosine。另用於篩選或分層抽取 encoder。&quot;,
+        &quot;model&quot;: &quot;MAE、AIMv2、CLIP、DINOv2、DINOv3 等外部視覺 encoder，搭配 SiT 的 raw REPA 與 LAP-L 生成比較。&quot;,
+        &quot;timing&quot;: &quot;在 diffusion training 前計算。附錄 H.1 選取 DINOv3 與 C0 最高的 AIMv2 進行完整訓練，附錄 H.2 依 C0 分四組選取八個額外 encoder。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.3、§5.5、附錄 C.8、H.1–H.2，圖 6、11，表 11、27（L416–434、L651–674、L2183–2194、L2919–2933、L3056–3079、L3099–3107、L3116–3136、L3141–3146）。13 個 encoder 的 raw C0 與 LAP-L 相對 raw target 的 FID 改善量，在 100K steps 的 Inception FID-10K 上 Spearman ρ = 0.94，在 400K steps 的 FID-50K 上為 0.79。控制 raw-target FID 後分別為 0.83、0.69。預先指定的八個額外 encoder 單獨分析時分別為 0.810（單尾 p = 0.0109）、0.619（單尾 p = 0.0575），後者未達 0.05 顯著水準。&quot;,
+        &quot;missing&quot;: &quot;C0 確實影響實驗 encoder 的選取，但來源是外部 teacher 的目標分布，依 G05 不屬合格同系統讀數。各入選 encoder 均比較 raw 與 LAP-L，沒有另行驗證由 C0 決定是否套用 LAP 的部署策略。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;SiT block 8 的 hidden state、projector 輸出、teacher 特徵及 velocity target。以 1,024 張影像擬合 ridge probe，另以 256 張影像評估。&quot;,
+        &quot;output&quot;: &quot;presence、velocity sufficiency 的 R²，以及 rank-256 aligned subspace 經 mean filling 或 resampling 後，velocity MSE 增幅相對整層介入效果的百分比。&quot;,
+        &quot;model&quot;: &quot;ImageNet-1k 上訓練 400K steps 的 SiT-B/2，包含未對齊、REPA、LAP-L、LAP-N 與 auxiliary prediction loss 等 checkpoint。&quot;,
+        &quot;timing&quot;: &quot;訓練後凍結模型進行診斷。主實驗使用中等噪音區間 t ∈ [0.3, 0.7)，另比較噪音區間、rank 與替換方式。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2.2、§3.1、附錄 C.2–C.6、L.1，表 6–10，圖 7、16（L164–187、L233–240、L1944–1975、L1980–2010、L2110–2160、L3499–3501）。seed 0 的 DINOv2 REPA 在 image-disjoint 評估中，presence R² 為 0.207，aligned-subspace ablation 效果為整層介入的 12.21%，同 rank 隨機子空間平均為 22.7%，未對齊模型為 14.03%。LAP-L 與 LAP-N 的 DINOv2 presence R² 均為 0.213，介入效果分別為 6.67%、4.18%。&quot;,
+        &quot;missing&quot;: &quot;具備同系統內部讀數與對照介入，但僅量測移除資訊後的 velocity error，未使用診斷結果決定後續訓練或生成介入。依 G10、B01 屬 pure diagnosis。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;DINOv2 REPA 的 aligned representation、velocity target，以及由 clean latent 擬合得到的 DINOv2 可預測成分與 residual。&quot;,
+        &quot;output&quot;: &quot;一組實驗增加 auxiliary velocity prediction loss，另一組分別以 predictable-only target 或 residual 取代原始對齊目標。&quot;,
+        &quot;model&quot;: &quot;SiT-B/2、凍結 DINOv2 ViT-B teacher 與 timestep-conditioned MLP prediction head。&quot;,
+        &quot;timing&quot;: &quot;訓練期施加額外監督或替換 alignment target，訓練後評估影像生成品質與內部表徵。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1–3.2、附錄 D.1–D.4、H.1、L.1，圖 2、8、16，表 24、31、34（L222–254、L2346–2373、L2426–2445、L2907–2918、L3502–3514、L3624–3626）。ImageNet-1k 400K steps，增加 prediction loss 後兩個 seeds 的平均 velocity R² 由 0.11 升至 0.53，但 FID-50K 由 41.75 ±0.56 上升至 46.79 ±0.16。predictable-only 為 56.71 ±0.42，差於無 alignment 的 53.92 ±0.03，residual LAP-L 為 41.47 ±1.21。表 24 亦顯示 predictable-only 的 precision 0.415 ±0.001、recall 0.591 ±0.003。&quot;,
+        &quot;missing&quot;: &quot;auxiliary head 以原有 denoising 任務目標監督，沒有獨立的 interpretability readout 決定介入。predictable-only 與 residual 的目標均來自現成外部 teacher。負結果具有比較價值，但未補足主要方法的讀數資格。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;EMA self-teacher 對同一影像獨立加噪後的 layer 10 hidden state，以及局部 clean 與 noised patches。&quot;,
+        &quot;output&quot;: &quot;ARC 以 affine fit 扣除 self-teacher state 中可由局部 patches 預測的成分，將 residual 標準化後作為 student block 8 的對齊目標。ARC-raw 保留原始 self-teacher state，採相同標準化。&quot;,
+        &quot;model&quot;: &quot;SiT student 與其 EMA teacher，屬同系統 checkpoint 關係，未使用外部預訓練視覺 encoder 建構此對齊目標。&quot;,
+        &quot;timing&quot;: &quot;dev-200 訓練期間，batch 64，alignment coefficient 在前 10K steps 由零線性增加至 0.5，於 25K、50K、75K、100K steps 評估。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 附錄 G.1–G.2，表 23（L2863–2898）。單次訓練的 FID-DINOv2 依 25K／50K／75K／100K steps 順序，未對齊為 2564.6／1652.4／1454.3／1355.1，raw self-teacher 為 2555.0／1622.5／1425.3／1307.5，residual self-teacher 為 2537.3／1623.6／1429.5／1313.1。未對齊的 25K 數值來自另一個 seed。100K 時 residual 相對未對齊降低 42.0 點，但相對 raw self-teacher 高 5.6 點。作者指出 residualization 未呈現一致收益。&quot;,
+        &quot;missing&quot;: &quot;此設定提供同系統內部表徵處理與實際生成比較，但明列為附錄 encoder-free alignment control，依 G11、T03、T12 不符合正式主結果範圍。相對 raw self-teacher 的額外效果亦未獲一致支持。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;不同 REPA-family recipes、frozen tokenizers、訓練規模、alignment depth、guidance 條件與 aerial-scene 資料集。&quot;,
+        &quot;output&quot;: &quot;以 FID、Inception Score、precision、recall 比較 raw alignment、LAP 與無 alignment 的品質差異，另提供訓練軌跡及跨資料集結果。&quot;,
+        &quot;model&quot;: &quot;SiT 系列影像生成模型，涵蓋 iREPA-style、VA-REPA、REG、sREPA，以及 SD-VAE、EQ-VAE、REPA-E VAE。&quot;,
+        &quot;timing&quot;: &quot;訓練期間評估 checkpoint，並於完整訓練後比較生成品質。aerial-scene 實驗訓練 50K steps。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5.3–5.4、附錄 F、H、I、J、L.3，表 2–4、20–22、25–26、29–30、35（L501–556、L596–619、L2725–2744、L2797–2818、L2838–2862、L2947–2970、L2975–3007、L3030–3038、L3239–3255、L3371–3375、L3394–3403、L3631–3676）。MAE LAP-N 相對 raw 的 FID-50K，在 iREPA-style 為 43.06 至 41.32，VA-REPA 為 52.82 至 41.60，REG 為 52.92 至 41.65，sREPA 為 50.43 至 38.46。EQ-VAE 為 52.41 至 40.01，REPA-E VAE 為 33.74 至 27.56。表 4 使用 10K 生成影像與 10K 同資料集訓練影像的 Inception FID，RESISC45 四個 seeds 的 raw MAE 為 64.65 ±4.38，LAP-N 為 61.47 ±2.33，無 alignment 為 68.06 ±5.10。AID 兩個 seeds 分別為 66.13 ±1.47、60.13 ±3.29、62.41 ±2.06。作者未提供相同條件下的 wall-clock 或 peak-memory benchmark。&quot;,
+        &quot;missing&quot;: &quot;這些比較沿用外部 teacher 對齊目標，未新增合格的同系統讀數。表 2 依實測平均 FID 選出各 recipe 的最佳 LAP 變體，屬結果比較。訓練步數相同時的生成品質改善也不足以證明總運算成本降低。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;主要生成實驗具備實際訓練介入與量化改善，但決定 alignment target 的訊號來自現成外部 encoder。受訓 SiT 的內部診斷結果未驅動後續介入。唯一改用同系統 EMA teacher 的 ARC 僅為附錄對照，且 residualization 相對 raw self-teacher 未呈現一致優勢，缺少符合主結果範圍的同系統讀數迴路。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;pi&quot;,
+      &quot;scope&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.05&quot;,
+        &quot;relation&quot;: &quot;部分相符&quot;,
+        &quot;reason&quot;: &quot;附錄 E.1 使用有類別標籤的 linear softmax probe 評估 residual 與 predicted component 的類別資訊，並據以選擇部分 LAP-N predictor 的 receptive field。分類器形式符合 trained probe，但讀取外部 encoder 衍生表徵，未滿足 G05 的同系統條件。附錄 C 的 SiT ridge probe 則符合內部表徵判讀形式，僅用於診斷。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;部分相符&quot;,
+        &quot;reason&quot;: &quot;C0 是跨影像與位置彙總的 normalized target token 平均向量範數，計算形式符合 internal statistics，但其來源為外部 teacher。附錄 G 的 ARC 改以同系統 EMA teacher 的 hidden state 建構 affine residual，較接近合格的同系統內部統計。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.08&quot;,
+        &quot;relation&quot;: &quot;診斷元件相符&quot;,
+        &quot;reason&quot;: &quot;§2.2 與附錄 C.2 透過 SiT hidden-state subspace ablation 量測 velocity MSE 變化，並與同 rank 的 random subspaces 比較。結果用於分析模型依賴程度，未驅動後續模型改善。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;附錄 E.1、E.3 在通過 pooled 與 token probe 條件的候選中選擇最大 receptive field。附錄 H.1、H.2 亦使用 C0 排序或分層選取實驗 encoder。這些選擇均涉及外部 teacher。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/becomes objective&quot;,
+        &quot;relation&quot;: &quot;操作相近&quot;,
+        &quot;reason&quot;: &quot;§4.1 將扣除局部預測成分後的 residual 指定為 cosine alignment loss 的目標，實際影響 SiT 訓練。主要設定仍缺少合格的同系統讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/loss term&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;式 (1)、式 (3) 與圖 4 顯示 LAP 修改既有 alignment loss 的目標，保留 denoising objective 與推論程序。作者未以讀數介入 teacher 的生成過程，故無從據此認定 B20。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/ablate&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;附錄 C.2 以 mean filling 或 resampling 移除指定 hidden-state subspace 的原有資訊，量測模型對該子空間的依賴。依 G10 屬診斷性介入。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;PURIFY BEFORE YOU ALIGN: IMPROVING&quot;
+      },
+      {
+        &quot;line_start&quot;: 5,
+        &quot;line_end&quot;: 5,
+        &quot;quote&quot;: &quot;REPRESENTATION ALIGNMENT FOR DIFFUSION MODELS&quot;
+      },
+      {
+        &quot;line_start&quot;: 72,
+        &quot;line_end&quot;: 72,
+        &quot;quote&quot;: &quot;arXiv:2610.20761v1  [cs.CV]  14 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 148,
+        &quot;line_end&quot;: 148,
+        &quot;quote&quot;: &quot;REPA adds supervision from a frozen visual encoder f: a trainable projector&quot;
+      },
+      {
+        &quot;line_start&quot;: 351,
+        &quot;line_end&quot;: 351,
+        &quot;quote&quot;: &quot;Lpred = E ∥z − dϕ(Xp)∥2 , ypure = sg[z − dϕ(Xp)] . (3)&quot;
+      },
+      {
+        &quot;line_start&quot;: 352,
+        &quot;line_end&quot;: 352,
+        &quot;quote&quot;: &quot;Here sg denotes stop-gradient. Replacing y with ypure in Equation (1) gives the LAP objective.&quot;
+      },
+      {
+        &quot;line_start&quot;: 358,
+        &quot;line_end&quot;: 358,
+        &quot;quote&quot;: &quot;predictor is refitted independently on each minibatch, with no gradient through the fit (Appendix D).&quot;
+      },
+      {
+        &quot;line_start&quot;: 360,
+        &quot;line_end&quot;: 360,
+        &quot;quote&quot;: &quot;a local neighborhood of clean-latent patches. The predictor is fitted before diffusion training, frozen,&quot;
+      },
+      {
+        &quot;line_start&quot;: 447,
+        &quot;line_end&quot;: 447,
+        &quot;quote&quot;: &quot;No alignment 53.92 ±0.03 25.34 ±0.16 0.435 ±0.002 0.602 ±0.006&quot;
+      },
+      {
+        &quot;line_start&quot;: 449,
+        &quot;line_end&quot;: 449,
+        &quot;quote&quot;: &quot;REPA 53.05 ±0.90 26.30 ±0.45 0.438 ±0.004 0.599 ±0.001&quot;
+      },
+      {
+        &quot;line_start&quot;: 450,
+        &quot;line_end&quot;: 450,
+        &quot;quote&quot;: &quot;+LAP-L 45.15 ±0.48 31.44 ±0.25 0.480 ±0.005 0.617 ±0.003&quot;
+      },
+      {
+        &quot;line_start&quot;: 451,
+        &quot;line_end&quot;: 451,
+        &quot;quote&quot;: &quot;+LAP-N 42.30 ±1.08 33.85 ±0.44 0.496 ±0.006 0.622 ±0.010&quot;
+      },
+      {
+        &quot;line_start&quot;: 1592,
+        &quot;line_end&quot;: 1592,
+        &quot;quote&quot;: &quot;All target statistics use only clean latents and frozen encoder features&quot;
+      },
+      {
+        &quot;line_start&quot;: 1962,
+        &quot;line_end&quot;: 1962,
+        &quot;quote&quot;: &quot;We form the aligned subspace from the top-r left singular vectors&quot;
+      },
+      {
+        &quot;line_start&quot;: 1968,
+        &quot;line_end&quot;: 1968,
+        &quot;quote&quot;: &quot;hablate = (I − Π)h + Π¯hb. (63)&quot;
+      },
+      {
+        &quot;line_start&quot;: 2283,
+        &quot;line_end&quot;: 2283,
+        &quot;quote&quot;: &quot;We retain LAP-P as an ablation.&quot;
+      },
+      {
+        &quot;line_start&quot;: 2467,
+        &quot;line_end&quot;: 2467,
+        &quot;quote&quot;: &quot;We assess class-information retention with linear softmax probes fit on 21,000 images&quot;
+      },
+      {
+        &quot;line_start&quot;: 2485,
+        &quot;line_end&quot;: 2485,
+        &quot;quote&quot;: &quot;we choose the largest feasible tested field. For DINOv2 and CLIP, the base comparisons use a fixed&quot;
+      },
+      {
+        &quot;line_start&quot;: 2638,
+        &quot;line_end&quot;: 2638,
+        &quot;quote&quot;: &quot;For MAE, the selection rule chooses the largest feasible tested k, without using diffusion-generation&quot;
+      },
+      {
+        &quot;line_start&quot;: 2639,
+        &quot;line_end&quot;: 2639,
+        &quot;quote&quot;: &quot;Among k ∈ {1, 3, 5}, it selects k = 5. DINOv2 uses fixed k = 3 in the base comparisons.&quot;
+      },
+      {
+        &quot;line_start&quot;: 2645,
+        &quot;line_end&quot;: 2645,
+        &quot;quote&quot;: &quot;CLIP uses the cheaper fixed k = 3 in the base comparisons, although k = 5 also passes the&quot;
+      },
+      {
+        &quot;line_start&quot;: 2863,
+        &quot;line_end&quot;: 2863,
+        &quot;quote&quot;: &quot;G AN ENCODER-FREE ALIGNMENT CONTROL&quot;
+      },
+      {
+        &quot;line_start&quot;: 2868,
+        &quot;line_end&quot;: 2868,
+        &quot;quote&quot;: &quot;The student’s block-8 readout is aligned to an EMA teacher’s layer-10 hidden state.&quot;
+      },
+      {
+        &quot;line_start&quot;: 2870,
+        &quot;line_end&quot;: 2870,
+        &quot;quote&quot;: &quot;the part of the teacher state predicted by local clean and noised patches using an affine fit.&quot;
+      },
+      {
+        &quot;line_start&quot;: 2886,
+        &quot;line_end&quot;: 2886,
+        &quot;quote&quot;: &quot;Unaligned 2564.6 1652.4 1454.3 1355.1&quot;
+      },
+      {
+        &quot;line_start&quot;: 2887,
+        &quot;line_end&quot;: 2887,
+        &quot;quote&quot;: &quot;Raw self-teacher 2555.0 1622.5 1425.3 1307.5&quot;
+      },
+      {
+        &quot;line_start&quot;: 2888,
+        &quot;line_end&quot;: 2888,
+        &quot;quote&quot;: &quot;Residual self-teacher 2537.3 1623.6 1429.5 1313.1&quot;
+      },
+      {
+        &quot;line_start&quot;: 2894,
+        &quot;line_end&quot;: 2894,
+        &quot;quote&quot;: &quot;This control provides no clear benefit from residualizing the self-teacher under the tested recipe.&quot;
+      },
+      {
+        &quot;line_start&quot;: 2916,
+        &quot;line_end&quot;: 2916,
+        &quot;quote&quot;: &quot;REPA (raw DINOv2) 41.75 ±0.56 35.50 ±0.62 0.492 ±0.001 0.630 ±0.005&quot;
+      },
+      {
+        &quot;line_start&quot;: 2917,
+        &quot;line_end&quot;: 2917,
+        &quot;quote&quot;: &quot;REPA + prediction loss (Section 3.1) 46.79 ±0.16 29.99 ±0.27 0.473 ±0.001 0.617 ±0.007&quot;
+      },
+      {
+        &quot;line_start&quot;: 2918,
+        &quot;line_end&quot;: 2918,
+        &quot;quote&quot;: &quot;Predictable-only target (Section 3.2) 56.71 ±0.42 24.37 ±0.00 0.415 ±0.001 0.591 ±0.003&quot;
+      },
+      {
+        &quot;line_start&quot;: 2925,
+        &quot;line_end&quot;: 2925,
+        &quot;quote&quot;: &quot;runs, DINOv3 and the highest-C0 candidate, AIMv2, were trained at full scale with the raw target&quot;
+      },
+      {
+        &quot;line_start&quot;: 3057,
+        &quot;line_end&quot;: 3057,
+        &quot;quote&quot;: &quot;candidates were stratified by raw C0&quot;
+      },
+      {
+        &quot;line_start&quot;: 3074,
+        &quot;line_end&quot;: 3074,
+        &quot;quote&quot;: &quot;alone, the LAP-L gain has Spearman correlation 0.810 with raw C0 at 100K steps (exact one-sided&quot;
+      },
+      {
+        &quot;line_start&quot;: 3075,
+        &quot;line_end&quot;: 3075,
+        &quot;quote&quot;: &quot;permutation p = 0.0109) and 0.619 at the 400K endpoint (p = 0.0575).&quot;
+      },
+      {
+        &quot;line_start&quot;: 3145,
+        &quot;line_end&quot;: 3145,
+        &quot;quote&quot;: &quot;in the main text (0.94 and 0.83 at 100K, 0.79 and 0.69 at 400K) are computed from this matched&quot;
+      },
+      {
+        &quot;line_start&quot;: 3373,
+        &quot;line_end&quot;: 3373,
+        &quot;quote&quot;: &quot;gradients. The predictor is discarded for sampling.&quot;
+      },
+      {
+        &quot;line_start&quot;: 3463,
+        &quot;line_end&quot;: 3463,
+        &quot;quote&quot;: &quot;Our method keeps the pretrained encoder fixed and changes the target supplied to the&quot;
+      },
+      {
+        &quot;line_start&quot;: 3500,
+        &quot;line_end&quot;: 3500,
+        &quot;quote&quot;: &quot;but ablating it increases velocity error by 12.2% of the full-layer effect, less than rank-matched&quot;
+      },
+      {
+        &quot;line_start&quot;: 3501,
+        &quot;line_end&quot;: 3501,
+        &quot;quote&quot;: &quot;random subspaces at 22.7% (Figure 16(a)).&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。arXiv:2610.20761v1 首次公開於 2026-10-14，符合年份門檻，原文標示 Preprint，未確認正式出版資訊。主要方法 LAP-L 與 LAP-N 均以現成凍結外部視覺 encoder 的特徵建構 alignment target，依 G05 與 R16 缺少合格的同系統 interpretability readout。作者另行擬合的 local predictor 用於預測並扣除外部 teacher 特徵中的局部成分，未獨立判讀受訓 SiT 的內部性質。MAE、AIMv2、DINOv3 的 linear class probe 確實參與 LAP-N receptive field 選擇，但其判讀對象仍是外部 teacher 衍生的目標，且決定的是 predictor 尺寸。DINOv2 與 CLIP 主設定則固定 k = 3。C0 實際參與部分 encoder 篩選，但同樣只取自外部 encoder。SiT 自身的 hidden-state probe 與 subspace ablation 用於診斷，未據以決定後續生成改善。附錄 G 的 ARC 使用同系統 EMA teacher，具可重用的內部表徵處理與生成對照，但作者明列為附錄控制實驗，依 G11、T03、T12 不立正式列。全篇保留為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.20761v1&quot;,
+    &quot;source_sha256&quot;: &quot;a8babdae9803d98d6cd9adc778f86638f801eef304e470d3349150c7fe810e52&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2610.20761v1&quot;,
+    &quot;research_purpose&quot;: &quot;改善 diffusion model 的 representation alignment 與影像生成品質，檢驗局部可預測的重建資訊是否妨礙有效監督，並研究能否在 diffusion training 前預測不同 teacher 經過 purification 後的生成收益。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

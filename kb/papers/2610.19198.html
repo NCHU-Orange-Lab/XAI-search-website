@@ -2,7 +2,7 @@
   &quot;id&quot;: &quot;2610.19198&quot;,
   &quot;title&quot;: &quot;Embedding Geometry Shapes LLM Routing: Tracing Failure Modes and Improving Generalization&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.19198&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;excluded&quot;,
   &quot;history&quot;: [
     {
@@ -11,5 +11,276 @@
       &quot;former_loop_id&quot;: null
     }
   ],
-  &quot;source_note&quot;: &quot;§4、App. A 讀數取自候選池外的現成 Qwen2.5-7B-Instruct 編碼器，收錄條件第 1 條不符&quot;
+  &quot;source_note&quot;: &quot;§4、App. A 讀數取自候選池外的現成 Qwen2.5-7B-Instruct 編碼器，收錄條件第 1 條不符&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.19198&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;以凍結 encoder 的 prompt representation 驅動 kNN-100 與 Family Adaptation 的模型選擇，搭配跨任務泛化評測、Ridge probe 選層、近鄰幾何診斷及 reward–cost 分解對照。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;原始文字 prompt，以及現成 GTE-Qwen2-7B-instruct 或 Qwen2.5-7B-Instruct 的前向表示。&quot;,
+        &quot;output&quot;: &quot;GTE 使用 EOS 的最終層表示，Qwen 使用第 21 個 transformer block 後最後一個非 padding 輸入 token 的 3,584 維 hidden state。兩者均轉為 float32 並做 unit normalization。&quot;,
+        &quot;model&quot;: &quot;凍結的 GTE-Qwen2-7B-instruct 與 Qwen2.5-7B-Instruct。兩者皆位於受評估的候選模型池之外。MiniLM 僅用於補充幾何分析。&quot;,
+        &quot;timing&quot;: &quot;訓練 router 或進行查詢分流前抽取表示，當次查詢尚未取得候選模型回答。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2、§4、附錄 A.1、A.3（L62–63、L134、L632、L638、L683–684）。§4.2 表 1、圖 5（L154–208）固定查詢、候選模型、routing 規則與切分後替換表示。除 RouterBench 的 Avengers-Pro 外，各受測規則的 OOD 平均 utility 均提高。Avengers-Pro 在 RouterBench 由 0.6662 降至 0.6581。&quot;,
+        &quot;missing&quot;: &quot;未使用候選模型自身、其前身或衍生 checkpoint、同架構家族的遷移參考模型，亦未為本文訓練或微調 encoder。依 G05 缺合格讀數來源。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;查詢與訓練 prompt 的正規化表示、各候選模型在訓練查詢上的既有 reward 與美元成本，以及 cost penalty。&quot;,
+        &quot;output&quot;: &quot;kNN-100 以 cosine similarity 取得 100 個最近訓練查詢，分別平均各模型的 reward 與 cost，選出估計 utility 最高的模型。Validated kNN 另依 validation utility 選擇 k。&quot;,
+        &quot;model&quot;: &quot;GTE 或 Qwen L21 搭配 kNN router，作用於 RouterBench 的 11 個候選模型與 SPROUT 的 13 個候選模型之間的選擇。&quot;,
+        &quot;timing&quot;: &quot;推論前逐查詢選擇生成者，評測使用已記錄的模型結果。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.2 表 1、附錄 A.1、D.3 表 35–36（L158–182、L650、L5863–5872、L5955–5977、L6051–6074）。以查詢等權、13 個 penalties 等權平均，kNN-100 的 GTE 與 L21 在 RouterBench 分別為 0.6615、0.7007，配對增益 +0.0391，95% CI [0.0371, 0.0410]。SPROUT 分別為 0.7529、0.7731，配對增益 +0.0202，95% CI [0.0185, 0.0220]。Best single model 分別為 0.6618、0.7575。Validated kNN 的 GTE 與 L21 分別為 RouterBench 0.6566、0.7034，SPROUT 0.7534、0.7739。13 個 family 中有 11 個平均提高，MuSR 的配對差為 −0.0351，95% CI [−0.0550, −0.0153]。增益數值採原表的配對差。&quot;,
+        &quot;missing&quot;: &quot;分流規則已執行並具有離線 utility 證據，但近鄰依據來自外部 encoder。未驗證以同系統內部讀數驅動相同分流的效果，也未重新生成回答。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;GTE 或 Qwen L21 的 prompt representation、訓練資料的 family 標籤，以及各 family 中每個候選模型的平均 reward 與 cost。&quot;,
+        &quot;output&quot;: &quot;Family Adaptation 以 multinomial logistic regression 預測各訓練 family 的機率，據此加權各模型的 family 平均 utility，選出最高者。測試時不需要 family 真值。&quot;,
+        &quot;model&quot;: &quot;作者訓練的線性 family classifier，搭配外部凍結 encoder 與候選 LLM 的表現紀錄。&quot;,
+        &quot;timing&quot;: &quot;先用訓練 family 擬合分類器並整理模型表現，推論時逐查詢加權及選擇模型。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.5、§4.2 表 1–2、附錄 A.1、D.1 表 18、D.2 表 31–32（L126–131、L183–187、L209–223、L650、L1514–1535、L5504–5565）。固定 GTE 時，Family Adaptation 相對 kNN-100 的平均 OOD utility 在 RouterBench 由 0.6615 提高至 0.7006，在 SPROUT 由 0.7529 提高至 0.7603。改用 L21 後分別為 0.7157，95% CI [0.7125, 0.7191]，及 0.7767，95% CI [0.7737, 0.7797]。相對使用同一 Qwen encoder 的 SharedTrunkNet 主對照，RouterBench 配對差為 +0.0208，95% CI [0.0195, 0.0221]，SPROUT 為 −0.0062，95% CI [−0.0073, −0.0050]。&quot;,
+        &quot;missing&quot;: &quot;family 標籤監督及其機率確實參與決策，但分類器的輸入來自現成外部 encoder。依 G05，僅另外擬合此分類器未使底層表示取得同系統讀數資格。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;早期 RouterBench 資料、Qwen 不同層的 last-token 或 mean pooling 表示，以及每個查詢的答對模型數。&quot;,
+        &quot;output&quot;: &quot;Ridge probe 比較第 0、7、14、21、28 層，依相對 family-mean predictor 的 squared error 降幅選定 L21 last-token pooling，供主要 router 固定使用。&quot;,
+        &quot;model&quot;: &quot;外部凍結 Qwen2.5-7B-Instruct 與另行擬合的 Ridge probe。&quot;,
+        &quot;timing&quot;: &quot;主要 routing 實驗前的探索性選層，之後固定 L21。附錄另測第 15–28 層的穩健性。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4、附錄 E 表 37–38（L134、L6075–6079、L6080–6197、L6198–6229）。作者明示選層曾使用 RouterBench 的結果。兩種 kNN 規則在兩個 benchmark 的每個受測上半部層位均優於各自的 GTE 對照。SPROUT 的 Family Adaptation 在第 15–17 層略低於 GTE，在第 18–28 層高於 GTE。另選 L23、L25 進行 ID 評測，各 router 與 benchmark 的平均 utility 與 L21 相差不超過 0.0006。&quot;,
+        &quot;missing&quot;: &quot;已有量化選層依據，但被讀模型仍為候選池外的現成 Qwen。難度標籤來自外部候選模型的作答結果。原文未提供早期 Ridge probe 各層的實際 squared error 降幅，不能將後續 routing sweep 當作原始選層數據。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;訓練與測試查詢的 encoder 表示、family、cell、answer format 標籤及候選模型的既有作答結果。&quot;,
+        &quot;output&quot;: &quot;近鄰的同 family 比例、最大來源 family 占比、answer-format agreement、相對 utility 預測誤差排名，以及已知或預測群組標籤的 lookup 對照。&quot;,
+        &quot;model&quot;: &quot;GTE、Qwen L21、補充使用的 all-MiniLM-L12-v2，以及附錄中另訓的 family 與 cell 線性分類器。&quot;,
+        &quot;timing&quot;: &quot;ID 與 held-out-family 的幾何分析及離線 routing 對照。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2–3.4、附錄 B 表 9–14、附錄 C 表 15–17（L94–124、L748–845、L931–935、L943–1003、L1360–1429）。表 9 的 GTE 同 family 近鄰比例為 RouterBench 95.51%、SPROUT 97.30%，隨機對照為 29.55%、31.88%。表 14 中，最低相對 utility 預測誤差的 family 同時提供最多近鄰的次數為 7/91、21/78。表 15 中，GTE kNN-100 相對 family-cell lookup 的 ID 平均 utility 增益為 0.0054、0.0065。表 17 顯示預測 family 標籤後的 lookup 在兩個 benchmark 的平均 utility 分別為 0.72117、0.80955，使用已知 family 標籤時為 0.72124、0.80966。&quot;,
+        &quot;missing&quot;: &quot;主要幾何統計用於解釋失敗模式。最低誤差 family 由事後分析辨識，未作為部署時的可用決策訊號。附錄的預測群組 lookup 仍依賴外部 GTE 表示，且只作補充對照。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;相同 held-out-family 切分下，GTE 與 L21 分別估計的 reward、cost，以及 benchmark 提供的 multiple-choice 或 free-form 格式標籤。&quot;,
+        &quot;output&quot;: &quot;比較限制相同 answer format 的近鄰選擇，以及單獨替換 reward、單獨替換 cost、同時替換兩者對模型選擇 utility 的影響。&quot;,
+        &quot;model&quot;: &quot;使用 GTE 或 Qwen L21 表示的 kNN-100，固定候選模型、查詢及 cost penalty。&quot;,
+        &quot;timing&quot;: &quot;離線診斷與受控比較，逐查詢重新計算模型選擇。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.3–4.4 表 3–5、附錄 F 表 39–44（L228–280、L6232–6249、L6368–6418、L6446–6556）。表 40 的未中心化 reward MSE 相對 GTE 降幅在 RouterBench、SPROUT 分別為 13.64%、22.15%，cost MSE 降幅為 59.01%、−2.61%。表 41 的 GTE/GTE 平均 utility 為 0.6615、0.7529，僅改用 L21 reward 為 0.6754、0.7709，僅改用 L21 cost 為 0.6965、0.7560，兩者都改為 L21 時為 0.7007、0.7731。相同 answer format 的 GTE 對照為 0.6974、0.7584，約縮小原始差距的 92%、27%。表 42 報告此對照相對 L21 的配對差為 −0.0032、−0.0147。&quot;,
+        &quot;missing&quot;: &quot;兩種估計仍取自外部 encoder。answer format 使用已知任務標籤，且限制近鄰時同時改變可用的來源 family 組成，無法將效果完全歸因於格式一致性。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;RouterBench 的 34,771 個查詢及 11 個候選模型、SPROUT 的 43,887 個查詢及 13 個候選模型，以及已記錄的 reward、token counts 與成本。&quot;,
+        &quot;output&quot;: &quot;ID、OOD 平均 utility、reward–cost 比較、逐 family 增益、配對 bootstrap 信賴區間及不同 router 的負結果。&quot;,
+        &quot;model&quot;: &quot;kNN-100、Family Adaptation、Validated kNN、Avengers-Pro、KM-Prox、Ridge、MLP、SharedTrunkNet，以及 Best single model 等對照。&quot;,
+        &quot;timing&quot;: &quot;ID 採五次 family 分層的 70/30 切分。OOD 逐一保留整個 family 作測試，RouterBench 七折、SPROUT 六折。主要結果對查詢及各 benchmark 的 13 個 cost penalties 分別等權平均。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2、§4.2、Limitations、附錄 A.1、D.1–D.3（L48–66、L154–224、L286–287、L632–655、L1453–1535、L5500–5571、L5863–5871）。utility 為 reward 減去 cost penalty 乘上美元成本。表 31 的 SharedTrunkNet 固定 L21、共用選層、各模型分別選層三種設定，在 RouterBench 的平均 OOD utility 依序為 0.6841、0.6803、0.6949，在 SPROUT 為 0.7812、0.7806、0.7829。表 32 中 L21 kNN-100 相對各模型分別選層的 SharedTrunkNet 配對差為 +0.0058、−0.0097。當 cost penalty 為 0，作者指出沒有受測 router 在 OOD 比較中優於 Best single model。主要配對區間以 2,000 次 bootstrap 計算，條件限於已評估的 family、切分與擬合完成的 router。&quot;,
+        &quot;missing&quot;: &quot;已有候選模型選擇及其既有作答結果的量化比較。原文明示未重新生成回答，無法直接驗證重新部署後的生成品質或跨次取樣穩定性。評測本身也未提供合格的同系統讀數。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;主要設定缺少來自受控候選模型或符合 G05 同系統條件的內部讀數。作者明示使用已記錄的 reward 與 cost 評估所選模型，未重新生成答案，因此另缺實際部署後交付回答的直接驗證。幾何診斷與選層實驗均未補足讀數來源的缺口。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;scope&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;計算形式相近&quot;,
+        &quot;reason&quot;: &quot;§2、§4 與附錄 A.1 使用正規化 embedding 的 cosine similarity 建立近鄰。這類表徵相似度符合 internal statistics 的計算形式，但 GTE 與 Qwen 均為候選池外的現成 encoder，依 G05 不具正式讀數資格。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.05&quot;,
+        &quot;relation&quot;: &quot;元件形式相近&quot;,
+        &quot;reason&quot;: &quot;§3.5 的 multinomial logistic classifier 以 training-family 標籤擬合，附錄 E 的 Ridge probe 以答對模型數預測難度並選定層位。兩者均使用外部 encoder 的表示，另訓線性分類器或 probe 不足以使其成為同系統讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.06&quot;,
+        &quot;relation&quot;: &quot;演算法相近&quot;,
+        &quot;reason&quot;: &quot;kNN-100 使用非參數近鄰估計各候選模型的 reward 與 cost。其目標為 routing 任務所需的 utility，且輸入取自外部 encoder，不能僅因採用 kNN 就認定為合格 nonlinear probe。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§2 與§3.5 對各候選模型估計 utility，再選出估計值最高的模型。kNN-100 與 Family Adaptation 共用此決策規則。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/select candidate&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;在觀察候選模型回答之前選定一個生成者，操作與 B17 的 output selection 相符。本文以既有 benchmark 紀錄評估選擇結果，未重新生成回答。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 2,
+        &quot;line_end&quot;: 2,
+        &quot;quote&quot;: &quot;Embedding Geometry Shapes LLM Routing: Tracing Failure Modes and Improving Generalization&quot;
+      },
+      {
+        &quot;line_start&quot;: 9,
+        &quot;line_end&quot;: 9,
+        &quot;quote&quot;: &quot;arXiv:2610.19198v1 [cs.AI] 13 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 52,
+        &quot;line_end&quot;: 52,
+        &quot;quote&quot;: &quot;selects a model to answer it before observing any candidate’s response.&quot;
+      },
+      {
+        &quot;line_start&quot;: 60,
+        &quot;line_end&quot;: 60,
+        &quot;quote&quot;: &quot;computed from the recorded reward and cost of each selected model, without generating new responses.&quot;
+      },
+      {
+        &quot;line_start&quot;: 62,
+        &quot;line_end&quot;: 62,
+        &quot;quote&quot;: &quot;Our geometric study uses GTE-Qwen2-7B-instruct [4, 5] as the main semantic encoder&quot;
+      },
+      {
+        &quot;line_start&quot;: 126,
+        &quot;line_end&quot;: 126,
+        &quot;quote&quot;: &quot;We train a multinomial logistic classifier on the observed training-family labels&quot;
+      },
+      {
+        &quot;line_start&quot;: 130,
+        &quot;line_end&quot;: 130,
+        &quot;quote&quot;: &quot;The router selects the model with the largest estimate.&quot;
+      },
+      {
+        &quot;line_start&quot;: 131,
+        &quot;line_end&quot;: 131,
+        &quot;quote&quot;: &quot;from 0.6615 to 0.7006 on RouterBench and from 0.7529 to 0.7603 on SPROUT relative to kNN-100&quot;
+      },
+      {
+        &quot;line_start&quot;: 134,
+        &quot;line_end&quot;: 134,
+        &quot;quote&quot;: &quot;the hidden state of the last input token at layer 21 of Qwen2.5-7B-Instruct.&quot;
+      },
+      {
+        &quot;line_start&quot;: 154,
+        &quot;line_end&quot;: 154,
+        &quot;quote&quot;: &quot;keeping the queries, candidate models, routing rules and evaluation splits fixed.&quot;
+      },
+      {
+        &quot;line_start&quot;: 158,
+        &quot;line_end&quot;: 158,
+        &quot;quote&quot;: &quot;Its mean utility rises from 0.6615 to 0.7007 and from 0.7529 to 0.7731, respectively.&quot;
+      },
+      {
+        &quot;line_start&quot;: 208,
+        &quot;line_end&quot;: 208,
+        &quot;quote&quot;: &quot;The L21 Family Adaptation achieves the highest observed mean utility among the methods in Table 1 on both benchmarks.&quot;
+      },
+      {
+        &quot;line_start&quot;: 286,
+        &quot;line_end&quot;: 286,
+        &quot;quote&quot;: &quot;no evaluated router improves on the best-single-model baseline in our out-of-distribution comparison.&quot;
+      },
+      {
+        &quot;line_start&quot;: 632,
+        &quot;line_end&quot;: 632,
+        &quot;quote&quot;: &quot;The retained datasets contain 34,771 RouterBench queries and 43,887 SPROUT queries.&quot;
+      },
+      {
+        &quot;line_start&quot;: 632,
+        &quot;line_end&quot;: 632,
+        &quot;quote&quot;: &quot;RouterBench uses 11 candidate models: WizardLM-13B-V1.2, Claude Instant v1, Claude v1, Claude v2, GPT-3.5-Turbo-1106&quot;
+      },
+      {
+        &quot;line_start&quot;: 632,
+        &quot;line_end&quot;: 632,
+        &quot;quote&quot;: &quot;GPT-4-1106-preview, Code Llama Instruct 34B, Llama-2-70B-Chat, Mistral-7B-Chat, Mixtral-8x7B-Chat, and Yi-34B-Chat.&quot;
+      },
+      {
+        &quot;line_start&quot;: 632,
+        &quot;line_end&quot;: 632,
+        &quot;quote&quot;: &quot;SPROUT uses 13: Claude-3.5-Sonnet-v1, Titan Text Premier v1, GPT-4o, GPT-4o-mini, Granite-3-2B and 3-8B Instruct&quot;
+      },
+      {
+        &quot;line_start&quot;: 632,
+        &quot;line_end&quot;: 632,
+        &quot;quote&quot;: &quot;Llama-3.1-8B and 70B Instruct, Llama-3.2-1B and 3B Instruct, Llama-3.3-70B Instruct, Llama-3-405B Instruct, and Mixtral-8x7B-Instruct-v0.1.&quot;
+      },
+      {
+        &quot;line_start&quot;: 638,
+        &quot;line_end&quot;: 638,
+        &quot;quote&quot;: &quot;L21 is the last nonpadding input token’s state after transformer block 21&quot;
+      },
+      {
+        &quot;line_start&quot;: 650,
+        &quot;line_end&quot;: 650,
+        &quot;quote&quot;: &quot;uniformly averaging its recorded outcomes over the nearest training queries by cosine similarity&quot;
+      },
+      {
+        &quot;line_start&quot;: 683,
+        &quot;line_end&quot;: 683,
+        &quot;quote&quot;: &quot;frozen Qwen2.5-7B-Instruct checkpoint&quot;
+      },
+      {
+        &quot;line_start&quot;: 684,
+        &quot;line_end&quot;: 684,
+        &quot;quote&quot;: &quot;kNN-100 and Family Adaptation use unit-normalized L21 states as in the main text.&quot;
+      },
+      {
+        &quot;line_start&quot;: 845,
+        &quot;line_end&quot;: 845,
+        &quot;quote&quot;: &quot;The family with the lowest error is identified retrospectively for this diagnostic.&quot;
+      },
+      {
+        &quot;line_start&quot;: 5546,
+        &quot;line_end&quot;: 5546,
+        &quot;quote&quot;: &quot;Both L21 methods have higher mean utility on RouterBench and lower mean utility on SPROUT; none of these four difference intervals includes zero.&quot;
+      },
+      {
+        &quot;line_start&quot;: 6074,
+        &quot;line_end&quot;: 6074,
+        &quot;quote&quot;: &quot;In summary, mean utility increases in 11 of the 13 families.&quot;
+      },
+      {
+        &quot;line_start&quot;: 6077,
+        &quot;line_end&quot;: 6077,
+        &quot;quote&quot;: &quot;L21 was fixed following exploratory ID difficulty prediction on an earlier RouterBench panel.&quot;
+      },
+      {
+        &quot;line_start&quot;: 6077,
+        &quot;line_end&quot;: 6077,
+        &quot;quote&quot;: &quot;L21 with last-token pooling gave the largest reduction in squared error beyond a family-mean predictor.&quot;
+      },
+      {
+        &quot;line_start&quot;: 6196,
+        &quot;line_end&quot;: 6196,
+        &quot;quote&quot;: &quot;Both kNN rules outperform their GTE counterparts at every tested layer on both benchmarks.&quot;
+      },
+      {
+        &quot;line_start&quot;: 6450,
+        &quot;line_end&quot;: 6450,
+        &quot;quote&quot;: &quot;We use the known task-format label, without generating or classifying any answers.&quot;
+      },
+      {
+        &quot;line_start&quot;: 6452,
+        &quot;line_end&quot;: 6452,
+        &quot;quote&quot;: &quot;The answer-format restriction raises GTE utility to 0.6974 on RouterBench and 0.7584 on SPROUT&quot;
+      },
+      {
+        &quot;line_start&quot;: 6553,
+        &quot;line_end&quot;: 6553,
+        &quot;quote&quot;: &quot;On RouterBench, replacing only GTE’s cost predictions raises mean utility from 0.6615 to 0.6965, whereas replacing only reward predictions gives 0.6754.&quot;
+      },
+      {
+        &quot;line_start&quot;: 6554,
+        &quot;line_end&quot;: 6554,
+        &quot;quote&quot;: &quot;On SPROUT, replacing reward predictions raises utility from 0.7529 to 0.7709, whereas replacing only cost predictions gives 0.7560.&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文一致，arXiv v1 首次公開日期為 2026-10-13，符合年份門檻。所附原文未確認正式出版資訊。§3.5、§4 與附錄 A.1 顯示，Family Adaptation 與 kNN-100 均使用現成凍結的 GTE-Qwen2-7B-instruct 或 Qwen2.5-7B-Instruct 作為 prompt encoder。附錄 A.1 列出的 RouterBench 與 SPROUT 候選模型均不包含這兩個 encoder，也沒有同架構家族的候選模型。作者另行訓練的 family classifier 未改變 encoder 的來源資格。依 G05，兩種表示及其衍生的近鄰與分類訊號均缺合格的同系統 interpretability readout。附錄 E 的 Ridge probe 確實用於選定 L21，但同樣讀取外部凍結模型。主實驗已量測逐查詢選擇模型的離線 utility，並提供完整對照與負結果。由於 routing 決策、幾何診斷及評測方法具有可重用價值，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.19198v1&quot;,
+    &quot;source_sha256&quot;: &quot;e989e51331ac98b2f87b76c610bdb5a9e4f57a0503b8bbf6dae206c3aa66e9d3&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2610.19198v1&quot;,
+    &quot;research_purpose&quot;: &quot;研究 prompt embedding 的幾何結構如何影響 compute-aware LLM routing，分析未見任務上的泛化失敗，並以更換表示及跨 family 整合模型表現資訊改善 reward 與推論成本之間的權衡。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>
