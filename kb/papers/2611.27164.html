@@ -2,7 +2,7 @@
   &quot;id&quot;: &quot;2611.27164&quot;,
   &quot;title&quot;: &quot;PhysForce: Physics-aware Force Control for Interactive Video World Model&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2611.27164&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;excluded&quot;,
   &quot;history&quot;: [
     {
@@ -11,5 +11,297 @@
       &quot;former_loop_id&quot;: null
     }
   ],
-  &quot;source_note&quot;: &quot;§3.2.2、§3.3 讀數為輸出層 latent 差、外部 V-JEPA、VBench；PAN 為任務目標訓練頭。&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;§3.2.2、§3.3 讀數為輸出層 latent 差、外部 V-JEPA、VBench；PAN 為任務目標訓練頭。&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2611.27164&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;PAN 的施力反應定位、PARL 的區域加權 physics reward、Dynamic Gate 的 rollout 篩選，以及 ForcePrompting、GT80 與定位評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;外部指定的施力位置、方向及正規化大小，以及初始影像與文字條件。&quot;,
+        &quot;output&quot;: &quot;由凍結 video VAE 與可訓練 adapter 共同產生的 force embedding，與視覺條件 latent 串接。&quot;,
+        &quot;model&quot;: &quot;Wan2.2-Fun-5B-Control 的 LFIE，影片生成模態。&quot;,
+        &quot;timing&quot;: &quot;Stage 1 聯合訓練，推論前指定全部施力條件。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2.1、§4.4、表 1–2、附錄 D（L89–111、L259–280、L447–466、L583–584、L1361–1395）。S1 至 S2 加入 LFIE 後，OOD DCS 由 0.010 升至 0.614，MRR 由 0.608 升至 0.908，ID Spatial IoU 由 0.367 升至 0.610。附錄 G（L1429–1430）明示生成期間無法動態更新施力條件。&quot;,
+        &quot;missing&quot;: &quot;LFIE 的控制條件由使用者或資料提供，缺少由模型內部診斷讀數決定施力條件的環節。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;生成器預測 latent 的相鄰時間差、停止梯度的 force embedding，以及作為監督目標的 ground-truth latent 時間差。&quot;,
+        &quot;output&quot;: &quot;PAN 的局部反應表徵與 attribution loss。該 loss 以 0.02 的權重加入 flow matching objective。&quot;,
+        &quot;model&quot;: &quot;隱藏維度為 64 的 PAN、LFIE adapter 與 Wan2.2 的 rank-64 DiT LoRA，聯合最佳化。&quot;,
+        &quot;timing&quot;: &quot;Stage 1 SFT，共 4,600 個最佳化步驟。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2.2 式 (7)–(9)、§4.4、表 1–2、附錄 A.2、D（L112–132、L270–313、L457–496、L585–589、L1102–1105、L1394–1395）。比較 LFIE 單獨使用的 S2 與加入 PAN 的 S5，ID DCS 由 0.509 升至 0.652，Weighted IoU 由 0.495 升至 0.538，OOD DCS 由 0.614 升至 0.625。直接使用時間差 loss 的 S3 使 OOD DCS 降至 0.606，MRR 降至 0.880。只有 PAN 的 S4 在 OOD DCS 為 0.017。&quot;,
+        &quot;missing&quot;: &quot;作者明示未使用區域標註。PAN 的回歸目標為目標影片時間差，缺少符合 G07 的獨立性質或區域監督，亦未呈現由其他合格內部讀數決定 loss 的證據。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Stage 2 的 clean rollout latent 時間差、force-free embedding、PAN 產生的反應量，以及凍結 V-JEPA 2.1 的未來特徵預測誤差。&quot;,
+        &quot;output&quot;: &quot;逐時空位置的非負權重、區域加權 physics reward，以及群組內正規化後供 DiffusionNFT 使用的 optimality probability。&quot;,
+        &quot;model&quot;: &quot;PhysForce 的 PAN、Wan2.2 生成器與額外 rank-32 policy LoRA，搭配外部凍結 V-JEPA 2.1。&quot;,
+        &quot;timing&quot;: &quot;Stage 2 線上 RL。每次更新處理兩組條件，每組六個 rollout，資料蒐集 policy 透過 EMA 更新。附錄 D 記載共訓練 100 次更新，採用第 55 次更新的 checkpoint 評測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1、§3.3 式 (10)–(14)、§4.4、表 1–2、附錄 B.1、D（L68–86、L133–158、L166–173、L328–360、L510–539、L592–593、L1319–1323、L1351、L1397–1402）。R2 使用全域 V-JEPA 誤差，R4 使用 PAN 區域加權。兩者 OOD DCS 分別為 0.592、0.782，MRR 為 0.832、0.952，ID ST-IoU 為 0.283、0.332，Weighted IoU 為 0.545、0.614。這項比較支持區域加權對任務結果的貢獻。正文 §4.1 的 55 次更新依附錄 D 解讀為所選 checkpoint。&quot;,
+        &quot;missing&quot;: &quot;V-JEPA 2.1 是現成外部模型，依 G05 不具讀數資格。PAN 雖由作者訓練且其權重實際改變 reward，仍缺少符合 G07 的診斷監督或其他合格內部讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;每筆 rollout 的 VBench 動態比率、時間穩定性、影像品質，以及 attribution map 是否有效。&quot;,
+        &quot;output&quot;: &quot;合格 rollout 集合。未通過者不參與群組正規化及最佳化，合格數少於兩筆的群組整組跳過。&quot;,
+        &quot;model&quot;: &quot;PhysForce 的 Stage 2 policy、外部 VBench Judger 與 PAN。&quot;,
+        &quot;timing&quot;: &quot;使用保留的 SFT rollout 校準固定門檻，在每次 RL 更新前篩選資料，推論時停用。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.3、§4.4、表 1–2、附錄 B.2、D、圖 14（L159–165、L172、L339–360、L520–539、L594–595、L1333、L1352–1355、L1400–1401）。R3 停用 Dynamic Gate，R4 啟用。OOD DCS 由 0.621 升至 0.782，RMM 由每幀 2.205 像素升至 2.488 像素，Imaging Quality 由 63.265 升至 64.352。ID Weighted IoU 由 0.519 升至 0.614，MSE 由 0.005 降至 0.003。至第 55 次更新，184 組中保留 110 組，保留率為 59.8%。附錄 B.2 另報訓練期間平均保留率 65.3%，統計期間不同。&quot;,
+        &quot;missing&quot;: &quot;外部 VBench 評估完成影片的品質與動態，無合格內部讀數。正文提及排除空白或接近零的 attribution map，但式 (13) 未列該條件，附錄 D 亦未單獨報告此條件的門檻或效果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;PAN 的反應定位結果，以及 Optical Flow、SAM 的定位結果。&quot;,
+        &quot;output&quot;: &quot;IoU、Dice 與 Centroid Error 的量化比較，以及移除 force embedding 前後的反應圖。&quot;,
+        &quot;model&quot;: &quot;PAN、Optical Flow、SAM，影片運動區域定位。&quot;,
+        &quot;timing&quot;: &quot;模型訓練後的定位評測及條件消融。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 表 3、圖 10、附錄 A.2、B.2（L562–578、L1100–1104、L1328–1331）。PAN 的 IoU、Dice、Centroid Error 依序為 0.3956、0.4713、0.0295，SAM 為 0.2488、0.3498、0.0587，Optical Flow 為 0.0389、0.0658、0.1154。固定影片及 latent 時間差而移除 force embedding，PAN 反應圖出現變化。作者明示此結果不足以建立正式的反事實因果辨識。&quot;,
+        &quot;missing&quot;: &quot;表 3 未交代定位評測使用的資料切分、參考遮罩建構方式及 Centroid Error 單位。圖 10 僅驗證定位反應，沒有以此消融直接量測生成任務改善。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;ForcePrompting OOD 的 357 個案例，以及 GT80 ID 的 80 個保留案例與配對參考影片。&quot;,
+        &quot;output&quot;: &quot;施力方向與動態反應、影片品質、物理一致性等 14 項指標，以及人工評分。&quot;,
+        &quot;model&quot;: &quot;共同採用 Wan2.2-5B backbone 的 PhysForce、Wan-Move、Force Prompting 與 GoalForce。&quot;,
+        &quot;timing&quot;: &quot;完成訓練並選定 checkpoint 後，在未參與訓練、校準與 checkpoint 選擇的測試資料上評估。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.1、§4.3、表 1–2、圖 6、附錄 C–F（L178–255、L364–374、L375–443、L549–559、L1337–1347、L1350–1351、L1357–1359、L1404–1422）。OOD 對照 Force Prompting，PhysForce 的 DCS 為 0.782 對 0.575，MRR 為 0.952 對 0.810，RMM 為每幀 2.488 對 1.453 像素。GT80 的 DCS 為 0.697，Wan-Move 為 0.464。對照 Force Prompting，Spatial IoU 為 0.727 對 0.657，ST-IoU 為 0.332 對 0.255，MSE 為 0.003 對 0.004。150 名參與者評估 40 個場景，PhysForce 的物理一致性平均評分較最佳基線高 1.02 分，採五點量表。&quot;,
+        &quot;missing&quot;: &quot;完整方法的生成成效已驗證，仍缺符合正式收錄定義的讀數。GT80 每個案例只有一個參考結果，無法計算需要物理變異正規化的官方 Physics-IQ Score。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;缺少符合現行定義、且實際驅動訓練介入的 interpretability readout。PAN 的監督目標為影片 latent 的時間差，未提供獨立區域標籤或其他診斷性監督。其定位效果與下游改善已有量化證據，但不足以改變讀數來源的分類。附錄 D 另述依 drift 更新 regularization reference，未定義 drift 的計算量及讀取位置。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;read.06&quot;,
+        &quot;relation&quot;: &quot;部分相符&quot;,
+        &quot;reason&quot;: &quot;PAN 具有可訓練的隱藏層與施力條件分支，能輸出空間定位結果。但式 (8) 的監督目標是目標影片的 latent 時間差，作者明示未使用區域標註，未證實符合 G07 的性質或區域遮罩監督要求。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.10&quot;,
+        &quot;relation&quot;: &quot;計算形式相近&quot;,
+        &quot;reason&quot;: &quot;式 (11) 對 PAN 輸出計算逐位置的 channelwise L2 norm。PAN 以時間差重建目標學得，且讀取 clean rollout latent，依 T38 與 U02，不能僅靠對這項學得映射的輸出取範數取得正式讀數資格。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/becomes objective&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;式 (8)–(9) 將 PAN 的時間反應對齊誤差加入 SFT objective。式 (11)–(14) 將 PAN 區域權重納入 physics reward，再用於 DiffusionNFT。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/loss term&quot;,
+        &quot;relation&quot;: &quot;寫入位置相符&quot;,
+        &quot;reason&quot;: &quot;Stage 1 的 attribution loss 與 flow matching loss 一起最佳化，直接影響被評估生成器的 LoRA 訓練。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/reward / preference signal&quot;,
+        &quot;relation&quot;: &quot;寫入位置相符&quot;,
+        &quot;reason&quot;: &quot;Stage 2 以區域加權後的 V-JEPA 預測誤差形成 reward，並在合格 rollout 群組內正規化後更新 policy LoRA，對應 mech.02 的寫入位置。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/threshold gate&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;Dynamic Gate 以固定門檻判斷 rollout 的動態程度、時間穩定性、影像品質及 attribution map 有效性。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/select / filter data&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;未通過 Dynamic Gate 的完整 rollout 同時排除於群組正規化與最佳化之外，符合 B19 的整筆資料篩選定義。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/training data&quot;,
+        &quot;relation&quot;: &quot;寫入位置相符&quot;,
+        &quot;reason&quot;: &quot;Dynamic Gate 直接決定哪些 rollout 參與訓練，與連續調整合格 rollout 的 reward 權重可分辨。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 9,
+        &quot;line_end&quot;: 9,
+        &quot;quote&quot;: &quot;arXiv:2611.27164v1 [cs.CV] 20 Nov 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 10,
+        &quot;line_end&quot;: 10,
+        &quot;quote&quot;: &quot;PhysForce: Physics-aware Force Control for Interactive Video World Model&quot;
+      },
+      {
+        &quot;line_start&quot;: 44,
+        &quot;line_end&quot;: 44,
+        &quot;quote&quot;: &quot;LFIE directly maps force location, direction, and magnitude into a learnable latent condition&quot;
+      },
+      {
+        &quot;line_start&quot;: 114,
+        &quot;line_end&quot;: 114,
+        &quot;quote&quot;: &quot;denote the predicted and target latent sequences under the same noise realization&quot;
+      },
+      {
+        &quot;line_start&quot;: 121,
+        &quot;line_end&quot;: 121,
+        &quot;quote&quot;: &quot;PAN encodes the predicted response and detached force embedding through separate branches.&quot;
+      },
+      {
+        &quot;line_start&quot;: 126,
+        &quot;line_end&quot;: 126,
+        &quot;quote&quot;: &quot;This alignment captures where and how strongly states change without region annotations.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1394,
+        &quot;line_end&quot;: 1394,
+        &quot;quote&quot;: &quot;PAN has a hidden dimension of 64 and aligns the predicted inter-frame latent response with the corresponding ground-truth latent difference&quot;
+      },
+      {
+        &quot;line_start&quot;: 1394,
+        &quot;line_end&quot;: 1394,
+        &quot;quote&quot;: &quot;The LFIE adapter, PAN, and rank-64 DiT LoRA modules are jointly optimized&quot;
+      },
+      {
+        &quot;line_start&quot;: 145,
+        &quot;line_end&quot;: 145,
+        &quot;quote&quot;: &quot;from each clean rollout. We convert it into a nonnegative attribution map by taking the channelwise&quot;
+      },
+      {
+        &quot;line_start&quot;: 151,
+        &quot;line_end&quot;: 151,
+        &quot;quote&quot;: &quot;assigns an attribution weight to each predicted future token.&quot;
+      },
+      {
+        &quot;line_start&quot;: 153,
+        &quot;line_end&quot;: 153,
+        &quot;quote&quot;: &quot;The aligned map is broadcast over the feature dimension and applied to the V-JEPA prediction error:&quot;
+      },
+      {
+        &quot;line_start&quot;: 1399,
+        &quot;line_end&quot;: 1399,
+        &quot;quote&quot;: &quot;The physics reward is computed using a frozen V-JEPA 2.1 model.&quot;
+      },
+      {
+        &quot;line_start&quot;: 160,
+        &quot;line_end&quot;: 160,
+        &quot;quote&quot;: &quot;We therefore introduce a reward-independent Dynamic Gate implemented by a VBench Judger.&quot;
+      },
+      {
+        &quot;line_start&quot;: 165,
+        &quot;line_end&quot;: 165,
+        &quot;quote&quot;: &quot;excludes empty or near-zero attribution maps.&quot;
+      },
+      {
+        &quot;line_start&quot;: 172,
+        &quot;line_end&quot;: 172,
+        &quot;quote&quot;: &quot;rejected rollouts are excluded from both normalization and optimization.&quot;
+      },
+      {
+        &quot;line_start&quot;: 173,
+        &quot;line_end&quot;: 173,
+        &quot;quote&quot;: &quot;through exponential moving average.&quot;
+      },
+      {
+        &quot;line_start&quot;: 586,
+        &quot;line_end&quot;: 586,
+        &quot;quote&quot;: &quot;reduces OOD DCS from $0.614$ to $0.606$ and MRR from $0.908$ to $0.880$&quot;
+      },
+      {
+        &quot;line_start&quot;: 588,
+        &quot;line_end&quot;: 588,
+        &quot;quote&quot;: &quot;ID DCS increases from $0.509$ to $0.652$ and Weighted IoU from $0.495$ to $0.538$&quot;
+      },
+      {
+        &quot;line_start&quot;: 1321,
+        &quot;line_end&quot;: 1321,
+        &quot;quote&quot;: &quot;R2 removes PAN-guided attribution alignment and globally aggregates the V-JEPA prediction error.&quot;
+      },
+      {
+        &quot;line_start&quot;: 593,
+        &quot;line_end&quot;: 593,
+        &quot;quote&quot;: &quot;improving OOD DCS from $0.592$ to $0.782$ and MRR from $0.832$ to $0.952$&quot;
+      },
+      {
+        &quot;line_start&quot;: 593,
+        &quot;line_end&quot;: 593,
+        &quot;quote&quot;: &quot;It also increases ID ST-IoU from $0.283$ to $0.332$ and Weighted IoU from $0.545$ to $0.614$&quot;
+      },
+      {
+        &quot;line_start&quot;: 1322,
+        &quot;line_end&quot;: 1322,
+        &quot;quote&quot;: &quot;R3 disables the Dynamic Gate, allowing all sampled rollouts to participate in reward normalization and optimization.&quot;
+      },
+      {
+        &quot;line_start&quot;: 595,
+        &quot;line_end&quot;: 595,
+        &quot;quote&quot;: &quot;The gate improves OOD DCS from $0.621$ to $0.782$ , RMM from $2.205$ to $2.488$&quot;
+      },
+      {
+        &quot;line_start&quot;: 555,
+        &quot;line_end&quot;: 555,
+        &quot;quote&quot;: &quot;Compared with the best baseline, DCS improves from $0.575$ to $0.782$ , MRR from $0.810$ to $0.952$ , and RMM from $1.453$ to $2.488$&quot;
+      },
+      {
+        &quot;line_start&quot;: 557,
+        &quot;line_end&quot;: 557,
+        &quot;quote&quot;: &quot;Spatial IoU from $0.657$ to $0.727$ , and ST-IoU from $0.255$ to $0.332$ , while MSE decreases from $0.004$ to $0.003$&quot;
+      },
+      {
+        &quot;line_start&quot;: 562,
+        &quot;line_end&quot;: 562,
+        &quot;quote&quot;: &quot;Table 3: Comparison with ordinary motion localization methods.&quot;
+      },
+      {
+        &quot;line_start&quot;: 575,
+        &quot;line_end&quot;: 575,
+        &quot;quote&quot;: &quot;PAN (Ours)&quot;
+      },
+      {
+        &quot;line_start&quot;: 576,
+        &quot;line_end&quot;: 576,
+        &quot;quote&quot;: &quot;0.3956&quot;
+      },
+      {
+        &quot;line_start&quot;: 577,
+        &quot;line_end&quot;: 577,
+        &quot;quote&quot;: &quot;0.4713&quot;
+      },
+      {
+        &quot;line_start&quot;: 578,
+        &quot;line_end&quot;: 578,
+        &quot;quote&quot;: &quot;0.0295&quot;
+      },
+      {
+        &quot;line_start&quot;: 1331,
+        &quot;line_end&quot;: 1331,
+        &quot;quote&quot;: &quot;although it should not be interpreted as formal counterfactual causal identification.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1351,
+        &quot;line_end&quot;: 1351,
+        &quot;quote&quot;: &quot;PARL is trained for 100 updates, with checkpoints evaluated every five updates on the fixed validation split.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1355,
+        &quot;line_end&quot;: 1355,
+        &quot;quote&quot;: &quot;110 of 184 attempted groups are optimized&quot;
+      },
+      {
+        &quot;line_start&quot;: 1402,
+        &quot;line_end&quot;: 1402,
+        &quot;quote&quot;: &quot;we monitor drift from the DiffusionNFT regularization reference and refresh it when the drift exceeds $0.03$&quot;
+      },
+      {
+        &quot;line_start&quot;: 1430,
+        &quot;line_end&quot;: 1430,
+        &quot;quote&quot;: &quot;all force conditions must be specified before generation and cannot be updated as the scene evolves.&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文一致。首頁確認 arXiv:2611.27164v1 於 2026-11-20 首次公開，符合年份條件，未見正式出版資訊。§3.2.1 的 LFIE 編碼外部施力條件。§3.2.2 的 PAN 以預測與目標影片 latent 的時間差進行監督，未使用獨立的區域遮罩或性質標籤，其輸入亦未呈現生成器中間層的診斷讀數。依 G04、G07 與 T38，不能僅因作者稱其為 attribution 就認定為合格 probe。§3.3 的 PARL 確實使用 PAN 產生的區域權重改變 RL reward，並以 Dynamic Gate 篩選 rollout，但 V-JEPA 2.1 與 VBench 均為現成外部評估工具，依 G05 不構成合格讀數。表 1、表 2 已驗證生成效果，表 3 亦提供定位比較。由於具體的區域加權、資料篩選及評測元件具有重用價值，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2611.27164v1&quot;,
+    &quot;source_sha256&quot;: &quot;d2ad4a0dd3a0a520625077394624d52fd183a002738d0a5301cd28204a9f2f52&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2611.27164v1&quot;,
+    &quot;research_purpose&quot;: &quot;改善互動式 video world model 對施力位置、方向與大小的反應控制，提升生成影片的物理一致性、時間穩定性及 OOD 泛化能力，並降低 RL 訓練中以靜止影片或視覺瑕疵取得高 reward 的問題。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.06.html">查有 read.06 · 非線性探測 的正式 loop</a></p><p><a href="../class-read.10.html">查有 read.10 · 模型內部統計量 的正式 loop</a></p></main></html>

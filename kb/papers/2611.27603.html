@@ -2,8 +2,314 @@
   &quot;id&quot;: &quot;2611.27603&quot;,
   &quot;title&quot;: &quot;Synthesizing Expressive Human-Object Interactions via Test-time Latent Adaptation&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2611.27603&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;uncertain&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2611.27603&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;ExpHOI 的物理情境 latent representation、AWR test-time adaptation、失敗復原 state machine、DtrCtrl curriculum learning，以及 MDD 與動作表現評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;物件及地面的物理參數 µ、角色自身狀態與目標狀態。物件物理參數為 23 維，環境接觸參數為 4 維。&quot;,
+        &quot;output&quot;: &quot;context encoder 產生連續 latent code z，與 observation encoder 輸出串接後，由 MLP 產生關節目標旋轉。Information Bottleneck 以 KL divergence 約束 latent distribution。&quot;,
+        &quot;model&quot;: &quot;ExpHOI 的 InterCtrl，使用 PPO 訓練的 physics-based humanoid control policy。&quot;,
+        &quot;timing&quot;: &quot;訓練期間使用 context encoder 與 Information Bottleneck。主要推論設定停用 context encoder。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1–3.3、圖 2、式（1）–（2）（L213–219、L249–258、L270–279、L321–338）說明物理情境編碼與正則化。表 2 的 Oracle 對照使用真實物理參數及訓練完成的 encoder，搬運與推拉成功率分別為 96.6% 與 93.2%。&quot;,
+        &quot;missing&quot;: &quot;未將 latent code 解碼成可辨識的個別物理概念，亦未以獨立內部診斷決定訓練介入。Information Bottleneck 屬 G06 所涵蓋的通用正則。原文未單獨量化移除該正則的效果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;固定的 InterCtrl、候選 latent code，以及各次平行模擬取得的 batch-averaged discounted return。&quot;,
+        &quot;output&quot;: &quot;AWR 反覆更新 Gaussian latent distribution，取收斂後的平均值作為固定 z∗，並保留中間試驗產生的動作片段。&quot;,
+        &quot;model&quot;: &quot;ExpHOI InterCtrl 的物理情境 latent conditioning，policy network 參數維持固定。&quot;,
+        &quot;timing&quot;: &quot;推論期針對未知物理情境進行 3 次試驗，每次使用 512 個平行環境的 rollout。收斂後固定 latent code。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.3、Algorithm 1、§4.1、§4.3、圖 7、表 2（L339–379、L383–406、L519–521、L599–612、L616–622）。依成功率（%）、APD、MOS 的順序，搬運設定 Ours 為 95.9、0.41、4.2，Ours w/o AWR 為 43.5、0.32、2.1，RMA 為 91.4、0.18、3.0，Oracle 為 96.6、0.07、3.3。推拉設定 Ours 為 92.2、0.38、4.1，Ours w/o AWR 為 40.5、0.28、2.0，RMA 為 89.8、0.11、2.9，Oracle 為 93.2、0.10、3.2。圖 7 報告不同質量及摩擦條件下的 latent mean 收斂與成功率變化。&quot;,
+        &quot;missing&quot;: &quot;Algorithm 1 以模擬回報決定候選 latent code 的權重。缺少從 policy 內部計算取得、實際驅動更新的 interpretability readout。圖 7 的收斂分析未參與更新決策。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;角色與物件的接觸、距離、物件是否持續靜止、是否落地、是否抵達目標站位，以及歷史時間窗內的失敗事件。&quot;,
+        &quot;output&quot;: &quot;rule-based state machine 在 InterCtrl 與 DtrCtrl 間切換，必要時重設暫時目標，完成放下物件、繞行與重新嘗試的動作。&quot;,
+        &quot;model&quot;: &quot;ExpHOI high-level planner、InterCtrl 與 DtrCtrl 組成的模擬角色決策系統。&quot;,
+        &quot;timing&quot;: &quot;推論期間持續檢查模擬狀態，失敗時切換控制器，抵達指定位置後恢復物件互動。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.4、圖 4、§4.3、表 3（L407–423、L435–471、L623–627、L639–646）。無障礙的 InterCtrl 成功率為 100.00%，最終 ground-point error 為 3.08 cm。有障礙時單獨使用 InterCtrl 為 69.53%、4.63 cm，加入 DtrCtrl 與 planner 後為 81.64%、4.91 cm。成功率提升，定位誤差略增。&quot;,
+        &quot;missing&quot;: &quot;失敗條件全部來自環境與角色的可觀測狀態。缺少 G03 所要求的合格模型內部訊號，依 G04 無法建立正式控制迴路。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;障礙物尺寸、目標站位、局部 Signed Distance Function 特徵與角色狀態。&quot;,
+        &quot;output&quot;: &quot;經兩階段 curriculum learning 訓練的 DtrCtrl，負責短距離繞行及變換站位。&quot;,
+        &quot;model&quot;: &quot;physics-based locomotion policy DtrCtrl。&quot;,
+        &quot;timing&quot;: &quot;訓練先使用較小障礙物及受限站位，再擴展至完整尺寸障礙物與任意周邊站位。推論時由 planner 啟用。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.4、§4.3、表 3（L419–431、L628–630、L646–648）。相同迭代預算下，使用 curriculum 的繞行成功率為 99.51%，碰撞率為 0.03%。未使用 curriculum 的對照分別為 31.31% 與 95.09%。&quot;,
+        &quot;missing&quot;: &quot;課程階段由預設的環境難度安排，未呈現依模型內部讀數決定訓練環境或切換課程的機制。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;以 4×4×4 voxel grid 建構的物件，涵蓋均勻、沿座標軸變化及上部隨機分布的質量配置。&quot;,
+        &quot;output&quot;: &quot;MDD 的 10 組資料集，共超過 40,000 個物件，每個物件附有 13 個物理標籤，提供搬運與推拉任務的訓練及評測情境。&quot;,
+        &quot;model&quot;: &quot;模擬物件與 humanoid control policy 的訓練資料及 benchmark。&quot;,
+        &quot;timing&quot;: &quot;訓練前程序化產生物件與標籤，訓練及評測期間使用。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1、§4.1、§4.3、圖 3、表 1（L259–263、L485–498、L572–580、L588–598）。搬運立方箱的 Ours (c) 支援 4–40 kg，成功率 98.18%，最終 ground-point error 5.75 cm。Coo(c) 為 5–15 kg、92.01%、3.21 cm，Coo(Aug) 為 4–28 kg、91.00%、3.99 cm，InterPhys 為 5–26 kg、94.30%、8.30 cm。推拉長箱的 Ours (pp) 為 10–48 kg、94.38%、9.06 cm，Coo(pp) 為 12–28 kg、42.54%、15.26 cm，Coo(coo) 為 15–40 kg、91.22%、7.76 cm。表 1 與表 2 的比較設定不同，成功率分別保留。&quot;,
+        &quot;missing&quot;: &quot;資料生成依預設物理參數與質量分布進行，未使用模型讀數決定樣本納入、補充或環境配置。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;成功 rollout 的角色姿勢、完整動畫片段、任務完成結果、最終 ground-point error 及人工評分。&quot;,
+        &quot;output&quot;: &quot;以 APD 衡量成功動作的姿勢多樣性，以 MOS 衡量動作自然程度及出力表現的合理性，另報成功率、負載範圍與定位誤差。&quot;,
+        &quot;model&quot;: &quot;ExpHOI、Oracle、RMA、Ours w/o AWR 及其他 HOI controller 的比較評測。&quot;,
+        &quot;timing&quot;: &quot;生成動作後進行離線量化與人工評測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.1–4.3、表 1–3（L512–519、L572–580、L605–612、L616–638）。APD 計算成功 rollout 中相對於 root 的關節位置平均成對 Euclidean distance，原文未標明 APD 單位。MOS 由 20 名參與者以 1–5 分評估匿名且隨機排列的動畫。表 2 中 Ours 的搬運及推拉 MOS 分別為 4.2、4.1，均高於 Oracle 的 3.3、3.2 及 RMA 的 3.0、2.9。&quot;,
+        &quot;missing&quot;: &quot;人工評分僅用於結果驗證，未回寫模型或改變控制決策。現有量化比較可驗證方法效果，無法驗證合格內部讀數對決策的因果貢獻。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;AWR 的更新依據是外部 rollout return，high-level planner 的切換依據是模擬環境狀態。原文未呈現由模型內部診斷、具可辨識物理語義的中介概念讀數或內部不確定性決定 latent 更新或控制器切換的設定。圖 7 所示 latent mean 收斂是結果分析，未作為獨立控制訊號。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;read.13&quot;,
+        &quot;relation&quot;: &quot;概念相近，未符合讀數條件&quot;,
+        &quot;reason&quot;: &quot;§3.2 的 context encoder 將物理參數壓縮為連續 latent code，具有物理情境估計的設計目的。推論時停用該 encoder，AWR 直接搜尋 latent code，未從模型讀出可辨識的物理概念值來決定調整。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.10&quot;,
+        &quot;relation&quot;: &quot;僅分析用途相近&quot;,
+        &quot;reason&quot;: &quot;圖 7 分析不同物理條件下的 latent mean 收斂。Algorithm 1 中的 mean 和 covariance 是搜尋分布的參數，更新依據為 rollout return，未形成獨立的模型內部統計讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/iterative search / optimization&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.3 與 Algorithm 1 反覆取樣 latent code、評估模擬回報並更新搜尋分布，最後固定收斂分布的平均值。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/hidden-state optimization&quot;,
+        &quot;relation&quot;: &quot;操作相近&quot;,
+        &quot;reason&quot;: &quot;AWR 在推論期最佳化供 InterCtrl 使用的連續 latent code。實際最佳化對象為 latent sampling distribution 的參數，未直接更新 policy network 的隱藏層或權重。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/forward activation&quot;,
+        &quot;relation&quot;: &quot;作用位置相近&quot;,
+        &quot;reason&quot;: &quot;推論時調整後的 latent code 與 observation encoder 輸出串接，直接影響後續 MLP 的前向計算。缺少決定此寫入的合格讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/loss term&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;§3.3 式（1）將 latent distribution 與標準常態分布間的 KL divergence 納入 policy loss。此為通用 Information Bottleneck 正則，依 G06 不構成正式讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1:conditional routing&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.4 的 state machine 根據失敗事件及是否抵達目標站位，在 InterCtrl 與 DtrCtrl 間切換。觸發訊號來自外部環境觀測。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/select candidate&quot;,
+        &quot;relation&quot;: &quot;操作相近&quot;,
+        &quot;reason&quot;: &quot;high-level planner 選擇後續執行動作的控制器，與切換輸出產生者相近。表 3 驗證切換後的任務表現，但切換未使用合格內部讀數。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Synthesizing Expressive Human-Object&quot;
+      },
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;Interactions via Test-time Latent Adaptation&quot;
+      },
+      {
+        &quot;line_start&quot;: 42,
+        &quot;line_end&quot;: 42,
+        &quot;quote&quot;: &quot;arXiv:2611.27603v1  [cs.RO]  20 Nov 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 163,
+        &quot;line_end&quot;: 163,
+        &quot;quote&quot;: &quot;adapts without any network-parameter update or policy-gradient computation,&quot;
+      },
+      {
+        &quot;line_start&quot;: 217,
+        &quot;line_end&quot;: 217,
+        &quot;quote&quot;: &quot;produces a latent estimate z of the object’s physical properties. During inference, the&quot;
+      },
+      {
+        &quot;line_start&quot;: 218,
+        &quot;line_end&quot;: 218,
+        &quot;quote&quot;: &quot;ctxEncoder is replaced by test-time latent tuning (AWR).&quot;
+      },
+      {
+        &quot;line_start&quot;: 273,
+        &quot;line_end&quot;: 273,
+        &quot;quote&quot;: &quot;nated, and fed into an MLP that outputs joint target rotations to control the&quot;
+      },
+      {
+        &quot;line_start&quot;: 324,
+        &quot;line_end&quot;: 324,
+        &quot;quote&quot;: &quot;Bottleneck (IB) regularizer to the policy loss:&quot;
+      },
+      {
+        &quot;line_start&quot;: 325,
+        &quot;line_end&quot;: 325,
+        &quot;quote&quot;: &quot;IB = β ·KL(q(z|µ)∥N (0, I)), (1)&quot;
+      },
+      {
+        &quot;line_start&quot;: 356,
+        &quot;line_end&quot;: 356,
+        &quot;quote&quot;: &quot;ronments and record the batch-averaged return ¯Rk.&quot;
+      },
+      {
+        &quot;line_start&quot;: 358,
+        &quot;line_end&quot;: 358,
+        &quot;quote&quot;: &quot;ples yielding better return are assigned larger weights.&quot;
+      },
+      {
+        &quot;line_start&quot;: 361,
+        &quot;line_end&quot;: 361,
+        &quot;quote&quot;: &quot;converged latent distribution as z∗ and freeze this latent code for all subsequent&quot;
+      },
+      {
+        &quot;line_start&quot;: 402,
+        &quot;line_end&quot;: 402,
+        &quot;quote&quot;: &quot;10: Update mk , Σk via SGD on L&quot;
+      },
+      {
+        &quot;line_start&quot;: 438,
+        &quot;line_end&quot;: 438,
+        &quot;quote&quot;: &quot;switch from InterCtrl to DtrCtrl occurs when a failure event is detected;&quot;
+      },
+      {
+        &quot;line_start&quot;: 439,
+        &quot;line_end&quot;: 439,
+        &quot;quote&quot;: &quot;switch back to InterCtrl is initiated upon reaching the target standing position.&quot;
+      },
+      {
+        &quot;line_start&quot;: 459,
+        &quot;line_end&quot;: 459,
+        &quot;quote&quot;: &quot;both hands contact the object but the object stays stationary for an extended&quot;
+      },
+      {
+        &quot;line_start&quot;: 461,
+        &quot;line_end&quot;: 461,
+        &quot;quote&quot;: &quot;ground after being lifted. A historical sliding window then filters false triggers:&quot;
+      },
+      {
+        &quot;line_start&quot;: 493,
+        &quot;line_end&quot;: 493,
+        &quot;quote&quot;: &quot;tated with 13 physical labels&quot;
+      },
+      {
+        &quot;line_start&quot;: 498,
+        &quot;line_end&quot;: 498,
+        &quot;quote&quot;: &quot;datasets with more than 40,000 objects.&quot;
+      },
+      {
+        &quot;line_start&quot;: 506,
+        &quot;line_end&quot;: 506,
+        &quot;quote&quot;: &quot;base Hauling Controller but obtain the latent code differently: Oracle encodes&quot;
+      },
+      {
+        &quot;line_start&quot;: 510,
+        &quot;line_end&quot;: 510,
+        &quot;quote&quot;: &quot;history; and Ours w/o AWR disables the inference-time belief search and uses&quot;
+      },
+      {
+        &quot;line_start&quot;: 511,
+        &quot;line_end&quot;: 511,
+        &quot;quote&quot;: &quot;the prior mean z = 0.&quot;
+      },
+      {
+        &quot;line_start&quot;: 513,
+        &quot;line_end&quot;: 513,
+        &quot;quote&quot;: &quot;success rate (Succ., %), precision (Prec., final ground-point error in cm), and&quot;
+      },
+      {
+        &quot;line_start&quot;: 518,
+        &quot;line_end&quot;: 518,
+        &quot;quote&quot;: &quot;ticipants rate anonymized, randomly ordered clips on a 1–5 scale for motion&quot;
+      },
+      {
+        &quot;line_start&quot;: 577,
+        &quot;line_end&quot;: 577,
+        &quot;quote&quot;: &quot;Ours (c) [4, 40] — 98.18 5.75&quot;
+      },
+      {
+        &quot;line_start&quot;: 580,
+        &quot;line_end&quot;: 580,
+        &quot;quote&quot;: &quot;Ours (pp) — [10, 48] 94.38 9.06&quot;
+      },
+      {
+        &quot;line_start&quot;: 603,
+        &quot;line_end&quot;: 603,
+        &quot;quote&quot;: &quot;placement error, with the success rate stabilizing above 90% within several trials&quot;
+      },
+      {
+        &quot;line_start&quot;: 616,
+        &quot;line_end&quot;: 616,
+        &quot;quote&quot;: &quot;Table 2: Comparison with adaptation paradigms on carry and push–pull.&quot;
+      },
+      {
+        &quot;line_start&quot;: 618,
+        &quot;line_end&quot;: 618,
+        &quot;quote&quot;: &quot;Succ. (%) APD↑ MOS↑ Succ. (%) APD↑ MOS↑&quot;
+      },
+      {
+        &quot;line_start&quot;: 619,
+        &quot;line_end&quot;: 619,
+        &quot;quote&quot;: &quot;Oracle (µ) 96.6 0.07 3.3 93.2 0.10 3.2&quot;
+      },
+      {
+        &quot;line_start&quot;: 620,
+        &quot;line_end&quot;: 620,
+        &quot;quote&quot;: &quot;RMA [9] 91.4 0.18 3.0 89.8 0.11 2.9&quot;
+      },
+      {
+        &quot;line_start&quot;: 621,
+        &quot;line_end&quot;: 621,
+        &quot;quote&quot;: &quot;Ours w/o AWR (z = 0) 43.5 0.32 2.1 40.5 0.28 2.0&quot;
+      },
+      {
+        &quot;line_start&quot;: 622,
+        &quot;line_end&quot;: 622,
+        &quot;quote&quot;: &quot;Ours 95.9 0.41 4.2 92.2 0.38 4.1&quot;
+      },
+      {
+        &quot;line_start&quot;: 625,
+        &quot;line_end&quot;: 625,
+        &quot;quote&quot;: &quot;InterCtrl (no obstacle) 100.00 3.08&quot;
+      },
+      {
+        &quot;line_start&quot;: 626,
+        &quot;line_end&quot;: 626,
+        &quot;quote&quot;: &quot;InterCtrl (with obstacle) 69.53 4.63&quot;
+      },
+      {
+        &quot;line_start&quot;: 627,
+        &quot;line_end&quot;: 627,
+        &quot;quote&quot;: &quot;InterCtrl+DtrCtrl 81.64 4.91&quot;
+      },
+      {
+        &quot;line_start&quot;: 629,
+        &quot;line_end&quot;: 629,
+        &quot;quote&quot;: &quot;DtrCtrl w/ curriculum 99.51 0.03&quot;
+      },
+      {
+        &quot;line_start&quot;: 630,
+        &quot;line_end&quot;: 630,
+        &quot;quote&quot;: &quot;DtrCtrl w/o curriculum 31.31 95.09&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。arXiv:2611.27603v1 首次公開於 2026-11-20，符合年份門檻，所附原文未確認正式出版資訊。ExpHOI 的 InterCtrl 屬合格計算模型，但各主要設定均缺少驅動介入的合格 interpretability readout。§3.3 的 AWR 依模擬軌跡的 batch-averaged return 更新 latent distribution，推論時停用 context encoder。latent code 是受最佳化的控制變數，更新權重由任務回報決定，依 G04 不符合讀數條件。訓練期的 Information Bottleneck 是通用 Gaussian prior 正則項，依 G06 不另計讀數。§3.4 的 high-level planner 依物件位置、接觸、移動及落地等環境觀測切換控制器，亦適用 G04。表 2、表 3 已驗證實際動作及任務結果，惟未建立合格內部讀數驅動的控制鏈。保留 AWR、失敗復原控制、MDD 與量化評測作為候選元件。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2611.27603v1&quot;,
+    &quot;source_sha256&quot;: &quot;096f0d5a8f9097a479a8a1636136524fd79bb0014f6e4c08d359e8374c2d45da&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2611.27603v1&quot;,
+    &quot;research_purpose&quot;: &quot;研究如何在物件物理性質未知時，讓模擬角色透過試誤與調整生成具有出力感、姿勢多樣性及失敗復原行為的自然動畫，並兼顧搬運、推拉與繞行任務的成功率。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.13.html">查有 read.13 · 模型架構內建的概念或原型 的正式 loop</a></p><p><a href="../class-read.10.html">查有 read.10 · 模型內部統計量 的正式 loop</a></p></main></html>

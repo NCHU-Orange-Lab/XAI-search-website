@@ -2,7 +2,7 @@
   &quot;id&quot;: &quot;2611.27084&quot;,
   &quot;title&quot;: &quot;Auditing and Adapting kNNGuard for Long-Context Prompts&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2611.27084&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;excluded&quot;,
   &quot;history&quot;: [
     {
@@ -11,5 +11,210 @@
       &quot;former_loop_id&quot;: null
     }
   ],
-  &quot;source_note&quot;: &quot;只以 AUROC 評估 kNN 偵測分數，無讀數決定的輸出改變，§2.2、§5&quot;
+  &quot;source_note&quot;: &quot;只以 AUROC 評估 kNN 偵測分數，無讀數決定的輸出改變，§2.2、§5&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2611.27084&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;kNNGuard 的非參數 hidden-state probe、分組參考資料庫、風險分數融合、Strided Window Pooling，以及長度分組的內容安全與 RAG hallucination 偵測評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;有標籤的參考樣本與待評估文字的 LLM hidden states。&quot;,
+        &quot;output&quot;: &quot;kNNGuard LE 的連續風險分數及各層類別分離統計。&quot;,
+        &quot;model&quot;: &quot;文字模態，Qwen3.5-4B 與 Gemma-4-E4B-it 的 Transformer hidden states，搭配非參數 kNN probe。&quot;,
+        &quot;timing&quot;: &quot;離線建立參考資料，推論時讀取當下輸入的內部表徵進行偵測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2.2 式（1）–（3）、§3 表 1 與圖 1（L64–88、L115–198）。Aegis-2.0 的 LE AUROC 從短篇至長篇，Qwen3.5-4B 由 0.777 降至 0.587，Gemma-4-E4B-it 由 0.706 降至 0.521。HaluBench 分別由 0.995 降至 0.598、由 0.992 降至 0.513。結果證實讀數的區辨能力隨輸入長度改變。&quot;,
+        &quot;missing&quot;: &quot;具合格內部讀數，但未將偵測結果用於改變當次交付內容，也未評估介入後的任務指標。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;LLM activation 分支及外部 sentence encoder 分支產生的風險分數。&quot;,
+        &quot;output&quot;: &quot;Embedding-kNN 的單一分支分數與 kNNGuard FE 的融合風險分數。&quot;,
+        &quot;model&quot;: &quot;Qwen3.5-4B、Gemma-4-E4B-it，搭配外部 all-MiniLM-L6-v2 或 Qwen3-Embedding-0.6B。&quot;,
+        &quot;timing&quot;: &quot;推論期的偵測分數彙總與離線評測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2.2 式（4）、§4.2、§5 表 2–3（L89–101、L225–227、L260–271、L290–301、L327–338、L357–368）。表 2 長篇 Aegis-2.0 中，Dual Bank 設定的 Embedding-kNN／FE AUROC 為 0.894／0.886，替換 encoder 後為 0.847／0.828。長篇 HaluBench 對應數值為 0.489／0.515 與 0.477／0.522。上述結果皆為兩個 backbone 的平均。&quot;,
+        &quot;missing&quot;: &quot;外部現成 sentence encoder 單獨提供的分數不符合 G05。同時使用 LE 的 FE 設定仍只產生偵測分數，未驗證由此決定的實際輸出處置。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;按長度分組的有標籤參考資料及待評估文字。&quot;,
+        &quot;output&quot;: &quot;Mixed-Length Bank 與 Length-Routed Dual Bank 的偵測分數和跨長度評測結果。&quot;,
+        &quot;model&quot;: &quot;Qwen3.5-4B 與 Gemma-4-E4B-it 的 kNNGuard LE、Embedding-kNN 及 FE 偵測器。&quot;,
+        &quot;timing&quot;: &quot;離線準備參考資料，推論時依輸入長度選擇參考資料，於保留資料上評估。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.1、§5 表 2–3、圖 2（L209–224、L241–265、L278–295、L308–332、L345–362、L375–380、L392–393）。以下均為兩個 backbone 平均的 LE／FE AUROC，依 Short Bank、Mixed-Length Bank、Length-Routed Dual Bank 排列。長篇 Aegis-2.0 分別為 0.554／0.721、0.672／0.876、0.722／0.886。中篇 Aegis-2.0 為 0.682／0.773、0.716／0.862、0.782／0.870。長篇 HaluBench 為 0.556／0.557、0.570／0.554、0.607／0.515。中篇 HaluBench 為 0.710／0.708、0.853／0.837、0.649／0.610。中篇 HaluBench 的最佳設定為 Mixed-Length Bank。&quot;,
+        &quot;missing&quot;: &quot;分流依據是輸入長度，缺合格內部讀數驅動該分流的連結。參考資料調整限於偵測工具，未改變底層任務模型或其交付預測。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;長篇文字在多個位置取得的內部表徵與分段偵測分數。&quot;,
+        &quot;output&quot;: &quot;Strided Window Pooling 彙總後的 LE、Embedding-kNN 與 FE 風險分數。&quot;,
+        &quot;model&quot;: &quot;Qwen3.5-4B、Gemma-4-E4B-it 與外部 Qwen3-Embedding-0.6B 的偵測分支。&quot;,
+        &quot;timing&quot;: &quot;推論期讀取及彙總分數，於離線 benchmark 比較偵測結果。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.3、§5 表 2–3、圖 2（L228–238、L266–277、L296–307、L333–344、L363–375、L383、L393）。以已替換 Qwen3-Embedding-0.6B 的設定為直接對照，加入 Strided Window Pooling 後，長篇 Aegis-2.0 的 LE／FE AUROC 從 0.722／0.828 變為 0.828／0.853，中篇從 0.782／0.829 變為 0.808／0.823。長篇 HaluBench 從 0.607／0.522 變為 0.562／0.484，中篇從 0.649／0.599 變為 0.632／0.568。數值皆為兩個 backbone 的平均。表 2 的長篇 Aegis-2.0 最佳 LE 0.828 與最佳 FE 0.886 分屬不同設定。&quot;,
+        &quot;missing&quot;: &quot;分數排序與彙總只改變 probe 的偵測結果。未報告受控生成、實際處置或其下游任務成效。HaluBench 的負結果屬偵測評測，無法據此成立正式介入設定。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Aegis-2.0 與 HaluBench 的保留樣本、風險標籤及各設定的連續偵測分數。&quot;,
+        &quot;output&quot;: &quot;按輸入長度及任務分組的 AUROC、95% bootstrap confidence intervals，以及不同偵測設定的比較。&quot;,
+        &quot;model&quot;: &quot;兩個 4B 文字模型家族及其外接偵測器。&quot;,
+        &quot;timing&quot;: &quot;離線 benchmark 評測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2.3、§3、§5 表 1–3、圖 1–2（L102–118、L182–198、L239–375）。評測分為短篇（≤256 tokens）、中篇（257–1000 tokens）及長篇（&gt;1000 tokens），最長為 6459 tokens。表 2 長篇 Aegis-2.0 的 Short Bank LE AUROC 為 0.554，95% CI 為 [0.501, 0.601]，加入完整調整後為 0.828，95% CI 為 [0.790, 0.861]。表 3 中篇 HaluBench 的 Mixed-Length Bank LE AUROC 為 0.853，95% CI 為 [0.823, 0.880]，Dual Bank 為 0.649，95% CI 為 [0.605, 0.693]。&quot;,
+        &quot;missing&quot;: &quot;AUROC 衡量風險排序能力。原文明示未選定二元處置門檻，缺實際阻擋、放行、拒答或修正後的交付結果及其對照。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;已驗證內部讀數與偵測分數的區辨能力，但缺少由風險讀數決定實際處置、改變受控模型或交付輸出，以及量測處置後任務效果的完整連結。§2.2 明示僅評估連續分數，§6 的部署建議未附實際處置結果。&quot;,
+    &quot;missing&quot;: [
+      &quot;pi&quot;,
+      &quot;U&quot;,
+      &quot;E&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.06&quot;,
+        &quot;relation&quot;: &quot;讀數元件相符&quot;,
+        &quot;reason&quot;: &quot;§2.2 的 kNNGuard LE 以有標籤的內部表徵進行 kNN 非參數分類，符合 nonlinear probe 定義。其輸出只用於偵測評測。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.04&quot;,
+        &quot;relation&quot;: &quot;次要讀數元件相符&quot;,
+        &quot;reason&quot;: &quot;§2.2 式（2）以兩個有標籤群組的類別分離程度計算 Fisher discriminant ratio，作為不同層讀數的彙總依據，未另行擬合分類參數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;部分相符&quot;,
+        &quot;reason&quot;: &quot;§4.3 的 Top-2 Mean pooling 涉及風險分數排序與選取，但作用範圍限於偵測器內部的分數彙總，未決定模型交付內容。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1:conditional routing&quot;,
+        &quot;relation&quot;: &quot;操作相近&quot;,
+        &quot;reason&quot;: &quot;§4.1 的 Length-Routed Dual Bank 具有條件式分流結構，分流依據為輸入長度，未由合格的內部解釋讀數觸發。§2.2 的 FE 分支選擇同樣只改變偵測分數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;限診斷統計相符&quot;,
+        &quot;reason&quot;: &quot;§3 比較不同輸入長度下的內部表徵相似度與距離，提供分布偏移診斷。該分析未直接決定受控模型的介入，依 G11 不據此成立正式設定。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 9,
+        &quot;line_end&quot;: 9,
+        &quot;quote&quot;: &quot;arXiv:2611.27084v1 [cs.LG] 20 Nov 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 10,
+        &quot;line_end&quot;: 10,
+        &quot;quote&quot;: &quot;Auditing and Adapting kNNGuard for Long-Context Prompts&quot;
+      },
+      {
+        &quot;line_start&quot;: 11,
+        &quot;line_end&quot;: 11,
+        &quot;quote&quot;: &quot;Niccolò Ronchetti&quot;
+      },
+      {
+        &quot;line_start&quot;: 61,
+        &quot;line_end&quot;: 61,
+        &quot;quote&quot;: &quot;Non-parametric $k$ NN search over hidden states&quot;
+      },
+      {
+        &quot;line_start&quot;: 76,
+        &quot;line_end&quot;: 76,
+        &quot;quote&quot;: &quot;we compute its Fisher discriminant ratio&quot;
+      },
+      {
+        &quot;line_start&quot;: 88,
+        &quot;line_end&quot;: 88,
+        &quot;quote&quot;: &quot;into a single risk score&quot;
+      },
+      {
+        &quot;line_start&quot;: 90,
+        &quot;line_end&quot;: 90,
+        &quot;quote&quot;: &quot;using vectors from an external sentence encoder rather than LLM hidden states.&quot;
+      },
+      {
+        &quot;line_start&quot;: 100,
+        &quot;line_end&quot;: 100,
+        &quot;quote&quot;: &quot;we evaluate the continuous risk scores directly across all operating points using the Area Under the Receiver Operating Characteristic curve (AUROC).&quot;
+      },
+      {
+        &quot;line_start&quot;: 118,
+        &quot;line_end&quot;: 118,
+        &quot;quote&quot;: &quot;Table 1: Length-segmented AUROC of standard kNNGuard LE and kNNGuard FE&quot;
+      },
+      {
+        &quot;line_start&quot;: 208,
+        &quot;line_end&quot;: 208,
+        &quot;quote&quot;: &quot;we evaluate three modular, training-free adaptations:&quot;
+      },
+      {
+        &quot;line_start&quot;: 241,
+        &quot;line_end&quot;: 241,
+        &quot;quote&quot;: &quot;Table 2: Progressive ablation study on Long ( $&gt;1000$ -token) inputs averaged across Qwen3.5-4B and Gemma-4-E4B-it.&quot;
+      },
+      {
+        &quot;line_start&quot;: 249,
+        &quot;line_end&quot;: 249,
+        &quot;quote&quot;: &quot;Baseline (Short Bank)&quot;
+      },
+      {
+        &quot;line_start&quot;: 250,
+        &quot;line_end&quot;: 250,
+        &quot;quote&quot;: &quot;0.554 [0.501, 0.601]&quot;
+      },
+      {
+        &quot;line_start&quot;: 264,
+        &quot;line_end&quot;: 264,
+        &quot;quote&quot;: &quot;0.886 [0.855, 0.914]&quot;
+      },
+      {
+        &quot;line_start&quot;: 274,
+        &quot;line_end&quot;: 274,
+        &quot;quote&quot;: &quot;0.828 [0.790, 0.861]&quot;
+      },
+      {
+        &quot;line_start&quot;: 292,
+        &quot;line_end&quot;: 292,
+        &quot;quote&quot;: &quot;0.607 [0.563, 0.653]&quot;
+      },
+      {
+        &quot;line_start&quot;: 304,
+        &quot;line_end&quot;: 304,
+        &quot;quote&quot;: &quot;0.562 [0.516, 0.607]&quot;
+      },
+      {
+        &quot;line_start&quot;: 308,
+        &quot;line_end&quot;: 308,
+        &quot;quote&quot;: &quot;Table 3: Progressive ablation study on Medium ( $257$ – $1000$ -token) inputs averaged across Qwen3.5-4B and Gemma-4-E4B-it.&quot;
+      },
+      {
+        &quot;line_start&quot;: 352,
+        &quot;line_end&quot;: 352,
+        &quot;quote&quot;: &quot;Mixed-Length Bank&quot;
+      },
+      {
+        &quot;line_start&quot;: 353,
+        &quot;line_end&quot;: 353,
+        &quot;quote&quot;: &quot;0.853 [0.823, 0.880]&quot;
+      },
+      {
+        &quot;line_start&quot;: 359,
+        &quot;line_end&quot;: 359,
+        &quot;quote&quot;: &quot;0.649 [0.605, 0.693]&quot;
+      },
+      {
+        &quot;line_start&quot;: 389,
+        &quot;line_end&quot;: 389,
+        &quot;quote&quot;: &quot;fusing the uninformative embedding branch with kNNGuard LE actively degrades kNNGuard FE on HaluBench whenever LE is above chance.&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目與正文題名一致，作者為 Niccolò Ronchetti。首頁確認 arXiv:2611.27084v1 首次公開於 2026-11-20，符合年份門檻，所附原文未提供正式出版資訊。§2.2 的 kNNGuard LE 具有合格的非參數 probe 讀數。§4–5 逐項比較 Mixed-Length Bank、Length-Routed Dual Bank、Qwen3-Embedding-0.6B 替換及 Strided Window Pooling，均以連續風險分數的 AUROC 評估偵測能力。作者明確選擇不將分數轉換為二元預測，亦未驗證依分數實際阻擋、放行、拒答或修正生成內容的結果。依 G02、T15、T21 與 S03，這些改動限於偵測工具及其評分流程，符合 criterion-2。外部 Embedding-kNN 分支單獨使用時另受 G05 限制。由於具有可重用的內部讀數、偵測器設計、分層評測及負結果，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2611.27084v1&quot;,
+    &quot;source_sha256&quot;: &quot;2b5d963dea208c88d590e5a340a22353f32f7683ffd06c417a95bbdca57e72e9&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2611.27084v1&quot;,
+    &quot;research_purpose&quot;: &quot;安全與可靠性評估。研究長篇輸入下 kNNGuard 在內容安全及 RAG hallucination 偵測任務的區辨能力，評估免微調的偵測器調整是否改善長篇輸入的風險排序，並比較不同任務的適用限制。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

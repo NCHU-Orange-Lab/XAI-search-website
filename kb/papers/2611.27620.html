@@ -2,8 +2,257 @@
   &quot;id&quot;: &quot;2611.27620&quot;,
   &quot;title&quot;: &quot;Sketch2TikZ: Multi-Reward Reinforcement Learning for Converting Hand-Drawn Sketches to Executable TikZ&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2611.27620&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;uncertain&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2611.27620&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;Sketch2TikZ 的四種 task-specific reward、GRPO 分階段訓練、草圖轉 TikZ 的跨資料集評測，以及 proxy reward 與獨立品質評分的比較。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;生成完成的 TikZ 程式碼、ChkTeX 回報的結構警告數及 pdflatex 編譯成功與否。&quot;,
+        &quot;output&quot;: &quot;Code-Structure reward（Rcs），結合結構警告的指數衰減分數與成功編譯的額外 reward。&quot;,
+        &quot;model&quot;: &quot;Sketch2TikZ vision-language policy，外接 ChkTeX 與 pdflatex。&quot;,
+        &quot;timing&quot;: &quot;RL 訓練期間，候選程式碼生成後計分。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.3.1 式（3）、§5.2、表 3（L245–263、L492–498、L521–524）。單獨使用 Rcs 的 CSR 為 0.9978、ImageSim 為 0.7746、CodeSim 為 0.7283、CharSim 為 0.4771，收斂需 1.25×10³ steps。表 4（L580）顯示平均 reward 從 0.86 升至 0.96，但 Gold Score 從 2.84 降至 2.56。&quot;,
+        &quot;missing&quot;: &quot;警告數和編譯結果均取自完成的程式碼，未讀取生成模型的內部狀態。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;輸入草圖與生成程式碼渲染圖，透過現成 OCR 取得文字及 bounding boxes。&quot;,
+        &quot;output&quot;: &quot;OCR reward（Rocr），以文字相似度、空間重疊與中心距離進行 Hungarian matching 後彙總。&quot;,
+        &quot;model&quot;: &quot;Sketch2TikZ vision-language policy 與外部現成 OCR engine。&quot;,
+        &quot;timing&quot;: &quot;RL 訓練期間，完成渲染後計分，可用於單一、聯合或分階段訓練。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.3.2 式（4）至（7）、表 3（L267–298、L521–525）。單獨使用 Rocr 的 CSR 為 0.9722、ImageSim 為 0.8093、CodeSim 為 0.7642、CharSim 為 0.5931，收斂需 2.47×10³ steps。表 4（L581）顯示平均 reward 從 0.47 升至 0.51，Gold Score 從 2.84 降至 2.77。&quot;,
+        &quot;missing&quot;: &quot;OCR 為外部現成工具，文字與位置均由輸入和最終渲染圖取得，依 G05 缺少合格的同系統內部讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;輸入草圖與最終渲染圖的 CleanDIFT 特徵、顯著點對應及各點的空間鄰域。&quot;,
+        &quot;output&quot;: &quot;CleanDIFT reward（Rcd），以對應點的平均鄰域重疊比例衡量拓撲一致性。&quot;,
+        &quot;model&quot;: &quot;Sketch2TikZ vision-language policy 與既有 CleanDIFT 特徵模型。原文未記載為本文另行訓練或微調 CleanDIFT。&quot;,
+        &quot;timing&quot;: &quot;RL 訓練期間，渲染後計分。主設定於第二階段使用。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.3.3 式（8）、表 3（L299–318、L521–527、L533）。單獨使用 Rcd 的 CSR 為 0.9671、ImageSim 為 0.8289、CodeSim 為 0.7661、CharSim 為 0.5735，收斂需 1.86×10³ steps。表 4（L583）顯示 ImageSim 從 0.8139 升至 0.8289，Gold Score 從 2.84 降至 2.81。&quot;,
+        &quot;missing&quot;: &quot;特徵來自外部既有 CleanDIFT，未證實與被更新的生成模型具有 G05 所要求的同系統關係。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;輸入草圖與生成程式碼渲染圖在凍結視覺模型中的 dense spatial feature maps。&quot;,
+        &quot;output&quot;: &quot;Self-Similarity reward（Rss），透過局部 max-pooling 及 channel-wise cosine similarity 彙總視覺一致性。&quot;,
+        &quot;model&quot;: &quot;Sketch2TikZ vision-language policy，外部視覺模型以 CLIP、DINO、OpenCLIP 為例。生成模型內建的 SigLIP 負責輸入編碼。&quot;,
+        &quot;timing&quot;: &quot;RL 訓練期間，渲染後計分。主設定於第一階段與 Rcs 共同使用。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2、§3.3.4 式（9）、表 3（L213–218、L319–336、L521–526）。單獨使用 Rss 的 CSR 為 0.9652、ImageSim 為 0.8226、CodeSim 為 0.7549、CharSim 為 0.5815，收斂需 1.54×10³ steps。表 4（L582）顯示平均 reward 從 0.59 升至 0.66，Gold Score 從 2.84 升至 2.85。&quot;,
+        &quot;missing&quot;: &quot;雖然計算涉及中間層特徵，原文指定的來源是外部凍結視覺模型，依 G05 不構成受控生成模型的合格讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;SFT 初始化的 policy、每個輸入生成的候選 TikZ 程式碼，以及 Rcs、Rocr、Rss、Rcd 的不同組合。&quot;,
+        &quot;output&quot;: &quot;以 GRPO 的相對 reward 更新 projection adapter 與 language decoder。聯合設定採固定權重，分階段設定在前一階段收斂後切換 reward 組合。&quot;,
+        &quot;model&quot;: &quot;凍結 SigLIP encoder、兩層 MLP adapter，以及 TinyLlama-1.1B 或 DeepSeek-Coder-1.3B decoder，從 DeTikZify checkpoint 開始進行 SFT。&quot;,
+        &quot;timing&quot;: &quot;SkeTikZ 的 SFT 完成後進行 RL 訓練，SFT 與 RL 的 batch size 均為 16。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2、§4.1–4.2、§5.2、表 3（L206–243、L369–377、L406–431、L518–535、L587–589）。以下依序列 CSR、ImageSim、CodeSim、CharSim、收斂步數（×10³）。四項聯合為 0.9812、0.8372、0.7436、0.6197、3.57。Rcs+Rss→Rocr 為 0.9873、0.8219、0.7355、0.6257、3.15。Rcs+Rcd→Rocr 為 0.9938、0.8354、0.7488、0.6347、3.46。表 1 採用的 Rcs+Rss→Rcd 為 0.9988、0.8448、0.7598、0.6487、3.03。Rcs+Rcd→Rss→Rocr 為 0.9975、0.8377、0.7603、0.6396、4.31。Rcs+Rss→Rcd→Rocr 為 0.9982、0.8441、0.7665、0.6483、4.67。最後一項的 CodeSim 最高，主設定的 CSR、ImageSim 與 CharSim 最高。&quot;,
+        &quot;missing&quot;: &quot;所有 reward 組合均由最終輸出檢查或外部模型評分構成。原文未提供合格內部讀數決定 reward、權重或階段切換的證據。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;SkeTikZ 的 3,231 筆草圖與 TikZ 配對資料所採標準切分，以及 FlowChart-3b 的 70 個 zero-shot 評測案例。&quot;,
+        &quot;output&quot;: &quot;CSR、ImageSim、CodeSim、CharSim。CSR 為成功編譯比例，ImageSim 評估成功編譯的圖，CodeSim 使用 CodeT5 的 256 維 embedding，CharSim 使用 ROUGE-1。FlowChart-3b 缺參考程式碼，未報 CodeSim。&quot;,
+        &quot;model&quot;: &quot;Sketch2TikZ-TL、Sketch2TikZ-DS 的 SFT 與 RL 設定，另與 DeTikZify、LLaVA-Next、Qwen-3、GPT-5、GPT-4o、GPT-4o-mini 比較。&quot;,
+        &quot;timing&quot;: &quot;訓練完成後進行生成評測，每個輸入的候選生成數設為 10。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.1、§5.1、表 1（L348–359、L375–405、L435–453、L477–480）。SkeTikZ 依 CSR、ImageSim、CodeSim、CharSim 排列，TL 的 SFT 為 0.969、0.8027、0.7894、0.5638，RL 為 0.9975、0.8324、0.7495、0.6302。DS 的 SFT 為 0.9724、0.8139、0.7966、0.5883，RL 為 0.9988、0.8448、0.7598、0.6487。兩個模型的 CodeSim 均下降。FlowChart-3b 依 CSR、ImageSim、CharSim 排列，TL 的 SFT 為 0.905、0.7635、0.6092，RL 為 0.936、0.8066、0.6247。DS 的 SFT 為 0.928、0.7889、0.6043，RL 為 0.945、0.8205、0.6349。&quot;,
+        &quot;missing&quot;: &quot;訓練後的實際任務效果已有量化證據。原文僅說明候選數量，未提供推論時選取候選的具體訊號或合格讀數驅動選答的對照結果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;RL 訓練各階段開始及結束時的平均 proxy reward、ImageSim、輸入草圖與最終渲染圖。&quot;,
+        &quot;output&quot;: &quot;LLM evaluator 給出的 0 至 5 分 Gold Score，以及 ImageSim 和 Gold Score 的階段變化。&quot;,
+        &quot;model&quot;: &quot;Sketch2TikZ policy 與外部 LLM evaluator，原文未指明 evaluator 的模型名稱。&quot;,
+        &quot;timing&quot;: &quot;於 RL 微調各階段開始及收斂後進行品質評估。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5.3、表 4（L567–586、L603–628）。Rcs+Rss 階段的 ImageSim 從 0.8139 升至 0.8295，Gold Score 從 2.84 升至 2.93。接續 Rcd 後，ImageSim 從 0.8295 升至 0.8448，Gold Score 從 2.93 升至 3.15。再加入 Rocr 階段後，平均 reward 從 0.71 升至 0.76，ImageSim 從 0.8448 降至 0.8441，Gold Score 維持 3.15。表 4 最後一列將 ImageSim 差值列為 -0.007，依該列起訖值計算應為 -0.0007，兩者不一致。&quot;,
+        &quot;missing&quot;: &quot;Gold Score 僅比較最終渲染品質，未評讀中間推理或內部狀態，也未用於後續 policy 更新。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;已證實 reward 驅動生成模型參數更新及任務表現變化。缺少來自受控生成模型或合格同系統模型的 interpretability readout。評測時雖生成 10 個候選，原文未交代依合格內部讀數選取候選的規則及其獨立效果。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;pi1/becomes objective&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.2、§4.2 將各項 reward 納入 GRPO objective，依候選間的相對 reward 更新 policy。控制方式相符，但 reward 來源未通過正式讀數條件。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/reward / preference signal&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;四種計分結果直接用於 RL 的 reward 與 advantage estimation。若有合格讀數，這類直接寫入位置對應 mech.02。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/gradient update&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.2 說明 GRPO 微調 projection adapter 與 language decoder，視覺 encoder 保持凍結。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;計算形式相近，來源不符&quot;,
+        &quot;reason&quot;: &quot;Rss 計算外部凍結視覺模型的 dense feature cosine similarity，Rcd 使用既有 CleanDIFT 特徵建立空間對應。依 G05，取用外部現成模型特徵構成 RL reward 不符合本類的同系統讀取要求。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.12&quot;,
+        &quot;relation&quot;: &quot;評估用途相近，讀取對象不符&quot;,
+        &quot;reason&quot;: &quot;§5.3 的 LLM evaluator 評讀輸入草圖與最終渲染圖，僅提供訓練前後的 Gold Score。依 G08，未評讀中間推理過程，也未據此更新 policy。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;arXiv:2611.27620v1  [cs.CV]  20 Nov 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 5,
+        &quot;line_end&quot;: 5,
+        &quot;quote&quot;: &quot;Sketch2TikZ: Multi-Reward Reinforcement&quot;
+      },
+      {
+        &quot;line_start&quot;: 208,
+        &quot;line_end&quot;: 208,
+        &quot;quote&quot;: &quot;comprising a frozen high-resolution visual encoder, a projection adapter,&quot;
+      },
+      {
+        &quot;line_start&quot;: 235,
+        &quot;line_end&quot;: 235,
+        &quot;quote&quot;: &quot;by sampling multiple candidate outputs per input prompt and updating the policy based on&quot;
+      },
+      {
+        &quot;line_start&quot;: 242,
+        &quot;line_end&quot;: 242,
+        &quot;quote&quot;: &quot;efficiently fine-tune the adapter and language decoder while maximising both compilability&quot;
+      },
+      {
+        &quot;line_start&quot;: 250,
+        &quot;line_end&quot;: 250,
+        &quot;quote&quot;: &quot;We first employ ChkTeX [36], a lightweight static LaTeX analysis tool&quot;
+      },
+      {
+        &quot;line_start&quot;: 255,
+        &quot;line_end&quot;: 255,
+        &quot;quote&quot;: &quot;we additionally evaluate binary compilation success C(Y ) ∈ {0,1}&quot;
+      },
+      {
+        &quot;line_start&quot;: 273,
+        &quot;line_end&quot;: 273,
+        &quot;quote&quot;: &quot;extracted from the input sketch Is after pre-processing using an off-the-shelf OCR engine.&quot;
+      },
+      {
+        &quot;line_start&quot;: 308,
+        &quot;line_end&quot;: 308,
+        &quot;quote&quot;: &quot;we leverage noise-free CleanDIFT [32] features,&quot;
+      },
+      {
+        &quot;line_start&quot;: 317,
+        &quot;line_end&quot;: 317,
+        &quot;quote&quot;: &quot;define the CleanDIFT reward Rcd as the mean neighbourhood overlap ratio:&quot;
+      },
+      {
+        &quot;line_start&quot;: 321,
+        &quot;line_end&quot;: 321,
+        &quot;quote&quot;: &quot;semantic space using an ensemble of frozen vision foundation models Φ (e.g., CLIP [25],&quot;
+      },
+      {
+        &quot;line_start&quot;: 322,
+        &quot;line_end&quot;: 322,
+        &quot;quote&quot;: &quot;DINO [5], and OpenCLIP [6])&quot;
+      },
+      {
+        &quot;line_start&quot;: 377,
+        &quot;line_end&quot;: 377,
+        &quot;quote&quot;: &quot;to 10, enabling more robust selection during evaluation.&quot;
+      },
+      {
+        &quot;line_start&quot;: 424,
+        &quot;line_end&quot;: 424,
+        &quot;quote&quot;: &quot;Rtotal(x,y) = λcsRcs + λocrRocr + λcdRcd + λssRss (10)&quot;
+      },
+      {
+        &quot;line_start&quot;: 430,
+        &quot;line_end&quot;: 430,
+        &quot;quote&quot;: &quot;more specialised reward signals, while omitting the coarse-stage rewards allowing the&quot;
+      },
+      {
+        &quot;line_start&quot;: 440,
+        &quot;line_end&quot;: 440,
+        &quot;quote&quot;: &quot;Model Params SkeTikZ [26] FlowChart-3b [4] CSR↑ ImageSim ↑ CodeSim↑ CharSim↑ CSR↑ ImageSim ↑ CharSim↑&quot;
+      },
+      {
+        &quot;line_start&quot;: 450,
+        &quot;line_end&quot;: 450,
+        &quot;quote&quot;: &quot;Ours-TL (SFT) 1.1B 0.969 0.8027 0.7894 0.5638 0.905 0.7635 0.6092&quot;
+      },
+      {
+        &quot;line_start&quot;: 451,
+        &quot;line_end&quot;: 451,
+        &quot;quote&quot;: &quot;Ours-DS (SFT) 1.3B 0.9724 0.8139 0.7966 0.5883 0.928 0.7889 0.6043&quot;
+      },
+      {
+        &quot;line_start&quot;: 452,
+        &quot;line_end&quot;: 452,
+        &quot;quote&quot;: &quot;Ours-TL (RL) 1.1B 0.9975 0.8324 0.7495 0.6302 0.936 0.8066 0.6247&quot;
+      },
+      {
+        &quot;line_start&quot;: 453,
+        &quot;line_end&quot;: 453,
+        &quot;quote&quot;: &quot;Ours-DS (RL) 1.3B 0.9988 0.8448 0.7598 0.6487 0.945 0.8205 0.6349&quot;
+      },
+      {
+        &quot;line_start&quot;: 529,
+        &quot;line_end&quot;: 529,
+        &quot;quote&quot;: &quot;Rcs+Rocr+Rss+Rcd 0.9812 0.8372 0.7436 0.6197 3.57&quot;
+      },
+      {
+        &quot;line_start&quot;: 533,
+        &quot;line_end&quot;: 533,
+        &quot;quote&quot;: &quot;Rcs+Rss→Rcd 0.9988 0.8448 0.7598 0.6487 3.03 (1.45+1.58)&quot;
+      },
+      {
+        &quot;line_start&quot;: 535,
+        &quot;line_end&quot;: 535,
+        &quot;quote&quot;: &quot;Rcs+Rss→Rcd→Rocr 0.9982 0.8441 0.7665 0.6483 4.67 (1.35+1.58+1.74)&quot;
+      },
+      {
+        &quot;line_start&quot;: 585,
+        &quot;line_end&quot;: 585,
+        &quot;quote&quot;: &quot;Rcs+Rss→Rcd 0.73 → 0.81 0.8295 → 0.8448 2.93 → 3.15 0.0153 / 0.22&quot;
+      },
+      {
+        &quot;line_start&quot;: 586,
+        &quot;line_end&quot;: 586,
+        &quot;quote&quot;: &quot;Rcs+Rss→Rcd→Rocr 0.71 → 0.76 0.8448 → 0.8441 3.15 → 3.15 -0.007 / 0.00&quot;
+      },
+      {
+        &quot;line_start&quot;: 589,
+        &quot;line_end&quot;: 589,
+        &quot;quote&quot;: &quot;Rss → Rcd and it is used for comparison in Table 1.&quot;
+      },
+      {
+        &quot;line_start&quot;: 615,
+        &quot;line_end&quot;: 615,
+        &quot;quote&quot;: &quot;the input sketch (reference) and the corresponding rendered TikZ output (candidate), the&quot;
+      },
+      {
+        &quot;line_start&quot;: 618,
+        &quot;line_end&quot;: 618,
+        &quot;quote&quot;: &quot;The model assigns a scalar score on a discrete scale from 0 to 5&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁確認 arXiv:2611.27620v1 首次公開於 2026-11-20，符合年份門檻，所附原文未確認正式出版資訊。§3.2–3.3、§4.2 與表 1、表 3 證實 Sketch2TikZ 透過 GRPO 更新生成模型，並量測實際生成結果。主設定 Rcs+Rss→Rcd 使用最終程式碼的靜態檢查與編譯結果，以及外部視覺模型對草圖和渲染結果計算的特徵相似度與空間關係。其餘設定加入的 Rocr 同樣來自現成外部 OCR。依 G04、G05，這些訊號均未構成合格的同系統 interpretability readout。模型內建的 SigLIP 僅負責一般輸入編碼，未見其內部讀數另行決定 reward 或介入。表 4 的 LLM evaluator 僅評估最終渲染結果，依 G08 不構成 read.12。各 reward 設計、分階段訓練及 proxy over-optimization 評測具有可重用價值，因此列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2611.27620v1&quot;,
+    &quot;source_sha256&quot;: &quot;6252426061c79e15ef4bc7fab2662b31199b79eaa953a33c8b8ee42854a40dfe&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2611.27620v1&quot;,
+    &quot;research_purpose&quot;: &quot;提升手繪草圖轉換為可執行 TikZ 程式碼的編譯成功率、視覺一致性與文字正確性，並比較單一、聯合及分階段 reward 設計對訓練收斂與 proxy over-optimization 的影響。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>
