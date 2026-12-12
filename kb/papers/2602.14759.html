@@ -2,7 +2,7 @@
   &quot;id&quot;: &quot;2602.14759&quot;,
   &quot;title&quot;: &quot;Inner Loop Inference for Pretrained Transformers: Unlocking Latent Capabilities Without Training&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2602.14759&quot;,
-  &quot;status&quot;: &quot;待規則裁定&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;excluded&quot;,
   &quot;history&quot;: [
     {
@@ -14,40 +14,111 @@
   &quot;source_note&quot;: &quot;Loop range is chosen by a WinoGrande accuracy sweep (Sec. IV-B, Fig. 1); looping and interpolation (Eqs. 5-12, incl. auto-alignment) are fixed operators; the logit-lens refinement view only motivates (Sec. I); no interpretability readout drives a decision.&quot;,
   &quot;review&quot;: {
     &quot;id&quot;: &quot;2602.14759&quot;,
-    &quot;status&quot;: &quot;rule_pending&quot;,
-    &quot;component&quot;: &quot;推論期 inner looping（middle-looping 的 s、e、R 參數）、三種 hidden-state 內插正則化（Uniform、Moving average、Auto-alignment）、matched-magnitude noise 對照，以及 Gemma 2 與 Llama 3 在六個 benchmark 上的評測。&quot;,
-    &quot;gap&quot;: &quot;待裁定 Auto-alignment 的內積權重與 baseline 狀態內插是否屬 read.10 合格讀數；若不算，全篇只剩以任務準確率掃描選層，缺合格讀數。&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;推論期 middle-looping 的層區間與重複次數設定、Uniform、Moving average、Auto-alignment 三種 hidden-state 內插方法、matched-magnitude noise 對照，以及 Gemma 2 與 Llama 3 在六個 benchmark 上的評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;預訓練 Transformer 的 hidden state、候選起訖層區間、重複次數 R，以及 WinoGrande 的任務準確率。&quot;,
+        &quot;output&quot;: &quot;各模型固定使用的 middle-looping 層區間與 block 執行順序。Gemma 2-2B 選定第 10–13 層。&quot;,
+        &quot;model&quot;: &quot;文字模態的 Gemma 2-2B、Gemma 2-9B 與 Llama 3-8B。&quot;,
+        &quot;timing&quot;: &quot;先在 WinoGrande 以 Uniform 掃描候選區間，後續 benchmark 固定使用各模型選出的區間，推論時依預設順序重複執行 blocks。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §II-A 式 (5)、§IV-B、圖 1（L66–80、L146、L279–281）。圖 1 以 baseline accuracy 0.6875 為比較基準。其他模型選出的區間約位於網路相對深度 40–60%。&quot;,
+        &quot;missing&quot;: &quot;選層依據為逐一試做方法自身設定後的任務準確率，屬超參數調整，缺合格的內部讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;指定中段 blocks 的輸入 hidden state 與預設重複次數。&quot;,
+        &quot;output&quot;: &quot;Naive looping 直接將當次 block 區間的輸出交給下一次重複計算，不使用歷次狀態快取內插。&quot;,
+        &quot;model&quot;: &quot;Gemma 2-2B 的 Transformer 中段 blocks。&quot;,
+        &quot;timing&quot;: &quot;推論期重複執行。§IV-A 的診斷實驗設定 R = 3。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §II-B 式 (8)、§IV-A（L95–100、L277–278）。WinoGrande 全部起訖層組合的準確率均低於 baseline，部分設定接近隨機猜測。原文未列各組合的確切數值。&quot;,
+        &quot;missing&quot;: &quot;固定遞迴缺合格讀數。此實驗用於診斷未正則化重複計算造成的退化。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;標準前向取得的 baseline hidden state 與截至當次的全部 loop hidden states。&quot;,
+        &quot;output&quot;: &quot;Uniform 對所有快取狀態取等權平均，得到交給後續計算的 regularized hidden state。&quot;,
+        &quot;model&quot;: &quot;Gemma 2-2B、Gemma 2-9B、Llama 3-8B 的 residual stream。&quot;,
+        &quot;timing&quot;: &quot;推論期間每次 loop 邊界。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §II-B 式 (7)、(9)，§IV-C 表 I（L83–94、L101–106、L147–164、L178–185、L282–285）。Gemma 2-2B 在 WinoGrande 5-shot 的 accuracy 為 69.53 ± 1.29%，baseline 為 68.75 ± 1.30%，Noise 為 68.51 ± 1.31%。ARC Easy 0-shot 則為 80.01 ± 0.82%，低於 baseline 的 80.30 ± 0.82%。&quot;,
+        &quot;missing&quot;: &quot;等權平均屬架構內建殘差混合，沒有獨立診斷或選擇性控制，依 G06 不構成 read.10。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;baseline hidden state、當次 loop 輸出與固定內插係數 η。&quot;,
+        &quot;output&quot;: &quot;Moving average 以 η 和 1−η 分別加權 baseline 與當次輸出，形成 regularized hidden state。&quot;,
+        &quot;model&quot;: &quot;Gemma 2-2B、Gemma 2-9B、Llama 3-8B 的 residual stream。&quot;,
+        &quot;timing&quot;: &quot;推論期間每次 loop 邊界。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §II-B 式 (10)、§IV-C 表 I（L107–112、L157–164、L220–233）。Gemma 2-2B 在 WinoGrande 5-shot 的 accuracy 為 69.06 ± 1.30%，baseline 為 68.75 ± 1.30%。GSM8K 5-shot 為 26.38 ± 1.21%，baseline 為 25.02 ± 1.19%，Noise 為 24.79 ± 1.19%。Gemma 2-9B 在 GSM8K 則為 68.39 ± 1.28%，略低於 baseline 的 68.46 ± 1.28%。原文未列 η 的實際設定值。&quot;,
+        &quot;missing&quot;: &quot;固定比例內插屬架構內建殘差混合，缺合格的獨立讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;baseline hidden state 與截至當次的全部快取 hidden states。&quot;,
+        &quot;output&quot;: &quot;Auto-alignment 將 baseline 與各快取狀態的內積經 softmax 轉為混合權重，產生加權後的 hidden state。&quot;,
+        &quot;model&quot;: &quot;Gemma 2-2B、Gemma 2-9B、Llama 3-8B 的 residual stream。&quot;,
+        &quot;timing&quot;: &quot;推論期間每次 loop 邊界，依當次快取內容重新計算混合權重。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §II-B 式 (11)–(12)、§IV-C 表 I（L113–122、L157–177、L213–219、L269–275）。Gemma 2-2B 在 WinoGrande 5-shot 的 accuracy 為 68.98 ± 1.30%，baseline 為 68.75 ± 1.30%。Llama 3-8B 在 ARC Challenge 25-shot 為 60.07 ± 1.43%，baseline 為 59.73 ± 1.43%。同一模型在 MMLU 5-shot 為 34.06 ± 3.45%，低於 baseline 的 34.50 ± 3.47%。&quot;,
+        &quot;missing&quot;: &quot;依個案裁定 #148，內積與 softmax 屬跨步殘差混合的內建運算。權重雖隨狀態變動，仍缺獨立診斷或選擇性控制，不構成 read.10。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;標準前向、三種 regularized looping 與 matched-magnitude random noise 的模型輸出，以及有無 looping 的 hidden-state 軌跡。&quot;,
+        &quot;output&quot;: &quot;六個 benchmark 的 accuracy 比較、Noise 對照與單筆樣本的二維 PCA 軌跡圖。&quot;,
+        &quot;model&quot;: &quot;Gemma 2-2B、Gemma 2-9B 與 Llama 3-8B。表 I 的 GSM8K 僅列兩個 Gemma 模型。&quot;,
+        &quot;timing&quot;: &quot;推論與事後評測階段。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §III-B、§IV-C–D、表 I、圖 2（L129–142、L147–275、L282–291）。評測涵蓋 WinoGrande 5-shot、ARC Easy 0-shot、ARC Challenge 25-shot、GSM8K 5-shot、HellaSwag 10-shot、MMLU 5-shot。Gemma 2-2B 在 MMLU 的 baseline、Uniform、Moving average、Auto-alignment、Noise accuracy 依序為 53.93 ± 3.57%、54.49 ± 3.58%、54.35 ± 3.57%、54.13 ± 3.57%、53.97 ± 3.58%。表 I 亦有 Noise 與結構化方法持平或較高的個別結果，例如 Gemma 2-9B 的 GSM8K 中，Noise 為 68.33 ± 1.28%，Auto-alignment 為 68.31 ± 1.28%。圖 2 顯示隨機選取單筆樣本的軌跡偏移。&quot;,
+        &quot;missing&quot;: &quot;Noise 對照可檢驗結構化遞迴與同量級隨機擾動的結果差異，未驗證合格讀數的決策作用。PCA 僅供事後視覺化，未用於選層或調整介入。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;各設定均缺少獨立於架構內建遞迴與殘差混合運算的合格 interpretability readout。層區間由任務準確率掃描決定，PCA 分析未參與介入決策。&quot;,
     &quot;missing&quot;: [
       &quot;R&quot;
     ],
     &quot;mapping&quot;: [
       {
         &quot;target&quot;: &quot;read.10&quot;,
-        &quot;relation&quot;: &quot;待裁定&quot;,
-        &quot;reason&quot;: &quot;式 (11)–(12) 以 h^(0) 與各快取狀態的內積經 softmax 決定內插權重；read.10 含相似度與原始激活內插，但此處狀態來自方法本身的 loop 計算。&quot;
+        &quot;relation&quot;: &quot;計算形式相近，依 G06 不符合&quot;,
+        &quot;reason&quot;: &quot;§II-B 式 (7)、(9)–(12) 使用同一方法自身產生的快取 hidden states 進行平均、固定比例內插或內積加權。依個案裁定 #148，這些運算屬架構內建的遞迴殘差混合，沒有獨立診斷或選擇性控制。§IV-D 的 PCA 雖屬內部統計分析，也未驅動介入。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.09&quot;,
+        &quot;relation&quot;: &quot;僅研究動機相近&quot;,
+        &quot;reason&quot;: &quot;§I 引用 logit lens 的既有觀察解釋 logits refinement 假說，未以中間層解碼結果決定實際重複區間、次數或內插權重。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/scale / mask / reweight&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§II-B 式 (7)、(9)–(12) 對快取 hidden states 進行加權混合，操作可對照 scale / mask / reweight。此對照僅描述內插操作，不代表權重來源符合正式讀數條件。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/forward activation&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;§II-A–B 在推論期重複執行指定 Transformer blocks，並於 loop 邊界改變後續前向計算使用的 hidden state，作用位置可對照 forward activation。&quot;
       }
     ],
     &quot;roles&quot;: [
       &quot;π&quot;,
       &quot;U&quot;,
       &quot;M&quot;,
-      &quot;E&quot;
+      &quot;E&quot;,
+      &quot;V&quot;
     ],
     &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 2,
+        &quot;line_end&quot;: 2,
+        &quot;quote&quot;: &quot;INNER LOOP INFERENCE FOR PRETRAINED TRANSFORMERS: UNLOCKING LATENT CAPABILITIES WITHOUT TRAINING&quot;
+      },
       {
         &quot;line_start&quot;: 11,
         &quot;line_end&quot;: 11,
         &quot;quote&quot;: &quot;arXiv:2602.14759v2 [cs.LG] 02 Mar 2026&quot;
       },
       {
-        &quot;line_start&quot;: 114,
-        &quot;line_end&quot;: 114,
-        &quot;quote&quot;: &quot;We compute a score vector by aligning each cached state with the baseline state, and apply a softmax over these scores&quot;
+        &quot;line_start&quot;: 31,
+        &quot;line_end&quot;: 31,
+        &quot;quote&quot;: &quot;logit-lens readouts show that intermediate residual states already decode into meaningful “proto-predictions”&quot;
       },
       {
-        &quot;line_start&quot;: 280,
-        &quot;line_end&quot;: 280,
-        &quot;quote&quot;: &quot;For each model, we sweep all candidate layer intervals on WinoGrande.&quot;
+        &quot;line_start&quot;: 74,
+        &quot;line_end&quot;: 74,
+        &quot;quote&quot;: &quot;Blocks before $s$ are applied once, blocks in $\\{s,s+1,\\dots,e-1\\}$ are repeated $R$ times, and blocks after $e$ are applied once.&quot;
       },
       {
         &quot;line_start&quot;: 83,
@@ -55,16 +126,116 @@
         &quot;quote&quot;: &quot;This approach explicitly interpolates the looped hidden states with a baseline (non-looped) reference&quot;
       },
       {
-        &quot;line_start&quot;: 287,
-        &quot;line_end&quot;: 287,
-        &quot;quote&quot;: &quot;the noise ablation consistently underperforms the structured looping variants&quot;
+        &quot;line_start&quot;: 96,
+        &quot;line_end&quot;: 96,
+        &quot;quote&quot;: &quot;Naive looping omits the caching mechanism&quot;
+      },
+      {
+        &quot;line_start&quot;: 102,
+        &quot;line_end&quot;: 102,
+        &quot;quote&quot;: &quot;Average all cached states:&quot;
+      },
+      {
+        &quot;line_start&quot;: 108,
+        &quot;line_end&quot;: 108,
+        &quot;quote&quot;: &quot;Interpolate the current loop output with the baseline value:&quot;
+      },
+      {
+        &quot;line_start&quot;: 114,
+        &quot;line_end&quot;: 114,
+        &quot;quote&quot;: &quot;We compute a score vector by aligning each cached state with the baseline state, and apply a softmax over these scores&quot;
+      },
+      {
+        &quot;line_start&quot;: 147,
+        &quot;line_end&quot;: 147,
+        &quot;quote&quot;: &quot;TABLE I: Accuracy of the three regularized looping methods and the noise ablation across all benchmarks.&quot;
+      },
+      {
+        &quot;line_start&quot;: 160,
+        &quot;line_end&quot;: 160,
+        &quot;quote&quot;: &quot;68.75 ± 1.30&quot;
+      },
+      {
+        &quot;line_start&quot;: 161,
+        &quot;line_end&quot;: 161,
+        &quot;quote&quot;: &quot;69.53 ± 1.29&quot;
+      },
+      {
+        &quot;line_start&quot;: 162,
+        &quot;line_end&quot;: 162,
+        &quot;quote&quot;: &quot;69.06 ± 1.30&quot;
+      },
+      {
+        &quot;line_start&quot;: 163,
+        &quot;line_end&quot;: 163,
+        &quot;quote&quot;: &quot;68.98 ± 1.30&quot;
+      },
+      {
+        &quot;line_start&quot;: 164,
+        &quot;line_end&quot;: 164,
+        &quot;quote&quot;: &quot;68.51 ± 1.31&quot;
+      },
+      {
+        &quot;line_start&quot;: 223,
+        &quot;line_end&quot;: 223,
+        &quot;quote&quot;: &quot;25.02 ± 1.19&quot;
+      },
+      {
+        &quot;line_start&quot;: 225,
+        &quot;line_end&quot;: 225,
+        &quot;quote&quot;: &quot;26.38 ± 1.21&quot;
+      },
+      {
+        &quot;line_start&quot;: 271,
+        &quot;line_end&quot;: 271,
+        &quot;quote&quot;: &quot;34.50 ± 3.47&quot;
+      },
+      {
+        &quot;line_start&quot;: 274,
+        &quot;line_end&quot;: 274,
+        &quot;quote&quot;: &quot;34.06 ± 3.45&quot;
+      },
+      {
+        &quot;line_start&quot;: 278,
+        &quot;line_end&quot;: 278,
+        &quot;quote&quot;: &quot;All looped configurations perform worse than the baseline accuracy, with some settings collapsing to near-chance performance.&quot;
+      },
+      {
+        &quot;line_start&quot;: 280,
+        &quot;line_end&quot;: 280,
+        &quot;quote&quot;: &quot;For each model, we sweep all candidate layer intervals on WinoGrande.&quot;
+      },
+      {
+        &quot;line_start&quot;: 280,
+        &quot;line_end&quot;: 280,
+        &quot;quote&quot;: &quot;the best configuration corresponds to looping layers 10–13 (see Figure 1).&quot;
+      },
+      {
+        &quot;line_start&quot;: 281,
+        &quot;line_end&quot;: 281,
+        &quot;quote&quot;: &quot;For subsequent benchmarks, we keep these model-specific loop regions fixed instead of re-optimizing them per task.&quot;
+      },
+      {
+        &quot;line_start&quot;: 284,
+        &quot;line_end&quot;: 284,
+        &quot;quote&quot;: &quot;Additionally, as a control, we replace the loop-induced signal with matched-magnitude random noise.&quot;
+      },
+      {
+        &quot;line_start&quot;: 286,
+        &quot;line_end&quot;: 286,
+        &quot;quote&quot;: &quot;Llama-3-8B shows a more variable response across tasks&quot;
+      },
+      {
+        &quot;line_start&quot;: 289,
+        &quot;line_end&quot;: 289,
+        &quot;quote&quot;: &quot;using a 2D PCA projection of the latent states for a randomly selected sample.&quot;
       }
     ],
-    &quot;reason&quot;: &quot;書目題名與正文首頁一致，正文標示 arXiv:2602.14759v2（2026-03-02），符合年份門檻。§IV-B 的 loop 起訖層由 WinoGrande 準確率掃描選出，依「讀數界線」屬超參數調整，不算讀數；§I 的 logit lens refinement 觀點只作動機。§II-B 的 regularized looping 在推論時以 loop 邊界的 baseline hidden state h^(0) 與各次 loop 輸出內插（Uniform、Moving average 為固定權重；Auto-alignment 以 h^(0) 與各快取狀態的內積經 softmax 決定權重），表 I 報告對 baseline 的準確率變化。RULEPACK 的 read.10 列入「相似度與距離」及「另一次前向的原始激活本身（拿來覆寫或內插）」，但未說明同一次推論中、由方法自身 loop 計算產生的快取狀態與內積權重，是否算合格 interpretability readout，或只是固定運算子。此界線影響是否成立正式 loop，交使用者裁定。&quot;,
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致，書目所載首次公開年為 2026，正文確認版本為 arXiv:2602.14759v2（2026-03-02），符合年份門檻。所附原文未確認正式出版資訊。依個案裁定 #148 與 G06，§II-A 的 Naive looping 及 §II-B 的 Uniform、Moving average、Auto-alignment 均屬架構內建的遞迴殘差運算。即使 Auto-alignment 以內積與 softmax 計算隨狀態變動的混合權重，仍對所有 token 套用相同運算流程，缺少獨立診斷或選擇性控制，不構成 read.10。§IV-B 依 WinoGrande 準確率掃描選擇層區間，屬超參數調整。§I 的 logit lens 僅提供研究動機，§IV-D 的 PCA 僅作事後分析。全篇缺合格 interpretability readout，依 criterion-1 排除正式收錄。推論期重複計算、三種內插方法、Noise 對照及跨模型評測具可重用價值，列為候選。&quot;,
     &quot;source_url&quot;: &quot;https://arxiv.org/abs/2602.14759v2&quot;,
     &quot;source_sha256&quot;: &quot;2958ac99c4834898e87265666ab0cfdf1707bba445389936b7442a0b87afde46&quot;,
     &quot;source_version&quot;: &quot;https://arxiv.org/abs/2602.14759v2&quot;,
-    &quot;research_purpose&quot;: &quot;在不訓練的情況下，以推論期重複套用中段 Transformer block 延長 latent refinement，檢驗凍結預訓練模型能否因此提升準確率。&quot;,
+    &quot;research_purpose&quot;: &quot;研究凍結預訓練 Transformer 是否能透過推論期重複執行中段 blocks 與 hidden-state 內插，延長 latent refinement、穩定表徵變化並提升推理及知識任務準確率。&quot;,
     &quot;proposals&quot;: []
   }
-}</pre><p><a href="../class-read.10.html">查有 read.10 · 模型內部統計量 的正式 loop</a></p></main></html>
+}</pre><p><a href="../class-read.10.html">查有 read.10 · 模型內部統計量 的正式 loop</a></p><p><a href="../class-read.09.html">查有 read.09 · 中間表徵解碼 的正式 loop</a></p></main></html>
