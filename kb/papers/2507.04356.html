@@ -2,36 +2,76 @@
   &quot;id&quot;: &quot;2507.04356&quot;,
   &quot;title&quot;: &quot;Mission-Aligned Learning-Informed Control of Autonomous Systems: Formulation and Foundations&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2507.04356&quot;,
-  &quot;status&quot;: &quot;待規則裁定&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
   &quot;source_note&quot;: &quot;&quot;,
   &quot;review&quot;: {
     &quot;id&quot;: &quot;2507.04356&quot;,
-    &quot;status&quot;: &quot;rule_pending&quot;,
-    &quot;component&quot;: &quot;系統以 PDDL 規劃照護任務，並以模型預測控制（MPC）執行連續移動。§7.5 的模糊估計器將機器人的連續位置轉為指定地點的隸屬度，再由 0.7 門檻決定位置述詞能否成立。§7.1、§7.4 的外迴路由合成評分更新規劃成本的偏好權重。§7.5.1、§8.4 的內迴路在擾動情境中調整各動作對應的 MPC 終端目標座標。&quot;,
-    &quot;gap&quot;: &quot;位置述詞的門檻控制、寫入位置與可執行動作已有原文依據，待裁定的是讀數範圍。目標座標更新另缺實作層級的連結證據。§7.5.1 明示記錄的幾何不一致用於連續目標調整，§8.4 說明模糊表示可用來比較預期與估計位置，但未明示實驗中哪個隸屬度差值或敏感度直接決定寫入。現行實作在下次重規劃前將符號狀態對齊規劃器的預期位置，不能據此認定以估計位置直接重規劃。偏好權重外迴路使用合成評分與預測的落差，未建立獨立解釋讀數。§6 的其他更新式及排程替代方案未取得對應實驗證據。&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;系統以 PDDL 規劃照護任務，並以 Model Predictive Control（MPC）執行連續移動。§7.5 的模糊估計器將機器人的連續位置轉為指定地點的隸屬度，再由 0.7 門檻決定位置述詞能否成立。§7.1、§7.4 的外迴路由合成評分更新規劃成本的偏好權重。§7.5.1、§8.4 的內迴路在擾動情境中調整各動作對應的 MPC 終端目標座標。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;外部模擬器提供的機器人連續位置、各指定地點的中心座標及兩者間的距離。&quot;,
+        &quot;output&quot;: &quot;各地點的隸屬度及 PDDL 位置述詞。距離 ≤1 公尺時隸屬度為 1，距離 ≥5 公尺時為 0，中間區間線性遞減。隸屬度 ≥0.7 時滿足相應位置的原地動作前置條件。&quot;,
+        &quot;model&quot;: &quot;模擬照護機器人的固定模糊估計器及 PDDL 符號規劃器。&quot;,
+        &quot;timing&quot;: &quot;連續控制執行後，將觀測位置轉為符號狀態，供動作前置條件判定。&quot;,
+        &quot;verified&quot;: &quot;arXiv v3 §6.4 圖6、§7.5 圖12、式(74)（L1505–1524、L1541–1547、L2023–2040）明示座標來源、固定隸屬函數及位置述詞門檻。§7.5.1（L2044–2070）另以達到門檻的最高隸屬度地點與規劃器預期位置比較。&quot;,
+        &quot;missing&quot;: &quot;依個案 #075、G01 與 G04，外部物理座標的手工轉換缺合格模型內部讀數。原文亦未提供替換或移除該門檻的獨立效果比較。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;時間、安全、電量、接近病人的程度及接近方式品質等五維成本特徵，以及依五種預設偏好與觀測雜訊產生的合成評分。&quot;,
+        &quot;output&quot;: &quot;更新後的五維偏好權重、規劃成本及受偏好影響的任務路線與動作選擇。&quot;,
+        &quot;model&quot;: &quot;PDDL 多目標規劃器與偏好估計模組。藥品配送和餐點準備兩個任務共用偏好向量。&quot;,
+        &quot;timing&quot;: &quot;每回合結束後，以預測評分與合成評分的落差執行 projected gradient descent，後續回合使用更新後的權重。&quot;,
+        &quot;verified&quot;: &quot;arXiv v3 §7.1 圖7、§7.3–7.4 表2、§8.1–8.3 圖13–15、表3、§9.1（L1846–1854、L1867–1870、L1898–1917、L1999–2022、L2092–2185、L2282–2286）。五種偏好各五個種子，每次 40 回合。25/25 次達到與真值權重的無量綱 L2 距離 ≤0.15，25/25 次識別正確主導維度。Speed、Safety、Present.、Comfort、Energy 的首次達標回合中位數分別為 1、9、16、0、29，Final d 分別為 0.043、0.120、0.093、0.046、0.136。Comfort 的均勻初值已可達門檻。&quot;,
+        &quot;missing&quot;: &quot;合成評分與預測落差屬外部回饋及任務估計誤差，梯度用於最佳化，缺獨立 interpretability readout。未提供真人評分或真人依解釋介入的實驗。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;規劃器預期地點、執行後觀測到的物理位置、各地點隸屬度、估計位置及終端幾何誤差。&quot;,
+        &quot;output&quot;: &quot;位置不一致紀錄，以及各符號動作對應的 MPC 終端目標座標。現行實作在下次重規劃前將符號狀態對齊預期地點。&quot;,
+        &quot;model&quot;: &quot;PDDL 規劃器、固定模糊估計器及模擬差速驅動機器人的 MPC。&quot;,
+        &quot;timing&quot;: &quot;每次動作執行後比較預期與估計位置，並在重複造訪同一目標的過程中調整連續目標參數。&quot;,
+        &quot;verified&quot;: &quot;arXiv v3 §6.6、§7.1 圖7、§7.5.1、§8.4 圖16–17（L1600–1646、L1711–1753、L1867–1870、L2044–2070、L2186–2230）。模擬環境對部分目標位置施加人工擾動。圖16 以當前目標參數與其最終學得值之間的距離衡量穩定程度，頻繁造訪的目標距離逐漸降至零。pantry、patient-bed-left 約經 13–14 次更新接近最終值，prep-station、quality-check 接近 20 次更新才穩定。圖17 比較名義目標與最終學得座標，顯示參數因擾動而偏移。&quot;,
+        &quot;missing&quot;: &quot;位置不一致來自外部環境與軌跡終點，缺合格內部讀數。原文提出 IFT sensitivities 並說明幾何不一致用於調整，但未明示實驗中隸屬度差值或敏感度如何直接決定每次座標寫入。圖16 的基準為最終學得值，圖17 的基準為名義位置，均未報相對真實擾動目標的終點誤差改善，也未提供移除模糊映射的對照。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;模擬照護環境中的藥品配送與餐點準備任務、五種偏好設定、各回合的規劃結果與任務完成紀錄。&quot;,
+        &quot;output&quot;: &quot;任務完成率、規劃變體數、偏好權重收斂及主導維度辨識結果。&quot;,
+        &quot;model&quot;: &quot;整合 PDDL、MPC、模糊狀態估計及偏好學習的模擬照護機器人。&quot;,
+        &quot;timing&quot;: &quot;跨回合、種子及偏好設定進行整體系統評測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v3 §8.1–8.3 表3、§9.1、Data Availability（L2092–2114、L2135–2155、L2248–2254、L2382–2384）。所有執行的任務完成率皆為 100%，首回合在尚未調整偏好與參數前已達此水準。表3 的 Plans 依 Speed、Safety、Present.、Comfort、Energy 順序為 3、3、2、1、3，§8.3 正文依相同順序為 4、4、3、3、5，兩處數字不一致。所有資料均為合成資料。&quot;,
+        &quot;missing&quot;: &quot;任務完成率未呈現適應前後的提升，規劃變體數的兩組記載無法由所附原文消解。缺以合格內部讀數驅動介入的對照實驗及實體環境驗證。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;各實驗設定均缺合格的模型內部讀數。位置隸屬度來自外部環境座標，偏好權重更新使用合成評分與預測落差。§7.5.1 明示記錄的幾何不一致用於連續目標調整，§7.1 圖7 與 §6.6 說明 IFT sensitivities，但 §8.4 未明示實驗中哪個隸屬度差值或敏感度直接決定各次座標更新。現行實作在下次重規劃前將符號狀態對齊規劃器的預期位置，不能據此認定以估計位置直接重規劃。圖16、圖17 未量化相對真實擾動目標的終點誤差改善。§6 的其他更新式及排程替代方案缺對應實驗結果。&quot;,
     &quot;missing&quot;: [
-      &quot;scope&quot;,
-      &quot;pi&quot;
+      &quot;R&quot;,
+      &quot;pi&quot;,
+      &quot;E&quot;
     ],
     &quot;mapping&quot;: [
       {
         &quot;target&quot;: &quot;read.13&quot;,
-        &quot;relation&quot;: &quot;待裁定&quot;,
-        &quot;reason&quot;: &quot;位置隸屬度由模糊估計器的固定映射直接產生，對應明確的地點概念。映射的輸入是模擬機器人的連續物理位置，須裁定此類跨模組概念是否符合模型架構內建讀數的範圍。&quot;
+        &quot;relation&quot;: &quot;語義相近，讀數來源不符&quot;,
+        &quot;reason&quot;: &quot;§7.5 圖12、式(74) 的位置隸屬度具有明確地點語義，但由外部模擬物理座標經手工固定映射產生。依個案 #075、G01 與 G04，不屬模型架構內建的概念或原型讀數。&quot;
       },
       {
         &quot;target&quot;: &quot;pi1/threshold gate&quot;,
-        &quot;relation&quot;: &quot;相符&quot;,
-        &quot;reason&quot;: &quot;§7.5 以隸屬度門檻 0.7 決定位置述詞是否成立，以及能否執行該地點的原地動作。&quot;
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§7.5 以隸屬度門檻 0.7 決定位置述詞是否成立，以及能否執行該地點的原地動作。此門檻操作可重用，輸入訊號仍屬外部環境特徵。&quot;
       },
       {
         &quot;target&quot;: &quot;M2/concept values&quot;,
         &quot;label_zh&quot;: &quot;概念值&quot;,
-        &quot;description_zh&quot;: &quot;介入直接設定或改寫架構中的可解讀概念值。&quot;,
-        &quot;relation&quot;: &quot;相符&quot;,
-        &quot;reason&quot;: &quot;門檻判定直接設定供 PDDL 動作前置條件使用的位置述詞。&quot;
+        &quot;description_zh&quot;: &quot;介入直接設定或改寫模型架構中的可解讀概念值。&quot;,
+        &quot;relation&quot;: &quot;作用形式相近&quot;,
+        &quot;reason&quot;: &quot;門檻判定設定供 PDDL 動作前置條件使用的位置述詞。這是規劃器對環境狀態的符號表示，未建立對模型內部概念層的介入。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/gradient update&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§7.1、§7.4 明示以 projected gradient descent 更新規劃成本的偏好權重。更新依據是預測與合成評分的落差，沒有獨立的解釋讀數參與決定。&quot;
       }
     ],
     &quot;roles&quot;: [
@@ -44,14 +84,59 @@
     ],
     &quot;evidence&quot;: [
       {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Mission-Aligned Learning-Informed Control of Autonomous&quot;
+      },
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;Systems: Formulation and Foundations&quot;
+      },
+      {
         &quot;line_start&quot;: 45,
         &quot;line_end&quot;: 45,
         &quot;quote&quot;: &quot;arXiv:2507.04356v3  [math.OC]  22 Aug 2026&quot;
       },
       {
+        &quot;line_start&quot;: 1541,
+        &quot;line_end&quot;: 1541,
+        &quot;quote&quot;: &quot;The translation from continuous physical coordinates (left)&quot;
+      },
+      {
+        &quot;line_start&quot;: 1542,
+        &quot;line_end&quot;: 1542,
+        &quot;quote&quot;: &quot;through fuzzy membership functions (middle), to discrete logic atoms (right) for the planner.&quot;
+      },
+      {
         &quot;line_start&quot;: 1853,
         &quot;line_end&quot;: 1853,
-        &quot;quote&quot;: &quot;and the preference weights are updated via projected gradient descent&quot;
+        &quot;quote&quot;: &quot;the preference weights are updated via projected gradient descent&quot;
+      },
+      {
+        &quot;line_start&quot;: 1854,
+        &quot;line_end&quot;: 1854,
+        &quot;quote&quot;: &quot;discrepancy between predicted and observed ratings.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1869,
+        &quot;line_end&quot;: 1869,
+        &quot;quote&quot;: &quot;inner loop adapts action-dependent MPC target parameters via IFT sensitivities&quot;
+      },
+      {
+        &quot;line_start&quot;: 2007,
+        &quot;line_end&quot;: 2007,
+        &quot;quote&quot;: &quot;Online feedback corresponding to human ratings from the patients is simulated&quot;
+      },
+      {
+        &quot;line_start&quot;: 2025,
+        &quot;line_end&quot;: 2025,
+        &quot;quote&quot;: &quot;membership depends on the robot–target distance&quot;
+      },
+      {
+        &quot;line_start&quot;: 2027,
+        &quot;line_end&quot;: 2027,
+        &quot;quote&quot;: &quot;The robot’s membership at continuous position p is computed as a saturated radial distance ramp:&quot;
       },
       {
         &quot;line_start&quot;: 2039,
@@ -59,9 +144,24 @@
         &quot;quote&quot;: &quot;0.7, determining when the continuous state instantiates the PDDL atom&quot;
       },
       {
+        &quot;line_start&quot;: 2040,
+        &quot;line_end&quot;: 2040,
+        &quot;quote&quot;: &quot;is considered sufficiently at that location to perform in-place actions.&quot;
+      },
+      {
+        &quot;line_start&quot;: 2058,
+        &quot;line_end&quot;: 2058,
+        &quot;quote&quot;: &quot;The fuzzy estimator then selects the symbolic location with the highest membership value&quot;
+      },
+      {
         &quot;line_start&quot;: 2067,
         &quot;line_end&quot;: 2067,
         &quot;quote&quot;: &quot;the mismatch is logged together with the final geometric error&quot;
+      },
+      {
+        &quot;line_start&quot;: 2069,
+        &quot;line_end&quot;: 2069,
+        &quot;quote&quot;: &quot;with the planner’s expected location before the next replanning step&quot;
       },
       {
         &quot;line_start&quot;: 2070,
@@ -69,9 +169,69 @@
         &quot;quote&quot;: &quot;mismatch is used for continuous target adaptation.&quot;
       },
       {
+        &quot;line_start&quot;: 2097,
+        &quot;line_end&quot;: 2097,
+        &quot;quote&quot;: &quot;between the learned and true preference vectors&quot;
+      },
+      {
+        &quot;line_start&quot;: 2098,
+        &quot;line_end&quot;: 2098,
+        &quot;quote&quot;: &quot;with a convergence threshold of d ≤ 0.15 for all profiles.&quot;
+      },
+      {
         &quot;line_start&quot;: 2102,
         &quot;line_end&quot;: 2102,
         &quot;quote&quot;: &quot;25 out of 25 runs achieved convergence&quot;
+      },
+      {
+        &quot;line_start&quot;: 2106,
+        &quot;line_end&quot;: 2106,
+        &quot;quote&quot;: &quot;Speed 0.15 1 (1–1) 0.023 ± 0.008 0.043 5/5 3&quot;
+      },
+      {
+        &quot;line_start&quot;: 2107,
+        &quot;line_end&quot;: 2107,
+        &quot;quote&quot;: &quot;Safety 0.15 9 (9–17) 0.118 ± 0.018 0.120 5/5 3&quot;
+      },
+      {
+        &quot;line_start&quot;: 2108,
+        &quot;line_end&quot;: 2108,
+        &quot;quote&quot;: &quot;Present. 0.15 16 (16–17) 0.084 ± 0.006 0.093 5/5 2&quot;
+      },
+      {
+        &quot;line_start&quot;: 2109,
+        &quot;line_end&quot;: 2109,
+        &quot;quote&quot;: &quot;Comfort 0.15 0 (0–1) 0.037 ± 0.006 0.046 5/5 1&quot;
+      },
+      {
+        &quot;line_start&quot;: 2110,
+        &quot;line_end&quot;: 2110,
+        &quot;quote&quot;: &quot;Energy 0.15 29 (21–30) 0.136 ± 0.008 0.136 5/5 3&quot;
+      },
+      {
+        &quot;line_start&quot;: 2112,
+        &quot;line_end&quot;: 2112,
+        &quot;quote&quot;: &quot;Table 3: Full-system convergence results (5 profiles × 5 seeds, 40 episodes each).&quot;
+      },
+      {
+        &quot;line_start&quot;: 2135,
+        &quot;line_end&quot;: 2135,
+        &quot;quote&quot;: &quot;the dominant preference dimension is correctly identified in all 25 runs&quot;
+      },
+      {
+        &quot;line_start&quot;: 2152,
+        &quot;line_end&quot;: 2152,
+        &quot;quote&quot;: &quot;the speed-oriented and safety-first profiles produce 4 variants&quot;
+      },
+      {
+        &quot;line_start&quot;: 2153,
+        &quot;line_end&quot;: 2153,
+        &quot;quote&quot;: &quot;focused profiles produce 3 variants, and the energy-conscious profile produces 5 variants.&quot;
+      },
+      {
+        &quot;line_start&quot;: 2197,
+        &quot;line_end&quot;: 2197,
+        &quot;quote&quot;: &quot;This creates a controlled mismatch between the symbolic goal and the continuous state reached after&quot;
       },
       {
         &quot;line_start&quot;: 2202,
@@ -79,16 +239,56 @@
         &quot;quote&quot;: &quot;the learned MPC-side parameters are the final target coordinates used by the&quot;
       },
       {
+        &quot;line_start&quot;: 2205,
+        &quot;line_end&quot;: 2205,
+        &quot;quote&quot;: &quot;Figure 17: Comparison between nominal target positions and final learned target parameters.&quot;
+      },
+      {
+        &quot;line_start&quot;: 2209,
+        &quot;line_end&quot;: 2209,
+        &quot;quote&quot;: &quot;Figure 16 shows the distance between the current learned target parameter and its final learned&quot;
+      },
+      {
+        &quot;line_start&quot;: 2211,
+        &quot;line_end&quot;: 2211,
+        &quot;quote&quot;: &quot;for frequently visited targets, this distance decreases progressively and eventually reaches zero.&quot;
+      },
+      {
+        &quot;line_start&quot;: 2216,
+        &quot;line_end&quot;: 2216,
+        &quot;quote&quot;: &quot;approach their final learned values after approximately 13–14 updates&quot;
+      },
+      {
+        &quot;line_start&quot;: 2217,
+        &quot;line_end&quot;: 2217,
+        &quot;quote&quot;: &quot;especially quality-check require more updates, stabilizing closer to 20 updates.&quot;
+      },
+      {
+        &quot;line_start&quot;: 2227,
+        &quot;line_end&quot;: 2227,
+        &quot;quote&quot;: &quot;planner with the state estimated from the controller outcome.&quot;
+      },
+      {
+        &quot;line_start&quot;: 2249,
+        &quot;line_end&quot;: 2249,
+        &quot;quote&quot;: &quot;the 100% task success rate across all episodes of all runs reported in Sec. 8.3 attained from the first&quot;
+      },
+      {
+        &quot;line_start&quot;: 2250,
+        &quot;line_end&quot;: 2250,
+        &quot;quote&quot;: &quot;episode of every run, before any preference or parameter adaptation&quot;
+      },
+      {
         &quot;line_start&quot;: 2383,
         &quot;line_end&quot;: 2383,
         &quot;quote&quot;: &quot;All data used in this manuscript is synthetic&quot;
       }
     ],
-    &quot;reason&quot;: &quot;書目題名與正文首頁相符（L3–4）。所附正文標示為 arXiv v3，日期 2026-08-22（L45），首頁另署 March 2026（L9），書目列 2025。可確認本篇已有符合年份門檻的公開預印本。v1 的確切公開日及正式出版資訊未由所附原文確認。模擬中，位置隸屬度直接決定規劃器的符號述詞及動作前置條件。現行規則尚需裁定，由模擬物理狀態經架構內建映射產生的概念讀數，是否屬於 read.13 的正式收錄範圍。&quot;,
+    &quot;reason&quot;: &quot;書目題名與正文首頁相符。書目所載首次公開年為 2025，正文首頁標示 arXiv v3，日期為 2026-08-22，另署 March 2026，符合年份門檻。所附原文未確認 v1 確切公開日及正式出版資訊。依個案 #075 與 G01、G04，§7.5 的位置隸屬度由外部模擬器提供的物理座標經固定模糊隸屬函數產生，屬環境狀態的手工特徵轉換，不符合 read.13。PDDL 的動作前置條件檢查亦屬規劃器原生運算。偏好學習外迴路依合成評分與預測的落差更新權重，MPC 內迴路依執行後的幾何不一致調整目標座標，均未建立合格的模型內部 interpretability readout。全篇依 criterion-1 不立正式列。位置述詞的門檻控制、偏好權重更新、連續目標調整及模擬評測均可重用，列為候選。&quot;,
     &quot;source_url&quot;: &quot;https://arxiv.org/abs/2507.04356v3&quot;,
     &quot;source_sha256&quot;: &quot;c671f02dce1805025ad2760d3d5725aae82454249696fb7383f9fbf934f3505a&quot;,
     &quot;source_version&quot;: &quot;https://arxiv.org/abs/2507.04356v3&quot;,
-    &quot;research_purpose&quot;: &quot;以具明確符號意義的狀態連結任務規劃與連續控制，並測試照護機器人能否依合成偏好回饋及環境擾動調整行為。§8.1、表3 的五種設定各使用五個種子、每次 40 回合。25/25 次達到估計與真值權重的無量綱 L2 距離 ≤0.15，舒適設定的中位數第 0 回合已達門檻。§8.2 報告 25/25 次辨識正確的主導維度。任務完成率自首回合即為 100%，未觀察到此指標隨適應提高（L2248–2250）。表3與§8.3的規劃變體數不一致。§8.4圖16以目前目標座標與最後學得座標的距離衡量穩定，圖17呈現相對名義目標的位移。兩圖未量化相對真實擾動目標的終點誤差改善。實驗限於模擬。&quot;,
+    &quot;research_purpose&quot;: &quot;以具明確符號意義的狀態連結任務規劃與連續控制，測試模擬照護機器人能否依合成偏好回饋及環境擾動調整行為。§8.1 表3 的五種設定各使用五個種子、每次 40 回合。25/25 次達到估計與真值權重的無量綱 L2 距離 ≤0.15，Comfort 設定的中位數第 0 回合已達門檻。§8.2 報告 25/25 次辨識正確的主導維度。任務完成率自首回合即為 100%，未觀察到此指標隨適應提高。表3 與 §8.3 的規劃變體數不一致。§8.4 圖16 衡量目前目標座標與最後學得座標的距離，圖17 呈現相對名義目標的位移。實驗限於合成資料與模擬環境。&quot;,
     &quot;proposals&quot;: []
   }
 }</pre><p><a href="../class-read.13.html">查有 read.13 · 模型架構內建的概念或原型 的正式 loop</a></p></main></html>
