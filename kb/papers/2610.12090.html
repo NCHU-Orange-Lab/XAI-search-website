@@ -2,8 +2,305 @@
   &quot;id&quot;: &quot;2610.12090&quot;,
   &quot;title&quot;: &quot;Recompose and Refine Latent Reasoning Flows for Vision-Language-Action Models&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.12090&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.12090&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;FLOWMEM 的有序 latent reasoning flow memory、依目前情境進行的片段檢索與多來源重組、固定深度 residual refinement、原生 latent-conditioning interface，以及記憶反事實對照與閉環機器人操作評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;成功來源 episode 在各 policy query 產生的 latent reasoning states，以及對應的 visual descriptor、normalized robot state、進度、轉移資訊與來源順序。&quot;,
+        &quot;output&quot;: &quot;由連續有序 latent fragments 與 metadata 組成的 reasoning flow memory bank，供後續部署查詢。&quot;,
+        &quot;model&quot;: &quot;FLOWMEM 的 Reasoning Flow Memory，與 VLA 共用 latent representation。&quot;,
+        &quot;timing&quot;: &quot;離線建構，在受評估 episode 開始前完成。評估期間禁止檢索目前正在執行的 episode。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2.2、§3.3、圖 2、式（6）至（8）（L140–152、L281–282、L293–309）。原文確認成功來源的內部狀態實際存入部署使用的記憶庫。§4.3 表 4（L493–511）顯示正確記憶成功率為 48.0%，打亂順序時為 44.4%。&quot;,
+        &quot;missing&quot;: &quot;成功標籤決定來源 episode，互動結構決定片段劃分。未見以內部狀態的獨立診斷讀數選定保存內容。作者明確限制評估時只能使用事先提交的記憶。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;目前 RGB observation、robot state、language instruction 所形成的 query，以及記憶庫中的 visual descriptor、state 和片段 metadata。&quot;,
+        &quot;output&quot;: &quot;檢索相容的 anchor，保留其有序後續片段，再依來源順序、進度與轉移相容性重組多來源 route。沒有相容 route 時回到原生 latent-reasoning path。&quot;,
+        &quot;model&quot;: &quot;FLOWMEM 的 Embodied Context Encoder 與 Recompose-and-Refine Reasoning Expert。&quot;,
+        &quot;timing&quot;: &quot;推論期間每次 policy query，在動作產生之前。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2、§3.4、式（5）、（9）至（11）（L283–292、L318–351），§4.3 表 3（L469–476、L483–492）。RoboMME 使用相同 memory bank，固定目標 episodes、policy interface 與 action budget。完整方法的有效 route 覆蓋率為 100.0%，多來源 query 比例為 70.5%，成功率為 48.0%。Single source 分別為 89.1%、0.0%、44.0%。Nearest state 成功率為 45.6%，低於無記憶 LaST0 的 46.3%。&quot;,
+        &quot;missing&quot;: &quot;式（9）以可觀察情境的相似度與 robot state 相容性完成內建 latent retrieval。未見額外的 interpretability readout 對候選 latent reasoning 進行診斷並決定選取，依 G06 不具正式讀數資格。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;重組後的有序 latent atoms、來源與進度資訊、目前 context tokens 及 normalized robot state。&quot;,
+        &quot;output&quot;: &quot;透過 learned queries 形成固定數量的 route tokens，經固定深度 residual operator 修正，注入原生 latent-conditioning interface，產生可執行的連續 action chunks。&quot;,
+        &quot;model&quot;: &quot;FLOWMEM 的 Recompose-and-Refine Reasoning Expert、Memory-Adaptive Action Expert 與 LaST0 backbone。&quot;,
+        &quot;timing&quot;: &quot;每次推論檢索完成後、產生 action chunk 前。執行動作後，下一次 policy query 使用更新的環境觀察。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.4–3.5、式（11）至（14）（L343–367），§4.3 表 5（L512–532）。完整方法在 RoboMME 與 LIBERO-Plus 的成功率分別為 48.0%、77.3%，移除 refinement 後為 46.3%、76.7%。各變體使用相同 action interface 與 latent-token budget。§3.4 明載固定深度 residual operator，§5 的概述另使用 iteratively refined 一詞，未據此推定額外的迭代讀數。&quot;,
+        &quot;missing&quot;: &quot;refinement 由學得的原生模組直接產生 residual correction。未見獨立診斷分數、性質標籤監督的 probe 或其他合格讀數決定修正。環境閉環本身無法補足 G03 所要求的合格內部讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;目前情境對應的凍結原生 latent reasoning target、memory-conditioned prediction，以及原生 action-learning objective 所需的訓練資料。&quot;,
+        &quot;output&quot;: &quot;逐 token 的 cosine alignment loss 與 conditional flow-matching loss 相加，訓練可重用的 latent reasoning 與動作預測。&quot;,
+        &quot;model&quot;: &quot;FLOWMEM 的 memory pathway 與 VLA action expert。&quot;,
+        &quot;timing&quot;: &quot;訓練期間，參考 latent tokens 使用 stop-gradient。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.6、式（15）至（17）（L372–397）。原文明載完整 objective 為 Lact 加 Llatent。§4.2 表 1、表 2（L428–457）報告完整模型的任務結果，未單獨量化移除 latent alignment loss 的效果。&quot;,
+        &quot;missing&quot;: &quot;參考特徵直接作重建目標，未見先依獨立讀數篩選或 steer 教師以產生目標。依 G06 屬一般 Feature Distillation，亦不符合 B20。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;RoboMME Full-16 的 16 項任務，每項 50 個固定 episodes，以及 LIBERO-Plus 四個 suites、七種 perturbation domains 的 10,030 個測試 instances。&quot;,
+        &quot;output&quot;: &quot;RoboMME 的 task-macro success rate、LIBERO-Plus 的 pooled success rate、分任務與分擾動結果，以及每個 episode 的平均線上控制時間。&quot;,
+        &quot;model&quot;: &quot;FLOWMEM 與受控無記憶基準 LaST0，另比較記憶增強及其他 VLA 方法。&quot;,
+        &quot;timing&quot;: &quot;訓練及記憶建構後進行閉環評估。LIBERO-Plus 僅以對應標準 LIBERO suite 訓練，再進行 zero-shot 評測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.1–4.2、表 1–2（L399–467）。RoboMME 的 LaST0 與 FLOWMEM 成功率分別為 46.3%、48.0%，提高 1.7 個百分點。LIBERO-Plus 分別為 73.2%、77.3%，提高 4.1 個百分點。附錄 A.1 表 6（L710–726）顯示 16 項任務中有 10 項改善、3 項下降、3 項持平。附錄 A.2 表 7（L728–749）中，Camera 從 80.2% 提高至 88.4%，Noise 從 77.5% 提高至 88.3%。附錄 A.3 表 8（L750–763）以 NVIDIA H800 GPU 對每種方法各量測 256 個 episodes，平均每個 episode 的線上控制時間由 LaST0 的 19.6 秒降至 FLOWMEM 的 15.5 秒。&quot;,
+        &quot;missing&quot;: &quot;完整方法的實際任務效果及效率已有量化證據，缺少合格 interpretability readout 驅動介入的設定。附錄效率結果不另構成正式效率 loop。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;相同 RoboMME Full-16 evaluation manifest、memory bank、memory-conditioned checkpoint 與 embodied input 下，保留或破壞不同記憶性質的對照條件。&quot;,
+        &quot;output&quot;: &quot;比較正確記憶、錯誤任務、順序錯置及進度錯置的操作成功率，另以 Single-source 與移除 refinement 的設計消融衡量完整方法的效果。&quot;,
+        &quot;model&quot;: &quot;FLOWMEM 的記憶條件變體。無記憶 LaST0 使用自己的 checkpoint。&quot;,
+        &quot;timing&quot;: &quot;主要實驗後的受控記憶比較與設計消融。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.3 表 4–5（L493–532）。RoboMME 的 Correct memory 為 48.0%，Wrong task 為 46.1%，Out of order 為 44.4%，Wrong progress 為 46.1%。相較正確記憶，順序錯置下降 3.6 個百分點。表 5 的 Single-source FlowMem 在 RoboMME、LIBERO-Plus 分別為 44.0%、76.5%，無 refinement 則為 46.3%、76.7%。LIBERO-Plus 的 Single-source 變體由相同 LaST0 基礎模型另行訓練，訓練預算相同。&quot;,
+        &quot;missing&quot;: &quot;反事實比較驗證記憶內容與順序會影響任務成功率。實驗未將這些結果用作正式方法的內部讀數以決定後續介入，也未建立合格讀數的替換對照。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;缺少合格的 interpretability readout 及其與介入決定的連結。原文清楚描述記憶寫入、檢索、重組與控制效果，但離線保存的 latent states 是記憶內容，推論檢索依可觀察情境與內建相似度計算，訓練則採一般 latent alignment。未見以 latent reasoning 的獨立診斷讀數決定保存、選取、修正或控制動作的實驗。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;計算形式相近，未符合正式讀數條件&quot;,
+        &quot;reason&quot;: &quot;§3.2–3.4 的式（9）包含 visual semantic descriptor 的 cosine similarity，並結合 normalized robot state 距離。原文將其定義為內建記憶檢索分數，未另以內部 reasoning states 的診斷統計決定介入，依 G06 不計為正式讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.4 依檢索分數選取 anchor，保留其後的有序片段，再從多個來源組成候選集合。排序及選取程序可重用，正式資格仍缺合格讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/iterative search / optimization&quot;,
+        &quot;relation&quot;: &quot;部分相符&quot;,
+        &quot;reason&quot;: &quot;§3.4 明載 deterministic constrained search 會保留來源內順序、排除重複片段並檢查相容性。原文未交代逐輪重新量測模型內部狀態的搜尋程序。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/add-on module&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;§3.3 的 memory bank 保存供部署使用的 latent fragments 與 metadata，可對照 G12 的 add-on memory。原文沒有以合格診斷讀數決定記憶寫入。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/clamp / overwrite&quot;,
+        &quot;relation&quot;: &quot;記憶寫入操作相近&quot;,
+        &quot;reason&quot;: &quot;成功來源 episode 的有序 latent fragments 會新增至記憶庫，可對照 G12 的記憶新增操作。§2.2 限定評估只能讀取事先提交的記憶，沒有評估期間持續覆寫記憶的證據。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/forward activation&quot;,
+        &quot;relation&quot;: &quot;作用位置相近&quot;,
+        &quot;reason&quot;: &quot;§3.4–3.5 將重組後的 route tokens 經 residual operator 修正，再透過原生 latent-conditioning interface 與目前 context 結合。這是可定位的內部表徵作用位置，未證實有合格讀數控制該寫入。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/loss term&quot;,
+        &quot;relation&quot;: &quot;作用位置相符，讀數條件未成立&quot;,
+        &quot;reason&quot;: &quot;§3.6 將預測與凍結參考 latent tokens 的 cosine alignment loss 加入 action-learning objective。依 G06，未經讀數篩選或 steering 的一般 Feature Distillation 不構成正式 loop。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;RECOMPOSE AND REFINE LATENT REASONING FLOWS&quot;
+      },
+      {
+        &quot;line_start&quot;: 5,
+        &quot;line_end&quot;: 5,
+        &quot;quote&quot;: &quot;FOR VISION-LANGUAGE-ACTION MODELS&quot;
+      },
+      {
+        &quot;line_start&quot;: 52,
+        &quot;line_end&quot;: 52,
+        &quot;quote&quot;: &quot;arXiv:2610.12090v1  [cs.AI]  8 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 148,
+        &quot;line_end&quot;: 148,
+        &quot;quote&quot;: &quot;At evaluation time, the policy may access only the current embodied context and memory committed&quot;
+      },
+      {
+        &quot;line_start&quot;: 149,
+        &quot;line_end&quot;: 149,
+        &quot;quote&quot;: &quot;before the evaluated episode. Memory-source and evaluation episodes are disjoint&quot;
+      },
+      {
+        &quot;line_start&quot;: 287,
+        &quot;line_end&quot;: 287,
+        &quot;quote&quot;: &quot;For retrieval, we derive a compact visual semantic&quot;
+      },
+      {
+        &quot;line_start&quot;: 288,
+        &quot;line_end&quot;: 288,
+        &quot;quote&quot;: &quot;descriptor dt from the observable context and pair it with a normalized robot-state vector&quot;
+      },
+      {
+        &quot;line_start&quot;: 294,
+        &quot;line_end&quot;: 294,
+        &quot;quote&quot;: &quot;For each successful source episode i, we record the latent reasoning states produced at successive&quot;
+      },
+      {
+        &quot;line_start&quot;: 302,
+        &quot;line_end&quot;: 302,
+        &quot;quote&quot;: &quot;The partition follows the&quot;
+      },
+      {
+        &quot;line_start&quot;: 303,
+        &quot;line_end&quot;: 303,
+        &quot;quote&quot;: &quot;ordered interaction structure available during memory construction.&quot;
+      },
+      {
+        &quot;line_start&quot;: 320,
+        &quot;line_end&quot;: 320,
+        &quot;quote&quot;: &quot;combines visual semantic similarity with normalized state compatibility:&quot;
+      },
+      {
+        &quot;line_start&quot;: 336,
+        &quot;line_end&quot;: 336,
+        &quot;quote&quot;: &quot;a deterministic constrained search that preserves within-source order, rejects repeated fragments,&quot;
+      },
+      {
+        &quot;line_start&quot;: 337,
+        &quot;line_end&quot;: 337,
+        &quot;quote&quot;: &quot;and requires consecutive fragments to be compatible in observable state, progress, and any available&quot;
+      },
+      {
+        &quot;line_start&quot;: 350,
+        &quot;line_end&quot;: 350,
+        &quot;quote&quot;: &quot;When no compatible route is available, the policy falls back to the backbone’s native&quot;
+      },
+      {
+        &quot;line_start&quot;: 354,
+        &quot;line_end&quot;: 354,
+        &quot;quote&quot;: &quot;evidence-driven route-token refinement through a fixed-depth residual operator over the route tokens:&quot;
+      },
+      {
+        &quot;line_start&quot;: 360,
+        &quot;line_end&quot;: 360,
+        &quot;quote&quot;: &quot;The refined tokens Z′ t are mapped into the VLA backbone’s native latent-conditioning interface and&quot;
+      },
+      {
+        &quot;line_start&quot;: 373,
+        &quot;line_end&quot;: 373,
+        &quot;quote&quot;: &quot;We train the memory pathway to reconstruct the frozen native latent reasoning target associated&quot;
+      },
+      {
+        &quot;line_start&quot;: 396,
+        &quot;line_end&quot;: 396,
+        &quot;quote&quot;: &quot;L = Lact + Llatent. (17)&quot;
+      },
+      {
+        &quot;line_start&quot;: 428,
+        &quot;line_end&quot;: 428,
+        &quot;quote&quot;: &quot;Table 1: Main results on RoboMME. Success rate (%) under the official Full-16 protocol.&quot;
+      },
+      {
+        &quot;line_start&quot;: 444,
+        &quot;line_end&quot;: 444,
+        &quot;quote&quot;: &quot;None LaST0 71.5 28.0 36.5 49.0 46.3&quot;
+      },
+      {
+        &quot;line_start&quot;: 445,
+        &quot;line_end&quot;: 445,
+        &quot;quote&quot;: &quot;Reasoning flow FLOWMEM (Ours) 75.0 29.0 37.5 50.5 48.0&quot;
+      },
+      {
+        &quot;line_start&quot;: 447,
+        &quot;line_end&quot;: 447,
+        &quot;quote&quot;: &quot;Avg. pools all 10,030 instances across the four suites.&quot;
+      },
+      {
+        &quot;line_start&quot;: 456,
+        &quot;line_end&quot;: 456,
+        &quot;quote&quot;: &quot;LaST0 ICML’26 72.8 83.7 62.6 73.8 73.2&quot;
+      },
+      {
+        &quot;line_start&quot;: 457,
+        &quot;line_end&quot;: 457,
+        &quot;quote&quot;: &quot;FLOWMEM (Ours) – 84.1 84.0 62.9 78.7 77.3&quot;
+      },
+      {
+        &quot;line_start&quot;: 489,
+        &quot;line_end&quot;: 489,
+        &quot;quote&quot;: &quot;Nearest state – – 45.6&quot;
+      },
+      {
+        &quot;line_start&quot;: 490,
+        &quot;line_end&quot;: 490,
+        &quot;quote&quot;: &quot;Single source 89.1 0.0 44.0&quot;
+      },
+      {
+        &quot;line_start&quot;: 492,
+        &quot;line_end&quot;: 492,
+        &quot;quote&quot;: &quot;FLOWMEM (Ours) 100.0 70.5 48.0&quot;
+      },
+      {
+        &quot;line_start&quot;: 500,
+        &quot;line_end&quot;: 500,
+        &quot;quote&quot;: &quot;Out of order ✓ 44.4&quot;
+      },
+      {
+        &quot;line_start&quot;: 502,
+        &quot;line_end&quot;: 502,
+        &quot;quote&quot;: &quot;Correct memory ✓ ✓ ✓ 48.0&quot;
+      },
+      {
+        &quot;line_start&quot;: 504,
+        &quot;line_end&quot;: 504,
+        &quot;quote&quot;: &quot;the memory-conditioned variants share a checkpoint and embodied input&quot;
+      },
+      {
+        &quot;line_start&quot;: 522,
+        &quot;line_end&quot;: 522,
+        &quot;quote&quot;: &quot;Single-source FlowMem ✓ ✓ 44.0 76.5&quot;
+      },
+      {
+        &quot;line_start&quot;: 523,
+        &quot;line_end&quot;: 523,
+        &quot;quote&quot;: &quot;FlowMem w/o refinement ✓ ✓ 46.3 76.7&quot;
+      },
+      {
+        &quot;line_start&quot;: 524,
+        &quot;line_end&quot;: 524,
+        &quot;quote&quot;: &quot;FLOWMEM (Ours) ✓ ✓ ✓ 48.0 77.3&quot;
+      },
+      {
+        &quot;line_start&quot;: 752,
+        &quot;line_end&quot;: 752,
+        &quot;quote&quot;: &quot;256 episodes per method on an NVIDIA H800 GPU using the same evaluation configuration.&quot;
+      },
+      {
+        &quot;line_start&quot;: 757,
+        &quot;line_end&quot;: 757,
+        &quot;quote&quot;: &quot;Method Time / episode (s) SR (%)&quot;
+      },
+      {
+        &quot;line_start&quot;: 758,
+        &quot;line_end&quot;: 758,
+        &quot;quote&quot;: &quot;LaST0 19.6 46.3&quot;
+      },
+      {
+        &quot;line_start&quot;: 759,
+        &quot;line_end&quot;: 759,
+        &quot;quote&quot;: &quot;FLOWMEM 15.5 48.0&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。arXiv:2610.12090v1 首次公開於 2026-10-08，符合年份門檻，所附原文標示為 Preprint，未確認正式出版資訊。FLOWMEM 的離線記憶建構保存成功 episode 的 latent reasoning states，片段劃分依互動順序，未見依內部讀數診斷或篩選寫入內容。推論時，式（9）以可觀察的 visual semantic descriptor 相似度與 robot state 相容性檢索，後續依順序、進度及轉移資訊重組片段，屬 G06 所列的內建 latent retrieval。式（11）至（14）的 tokenization、refinement 與 action generation 由模型原生模組執行，未見獨立的 interpretability readout 決定介入。訓練的式（15）至（17）以凍結的原生 latent reasoning tokens 作一般特徵對齊目標，亦適用 G06。表 1 至表 5 已量測實際任務成功率及記憶內容的影響，但未建立合格讀數驅動的介入。因此依 criterion-1 列為候選，保留可重用的記憶建構、檢索重組、模型介面與受控比較。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.12090v1&quot;,
+    &quot;source_sha256&quot;: &quot;cc78c1210c44ba8d2c2d14b6df45d7f9c656b24c7789c92c89bfb58d6782b521&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2610.12090v1&quot;,
+    &quot;research_purpose&quot;: &quot;研究如何保存並重用成功機器人操作中的 latent reasoning trajectories，依當前情境重組不同來源的推理片段，再修正其表徵，以改善 VLA 的閉環操作成功率、面對分布偏移時的泛化能力及線上控制效率。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

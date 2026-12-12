@@ -2,8 +2,291 @@
   &quot;id&quot;: &quot;2610.11461&quot;,
   &quot;title&quot;: &quot;Beyond Speech Captions: Speech-Rewarded Style Planning for Conversational Text-to-Speech&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.11461&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.11461&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;SRSP 的語音 likelihood reward、GRPO 風格規劃訓練、自然語言風格指令介面，以及候選指令排序與合成語音評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;文字對話歷史、當前回覆文字、每筆訓練資料的八個候選風格指令，以及目標語音 token。&quot;,
+        &quot;output&quot;: &quot;各候選的 teacher-forced 平均負 cross-entropy 扣除文字懲罰後形成 reward，再經群組標準化形成 GRPO advantage，更新 planner 的 LoRA 參數。&quot;,
+        &quot;model&quot;: &quot;Qwen3.5-9B 文字 planner，所有 linear layers 使用 rank-16 LoRA。Fun-CosyVoice3-0.5B 作為凍結的 reward 與語音合成模型。&quot;,
+        &quot;timing&quot;: &quot;訓練期間逐群組評分並更新 planner。訓練一個 epoch，推論時移除目標語音 reward 路徑。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1–3.3、式（1）至（3）、圖 2、§4.1（L177–204、L230–231、L242–260、L276–287）交代 reward 與更新方式。§4.2 表 2（L232–241、L355–362）顯示 SRSP 在 test in/test out 的 Emotion cosine similarity 為 0.6417/0.6269，直接訓練前對照 Base LLM 為 0.6124/0.5927。MCD-DTW 分別為 5.9569/6.1637 與 6.3395/6.5072，數值越低越好。原表未標示 MCD-DTW 單位。&quot;,
+        &quot;missing&quot;: &quot;依 G04，teacher-forced token likelihood 屬輸出分布。長度及重複文字懲罰亦未讀取模型內部狀態。缺少合格讀數參與 reward 或參數更新決定的證據。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;文字對話歷史、當前回覆、推論時每句抽取的兩個風格示例，以及提供給 TTS 的同一說話者提示音訊。&quot;,
+        &quot;output&quot;: &quot;planner 生成一句英文風格指令，作為凍結 TTS 的條件輸入，產生指定回覆的語音。&quot;,
+        &quot;model&quot;: &quot;經 SRSP 訓練的 Qwen3.5-9B 與 Fun-CosyVoice3-0.5B。對照為無風格指令的 Raw TTS、未調適的 Base LLM，以及可存取目標音訊的 AF-Next 和 Qwen3-Omni。&quot;,
+        &quot;timing&quot;: &quot;推論期間先生成風格指令，再合成語音。SRSP 的 planner 在推論時不接收目標語音。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1、圖 2、圖 3(a)、§4.1–4.2、表 2（L177–183、L207–241、L255–260、L288–299、L302–311、L352–369）。test in/test out 的 ParaCLAP-C S2S 為 SRSP 0.3632/0.3627、Raw TTS 0.3370/0.3494、Base LLM 0.3166/0.3220、AF-Next 0.2874/0.2982、Qwen3-Omni 0.3176/0.3312。SRSP 的 ParaCLAP-S S2S 為 0.3496/0.3502，CLSP S2S 為 0.8329/0.8296。五項下游聲學指標在兩個切分均排名第一。40 項配對比較中有 38 項達 Holm 校正後 p &lt; .05，例外為 test out 的 Emotion similarity 對 Raw TTS 與 Qwen3-Omni。&quot;,
+        &quot;missing&quot;: &quot;已驗證自然語言指令能控制合成結果，但 planner 的完整任務輸出未提供獨立的內部讀數。原文未呈現依中間表徵診斷或中間推理評讀決定 TTS 介入的流程。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;合併兩個開發切分的 5,500 句語音，每句由 Base LLM 生成八個候選風格指令，另有各候選對應的合成語音及目標語音。&quot;,
+        &quot;output&quot;: &quot;分別依 ParaCLAP-C、ParaCLAP-S、CLSP 的 T2S 分數選出最佳候選，並計算各準則與下游聲學指標的句內 Spearman correlation。&quot;,
+        &quot;model&quot;: &quot;Base LLM、Fun-CosyVoice3-0.5B 與現成的 ParaSpeechCLAP-Combined、ParaSpeechCLAP-Situational、CLSP dual encoder。&quot;,
+        &quot;timing&quot;: &quot;§2 的離線開發集分析，在候選生成與語音合成後比較排序準則。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2、圖 1、表 1（L81–97、L101–137、L147–174）。三種 encoder 的 T2S 與各自 S2S 的平均句內 Spearman correlation 依序為 0.029、0.012、0.080。隨機選擇的三項 S2S、Emotion、MCD 分別為 0.3105/0.3049/0.8135、0.5964、6.3266。ParaCLAP-C T2S 選擇為 0.3181/0.3127/0.8180、0.6044、6.3052，ParaCLAP-S T2S 為 0.3125/0.3104/0.8163、0.5986、6.3142，CLSP T2S 為 0.3173/0.3101/0.8198、0.6032、6.2711。三種 T2S 選擇均只比隨機選擇略佳。&quot;,
+        &quot;missing&quot;: &quot;依 G05，現成外部 dual encoder 對候選文字與目標語音計算的相似度不屬合格讀數。此設定還需要取得目標語音，沒有相同條件下可部署的讀數驅動選擇證據。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;相同開發集候選池中的八份合成語音與每句對應的目標語音。&quot;,
+        &quot;output&quot;: &quot;分別依三項 S2S、Emotion cosine similarity 或 MCD-DTW 選出最佳候選，量測所選語音的五項聲學指標。&quot;,
+        &quot;model&quot;: &quot;Fun-CosyVoice3-0.5B 合成語音，ParaCLAP-C、ParaCLAP-S、CLSP、emotion2vec 與 MCD-DTW 提供評分。&quot;,
+        &quot;timing&quot;: &quot;完成候選合成後，利用目標語音做離線選擇與比較。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2、表 1（L130–146、L159–174）。依 ParaCLAP-C S2S、ParaCLAP-S S2S、CLSP S2S、Emotion、MCD-DTW 選擇時，各自對應指標為 0.5133、0.5262、0.8762、0.8601、5.2331。隨機選擇的相應指標為 0.3105、0.3049、0.8135、0.5964、6.3266。五種聲學準則在全部五項指標均優於三種 T2S 選擇。表 1 未標示 MCD 單位。&quot;,
+        &quot;missing&quot;: &quot;選擇依賴完成語音與目標語音的外部比較。依 G04、G05、G10，缺少可用於實際推論的合格內部讀數。此實驗驗證候選池與排名準則的差異，未將這套選擇流程部署為 SRSP 的推論方法。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;ISCSLP 2026 CoT-TTS 英文子集的 test in 與 test out，各 2,750 句。情境評測使用前三輪語音與逐字稿、當前回覆文字及兩份候選語音。參考評測另提供目標回覆音訊。&quot;,
+        &quot;output&quot;: &quot;情境適切性與參考語音一致性的盲測 A/B 勝率，以及各合成系統對真實語音的情境勝率。&quot;,
+        &quot;model&quot;: &quot;Gemini 3.8 Flash 作為自動音訊評審，評估 SRSP、Raw TTS、Base LLM、AF-Next、Qwen3-Omni 及真實語音。&quot;,
+        &quot;timing&quot;: &quot;合成完成後獨立評測，結果未回寫 planner 或 TTS。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.1、§4.3、圖 3(c)–(d)、表 3、§5（L263–275、L321–351、L370–398、L410–413）。依 test in/test out 順序，SRSP 對 Base LLM 的情境勝率為 54.19%/53.67%，參考一致性勝率為 60.91%/57.75%。SRSP 對四個基線在兩種評測及兩個切分皆獲偏好，雙尾 exact binomial test 的 p &lt; .001。對真實語音的情境勝率僅 18.41%/19.06%。勝率排除平手與無效判定，兩者合計低於全部判定的 1%。&quot;,
+        &quot;missing&quot;: &quot;依 G08，評審讀取的是完成語音，判定僅供評測，未驅動模型介入。作者明示尚未以人工聆聽測試驗證，跨 TTS backend 的遷移亦留待後續研究。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;訓練設定已驗證 reward 驅動參數更新及下游語音改善，但 reward 僅來自最終 token 機率與指令文字統計。推論設定缺少獨立的合格內部讀數。開發集排序依賴目標語音與外部評分，未驗證無目標語音時由合格讀數驅動的選擇流程。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;M2/reward / preference signal&quot;,
+        &quot;relation&quot;: &quot;寫入位置相符&quot;,
+        &quot;reason&quot;: &quot;§3.2–3.3 將目標語音 token 的平均負 cross-entropy 與文字懲罰合成 reward，經群組標準化後進入 GRPO。該訊號的來源依 G04 不符合正式讀數條件。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/becomes objective&quot;,
+        &quot;relation&quot;: &quot;決策形式相符&quot;,
+        &quot;reason&quot;: &quot;式（1）至（3）將候選指令的相對 reward 轉成 advantage，直接納入 planner 的訓練目標。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/gradient update&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§4.1 使用 rank-16 LoRA 更新 Qwen3.5-9B 的所有 linear layers，保持 Fun-CosyVoice3-0.5B 凍結。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/input / context&quot;,
+        &quot;relation&quot;: &quot;寫入位置相符&quot;,
+        &quot;reason&quot;: &quot;§3.1 與圖 2 顯示 planner 生成的自然語言風格指令與回覆文字、同一說話者的提示音訊共同作為 TTS 的條件輸入。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/re-prompt&quot;,
+        &quot;relation&quot;: &quot;操作相近&quot;,
+        &quot;reason&quot;: &quot;推論時以生成的文字指令控制 TTS。這是獨立 planner 的任務輸出，原文未呈現由合格讀數決定指令改寫的過程。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§2 對每句話的八個候選指令分別依 T2S、S2S、Emotion 或 MCD-DTW 排序，選出各準則下最佳候選，並與隨機選擇比較。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/select candidate&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;表 1 評估各準則選出的候選指令所對應的合成語音。此開發集分析依賴目標語音，沒有部署時可用的合格讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.09&quot;,
+        &quot;relation&quot;: &quot;用途相近，未符合定義&quot;,
+        &quot;reason&quot;: &quot;風格指令在整體語音合成流程中具有中介作用，但它是獨立文字 planner 的完整生成結果。原文未呈現從 TTS 中間表徵解碼的讀數，也未呈現同一模型在回答前自行生成中介感官描述的設定。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;計算形式相近，讀數來源不符&quot;,
+        &quot;reason&quot;: &quot;§2 的 ParaCLAP-C、ParaCLAP-S、CLSP embedding cosine similarity 取自現成外部 encoder，依 G05 不屬受控系統的內部統計。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;BEYOND SPEECH CAPTIONS: SPEECH-REWARDED STYLE PLANNING FOR&quot;
+      },
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;CONVERSATIONAL TEXT-TO-SPEECH&quot;
+      },
+      {
+        &quot;line_start&quot;: 98,
+        &quot;line_end&quot;: 98,
+        &quot;quote&quot;: &quot;arXiv:2610.11461v1  [cs.SD]  8 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 86,
+        &quot;line_end&quot;: 86,
+        &quot;quote&quot;: &quot;Sec. 4.1, we sample eight candidate style instructions from the Base&quot;
+      },
+      {
+        &quot;line_start&quot;: 95,
+        &quot;line_end&quot;: 95,
+        &quot;quote&quot;: &quot;trained speech–text dual-encoder models. Specifically, we use&quot;
+      },
+      {
+        &quot;line_start&quot;: 129,
+        &quot;line_end&quot;: 129,
+        &quot;quote&quot;: &quot;Fig. 1. Mean within-utterance Spearman correlations across both development partitions.&quot;
+      },
+      {
+        &quot;line_start&quot;: 133,
+        &quot;line_end&quot;: 133,
+        &quot;quote&quot;: &quot;Selection S2S C/S/CLSP ↑ Emo. ↑ MCD ↓&quot;
+      },
+      {
+        &quot;line_start&quot;: 134,
+        &quot;line_end&quot;: 134,
+        &quot;quote&quot;: &quot;Random .3105/.3049/.8135 .5964 6.3266&quot;
+      },
+      {
+        &quot;line_start&quot;: 135,
+        &quot;line_end&quot;: 135,
+        &quot;quote&quot;: &quot;ParaCLAP-C T2S .3181/.3127/.8180 .6044 6.3052&quot;
+      },
+      {
+        &quot;line_start&quot;: 138,
+        &quot;line_end&quot;: 138,
+        &quot;quote&quot;: &quot;ParaCLAP-C S2S .5133/.4595/.8465 .6210 6.0731&quot;
+      },
+      {
+        &quot;line_start&quot;: 142,
+        &quot;line_end&quot;: 142,
+        &quot;quote&quot;: &quot;MCD-DTW .3456/.3288/.8235 .6160 5.2331&quot;
+      },
+      {
+        &quot;line_start&quot;: 164,
+        &quot;line_end&quot;: 164,
+        &quot;quote&quot;: &quot;random selection as a reference.&quot;
+      },
+      {
+        &quot;line_start&quot;: 181,
+        &quot;line_end&quot;: 181,
+        &quot;quote&quot;: &quot;the reward. At inference, the planner receives only (H, y), and its&quot;
+      },
+      {
+        &quot;line_start&quot;: 182,
+        &quot;line_end&quot;: 182,
+        &quot;quote&quot;: &quot;instruction conditions the TTS model together with response text y&quot;
+      },
+      {
+        &quot;line_start&quot;: 186,
+        &quot;line_end&quot;: 186,
+        &quot;quote&quot;: &quot;TTS model computes the mean teacher-forced cross-entropy (CE)&quot;
+      },
+      {
+        &quot;line_start&quot;: 191,
+        &quot;line_end&quot;: 191,
+        &quot;quote&quot;: &quot;log pϕ(st | s&lt;t, y, zi). (1)&quot;
+      },
+      {
+        &quot;line_start&quot;: 195,
+        &quot;line_end&quot;: 195,
+        &quot;quote&quot;: &quot;−LTTS(zi)−Pi, where Pi contains auxiliary penalties that discour-&quot;
+      },
+      {
+        &quot;line_start&quot;: 199,
+        &quot;line_end&quot;: 199,
+        &quot;quote&quot;: &quot;We optimize the planner using GRPO [16].&quot;
+      },
+      {
+        &quot;line_start&quot;: 230,
+        &quot;line_end&quot;: 230,
+        &quot;quote&quot;: &quot;Frozen-TTS target-speech likelihood rewards candidate instructions during training, while GRPO updates the&quot;
+      },
+      {
+        &quot;line_start&quot;: 232,
+        &quot;line_end&quot;: 232,
+        &quot;quote&quot;: &quot;Table 2. Results on test in/test out.&quot;
+      },
+      {
+        &quot;line_start&quot;: 234,
+        &quot;line_end&quot;: 234,
+        &quot;quote&quot;: &quot;show significant gains (pHolm &lt; .05) in 38 cases; the exceptions are test out emotion similarity vs. Raw TTS and Qwen3-Omni.&quot;
+      },
+      {
+        &quot;line_start&quot;: 237,
+        &quot;line_end&quot;: 237,
+        &quot;quote&quot;: &quot;Raw TTS – – – .3370/.3494 .3246/.3303 .8160/.8148 .6098/.6119 6.2426/6.3932&quot;
+      },
+      {
+        &quot;line_start&quot;: 238,
+        &quot;line_end&quot;: 238,
+        &quot;quote&quot;: &quot;Base LLM -.0089/-.0141 .0161/.0160 .4718/.4686 .3166/.3220 .2979/.3078 .8150/.8146 .6124/.5927 6.3395/6.5072&quot;
+      },
+      {
+        &quot;line_start&quot;: 240,
+        &quot;line_end&quot;: 240,
+        &quot;quote&quot;: &quot;Qwen3-Omni† -.0087/-.0119 .0225/.0193 .5101/.5053 .3176/.3312 .3083/.3130 .8194/.8182 .6228/.6226 6.1593/6.3189&quot;
+      },
+      {
+        &quot;line_start&quot;: 241,
+        &quot;line_end&quot;: 241,
+        &quot;quote&quot;: &quot;SRSP (ours) .0073/-.0044 .0324/.0232 .4591/.4518 .3632/.3627 .3496/.3502 .8329/.8296 .6417/.6269 5.9569/6.1637&quot;
+      },
+      {
+        &quot;line_start&quot;: 277,
+        &quot;line_end&quot;: 277,
+        &quot;quote&quot;: &quot;adapted with rank-16 LoRA [19] on all linear layers (α = 32,&quot;
+      },
+      {
+        &quot;line_start&quot;: 278,
+        &quot;line_end&quot;: 278,
+        &quot;quote&quot;: &quot;Fun-CosyVoice3-0.5B [20] is the frozen reward and&quot;
+      },
+      {
+        &quot;line_start&quot;: 291,
+        &quot;line_end&quot;: 291,
+        &quot;quote&quot;: &quot;configuration as SRSP, providing the direct pre-RL comparison.&quot;
+      },
+      {
+        &quot;line_start&quot;: 342,
+        &quot;line_end&quot;: 342,
+        &quot;quote&quot;: &quot;Table 3. Win rates (%) in LLM-based expressive speech evaluation,&quot;
+      },
+      {
+        &quot;line_start&quot;: 348,
+        &quot;line_end&quot;: 348,
+        &quot;quote&quot;: &quot;Base LLM 54.19/53.67 60.91/57.75 15.90/16.87&quot;
+      },
+      {
+        &quot;line_start&quot;: 351,
+        &quot;line_end&quot;: 351,
+        &quot;quote&quot;: &quot;SRSP (ours) – – 18.41/19.06&quot;
+      },
+      {
+        &quot;line_start&quot;: 376,
+        &quot;line_end&quot;: 376,
+        &quot;quote&quot;: &quot;We use Gemini 3.8 Flash [25] as an automatic audio judge in&quot;
+      },
+      {
+        &quot;line_start&quot;: 411,
+        &quot;line_end&quot;: 411,
+        &quot;quote&quot;: &quot;judge and has not been validated by human listening tests.&quot;
+      },
+      {
+        &quot;line_start&quot;: 413,
+        &quot;line_end&quot;: 413,
+        &quot;quote&quot;: &quot;evaluating transfer to other TTS backends remains for future work.&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2610.11461v1，首次公開日為 2026-10-08，符合年份門檻。所附原文未確認正式出版資訊。SRSP 以凍結 TTS 的 teacher-forced 目標語音 token likelihood 和文字懲罰建立 reward，再以 GRPO 更新 style planner。依 G04，這些輸出機率與文字統計缺少合格的內部讀數。推論時由獨立的 style planner 產生完整風格指令，直接作為 TTS 的條件輸入，未解碼受控模型的中間表徵，也未評讀中間推理過程。§2 的候選排序使用現成外部 encoder、完成語音的聲學指標及目標語音，依 G05、G10 不構成合格讀數驅動的部署設定。§4.3 的 Gemini 評審僅比較完成語音，依 G08 屬結果評測。本文具有可重用的 reward 設計、風格指令介面、候選排序實驗及語音控制評測，因此保留為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.11461&quot;,
+    &quot;source_sha256&quot;: &quot;9db00d0505c58b3d09383b32518a6b47fcc0c2b4494359351f0708677e84427a&quot;,
+    &quot;source_version&quot;: &quot;sha256:9db00d0505c58b3d09383b32518a6b47fcc0c2b4494359351f0708677e84427a&quot;,
+    &quot;research_purpose&quot;: &quot;改善 conversational TTS 的說話風格控制，檢驗語音與文字描述的一致性是否能預測實際合成效果，並評估以凍結 TTS 的目標語音 likelihood 訓練文字 planner，能否提升聲學相似度、情緒相似度、情境適切性與參考語音一致性。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

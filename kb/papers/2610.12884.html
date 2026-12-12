@@ -2,8 +2,320 @@
   &quot;id&quot;: &quot;2610.12884&quot;,
   &quot;title&quot;: &quot;CoGameReg: Cooperative-Game-Based Collaborative Semi-Supervised Regression for Seismic Reservoir Property Prediction&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.12884&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.12884&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;Tri-Game Shapley 的 regressor 貢獻估計、固定權重的共享 pseudo-label 生成、依局部 MSE 改善篩選樣本、逐輪重新訓練，以及最終加權預測與跨資料集對照。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;有標籤訓練資料、各 regressor 的最終預測向量、訓練目標，以及各 coalition 的平均預測。&quot;,
+        &quot;output&quot;: &quot;由 Rank、MSE 與 Consistency 三項效用形成的非負 Shapley 貢獻權重。各項分別正規化後合併，權重在後續訓練及預測期間固定。&quot;,
+        &quot;model&quot;: &quot;公開 benchmark 與合成資料採 XGBoost、SVR、MLP、Ridge、Linear Regression、KNN 六個 regressor。實地資料採其中五個，未使用 Linear Regression。&quot;,
+        &quot;timing&quot;: &quot;完成有標籤資料的初始擬合後、開始 collaborative training 前計算一次。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1–3.2.3、圖 1、式（2）至（15）（L242–255、L280–293、L318–452）。公開 benchmark 與合成實驗各評估 64 個 coalition，實地實驗評估 32 個。§4.1.4 表 4（L745–765、L822–844）中，純監督 Shap. Ensemble 的平均 RMSE 為 0.1106，Avg. Ensemble 為 0.1156。僅使用 Rank、MSE、Consistency 的平均 RMSE 分別為 0.1120、0.1234、0.1112。Consistency 單項在 30 個設定中的 19 個優於完整純監督加權組合。&quot;,
+        &quot;missing&quot;: &quot;貢獻值來自完整模型預測的組合與比較。未量測各 regressor 內部元件對預測的因果貢獻，亦未讀取其內部表徵。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;固定的 Tri-Game Shapley 權重、當輪候選無標籤樣本，以及各 regressor 重新訓練後的當前預測。&quot;,
+        &quot;output&quot;: &quot;各候選樣本的共享連續 pseudo-label，供各 regressor 的訓練資料集合選用。&quot;,
+        &quot;model&quot;: &quot;CoGameReg 異質回歸 ensemble，涵蓋公開表格資料、合成 P-wave velocity 與實地 water saturation 回歸。&quot;,
+        &quot;timing&quot;: &quot;每輪 collaborative training 開始時重新產生 pseudo-label，沿用初始固定權重。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.3.2 式（18）、圖 1（L294–303、L478–494、L528–533）。§4.1.4 表 4（L766–785、L822、L847–856）中，完整 CoGameReg 的平均 RMSE 為 0.1098，訓練與預測皆採 uniform weighting 的 SSR-Avg. Ensemble 為 0.1161，僅最終預測採 Shapley weighting 的 Decoupled CoGameReg 為 0.1111。完整方法在 30 個設定中分別有 30 個及 27 個優於上述兩項對照。&quot;,
+        &quot;missing&quot;: &quot;pseudo-label 的內容由完整 regressor 的最終預測及輸出層級估計的固定權重決定，缺合格內部讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;各 regressor 當前的有標籤與已接受 pseudo-labeled 資料、候選樣本、共享 pseudo-label，以及暫時性 k-NN proxy 在候選加入前後的鄰域預測。&quot;,
+        &quot;output&quot;: &quot;逐候選的局部 MSE 改善量、通過門檻的候選集合、依改善量排序後接受的前 ρ 比例樣本，以及更新後各自的訓練集合。&quot;,
+        &quot;model&quot;: &quot;各 regressor 使用相同形式的暫時性 k-NN proxy，分別依各自的訓練集合估計候選效益。接受樣本後由各實際 regressor 獨立重新訓練。&quot;,
+        &quot;timing&quot;: &quot;每輪 pseudo-label 生成後逐候選評估，批次加入訓練集合，再重新訓練並更新候選池。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.3.1–3.3.2 式（16）至（22）、圖 1（L296–309、L456–477、L498–533）。作者明確限定局部改善量只保證單一候選對暫時性 proxy 的鄰域 MSE 改善，無法保證批次更新後的全域 loss 或測試誤差單調降低。表 4（L822、L847–856）中，Decoupled CoGameReg 的平均 RMSE 為 0.1111，略高於未進行 collaborative training 的 Shap. Ensemble 0.1106。&quot;,
+        &quot;missing&quot;: &quot;篩選依據是暫時性 proxy 的輸出誤差差值，缺受控 regressor 的合格內部讀數。表 4 未提供單獨移除局部篩選、其餘設定固定的對照，無法分離此元件的獨立效果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;已完成 collaborative training 的各 regressor 預測，以及初始估計的固定 Shapley 權重。&quot;,
+        &quot;output&quot;: &quot;加權融合的單一連續回歸預測。實地 water saturation 評測另對全部比較方法統一限制至 0–100%。&quot;,
+        &quot;model&quot;: &quot;CoGameReg 的最終 ensemble predictor。&quot;,
+        &quot;timing&quot;: &quot;完成訓練後的推論階段。實地資料的範圍限制於評測及視覺化前執行。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1 式（2）、§3.3.2、§4.1.4、§4.3.2（L245–255、L528–533、L766–779、L822、L1114–1122）。表 4 中，在 pseudo-label 生成均採 uniform weighting 的條件下，最終改採 Shapley weighting 的 Decoupled CoGameReg 平均 RMSE 為 0.1111，SSR-Avg. Ensemble 為 0.1161。實地範圍限制未影響模型訓練或 pseudo-label 生成。&quot;,
+        &quot;missing&quot;: &quot;最終融合權重僅依初始預測統計取得。實地固定範圍限制由目標物理定義決定，兩項操作均缺合格內部讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Abalone、Bank32nh、Elevators、Folds5x2 pp、Kin8nm、Parkinsons、Puma8NH、Space ga、Wind、Wine quality 十個公開資料集。各資料集隨機取 2,000 筆作訓練池，標籤比例為 2.5%、5%、10%，分別對應 50、100、200 筆有標籤樣本。當中保留 20% 作驗證。&quot;,
+        &quot;output&quot;: &quot;各資料集與標籤比例的 RMSE、跨設定平均 RMSE、Wilcoxon signed-rank test、Holm correction 及 effect size。&quot;,
+        &quot;model&quot;: &quot;CoGameReg 與 XGBoost、KNN、TabM、Avg. Ensemble、Self-KNN、COREG、Mean Teacher、SSDKL、UCVME 九項基準。&quot;,
+        &quot;timing&quot;: &quot;每組使用相同隨機種子與資料切分進行 10 次獨立實驗，在訓練池以外的測試資料評估。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.1.1–4.1.4，表 1–4（L557–615、L632–668、L672–728、L745–870）。表 2 的 30 個設定中，CoGameReg 有 18 個取得最低或並列最低 RMSE，平均為 0.1098，Mean Teacher 為 0.1119，COREG 為 0.1232。表 3 在 2.5% 標籤比例下，與九項基準比較的 Holm-adjusted p 均為 0.0176。5% 時與 TabM、Mean Teacher 比較均為 0.168。10% 時與 XGBoost、TabM、Mean Teacher 比較分別為 0.111、0.846、0.465，均未達 0.05 顯著水準。表 4 的 Split-Label CoGameReg 平均 RMSE 為 0.1175，高於完整方法的 0.1098。&quot;,
+        &quot;missing&quot;: &quot;比較實驗充分支持整體方法及加權策略的效果評估，但控制訊號仍缺合格內部讀數。所附正文未含另行引用的補充附錄 B，無法核實 benchmark RMSE 的額外尺度處理細節。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Stanford VI-E 合成三維資料的五項 seismic attributes、稀疏訓練井標籤，以及保留作最終評測的 blind wells。&quot;,
+        &quot;output&quot;: &quot;P-wave velocity 預測的 RMSE、R²、Spearman rank correlation（SRC），以及代表性切面的定性空間比較。&quot;,
+        &quot;model&quot;: &quot;六個 regressor 組成的 CoGameReg，與公開 benchmark 相同的九項外部基準比較。&quot;,
+        &quot;timing&quot;: &quot;訓練井用於擬合，驗證井用於選擇參數，blind wells 僅用於最終評估。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.2.1–4.2.2，表 5、圖 2–4（L879–882、L899–927、L931–959、L976–994）。表 5 的 CoGameReg RMSE、R²、SRC 分別為 0.4137、0.5065、0.5747，三項均為表中最佳。UCVME 分別為 0.4139、0.5061、0.5727，Avg. Ensemble 為 0.4149、0.5036、0.5732，COREG 為 0.4629、0.3822、0.5213。圖 4 顯示部分細部異質性仍未完整恢復。&quot;,
+        &quot;missing&quot;: &quot;此設定沿用相同的輸出統計加權與 proxy 篩選流程，缺合格內部讀數。表 5 未列 RMSE 的物理單位，不推定其單位或轉換尺度。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Western Field Area 的五項 seismic-derived volumes。18 口井分為 10 口訓練井、5 口驗證井、3 口 blind-test wells，分別有 1,248、625、393 筆樣本，另有約 8.2 × 10⁷ 筆無標籤樣本。&quot;,
+        &quot;output&quot;: &quot;water saturation 的 pooled R²、RMSE、MAE、Pearson r、Bias，以及逐井差異與空間分布比較。&quot;,
+        &quot;model&quot;: &quot;五個 regressor 組成的 CoGameReg，與 XGBoost、COREG、UCVME 比較。&quot;,
+        &quot;timing&quot;: &quot;依井切分後訓練及選擇參數，流程固定後才使用 blind-test well logs。四種方法均先限制預測至 0–100%，再以共同有效樣本評估。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.3.2–4.3.5，表 6–7、圖 7–9（L1036–1056、L1076–1095、L1114–1122、L1170–1183、L1231–1279、L1294–1309、L1321–1329）。表 7 合併 Wells 16–18 的 393 筆共同有效樣本後，CoGameReg 的 R² 為 0.5942，RMSE 為 5.7441 個百分點，MAE 為 2.1742 個百分點，Pearson r 為 0.8265，Bias 為 0.7693 個百分點。Pearson r 為四種方法最高。COREG 的 R² 為 0.6148、RMSE 為 5.5969 個百分點，兩項為最佳。XGBoost 的 MAE 最低，為 2.1533 個百分點。CoGameReg 在三口井等權計算的 macro-average R² 為 0.5034 ± 0.2094，RMSE 為 5.5573 ± 1.8027 個百分點，誤差項為跨井樣本標準差。&quot;,
+        &quot;missing&quot;: &quot;同樣缺合格內部讀數。固定權重未提供逐位置的可靠性估計。井外缺少 water saturation 參考真值，圖 7–8 的空間連續性無法獨立驗證整體三維預測準確率。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;缺少直接驅動介入的合格內部讀數。Shapley 的計算對象為完整 regressor 的預測組合，局部篩選依據為暫時性 k-NN proxy 的預測誤差變化。原文已驗證資料更新和最終預測效果，但未以受控模型內部元件的歸因、表徵或結構診斷取代上述訊號。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.08&quot;,
+        &quot;relation&quot;: &quot;方法相近，讀取對象不符&quot;,
+        &quot;reason&quot;: &quot;§3.2 式（5）計算加入完整 regressor 所造成的 coalition utility 邊際差異。式（6）至（12）所需資料均來自完整模型的預測向量與訓練標籤，未對受控 regressor 的內部元件進行介入式定位。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.03&quot;,
+        &quot;relation&quot;: &quot;用途相近，訊號來源不符&quot;,
+        &quot;reason&quot;: &quot;§3.3.2 式（19）逐一估計候選樣本加入後的局部效益，具有資料價值評估用途。實際量測的是暫時性 k-NN proxy 的局部 MSE 差，未取得受控 regressor 的逐樣本梯度、內部表示或其訓練資料影響估計。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;統計形式相近，讀取位置不符&quot;,
+        &quot;reason&quot;: &quot;§3.2.1 使用 Gaussian similarity 衡量跨模型一致性，計算對象為各 regressor 的最終預測向量。依 G04，這項相似度缺少合格內部訊號。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/threshold gate&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.3.2 式（20）依局部 MSE 改善量是否超過門檻，決定候選樣本能否進入可接受集合。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.3.2 在通過門檻的候選中依局部改善量排序，選出前 ρ 比例的樣本。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/training data&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;§3.3.2 式（21）將接受的 pseudo-labeled samples 寫入各 regressor 的訓練資料集合，再分別重新訓練。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/augment data&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;式（18）以固定權重及當輪各 regressor 的預測產生共享 pseudo-label，為無標籤樣本新增訓練目標。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/select / filter data&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;式（19）至（22）依各 regressor 當前的資料集合決定整筆候選樣本是否納入後續訓練，符合 B19 的整筆資料篩選定義。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/continuous output correction&quot;,
+        &quot;label_zh&quot;: &quot;連續輸出修正&quot;,
+        &quot;description_zh&quot;: &quot;依讀數直接改寫模型的連續動作或回歸預測值，作用於最終交付的連續輸出，對應 mech.06 的 output selection。&quot;,
+        &quot;relation&quot;: &quot;作用形式相近&quot;,
+        &quot;reason&quot;: &quot;式（2）以固定權重融合多個連續回歸預測，直接決定最終交付值。原文未提供由合格內部讀數驅動的連續輸出修正。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;CoGameReg: Cooperative-Game-Based&quot;
+      },
+      {
+        &quot;line_start&quot;: 5,
+        &quot;line_end&quot;: 5,
+        &quot;quote&quot;: &quot;Seismic Reservoir Property Prediction&quot;
+      },
+      {
+        &quot;line_start&quot;: 43,
+        &quot;line_end&quot;: 43,
+        &quot;quote&quot;: &quot;arXiv:2610.12884v1  [cs.LG]  9 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 280,
+        &quot;line_end&quot;: 280,
+        &quot;quote&quot;: &quot;Compute labeled-set predictions&quot;
+      },
+      {
+        &quot;line_start&quot;: 328,
+        &quot;line_end&quot;: 328,
+        &quot;quote&quot;: &quot;N ! [v(G ∪ {Mi}) − v(G)] . (5)&quot;
+      },
+      {
+        &quot;line_start&quot;: 349,
+        &quot;line_end&quot;: 349,
+        &quot;quote&quot;: &quot;where ˆyi denotes the prediction vector of regressor Mi on the labeled set XL,&quot;
+      },
+      {
+        &quot;line_start&quot;: 386,
+        &quot;line_end&quot;: 386,
+        &quot;quote&quot;: &quot;on the labeled set, computed as the mean prediction of all regressors in the&quot;
+      },
+      {
+        &quot;line_start&quot;: 395,
+        &quot;line_end&quot;: 395,
+        &quot;quote&quot;: &quot;vRank(G) = 1 + ρs(yL, ¯yG ) 2 . (11)&quot;
+      },
+      {
+        &quot;line_start&quot;: 400,
+        &quot;line_end&quot;: 400,
+        &quot;quote&quot;: &quot;The prediction error of a coalition is evaluated using an&quot;
+      },
+      {
+        &quot;line_start&quot;: 435,
+        &quot;line_end&quot;: 435,
+        &quot;quote&quot;: &quot;w(0) i = (α + β) ˜ϕPerf,i + γ ˜ϕCon,i, (15)&quot;
+      },
+      {
+        &quot;line_start&quot;: 483,
+        &quot;line_end&quot;: 483,
+        &quot;quote&quot;: &quot;pseudo-label is then generated by the fixed weighted ensemble:&quot;
+      },
+      {
+        &quot;line_start&quot;: 504,
+        &quot;line_end&quot;: 504,
+        &quot;quote&quot;: &quot;where htemp i denotes the temporary k-NN proxy, common in form across regres-&quot;
+      },
+      {
+        &quot;line_start&quot;: 509,
+        &quot;line_end&quot;: 509,
+        &quot;quote&quot;: &quot;is the difference between the pre- and post-inclusion neighbor-&quot;
+      },
+      {
+        &quot;line_start&quot;: 516,
+        &quot;line_end&quot;: 516,
+        &quot;quote&quot;: &quot;CoGameReg then selects the top ρ proportion&quot;
+      },
+      {
+        &quot;line_start&quot;: 528,
+        &quot;line_end&quot;: 528,
+        &quot;quote&quot;: &quot;Each regressor maintains its own augmented training set&quot;
+      },
+      {
+        &quot;line_start&quot;: 533,
+        &quot;line_end&quot;: 533,
+        &quot;quote&quot;: &quot;puted using these fixed weights and the current regressor predictions.&quot;
+      },
+      {
+        &quot;line_start&quot;: 578,
+        &quot;line_end&quot;: 578,
+        &quot;quote&quot;: &quot;uated over 10 independent runs using the same random seeds and data splits.&quot;
+      },
+      {
+        &quot;line_start&quot;: 634,
+        &quot;line_end&quot;: 634,
+        &quot;quote&quot;: &quot;Ratio Dataset XGBoost KNN TabM Avg. Ensemble Self-KNN COREG Mean Teacher SSDKL UCVME CoGameReg&quot;
+      },
+      {
+        &quot;line_start&quot;: 668,
+        &quot;line_end&quot;: 668,
+        &quot;quote&quot;: &quot;Average RMSE 0.1162 0.1258 0.1182 0.1156 0.1250 0.1232 0.1119 0.1195 0.1241 0.1098&quot;
+      },
+      {
+        &quot;line_start&quot;: 706,
+        &quot;line_end&quot;: 706,
+        &quot;quote&quot;: &quot;Mean Teacher 8/1/1 1.17E−02 1.76E−02 0.810&quot;
+      },
+      {
+        &quot;line_start&quot;: 722,
+        &quot;line_end&quot;: 722,
+        &quot;quote&quot;: &quot;TabM 6/0/4 8.46E−01 8.46E−01 0.081&quot;
+      },
+      {
+        &quot;line_start&quot;: 767,
+        &quot;line_end&quot;: 767,
+        &quot;quote&quot;: &quot;laborative training with uniform ensemble weights throughout both train-&quot;
+      },
+      {
+        &quot;line_start&quot;: 774,
+        &quot;line_end&quot;: 774,
+        &quot;quote&quot;: &quot;label generation, followed by Shapley-based weighting only at the final&quot;
+      },
+      {
+        &quot;line_start&quot;: 822,
+        &quot;line_end&quot;: 822,
+        &quot;quote&quot;: &quot;Average RMSE 0.1175 0.1156 0.1106 0.1120 0.1234 0.1112 0.1161 0.1111 0.1098&quot;
+      },
+      {
+        &quot;line_start&quot;: 841,
+        &quot;line_end&quot;: 841,
+        &quot;quote&quot;: &quot;lower RMSE than the full Shapley Weighted Ensemble in 19 of the 30 individual&quot;
+      },
+      {
+        &quot;line_start&quot;: 941,
+        &quot;line_end&quot;: 941,
+        &quot;quote&quot;: &quot;Method RMSE ↓ R2 ↑ SRC ↑&quot;
+      },
+      {
+        &quot;line_start&quot;: 950,
+        &quot;line_end&quot;: 950,
+        &quot;quote&quot;: &quot;UCVME 0.4139 0.5061 0.5727&quot;
+      },
+      {
+        &quot;line_start&quot;: 951,
+        &quot;line_end&quot;: 951,
+        &quot;quote&quot;: &quot;CoGameReg 0.4137 0.5065 0.5747&quot;
+      },
+      {
+        &quot;line_start&quot;: 1119,
+        &quot;line_end&quot;: 1119,
+        &quot;quote&quot;: &quot;the valid range of 0–100% before visualization and quantitative evaluation on&quot;
+      },
+      {
+        &quot;line_start&quot;: 1253,
+        &quot;line_end&quot;: 1253,
+        &quot;quote&quot;: &quot;Blind-test wells (Wells 16–18)&quot;
+      },
+      {
+        &quot;line_start&quot;: 1254,
+        &quot;line_end&quot;: 1254,
+        &quot;quote&quot;: &quot;XGBoost 393 0.6052 5.6657 2.1533 0.7923 0.7121&quot;
+      },
+      {
+        &quot;line_start&quot;: 1255,
+        &quot;line_end&quot;: 1255,
+        &quot;quote&quot;: &quot;COREG 393 0.6148 5.5969 2.1990 0.7908 0.5807&quot;
+      },
+      {
+        &quot;line_start&quot;: 1256,
+        &quot;line_end&quot;: 1256,
+        &quot;quote&quot;: &quot;UCVME 393 0.5486 6.0582 2.6311 0.7992 0.3638&quot;
+      },
+      {
+        &quot;line_start&quot;: 1257,
+        &quot;line_end&quot;: 1257,
+        &quot;quote&quot;: &quot;CoGameReg 393 0.5942 5.7441 2.1742 0.8265 0.7693&quot;
+      },
+      {
+        &quot;line_start&quot;: 1303,
+        &quot;line_end&quot;: 1303,
+        &quot;quote&quot;: &quot;weights summarize regressor behavior at the labeled wells and do not provide&quot;
+      },
+      {
+        &quot;line_start&quot;: 1325,
+        &quot;line_end&quot;: 1325,
+        &quot;quote&quot;: &quot;Reference water saturation is unavailable away from the well trajec-&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁確認 arXiv:2610.12884v1 首次公開於 2026-10-09，符合年份門檻。所附原文未確認正式出版資訊。§3.2 的 Tri-Game Shapley 以各 regressor 在有標籤資料上的最終預測計算 coalition 的 Spearman rank correlation、MSE 與成對預測相似度，再估計固定權重。§3.3.2 的候選篩選則比較暫時加入樣本前後的 k-NN proxy 局部預測 MSE。兩者均未讀取受控 regressor 的內部表徵、參數或結構狀態。依 G04 與收錄條件第 1 條，這些輸出層級的統計不足以構成合格 interpretability readout。固定權重確實影響 pseudo-label、訓練資料及最終預測，表 4 亦提供 uniform weighting 與分離訓練及預測加權的對照。三類主要實驗均採此流程，具有可重用的 controller、資料介入與驗證設計，因此列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.12884v1&quot;,
+    &quot;source_sha256&quot;: &quot;d6b3a50c2120ffd12995e25a2b6bf1342170967fe0c7c38876e97d38364c5f2c&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2610.12884v1&quot;,
+    &quot;research_purpose&quot;: &quot;在 well-log 標籤稀少且 seismic observations 大量可得的情況下，研究異質 regressor 的貢獻加權能否改善半監督回歸，並評估共享 pseudo-label、局部候選篩選及最終預測融合對 P-wave velocity 與 water saturation 預測的影響。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

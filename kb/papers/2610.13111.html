@@ -2,7 +2,7 @@
   &quot;id&quot;: &quot;2610.13111&quot;,
   &quot;title&quot;: &quot;What Do Visual-Head Discovery Scores Actually Find? Attention Source, Necessity, and Random-Control Pitfalls in Vision-Language Models&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.13111&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;excluded&quot;,
   &quot;history&quot;: [
     {
@@ -11,5 +11,303 @@
       &quot;former_loop_id&quot;: null
     }
   ],
-  &quot;source_note&quot;: &quot;Evaluates attention-pattern head-discovery scores (Eq. 1) by oracle-region steering (CERS, Eq. 3) and image-attention masking (NCS, Sec. 3.3) against random head-sets (Tables 3-8); interventions are causal tests, with no hallucination-mitigation or other improvement experiment.&quot;
+  &quot;source_note&quot;: &quot;Evaluates attention-pattern head-discovery scores (Eq. 1) by oracle-region steering (CERS, Eq. 3) and image-attention masking (NCS, Sec. 3.3) against random head-sets (Tables 3-8); interventions are causal tests, with no hallucination-mitigation or other improvement experiment.&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.13111&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;以目標影像區域的 attention mass 排序 visual heads，搭配 CERS、NCS、區域遮罩對照、layer-matched random controls 及 benchmark leak audit，區分 steerability 與 necessity。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;每個 discovery corpus 的 400 組六格影像、已知目標區域、ordinal 或 referring query，以及各 attention head 在 last prompt token、query-span tokens 或 generated-answer tokens 的 attention matrix。&quot;,
+        &quot;output&quot;: &quot;各 head 跨樣本平均的目標區域 attention mass、排序結果及選定的 head-set。comics 與 COCO 各有 ord-last、ord-out、ord-qsp、ref-last、ref-out、ref-qsp 六種設定，共 12 種。&quot;,
+        &quot;model&quot;: &quot;主要為 Qwen3-VL-8B-Instruct，讀取模型內部 attention。跨模型實驗在各模型上重新計算 discovery score。&quot;,
+        &quot;timing&quot;: &quot;介入評測前離線計算，依設定選出固定 head-set。主要比較採 flat top-100，另評估 top-20、不同 top-k 與每層固定配額。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1 式（1）、§4、§5.1、表 1–2、圖 2、附錄 A.1、B.1–B.3、E.2 演算法 1（L145–172、L221–234、L236–297、L1022–1050、L1995–2133、L2558–2581）。表 1 的 top-100 重疊數中位數為更換 corpus 84、更換 query type 55、更換 attention source 49，同設定隨機對半切分為 96–99。附錄 B.1 說明此對半比較未納入 ordinal + output-token 設定。表 2 在相同 200 組 COCO 影像上，ordinal + query span 與原生 ord-last、ref-qspan、ref-out 的 top-20 分別重疊 7、10、14 個 heads。&quot;,
+        &quot;missing&quot;: &quot;選擇分數已實際決定診斷介入位置，但未驗證由這些位置進行非 oracle 的任務控制或改善。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;12 種 discovery 設定選出的 head-sets、ImageNet 2×2 影像網格、已知正確選項所屬區域及隨機干擾選項所屬區域。&quot;,
+        &quot;output&quot;: &quot;CERS，即同一題朝正確區域與干擾區域進行 steering 後，正確字母的 forced-choice probability 差值。此值採機率尺度。&quot;,
+        &quot;model&quot;: &quot;Qwen3-VL-8B-Instruct 所選 heads 的 pre-softmax attention logits。&quot;,
+        &quot;timing&quot;: &quot;推論期分別執行配對的單次 forward pass。正文使用預設 steering strength，附錄 A.10 另列弱強度 pilot。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2 式（2）–（3）、§5.2、表 3、圖 3–4、附錄 A.2、A.9–A.10、表 9、17–18（L173–197、L298–426、L572–594、L1051–1152、L1757–1962）。表 3 每設定 400 題及 20 組 layer-matched random controls。依 ord-last、ord-out、ord-qsp、ref-last、ref-out、ref-qsp 順序，comics 的 CERS 為 −0.003、0.033、0.139、−0.303、0.078、0.173，對照平均為 −0.039、−0.079、0.061、0.303、0.173、−0.086。COCO 的 CERS 為 0.159、0.073、0.169、−0.132、0.102、0.148，對照平均為 0.092、0.025、−0.056、0.257、0.084、0.147。12 組對 layer-matched controls 的 rank p 為 0.14–1.00。表 18 的 pilot 使用 200 題及每設定 5 組對照，β=3 時 cm-ref-qsp、co-ref-qsp 分別為 0.869、0.789，對照平均為 −0.103、0.204。作者指出此 pilot 的 rank p 下限為 1/6。&quot;,
+        &quot;missing&quot;: &quot;CERS 以已知答案區域指定介入方向，且只比較正確選項機率。正文與 pilot 均未報告介入後的離散答案翻轉率或生成任務指標。預設強度下缺乏相對隨機對照的 steering 特異性，屬診斷性負結果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;12 種 discovery 設定選出的 head-sets，以及 ImageNet 四選一題目的 matched 與 mismatched 影像。&quot;,
+        &quot;output&quot;: &quot;NCS，即遮罩影像 attention 後，matched 與 mismatched 條件下正確選項機率下降量之差。另提供分別限制 attention rows、調整 head-set 大小及比較 shared heads 的結果。&quot;,
+        &quot;model&quot;: &quot;主要為 Qwen3-VL-8B-Instruct，另以 Qwen3-VL-4B、Qwen2-VL-7B 檢查 necessity。&quot;,
+        &quot;timing&quot;: &quot;推論期對已選定的 heads 進行一次 attention masking，與未遮罩條件分別比較。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.3、§5.2、表 3–5、圖 3、5，附錄 A.2–A.7、A.11、表 9–15、19（L198–219、L298–500、L543–571、L1051–1635、L1963–1994）。表 3 每設定 400 題。依 ord-last、ord-out、ord-qsp、ref-last、ref-out、ref-qsp 順序，comics 的 NCS 為 −0.009、0.017、0.043、0.002、0.030、0.116，對照平均為 −0.002、0.000、−0.004、0.001、0.000、0.002。COCO 的 NCS 為 −0.002、0.038、0.036、−0.002、0.010、0.126，對照平均為 0.000、0.000、−0.003、0.001、0.001、−0.001。query-span 相對 last-token 的 NCS 差為 0.083，p=6×10⁻¹⁰。表 4、10 的兩個 ref-qsp 設定各以 250 組 layer-matched random controls 比較，分別高出 17.5、19.2 個對照標準差，Holm-adjusted p 均為 0.048。表 5 的 co-ref-qsp 在全部 rows、question/option rows、last row 的 NCS 分別為 0.126、0.140、0.000。表 19 的 COCO ref-qsp 在 Qwen3-VL-4B、Qwen2-VL-7B 分別為 0.054、0.029，兩者的 20 組隨機對照平均均為 0.002。&quot;,
+        &quot;missing&quot;: &quot;NCS 驗證遮罩後的單向功能損失，未將診斷結果用於後續修正，也未量測符合 G10 的離散輸出控制。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;所選 head-set 的逐層數量、image-attention mass、其他可抽取 heads，以及刻意造成一般性功能損失的對照集合。&quot;,
+        &quot;output&quot;: &quot;layer-matched、layer- and attention-matched、any-layer random controls，配合 rank p、Holm correction、generic-damage controls 與 NCS-v2。&quot;,
+        &quot;model&quot;: &quot;Qwen3-VL-8B-Instruct 的 attention heads。NCS-v2 另使用可由文字作答的控制題。&quot;,
+        &quot;timing&quot;: &quot;每個 discovery 設定完成後建立對照，於相同評測條件施加相同算子，再比較介入效果分布。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4、§5.2、§6、附錄 A.2–A.4、A.9、E.2，表 4、9–12、17（L226–234、L427–463、L543–594、L692–701、L1051–1342、L1757–1889、L2558–2581）。表 12 的獨立重測中，co-ref-qsp 的 NCS 為 0.125、NCS-v2 為 0.112，五組 generic-damage controls 分別落在 −0.001 至 0.025、0.002 至 0.010。直接選取 image-attention mass 最高的 100 個 heads 得 NCS −0.002，layer-matched 平均 −0.001，p=0.71。240 組 layer-matched random sets 的單次 CERS 範圍為 −0.34 至 0.84。附錄 A.9 的五項 image-attention mass 統計合計只能解釋 R²=0.03 的 CERS 變異。&quot;,
+        &quot;missing&quot;: &quot;已提供可重用的介入特異性驗證方法。這些對照僅用於檢驗診斷主張，沒有形成改善任務輸出的後續決策。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;經 leak audit 的 120 題 ImageNet 2×2 網格、12 組 flat top-100 heads，以及每組 100 個 layer-matched random head-sets。&quot;,
+        &quot;output&quot;: &quot;NCS_grid 比較遮罩干擾區域與目標區域時的正確選項機率差，另計算 symmetric CERS。&quot;,
+        &quot;model&quot;: &quot;Qwen3-VL-8B-Instruct，介入作用於各 head 對指定影像區域 token 的 attention。&quot;,
+        &quot;timing&quot;: &quot;完成影像及題目篩選後，在同一題上分別遮罩等面積區域或執行配對 steering。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.3 式（4）、§5.2 表 6、附錄 A.8 表 16（L207–214、L501–542、L567–571、L1636–1756）。可達的 NCS_grid 最大值為 0.716。cm-ref-qsp 得 0.381，隨機平均 −0.002。co-ref-qsp 得 0.333，隨機平均 0.000。兩者 rank p 均為 0.010。八個 query-span 或 output-token 設定移除可達效果的 25%–53%，四個 last-token 設定至多移除 1%。所有設定的 symmetric CERS 對隨機組 rank p 為 0.16–0.99。&quot;,
+        &quot;missing&quot;: &quot;區域對照改善一般性損傷的辨識能力，但仍使用已知目標區域與 forced-choice probability。附錄所報未介入或灰階影像的 accuracy 屬 benchmark 檢查，未提供所選 heads 介入後的離散答案控制結果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;MathVista、CountBenchQA、CVBench、MMStar、SpatialRGPT、Spatial457、VAW-attribute、ImageNet 八個 out-of-domain benchmarks，以及七種轉換題與七種 composite 題構成的 14-task pointing suite。&quot;,
+        &quot;output&quot;: &quot;跨資料集與跨模型的 CERS、NCS，以及用於辨識 benchmark 偏差的 oracle、floor、blank-image 和選項檢查。&quot;,
+        &quot;model&quot;: &quot;Qwen3-VL-8B-Instruct 為主要評測模型。out-of-domain 延伸包括 Qwen3-VL-4B、Qwen3.5-9B、Gemma-4-E4B、Ovis1.5-Llama3-8B、InternVL3.5-14B。pointing suite 另涵蓋 Qwen3-VL-2B、Qwen2-VL-7B、Qwen3-VL-32B、InternVL3.5-8B 等模型。&quot;,
+        &quot;timing&quot;: &quot;完成 discovery 後進行跨資料集與跨模型驗證。各 head-set 的 out-of-domain 比較採一次 layer-matched random draw，pointing suite 的主要對照亦採一次抽樣。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5.3、表 7–8、附錄 C–D、E.3–E.4、表 22–29（L595–691、L2134–2544、L2582–2774）。表 7、23 每個 head-set 使用 1,280 筆 CERS 評測及 563 對 NCS 評測。cm-ref-qsp 的 CERS 為 0.288，隨機組 −0.117，NCS 為 0.225，隨機組 0.020。co-ref-qsp 的 CERS 為 0.092，隨機組 0.009，NCS 為 0.211，隨機組 0.023。表 8、24 的五個延伸模型共有 25 個 query-span 或 output-token 設定，NCS 均高於各自單次隨機對照。表 26 的 14 項任務各有 80 題，flat top-20 ord-last 的整體 CERS 為 0.142，隨機組 0.115。排除三項有資料洩漏疑慮的任務後，剩餘 880 題的 CERS 分別為 0.139、0.102，配對差 0.037，95% CI [0.025, 0.049]，ref-qspan 為 0.081。表 27 的八個延伸模型中，七個模型的 ord-last CERS 高於零。&quot;,
+        &quot;missing&quot;: &quot;跨資料集與跨模型結果仍使用相同的機率型診斷指標，且每組僅有一次隨機抽樣。表 22 的 baseline audit 和表 27 的 baseline accuracy 均無法證明讀數介入後的任務改善。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;已有內部讀數、讀數驅動的 head 選擇及實際 attention 介入。欠缺不依賴測試題正確答案指定介入目標，並以資料集層級的離散答案翻轉率、生成行為或任務表現驗證控制或改善的設定。NCS 的顯著結果支持因果診斷，無法補足此缺口。&quot;,
+    &quot;missing&quot;: [
+      &quot;E&quot;,
+      &quot;scope&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;相符&quot;,
+        &quot;reason&quot;: &quot;§3.1 式（1）對各 head 的內部 attention matrix 計算指定來源位置指向已知目標影像區域的 attention mass，再跨樣本平均。12 種設定均使用此內部統計量。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;相符&quot;,
+        &quot;reason&quot;: &quot;依 discovery score 對全部 heads 排序取 top-k，或在每一層依分數選定固定數量的 heads。選出集合後實際用於 steering 與 masking。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/attention&quot;,
+        &quot;relation&quot;: &quot;相符&quot;,
+        &quot;reason&quot;: &quot;§3.2–3.3 與附錄 E.1 說明直接改寫所選 heads 的 pre-softmax attention logits。其他 heads 與影像 token 本身保持不變，作用位置對應 mech.05。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/scale / mask / reweight&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;CERS 對指定影像區域施加 attention bias，重新分配 attention。NCS 則遮罩全部或部分影像位置的 attention。兩者均未刪除模型結構或修改固定權重。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.08&quot;,
+        &quot;relation&quot;: &quot;僅因果量測相近&quot;,
+        &quot;reason&quot;: &quot;NCS 與 CERS 量測內部介入造成的選項機率變化，可供因果定位研究使用。本文以這些分數評估已選定的 head-sets，未將其用於決定另一項正式介入，因此不作為本案主要讀數。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 9,
+        &quot;line_end&quot;: 9,
+        &quot;quote&quot;: &quot;arXiv:2610.13111v1 [cs.CV] 09 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 10,
+        &quot;line_end&quot;: 10,
+        &quot;quote&quot;: &quot;What Do Visual-Head Discovery Scores Actually Find? Attention Source, Necessity, and Random-Control Pitfalls in Vision-Language Models&quot;
+      },
+      {
+        &quot;line_start&quot;: 11,
+        &quot;line_end&quot;: 11,
+        &quot;quote&quot;: &quot;Md Abdul Kadir &amp; Daniel Sonntag&quot;
+      },
+      {
+        &quot;line_start&quot;: 146,
+        &quot;line_end&quot;: 146,
+        &quot;quote&quot;: &quot;A discovery score ranks heads by how much attention they send to the image tokens of a&quot;
+      },
+      {
+        &quot;line_start&quot;: 152,
+        &quot;line_end&quot;: 152,
+        &quot;quote&quot;: &quot;is the head’s attention matrix on example&quot;
+      },
+      {
+        &quot;line_start&quot;: 157,
+        &quot;line_end&quot;: 157,
+        &quot;quote&quot;: &quot;(last), the query-span tokens (qspan), or the generated answer tokens&quot;
+      },
+      {
+        &quot;line_start&quot;: 168,
+        &quot;line_end&quot;: 168,
+        &quot;quote&quot;: &quot;either flat over the whole matrix or with a fixed per-layer quota&quot;
+      },
+      {
+        &quot;line_start&quot;: 176,
+        &quot;line_end&quot;: 176,
+        &quot;quote&quot;: &quot;forced probability), from one forward pass; no text is generated and no judge is used.&quot;
+      },
+      {
+        &quot;line_start&quot;: 178,
+        &quot;line_end&quot;: 178,
+        &quot;quote&quot;: &quot;pre-softmax attention logits of every head in $S$ at every attention row:&quot;
+      },
+      {
+        &quot;line_start&quot;: 186,
+        &quot;line_end&quot;: 186,
+        &quot;quote&quot;: &quot;With correct letter $c$ and a random distractor $d\\neq c$&quot;
+      },
+      {
+        &quot;line_start&quot;: 199,
+        &quot;line_end&quot;: 199,
+        &quot;quote&quot;: &quot;Masking $S$ adds $-\\beta$ to its attention logits toward all image tokens.&quot;
+      },
+      {
+        &quot;line_start&quot;: 204,
+        &quot;line_end&quot;: 204,
+        &quot;quote&quot;: &quot;difference of the two probability drops: matched drop minus mismatched drop.&quot;
+      },
+      {
+        &quot;line_start&quot;: 221,
+        &quot;line_end&quot;: 221,
+        &quot;quote&quot;: &quot;Qwen3-VL-8B-Instruct for the 12-setting design and every main-text table&quot;
+      },
+      {
+        &quot;line_start&quot;: 242,
+        &quot;line_end&quot;: 242,
+        &quot;quote&quot;: &quot;the corpus keeps a median of 84 (78–91), the query type 55 (35–79) and the attention source&quot;
+      },
+      {
+        &quot;line_start&quot;: 243,
+        &quot;line_end&quot;: 243,
+        &quot;quote&quot;: &quot;49 (36–79) at the same sample size&quot;
+      },
+      {
+        &quot;line_start&quot;: 299,
+        &quot;line_end&quot;: 299,
+        &quot;quote&quot;: &quot;All 12 head-sets (flat top-100) are scored at $N{=}400$ against 20 layer-matched random&quot;
+      },
+      {
+        &quot;line_start&quot;: 410,
+        &quot;line_end&quot;: 410,
+        &quot;quote&quot;: &quot;.148 [.114, .183]&quot;
+      },
+      {
+        &quot;line_start&quot;: 411,
+        &quot;line_end&quot;: 411,
+        &quot;quote&quot;: &quot;.147 [.024, .271]&quot;
+      },
+      {
+        &quot;line_start&quot;: 414,
+        &quot;line_end&quot;: 414,
+        &quot;quote&quot;: &quot;.126 [.086, .165]&quot;
+      },
+      {
+        &quot;line_start&quot;: 422,
+        &quot;line_end&quot;: 422,
+        &quot;quote&quot;: &quot;∗250 layer-matched random sets (Holm-adjusted $p{=}0.048$ ).&quot;
+      },
+      {
+        &quot;line_start&quot;: 546,
+        &quot;line_end&quot;: 546,
+        &quot;quote&quot;: &quot;sets exceed last-token sets by $0.083$&quot;
+      },
+      {
+        &quot;line_start&quot;: 548,
+        &quot;line_end&quot;: 548,
+        &quot;quote&quot;: &quot;sets survive Holm correction: they beat all 250 random sets by 17–19 control SDs&quot;
+      },
+      {
+        &quot;line_start&quot;: 575,
+        &quot;line_end&quot;: 575,
+        &quot;quote&quot;: &quot;and no discovered head-set steers better than its layer-matched&quot;
+      },
+      {
+        &quot;line_start&quot;: 582,
+        &quot;line_end&quot;: 582,
+        &quot;quote&quot;: &quot;set (co-ref-qsp) steers as its random sets do ( $0.148$ vs. $0.147$ )&quot;
+      },
+      {
+        &quot;line_start&quot;: 635,
+        &quot;line_end&quot;: 635,
+        &quot;quote&quot;: &quot;$N{=}1280$ CERS, $563$ NCS pairs); random: one layer-matched draw per head-set&quot;
+      },
+      {
+        &quot;line_start&quot;: 1055,
+        &quot;line_end&quot;: 1055,
+        &quot;quote&quot;: &quot;Control A (layer-matched): each head is drawn uniformly from the same layer as&quot;
+      },
+      {
+        &quot;line_start&quot;: 1059,
+        &quot;line_end&quot;: 1059,
+        &quot;quote&quot;: &quot;drawn from the same quintile of image-attention mass as the head it replaces&quot;
+      },
+      {
+        &quot;line_start&quot;: 1170,
+        &quot;line_end&quot;: 1170,
+        &quot;quote&quot;: &quot;$0.116$&quot;
+      },
+      {
+        &quot;line_start&quot;: 1171,
+        &quot;line_end&quot;: 1171,
+        &quot;quote&quot;: &quot;$0.002\\pm.007$&quot;
+      },
+      {
+        &quot;line_start&quot;: 1174,
+        &quot;line_end&quot;: 1174,
+        &quot;quote&quot;: &quot;$0.126$&quot;
+      },
+      {
+        &quot;line_start&quot;: 1175,
+        &quot;line_end&quot;: 1175,
+        &quot;quote&quot;: &quot;$-0.001\\pm.007$&quot;
+      },
+      {
+        &quot;line_start&quot;: 1332,
+        &quot;line_end&quot;: 1332,
+        &quot;quote&quot;: &quot;Every generic-damage head-set scores NCS $-0.001$ to $0.025$ and NCS-v2 $0.002$ – $0.010$&quot;
+      },
+      {
+        &quot;line_start&quot;: 1753,
+        &quot;line_end&quot;: 1753,
+        &quot;quote&quot;: &quot;Every query-span and output-token set removes 25–53% of the attainable effect and exceeds all&quot;
+      },
+      {
+        &quot;line_start&quot;: 1756,
+        &quot;line_end&quot;: 1756,
+        &quot;quote&quot;: &quot;set steers better than its random sets (rank $p$ $0.16$ – $0.99$ ).&quot;
+      },
+      {
+        &quot;line_start&quot;: 1899,
+        &quot;line_end&quot;: 1899,
+        &quot;quote&quot;: &quot;5 random sets the rank- $p$ floor is $1/6$ , so this pilot does not by itself establish&quot;
+      },
+      {
+        &quot;line_start&quot;: 2331,
+        &quot;line_end&quot;: 2331,
+        &quot;quote&quot;: &quot;All 25 query-span and output-token sets exceed their random draw on NCS.&quot;
+      },
+      {
+        &quot;line_start&quot;: 2405,
+        &quot;line_end&quot;: 2405,
+        &quot;quote&quot;: &quot;ord-last scores $0.139$ ( $[0.125,0.154]$ ) and the random set $0.102$ ( $[0.087,0.117]$ )&quot;
+      },
+      {
+        &quot;line_start&quot;: 2549,
+        &quot;line_end&quot;: 2549,
+        &quot;quote&quot;: &quot;and subtracts the two forced-choice probabilities.&quot;
+      },
+      {
+        &quot;line_start&quot;: 2585,
+        &quot;line_end&quot;: 2585,
+        &quot;quote&quot;: &quot;in a single forward pass; all readouts are forced-choice letter probabilities.&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致，arXiv:2610.13111v1 首次公開於 2026-10-09，符合年份門檻。所附原文未確認正式出版資訊。§3.1 的 attention-pattern score 是合格的 read.10，實際決定受介入的 attention heads。全文以 12 種 discovery 設定進行 CERS 與 NCS 評測。CERS 使用已知正確答案及干擾選項的區域進行配對 steering，NCS 則以 masking 量測模型對所選 heads 的依賴程度。附錄 E.3 明確指出所有介入評測均使用 forced-choice letter probabilities，未報告介入後的離散答案翻轉率、生成行為比率或任務改善。依 G10、B01、U06，兩類介入均屬診斷性驗證。主要設定的 steering 負結果亦未達實際任務輸出評測條件。本文提供可重用的讀數、選擇方法、介入算子、隨機對照與 benchmark，因此列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.13111v1&quot;,
+    &quot;source_sha256&quot;: &quot;ca0b5843cad4922b000cdf8078b8855b8bc7f252d5dec4eb9634bfdeffbed8ca&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2610.13111v1&quot;,
+    &quot;research_purpose&quot;: &quot;系統性分析 vision-language models 的 visual-head discovery scores，檢驗 query type、attention source 與 discovery corpus 如何影響所選 heads，區分模型對這些 heads 的 necessity 與其 steerability，並評估隨機對照及 benchmark 轉換偏差對因果主張的影響。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

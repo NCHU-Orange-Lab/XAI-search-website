@@ -2,8 +2,377 @@
   &quot;id&quot;: &quot;2610.12010&quot;,
   &quot;title&quot;: &quot;PulseBound: Future-Beat State Forecasting Under an Explicit Information Boundary&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.12010&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.12010&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;PulseBound 的 stored-suffix invariance 驗證、input-gradient 敏感度檢驗、future-beat forecasting 評測、固定資訊邊界設計，以及 frozen linear probing 與訓練目標消融對照。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;長度 30 秒、取樣率 50 Hz 的預處理 PPG window，以及獨立於訊號內容抽樣的 cutoff。&quot;,
+        &quot;output&quot;: &quot;僅依 visible prefix 與 cutoff 建構的 raw tokens、derived-view tokens、遮罩及 forecast context。&quot;,
+        &quot;model&quot;: &quot;PulseBound 的 12 層 Transformer，包含 20 個 typed registers、raw PPG stream 與六種 derived views。&quot;,
+        &quot;timing&quot;: &quot;預訓練及 future-beat forecasting 前向計算的輸入建構階段。一般下游推論使用完整 window。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §3.1–3.3、圖 1、式 (1)–(5)（L258–324）。cutoff 為 17–21 秒，使用 prefix-only normalization、derived views 建構前的 suffix replacement 及跨 stream 對齊遮罩。Proposition 1 證明固定模型狀態、隨機性、prefix 與 cutoff 下的 stored-suffix invariance。附錄 F.3 表 26 另有實測。&quot;,
+        &quot;missing&quot;: &quot;cutoff 與遮罩由預定規則產生，未依模型內部診斷選擇。保證範圍從預處理後的 stored window 開始，不涵蓋上游原始訊號處理。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;固定 prefix、cutoff、模型參數及前向隨機性的 PPG windows，搭配五類 stored-suffix 替換。&quot;,
+        &quot;output&quot;: &quot;visible PPG states、visible variate states、typed registers、forecast context 與 future-state predictions 的最大絕對偏差。&quot;,
+        &quot;model&quot;: &quot;PulseBound epoch 79 EMA checkpoints，涵蓋三個 pretraining seeds、MIMIC 與 VitalDB。&quot;,
+        &quot;timing&quot;: &quot;完成訓練後的離線 invariance audit。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §4.3、附錄 F.3、表 26（L525–530、L1620–1637、L1647–1669）。每個來源各 10,000 個 windows，五個 cutoffs、五類 suffix intervention。以未替換輸入及重複前向計算為對照，所有記錄的內部狀態與預測偏差均為 0，750 個 invariance summary rows 中失敗數為 0。&quot;,
+        &quot;missing&quot;: &quot;介入由稽核流程預先指定，未依量測結果選擇後續修改。結果驗證資訊隔離，依 B01 與 G10 屬純診斷。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;forecast context 與 future-state prediction matrix 的平方範數總和，以及對 stored PPG input 計算的梯度。&quot;,
+        &quot;output&quot;: &quot;prefix-gradient L2 norm、suffix-input gradient 最大絕對值及穩定化的 prefix-to-suffix ratio。&quot;,
+        &quot;model&quot;: &quot;PulseBound 的 forecast context 與共享 future-state prediction head。&quot;,
+        &quot;timing&quot;: &quot;離線 input-gradient audit，與 stored-suffix intervention audit 使用相同的模型版本及 cutoff 條件。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 附錄 F.3、表 26（L1638–1649、L1664–1674）。最大 suffix-input gradient 為 0，最小 prefix-gradient L2 norm 為 34.95332718，30 個 gradient summary rows 中失敗數為 0。非零 prefix gradient 支持模型仍對可見輸入敏感。&quot;,
+        &quot;missing&quot;: &quot;梯度只供敏感度檢驗，沒有用來挑選介入元素、修改輸入或更新模型。作者亦明示該檢驗未涵蓋完整 Jacobian。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;由 stored PPG 及可用 ECG 擷取的生理訊號描述量、逐元素 validity mask、固定訓練進度與可見區段表徵。&quot;,
+        &quot;output&quot;: &quot;最多四個有效未來心搏的九項 PPG 描述量預測，以及訓練期可選的 PAT 監督與 masked SmoothL1 loss。&quot;,
+        &quot;model&quot;: &quot;PulseBound shared horizon-conditioned MLP forecasting head 與共同訓練的 backbone。&quot;,
+        &quot;timing&quot;: &quot;預訓練採四階段 curriculum，預測評測使用 epoch 79 EMA checkpoint。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §3.4–3.6、§4.2–4.3、表 2–3、附錄 B、C.1、D.3（L325–367、L434–505、L763–791、L817–860、L1063–1130）。表 2 的 seed 0 macro MAE-Skill 相對 training-median reference 為完整模型 0.3926、no-state control 0.3527、shuffled-target control 0.0032。表 3 與正文以 last-visible-beat persistence 為對照，MIMIC 的九項 transformed-space MAE 從 0.144591 降至 0.104015 ± 0.000075，降低 28.06%。VitalDB 從 0.106891 降至 0.083137 ± 0.000063，降低 22.22%。三個 seeds 的結果在 40 個來源、cutoff、horizon 組合中均改善 MAE、MAE-Skill 及 Spearman ρ。&quot;,
+        &quot;missing&quot;: &quot;生理描述量是外部訊號產生的預測目標。validity mask 依訊號有效性決定，curriculum 依固定訓練進度執行，沒有由模型內部 interpretability readout 決定的訓練介入。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;mean-pooled typed registers、外部生理訊號及品質標籤、subject ID、凍結 Event-VQ tokenizer 的 morphology IDs，以及各層 mean-pooled hidden states。&quot;,
+        &quot;output&quot;: &quot;auxiliary scaffold losses、subject supervised contrastive loss、masked token CE 及 expected relative exit-depth penalty，合併至 joint objective。&quot;,
+        &quot;model&quot;: &quot;PulseBound backbone、輔助預測 heads、halt heads，以及作者另行訓練後凍結的 Event-VQ tokenizer。&quot;,
+        &quot;timing&quot;: &quot;backbone 預訓練期間。Event-VQ 在先前階段訓練完成。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §3.6、附錄 C.1–C.2、表 6–8、式 (15)–(17)（L356–362、L833–977）。subject supervised contrastive 權重為 0.2，使用同一 subject ID 的 windows 作為正樣本，無正樣本配對時該項為 0。ponder regularizer 的內部係數為 10−2，外部係數為 1。作者明載訓練與推論均執行全部 12 層。Event-VQ 的 morphology codebook 有 4096 個項目，僅提供 masked-token 訓練目標。&quot;,
+        &quot;missing&quot;: &quot;subject 配對與 scaffold 由外部監督指定，未另提出依內部性質統計選擇介入的程序。Event-VQ 提供一般離散預測目標。halt heads 缺獨立的性質標籤，原文明示未實作 early exit 或 residual stream gate，也未提供以其讀數控制運算深度的成效比較。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;未接受 future-state supervision 的凍結表徵、對齊或打亂的 future-state targets，以及相同評測來源的有效樣本。&quot;,
+        &quot;output&quot;: &quot;ridge、capacity-matched MLP 與 shuffled-target direct predictor 的 nine-state macro MAE-Skill。&quot;,
+        &quot;model&quot;: &quot;PulseBound no-state checkpoint 的外接 ridge 或 MLP，以及 shuffled-target checkpoint 原有的 forecasting head。&quot;,
+        &quot;timing&quot;: &quot;預訓練後在 epoch 79 進行表徵診斷。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §4.3、附錄 D.3、表 13（L511–519、L1155–1182）。三個 pretraining seeds 的 available-case equal-source MAE-Skill 分別為 ridge 0.2844 ± 0.0115、capacity-matched MLP 0.3488 ± 0.0027、shuffled-target direct predictor 0.0038 ± 0.0006。最後一項在 MIMIC 為 0.0709 ± 0.0004，在 VitalDB 為 −0.0632 ± 0.0011。這組結果的有效樣本範圍與表 3 的 persistence-paired support 不同。&quot;,
+        &quot;missing&quot;: &quot;probe 用於量測可恢復的外部預測資訊，沒有依 probe 結果執行後續模型修改或輸出控制。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;完整 30 秒 PPG window 的 768 維表徵、下游資料集標籤及 16 個候選 EMA checkpoints。&quot;,
+        &quot;output&quot;: &quot;validation-only checkpoint 排名、13 項任務的 frozen linear probing 與 full fine-tuning 結果。&quot;,
+        &quot;model&quot;: &quot;PulseBound 與 PaPaGei-S、PaPaGei-P、PaPaGei-S-SVRI、AnyPPG、Pulse-PPG、SIGMA-PPG。&quot;,
+        &quot;timing&quot;: &quot;預訓練後的 checkpoint 選擇、下游適應與測試。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §4.1–4.2、表 1、附錄 D.1–D.6、表 11、14、16（L374–433、L1022–1062、L1193–1260）。八項開發任務的 LP rank composite 選出 epoch 29，分數為 0.7333。七模型比較中，PulseBound 在 13 項 frozen linear probing 任務中有 9 項平均表現最佳，在 full fine-tuning 中有 7 項最佳。表 1 的 WESAD stress AUROC 為 0.953±0.007，AnyPPG 為 0.918±0.003。Real-World identification F1 為 0.698±0.007，低於 Pulse-PPG 的 0.755±0.005。BIDMC 有預訓練資料重疊風險，未納入排除重疊風險的彙總。&quot;,
+        &quot;missing&quot;: &quot;選擇 checkpoint 使用下游任務指標，屬一般 validation model selection。完整系統比較未隔離任何內部診斷讀數的介入效果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;有無 PAT、curriculum、physiological views、VitalDB 預訓練資料及不同標籤預算的對照設定。&quot;,
+        &quot;output&quot;: &quot;forecasting Skill、下游任務表現及條件式 PAT 的 transformed-space 與 physical-unit MAE。&quot;,
+        &quot;model&quot;: &quot;完整 PulseBound 與 no-PAT、no-curriculum、matched raw-view、MIMIC-only、no-state 等對照。&quot;,
+        &quot;timing&quot;: &quot;離線訓練消融與補充評測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 附錄 D.3 表 12、F.2 表 23–25、G.1 表 29–34（L1096–1154、L1568–1619、L1739–1818）。seed 0 的 macro Skill 為完整模型 0.3926、no-PAT 0.3940、no-curriculum 0.3909、matched raw-view 0.3911、MIMIC-only 0.3711。表 25 的 MIMIC PAT transformed MAE 由 persistence 的 0.40614 降至 0.35708 ± 0.00008，但 physical MAE 從 107.88 ms 升至 109.14 ± 0.05 ms，ρ 從 0.4013 降至 0.3379 ± 0.0061。VitalDB 的 physical MAE 從 153.75 ms 降至 115.77 ± 0.06 ms。PAT persistence 額外使用 ECG 衍生觀測量。&quot;,
+        &quot;missing&quot;: &quot;各組為預先指定的設計消融及評測條件，未以讀數決定實際介入。條件式 PAT 結果亦不足以推論普遍的生理時間預測改善。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;固定的模型架構變體、相同長度的 PPG 輸入及共同 GPU 測試條件。&quot;,
+        &quot;output&quot;: &quot;架構層級的 inference throughput、peak allocated memory 及 batch latency。&quot;,
+        &quot;model&quot;: &quot;完整 PulseBound、no-state、token-matched raw-view、no registers、no graph bias。&quot;,
+        &quot;timing&quot;: &quot;未載入預訓練權重的獨立 encoder inference benchmark。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 附錄 G.2–G.4、表 35–36（L1819–1867）。表 36 在 A100-SXM4-80GB、BF16、batch size 64 下，完整模型 throughput 為 1549.59 windows/s，no registers 為 1835.01 windows/s，兩者 peak allocated memory 均為 1.286 GB，batch latency 分別為 41.301 ms 與 34.877 ms。表 35 的結構消融僅為 5% 資料、單一 seed 的開發測試。&quot;,
+        &quot;missing&quot;: &quot;架構變體由實驗預先指定，沒有內部讀數驅動的動態運算決定，也沒有以相同受訓模型驗證讀數介入後的準確率與效率取捨。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;主要方法缺少合格的 interpretability readout 驅動控制決策。資訊邊界實驗雖量測模型內部狀態與輸入梯度，這些量測只用來驗證既定設計，未據以修改模型、訓練程序或交付預測。預測與下游任務改善不能歸因於該診斷讀數。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;pi&quot;,
+      &quot;U&quot;,
+      &quot;E&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.01&quot;,
+        &quot;relation&quot;: &quot;診斷元件相符&quot;,
+        &quot;reason&quot;: &quot;附錄 F.3 對 forecast context 與預測矩陣構成的純量計算輸入梯度，分別量測 prefix 與 suffix 敏感度。梯度未參與後續介入決策。整段 suffix 替換也未對個別輸入元素建立介入排序。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;量測方式部分相符&quot;,
+        &quot;reason&quot;: &quot;附錄 F.3 量測 visible states、typed registers 與 forecast context 在擾動前後的最大絕對差，屬可重用的內部狀態診斷。正文的固定 mean pooling 與 prefix normalization 則分別屬原生表徵計算及輸入前處理，未形成獨立診斷決策。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.05&quot;,
+        &quot;relation&quot;: &quot;評測用途相近&quot;,
+        &quot;reason&quot;: &quot;正文及附錄使用 frozen linear probing 和 ridge predictor 評估表徵可預測的外部任務性質。其任務指標用於比較模型或選擇 checkpoint，未提供以獨立內部性質讀數控制後續介入的證據。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.06&quot;,
+        &quot;relation&quot;: &quot;評測用途相近&quot;,
+        &quot;reason&quot;: &quot;no-state 設定以 capacity-matched MLP 判斷凍結表徵是否仍保有 future-state 資訊。該 MLP 直接預測外部任務目標，僅作診斷對照。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/loss term&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;附錄 C.1 的聯合 objective 包含 masked prediction、future-state supervision、auxiliary scaffold、subject supervised contrastive 及 ponder regularizer。這些項目確實參與訓練，但未證實有符合收錄條件的獨立 interpretability readout 驅動其設定。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/scale / mask / reweight&quot;,
+        &quot;relation&quot;: &quot;操作形式相近&quot;,
+        &quot;reason&quot;: &quot;隱藏區段遮罩由獨立抽樣的 cutoff 決定，訓練目標遮罩由資料有效性及固定進度決定。兩者均未依模型內部讀數選擇介入位置或強度。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;操作形式相近&quot;,
+        &quot;reason&quot;: &quot;表 16 以八項開發任務的 validation-only LP rank composite 從 16 個 EMA checkpoints 選出 epoch 29。選擇依據是外部任務表現，屬模型選擇。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/stop / exit&quot;,
+        &quot;relation&quot;: &quot;明示未實作&quot;,
+        &quot;reason&quot;: &quot;附錄 C.1 明載 halt heads 只形成 expected relative exit-depth penalty，訓練及推論均執行全部 12 層，沒有實際 early exit。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Under review&quot;
+      },
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;PULSEBOUND: FUTURE-BEAT STATE FORECASTING&quot;
+      },
+      {
+        &quot;line_start&quot;: 5,
+        &quot;line_end&quot;: 5,
+        &quot;quote&quot;: &quot;UNDER AN EXPLICIT INFORMATION BOUNDARY&quot;
+      },
+      {
+        &quot;line_start&quot;: 55,
+        &quot;line_end&quot;: 55,
+        &quot;quote&quot;: &quot;arXiv:2610.12010v2  [cs.AI]  12 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 263,
+        &quot;line_end&quot;: 263,
+        &quot;quote&quot;: &quot;We sample Hb ∼ Uniform{Hmin, . . . , Hmax} independently of waveforms, metadata, beat detec-&quot;
+      },
+      {
+        &quot;line_start&quot;: 276,
+        &quot;line_end&quot;: 276,
+        &quot;quote&quot;: &quot;normalization uses prefix population statistics&quot;
+      },
+      {
+        &quot;line_start&quot;: 310,
+        &quot;line_end&quot;: 310,
+        &quot;quote&quot;: &quot;information back into temporal states.&quot;
+      },
+      {
+        &quot;line_start&quot;: 326,
+        &quot;line_end&quot;: 326,
+        &quot;quote&quot;: &quot;A training-only deterministic extractor identifies up to four future beats from the stored waveform&quot;
+      },
+      {
+        &quot;line_start&quot;: 336,
+        &quot;line_end&quot;: 336,
+        &quot;quote&quot;: &quot;An elementwise validity mask excludes inadmissible measurements without&quot;
+      },
+      {
+        &quot;line_start&quot;: 352,
+        &quot;line_end&quot;: 352,
+        &quot;quote&quot;: &quot;During training, a four-phase curriculum progressively activates horizons H1–H4&quot;
+      },
+      {
+        &quot;line_start&quot;: 365,
+        &quot;line_end&quot;: 365,
+        &quot;quote&quot;: &quot;mean(task registers) + mean(PPG temporal tokens)&quot;
+      },
+      {
+        &quot;line_start&quot;: 378,
+        &quot;line_end&quot;: 378,
+        &quot;quote&quot;: &quot;Downstream transfer uses zero-based epoch 29, selected by validation-only linear probing without&quot;
+      },
+      {
+        &quot;line_start&quot;: 428,
+        &quot;line_end&quot;: 428,
+        &quot;quote&quot;: &quot;9/13 LP tasks, spanning all four PPG-BP tasks, WESAD stress and affect, DaLiA activity, Stanford&quot;
+      },
+      {
+        &quot;line_start&quot;: 431,
+        &quot;line_end&quot;: 431,
+        &quot;quote&quot;: &quot;mean on 7/13 tasks.&quot;
+      },
+      {
+        &quot;line_start&quot;: 433,
+        &quot;line_end&quot;: 433,
+        &quot;quote&quot;: &quot;they do not isolate the causal contribution of any single objective.&quot;
+      },
+      {
+        &quot;line_start&quot;: 444,
+        &quot;line_end&quot;: 444,
+        &quot;quote&quot;: &quot;Full PulseBound 0.3926&quot;
+      },
+      {
+        &quot;line_start&quot;: 445,
+        &quot;line_end&quot;: 445,
+        &quot;quote&quot;: &quot;No-state control 0.3527&quot;
+      },
+      {
+        &quot;line_start&quot;: 446,
+        &quot;line_end&quot;: 446,
+        &quot;quote&quot;: &quot;Shuffled-target control 0.0032&quot;
+      },
+      {
+        &quot;line_start&quot;: 470,
+        &quot;line_end&quot;: 470,
+        &quot;quote&quot;: &quot;horizon, and state, and last-visible-beat persistence.&quot;
+      },
+      {
+        &quot;line_start&quot;: 500,
+        &quot;line_end&quot;: 500,
+        &quot;quote&quot;: &quot;per source, PulseBound reduces transformed-space MAE from 0.144591 to 0.104015 ± 0.000075&quot;
+      },
+      {
+        &quot;line_start&quot;: 501,
+        &quot;line_end&quot;: 501,
+        &quot;quote&quot;: &quot;on MIMIC and from 0.106891 to 0.083137 ± 0.000063 on VitalDB, corresponding to 28.06% and&quot;
+      },
+      {
+        &quot;line_start&quot;: 502,
+        &quot;line_end&quot;: 502,
+        &quot;quote&quot;: &quot;22.22% reductions relative to persistence.&quot;
+      },
+      {
+        &quot;line_start&quot;: 864,
+        &quot;line_end&quot;: 864,
+        &quot;quote&quot;: &quot;A per-layer halt head hℓ maps the mean-pooled hidden state after layer&quot;
+      },
+      {
+        &quot;line_start&quot;: 874,
+        &quot;line_end&quot;: 874,
+        &quot;quote&quot;: &quot;The regularizer is the mean expected relative exit depth,&quot;
+      },
+      {
+        &quot;line_start&quot;: 885,
+        &quot;line_end&quot;: 885,
+        &quot;quote&quot;: &quot;Training and reported inference always execute all 12 layers; the halt heads never gate the&quot;
+      },
+      {
+        &quot;line_start&quot;: 886,
+        &quot;line_end&quot;: 886,
+        &quot;quote&quot;: &quot;residual stream and are not used for early exit.&quot;
+      },
+      {
+        &quot;line_start&quot;: 943,
+        &quot;line_end&quot;: 943,
+        &quot;quote&quot;: &quot;Lsubj (0.2) H5 subject_id; same-ID&quot;
+      },
+      {
+        &quot;line_start&quot;: 944,
+        &quot;line_end&quot;: 944,
+        &quot;quote&quot;: &quot;windows in a batch are positives&quot;
+      },
+      {
+        &quot;line_start&quot;: 975,
+        &quot;line_end&quot;: 975,
+        &quot;quote&quot;: &quot;The subject contrastive objective can be zero when a batch contains no repeated subject.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1127,
+        &quot;line_end&quot;: 1127,
+        &quot;quote&quot;: &quot;No-PAT variant 0.3940 2.899 ± 0.183 14.652 ± 0.163 0.942 ± 0.006 0.305 ± 0.009 0.932 ± 0.005&quot;
+      },
+      {
+        &quot;line_start&quot;: 1177,
+        &quot;line_end&quot;: 1177,
+        &quot;quote&quot;: &quot;No-state + ridge 0.2592 ± 0.0091 0.3095 ± 0.0140 0.2844 ± 0.0115&quot;
+      },
+      {
+        &quot;line_start&quot;: 1178,
+        &quot;line_end&quot;: 1178,
+        &quot;quote&quot;: &quot;No-state + capacity-matched MLP 0.3073 ± 0.0049 0.3904 ± 0.0012 0.3488 ± 0.0027&quot;
+      },
+      {
+        &quot;line_start&quot;: 1179,
+        &quot;line_end&quot;: 1179,
+        &quot;quote&quot;: &quot;Shuffled-target direct predictor 0.0709 ± 0.0004 −0.0632 ± 0.0011 0.0038 ± 0.0006&quot;
+      },
+      {
+        &quot;line_start&quot;: 1258,
+        &quot;line_end&quot;: 1258,
+        &quot;quote&quot;: &quot;29 0.7333 69 0.5333&quot;
+      },
+      {
+        &quot;line_start&quot;: 1616,
+        &quot;line_end&quot;: 1616,
+        &quot;quote&quot;: &quot;MAE (109.14 versus 107.88 ms) and lower ρ (0.3379 versus 0.4013).&quot;
+      },
+      {
+        &quot;line_start&quot;: 1621,
+        &quot;line_end&quot;: 1621,
+        &quot;quote&quot;: &quot;We evaluate the information boundary at the stored-window interface using 10,000 distinct windows&quot;
+      },
+      {
+        &quot;line_start&quot;: 1632,
+        &quot;line_end&quot;: 1632,
+        &quot;quote&quot;: &quot;The audit checks five output groups: visible PPG states, visible variate states, typed registers, forecast&quot;
+      },
+      {
+        &quot;line_start&quot;: 1641,
+        &quot;line_end&quot;: 1641,
+        &quot;quote&quot;: &quot;Writing its input gradient as prefix and suffix components gpre and gsuf&quot;
+      },
+      {
+        &quot;line_start&quot;: 1647,
+        &quot;line_end&quot;: 1647,
+        &quot;quote&quot;: &quot;The recorded repeated-forward deviation and all intervention deviations are zero.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1659,
+        &quot;line_end&quot;: 1659,
+        &quot;quote&quot;: &quot;Same-source quality-bin-matched donor 0 0 0 0&quot;
+      },
+      {
+        &quot;line_start&quot;: 1665,
+        &quot;line_end&quot;: 1665,
+        &quot;quote&quot;: &quot;Maximum absolute suffix-input gradient 0&quot;
+      },
+      {
+        &quot;line_start&quot;: 1666,
+        &quot;line_end&quot;: 1666,
+        &quot;quote&quot;: &quot;Minimum prefix-gradient L2 norm 34.95332718&quot;
+      },
+      {
+        &quot;line_start&quot;: 1668,
+        &quot;line_end&quot;: 1668,
+        &quot;quote&quot;: &quot;Invariance failure rows / summary rows 0 / 750&quot;
+      },
+      {
+        &quot;line_start&quot;: 1669,
+        &quot;line_end&quot;: 1669,
+        &quot;quote&quot;: &quot;Gradient failure rows / summary rows 0 / 30&quot;
+      },
+      {
+        &quot;line_start&quot;: 1842,
+        &quot;line_end&quot;: 1842,
+        &quot;quote&quot;: &quot;These are architecture-only measurements without pretrained weights&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。書目所載首次公開年為 2026，正文確認為 2026 年 10 月 12 日的 arXiv v2，符合年份門檻。正文標示 Under review，未確認正式出版資訊。PulseBound 的主要預測與訓練設定以外部生理訊號衍生的目標、固定 curriculum、一般表徵學習及架構內建運算為基礎。cutoff 與模型狀態無關，validity mask 由目標資料決定，subject supervised contrastive 使用身分標籤建立正樣本配對，未另以模型內部診斷決定介入。ponder regularizer 使用只受最佳化目標訓練的 halt heads，沒有獨立的性質監督或讀數驅動的實際 early exit。下游 linear probing 用於任務評測與 checkpoint 選擇。唯一直接檢驗模型敏感度的 suffix intervention 與 input-gradient audit 屬 B01 純診斷，依 criterion-2 亦無合格介入。全文未形成合格 loop，保留可重用的資訊邊界驗證、表徵評測及負結果元件。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.12010v2&quot;,
+    &quot;source_sha256&quot;: &quot;52196c651358d9f47304d60326275da72c844cb76b4dfaeb1a3877c428395621&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2610.12010v2&quot;,
+    &quot;research_purpose&quot;: &quot;建立具有明確 stored-window 資訊邊界的 PPG 表徵學習方法，預測未來最多四個有效心搏的九項生理訊號描述量，檢驗隱藏區段是否影響預測，並評估完整預訓練模型在 13 項下游任務的 transfer 表現。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

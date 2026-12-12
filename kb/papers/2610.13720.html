@@ -2,7 +2,7 @@
   &quot;id&quot;: &quot;2610.13720&quot;,
   &quot;title&quot;: &quot;State-Isolated Vision Mamba via Update-Tendency Routing for Underwater Image Enhancement&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.13720&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;excluded&quot;,
   &quot;history&quot;: [
     {
@@ -11,5 +11,283 @@
       &quot;former_loop_id&quot;: null
     }
   ],
-  &quot;source_note&quot;: &quot;§2.2–2.3 的 Δ 投影含低秩殘差與可學溫度，僅以任務 loss 端到端訓練，之後接無標籤 k-means 與 cosine 路由；2026-12-01 使用者裁定 U02（選項 B）：映射只以任務 loss 訓練時依 T38 記 exclude = criterion-4（無合格讀數）。&quot;
+  &quot;source_note&quot;: &quot;§2.2–2.3 的 Δ 投影含低秩殘差與可學溫度，僅以任務 loss 端到端訓練，之後接無標籤 k-means 與 cosine 路由；2026-12-01 使用者裁定 U02（選項 B）：映射只以任務 loss 訓練時依 T38 記 exclude = criterion-4（無合格讀數）。&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.13720&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;IsoMamba 的 Δ-derived routing representation、逐影像分群與固定 anchor 配對、Top-1 state isolation、global state coordination、RGB channel-adaptive supervision，以及控制 expert 容量與固定 expert 參數的驗證設計。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;各 decoder stage 的 feature map，以及對應 encoder 四個掃描方向的 stop-gradient 更新投影權重。&quot;,
+        &quot;output&quot;: &quot;經低秩殘差調整與 Softplus 取得的逐 token 更新傾向表徵 R。&quot;,
+        &quot;model&quot;: &quot;IsoMamba，視覺模態，encoder–decoder 架構中的 State-Isolation MBlock。&quot;,
+        &quot;timing&quot;: &quot;訓練與推論的 decoder 前向計算中，於分群及 expert 指派之前取得。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2.1–2.2（L71–86）、§2.6（L146–151）、§3.1（L647–659）、§3.4 表 5 與圖 8（L741–768）。UIEB 的 Linear Route Signal 對照為 PSNR 24.61 dB、SSIM 0.902、15.10M 參數，IsoMamba 為 25.32 dB、0.920、15.23M 參數。替換 routing representation 後 PSNR 降低 0.71 dB。&quot;,
+        &quot;missing&quot;: &quot;完整訓練目標未提供更新傾向性質標籤、獨立 probe 監督或對比監督。encoder 投影的 stop-gradient 未使整個低秩調整映射成為獨立讀數，依 T38、U02 缺合格 R。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;逐影像的更新傾向表徵 R、經空間 pooling 與正規化的 token 表徵、固定正交 anchors，以及可學習的正溫度。&quot;,
+        &quot;output&quot;: &quot;逐影像 cluster centers、與 expert 對應的中心排序、逐 token Top-1 指派與各自獨立的 recurrent state streams。&quot;,
+        &quot;model&quot;: &quot;IsoMamba decoder 的 Mamba expert bank，預設各階段 num_clusters 為 [2,3,4]。&quot;,
+        &quot;timing&quot;: &quot;每次前向計算重新分群並進行 anchor 配對，訓練時使用 straight-through estimator，推論時依 Top-1 指派執行各組 recurrent computation。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2.3–2.4（L87–118）、§3.4 表 5–7（L741–826）、補充材料 §4（L902–961）。UIEB 表 7 在相同 backbone 與 expert bank 下，Soft expert mixing 的 PSNR／SSIM／時間為 24.17 dB／0.909／0.106 秒，Top-2 為 24.59 dB／0.912／0.102 秒，Random Top-1 為 24.54 dB／0.913／0.089 秒，Δ-guided Top-1 為 25.32 dB／0.920／0.095 秒。後兩者維持相同稀疏計算，Δ-guided Top-1 的 PSNR 高 0.78 dB。表 5 的 Shared-state Decoder 為 24.04 dB、0.917、12.76M 參數，與完整模型容量不同。表 6 的固定跨影像 prototypes 為 24.51 dB，移除 order-label matching 為 24.27 dB，完整模型為 25.32 dB。&quot;,
+        &quot;missing&quot;: &quot;表 7 的隨機替換對照支持 routing 決策有效，符合 G12 所述的驗證設計。決策輸入仍是任務訓練映射所產生的表徵，分群中心並非 Router 輸出後另行彙總的負載或選擇統計，缺合格 R。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;四個 encoder 掃描方向的 terminal hidden states 彙整而成的全域描述 H_g，以及各 expert 輸出。&quot;,
+        &quot;output&quot;: &quot;MLP 預測的 channel-wise γ、β，對各 expert 輸出進行 affine modulation。&quot;,
+        &quot;model&quot;: &quot;IsoMamba decoder 的 Global State Coordination 模組。&quot;,
+        &quot;timing&quot;: &quot;各 decoder stage 完成獨立 recurrent computation 後，在前向計算中共用全域描述調節 expert 特徵。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2.5 式（9）（L119–126）、§3.4 表 6（L770–792）。UIEB 移除 global state coordination 後，PSNR／SSIM 為 24.88 dB／0.918，參數量 15.06M。完整模型為 25.32 dB／0.920，參數量 15.23M。&quot;,
+        &quot;missing&quot;: &quot;全域描述直接交由任務訓練的 MLP 預測調節參數。原文未提供獨立診斷分數直接決定調節量的證據，依 G06、G07 屬架構內建的 learned intervention。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;最終重建影像與參考影像的逐 RGB channel 平均絕對誤差，以及三個 channel 的平均誤差。&quot;,
+        &quot;output&quot;: &quot;停止梯度的逐 channel difficulty weights，直接加權 reconstruction loss，再與 SSIM loss 和 edge loss 合併。&quot;,
+        &quot;model&quot;: &quot;IsoMamba 水下影像增強模型的訓練目標。&quot;,
+        &quot;timing&quot;: &quot;訓練期間依當次重建誤差計算權重。式（13）的三項 loss 係數依序為 8、1、4。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2.6 式（10）–（13）（L129–151）、§3.4 表 5（L741–763）、補充材料 §5.2 表 4（L1078–1112）。UIEB 移除 Channel Reweight 後 PSNR／SSIM 為 24.32 dB／0.916，完整方法為 25.32 dB／0.920，兩者均為 15.23M 參數。平均 channel-wise color-histogram KL divergence 從未加權的 0.0071 降至 0.0064。綠色 channel 從 0.0051 降至 0.0036，藍色 channel 則從 0.0038 升至 0.0041。&quot;,
+        &quot;missing&quot;: &quot;權重完全由最終重建輸出與外部參考影像的誤差構成，未讀取任何內部表徵或結構狀態，依 G04 缺合格 R。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Δ-guided routing 指派的群組標籤，以及各掃描方向在 token 更新後、輸出轉換前的 raw recurrent hidden states。&quot;,
+        &quot;output&quot;: &quot;以群間變異占總變異比例定義的 separation score，分別比較 Shared State、固定 expert 的 Isolated State 與 Full Isolation。&quot;,
+        &quot;model&quot;: &quot;同一 IsoMamba checkpoint 的 recurrent state 診斷，固定 expert 對照均使用 expert 0。&quot;,
+        &quot;timing&quot;: &quot;模型訓練完成後逐影像量測，四個掃描方向分別計算再取平均，最後彙整至資料集。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.3 表 4（L706–734）、補充材料 §5.1 表 3（L963–1077）。固定 expert 時，UIEB 的 Shared State 與 Isolated State 分數分別為 0.1870±0.0750、0.5765±0.0933，原文報告配對差 0.3895，95% bootstrap CI 為 [0.3781, 0.4007]。LSUI 分別為 0.1906±0.0913、0.5614±0.1019，原文報告配對差 0.3707，95% bootstrap CI 為 [0.3643, 0.3770]。Full Isolation 在 UIEB、LSUI 分別為 0.8488±0.0512、0.8383±0.0586。正文表 4 的 State Isolation 數字對應補充材料的 Full Isolation，包含 expert specialization 效果。&quot;,
+        &quot;missing&quot;: &quot;此統計符合 read.10 的診斷用途，但未用來決定後續分群、路由、訓練或其他介入。固定 expert 對照只驗證內部狀態分離，未提供該對照下的重建任務效果。群組本身由 routing 指派定義，作者亦說明此指標不能單獨證明群組具有唯一最佳性或語義。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;排序後的 cluster centers 及其跨訓練步驟的 EMA，對照固定 order label。&quot;,
+        &quot;output&quot;: &quot;訓練中動態更新的 order label，以及其對不同資料集重建品質的影響。&quot;,
+        &quot;model&quot;: &quot;IsoMamba 的 cluster–expert 對應機制。&quot;,
+        &quot;timing&quot;: &quot;補充材料中的訓練期替代實驗，主要實驗採固定 order label。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 補充材料 §5.4 表 6（L1141–1155）。EMA-updated 設定在 LSUI 的 PSNR／SSIM 為 29.97 dB／0.915，高於固定設定的 29.89 dB／0.914。在 UIEB 則為 24.81 dB／0.917，低於固定設定的 25.32 dB／0.920。作者明示其餘實驗維持固定 order label。&quot;,
+        &quot;missing&quot;: &quot;此變體僅在補充材料評估，未納入主方法預設流程，依 T12 不另立正式列。EMA 的輸入仍為任務導向 learned representation 所形成的中心，未建立獨立合格讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;UIEB、LSUI 的配對訓練影像，以及 UIEB、LSUI、EUVP、U45、C60、SQUID 的測試影像。&quot;,
+        &quot;output&quot;: &quot;重建影像與 PSNR、SSIM、MSE、UCIQE、UIQM、URanker、CLIP-IQA，以及模型複雜度和執行時間。&quot;,
+        &quot;model&quot;: &quot;IsoMamba 與 CNN、Transformer、diffusion、RWKV、Mamba 系列影像增強方法。&quot;,
+        &quot;timing&quot;: &quot;以 UIEB 800 對及 LSUI 3,502 對影像聯合訓練後評估。主要比較統一使用 256×256 影像，另報原始解析度結果。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1–3.2、正文表 1–3（L152–703）。表 1 的 IsoMamba 在 UIEB、LSUI、EUVP 的 PSNR／SSIM／MSE 依序為 25.32 dB／0.920／68.21、29.89 dB／0.914／43.64、30.09 dB／0.902／33.41。MaIR 對照依序為 25.11 dB／0.923／71.33、29.76 dB／0.908／44.70、29.90 dB／0.899／39.80。IsoMamba 在 UIEB 的 SSIM 低於 MaIR。表 2 的 U45 CLIP-IQA 為 0.596，MaIR 為 0.541。表 3 原始解析度下，IsoMamba 的 UIEB、LSUI PSNR 分別為 23.94、29.01 dB，MaIR 為 23.19、28.53 dB。補充材料 §7 表 7–8（L1176–1370）另有五種獨立訓練的影像復原任務，GoPro 去模糊的 IsoMamba PSNR 為 31.45 dB，低於 HI-Diff 的 33.33 dB。&quot;,
+        &quot;missing&quot;: &quot;完整方法與基線的任務效果已有量化證據，但未建立由合格 interpretability readout 驅動這些結果的連結。補充材料的其他復原任務沿用相同架構，未提供可獨立收錄的新讀數設定。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;主方法已有逐 token 決策、模型內部介入及實際影像重建結果，但 routing representation 與全域調節映射只受任務目標訓練，缺少獨立合格的 interpretability readout。RGB 加權缺內部讀數。具明確定義的 hidden-state separation 僅用於事後量測，缺由該讀數驅動的決策、介入及其任務效果。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;pi&quot;,
+      &quot;U&quot;,
+      &quot;E&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;診斷元件相符，主路由不符合&quot;,
+        &quot;reason&quot;: &quot;§3.3 與補充材料 §5.1 的群間及群內 hidden-state dispersion 屬模型內部統計，可作為診斷讀數。§2.2–2.3 的分群雖採無標籤 k-means 與相似度計算，其操作對象是僅由重建任務訓練的 learned mapping 輸出，依 U02 不構成合格的主路由讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1:conditional routing&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§2.3–2.4 依每個 token 的 Top-1 指派選擇 Mamba expert，並決定哪些 token 共用 recurrent state stream。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/scale / mask / reweight&quot;,
+        &quot;relation&quot;: &quot;操作相近&quot;,
+        &quot;reason&quot;: &quot;§2.3 使用 binary Top-1 mask 控制 token 分派，§2.5 另以 channel-wise 係數調節 expert 輸出。兩者均缺合格讀數驅動的正式介入條件。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/affine map / adapter / flow&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§2.5 式（9）對 expert 輸出施加由 MLP 預測的乘法與加法係數，符合 affine map 的操作形式。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/loss term&quot;,
+        &quot;relation&quot;: &quot;寫入位置相符&quot;,
+        &quot;reason&quot;: &quot;§2.6 式（10）–（13）將逐 RGB channel 的重建誤差轉為權重，直接改變 reconstruction loss。權重來源為最終影像誤差，未具合格內部讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/becomes objective&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§2.6 計算的 channel difficulty weight 直接出現在訓練目標中，且對權重停止梯度。其訊號來源不符合正式讀數條件。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 11,
+        &quot;line_end&quot;: 11,
+        &quot;quote&quot;: &quot;arXiv:2610.13720v1 [cs.CV] 09 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 12,
+        &quot;line_end&quot;: 12,
+        &quot;quote&quot;: &quot;State-Isolated Vision Mamba via Update-Tendency Routing&quot;
+      },
+      {
+        &quot;line_start&quot;: 13,
+        &quot;line_end&quot;: 13,
+        &quot;quote&quot;: &quot;for Underwater Image Enhancement&quot;
+      },
+      {
+        &quot;line_start&quot;: 77,
+        &quot;line_end&quot;: 77,
+        &quot;quote&quot;: &quot;We therefore use its multidimensional response as a model-intrinsic proxy for the token’s state-update tendency.&quot;
+      },
+      {
+        &quot;line_start&quot;: 82,
+        &quot;line_end&quot;: 82,
+        &quot;quote&quot;: &quot;To account for the encoder decoder distribution gap, we introduce a low-rank residual adaptation:&quot;
+      },
+      {
+        &quot;line_start&quot;: 86,
+        &quot;line_end&quot;: 86,
+        &quot;quote&quot;: &quot;where $W_{A}$ and $W_{B}$ are low-rank matrices and $\\alpha$ is learnable.&quot;
+      },
+      {
+        &quot;line_start&quot;: 88,
+        &quot;line_end&quot;: 88,
+        &quot;quote&quot;: &quot;the centers are updated from their assigned tokens within each forward pass.&quot;
+      },
+      {
+        &quot;line_start&quot;: 95,
+        &quot;line_end&quot;: 95,
+        &quot;quote&quot;: &quot;and perform greedy one-to-one maximum similarity matching.&quot;
+      },
+      {
+        &quot;line_start&quot;: 104,
+        &quot;line_end&quot;: 104,
+        &quot;quote&quot;: &quot;A Top-1 assignment is used in the forward pass, while a straight-through estimator propagates gradients through the soft probabilities:&quot;
+      },
+      {
+        &quot;line_start&quot;: 114,
+        &quot;line_end&quot;: 114,
+        &quot;quote&quot;: &quot;Tokens assigned to group $k$ are gathered into a compact sequence and processed by a dedicated Mamba expert:&quot;
+      },
+      {
+        &quot;line_start&quot;: 121,
+        &quot;line_end&quot;: 121,
+        &quot;quote&quot;: &quot;the terminal hidden states from the four encoder scan directions are aggregated into a global descriptor&quot;
+      },
+      {
+        &quot;line_start&quot;: 123,
+        &quot;line_end&quot;: 123,
+        &quot;quote&quot;: &quot;[\\gamma,\\beta]=\\operatorname{MLP}(sg[H_{\\mathrm{g}}]),\\qquad\\widetilde{Y}_{k}=Y_{k}\\odot(1+\\gamma)+\\beta.&quot;
+      },
+      {
+        &quot;line_start&quot;: 131,
+        &quot;line_end&quot;: 131,
+        &quot;quote&quot;: &quot;For each channel $c\\in\\{R,G,B\\}$ , we compute its current reconstruction error:&quot;
+      },
+      {
+        &quot;line_start&quot;: 141,
+        &quot;line_end&quot;: 141,
+        &quot;quote&quot;: &quot;where gradients through $w_{c}$ are stopped.&quot;
+      },
+      {
+        &quot;line_start&quot;: 146,
+        &quot;line_end&quot;: 146,
+        &quot;quote&quot;: &quot;The complete training objective combines channel-adaptive reconstruction, structural similarity, and edge preservation:&quot;
+      },
+      {
+        &quot;line_start&quot;: 647,
+        &quot;line_end&quot;: 647,
+        &quot;quote&quot;: &quot;We jointly train IsoMamba from scratch on the union of the UIEB&quot;
+      },
+      {
+        &quot;line_start&quot;: 669,
+        &quot;line_end&quot;: 669,
+        &quot;quote&quot;: &quot;It obtains 25.32,dB on UIEB, 29.89,dB on LSUI, and 30.09,dB on EUVP&quot;
+      },
+      {
+        &quot;line_start&quot;: 717,
+        &quot;line_end&quot;: 717,
+        &quot;quote&quot;: &quot;score increases from 0.1870 to 0.8488 on UIEB and from 0.1906 to 0.8383 on LSUI&quot;
+      },
+      {
+        &quot;line_start&quot;: 741,
+        &quot;line_end&quot;: 741,
+        &quot;quote&quot;: &quot;reduces PSNR by 1.28, 0.71, and 1.00 dB, respectively&quot;
+      },
+      {
+        &quot;line_start&quot;: 752,
+        &quot;line_end&quot;: 752,
+        &quot;quote&quot;: &quot;(ii) Linear Route Signal&quot;
+      },
+      {
+        &quot;line_start&quot;: 770,
+        &quot;line_end&quot;: 770,
+        &quot;quote&quot;: &quot;Finally, removing global state coordination decreases PSNR to 24.88 dB&quot;
+      },
+      {
+        &quot;line_start&quot;: 797,
+        &quot;line_end&quot;: 797,
+        &quot;quote&quot;: &quot;compares routing strategies using the same backbone and expert bank.&quot;
+      },
+      {
+        &quot;line_start&quot;: 801,
+        &quot;line_end&quot;: 801,
+        &quot;quote&quot;: &quot;Random Top-1 preserves the same sparse computation as IsoMamba&quot;
+      },
+      {
+        &quot;line_start&quot;: 802,
+        &quot;line_end&quot;: 802,
+        &quot;quote&quot;: &quot;$\\Delta$ -guided Top-1 routing achieves 25.32 dB&quot;
+      },
+      {
+        &quot;line_start&quot;: 819,
+        &quot;line_end&quot;: 819,
+        &quot;quote&quot;: &quot;(iii) Random Top-1 routing&quot;
+      },
+      {
+        &quot;line_start&quot;: 820,
+        &quot;line_end&quot;: 820,
+        &quot;quote&quot;: &quot;24.54&quot;
+      },
+      {
+        &quot;line_start&quot;: 824,
+        &quot;line_end&quot;: 824,
+        &quot;quote&quot;: &quot;25.32&quot;
+      },
+      {
+        &quot;line_start&quot;: 932,
+        &quot;line_end&quot;: 932,
+        &quot;quote&quot;: &quot;using a k-means++ style initialization followed by $T$ iterations of assignment-and-update.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1050,
+        &quot;line_end&quot;: 1050,
+        &quot;quote&quot;: &quot;the routing assignments define the groups used by the separation metric.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1057,
+        &quot;line_end&quot;: 1057,
+        &quot;quote&quot;: &quot;Shared and Isolated State use identical expert-0 operands; Full Isolation&quot;
+      },
+      {
+        &quot;line_start&quot;: 1083,
+        &quot;line_end&quot;: 1083,
+        &quot;quote&quot;: &quot;the average channel-wise color-histogram KL divergence from 0.0064 to&quot;
+      },
+      {
+        &quot;line_start&quot;: 1145,
+        &quot;line_end&quot;: 1145,
+        &quot;quote&quot;: &quot;we keep the fixed order label in all experiments for robustness.&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文一致，首頁確認 arXiv:2610.13720v1 首次公開於 2026-10-09，符合年份門檻。所附原文未確認正式出版資訊。§2.2–2.4 的主方法以 encoder 更新投影、可學習的低秩殘差及溫度建立 routing representation，再透過逐影像分群與 Top-1 指派決定獨立 recurrent state streams。§2.6 的完整訓練目標只有影像重建、SSIM 與邊緣保存，未包含讀數性質標籤或獨立的對比監督。依 T38、U02 與 G07，此任務導向的 learned mapping 接相似度分群仍屬 criterion-4。分群中心取自 routing 前的學得表徵，未使用 G06 所收錄的 Router 輸出跨 token 負載、選擇頻率或 entropy 統計。表 7 的 Random Top-1 對照確實支持 routing 對重建品質的貢獻，但無法補足讀數資格。§2.5 的全域協調由 MLP 直接映射 encoder terminal states，亦屬 criterion-4。§2.6 的 RGB 加權只依最終重建影像與參考影像的誤差，屬 criterion-1。§3.3 與補充材料 §5.1 的 hidden-state separation 是事後診斷，未回饋控制決策。全文無合格 loop，但分群路由、狀態隔離、固定 expert 對照與影像重建評測均有可重用貢獻，因此列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.13720v1&quot;,
+    &quot;source_sha256&quot;: &quot;d96fe89247ffe0b0ded47628dd500592aed578459698251b12ea9dfb273801ea&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2610.13720v1&quot;,
+    &quot;research_purpose&quot;: &quot;改善水下影像增強的重建品質與色彩保真度，研究不同更新傾向的 token 共用 recurrent state 時產生的 State Contention，並檢驗依更新傾向隔離狀態能否減少群組間干擾，以及改善是否可由額外 expert 容量解釋。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

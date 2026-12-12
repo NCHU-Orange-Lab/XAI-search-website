@@ -2,8 +2,292 @@
   &quot;id&quot;: &quot;2610.13157&quot;,
   &quot;title&quot;: &quot;SOAR: Source-Aware Reinforcement Learning with Precise Credit Assignment for Search Agents&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.13157&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.13157&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;SOAR 的 Context-Isolated Internal Elicitation、Source-Aware Workflow、Source-Consistent Reward、依證據需求進行多輪搜尋的 policy，以及 Evidence Fabrication 評測與人工一致性驗證。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;搜尋代理產生的個別子查詢，以及移除既有推理軌跡後的固定知識擷取 prompt。&quot;,
+        &quot;output&quot;: &quot;由同一 policy 另行生成的內部知識 Eint，內容為固定格式的 k 筆獨立事實陳述。外部 retriever 同時提供 Eext，兩者分別標示後納入後續 context。&quot;,
+        &quot;model&quot;: &quot;Qwen2.5-3B-Base、Qwen2.5-7B-Base，搭配 E5-base-v2 與 2018 Wikipedia。附錄 E 另評估 Qwen2.5-3B-Instruct。&quot;,
+        &quot;timing&quot;: &quot;訓練 rollout 與推論期間，每次搜尋時執行。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2.2 式 (3)、圖 2、附錄 H.1–H.2 表 13–14（L290–305、L358–397、L1374–1412、L1441–1450）交代來源分流及文字生成方式。§4.4 表 3（L612–619）中，3B 保留 Workflow、移除 Source-Consistent Reward 時，四個 multi-hop QA 的平均 EM 為 0.319，同時移除兩者為 0.294。&quot;,
+        &quot;missing&quot;: &quot;獨立生成的事實清單未直接讀取中間層狀態，也未對先前推理進行語義診斷。現成 E5-base-v2 的外部文件檢索依 G05 亦不足以構成合格讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;各 rollout 的最終答案、標準答案、結構格式、自行宣告的資訊來源，以及對應的內部或外部證據文字。&quot;,
+        &quot;output&quot;: &quot;答案正確性、格式合規性與來源一致性三項獎勵，合成並正規化後用於 GRPO 的 group advantage 和 policy 更新。&quot;,
+        &quot;model&quot;: &quot;以 veRL 執行 GRPO 的 Qwen2.5 搜尋代理。&quot;,
+        &quot;timing&quot;: &quot;訓練期間，每個 prompt 產生五個 rollout，再計算群組相對獎勵與更新 policy。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2.1–3.2.3 式 (2)、(4)–(6)、附錄 C.2、D 式 (7)（L254–276、L405–443、L1219–1245）。附錄 D 記載 α = 0.2、γ = 0.1。表 3 中完整 SOAR 的 multi-hop 平均 EM 為 0.333，移除來源一致性獎勵為 0.319，兩項元件皆移除為 0.294。Musique 單項則為完整方法 0.187、移除獎勵 0.192。表 4 中完整方法的總 Evidence Fabrication Rate 為 4.05%，移除獎勵為 6.75%，Search-R1 為 16.08%。&quot;,
+        &quot;missing&quot;: &quot;主要設定採確定性 exact match，缺合格 interpretability readout。正文式 (5)、(6) 已分別寫入 α、γ，附錄式 (7) 又列出係數，原文未釐清符號是否重複計權，不能據此推定實際有效係數為平方值。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;當下問題、先前推理、分別標示的 Eint 與 Eext，以及模型對資訊充分性和可靠性的文字判斷。&quot;,
+        &quot;output&quot;: &quot;繼續提出搜尋查詢或結束搜尋並回答，搜尋結果加入後續 context。&quot;,
+        &quot;model&quot;: &quot;經 GRPO 訓練的 Qwen2.5 搜尋代理及外部搜尋環境。&quot;,
+        &quot;timing&quot;: &quot;推論時逐輪處理，附錄 C.2 記載最多五輪搜尋，每次取得三筆外部 context。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.3 圖 3（L567–602、L606–611）、附錄 C.2、H.1、I.2 表 16（L1230–1234、L1374–1405、L1469–1479、L1534–1570）。訓練後期搜尋頻率約為每個查詢 1.6 次。表 16 展示代理發現資訊缺口後再次搜尋並答對的案例。表 1 提供完整方法的資料集層級 EM。&quot;,
+        &quot;missing&quot;: &quot;後續搜尋由任務訓練所得 policy 在一般推理流程中決定。原文未提供另一個獨立評審呼叫對中間推理進行診斷並控制搜尋的證據，也未提供其他合格內部讀數。表 16 的單一案例不足以單獨成立控制設定。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;生成答案與其宣告來源對應的資訊流，將主要設定的 EM verifier 換成 Claude Opus 4.8。&quot;,
+        &quot;output&quot;: &quot;來源一致性驗證結果，納入 Source-Consistency Match Reward 後重新訓練。&quot;,
+        &quot;model&quot;: &quot;SOAR 搜尋代理與附錄 B 使用的 Claude Opus 4.8 verifier。表 7 未明列 backbone 尺寸。&quot;,
+        &quot;timing&quot;: &quot;訓練期間的替代 verifier 消融。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 附錄 B、表 7（L1166–1181、L1196–1200）。其餘設定相同，四次執行的七項 QA 平均成績以 mean ± std 報告，EM check 為 0.4160±0.0016，Claude Opus 4.8 judge 為 0.4187±0.0019。作者採 EM 作為主要實驗設定。&quot;,
+        &quot;missing&quot;: &quot;正文式 (6) 將 Verify 定義為答案與指定資訊流的一致性。附錄未提供 Claude verifier 的完整輸入或評審 prompt，無法證實其判讀中間推理。此設定僅為附錄設計消融，依 G11、T12 不另立正式列。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;評測集上的推理步驟、最終答案與提供的資訊文字。&quot;,
+        &quot;output&quot;: &quot;GPT-5.6-Sol 對推理或答案是否依據既有資訊的判斷與理由，彙總為 Evidence Fabrication Rate，另以人工標記檢驗一致性。&quot;,
+        &quot;model&quot;: &quot;GPT-5.6-Sol 作為事後評審，評測 Qwen2.5 搜尋代理及比較方法。&quot;,
+        &quot;timing&quot;: &quot;模型完成生成後進行離線評測，完整評測集取四次獨立執行的平均。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.1、§4.2、表 2、表 4、附錄 G.3（L481–486、L513–516、L545–556、L680–685、L1346–1359）。3B 的總 Evidence Fabrication Rate 從 Search-R1 的 16.08% 降至 SOAR 的 4.05%，相對降低 74.81%。答案正確組分別為 7.57% 與 1.34%，答案錯誤組分別為 24.14% 與 6.92%。隨機抽取 200 筆評審判斷，197 筆與人工標記一致，一致率 98.5%。圖 1 圖說寫 4.2%，圖內數字、§4.2 與表 4 均為 4.05%，採後者。&quot;,
+        &quot;missing&quot;: &quot;此評審具備中間推理語義診斷功能，但其判斷未用於 GRPO 更新、重寫 context、觸發搜尋或改變當次交付答案，缺少由讀數驅動的控制與介入。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;NQ 與 HotpotQA 合計 169,615 筆訓練資料，以及七項主要 QA benchmark 合計 51,713 筆測試資料。另有訓練資料受干擾、Instruct backbone、長篇問答與 token 成本評測。&quot;,
+        &quot;output&quot;: &quot;QA 的 EM、Evidence Fabrication Rate、搜尋頻率、每輪輸出 token 數、ASQA 的 F1 與 WebWalkerQA 的 Accuracy。&quot;,
+        &quot;model&quot;: &quot;Qwen2.5-3B-Base、Qwen2.5-7B-Base、Qwen2.5-3B-Instruct，主要對照包含 Search-R1-v0.3、AutoRefine、CoDA、IKEA、Naive RAG 與 Direct Inference。&quot;,
+        &quot;timing&quot;: &quot;訓練完成後的主要評測、穩健性測試與附錄延伸比較。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.1–4.5 表 1、5–6，附錄 C.1、E–G 表 8–12（L446–480、L521–544、L688–744、L1203–1218、L1287–1329、L1369–1373）。表 1 的七項平均 EM 在 3B 為 SOAR 0.414、AutoRefine 0.386、Search-R1-v0.3 0.372，在 7B 為 SOAR 0.448、AutoRefine 0.425、Search-R1-v0.3 0.415。相對最佳平均基線分別提升 7.3% 與 5.4%。NQ 上兩種尺寸均低於 IKEA。表 5 的 5% 訓練資料干擾使 SOAR 平均 EM 從 0.448 降至 0.429，Search-R1 從 0.415 降至 0.376。表 6 的 SOAR Evidence Fabrication Rate 從 4.05% 升至 4.38%，增加 0.33 個百分點。表 9 的 3B-Instruct 平均 EM 為 SOAR 0.397、IKEA 0.375。表 10 的 7B ASQA F1 為 SOAR 68.5、Search-R1 66.5，WebWalkerQA 平均 Accuracy 為 25.2 與 21.1。表 11 的 3B 每輪平均輸出 token 數為 SOAR 431.0、Search-R1 408.4、AutoRefine 415.9。表 12 的四次隨機種子評測另報 SOAR 0.4187±0.0019、Search-R1 0.3713±0.0021，與表 1 分開記錄。&quot;,
+        &quot;missing&quot;: &quot;完整方法的改善與成本已有量化比較，但未建立合格內部讀數對主要訓練或推論決策的直接作用。表 5、6 未分別明列 backbone 尺寸，不能僅依與其他表格相同的數值推定兩表使用同一尺寸。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;主要設定缺少直接驅動訓練獎勵或搜尋決策的合格 interpretability readout。內部知識由獨立文字生成取得，來源一致性由 exact match 判定。能評讀中間推理的 GPT-5.6-Sol 僅負責評測，未將診斷回寫訓練或當次推論。附錄 B 的替代 verifier 缺少評讀中間推理的明確證據，且未作為正文主要設定。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;pi&quot;,
+      &quot;U&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;M1/generated text / CoT&quot;,
+        &quot;relation&quot;: &quot;讀取面相符&quot;,
+        &quot;reason&quot;: &quot;§3.2.2 式 (3) 與附錄 H.2 顯示，policy 另行生成內部知識文字，並將其納入後續推理。表 2 的事後評審也讀取推理文字。此讀取面本身不足以成立合格讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.09&quot;,
+        &quot;relation&quot;: &quot;用途相近，未符合定義&quot;,
+        &quot;reason&quot;: &quot;作者將隔離上下文的知識生成視為內部知識外顯化，但式 (3) 與表 14 顯示其輸出是獨立查詢的事實陳述，未將中間層表徵解碼至詞表，也未提供 G08 所列的結構化空間、感官或 latent step 讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.12&quot;,
+        &quot;relation&quot;: &quot;事後評測元件相符&quot;,
+        &quot;reason&quot;: &quot;§4.1 與表 2 的 GPT-5.6-Sol 評讀推理步驟是否依據提供的資訊，符合語義診斷用途。此判斷僅用於 Evidence Fabrication 評測。主要訓練採 exact match，附錄 B 的替代 verifier 亦未明示評讀中間推理。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/becomes objective&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;式 (2)、式 (6) 與附錄 D 式 (7) 將來源一致性分數納入 GRPO 的獎勵計算。主要實作使用確定性比對，缺少合格讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/reward / preference signal&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;來源一致性獎勵直接改變 rollout 的總獎勵，經正規化後參與 policy 更新，對應 mech.02 的寫入位置。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/trigger retrieval&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;搜尋代理依資訊需求發出後續查詢。圖 3 量測搜尋頻率，表 16 展示來源衝突後再次搜尋的案例。缺少獨立合格讀數驅動該決定的證據。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/input / context&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;§3.2.2 與表 13 將內部知識文字和外部檢索結果分開標示，作為後續推理的 context，對應 mech.07 的作用位置。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;SOAR: Source-Aware Reinforcement Learning with Precise Credit&quot;
+      },
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;Assignment for Search Agents&quot;
+      },
+      {
+        &quot;line_start&quot;: 98,
+        &quot;line_end&quot;: 98,
+        &quot;quote&quot;: &quot;arXiv:2610.13157v1  [cs.CL]  9 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 301,
+        &quot;line_end&quot;: 301,
+        &quot;quote&quot;: &quot;ately strip away the existing reasoning trajectory τ ,&quot;
+      },
+      {
+        &quot;line_start&quot;: 303,
+        &quot;line_end&quot;: 303,
+        &quot;quote&quot;: &quot;i(j) int ∼ Pθ(· | Promptelic, qj ), (3)&quot;
+      },
+      {
+        &quot;line_start&quot;: 371,
+        &quot;line_end&quot;: 371,
+        &quot;quote&quot;: &quot;are elicited, the workflow integrates them into a&quot;
+      },
+      {
+        &quot;line_start&quot;: 388,
+        &quot;line_end&quot;: 388,
+        &quot;quote&quot;: &quot;the policy gradient acts as a selection mechanism&quot;
+      },
+      {
+        &quot;line_start&quot;: 438,
+        &quot;line_end&quot;: 438,
+        &quot;quote&quot;: &quot;Rmat = γ · I(Verify(y, ECy ) = 1), (6)&quot;
+      },
+      {
+        &quot;line_start&quot;: 441,
+        &quot;line_end&quot;: 441,
+        &quot;quote&quot;: &quot;stream. By default, We adopt an exact-match im-&quot;
+      },
+      {
+        &quot;line_start&quot;: 482,
+        &quot;line_end&quot;: 482,
+        &quot;quote&quot;: &quot;GPT-5.6-Sol as the judge to assess evidence fabri-&quot;
+      },
+      {
+        &quot;line_start&quot;: 522,
+        &quot;line_end&quot;: 522,
+        &quot;quote&quot;: &quot;results represent Exact Match (EM) accuracy on Qwen2.5-3B and 7B backbones. Bold denotes the best results.&quot;
+      },
+      {
+        &quot;line_start&quot;: 530,
+        &quot;line_end&quot;: 530,
+        &quot;quote&quot;: &quot;AutoRefine 0.453 0.619 0.447 0.341 0.366 0.135 0.341 0.386&quot;
+      },
+      {
+        &quot;line_start&quot;: 533,
+        &quot;line_end&quot;: 533,
+        &quot;quote&quot;: &quot;SOAR(Ours) 0.459 0.638 0.472 0.378 0.419 0.187 0.346 0.414&quot;
+      },
+      {
+        &quot;line_start&quot;: 540,
+        &quot;line_end&quot;: 540,
+        &quot;quote&quot;: &quot;AutoRefine 0.472 0.660 0.435 0.428 0.378 0.157 0.446 0.425&quot;
+      },
+      {
+        &quot;line_start&quot;: 542,
+        &quot;line_end&quot;: 542,
+        &quot;quote&quot;: &quot;SOAR(Ours) 0.474 0.668 0.492 0.430 0.416 0.202 0.453 0.448&quot;
+      },
+      {
+        &quot;line_start&quot;: 549,
+        &quot;line_end&quot;: 549,
+        &quot;quote&quot;: &quot;steps or the final answer actually depend on facts stated in&quot;
+      },
+      {
+        &quot;line_start&quot;: 617,
+        &quot;line_end&quot;: 617,
+        &quot;quote&quot;: &quot;SOAR 0.378 0.419 0.187 0.346 0.333&quot;
+      },
+      {
+        &quot;line_start&quot;: 618,
+        &quot;line_end&quot;: 618,
+        &quot;quote&quot;: &quot;w/o Source-Consistent Reward 0.364 0.388 0.192 0.333 0.319&quot;
+      },
+      {
+        &quot;line_start&quot;: 619,
+        &quot;line_end&quot;: 619,
+        &quot;quote&quot;: &quot;w/o Workflow &amp; Reward 0.359 0.369 0.160 0.289 0.294&quot;
+      },
+      {
+        &quot;line_start&quot;: 683,
+        &quot;line_end&quot;: 683,
+        &quot;quote&quot;: &quot;Search-R1 7.57% — 24.14% — 16.08% —&quot;
+      },
+      {
+        &quot;line_start&quot;: 684,
+        &quot;line_end&quot;: 684,
+        &quot;quote&quot;: &quot;w/o Source-Consistent Reward 2.75% ↓63.67% 10.79% ↓55.30% 6.75% ↓58.02%&quot;
+      },
+      {
+        &quot;line_start&quot;: 685,
+        &quot;line_end&quot;: 685,
+        &quot;quote&quot;: &quot;SOAR 1.34% ↓82.30% 6.92% ↓71.33% 4.05% ↓74.81%&quot;
+      },
+      {
+        &quot;line_start&quot;: 732,
+        &quot;line_end&quot;: 732,
+        &quot;quote&quot;: &quot;w/ disturb 0.543 (↓0.002) 0.345 (↓0.030) 0.429 (↓0.019)&quot;
+      },
+      {
+        &quot;line_start&quot;: 744,
+        &quot;line_end&quot;: 744,
+        &quot;quote&quot;: &quot;SOAR (Ours) 4.05% 4.38% +0.33%&quot;
+      },
+      {
+        &quot;line_start&quot;: 1167,
+        &quot;line_end&quot;: 1167,
+        &quot;quote&quot;: &quot;We implement Verify(y, ECy ) using a rule-based&quot;
+      },
+      {
+        &quot;line_start&quot;: 1180,
+        &quot;line_end&quot;: 1180,
+        &quot;quote&quot;: &quot;based verification. We therefore adopt EM verifica-&quot;
+      },
+      {
+        &quot;line_start&quot;: 1199,
+        &quot;line_end&quot;: 1199,
+        &quot;quote&quot;: &quot;0.3562±0.0073 0.4160±0.0016&quot;
+      },
+      {
+        &quot;line_start&quot;: 1200,
+        &quot;line_end&quot;: 1200,
+        &quot;quote&quot;: &quot;0.3705±0.0091 0.4187±0.0019&quot;
+      },
+      {
+        &quot;line_start&quot;: 1238,
+        &quot;line_end&quot;: 1238,
+        &quot;quote&quot;: &quot;R = Rans + αRfmt + γRmat, (7)&quot;
+      },
+      {
+        &quot;line_start&quot;: 1242,
+        &quot;line_end&quot;: 1242,
+        &quot;quote&quot;: &quot;Match Reward. We set α = 0.2 and γ = 0.1&quot;
+      },
+      {
+        &quot;line_start&quot;: 1355,
+        &quot;line_end&quot;: 1355,
+        &quot;quote&quot;: &quot;with human annotation in 98.5% of the cases (197&quot;
+      },
+      {
+        &quot;line_start&quot;: 1387,
+        &quot;line_end&quot;: 1387,
+        &quot;quote&quot;: &quot;Information Phase (&lt;information&gt;): Use internal and external results as context for further steps.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1410,
+        &quot;line_end&quot;: 1410,
+        &quot;quote&quot;: &quot;a set of k independent, declarative facts, provid-&quot;
+      },
+      {
+        &quot;line_start&quot;: 1536,
+        &quot;line_end&quot;: 1536,
+        &quot;quote&quot;: &quot;SOAR explicitly separates internal and external knowledge sources, detects source inconsistency, and triggers&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文一致。首頁標示 arXiv:2610.13157v1，首次公開日為 2026-10-09，符合年份門檻。所附原文未載正式出版資訊。SOAR 的主要設定以隔離上下文的獨立生成取得內部知識文字，與外部檢索文件並列，再由 GRPO 訓練的 policy 決定後續搜尋及回答。式 (3) 取得的是另一回生成的文字，未直接解碼中間層表徵，也未以獨立評審角色診斷先前推理軌跡。主要訓練設定的來源一致性獎勵以確定性 exact match 比對答案與宣告來源，依 G08 不構成合格讀數。推論時的搜尋決策由任務獎勵訓練的 policy 執行，未另提供符合 G07、G08 的獨立讀數。附錄 B 的 Claude Opus 4.8 verifier 僅為設計消融，且未證實其評讀中間推理。GPT-5.6-Sol 雖評讀推理是否有證據支持，但僅用於事後評測。全篇未形成合格 loop，依 criterion-1 列為候選，保留可重用的來源分流、獎勵設計、搜尋控制與評測元件。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.13157v1&quot;,
+    &quot;source_sha256&quot;: &quot;6208453398923b4ee4a6707ec3ff7fd66bbc4db0e7ae9cde67b28f423cfb61b9&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2610.13157v1&quot;,
+    &quot;research_purpose&quot;: &quot;改善搜尋代理在知識密集型問答中的證據忠實度與正確率，透過明確區分內部知識和外部證據，降低 Evidence Fabrication 與對內部知識捷徑的依賴，並檢驗含雜訊訓練環境下的穩健性。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

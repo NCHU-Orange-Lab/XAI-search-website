@@ -2,8 +2,256 @@
   &quot;id&quot;: &quot;2610.12657&quot;,
   &quot;title&quot;: &quot;Kronecker Product Attention: Memory-Efficient KV Compression via Structured Factorization&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.12657&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.12657&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;Kronecker Product Attention（KPA）的逐 token 矩陣因子表示、Kronecker-Separable RoPE、KV cache 壓縮成本公式，以及固定 head split 下的跨模型規模與九項 zero-shot benchmark 比較。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;逐 token 的 hidden state、預先指定的 head split、feature split，以及 Q、K、V 各自的 rank。&quot;,
+        &quot;output&quot;: &quot;由學得線性投影產生的矩陣因子 A、B，透過正規化的 Kronecker product 加總表示 Q、K、V。推論時只將 K、V 因子存入 KV cache。&quot;,
+        &quot;model&quot;: &quot;文字模態的 Llama-inspired autoregressive Transformer，基於 nanoGPT，使用 SwiGLU 與 RoPE。實驗規模為 125M、353M、773M、1.5B。&quot;,
+        &quot;timing&quot;: &quot;模型設計時固定因子維度與 rank，從頭訓練投影參數，推論時逐 token 產生並儲存因子。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 圖 1、§2.2、§2.5、§3.1、附錄 C（L82–90、L180–210、L258–266、L269–274、L460–470）。主實驗固定 RK=RV=2、RQ=6、d1=d2=8。模型在 FineWeb-Edu-100B 上訓練 50,000 次迭代，合計約 50B tokens。§2.2 亦說明退化的因子配置可還原 TPA。&quot;,
+        &quot;missing&quot;: &quot;原始 hidden state 直接進入學得投影，未提供獨立讀數或依讀數選擇因子、rank、head、token 的決策。原文已明確描述固定架構，因此不屬待補原文證據。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Q、K 的矩陣因子及 token 位置，另以 V 因子提供 attention 的內容表示。&quot;,
+        &quot;output&quot;: &quot;分解為 head-level 與 feature-level 內積的 attention score，以及只旋轉 Q、K 的 B 因子並保留相對位置性質的 Kronecker-Separable RoPE。&quot;,
+        &quot;model&quot;: &quot;KPA 的 attention 計算與位置編碼模組。&quot;,
+        &quot;timing&quot;: &quot;前向計算時套用固定位置編碼，K 的 B 因子在寫入 KV cache 前旋轉，A 因子保持原狀。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 圖 1、§2.3–2.4、附錄 A（L82–90、L211–257、L429–443）。Proposition 2.2 證明 attention score 的因子分解，Theorem 2.4 證明只旋轉 B 因子的等價性與相對位置性質。表 1、2、4、5 評測採用完整 KPA 架構的模型。&quot;,
+        &quot;missing&quot;: &quot;旋轉與分解由固定代數結構決定，沒有依診斷讀數選擇旋轉位置、範圍或強度。原文未單獨量化此位置編碼相對於其他 KPA 位置編碼方案的任務效果，亦將高效率 factored decoding kernel 列為未來工作（L339–340）。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;固定的 head 數、每個 head 的維度、Kronecker 因子維度及 K、V rank，並以標準 MHA 儲存完整 K、V 的元素數為基準。&quot;,
+        &quot;output&quot;: &quot;逐 token 的 KV cache 元素數與相對於 MHA 的理論壓縮倍率，以及不同 head split 的成本比較。&quot;,
+        &quot;model&quot;: &quot;353M、773M、1.5B KPA 與 TPA、MHA 的 KV cache 表示。&quot;,
+        &quot;timing&quot;: &quot;設計階段依因子維度計算，描述 autoregressive decoding 的儲存需求。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2.5 式（10）、附錄 B 式（11）與表 3（L258–266、L444–458）。KPA 每 token 儲存成本為 (RK+RV)(h1d1+h2d2)，MHA 為 2h1h2d1d2。表 3 列出 353M 的 h=(4×4)、(2×8)、(8×2) 分別為 8.0×、6.4×、6.4×，773M 的 h=(4×5)、(2×10)、(10×2) 分別為 8.9×、6.7×、6.7×，1.5B 的 h=(5×5) 為 10.0×。TPA 在表中標為所有規模 6.4×。§2.5 末段宣稱更不對稱的拆分可提高壓縮倍率，但在固定 d1=d2=8 的上述比較中，表 3 與成本公式均顯示較均衡的拆分具有較高壓縮倍率，故採公式及表列數字。&quot;,
+        &quot;missing&quot;: &quot;表 3 未列 125M 各 KPA 設定的壓縮倍率。所報倍率為結構尺寸推導結果，缺實際 GPU 記憶體峰值、解碼延遲及吞吐量的對照量測。配置也沒有由模型內部讀數決定。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;353M、773M 的各三種固定 KPA head split，以及 MHA、MQA、GQA、MLA、TPA 基線。使用 ARC-Easy、ARC-Challenge、BoolQ、HellaSwag、OpenbookQA、PIQA、WinoGrande、MMLU、SciQ。&quot;,
+        &quot;output&quot;: &quot;各 benchmark 的 zero-shot 成績、九項任務未加權平均分數，以及與壓縮倍率配對的架構比較。&quot;,
+        &quot;model&quot;: &quot;353M 與 773M 的 KPA 語言模型。基線結果取自 Zhang 等人（2025），原文稱訓練條件相同。&quot;,
+        &quot;timing&quot;: &quot;完成約 50B tokens 的訓練後，以 lm-evaluation-harness 評測固定模型。head split 在模型設計時決定。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1–3.3、表 1–3、附錄 C（L269–284、L288–326、L448–458、L471–475）。353M 的 h=(4×4)、(2×8)、(8×2) 平均分數依序為 52.18%、52.25%、52.90%，TPA 為 51.41%，MHA 為 50.11%。最佳 KPA 與 TPA 同為 6.4× 壓縮，平均分數高 1.49 個百分點。773M 的 h=(4×5)、(2×10)、(10×2) 依序為 54.55%、53.80%、55.12%，TPA 為 53.14%，MLA 為 53.32%，MHA 為 52.52%。最佳 KPA 在 6.7× 壓縮下較 TPA 高 1.98 個百分點。ARC-E、ARC-C、HellaSwag、OBQA、PIQA、SciQ 採 accuracy-normalized，另外三項採 standard accuracy。&quot;,
+        &quot;missing&quot;: &quot;§3.3 固定 feature split 與 K、V rank 比較不同架構超參數。這項比較驗證 head split 與任務表現的關係，沒有替換或移除獨立讀數的對照，無法證明讀數驅動的控制效果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;125M 的四種固定 KPA head split、1.5B 的單一對稱配置，以及相同九項 benchmark 和五種 attention 基線。&quot;,
+        &quot;output&quot;: &quot;補充模型規模的逐任務成績與九項任務未加權平均分數。&quot;,
+        &quot;model&quot;: &quot;125M 與 1.5B KPA 語言模型，以及 MHA、MQA、GQA、MLA、TPA 對照模型。&quot;,
+        &quot;timing&quot;: &quot;模型訓練完成後進行 zero-shot 評測，結果收錄於附錄 D。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 附錄 B 表 3、附錄 D 表 4–5（L457–458、L476–511）。1.5B 的 h=(5×5) 平均為 56.56%，TPA 為 55.01%，MHA 為 54.49%，KPA 相對 MHA 的理論壓縮倍率為 10.0×。MMLU 上 KPA 為 24.38%，低於 MHA 的 25.44% 與 TPA 的 24.49%。125M 的 h=(3×4)、(4×3)、(2×6)、(6×2) 平均依序為 46.59%、46.87%、46.51%、47.06%，TPA 為 46.21%，MHA 為 46.19%。引言 L128 將最小規模寫為 124M，§3.1、附錄 D 與表 5 均標為 125M，故依實驗設定及表題記為 125M。&quot;,
+        &quot;missing&quot;: &quot;兩種補充規模均沿用相同的固定架構與投影流程，沒有新增讀數或 controller。附錄提供的跨規模結果可供比較，仍缺讀數決定介入的連結。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;各設定的矩陣因子由原始 hidden state 經學得的線性投影直接產生，缺乏獨立的 interpretability readout，以及依該讀數決定壓縮配置或其他介入的 controller。已報告架構層級的任務表現與理論壓縮倍率，但沒有驗證讀數驅動的介入效果。作者另將高效率 factored decoding kernel 與長 context 評測列為未來工作。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;pi&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;M2/KV cache&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;§2.2、§2.5 與圖 1 明確指出 autoregressive decoding 時只儲存 K、V 的矩陣因子，供後續步驟使用。此位置可對照 KV cache，但本文的儲存表示由架構預先規定，未形成讀數驅動的 mech.08。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/attention&quot;,
+        &quot;relation&quot;: &quot;計算位置相近&quot;,
+        &quot;reason&quot;: &quot;§2.3 以 Kronecker product 的 mixed-product identity 分解 attention score 計算。這是原生 attention 運算的代數形式，沒有獨立讀數選擇性改寫 attention 分數或權重。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.10&quot;,
+        &quot;relation&quot;: &quot;不符合讀數定義&quot;,
+        &quot;reason&quot;: &quot;§2.2 的矩陣因子來自 hidden state 的學得線性投影，直接構成模型的 Q、K、V 表示。未另外計算用於決定介入的跨 head 重要度、敏感度、激活統計或其他診斷量。依 G06、T18 與 T38，不將輸入相依的原生投影算為 read.10。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;僅有設計比較&quot;,
+        &quot;reason&quot;: &quot;§3.3 比較固定 head split 的壓縮倍率與九項任務平均成績，供設計階段取捨。原文沒有依內部讀數選擇各層或各 head 配置的控制流程，不能據此編為正式的 selection / ranking。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Kronecker Product Attention: Memory-Efficient KV&quot;
+      },
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;Compression via Structured Factorization&quot;
+      },
+      {
+        &quot;line_start&quot;: 44,
+        &quot;line_end&quot;: 44,
+        &quot;quote&quot;: &quot;40th Conference on Neural Information Processing Systems (NeurIPS 2026). Workshop: SLM-Agents: 1st Workshop on&quot;
+      },
+      {
+        &quot;line_start&quot;: 46,
+        &quot;line_end&quot;: 46,
+        &quot;quote&quot;: &quot;arXiv:2610.12657v1  [cs.LG]  8 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 146,
+        &quot;line_end&quot;: 146,
+        &quot;quote&quot;: &quot;heads are known to specialise into distinct functional roles&quot;
+      },
+      {
+        &quot;line_start&quot;: 181,
+        &quot;line_end&quot;: 181,
+        &quot;quote&quot;: &quot;where h1, h2, d1, d2 are hyperparameters that control the two-level&quot;
+      },
+      {
+        &quot;line_start&quot;: 198,
+        &quot;line_end&quot;: 198,
+        &quot;quote&quot;: &quot;on xt through independent learned linear projections as:&quot;
+      },
+      {
+        &quot;line_start&quot;: 205,
+        &quot;line_end&quot;: 205,
+        &quot;quote&quot;: &quot;Only the K and V factors enter the cache.&quot;
+      },
+      {
+        &quot;line_start&quot;: 230,
+        &quot;line_end&quot;: 230,
+        &quot;quote&quot;: &quot;Every attention score decomposes into a product of a head-level and a feature-level inner product,&quot;
+      },
+      {
+        &quot;line_start&quot;: 246,
+        &quot;line_end&quot;: 246,
+        &quot;quote&quot;: &quot;to the query or key vector of head (i1, i2) is equivalent to rotating only the B factor:&quot;
+      },
+      {
+        &quot;line_start&quot;: 259,
+        &quot;line_end&quot;: 259,
+        &quot;quote&quot;: &quot;During autoregressive decoding, KPA caches the key and value factors per token t:&quot;
+      },
+      {
+        &quot;line_start&quot;: 271,
+        &quot;line_end&quot;: 271,
+        &quot;quote&quot;: &quot;∼50B tokens with RK =RV =2 and RQ=6. We compare against MHA, MQA, GQA, MLA, and&quot;
+      },
+      {
+        &quot;line_start&quot;: 295,
+        &quot;line_end&quot;: 295,
+        &quot;quote&quot;: &quot;TPA 58.38 31.57 59.39 46.83 37.00 70.02 54.06 25.52 79.90 51.41&quot;
+      },
+      {
+        &quot;line_start&quot;: 298,
+        &quot;line_end&quot;: 298,
+        &quot;quote&quot;: &quot;KPA h=(8×2) 66.16 33.02 60.37 45.11 35.80 71.29 53.12 26.79 84.40 52.90&quot;
+      },
+      {
+        &quot;line_start&quot;: 306,
+        &quot;line_end&quot;: 306,
+        &quot;quote&quot;: &quot;TPA 63.22 35.58 60.03 51.26 36.80 71.44 55.56 24.77 79.60 53.14&quot;
+      },
+      {
+        &quot;line_start&quot;: 309,
+        &quot;line_end&quot;: 309,
+        &quot;quote&quot;: &quot;KPA h=(10×2) 68.89 36.01 62.03 50.38 39.40 72.85 55.98 24.52 86.00 55.12&quot;
+      },
+      {
+        &quot;line_start&quot;: 324,
+        &quot;line_end&quot;: 324,
+        &quot;quote&quot;: &quot;The head split h1 × h2 is a tuneable hyperparameter that&quot;
+      },
+      {
+        &quot;line_start&quot;: 325,
+        &quot;line_end&quot;: 325,
+        &quot;quote&quot;: &quot;allows practitioners to navigate the compression–accuracy trade-off at design time, with no other&quot;
+      },
+      {
+        &quot;line_start&quot;: 339,
+        &quot;line_end&quot;: 339,
+        &quot;quote&quot;: &quot;Developing an efficient factored decoding kernel and evaluating KPA&quot;
+      },
+      {
+        &quot;line_start&quot;: 340,
+        &quot;line_end&quot;: 340,
+        &quot;quote&quot;: &quot;on longer contexts where cache compression is most practically impactful are natural next steps.&quot;
+      },
+      {
+        &quot;line_start&quot;: 448,
+        &quot;line_end&quot;: 448,
+        &quot;quote&quot;: &quot;Table 3 reports CKPA for all evaluated configurations with RK = RV = 2 and d1 = d2 = 8.&quot;
+      },
+      {
+        &quot;line_start&quot;: 453,
+        &quot;line_end&quot;: 453,
+        &quot;quote&quot;: &quot;353M h=(8×2) 6.4×&quot;
+      },
+      {
+        &quot;line_start&quot;: 456,
+        &quot;line_end&quot;: 456,
+        &quot;quote&quot;: &quot;773M h=(10×2) 6.7×&quot;
+      },
+      {
+        &quot;line_start&quot;: 457,
+        &quot;line_end&quot;: 457,
+        &quot;quote&quot;: &quot;1.5B h=(5×5) 10.0×&quot;
+      },
+      {
+        &quot;line_start&quot;: 458,
+        &quot;line_end&quot;: 458,
+        &quot;quote&quot;: &quot;TPA all scales 6.4×&quot;
+      },
+      {
+        &quot;line_start&quot;: 475,
+        &quot;line_end&quot;: 475,
+        &quot;quote&quot;: &quot;The primary scalar metric is the unweighted average across all nine tasks.&quot;
+      },
+      {
+        &quot;line_start&quot;: 498,
+        &quot;line_end&quot;: 498,
+        &quot;quote&quot;: &quot;TPA 66.71 36.52 61.38 54.03 40.40 72.52 56.83 24.49 82.20 55.01&quot;
+      },
+      {
+        &quot;line_start&quot;: 499,
+        &quot;line_end&quot;: 499,
+        &quot;quote&quot;: &quot;KPA h=(5×5) 70.62 38.74 63.26 54.60 41.00 73.72 57.20 24.38 85.50 56.56&quot;
+      },
+      {
+        &quot;line_start&quot;: 507,
+        &quot;line_end&quot;: 507,
+        &quot;quote&quot;: &quot;TPA 51.26 27.39 57.00 36.68 32.80 64.47 49.72 24.61 72.00 46.21&quot;
+      },
+      {
+        &quot;line_start&quot;: 511,
+        &quot;line_end&quot;: 511,
+        &quot;quote&quot;: &quot;KPA h=(6×2) 53.51 27.66 57.90 35.70 32.60 65.60 51.20 24.59 74.80 47.06&quot;
+      },
+      {
+        &quot;line_start&quot;: 539,
+        &quot;line_end&quot;: 539,
+        &quot;quote&quot;: &quot;a complementary architectural approach, reducing the cache at the representation level before any&quot;
+      },
+      {
+        &quot;line_start&quot;: 540,
+        &quot;line_end&quot;: 540,
+        &quot;quote&quot;: &quot;eviction or quantization is applied.&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文一致。首頁確認 arXiv:2610.12657v1 首次公開於 2026-10-08，符合年份門檻，並標示 NeurIPS 2026 的 SLM-Agents Workshop，所附資料未確認正式出版紀錄。§2.2–2.5 的 KPA 透過學得的線性投影產生逐 token 的矩陣因子，依預設 Kronecker product 結構計算 attention 並儲存 K、V 因子。四種模型規模的所有設定均採用架構內建運算，沒有獨立的 interpretability readout 決定壓縮對象、預算或介入方式。§3.3 的 head split 比較屬設計階段的超參數實驗，先前研究關於 attention head 功能分化的發現僅提供設計動機。依 G06、G11、T18 與 T28，缺少合格讀數，記 criterion-1。本文提供可重用的 KV cache 結構化壓縮、位置編碼、成本分析及跨規模評測元件，因此列為候選。B06 不構成排除理由。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.12657v1&quot;,
+    &quot;source_sha256&quot;: &quot;fab2e7154bb9576cf79408aba19e71df20b096e1dd3ad25194264c0bcb0236ee&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2610.12657v1&quot;,
+    &quot;research_purpose&quot;: &quot;降低 autoregressive language model 推論時的 KV cache 記憶體需求，利用結構化矩陣因子提高壓縮表示的表達能力，維持 RoPE 的相對位置性質，並比較不同 head split 在壓縮倍率與下游任務表現之間的取捨。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.10.html">查有 read.10 · 模型內部統計量 的正式 loop</a></p></main></html>
