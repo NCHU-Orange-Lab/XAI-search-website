@@ -2,8 +2,304 @@
   &quot;id&quot;: &quot;2611.26765&quot;,
   &quot;title&quot;: &quot;Pharos: Learning to Control Rare Events at Scale&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2611.26765&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;uncertain&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2611.26765&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;Pharos 的 committor-guided controlled simulation、off-policy self-consistency learning、replay buffer 取樣、跨離子遷移評測，以及逐分子梯度歸因分析。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;分子構型、速度及各系統所需的物理特徵。&quot;,
+        &quot;output&quot;: &quot;在參考動力學下先抵達指定 basin 的預測機率 committor。&quot;,
+        &quot;model&quot;: &quot;Alanine dipeptide 與 chignolin 使用 MLP。Trp-cage、ion pairs、host-guest binding 及化學反應案例使用 PaiNN 類型的 equivariant graph neural network。&quot;,
+        &quot;timing&quot;: &quot;訓練取樣、參數更新及完成訓練後的預測評測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2、§4、附錄 S3.1、S3.3（L69–75、L632–679、L1006–1024、L1038–1043、L1078–1102、L1363–1370）。各網路直接輸出 committor，評測時使用未正則化的預測並對速度取平均。&quot;,
+        &quot;missing&quot;: &quot;committor 本身是受評估的最終任務機率，依 G04 缺少可獨立辨識的內部讀數。物理語義不足以使其成為 read.13。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;當前 committor 預測、其對模擬狀態的導數，以及當下模擬狀態。&quot;,
+        &quot;output&quot;: &quot;受控模擬產生的 trajectories，以及供下一輪模型學習使用的新資料。&quot;,
+        &quot;model&quot;: &quot;Pharos 的 MLP 或 PaiNN committor network 與 molecular dynamics 模擬系統。&quot;,
+        &quot;timing&quot;: &quot;訓練期間反覆執行 controlled simulation，更新後的網路引導後續取樣。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2 圖 1、§4、附錄 S3.2（L90–96、L111–123、L614–630、L1142–1149、L1168–1175、L1220–1230、L1257–1264）。控制確實改變模擬狀態，產生的 trajectories 進入 replay buffer，更新後再用於控制。圖 2 提供完整方法的取樣效率比較。&quot;,
+        &quot;missing&quot;: &quot;取樣目標來自最終預測。輸入梯度直接形成控制方向，未另行評估個別輸入或內部元件的重要度並據以選擇介入。依 G03，具備模擬回饋仍須有合格內部讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;歷次模擬儲存的 trajectories、預測 committor、basin 到達結果及各系統的取樣條件。&quot;,
+        &quot;output&quot;: &quot;重新選出的起始構型、訓練 trajectories 與 loss segments。&quot;,
+        &quot;model&quot;: &quot;Pharos 的 replay buffer 與資料取樣程序，涵蓋不同分子系統。&quot;,
+        &quot;timing&quot;: &quot;模擬重新啟動時及每輪網路更新之前。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 附錄 S3.2（L1137–1157、L1165–1167、L1182–1203、L1213–1217、L1235–1246、L1252–1256、L1280–1296、L1325–1332）。Alanine dipeptide 有 30% 的起點重用預測值接近 0.5 的儲存狀態。兩種蛋白質有 45% 的起點選自涵蓋預測值 0.05 至 0.95 的構型。離子設定另依先前預測範圍調整 trajectory 再取樣機率。Host-guest 設定按預測值分區取樣。化學反應案例也使用預測值分區。各設定均實際改變訓練資料來源。&quot;,
+        &quot;missing&quot;: &quot;上述調整依最終預測、軌跡終點或既定取樣規則決定。原文沒有以模型內部歸因選取資料的設定，也沒有單獨驗證各取樣策略的獨立效果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;replay buffer 的 trajectory segments、網路預測及其對位置與速度的導數、已知邊界結果及取樣過程資訊。&quot;,
+        &quot;output&quot;: &quot;self-consistency loss 與更新後的 committor network。&quot;,
+        &quot;model&quot;: &quot;Pharos 的 MLP、PaiNN 類型網路及 EMA target。&quot;,
+        &quot;timing&quot;: &quot;受控模擬與網路更新交替進行，訓練期間重複計算 loss。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4 式 6–7、附錄 S1.2 與 S3.2 式 S18–S19（L578–613、L623–630、L793–799、L866–872、L1103–1132）。loss 使用取樣動力學資訊以重用不同時期的 trajectories。附錄說明實際訓練使用 detached EMA target。理論分析的唯一 stationary point 結論針對 undetached objective，且 L918–921 說明 underdamped Langevin dynamics 未滿足該證明的正定條件。&quot;,
+        &quot;missing&quot;: &quot;導數用於形成 BKE residual 的數值估計，沒有額外的歸因分數決定 loss 權重、計算位置或參數更新範圍。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;三個 biomolecular benchmarks 的測試構型、unbiased shooting 參考值，以及 Pharos、semigroup learning 和 DGA 的預測。&quot;,
+        &quot;output&quot;: &quot;Pearson correlation、RMSE 與達到相應準確度所需的累積模擬時間。&quot;,
+        &quot;model&quot;: &quot;Alanine dipeptide 與 chignolin 的 MLP，以及 Trp-cage 的 PaiNN。&quot;,
+        &quot;timing&quot;: &quot;訓練期間各 checkpoint 及最終比較。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2 圖 2、§4 Evaluation、附錄 S3.3（L161–166、L187–196、L220–238、L242–259、L681–694、L1371–1405）。Alanine dipeptide 在 100 ns 時，Pharos 的 r = 0.93、RMSE = 0.13，semigroup 為 0.92、0.14。Chignolin 的 Pharos 在 150 ns 為 0.93、0.16，semigroup 在 1.2 µs 為 0.83、0.25，圖示效率比較為 8.6×（74 對 631 ns）。Trp-cage 的 Pharos 在 2 µs 為 0.93、0.16，DGA 在圖示 31 µs 為 0.92、0.17。圖中 r 與 RMSE 的效率比較分別為 17×（1.8 µs 對 31 µs）及 36×（860 ns 對 31 µs）。附錄記載 DGA 實際資料總長 30.72 µs。圖說將 31 µs 對照標為 DGA，正文 L259 則稱 semigroup，數字依圖說及附錄辨識。圖 2 的三組測試數分別為 54,520、2,134、1,037。附錄 L1374 另稱 360,000 個 ADP conformations，未交代與 54,520 筆評測構型的完整對應。&quot;,
+        &quot;missing&quot;: &quot;完整方法的準確度與效率已有量化證據，但比較同時涉及取樣及訓練方法差異，未驗證合格 interpretability readout 的獨立控制效果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Host-guest binding 構型、六種鹽的離子系統、完整訓練與排除特定離子訓練的模型，以及獨立模擬參考值。&quot;,
+        &quot;output&quot;: &quot;committor 預測、跨離子遷移結果與反應速率估計。&quot;,
+        &quot;model&quot;: &quot;PaiNN 類型的 committor network，搭配 RETIS 與 Hill relation。&quot;,
+        &quot;timing&quot;: &quot;完成訓練後，以固定模型進行預測及動力學評測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2 圖 3–4、§4、附錄 S3.3、圖 S2–S3（L271–293、L320–330、L416–425、L695–705、L1406–1466、L1486–1488、L1827–1831、L1932–1935）。Host-guest 的 335 個構型取自 replay buffer，與 shooting 估計的 Pearson r = 0.94。RETIS 與 Hill 的速率估計分別為 66.7 s⁻¹、328.8 s⁻¹。離子研究比較一個完整模型與五個各排除一種離子的模型，每種鹽使用 1,200 個測試構型。相對於 long plain MD，已見及未見系統的 RETIS 速率估計之 median absolute relative error 均在 10% 以內。&quot;,
+        &quot;missing&quot;: &quot;RETIS 使用最終預測界定 interfaces，Hill relation 使用最終預測加權。測試構型選擇及 interface 調整也依最終機率或軌跡統計進行，未使用合格內部讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;兩種化學反應模擬情境的獨立測試資料、committor 預測及參考模擬結果。&quot;,
+        &quot;output&quot;: &quot;預測準確度、反應速率估計及模擬效率比較。&quot;,
+        &quot;model&quot;: &quot;PaiNN 類型的 committor network 與 UMA interatomic potential。&quot;,
+        &quot;timing&quot;: &quot;訓練完成後進行獨立測試及物理量評估。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2 圖 5、§4、附錄 S3.3（L427–438、L462–469、L506–515、L521–523、L675–677、L1489–1497）。圖 5b 的兩組測試結果分別為 Pearson r = 0.98、RMSE = 0.08，以及 r = 0.94、RMSE = 0.15。圖 5d 的速率估計與直接模擬計數相差在兩倍以內，作者報告在相近統計不確定度下，所需 trajectory 長度由約 100 ns 降至 10 ns。&quot;,
+        &quot;missing&quot;: &quot;主模型與後續物理量估計均以最終 committor 預測為核心。未發現以可解釋性歸因驅動模型或模擬介入並驗證效果的獨立設定。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;完整六鹽模型的 transition-state 附近測試構型，以及預測對各離子和水分子運動的梯度。&quot;,
+        &quot;output&quot;: &quot;逐離子及逐水分子的敏感度貢獻、分區彙總結果，以及離子物理性質與構型差異的相對影響。&quot;,
+        &quot;model&quot;: &quot;完成訓練的六鹽 PaiNN committor network。&quot;,
+        &quot;timing&quot;: &quot;模型訓練完成後進行機制診斷。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2、附錄 S4.1 圖 S1、式 S24–S31（L312–319、L1534–1540、L1609–1618、L1621–1637、L1641–1683、L1696–1706、L1710–1727）。作者以 automatic differentiation 計算個別分子運動的貢獻。由 Li⁺ 至 Cs⁺，第一層水分子的平均及總反應下降，外層水分子的相對貢獻增加。圖 S1d 顯示外層相對第一層的反應比總變化為 3.63×，其中離子參數與水分子構型的貢獻分別為 43% 與 57%。&quot;,
+        &quot;missing&quot;: &quot;此處具備 read.01 的個別輸入歸因，但作者只將它用於解釋敏感度與反應機制。未報告依歸因結果選擇控制動作、修改訓練資料或更新模型後的任務成效，依 G10 與 B01 保留為診斷元件。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;主要控制與訓練流程具有實際回饋及量化成效，但缺少合格的 interpretability readout。附錄 S4.1 的梯度歸因具備明確的個別元件貢獻，卻未參與後續控制決策、訓練資料選擇或模型更新。原文沒有驗證依該歸因介入後的任務效果。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;pi&quot;,
+      &quot;U&quot;,
+      &quot;E&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.01&quot;,
+        &quot;relation&quot;: &quot;診斷元件相符&quot;,
+        &quot;reason&quot;: &quot;附錄 S4.1、式 S25–S29 分別計算離子及水分子運動對 committor 的梯度貢獻，並依所在區域彙總。此歸因用於機制分析，未驅動介入。主方法直接用於控制方向的梯度亦未轉為個別元件的重要度決策。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.13&quot;,
+        &quot;relation&quot;: &quot;語義相近，未符合定義&quot;,
+        &quot;reason&quot;: &quot;committor 具有明確的物理機率意義，但附錄 S3.1 與 S3.3 明確將其列為網路最終預測及受評估的任務輸出，未提供獨立的中介概念層或原型層。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;附錄 S3.2 依預測 committor 的範圍選取部分模擬起始狀態，並在離子設定依軌跡片段內的預測變化分配取樣機率。這些決策使用最終任務預測。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/training data&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;controlled simulation 產生後續訓練使用的 trajectories，replay buffer 保留並重用這些資料，直接影響訓練資料的組成。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/augment data&quot;,
+        &quot;relation&quot;: &quot;操作相近&quot;,
+        &quot;reason&quot;: &quot;更新後的 committor 持續引導產生新的訓練 trajectories，具有動態補充訓練資料的功能。缺少合格歸因讀數驅動此操作的證據。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/set sampling weights&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;離子設定依先前 loss segment 的最大與最小預測 committor 差異調整整條 trajectory 的再取樣機率。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/loss term&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;式 7 與式 S18 的 self-consistency objective 使用 committor、其對物理狀態的導數及取樣過程資訊更新網路。導數在此負責計算物理方程的 residual，未另作解釋性歸因。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/gradient update&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;訓練交替執行模擬及網路參數更新，更新後的模型再次參與取樣。原文支持實際參數更新，但未建立附錄歸因對更新的決策作用。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Pharos: Learning to Control Rare Events at Scale&quot;
+      },
+      {
+        &quot;line_start&quot;: 45,
+        &quot;line_end&quot;: 45,
+        &quot;quote&quot;: &quot;arXiv:2611.26765v1  [physics.chem-ph]  19 Nov 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 70,
+        &quot;line_end&quot;: 70,
+        &quot;quote&quot;: &quot;the committor gives the probability that the unbiased dynamics&quot;
+      },
+      {
+        &quot;line_start&quot;: 118,
+        &quot;line_end&quot;: 118,
+        &quot;quote&quot;: &quot;updated through the self-consistency objective using segments from the selected trajectories in the buffer.&quot;
+      },
+      {
+        &quot;line_start&quot;: 119,
+        &quot;line_end&quot;: 119,
+        &quot;quote&quot;: &quot;updated committor then defines the control for subsequent simulations, closing the iterative sampling learning loop.&quot;
+      },
+      {
+        &quot;line_start&quot;: 161,
+        &quot;line_end&quot;: 161,
+        &quot;quote&quot;: &quot;Pharos · 100 ns&quot;
+      },
+      {
+        &quot;line_start&quot;: 164,
+        &quot;line_end&quot;: 164,
+        &quot;quote&quot;: &quot;semigroup · 100 ns&quot;
+      },
+      {
+        &quot;line_start&quot;: 196,
+        &quot;line_end&quot;: 196,
+        &quot;quote&quot;: &quot;8.6×  (74 vs 631 ns)&quot;
+      },
+      {
+        &quot;line_start&quot;: 225,
+        &quot;line_end&quot;: 225,
+        &quot;quote&quot;: &quot;DGA (Strahan et al.) · 31 µs&quot;
+      },
+      {
+        &quot;line_start&quot;: 230,
+        &quot;line_end&quot;: 230,
+        &quot;quote&quot;: &quot;17×  (1.8 µs vs 31 µs)&quot;
+      },
+      {
+        &quot;line_start&quot;: 238,
+        &quot;line_end&quot;: 238,
+        &quot;quote&quot;: &quot;36×  (860 ns vs 31 µs)&quot;
+      },
+      {
+        &quot;line_start&quot;: 252,
+        &quot;line_end&quot;: 252,
+        &quot;quote&quot;: &quot;semigroup learning19 in a,b and DGA18 in c.&quot;
+      },
+      {
+        &quot;line_start&quot;: 284,
+        &quot;line_end&quot;: 284,
+        &quot;quote&quot;: &quot;achieving a Pearson correlation coefficient of r = 0.94 across 335 test configurations (Fig. 3b).&quot;
+      },
+      {
+        &quot;line_start&quot;: 312,
+        &quot;line_end&quot;: 312,
+        &quot;quote&quot;: &quot;Pharos provides insight into the reaction mechanism through perturbation analysis.&quot;
+      },
+      {
+        &quot;line_start&quot;: 328,
+        &quot;line_end&quot;: 328,
+        &quot;quote&quot;: &quot;relative errors within 10% for systems both represented during training and for withheld systems (Fig. 4e).&quot;
+      },
+      {
+        &quot;line_start&quot;: 508,
+        &quot;line_end&quot;: 508,
+        &quot;quote&quot;: &quot;Predicted versus shooting committors for test configurations.&quot;
+      },
+      {
+        &quot;line_start&quot;: 522,
+        &quot;line_end&quot;: 522,
+        &quot;quote&quot;: &quot;within a factor of two and reduce the required length of trajectory from 100 ns to 10 ns with similar statistical&quot;
+      },
+      {
+        &quot;line_start&quot;: 599,
+        &quot;line_end&quot;: 599,
+        &quot;quote&quot;: &quot;terms of q and ∇q alone.&quot;
+      },
+      {
+        &quot;line_start&quot;: 614,
+        &quot;line_end&quot;: 614,
+        &quot;quote&quot;: &quot;Training of Pharos alternates between simulation and committor updates.&quot;
+      },
+      {
+        &quot;line_start&quot;: 616,
+        &quot;line_end&quot;: 616,
+        &quot;quote&quot;: &quot;each simulation targets basin B with probability given by the learned committor and basin A otherwise.&quot;
+      },
+      {
+        &quot;line_start&quot;: 618,
+        &quot;line_end&quot;: 618,
+        &quot;quote&quot;: &quot;This control changes the velocities only to favor reaching the selected basin.&quot;
+      },
+      {
+        &quot;line_start&quot;: 623,
+        &quot;line_end&quot;: 623,
+        &quot;quote&quot;: &quot;Each network update selects segments from the stored trajectories and evaluates the self-consistency loss (Eq. 7).&quot;
+      },
+      {
+        &quot;line_start&quot;: 690,
+        &quot;line_end&quot;: 690,
+        &quot;quote&quot;: &quot;We measure agreement using Pearson correlation and root-mean-square error over the test configurations.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1043,
+        &quot;line_end&quot;: 1043,
+        &quot;quote&quot;: &quot;sigmoid converts it to qθ . The prediction is set to zero in basin A and one in basin B.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1125,
+        &quot;line_end&quot;: 1125,
+        &quot;quote&quot;: &quot;Here ∇x,v denotes the gradient with respect to positions and velocities.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1238,
+        &quot;line_end&quot;: 1238,
+        &quot;quote&quot;: &quot;For each salt, we sample trajectories with replacement, with probabilities proportional to max(qmax − qmin,10−3).&quot;
+      },
+      {
+        &quot;line_start&quot;: 1363,
+        &quot;line_end&quot;: 1363,
+        &quot;quote&quot;: &quot;We evaluate the unregularized model output qθ (x,v).&quot;
+      },
+      {
+        &quot;line_start&quot;: 1405,
+        &quot;line_end&quot;: 1405,
+        &quot;quote&quot;: &quot;30.72 µs. We follow their setting exactly and use a lag time of 12.5 ns.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1462,
+        &quot;line_end&quot;: 1462,
+        &quot;quote&quot;: &quot;We evaluate the PaiNN model on 335 configurations from the replay buffer chosen to be approximately uniform on&quot;
+      },
+      {
+        &quot;line_start&quot;: 1625,
+        &quot;line_end&quot;: 1625,
+        &quot;quote&quot;: &quot;We calculate the derivatives of s by automatic differentiation.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1626,
+        &quot;line_end&quot;: 1626,
+        &quot;quote&quot;: &quot;For each ion α, we use the positional gradient gα = ∇xα s.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1701,
+        &quot;line_end&quot;: 1701,
+        &quot;quote&quot;: &quot;decrease substantially. Outer water instead contributes a larger fraction of the total response.&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。arXiv:2611.26765v1 首次公開於 2026-11-19，符合年份門檻，所附原文未確認正式出版資訊。Pharos 確實建立 controlled simulation、replay buffer 與 committor learning 的反覆更新流程，並量測預測準確度及取樣效率。然而，§4 與附錄 S3.1–S3.2 顯示，committor 是網路直接預測的最終任務機率。取樣目標、起始狀態及部分 replay 權重依該機率決定，依 G04 不構成合格內部讀數。控制使用的輸入梯度直接提供 stochastic optimal control 的運動方向，訓練中的梯度則用於計算 BKE residual，均未另行形成供決策使用的個別輸入或模型元件歸因。附錄 S4.1 確有逐離子及逐水分子的梯度貢獻分析，符合 read.01，但僅用於解釋反應機制，未回寫取樣或模型。RETIS、Hill relation 與 umbrella sampling 亦使用最終 committor 預測。各設定均未形成合格 interpretability readout 驅動的完整 loop。保留其控制、訓練、歸因分析及評測元件。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2611.26765v1&quot;,
+    &quot;source_sha256&quot;: &quot;674f27a5dbf7ea04c8a096bf286f1fec00b2cf37d368a96efe4d0c934f395a85&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2611.26765v1&quot;,
+    &quot;research_purpose&quot;: &quot;利用 stochastic optimal control 提高罕見分子轉變的模擬取樣效率，學習可預測轉變機率的 committor，評估其跨系統遷移能力、反應速率預測及分子運動的機制解釋。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

@@ -2,8 +2,262 @@
   &quot;id&quot;: &quot;2611.26540&quot;,
   &quot;title&quot;: &quot;AURA: AUdio-dRiven streaming Avatar&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2611.26540&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2611.26540&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;兩階段 ODE teacher forcing 與 backward simulation DMD、固定時間窗的 rolling KV cache、跨 denoising step 共用 cache、RoPE 位置調整、合成影片與 teacher ODE trajectories，以及串流生成品質、速度和長時間穩定性評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;Hallo3 的參考影像與文字描述、由 LiveCC 逐字稿產生的合成語音，以及各尺寸 teacher 的生成條件。&quot;,
+        &quot;output&quot;: &quot;TalkVerse 產生的 30,000 段合成影片，共 38.7 小時，包含音訊、影片與五個 timestep 的 latent ODE trajectories。另提供 1.3B teacher 的權重與 30K trajectories。&quot;,
+        &quot;model&quot;: &quot;TalkVerse 5B／Wan2.2-5B，以及作者以 Wan2.1-1.3B 訓練的雙向 speech-to-video teacher。&quot;,
+        &quot;timing&quot;: &quot;Stage 1 訓練前離線產生資料。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.6（L489–518）、附錄 A.4（L1153–1165）。5B 資料保留初始 noise、三個中間狀態與 clean latent，作者明示未做品質篩選。1.3B 的 Stage 1 使用 30K 組 Hallo3 條件，包含原片語音，與 5B 合成語音流程有別。&quot;,
+        &quot;missing&quot;: &quot;資料組成與生成條件未由合格讀數決定。未實作依內部讀數篩選或 steer teacher 的流程。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;預先儲存的 teacher ODE trajectories、參考影像、音訊與文字條件，以及各 chunk 抽取的 noise level。&quot;,
+        &quot;output&quot;: &quot;透過 clean latent MSE 訓練的 causal student，作為 Stage 2 初始化。&quot;,
+        &quot;model&quot;: &quot;AURA 5B 與 AURA 1.3B，採用 chunk-wise causal attention mask 與 LoRA。&quot;,
+        &quot;timing&quot;: &quot;Stage 1 ODE teacher forcing。5B 從四個非零 timestep 均勻抽樣，1.3B 另納入 t = 0。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2–3.3、圖 2–3、式（2）（L310–327、L364–368、L385–415），§4.1（L544–551），附錄 A.4（L1166–1168）。表 4（L715–717）在 HALLO3 TEST 上報告 5B 的 Stage 1 only，FID 68.3、FVD 264.8、JEDi 0.58、CSIM 0.55、Sync-C 3.55、Sync-D 10.07、WE 0.0023、Sharp. 18.3。&quot;,
+        &quot;missing&quot;: &quot;抽樣由固定機率決定，訓練直接擬合 teacher 的 diffusion 輸出。缺少決定監督內容、樣本權重或訓練位置的合格讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Stage 1 student 自身 rollout 產生的 noisy latent、均勻抽取的 mixed timesteps，以及 frozen teacher 和 online critic 的 score。&quot;,
+        &quot;output&quot;: &quot;以 DMD 更新後的 few-step causal student，以及交替更新的 critic。&quot;,
+        &quot;model&quot;: &quot;AURA 5B、AURA 1.3B、各自的 frozen teacher 與 trainable critic。&quot;,
+        &quot;timing&quot;: &quot;Stage 2 backward simulation DMD。每次 student 更新之間進行五次 critic 更新。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1、§3.4、式（1）與式（3）（L216–251、L416–448），§4.1（L544–551），表 4（L703–717）。5B 在 HALLO3 TEST 加入 Stage 2 後，FID 從 68.3 降至 56.9，FVD 從 264.8 降至 195.5，JEDi 從 0.58 降至 0.31，CSIM 從 0.55 升至 0.79，Sync-C 從 3.55 升至 4.30，Sharp. 從 18.3 升至 50.4。WE 從 0.0023 升至 0.0032，作者指出 Stage 1 較低的 WE 受影像模糊影響。&quot;,
+        &quot;missing&quot;: &quot;teacher 與 critic 的 score 是 diffusion 網路輸出，rollout 的 noisy latent 是 denoising step 之間的輸出。未見獨立內部讀數或元件歸因參與更新決策。表 4 驗證整個 Stage 2 的效果，無法據此認定讀數因果效應。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;歷史 chunk 的 KV、chunk 時間位置、預設視窗大小及 denoising schedule。&quot;,
+        &quot;output&quot;: &quot;保留第一個 anchor chunk 與最近一個歷史 chunk，移除視窗外其餘項目，並以每個歷史 chunk 最後一步的低 noise level 共用 KV cache。&quot;,
+        &quot;model&quot;: &quot;AURA 5B 與 AURA 1.3B 的 causal DiT，作用於推論期 KV cache。&quot;,
+        &quot;timing&quot;: &quot;逐 chunk 串流推論，每個 chunk 包含四個 latent frames，預設執行四個 denoising steps。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2、§3.5、圖 2（L305–317、L374–384、L452–475），§4.3（L751–754），附錄 A.10、表 11（L1289–1292、L1310–1322）。HALLO3 TEST 上，n = 1 與 n = 2 的 FVD 分別為 195.5、193.2，JEDi 為 0.31、0.37，CSIM 為 0.79、0.78，Sync-C 為 4.30、4.20，WE 為 0.0032、0.0035，DiT throughput 為 20、18 fps。n = 2 使用另行訓練的 Stage 2 attention mask，對照同時涉及訓練設定。&quot;,
+        &quot;missing&quot;: &quot;KV 保留與驅逐完全依固定時間窗及 anchor 位置決定。未實作依 KV 內容或 attention 重要度動態選擇的機制。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;生成中的 latent frame 位置、參考影像位置及訓練時使用的 RoPE 位置範圍。&quot;,
+        &quot;output&quot;: &quot;5B 週期性重設參考影像的相對位置，1.3B 將生成影格位置限制於訓練範圍內。&quot;,
+        &quot;model&quot;: &quot;AURA 5B 與 AURA 1.3B 的 RoPE。&quot;,
+        &quot;timing&quot;: &quot;長時間串流推論。5B 每生成 30 個 latent frames 調整一次參考位置，1.3B 採位置上限。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.5（L476–488）、附錄 A.4、A.8 與圖 8（L1172–1174、L1223–1227、L1387–1391）。表 10（L1296–1309）以 100 個 HALLO3 TEST 參考影像進行 60 秒生成。5B 首末各 10 秒的 CSIM 為 0.764、0.689，1.3B 為 0.826、0.783。完整模型仍有不同程度的身分漂移。&quot;,
+        &quot;missing&quot;: &quot;位置調整由固定索引規則決定。未見逐次讀取身分漂移或其他模型內部訊號後再決定是否調整的流程，也缺少單獨移除 RoPE 調整的量化對照。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;預先指定的 denoising step 數量，以及是否增加 KV cache refresh step 的設計變體。&quot;,
+        &quot;output&quot;: &quot;不同推論成本、生成品質、臉部清晰度與色彩漂移的比較結果。&quot;,
+        &quot;model&quot;: &quot;AURA 5B 及其重新訓練的五步變體。&quot;,
+        &quot;timing&quot;: &quot;§4.3 的設計消融，於 HALLO3 TEST 上評估。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 表 3（L682–689）中，四步、三步、兩步、一步的 DiT throughput 分別為 19.7、26.0、38.5、75.8 fps，Sharp. 分別為 50.4、37.5、36.5、27.0。表 5（L735–750）中，四步預設的 FVD 為 195.5，五步 t=0 refresh、t=50 refresh、t=50 used 分別為 196.7、210.0、209.8。三種五步設定的 DiT throughput 均為 15.6 fps，低於預設的 19.7 fps。兩種 t=50 設定的 ∆Col. 均為 3.1，預設為 0.4。&quot;,
+        &quot;missing&quot;: &quot;作者以各固定設定的輸出品質與速度選擇預設方案。依 T22、G09 與 G11，此類掃描及設計消融未提供獨立的 interpretability readout。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;HALLO3 TEST 的 100 組參考影像與真實語音、CELEBV-HQ TEST 的 150 組參考影像與合成語音，以及單張 H100 的推論計時。&quot;,
+        &quot;output&quot;: &quot;生成品質、身分一致性、唇形同步、時間一致性、end-to-end throughput 與人工偏好比較。&quot;,
+        &quot;model&quot;: &quot;AURA 5B、AURA 1.3B，對照 TalkVerse、Hallo3、Wan-S2V 與 Live Avatar。另比較作者訓練的 1.3B teacher 的速度。&quot;,
+        &quot;timing&quot;: &quot;訓練完成後的生成評測與人工偏好研究。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.1–4.2、表 1–2、圖 4（L553–582、L592–635、L645–647、L662–672）。HALLO3 TEST 的 FVD，AURA 5B、AURA 1.3B、TalkVerse 分別為 195.5、177.1、210.8，CELEBV-HQ TEST 分別為 208.1、248.8、255.9。單張 H100 的 end-to-end throughput 分別為 9.7、20.7、0.58 fps。1.3B 自身 teacher 為 0.90 fps，使用固定 4.8 秒視窗計時。人工研究由 27 人完成 400 次成對比較，兩個 AURA 模型在四項偏好指標均優於 Hallo3。表 1–2 將 AURA 1.3B 解析度列為 480p，但 §4.1、§4.2 與附錄 A.4 寫明 576×576 或 768×512，20.7 fps 對應 576×576，768×512 為 17.3 fps。不同播放速率下的 FVD 與 JEDi 僅能近似比較。&quot;,
+        &quot;missing&quot;: &quot;評測已涵蓋實際生成輸出，但品質指標與人工評分皆用於事後比較，未回寫模型或驅動當次生成介入。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;訓練期缺少由模型內部可解釋性讀數決定的資料選擇、蒸餾目標或參數更新。推論期缺少由此類讀數決定的 KV 保留、驅逐、更新或位置調整。現有實驗已量測完整方法與設計變體的生成結果，但未建立合格讀數到介入決策的連結。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;M2/training data&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;§3.3、§3.6 與附錄 A.4 使用預先生成的 teacher ODE trajectories 作為 student 的訓練資料。資料生成未受合格讀數引導，不符合 B20 的讀數驅動合成條件。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/loss term&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;§3.3 式（2）的 MSE 與 §3.4 式（3）的 DMD 均直接參與 student 訓練。監督來自 diffusion 輸出，缺少獨立的 interpretability readout。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/gradient update&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.4 與 §4.1 以 DMD gradient 更新 student，並交替訓練 critic。梯度用於最佳化，未用於對模型元件或樣本進行歸因。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/attention&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;§3.2 與圖 2 的 causal attention mask 依 chunk 位置預先決定可見範圍。依 G06，固定的架構運算缺少獨立診斷或選擇讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/KV cache&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;§3.5 直接管理供後續 chunk 使用的 KV cache，保存第一個 chunk 與最近的歷史 chunk，並跨 denoising step 共用。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/KV select / evict&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.5 明確移除固定時間窗以外的 chunk。選擇依據只有位置及新舊順序，未讀取 attention salience、KV 重要度或其他內部診斷訊號。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.10&quot;,
+        &quot;relation&quot;: &quot;未達定義&quot;,
+        &quot;reason&quot;: &quot;模型雖然保存並使用內部 KV 狀態，但未由其數值計算決策統計。固定 anchor、視窗大小、預定 noise level 與 RoPE 位置規則均不足以構成 read.10。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;arXiv:2611.26540v1  [cs.CV]  19 Nov 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 5,
+        &quot;line_end&quot;: 5,
+        &quot;quote&quot;: &quot;AURA: AUdio-dRiven streaming Avatar&quot;
+      },
+      {
+        &quot;line_start&quot;: 367,
+        &quot;line_end&quot;: 367,
+        &quot;quote&quot;: &quot;sampled from this trajectory and fed to the causal student Gθ , which is trained to predict&quot;
+      },
+      {
+        &quot;line_start&quot;: 399,
+        &quot;line_end&quot;: 399,
+        &quot;quote&quot;: &quot;each chunk uniformly at random from the four cached non-zero timesteps&quot;
+      },
+      {
+        &quot;line_start&quot;: 413,
+        &quot;line_end&quot;: 413,
+        &quot;quote&quot;: &quot;where x0 is the clean latent produced by the teacher.&quot;
+      },
+      {
+        &quot;line_start&quot;: 437,
+        &quot;line_end&quot;: 437,
+        &quot;quote&quot;: &quot;student score and the teacher score, and their difference approximates the gradient of the&quot;
+      },
+      {
+        &quot;line_start&quot;: 446,
+        &quot;line_end&quot;: 446,
+        &quot;quote&quot;: &quot;mixed timesteps (Sec. 3.2) sampled uniformly across the trajectory&quot;
+      },
+      {
+        &quot;line_start&quot;: 463,
+        &quot;line_end&quot;: 463,
+        &quot;quote&quot;: &quot;the first chunk is kept as a fixed anchor that subsequent chunks always attend to.&quot;
+      },
+      {
+        &quot;line_start&quot;: 466,
+        &quot;line_end&quot;: 466,
+        &quot;quote&quot;: &quot;the latest n chunks (n = 1 in our setting)&quot;
+      },
+      {
+        &quot;line_start&quot;: 470,
+        &quot;line_end&quot;: 470,
+        &quot;quote&quot;: &quot;All other chunks are evicted from the cache once they fall outside this window&quot;
+      },
+      {
+        &quot;line_start&quot;: 507,
+        &quot;line_end&quot;: 507,
+        &quot;quote&quot;: &quot;No quality filtering is applied.&quot;
+      },
+      {
+        &quot;line_start&quot;: 512,
+        &quot;line_end&quot;: 512,
+        &quot;quote&quot;: &quot;The final dataset totals 30,000 clips (38.7 h of synthetic videos&quot;
+      },
+      {
+        &quot;line_start&quot;: 602,
+        &quot;line_end&quot;: 602,
+        &quot;quote&quot;: &quot;TalkVerse 5B 720p 50 0.69/7.4 0.58 58.5 210.8 0.398 0.74 3.82 10.5 0.0019&quot;
+      },
+      {
+        &quot;line_start&quot;: 604,
+        &quot;line_end&quot;: 604,
+        &quot;quote&quot;: &quot;AURA 5B (ours) 5B 720p 4 19.7/22.7 9.7 56.9 195.5 0.313 0.79 4.30 9.87 0.0032&quot;
+      },
+      {
+        &quot;line_start&quot;: 605,
+        &quot;line_end&quot;: 605,
+        &quot;quote&quot;: &quot;AURA 1.3B (ours) 1.3B 480p 4 28.8/96.9 20.7 56.8 177.1 0.403 0.84 4.07 9.93 0.0036&quot;
+      },
+      {
+        &quot;line_start&quot;: 612,
+        &quot;line_end&quot;: 612,
+        &quot;quote&quot;: &quot;TalkVerse 5B 720p 50 0.69/7.4 0.58 53.2 255.9 0.582 0.59 4.78 10.5 0.0059&quot;
+      },
+      {
+        &quot;line_start&quot;: 614,
+        &quot;line_end&quot;: 614,
+        &quot;quote&quot;: &quot;AURA 5B (ours) 5B 720p 4 19.7/22.7 9.7 54.0 208.1 0.320 0.72 4.94 10.0 0.0043&quot;
+      },
+      {
+        &quot;line_start&quot;: 615,
+        &quot;line_end&quot;: 615,
+        &quot;quote&quot;: &quot;AURA 1.3B (ours) 1.3B 480p 4 28.8/96.9 20.7 51.5 248.8 0.574 0.77 4.76 10.1 0.0046&quot;
+      },
+      {
+        &quot;line_start&quot;: 632,
+        &quot;line_end&quot;: 632,
+        &quot;quote&quot;: &quot;576 output); at 768 × 512, AURA 1.3B runs at 17.3 fps end-to-end, still faster than real time.&quot;
+      },
+      {
+        &quot;line_start&quot;: 716,
+        &quot;line_end&quot;: 716,
+        &quot;quote&quot;: &quot;Stage 1 only 68.3 264.8 0.58 0.55 3.55 10.07 0.0023 18.3&quot;
+      },
+      {
+        &quot;line_start&quot;: 717,
+        &quot;line_end&quot;: 717,
+        &quot;quote&quot;: &quot;Stage 1 + Stage 2 56.9 195.5 0.31 0.79 4.30 9.87 0.0032 50.4&quot;
+      },
+      {
+        &quot;line_start&quot;: 747,
+        &quot;line_end&quot;: 747,
+        &quot;quote&quot;: &quot;4 steps (default) 56.9 195.5 0.31 0.79 4.30 0.0032 0.4 19.7&quot;
+      },
+      {
+        &quot;line_start&quot;: 749,
+        &quot;line_end&quot;: 749,
+        &quot;quote&quot;: &quot;5-step (t=50 refresh) 54.5 210.0 0.38 0.74 4.29 0.0038 3.1 15.6&quot;
+      },
+      {
+        &quot;line_start&quot;: 1149,
+        &quot;line_end&quot;: 1149,
+        &quot;quote&quot;: &quot;768×512 or 576×576, chosen from the aspect ratio of the reference image&quot;
+      },
+      {
+        &quot;line_start&quot;: 1226,
+        &quot;line_end&quot;: 1226,
+        &quot;quote&quot;: &quot;AURA 1.3B instead caps the RoPE positions of the generated frames to the range&quot;
+      },
+      {
+        &quot;line_start&quot;: 1316,
+        &quot;line_end&quot;: 1316,
+        &quot;quote&quot;: &quot;n = 1 (default) 56.9 195.5 0.31 0.79 4.30 0.0032 20&quot;
+      },
+      {
+        &quot;line_start&quot;: 1317,
+        &quot;line_end&quot;: 1317,
+        &quot;quote&quot;: &quot;n = 2 56.8 193.2 0.37 0.78 4.20 0.0035 18&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。arXiv:2611.26540v1 首次公開於 2026-11-19，符合年份門檻，所附原文未確認正式出版資訊。AURA 5B 與 AURA 1.3B 均有實際生成品質及效率比較，但各設定均缺合格的 interpretability readout。Stage 1 從 teacher 的 ODE trajectory 隨機抽取 timestep，以 clean latent 為監督目標。Stage 2 使用 student 自身的 denoising rollout，以及 teacher 與 critic 的輸出 score 差進行 DMD，依 S02、R27 與 G06，這些 diffusion 輸出及一般蒸餾運算不構成合格讀數。推論期的 rolling KV cache 依固定位置與時間窗保留或移除 chunk，RoPE 依生成位置調整，均未依模型內部重要度或其他診斷讀數決定介入。§4.3 的步數、cache refresh 與視窗大小比較屬設計消融，亦未建立讀數驅動的控制。依 criterion-1 不列正式設定。兩階段蒸餾、KV cache 管理、合成資料集與量化評測具有可重用價值，保留為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2611.26540v1&quot;,
+    &quot;source_sha256&quot;: &quot;697939722368b9e47bfa0b3795aba047cf084dac8ee589e5f40a0bdd3575af93&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2611.26540v1&quot;,
+    &quot;research_purpose&quot;: &quot;提升音訊驅動 talking-head 影片生成的串流效率，降低推論延遲與 KV cache 記憶體需求，同時維持視覺品質、身分一致性、唇形同步及長時間生成穩定性。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.10.html">查有 read.10 · 模型內部統計量 的正式 loop</a></p></main></html>

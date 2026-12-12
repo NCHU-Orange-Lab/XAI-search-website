@@ -2,7 +2,7 @@
   &quot;id&quot;: &quot;2611.25457&quot;,
   &quot;title&quot;: &quot;CANDOR: Contrastive Self-Denoising Rewards for Label-Free Text-to-Image Post-Training&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2611.25457&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;excluded&quot;,
   &quot;history&quot;: [
     {
@@ -11,5 +11,198 @@
       &quot;former_loop_id&quot;: null
     }
   ],
-  &quot;source_note&quot;: &quot;讀數僅為 denoiser 兩次 noise prediction 的誤差（§4.2，S02）&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;讀數僅為 denoiser 兩次 noise prediction 的誤差（§4.2，S02）&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2611.25457&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;CANDOR 的 conditional／unconditional denoising error log-ratio、Flow-GRPO reward 與 advantage 計算、LoRA 持續訓練，以及同 prompt 樣本排序、影像複雜度偏差與生成品質評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;同一 prompt 下生成的 terminal latents、已知噪聲、共享的 antithetic noise probes，以及當前 policy 在有 prompt 與空 prompt 條件下輸出的 noise prediction。&quot;,
+        &quot;output&quot;: &quot;每個樣本、每個 timestep 的 unconditional 與 conditional MSE 之 log-ratio，再經 batch z-score 與跨 timestep 平均得到 CANDOR reward。&quot;,
+        &quot;model&quot;: &quot;Stable Diffusion 3.5 Medium，text-to-image rectified flow 模型。生成 rollout 與計算誤差使用同一組當前 policy 權重。&quot;,
+        &quot;timing&quot;: &quot;訓練期間，對當前 policy 已生成的 rollout 重新加噪並評分。主設定使用 8 個 antithetic probes 與 5 個 sampler steps，計算誤差時關閉 CFG。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2、§4.2、圖 2、式（3）至（6）、§5.1（L74–84、L96、L103–117、L336）明示 reward 的輸入、計算與使用方式。§4.3 表 1（L119–147）在 CFG 7.0 下，CANDOR 與影像複雜度的群組內相關係數為 GenEval 0.12、OCR 0.11，absolute self-confidence 分別為 −0.75、−0.74。CANDOR 的正確性排序一致比例為 0.60、0.63，absolute self-confidence 為 0.48、0.51。&quot;,
+        &quot;missing&quot;: &quot;依 S02、R27，noise prediction 及取樣 latent 都屬輸出層級。共享 noise probes 與跨 timestep 彙總未提供合格的模型內部讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;每個 prompt 的 16 個 rollout 及其 CANDOR reward，另有 batch reward 標準差與 reference model。&quot;,
+        &quot;output&quot;: &quot;依同 prompt 群組平均及 batch 標準差計算的 advantage，以及由 Flow-GRPO 更新的 LoRA adapter。&quot;,
+        &quot;model&quot;: &quot;Stable Diffusion 3.5 Medium，使用 rank 32、α 為 64 的 LoRA adapter。&quot;,
+        &quot;timing&quot;: &quot;以 Flow-GRPO 的 OCR 訓練 prompts 執行 2,000 次訓練迭代，rollout 使用 CFG 4.5。每次使用當前 policy 計算 reward，評測採 EMA 權重。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1 式（2）、§4.2 式（6）、§5.1–5.2、表 2–3（L67–72、L112–117、L226–252、L336–342、L344–397）。表 3 的 Base／公開 SOLACE／CANDOR 第 2,000 次迭代依序為 GenEval 0.687／0.692／0.706、OCR 0.626／0.626／0.704、CLIPScore 0.284／0.285／0.285、Aesthetic 5.38／5.35／5.45、PickScore 22.37／22.36／22.56、HPSv2.1 0.283／0.276／0.297、ImageReward 0.91／0.86／1.09。表 2 的 UnifiedReward 分別為 3.11／3.09／3.20。§5.7（L505）報告 CANDOR 與 absolute self-confidence 的 advantage 在 49% 的樣本上符號相反。&quot;,
+        &quot;missing&quot;: &quot;reward 已實際驅動參數更新，生成結果亦有量化驗證。缺少合格的 interpretability readout，故不成立正式訓練 loop。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;分別以 GenEval、OCR、PickScore 外部 reward 訓練的三個公開 Flow-GRPO adapter，以及各自當前 policy 產生的 rollout。&quot;,
+        &quot;output&quot;: &quot;以 CANDOR 為唯一 reward 持續訓練後的三個 adapter 及其生成影像。&quot;,
+        &quot;model&quot;: &quot;Stable Diffusion 3.5 Medium 的公開 Flow-GRPO GenEval、OCR、PickScore adapters。&quot;,
+        &quot;timing&quot;: &quot;既有外部 reward 訓練完成後，使用與 Base model 相同的 CANDOR 訓練設定持續更新。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5.4、表 2（L192–207、L253–333、L458–459）。GenEval adapter 的原始／續訓 SOLACE／續訓 CANDOR 之 PickScore 為 22.53／22.47／22.73，ImageReward 為 1.12／1.00／1.28。OCR adapter 分別為 22.45／22.38／22.55 與 0.99／0.92／1.13。PickScore adapter 分別為 23.47／22.70／23.55 與 1.31／1.04／1.36。相對於各自原始 adapter，續訓 CANDOR 後，GenEval adapter 的 GenEval 由 0.94 降至 0.92，OCR adapter 的 OCR 維持 0.92，PickScore adapter 的 PickScore 由 23.47 升至 23.55。GenEval 與 OCR adapter 的 UnifiedReward 分別由 3.27 降至 3.20、3.16 降至 3.11。OCR adapter 的 Aesthetic 由 5.31 降至 5.24，PickScore adapter 的 GenEval 由 0.75 降至 0.74。&quot;,
+        &quot;missing&quot;: &quot;三個起始 adapter 共用相同的輸出誤差 reward，均缺少合格讀數。先前外部 reward 僅說明起始模型的訓練背景。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Base model 在 GenEval 與 OCR 測試 prompts 上的同 prompt 樣本群組、官方正確性評分、log PNG size，以及不同 reward 設計。&quot;,
+        &quot;output&quot;: &quot;群組內排序一致比例、複雜度相關係數、控制複雜度後的排序結果，以及 reward 設計變體的離線比較。&quot;,
+        &quot;model&quot;: &quot;Stable Diffusion 3.5 Medium 的固定 Base model，搭配 GenEval 官方 evaluator 與 OCR 評分。&quot;,
+        &quot;timing&quot;: &quot;訓練前離線分析。每個測試 prompt 使用 16 個 rollout，CFG 7.0。表 5 的各項變體共用 probes，未另行訓練。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.1、§4.3、§5.6、表 1、表 5（L99–101、L119–147、L462–500）。表 5 的 GenEval／OCR 排序一致比例依序為 absolute self-confidence 0.48／0.51、unconditional confidence 0.48／0.50、S+D 0.57／0.60、CANDOR 0.60／0.63。改用 mismatched prompt 為 0.62／0.61，移除逐 timestep z-score 或捨棄兩個最低噪聲 timestep 均為 0.62／0.65，改用 t(1−t) 權重為 0.60／0.62。表 1 控制影像複雜度後，CANDOR 仍為 0.60／0.63。&quot;,
+        &quot;missing&quot;: &quot;作者明示表 5 未訓練各變體，因此缺少這些替代設定實際更新模型後的生成結果。各變體亦未引入合格的內部讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Base model、公開 SOLACE checkpoint、僅替換為 absolute self-confidence reward 的同訓練流程對照、CANDOR，以及不同 CFG 強度下的 Base model。&quot;,
+        &quot;output&quot;: &quot;實際生成影像的任務分數、偏好分數、影像複雜度與負結果，用於區分 reward 效果及 CFG 的影響。&quot;,
+        &quot;model&quot;: &quot;Stable Diffusion 3.5 Medium 與其 post-training 版本。GenEval 使用 553 個 prompts、每個 4 張影像，OCR 使用 1,018 個測試 prompts，其他主要指標使用 DrawBench。&quot;,
+        &quot;timing&quot;: &quot;訓練後使用獨立外部指標評測。主要設定的影像解析度為 512×512，使用 40 個 inference steps 及 CFG 7.0。CFG 對照另測 4.5、7.0、9.0、11.0、13.0。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5.1–5.3、表 3–4（L338–342、L344–457）。§5.2 的同流程 absolute self-confidence 對照在 GenEval 為 0.474、OCR 為 0.446，低於 Base 的 0.687、0.626，亦有別於公開 SOLACE 的 0.692、0.626。該對照在 GenEval／OCR 的平均 PNG 大小為 213／203 KiB，Base 為 334／377 KiB，CANDOR 為 374／418 KiB。表 4 在相同測試 prompts 上逐指標選取 Base 最佳 CFG，GenEval 最高為 0.690，OCR 最高為 0.644，CANDOR 固定 CFG 7.0 時分別為 0.706、0.704。§5.7（L503）以相同 probes 重評固定 rollout，CANDOR／Base 的 unconditional log error 為 −0.9869／−0.9834，conditional log error 為 −1.0036／−1.0035。&quot;,
+        &quot;missing&quot;: &quot;這些對照可驗證不同 reward 對生成品質的影響，但訓練訊號仍屬輸出統計。§6（L509）亦指出僅使用一個 Base model，尚未驗證跨模型的泛化效果。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;所有實際訓練設定的 reward 均由 denoiser 輸出誤差取得，未使用模型內部 activation、attention、gradient 或其他合格讀數決定更新。外部評測已證實生成品質有所變化，但無法補足讀數來源的缺口。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;pi1/becomes objective&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§4.2 式（6）的 CANDOR 分數經標準化後進入 §3.1 式（2）的 advantage 計算，直接影響 Flow-GRPO 的訓練目標。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/reward / preference signal&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;CANDOR 對當前 policy 自行產生的 rollout 給予連續 reward，再以同 prompt 群組內的相對分數決定更新，符合 B19 的 reward 寫入面。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/gradient update&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.1 與 §5.1 使用 Flow-GRPO 的 clipped importance-ratio objective 及 KL penalty，以 AdamW 更新 LoRA adapter。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.04&quot;,
+        &quot;relation&quot;: &quot;比較形式相近但不符合定義&quot;,
+        &quot;reason&quot;: &quot;有 prompt 與空 prompt 的對比發生在 noise prediction 的 MSE，沒有比較模型內部 activation 或權重表徵。依 S02，不能以 contrastive 的方法名稱將輸出誤差改記為 read.04。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.11&quot;,
+        &quot;relation&quot;: &quot;用途相近但不符合定義&quot;,
+        &quot;reason&quot;: &quot;論文以 self-confidence 及 prompt fidelity 描述估計目標，實際訊號來自單次 denoiser 的預測輸出與已知噪聲之間的誤差，缺少 read.11 所要求的內部訊號。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 2,
+        &quot;line_end&quot;: 2,
+        &quot;quote&quot;: &quot;CANDOR: Contrastive Self-Denoising Rewards for Label-Free Text-to-Image Post-Training&quot;
+      },
+      {
+        &quot;line_start&quot;: 9,
+        &quot;line_end&quot;: 9,
+        &quot;quote&quot;: &quot;arXiv:2611.25457v1 [cs.CV] 19 Nov 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 47,
+        &quot;line_end&quot;: 47,
+        &quot;quote&quot;: &quot;are the mean squared errors (MSE) of the model’s noise estimate without and with the prompt.&quot;
+      },
+      {
+        &quot;line_start&quot;: 72,
+        &quot;line_end&quot;: 72,
+        &quot;quote&quot;: &quot;by maximizing a clipped importance-ratio objective with a Kullback–Leibler (KL) penalty toward the reference model.&quot;
+      },
+      {
+        &quot;line_start&quot;: 79,
+        &quot;line_end&quot;: 79,
+        &quot;quote&quot;: &quot;the noise implied by the velocity prediction at the known terminal latent&quot;
+      },
+      {
+        &quot;line_start&quot;: 103,
+        &quot;line_end&quot;: 103,
+        &quot;quote&quot;: &quot;we compare the conditional error with the unconditional error on the same re-noised latents and probes&quot;
+      },
+      {
+        &quot;line_start&quot;: 112,
+        &quot;line_end&quot;: 112,
+        &quot;quote&quot;: &quot;We z-score $D_{i,t}$ across the batch at each probed timestep and average over timesteps:&quot;
+      },
+      {
+        &quot;line_start&quot;: 117,
+        &quot;line_end&quot;: 117,
+        &quot;quote&quot;: &quot;Both errors use the current policy weights that also generate the rollouts, so there is no separate frozen scorer.&quot;
+      },
+      {
+        &quot;line_start&quot;: 119,
+        &quot;line_end&quot;: 119,
+        &quot;quote&quot;: &quot;only $D$ has a concordance clearly above chance on both benchmarks ( $0.60$ on GenEval, $0.63$ on OCR)&quot;
+      },
+      {
+        &quot;line_start&quot;: 336,
+        &quot;line_end&quot;: 336,
+        &quot;quote&quot;: &quot;We post-train the base model, Stable Diffusion 3.5 Medium&quot;
+      },
+      {
+        &quot;line_start&quot;: 336,
+        &quot;line_end&quot;: 336,
+        &quot;quote&quot;: &quot;We fine-tune LoRA [17] adapters with rank $32$ and $\\alpha\\!=\\!64$ for $2{,}000$ iterations&quot;
+      },
+      {
+        &quot;line_start&quot;: 338,
+        &quot;line_end&quot;: 338,
+        &quot;quote&quot;: &quot;We evaluate with external metrics that the reward never sees&quot;
+      },
+      {
+        &quot;line_start&quot;: 344,
+        &quot;line_end&quot;: 344,
+        &quot;quote&quot;: &quot;Table 3: Comparison with absolute self-confidence.&quot;
+      },
+      {
+        &quot;line_start&quot;: 397,
+        &quot;line_end&quot;: 397,
+        &quot;quote&quot;: &quot;on OCR score ( $0.626$ to $0.704$ ), the aesthetic score and the three preference scores.&quot;
+      },
+      {
+        &quot;line_start&quot;: 397,
+        &quot;line_end&quot;: 397,
+        &quot;quote&quot;: &quot;falls below the base model on every metric, with GenEval $0.474$ and OCR $0.446$&quot;
+      },
+      {
+        &quot;line_start&quot;: 399,
+        &quot;line_end&quot;: 399,
+        &quot;quote&quot;: &quot;Stronger guidance raises OCR score only up to $0.644$ , whereas CANDOR reaches $0.704$&quot;
+      },
+      {
+        &quot;line_start&quot;: 459,
+        &quot;line_end&quot;: 459,
+        &quot;quote&quot;: &quot;continuing each public adapter with CANDOR as the only reward and the same training settings raises PickScore and ImageReward for all three adapters.&quot;
+      },
+      {
+        &quot;line_start&quot;: 459,
+        &quot;line_end&quot;: 459,
+        &quot;quote&quot;: &quot;is unchanged for OCR, and falls for GenEval, from $0.94$ to $0.92$&quot;
+      },
+      {
+        &quot;line_start&quot;: 500,
+        &quot;line_end&quot;: 500,
+        &quot;quote&quot;: &quot;one component varied at a time on the same probes, without training&quot;
+      },
+      {
+        &quot;line_start&quot;: 505,
+        &quot;line_end&quot;: 505,
+        &quot;quote&quot;: &quot;have opposite signs on $49\\%$ of samples&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目與正文題名一致。首頁確認 arXiv:2611.25457v1 首次公開於 2026-11-19，符合年份門檻，所附原文未確認正式出版資訊。§3.2、§4.2 的 CANDOR 使用同一生成模型在有 prompt 與空 prompt 條件下的 noise prediction，計算兩者相對於已知噪聲的 MSE，再取 log-ratio 作為 Flow-GRPO reward。依 G04、S02 與 R27，單次 denoiser 的 noise prediction 及取樣所得 latent 均屬輸出層級。兩種完整 prompt 條件的比較亦未提供個別輸入元素的歸因，依 T29 不構成 read.01。Base model 與三種公開 Flow-GRPO adapter 的持續訓練均使用相同訊號，缺少合格的 interpretability readout。§5.6 的替代 reward 僅作離線比較。論文已驗證 reward 驅動的參數更新及生成品質變化，並提供可重用的 reward 設計、對照實驗與負結果，依現行規則列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2611.25457v1&quot;,
+    &quot;source_sha256&quot;: &quot;d62c67affb24a8739b99521f1761a501046822696e8426e5555bdc993d1aed34&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2611.25457v1&quot;,
+    &quot;research_purpose&quot;: &quot;改善 text-to-image 模型的無標籤 post-training，降低 absolute self-confidence 對簡單影像的偏好，檢驗生成模型自身的對比式 denoising reward 能否提高 prompt fidelity、文字呈現品質、美感與人類偏好相關分數，並評估其對既有外部 reward 訓練成果的補充效果。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.04.html">查有 read.04 · 群組對比方向 的正式 loop</a></p><p><a href="../class-read.11.html">查有 read.11 · 由內部訊號估計不確定性 的正式 loop</a></p></main></html>

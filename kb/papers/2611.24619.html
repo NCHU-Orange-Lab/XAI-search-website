@@ -2,8 +2,296 @@
   &quot;id&quot;: &quot;2611.24619&quot;,
   &quot;title&quot;: &quot;GateWatch: Low-Overhead LLM Monitoring with Boolean Circuits&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2611.24619&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2611.24619&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;以跨層、跨 token 的二值化 SAE 特徵建立 Boolean probe，包含依類別激活頻率差排序的特徵選擇、Compile／Search／Train 三種電路建構方式、GateWatchServe 串流監測，以及分類與服務成本評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;Gemma-2-9B 的 residual stream、預訓練 Gemma Scope SAE、具二元標籤的 fit 與 validation 樣本。&quot;,
+        &quot;output&quot;: &quot;LAST、ANY、COUNT2 三種二值 SAE 特徵，以及依正負類別激活機率差絕對值排序的 Top-K 特徵集合。&quot;,
+        &quot;model&quot;: &quot;文字模態的 Gemma-2-9B 與 Gemma Scope residual-stream SAE。涵蓋第 20 層末 token、全部 42 層末 token、全部 42 層多 token 三種讀取設定。&quot;,
+        &quot;timing&quot;: &quot;離線建構 probe 時選擇特徵，部署後在推論期間讀取已選特徵。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1、Algorithm 1、式（1）、§5.5 A1、附錄 F 表 10（L254–314、L326–331、L569–578、L732–744、L1536–1547）。五種設定平均分類準確率隨讀取範圍擴大，由 72.8% 增至 77.1%，再增至 79.3%。527 個選定特徵分布於 42 層中的 40 層，61% 使用跨 token 資訊。Neuronpedia 描述在選擇完成後附加。&quot;,
+        &quot;missing&quot;: &quot;特徵排序決定 probe 的輸入集合。未見以排序或激活結果改變 Gemma-2-9B 的計算、參數或交付輸出。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;選定的二值 SAE 特徵、分類標籤、validation 資料及 gate 預算。&quot;,
+        &quot;output&quot;: &quot;Compile 將 logistic regression 轉換為 Boolean circuit，經 validation 導引的電路剪枝產生候選規則。&quot;,
+        &quot;model&quot;: &quot;Gemma-2-9B 外接的 L1-regularized logistic probe 與其 Boolean circuit。&quot;,
+        &quot;timing&quot;: &quot;部署前建構與精簡監測工具。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2、Algorithm 2、§5.5 A2–A3、附錄 F 表 10、附錄 H 表 13（L338–401、L421–447、L775–792、L1544–1546、L1698–1704）。第 20 層末 token 的 Integer LR 與 Exact circuit 平均測試準確率皆為 79.17%，Exact circuit 平均有 6,157 個 gates。Compile ≤5g 在三種讀取設定的平均準確率依序為 70.95%、75.01%、78.48%，Compile ≤10g 依序為 71.37%、75.30%、78.17%。多 token 設定的每個 probe 記憶體分別為 28.0、36.8 KiB。&quot;,
+        &quot;missing&quot;: &quot;電路剪枝僅改變 probe。逐一試做 gate 替換後依 validation accuracy 選擇，未提供獨立的受監測模型介入或其效果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;選定的二值 SAE 特徵、fit 標籤、validation 資料及 gate 預算。&quot;,
+        &quot;output&quot;: &quot;Search 以 symbolic regression 建立 Boolean expression，並選出符合預算的分類規則。&quot;,
+        &quot;model&quot;: &quot;Gemma-2-9B 外接的 Search Boolean probe。&quot;,
+        &quot;timing&quot;: &quot;離線搜尋與選擇規則，推論時執行固定分類規則。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2、§5.2、§5.5、表 2、附錄 F 表 10、附錄 H 表 13（L402–409、L604–610、L617–639、L782–792、L1545–1547、L1695–1704）。Search ≤5g 在三種讀取設定的平均準確率依序為 74.02%、78.54%、80.49%，Search ≤10g 依序為 75.33%、79.26%、80.77%。多 token 設定分別使用 26.3、38.0 KiB。Search ≤5g 平均使用 3.8 個 SAE 特徵與 3.5 個 gates。表 2 的完整 16K-SAE 基線為 81.66%、115,261 KiB，最佳 activation head 為 83.84%、987.4 KiB。Search ≤5g 相對完整 SAE 的平均差為 −1.17 個百分點，95% 信賴區間為 [−3.6,+1.3] 個百分點，Wilcoxon p=0.22。相同第 20 層末 token 讀取條件下則落後 7.64 個百分點。&quot;,
+        &quot;missing&quot;: &quot;分類規則的輸出僅用於監測判定。主比較採不同特徵讀取範圍，無法將準確率差異單獨歸因於 Boolean 結構，也未驗證對 LLM 交付結果的介入。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;選定的二值 SAE 特徵、fit 標籤及 validation 資料。&quot;,
+        &quot;output&quot;: &quot;Train 學得 differentiable logic gate network，再產生離散 Boolean circuit。&quot;,
+        &quot;model&quot;: &quot;Gemma-2-9B 外接的 DiffLogic 非線性 probe。&quot;,
+        &quot;timing&quot;: &quot;離線訓練及離散化，部署時執行所選電路。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2、§4、§5.5 A3、附錄 F 表 10、附錄 H 表 13（L410–420、L448–451、L511–514、L785–792、L1543、L1700–1709）。Train 在三種讀取設定的平均測試準確率依序為 72.51%、77.20%、78.42%。多 token 設定平均有 2.2 個 gates、3.1 個實際使用的 SAE 特徵，記憶體為 191.5 KiB，計入全部預選 encoder rows。表 10 未分別列出兩種 gate 預算的 Train 結果，因此不另推估。&quot;,
+        &quot;missing&quot;: &quot;最佳化及離散化只作用於 probe，沒有依分類結果調整底層模型或系統處置的實驗。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;三種建構技術及不同特徵數量產生的候選電路、gate 預算與 validation accuracy。&quot;,
+        &quot;output&quot;: &quot;符合容量限制且 validation accuracy 最高的監測規則，以及其使用的 SAE 特徵資料。&quot;,
+        &quot;model&quot;: &quot;GateWatchBuilder，整合 Compile、Search 與 Train。&quot;,
+        &quot;timing&quot;: &quot;部署前選擇候選 probe。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 Algorithm 1、§3.1–3.2、§5.5 A3、附錄 A、C 表 6、D 表 7（L263–288、L326–337、L785–796、L1341–1347、L1416–1437、L1439–1459、L1471–1485）。正文報告 Search、Compile、Train 分別在 12、8、4 項任務取得最佳測試表現，Compile 包含一次平手。表 2 的 80.49% 為 Search ≤5g 的結果。附錄 D 的早期十任務設定採 test-oracle K，majority vote 為 78.95%，Search 為 78.32%，any-correct oracle 為 91.76%，作者明示 oracle 僅供診斷。&quot;,
+        &quot;missing&quot;: &quot;選擇的是監測工具，未選擇 LLM 的交付答案。未見跨三種技術逐任務依 validation 選出單一規則後的獨立 24 任務彙總成效，亦無監測後介入的效果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;推論期間的 Gemma-2-9B hidden states、已部署的監測規則及請求層級的特徵狀態。&quot;,
+        &quot;output&quot;: &quot;多個 probe 的二元監測判定，以及服務效能與資源用量。&quot;,
+        &quot;model&quot;: &quot;GateWatchServe、vLLM 0.30.0、BF16 Gemma-2-9B，使用單張 A100 80GB GPU。&quot;,
+        &quot;timing&quot;: &quot;推論期間與 LLM decoding 並行，跨層與跨 token 累積監測狀態。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.3、§4、§5.4、圖 8、附錄 G 表 12 與圖 16（L452–502、L515–529、L579–582、L710–730、L1570–1582、L1596–1623、L1656–1665）。1,000 個 probe 的全 42 層多 token 設定使用 27 MiB 權重及每請求 0.98 KiB 狀態，相對未加監測的 vLLM，保留 99.8% KV-cache 容量、97.1% 離線輸出 throughput、98.3% 線上飽和 throughput。在每秒 8 個請求時，p99 每輸出 token 時間增加 5.5%，MLP 與 K-row SAE 對照分別增加 23.7%、95.5%。實作一致性驗證中，vLLM 與參考實作的 7,014 筆預測有 14 筆不同，占 0.20%。&quot;,
+        &quot;missing&quot;: &quot;跨 token 狀態屬監測工具自身，未依監測結果改寫 LLM 的 KV cache 或生成流程。超過 48 個 probe 的壓力測試加入合成 probe，全層基線亦使用隨機權重，因此此部分只能驗證服務成本。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;SAE-Probes 的 24 項二元分類任務、各 probe 的預測、測試標籤及相同特徵的替代分類器。&quot;,
+        &quot;output&quot;: &quot;分類準確率、任務間差異、同特徵比較、特徵碰撞分析及可讀性限制。&quot;,
+        &quot;model&quot;: &quot;Gemma-2-9B、GateWatch、完整 16K-SAE probe、五種 activation probe，以及使用相同特徵的 LR、XGBoost、MLP 與 decision tree。&quot;,
+        &quot;timing&quot;: &quot;離線保留測試集評估與補充分析。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5.1–5.5、§6、附錄 A 表 3、附錄 F 表 11、附錄 H 表 14（L557–578、L797–839、L840–878、L1295–1351、L1560–1569、L1712–1743）。24 項任務取自 113 個資料集，通常使用 924 筆 fit、100 筆 validation，TruthQA 為 586／100。使用 Search ≤5g 相同特徵時，GateWatch 為 80.49%，LR 80.39%、XGBoost 80.51%、MLP 80.61%、decision tree 80.43%。五個 gate 以內的 GateWatch 在 13 項內容任務平均高於 SAE 2.57 個百分點，在 11 項關係任務平均落後 5.58 個百分點。表 14 的 TruthQA 測試集為 99 筆，Search ≤5g 為 72.73%，16K-SAE 為 86.87%。&quot;,
+        &quot;missing&quot;: &quot;這些比較驗證 probe 分類能力與限制。作者未評估使用者能否更可靠地理解及運用規則，也明示實際 LLM agent 監測仍屬未來工作。缺少由偵測觸發模型處置後的交付輸出與對照結果。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;已有可定位的內部讀數、probe 建構決策及量化驗證。缺少依監測結果決定受監測模型處置的 controller、實際改變模型狀態或交付輸出的介入，以及同一設定下介入後的任務或安全成效。原文明示準確率來自靜態分類 benchmark，實際監測流量的評估仍待進行。&quot;,
+    &quot;missing&quot;: [
+      &quot;pi&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.07&quot;,
+        &quot;relation&quot;: &quot;讀數元件相符&quot;,
+        &quot;reason&quot;: &quot;§3.1 使用預訓練 Gemma Scope SAE 從 Gemma-2-9B 的 residual stream 取得稀疏特徵，並以二值激活狀態建立跨 token 的特徵。依 T23，按群組差異篩選 SAE 特徵時，主讀數對應 read.07。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.04&quot;,
+        &quot;relation&quot;: &quot;次要讀數相符&quot;,
+        &quot;reason&quot;: &quot;§3.1 式（1）以正、負標籤群組的特徵激活機率差絕對值排序。此對比統計替 SAE 特徵打分，依 T23 對應次要讀數 read.04。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.06&quot;,
+        &quot;relation&quot;: &quot;非線性 probe 元件相符&quot;,
+        &quot;reason&quot;: &quot;§3.2 的 Train 使用有標籤樣本訓練多層 differentiable logic gate network，產生二元分類結果。此元件可作非線性 probe，但研究未驗證其判定驅動下游介入。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.05&quot;,
+        &quot;relation&quot;: &quot;建構階段元件相符&quot;,
+        &quot;reason&quot;: &quot;Compile 先在選出的二值 SAE 特徵上擬合 L1-regularized logistic regression，再轉換及精簡為 Boolean circuit。線性分類器僅是此建構流程的中間元件。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;工具建構操作相符&quot;,
+        &quot;reason&quot;: &quot;Algorithm 1 依 firing asymmetry 選取特徵，並以 validation accuracy 在 gate 預算內選擇候選電路。決策對象限於監測工具的特徵與規則。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/iterative search / optimization&quot;,
+        &quot;relation&quot;: &quot;工具建構操作相符&quot;,
+        &quot;reason&quot;: &quot;Compile 反覆評估及縮減電路，Search 搜尋 Boolean expression，Train 最佳化 gate 參數。三者均未以監測結果決定 LLM 的後續處置。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/delete / prune&quot;,
+        &quot;relation&quot;: &quot;操作相符，作用對象不符正式收錄條件&quot;,
+        &quot;reason&quot;: &quot;§3.2 Algorithm 2 的剪枝對象是 probe 電路。依 G02，不將此操作推導為受監測 LLM 的 post-hoc 剪枝。依 G09，直接試做替換並比較 validation accuracy 也不足以獨立認定為 read.08。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;GATEWATCH: LOW-OVERHEAD LLM MONITORING WITH BOOLEAN CIRCUITS&quot;
+      },
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;Firas Spanioli 1 Yaniv David 1&quot;
+      },
+      {
+        &quot;line_start&quot;: 45,
+        &quot;line_end&quot;: 45,
+        &quot;quote&quot;: &quot;Preprint.&quot;
+      },
+      {
+        &quot;line_start&quot;: 73,
+        &quot;line_end&quot;: 73,
+        &quot;quote&quot;: &quot;arXiv:2611.24619v1  [cs.AI]  18 Nov 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 162,
+        &quot;line_end&quot;: 162,
+        &quot;quote&quot;: &quot;a label from these vectors without modifying the LLM&quot;
+      },
+      {
+        &quot;line_start&quot;: 254,
+        &quot;line_end&quot;: 254,
+        &quot;quote&quot;: &quot;It runs labeled examples through the LLM and its SAEs&quot;
+      },
+      {
+        &quot;line_start&quot;: 271,
+        &quot;line_end&quot;: 271,
+        &quot;quote&quot;: &quot;for all T ∈{COMPILE,SEARCH,TRAIN} do&quot;
+      },
+      {
+        &quot;line_start&quot;: 305,
+        &quot;line_end&quot;: 305,
+        &quot;quote&quot;: &quot;SELECTFEATURES (line 4) therefore ranks binary&quot;
+      },
+      {
+        &quot;line_start&quot;: 306,
+        &quot;line_end&quot;: 306,
+        &quot;quote&quot;: &quot;features on the fit set by firing asymmetry,&quot;
+      },
+      {
+        &quot;line_start&quot;: 310,
+        &quot;line_end&quot;: 310,
+        &quot;quote&quot;: &quot;Pr(bj =1|y =1)−Pr(bj =1|y =0)&quot;
+      },
+      {
+        &quot;line_start&quot;: 331,
+        &quot;line_end&quot;: 331,
+        &quot;quote&quot;: &quot;are attached afterwards and do not influence selection.&quot;
+      },
+      {
+        &quot;line_start&quot;: 379,
+        &quot;line_end&quot;: 379,
+        &quot;quote&quot;: &quot;this trade explicitly, guided by validation accuracy.&quot;
+      },
+      {
+        &quot;line_start&quot;: 402,
+        &quot;line_end&quot;: 402,
+        &quot;quote&quot;: &quot;Technique 2: Search. Search uses symbolic regression&quot;
+      },
+      {
+        &quot;line_start&quot;: 411,
+        &quot;line_end&quot;: 411,
+        &quot;quote&quot;: &quot;labels from the fit set, we construct a differentiable logic gate&quot;
+      },
+      {
+        &quot;line_start&quot;: 460,
+        &quot;line_end&quot;: 460,
+        &quot;quote&quot;: &quot;The LLM runs the batch once, and its hidden states stream to the GATEWATCH as each layer runs.&quot;
+      },
+      {
+        &quot;line_start&quot;: 493,
+        &quot;line_end&quot;: 493,
+        &quot;quote&quot;: &quot;prediction without executing any gates.&quot;
+      },
+      {
+        &quot;line_start&quot;: 500,
+        &quot;line_end&quot;: 500,
+        &quot;quote&quot;: &quot;run alongside LLM decoding inside the serving engine&quot;
+      },
+      {
+        &quot;line_start&quot;: 568,
+        &quot;line_end&quot;: 568,
+        &quot;quote&quot;: &quot;memory (excluding the LLM) are reported on the test set.&quot;
+      },
+      {
+        &quot;line_start&quot;: 575,
+        &quot;line_end&quot;: 575,
+        &quot;quote&quot;: &quot;access all 42 layers and tokens. Thus, our main comparison&quot;
+      },
+      {
+        &quot;line_start&quot;: 608,
+        &quot;line_end&quot;: 608,
+        &quot;quote&quot;: &quot;Best activation head 83.84 987.4 – 21/0/3 ✗&quot;
+      },
+      {
+        &quot;line_start&quot;: 609,
+        &quot;line_end&quot;: 609,
+        &quot;quote&quot;: &quot;16K-SAE 81.66 115,261 16,384 – ✗&quot;
+      },
+      {
+        &quot;line_start&quot;: 610,
+        &quot;line_end&quot;: 610,
+        &quot;quote&quot;: &quot;Search ≤5g 80.49 26.3 3.8 10/0/14 ✓&quot;
+      },
+      {
+        &quot;line_start&quot;: 788,
+        &quot;line_end&quot;: 788,
+        &quot;quote&quot;: &quot;every setting (80.49% at five gates vs. 78.48% for Compile&quot;
+      },
+      {
+        &quot;line_start&quot;: 789,
+        &quot;line_end&quot;: 789,
+        &quot;quote&quot;: &quot;and 78.42% for Train), but the techniques are complementary:&quot;
+      },
+      {
+        &quot;line_start&quot;: 860,
+        &quot;line_end&quot;: 860,
+        &quot;quote&quot;: &quot;WATCH probes trail the SAE probe by 7.64 points (74.02%).&quot;
+      },
+      {
+        &quot;line_start&quot;: 872,
+        &quot;line_end&quot;: 872,
+        &quot;quote&quot;: &quot;serving cost, not prediction accuracy.&quot;
+      },
+      {
+        &quot;line_start&quot;: 876,
+        &quot;line_end&quot;: 876,
+        &quot;quote&quot;: &quot;come from static benchmark classification tasks, not from&quot;
+      },
+      {
+        &quot;line_start&quot;: 877,
+        &quot;line_end&quot;: 877,
+        &quot;quote&quot;: &quot;monitoring live LLM agents for unsafe behavior; evaluating&quot;
+      },
+      {
+        &quot;line_start&quot;: 878,
+        &quot;line_end&quot;: 878,
+        &quot;quote&quot;: &quot;GATEWATCH probes on real monitoring traffic is future work.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1547,
+        &quot;line_end&quot;: 1547,
+        &quot;quote&quot;: &quot;Search ≤5g 74.02 1 78.54 7 80.49 10 +6.47&quot;
+      },
+      {
+        &quot;line_start&quot;: 1622,
+        &quot;line_end&quot;: 1622,
+        &quot;quote&quot;: &quot;K-row SAE, max-pool 1,541 439 72.2 66.1 73.6 +95.5&quot;
+      },
+      {
+        &quot;line_start&quot;: 1623,
+        &quot;line_end&quot;: 1623,
+        &quot;quote&quot;: &quot;GATEWATCH 27 0.98 99.8 97.1 98.3 +5.5&quot;
+      },
+      {
+        &quot;line_start&quot;: 1662,
+        &quot;line_end&quot;: 1662,
+        &quot;quote&quot;: &quot;tasks. Inside vLLM, 14 of 7,014 predictions (0.20%) differ&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。Firas Spanioli 與 Yaniv David 的 GateWatch: Low-Overhead LLM Monitoring with Boolean Circuits 首頁標示 arXiv:2611.24619v1，首次公開日為 2026-11-18，符合年份門檻。原文標示為預印本，未確認正式出版資訊。§3.1–3.3 的 Compile、Search、Train 均以 Gemma-2-9B 的 SAE 特徵建構監測 probe。特徵選擇、電路剪枝及規則最佳化均作用於 probe 本身。GateWatchServe 在 LLM 推論期間執行監測，未將分類結果回寫至 LLM 或改變其交付輸出。§5 與附錄驗證的是 probe 分類準確率、記憶體用量、服務效能及實作一致性。§6 明示實際 LLM agent 安全監測仍屬未來工作。依 G02、T15、T21 與 S03，所有設定均屬讀數工具建構或偵測驗證，缺少受監測模型的實際介入，故依 criterion-2 列為候選。B06 不構成本案排除理由。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2611.24619v1&quot;,
+    &quot;source_sha256&quot;: &quot;71a7ee42bb4f85a1c37d8ffe4e565042a3eafb0461a17a6e1e7a3b4e655afbe1&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2611.24619v1&quot;,
+    &quot;research_purpose&quot;: &quot;開發準確、具可讀性且低運算與記憶體負擔的 LLM 監測工具，研究 Boolean circuit 能否以少量 SAE 特徵辨識文字與行為相關屬性，並評估大量 probe 同時部署時的服務成本。安全監測是研究動機之一，實驗主要驗證靜態分類與系統效能。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

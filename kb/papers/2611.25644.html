@@ -2,8 +2,337 @@
   &quot;id&quot;: &quot;2611.25644&quot;,
   &quot;title&quot;: &quot;MambaLIFT: Reference-Based Mechanism-Aware Attribution for VMamba&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2611.25644&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2611.25644&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;MambaLIFT 的 reference-relative decomposition attribution、依像素 relevance 排序的 MoRF／LeRF 評測、跨介面的 conservation 檢驗，以及 VMamba 內部機制替換與歸因一致性分析。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;輸入影像、參考影像、模型預測類別的 pre-softmax logit，以及 VMamba 計算圖中的中間激活、recurrent state 與共享路徑。主要設定使用四張 seeded uniform-noise references，γ = 0.15。&quot;,
+        &quot;output&quot;: &quot;以 multiplier propagation 分解 ∆fc，產生逐像素 relevance map，以及依 VSS block、scan direction、selection、recurrent content、skip 與 state-memory 區分的貢獻。state-memory 是既有來源的時間分解，不另加為第四個 SS2D 來源。&quot;,
+        &quot;model&quot;: &quot;視覺分類模型 VMamba-T、VMamba-B，使用已發布的 checkpoint，未重新訓練。&quot;,
+        &quot;timing&quot;: &quot;分類前向計算後，對每個參考影像分別反向傳播 multiplier，再平均各次解釋。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §III-A–E、圖 1–2、§IV-A–B、表 II–III（L205–217、L275–285、L640–675、L688–710、L713–736、L784–806、L881–890）。VMamba-T 與 VMamba-B 分別檢查 138、194 個介面，float64 內部最大相對誤差分別為 1.7 × 10−15、1.5 × 10−15。與原始 float32 模型的 ∆fc 比較，相對誤差中位數分別為 1.2 × 10−7、1.8 × 10−7，兩者 R² 均為 1.000。四項人工引入的實作錯誤均被檢出。&quot;,
+        &quot;missing&quot;: &quot;守恆檢驗確認歸因總量與指定目標一致，尚缺使用此讀數改善或控制分類輸出的實驗。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;ImageNet-1K 的 1,000 張 held-out 影像及各方法未經視覺化平滑的原始 relevance map。&quot;,
+        &quot;output&quot;: &quot;依跨通道 relevance 總和的絕對值排列像素，以 10% 為間隔執行 MoRF 和 LeRF mean-colour replacement，計算模型反應曲線的面積差 ∆AF。&quot;,
+        &quot;model&quot;: &quot;VMamba-T、VMamba-B。對照包含 Random、GI、SmoothGrad、IG、LRP-LN 與 MambaLRP。&quot;,
+        &quot;timing&quot;: &quot;在 VMamba-T 校準並固定歸因設定後，於獨立 held-out 集進行主要忠實度評測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §IV-A、§IV-D、表 II、IV–V（L720–757、L777–780、L904–908、L926–959、L983–1004、L1025–1035）。VMamba-T 的平均 ∆AF 為 MambaLIFT 4.1599、MambaLRP 3.8756、相同四張 noise references 的 IG 2.5393、Random 0.0101。VMamba-B 依序為 3.8102、3.7155、2.6842、0.0133。表 V 使用未四捨五入的原始分數計算 MambaLIFT 相對 MambaLRP 的配對差，兩模型分別為 +0.2844、+0.0948，Holm 校正後 p 分別為 4.5 × 10−17、0.0044。&quot;,
+        &quot;missing&quot;: &quot;∆AF 衡量兩種像素替換順序的模型反應差異，未驗證歸因驅動的分類改善或離散預測控制。依 G10，即使具有 Random 對照，也僅屬忠實度評測。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;主要評測使用的相同 held-out 影像、歸因圖與參考設定，改用 σ = 10 pixels 的 Gaussian-blurred replacement。&quot;,
+        &quot;output&quot;: &quot;不同像素替換策略下的 ∆AF 配對差、bootstrap 信賴區間及統計檢定結果。&quot;,
+        &quot;model&quot;: &quot;VMamba-T、VMamba-B，對照 MambaLRP 及使用相同 noise references 的 IG。&quot;,
+        &quot;timing&quot;: &quot;主要 faithfulness 評測之外的替換策略穩健性分析。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §IV-A、§IV-D、表 V（L738–757、L960–971、L1025–1035）。MambaLIFT 相對 MambaLRP 的平均 ∆AF 配對差在 VMamba-T 為 +0.0605，95% CI [0.0025, 0.1178]，校正後 p = 0.051，達 non-inferiority。VMamba-B 為 +0.0296，90% CI [−0.0190, 0.0781]，校正後 p = 0.425，達 equivalence。相對 matched-reference IG 的配對差分別為 +1.2554、+1.0207。此處的替換模糊尺度不同於 reference sensitivity 使用的 σ = 20 pixels。&quot;,
+        &quot;missing&quot;: &quot;結果顯示忠實度優勢受替換策略影響。與主要評測相同，缺少以任務目的改變交付預測的驗證。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;VMamba-T 的 1,000 張 calibration 影像、selective-scan 三因子交互作用、共享路徑、時間傳播係數、memory window 與不同 attribution references。&quot;,
+        &quot;output&quot;: &quot;各歸因變體的守恆比例、Spearman ρS、IoU10、相對 ℓ2 距離，以及依校準集平均 ∆AF 選出的 γ 與 reference 設定。&quot;,
+        &quot;model&quot;: &quot;VMamba-T 的 MambaLIFT 解釋工具，另校準 MambaLRP 的 γ。&quot;,
+        &quot;timing&quot;: &quot;正式 held-out 評測前的工具開發、消融與超參數選擇。reference sensitivity 使用 γ = 0，其餘消融除另有說明外使用 γ = 0.15 與四張 noise references。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §V-A–C、§V-E、表 VII–X、XII（L1013–1021、L1054–1106、L1113–1163、L1171–1183、L1330–1358）。三種 nested 分解相對直接分解的 ρS 為 0.9948–0.9968。表 VII 的 nested 平均恆等性只在一張影像檢查。表 IX 的 ω = 256 設定為 ρS 0.9979、IoU10 0.9869、守恆比例 1.009。表 X 相對 mean-colour reference 的單一 noise reference 與四張 noise references 平均之 ρS 分別為 0.2636、0.3860。表 XII 的 MambaLIFT 最佳校準平均 ∆AF 為 4.0976，選用 γ = 0.15、J = 4，MambaLRP 選用 γ = 0.25，平均 ∆AF 為 3.8475。&quot;,
+        &quot;missing&quot;: &quot;消融固定模型前向計算，校準決定的是解釋工具設定。依 G02，沒有將選出的規則用於改變任務模型或其交付預測的證據。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;VMamba-T 的 VSS block、SS2D 各計算機制與相應參考值，以及 MambaLIFT 的逐機制 relevance。局部分析使用 1,000 張 calibration 影像。&quot;,
+        &quot;output&quot;: &quot;指定機制替換前後的 class-logit 差，以及該差值與歸因貢獻的 Spearman ρS。涵蓋 memory、selection、各 selection 變數、content injection、skip 及完整 SS2D branch。&quot;,
+        &quot;model&quot;: &quot;VMamba-T 的 selective scan、recurrent state 與 SS2D 內部計算。&quot;,
+        &quot;timing&quot;: &quot;離線機制診斷，分別在 noise、mean-colour、Gaussian-blur references 下比較原始前向與替換後的前向結果。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §V-D、圖 4–5、表 XI（L1164–1170、L1184–1226、L1259–1268、L1296–1320）。依 noise、mean-colour、blur 順序，memory 的局部 ρS 為 −0.11、−0.10、−0.03，selection 為 −0.09、−0.12、−0.01，content injection 為 0.29、0.33、0.39，skip 為 0.06、0.18、0.09，完整 SS2D 為 0.24、0.33、0.26。完整 SS2D 的介入效應與各部分介入效應總和相差 0.54–0.93 logit units。&quot;,
+        &quot;missing&quot;: &quot;介入對象由實驗設計預先指定，歸因用於事後比較。未由 relevance 排序或門檻選擇介入，也未報分類翻轉率或分類任務改善。依 B01、G10、U06 保留為診斷證據。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;VMamba-T calibration 集前 250 張影像、各 scan 與 block 的 recurrent memory、參考狀態及 state-memory relevance。&quot;,
+        &quot;output&quot;: &quot;全域 memory 介入的正規化效應 Eglob/∆fc、memory 占 ∆fc 的比例，以及兩者的 Spearman ρS。&quot;,
+        &quot;model&quot;: &quot;VMamba-T 全部 scan 與 VSS block 的 recurrent memory。&quot;,
+        &quot;timing&quot;: &quot;離線全域機制介入，與局部機制替換分別評估。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §V-D、表 XI（L1170、L1184、L1211–1219、L1321–1329）。依 noise、mean-colour、blur 順序，memory 占 ∆fc 的比例分別為 0.30、0.10、0.56，Eglob/∆fc 分別為 −0.29、−0.25、0.15，介入效應與 relevance 的 ρS 分別為 0.44、0.42、0.45。前兩種參考設定下，歸因占比與正規化介入效應的正負號相反。§VI（L1376–1380）指出守恆的 relevance 未必能預測有限介入造成的輸出變化。&quot;,
+        &quot;missing&quot;: &quot;這是探索性因果診斷的負面證據。未依 memory relevance 決定介入，也未量測任務層級控制效果，因此不適用 G10 的正式方法負結果收錄條款。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;已有合格的模型內部歸因讀數及量化驗證。像素替換只檢驗解釋忠實度，機制替換也未由歸因數值決定介入對象。缺少以讀數驅動任務控制的決策與介入，以及同一設定下實際分類結果的控制或改善證據。&quot;,
+    &quot;missing&quot;: [
+      &quot;pi&quot;,
+      &quot;U&quot;,
+      &quot;E&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.02&quot;,
+        &quot;relation&quot;: &quot;相符&quot;,
+        &quot;reason&quot;: &quot;§III-A–E 以 multiplier propagation 沿 VMamba 計算圖分配 reference-relative class-logit 差，保留各空間位置、VSS block、scan direction 與計算路徑的貢獻，符合 decomposition attribution。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;評測操作相符&quot;,
+        &quot;reason&quot;: &quot;§IV-D 依各像素跨通道 relevance 總和的絕對值排序，分別從最高與最低者開始替換。此排序用於 faithfulness 評測，尚未用於改善分類決策。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/input / context&quot;,
+        &quot;relation&quot;: &quot;診斷作用位置相符&quot;,
+        &quot;reason&quot;: &quot;§IV-D 的 pixel flipping 直接替換輸入影像的像素，作用位置符合輸入介入。依 G10，這類忠實度檢驗不成立正式迴路。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/other&quot;,
+        &quot;relation&quot;: &quot;診斷操作相符&quot;,
+        &quot;reason&quot;: &quot;mean-colour 與 Gaussian-blurred replacement 改動既有像素值，符合 G12 對連續像素擾動的操作對照。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/clamp / overwrite&quot;,
+        &quot;relation&quot;: &quot;診斷操作相符&quot;,
+        &quot;reason&quot;: &quot;§V-D 將指定機制的內部值替換為參考值，並重新計算模型反應。替換對象由實驗設定指定，未依 MambaLIFT relevance 選出。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.08&quot;,
+        &quot;relation&quot;: &quot;部分相符&quot;,
+        &quot;reason&quot;: &quot;§V-D 透過內部機制替換量測 class-logit 差，具備 causal localization 的效應量測形式。表 XI 僅將效應與 relevance 比較，未用效應決定後續寫入，因此只能作為診斷元件。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;MambaLIFT: Reference-Based Mechanism-Aware&quot;
+      },
+      {
+        &quot;line_start&quot;: 5,
+        &quot;line_end&quot;: 5,
+        &quot;quote&quot;: &quot;Attribution for VMamba&quot;
+      },
+      {
+        &quot;line_start&quot;: 7,
+        &quot;line_end&quot;: 7,
+        &quot;quote&quot;: &quot;Preprint — Submitted for Review&quot;
+      },
+      {
+        &quot;line_start&quot;: 105,
+        &quot;line_end&quot;: 105,
+        &quot;quote&quot;: &quot;arXiv:2611.25644v1  [cs.AI]  19 Nov 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 209,
+        &quot;line_end&quot;: 209,
+        &quot;quote&quot;: &quot;we use four seeded uniform-noise references and average&quot;
+      },
+      {
+        &quot;line_start&quot;: 213,
+        &quot;line_end&quot;: 213,
+        &quot;quote&quot;: &quot;block, relevance is decomposed across the selection, recurrent&quot;
+      },
+      {
+        &quot;line_start&quot;: 276,
+        &quot;line_end&quot;: 276,
+        &quot;quote&quot;: &quot;Relevance is resolved by spatial position, VSS block, scan direction, and computational mechanism.&quot;
+      },
+      {
+        &quot;line_start&quot;: 281,
+        &quot;line_end&quot;: 281,
+        &quot;quote&quot;: &quot;logit difference ∆fc = fc(x) − fc(x0).&quot;
+      },
+      {
+        &quot;line_start&quot;: 445,
+        &quot;line_end&quot;: 445,
+        &quot;quote&quot;: &quot;Reference-relative completeness is an accounting property&quot;
+      },
+      {
+        &quot;line_start&quot;: 714,
+        &quot;line_end&quot;: 714,
+        &quot;quote&quot;: &quot;the released VMamba-T and VMamba-B checkpoints without&quot;
+      },
+      {
+        &quot;line_start&quot;: 715,
+        &quot;line_end&quot;: 715,
+        &quot;quote&quot;: &quot;retraining. All methods target the pre-softmax logit fc of the&quot;
+      },
+      {
+        &quot;line_start&quot;: 772,
+        &quot;line_end&quot;: 772,
+        &quot;quote&quot;: &quot;Data ImageNet-1K Resize 256, centre crop 224 × 224; 1,000 calibration + 1,000 held-out&quot;
+      },
+      {
+        &quot;line_start&quot;: 806,
+        &quot;line_end&quot;: 806,
+        &quot;quote&quot;: &quot;selective-scan backward pass. All four faults are detected.&quot;
+      },
+      {
+        &quot;line_start&quot;: 886,
+        &quot;line_end&quot;: 886,
+        &quot;quote&quot;: &quot;Audited interfaces 138 194&quot;
+      },
+      {
+        &quot;line_start&quot;: 887,
+        &quot;line_end&quot;: 887,
+        &quot;quote&quot;: &quot;Worst relative audit error 1.7 × 10−15 1.5 × 10−15&quot;
+      },
+      {
+        &quot;line_start&quot;: 927,
+        &quot;line_end&quot;: 927,
+        &quot;quote&quot;: &quot;We evaluate attribution faithfulness using pixel-flipping&quot;
+      },
+      {
+        &quot;line_start&quot;: 929,
+        &quot;line_end&quot;: 929,
+        &quot;quote&quot;: &quot;tion set. For each image, pixels are ranked by the absolute&quot;
+      },
+      {
+        &quot;line_start&quot;: 937,
+        &quot;line_end&quot;: 937,
+        &quot;quote&quot;: &quot;∆AF = ALeRF F − AMoRF F .&quot;
+      },
+      {
+        &quot;line_start&quot;: 988,
+        &quot;line_end&quot;: 988,
+        &quot;quote&quot;: &quot;Random 0.0101 [−0.0131, 0.0337] −0.0002 49.9 5.4676 5.4777&quot;
+      },
+      {
+        &quot;line_start&quot;: 994,
+        &quot;line_end&quot;: 994,
+        &quot;quote&quot;: &quot;MambaLRP 3.8756 [3.7765, 3.9712] 3.8953 99.7 3.4992 7.3748&quot;
+      },
+      {
+        &quot;line_start&quot;: 995,
+        &quot;line_end&quot;: 995,
+        &quot;quote&quot;: &quot;MambaLIFT (ours) 4.1599 [4.0612, 4.2555] 4.2248 99.8 3.3656 7.5256&quot;
+      },
+      {
+        &quot;line_start&quot;: 1003,
+        &quot;line_end&quot;: 1003,
+        &quot;quote&quot;: &quot;MambaLRP 3.7155 [3.6159, 3.8148] 3.7000 99.7 4.0007 7.7161&quot;
+      },
+      {
+        &quot;line_start&quot;: 1004,
+        &quot;line_end&quot;: 1004,
+        &quot;quote&quot;: &quot;MambaLIFT (ours) 3.8102 [3.7084, 3.9120] 3.7878 99.8 3.8504 7.6607&quot;
+      },
+      {
+        &quot;line_start&quot;: 1030,
+        &quot;line_end&quot;: 1030,
+        &quot;quote&quot;: &quot;Mean colour VMamba-T +0.2844 [0.2225, 0.3467] [0.2312, 0.3359] 4.5 × 10−17 Superior&quot;
+      },
+      {
+        &quot;line_start&quot;: 1031,
+        &quot;line_end&quot;: 1031,
+        &quot;quote&quot;: &quot;Mean colour VMamba-B +0.0948 [0.0318, 0.1577] [0.0418, 0.1480] 0.0044 Superior&quot;
+      },
+      {
+        &quot;line_start&quot;: 1032,
+        &quot;line_end&quot;: 1032,
+        &quot;quote&quot;: &quot;Blur, σ = 10 VMamba-T +0.0605 [0.0025, 0.1178] [0.0116, 0.1085] 0.051 Non-inferior&quot;
+      },
+      {
+        &quot;line_start&quot;: 1033,
+        &quot;line_end&quot;: 1033,
+        &quot;quote&quot;: &quot;Blur, σ = 10 VMamba-B +0.0296 [−0.0292, 0.0874] [−0.0190, 0.0781] 0.425 Equivalent&quot;
+      },
+      {
+        &quot;line_start&quot;: 1020,
+        &quot;line_end&quot;: 1020,
+        &quot;quote&quot;: &quot;settings and the forward pass fixed.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1088,
+        &quot;line_end&quot;: 1088,
+        &quot;quote&quot;: &quot;First order only −0.007165 0.1512 0.2824 1.046&quot;
+      },
+      {
+        &quot;line_start&quot;: 1131,
+        &quot;line_end&quot;: 1131,
+        &quot;quote&quot;: &quot;Window ω = 256 1.009 0.9979 0.9869 0.02034&quot;
+      },
+      {
+        &quot;line_start&quot;: 1183,
+        &quot;line_end&quot;: 1183,
+        &quot;quote&quot;: &quot;Mean of J = 4 noise references 8.945 0.3860 0.2512&quot;
+      },
+      {
+        &quot;line_start&quot;: 1203,
+        &quot;line_end&quot;: 1203,
+        &quot;quote&quot;: &quot;replacing µ with its reference value while leaving all other&quot;
+      },
+      {
+        &quot;line_start&quot;: 1205,
+        &quot;line_end&quot;: 1205,
+        &quot;quote&quot;: &quot;fc(x) − fc(x; µl ← µ0 l ), which is compared with the corre-&quot;
+      },
+      {
+        &quot;line_start&quot;: 1308,
+        &quot;line_end&quot;: 1308,
+        &quot;quote&quot;: &quot;MECHANISM RELEVANCE AND LOGIT DROP; GLOBAL ENTRIES REPORT&quot;
+      },
+      {
+        &quot;line_start&quot;: 1313,
+        &quot;line_end&quot;: 1313,
+        &quot;quote&quot;: &quot;Memory −0.11 −0.10 −0.03&quot;
+      },
+      {
+        &quot;line_start&quot;: 1314,
+        &quot;line_end&quot;: 1314,
+        &quot;quote&quot;: &quot;Selection (τ, B, C) −0.09 −0.12 −0.01&quot;
+      },
+      {
+        &quot;line_start&quot;: 1318,
+        &quot;line_end&quot;: 1318,
+        &quot;quote&quot;: &quot;Content injection u 0.29 0.33 0.39&quot;
+      },
+      {
+        &quot;line_start&quot;: 1322,
+        &quot;line_end&quot;: 1322,
+        &quot;quote&quot;: &quot;Memory share of ∆fc 0.30 0.10 0.56&quot;
+      },
+      {
+        &quot;line_start&quot;: 1323,
+        &quot;line_end&quot;: 1323,
+        &quot;quote&quot;: &quot;Eglob/∆fc −0.29 −0.25 0.15&quot;
+      },
+      {
+        &quot;line_start&quot;: 1324,
+        &quot;line_end&quot;: 1324,
+        &quot;quote&quot;: &quot;Intervention-relevance ρS 0.44 0.42 0.45&quot;
+      },
+      {
+        &quot;line_start&quot;: 1343,
+        &quot;line_end&quot;: 1343,
+        &quot;quote&quot;: &quot;0.15 3.7525 3.7447 4.0976 3.7907&quot;
+      },
+      {
+        &quot;line_start&quot;: 1356,
+        &quot;line_end&quot;: 1356,
+        &quot;quote&quot;: &quot;selects four noise references with γ = 0.15, while MambaLRP&quot;
+      },
+      {
+        &quot;line_start&quot;: 1379,
+        &quot;line_end&quot;: 1379,
+        &quot;quote&quot;: &quot;Moreover, conserved relevance does not necessarily predict fi-&quot;
+      },
+      {
+        &quot;line_start&quot;: 1380,
+        &quot;line_end&quot;: 1380,
+        &quot;quote&quot;: &quot;nite output changes under mechanism-level interventions.&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。arXiv:2611.25644v1 首次公開於 2026-11-19，符合年份門檻。首頁標示為已投稿、尚未完成同儕審查的預印本，未確認正式出版年份。MambaLIFT 以 VMamba 內部計算分解相對於參考影像的 class-logit 差，具有合格的 read.02。§IV-D 的 mean-colour 與 Gaussian-blurred pixel flipping 均依歸因排序替換像素，僅用於檢驗 attribution faithfulness，依 G10 排除。§V-A–C 的 propagation rule、pathway、memory window 與 reference 變體只評估解釋結果。§V-D 的局部及全域機制介入按預定對象替換內部狀態，僅比較 relevance 與 logit 變化，未以讀數選定後續介入，也未量測離散預測翻轉率或任務改善，屬 B01、U06 的純診斷。§V-E 的校準只調整歸因工具。全篇無合格控制迴路，依 G02、G10 記 criterion-2。歸因方法、驗證流程與機制介入的負面證據具重用價值，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2611.25644&quot;,
+    &quot;source_sha256&quot;: &quot;c8a1c1d34d027e24df9746a9e53950e215b718ea69facb37ea802af7490bd152&quot;,
+    &quot;source_version&quot;: &quot;sha256:c8a1c1d34d027e24df9746a9e53950e215b718ea69facb37ea802af7490bd152&quot;,
+    &quot;research_purpose&quot;: &quot;建立適用於 VMamba 的 reference-based attribution 方法，分解 selective scan、recurrent memory、共享路徑與掃描方向對分類結果的貢獻，並檢驗數值守恆、解釋忠實度及歸因與有限介入效果的一致性。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>
