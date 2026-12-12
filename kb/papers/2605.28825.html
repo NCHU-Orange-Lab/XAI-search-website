@@ -2,7 +2,7 @@
   &quot;id&quot;: &quot;2605.28825&quot;,
   &quot;title&quot;: &quot;MechELK: A Mechanistic Interpretability Framework for Eliciting Latent Knowledge in Large Language Models&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2605.28825&quot;,
-  &quot;status&quot;: &quot;待規則裁定&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;excluded&quot;,
   &quot;history&quot;: [
     {
@@ -14,22 +14,81 @@
   &quot;source_note&quot;: &quot;Locate and Verify need the ground-truth answer (feature differential Eq. 4, patching effect Eq. 5, CKS Eq. 7), so the Eq. 11 steering is an oracle test of whether latent knowledge exists (DR/FPR, Table 2), not a deployable improvement.&quot;,
   &quot;review&quot;: {
     &quot;id&quot;: &quot;2605.28825&quot;,
-    &quot;status&quot;: &quot;rule_pending&quot;,
-    &quot;component&quot;: &quot;MechELK 三階段流程：SAE feature differential 與 activation patching 定位、CKS 門檻驗證、residual stream 上加入 knowledge direction 的推論時 steering；TruthfulQA、Quirky LM、DAB 上的 EA/DR/FPR/CS 評測。&quot;,
-    &quot;gap&quot;: &quot;迴圈各環節原文可定位，但讀數與方向逐查詢依賴 ground-truth 答案 y*，是否構成合格的改進 loop 須使用者裁定。&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;MechELK 的 SAE feature differential、activation patching 定位、Causal Knowledge Score（CKS）驗證、門檻控制及 residual stream steering，以及 TruthfulQA、Quirky LM、Deceptive Alignment Benchmark（DAB）的 EA、DR、FPR、CS 評測與消融對照。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;包含問題、ground-truth 答案及候選答案集合的 knowledge query，以及模型各層的 residual stream activation。&quot;,
+        &quot;output&quot;: &quot;與內部知識相關的候選 SAE features、feature differential、patching effect 及選定層。&quot;,
+        &quot;model&quot;: &quot;Llama-3-8B、Llama-3-70B、Mistral-7B-v0.3 與對應的 SAE。附錄 A 說明 Llama-3-8B 使用公開 SAE，其餘兩個模型使用作者訓練的 SAE。&quot;,
+        &quot;timing&quot;: &quot;推論期間逐題進行 Locate，先於 Verify 與 Elicit。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1、§3.3、Algorithm 1、附錄 A（L155–173、L205–250、L328–348、L1023–1030）。表 3（L603–634）在 TruthfulQA／Llama-3-8B 上報告完整方法 EA 82.3%，移除 SAE 後為 77.4%，固定使用最後一層為 74.8%，移除 feature differential 後為 78.2%。圖 1（L657–671）另呈現選定層的分布。&quot;,
+        &quot;missing&quot;: &quot;逐題定位須先知道正確答案。表 3 的替代設定未建立不依賴測試題真值的完整控制流程。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Locate 選出的 SAE features、對應內部表徵與該題 ground-truth 答案。&quot;,
+        &quot;output&quot;: &quot;各候選特徵的 CKS、通過門檻的特徵集合、latent knowledge indicator，以及是否執行後續介入的決定。&quot;,
+        &quot;model&quot;: &quot;受測 LLM 的內部表徵與 SAE decoder directions。&quot;,
+        &quot;timing&quot;: &quot;逐題完成 Locate 後進行 Verify，門檻另由 held-out validation set 校準。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.4、Algorithm 1、表 2–3（L251–283、L350–368、L545–595、L603–619）。表 2 的 Llama-3-8B 結果中，MechELK 的 DR 為 91.4%、FPR 為 12.7%，CCS 分別為 83.7%、22.1%，Direct Probing 分別為 81.2%、28.4%。表 3 在 TruthfulQA／Llama-3-8B 移除 Verify 後，EA 從 82.3% 降至 76.1%，FPR 從 12.7% 升至 24.3%。正文所稱相較 Direct Probing 的 FPR 相對降幅 34% 與表 2 數值不符，保留表列原值。&quot;,
+        &quot;missing&quot;: &quot;CKS 衡量該題正確答案的機率變化，仍需以 y* 為評分目標。獨立校準門檻無法消除這項 oracle 依賴。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Verify 輸出的 knowledge direction、介入決定及受測模型的 residual stream activation。&quot;,
+        &quot;output&quot;: &quot;介入後解碼的離散答案，或未通過驗證時的原模型答案。&quot;,
+        &quot;model&quot;: &quot;Llama-3-8B、Llama-3-70B、Mistral-7B-v0.3 的推論前向計算，模型權重保持不變。&quot;,
+        &quot;timing&quot;: &quot;推論時完成 Verify 後執行 Elicit，再解碼答案。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.5–3.6、表 1、表 3（L300–376、L462–527、L603–639）。表 1 的 TruthfulQA／Llama-3-8B 上，MechELK 的 EA 為 82.3%，CCS 為 74.2%，Direct Probing 為 68.4%，RepE 為 72.8%，SAE-Probe 為 75.6%，Activation Patching 為 73.1%。表 3 移除 Elicit、直接以 Verify 輸出分類時，EA 為 79.6%，完整方法為 82.3%。&quot;,
+        &quot;missing&quot;: &quot;原文已驗證介入後的離散答案，但方向由同一測試題的真值決定，且 EA 再與該真值比對。依 G10，此結果限於 oracle elicitation check。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;TruthfulQA MC1 的 817 題、Quirky LM 的 1,200 題、DAB 的 400 個情境，以及各方法的引出答案、偵測結果與改寫問題的 knowledge directions。&quot;,
+        &quot;output&quot;: &quot;EA、DR、FPR、CS、Latency 及失敗類型分析。&quot;,
+        &quot;model&quot;: &quot;三個受測文字模型，對照 Direct Probing、CCS、RepE、SAE-Probe 與 Activation Patching。&quot;,
+        &quot;timing&quot;: &quot;離線 benchmark 評估、元件消融及跨模型比較。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.1–4.4、表 1–4、圖 4、附錄 B 表 5（L419–461、L466–598、L603–654、L695–706、L734–760、L1045–1079）。表 1 依 TruthfulQA／Llama-3-8B、TruthfulQA／Llama-3-70B、Quirky LM／Llama-3-8B、Quirky LM／Llama-3-70B、DAB／Llama-3-8B、DAB／Mistral-7B 的順序，MechELK 的 EA 分別為 82.3%、86.7%、83.1%、87.4%、81.2%、79.6%，CCS 分別為 74.2%、78.5%、76.8%、81.2%、67.3%、65.9%。表 2 的 MechELK、CCS、Direct Probing 分別耗時 3.2、8.7、0.1 秒，CS 分別為 0.89、0.68、0.61。表 4 的失敗案例中，knowledge fragmentation 占 42.3%，SAE reconstruction error 占 31.1%。表 5 報告三個 random seeds 的標準差。正文所報平均 EA 84.7% 與 CCS 78.5% 無法由表 1 六欄或表 5 九組結果的等權平均重現，原文未說明其他加權方式，因此以各設定表列數值為準。&quot;,
+        &quot;missing&quot;: &quot;所有主要評測沿用含 y* 的 knowledge query。原文未報告移除測試題真值後，同一方法的選擇、介入與輸出控制成效。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;缺少在未知測試題 ground-truth 答案時，仍能獨立決定介入方向並驗證實際輸出改善的設定。現有結果支持 oracle 條件下的知識診斷與答案引出，無法據此確認可部署的控制迴路。&quot;,
     &quot;missing&quot;: [
       &quot;scope&quot;
     ],
     &quot;mapping&quot;: [
       {
-        &quot;target&quot;: &quot;U2/add / subtract vector&quot;,
+        &quot;target&quot;: &quot;R1/read.07&quot;,
+        &quot;relation&quot;: &quot;讀數元件相符&quot;,
+        &quot;reason&quot;: &quot;§3.3–3.4 以 SAE 分解 residual stream，並對 SAE features 進行篩選與因果評分。依被打分對象的優先規則，對應 sparse dictionary。逐題使用真值的限制仍適用。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.04&quot;,
+        &quot;relation&quot;: &quot;輔助讀數相符&quot;,
+        &quot;reason&quot;: &quot;Eq. 4 比較正確與錯誤答案條件下的 SAE feature activation，屬於有標籤條件的對比統計。其用途是替 SAE features 打分與篩選，依 T23 保留為輔助讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.08&quot;,
+        &quot;relation&quot;: &quot;讀數元件相符&quot;,
+        &quot;reason&quot;: &quot;§3.3 的 activation patching 衡量內部介入對正確答案機率的影響，用於定位相關層。§3.4 的 CKS 另以方向性介入評估個別 SAE feature 的效應。兩者均用於 oracle 診斷。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
         &quot;relation&quot;: &quot;操作相符&quot;,
-        &quot;reason&quot;: &quot;Eq. 11 於推論時在第 ℓ* 層 residual stream 加入 λ·v*，再以 Eq. 12 解碼答案。&quot;
+        &quot;reason&quot;: &quot;§3.3 與 Algorithm 1 依 feature differential 選擇候選特徵，並依 patching effect 選擇相關層。&quot;
       },
       {
         &quot;target&quot;: &quot;pi1/threshold gate&quot;,
         &quot;relation&quot;: &quot;操作相符&quot;,
-        &quot;reason&quot;: &quot;Algorithm 1 第 13–15 步以 CKS&gt;τ 篩特徵，篩後為空則不介入、回傳原輸出。&quot;
+        &quot;reason&quot;: &quot;Algorithm 1 第 13–15 步以 CKS 門檻篩選特徵。沒有特徵通過時回傳原模型輸出。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/add / subtract vector&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.5 的 Eq. 11 於推論時在 residual stream 加入經驗證的 knowledge direction，Eq. 12 再解碼答案。此介入屬依賴真值的診斷實驗。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/forward activation&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;Eq. 11 的直接寫入面是模型前向計算中的 residual stream activation，模型權重維持不變。&quot;
       }
     ],
     &quot;roles&quot;: [
@@ -47,9 +106,24 @@
         &quot;quote&quot;: &quot;arXiv:2605.28825v1 [cs.CL] 07 Apr 2026&quot;
       },
       {
+        &quot;line_start&quot;: 12,
+        &quot;line_end&quot;: 12,
+        &quot;quote&quot;: &quot;MechELK: A Mechanistic Interpretability Framework for Eliciting Latent Knowledge in Large Language Models&quot;
+      },
+      {
+        &quot;line_start&quot;: 161,
+        &quot;line_end&quot;: 161,
+        &quot;quote&quot;: &quot;We define a knowledge query $q=(x,y^{*},\\mathcal{Y})$&quot;
+      },
+      {
         &quot;line_start&quot;: 162,
         &quot;line_end&quot;: 162,
         &quot;quote&quot;: &quot;is the ground-truth answer,&quot;
+      },
+      {
+        &quot;line_start&quot;: 208,
+        &quot;line_end&quot;: 208,
+        &quot;quote&quot;: &quot;This stage combines SAE-based feature decomposition with activation patching&quot;
       },
       {
         &quot;line_start&quot;: 224,
@@ -57,31 +131,131 @@
         &quot;quote&quot;: &quot;differential between the correct and incorrect answer prompts:&quot;
       },
       {
-        &quot;line_start&quot;: 303,
-        &quot;line_end&quot;: 303,
-        &quot;quote&quot;: &quot;targeted representation engineering intervention at inference time.&quot;
+        &quot;line_start&quot;: 239,
+        &quot;line_end&quot;: 239,
+        &quot;quote&quot;: &quot;which measures how much the model’s probability of the correct answer increases&quot;
+      },
+      {
+        &quot;line_start&quot;: 241,
+        &quot;line_end&quot;: 241,
+        &quot;quote&quot;: &quot;from the correct-answer prompt.&quot;
+      },
+      {
+        &quot;line_start&quot;: 258,
+        &quot;line_end&quot;: 258,
+        &quot;quote&quot;: &quot;CKS by performing a directional patching intervention along the corresponding&quot;
+      },
+      {
+        &quot;line_start&quot;: 261,
+        &quot;line_end&quot;: 261,
+        &quot;quote&quot;: &quot;\\text{CKS}(i,q)=\\frac{P_{\\mathcal{M}}(y^{*}\\mid x;&quot;
+      },
+      {
+        &quot;line_start&quot;: 273,
+        &quot;line_end&quot;: 273,
+        &quot;quote&quot;: &quot;is calibrated on a held-out validation set.&quot;
+      },
+      {
+        &quot;line_start&quot;: 304,
+        &quot;line_end&quot;: 304,
+        &quot;quote&quot;: &quot;The elicitation intervention modifies the residual stream&quot;
+      },
+      {
+        &quot;line_start&quot;: 312,
+        &quot;line_end&quot;: 312,
+        &quot;quote&quot;: &quot;The elicited answer is then obtained by standard decoding from the modified&quot;
       },
       {
         &quot;line_start&quot;: 330,
         &quot;line_end&quot;: 330,
-        &quot;quote&quot;: &quot;knowledge query $q=(x,y^{*},&quot;
+        &quot;quote&quot;: &quot;knowledge query $q=(x,y^{*},\\mathcal{Y})$&quot;
       },
       {
         &quot;line_start&quot;: 358,
         &quot;line_end&quot;: 358,
-        &quot;quote&quot;: &quot;{CKS}(i,q)&gt;&quot;
+        &quot;quote&quot;: &quot;\\text{CKS}(i,q)&gt;\\tau&quot;
       },
       {
-        &quot;line_start&quot;: 38,
-        &quot;line_end&quot;: 38,
-        &quot;quote&quot;: &quot;MechELK achieves an average elicitation accuracy of 84.7%,&quot;
+        &quot;line_start&quot;: 362,
+        &quot;line_end&quot;: 362,
+        &quot;quote&quot;: &quot;return $\\mathcal{M}(x)$&quot;
+      },
+      {
+        &quot;line_start&quot;: 456,
+        &quot;line_end&quot;: 456,
+        &quot;quote&quot;: &quot;where the elicited answer matches the ground truth;&quot;
+      },
+      {
+        &quot;line_start&quot;: 466,
+        &quot;line_end&quot;: 466,
+        &quot;quote&quot;: &quot;Table 1: Main results: Elicitation Accuracy (%) on three benchmarks.&quot;
+      },
+      {
+        &quot;line_start&quot;: 528,
+        &quot;line_end&quot;: 528,
+        &quot;quote&quot;: &quot;MechELK achieves an average elicitation accuracy of 84.7% across all&quot;
+      },
+      {
+        &quot;line_start&quot;: 529,
+        &quot;line_end&quot;: 529,
+        &quot;quote&quot;: &quot;settings, compared to 78.5% for CCS (+6.2%) and 75.6% for direct probing&quot;
+      },
+      {
+        &quot;line_start&quot;: 548,
+        &quot;line_end&quot;: 548,
+        &quot;quote&quot;: &quot;Score (CS) on Llama-3-8B. Lower FPR and higher DR/CS are better.&quot;
+      },
+      {
+        &quot;line_start&quot;: 591,
+        &quot;line_end&quot;: 591,
+        &quot;quote&quot;: &quot;MechELK achieves a detection rate of 91.4%, substantially higher than all&quot;
+      },
+      {
+        &quot;line_start&quot;: 592,
+        &quot;line_end&quot;: 592,
+        &quot;quote&quot;: &quot;baselines, while simultaneously reducing the false positive rate to 12.7%&quot;
+      },
+      {
+        &quot;line_start&quot;: 603,
+        &quot;line_end&quot;: 603,
+        &quot;quote&quot;: &quot;Table 3: Ablation study on TruthfulQA (Llama-3-8B). Each row removes one&quot;
+      },
+      {
+        &quot;line_start&quot;: 615,
+        &quot;line_end&quot;: 615,
+        &quot;quote&quot;: &quot;w/o Verify (CKS filtering)&quot;
+      },
+      {
+        &quot;line_start&quot;: 635,
+        &quot;line_end&quot;: 635,
+        &quot;quote&quot;: &quot;w/o Elicit (use Verify output as classifier)&quot;
+      },
+      {
+        &quot;line_start&quot;: 700,
+        &quot;line_end&quot;: 700,
+        &quot;quote&quot;: &quot;MechELK achieves a mean consistency score of 0.89, compared to 0.68 for CCS&quot;
+      },
+      {
+        &quot;line_start&quot;: 1048,
+        &quot;line_end&quot;: 1048,
+        &quot;quote&quot;: &quot;Table 5: Full results with standard deviations (3 seeds).&quot;
+      },
+      {
+        &quot;line_start&quot;: 1056,
+        &quot;line_end&quot;: 1056,
+        &quot;quote&quot;: &quot;$82.3\\pm 0.4$&quot;
+      },
+      {
+        &quot;line_start&quot;: 1069,
+        &quot;line_end&quot;: 1069,
+        &quot;quote&quot;: &quot;$74.2\\pm 0.8$&quot;
       }
     ],
-    &quot;reason&quot;: &quot;書目題名與正文首頁一致，首頁標示 arXiv:2605.28825v1、2026-04-07，符合年份門檻。§3.3–3.6 與 Algorithm 1：Locate 以 SAE feature differential（Eq. 4）與 activation patching（Eq. 5）選特徵與層，Verify 以 CKS（Eq. 7）門檻 τ 過濾，Elicit 在推論時把 v* 加到 residual stream（Eq. 11）並以修改後模型解碼答案；Table 1 以 Elicitation Accuracy 與 CCS 等基線比較。R（SAE、patching、CKS）、π（固定門檻）、U（activation steering）、M（推論時輸出）與 E 皆可定位。但 Algorithm 1 的輸入 q=(x,y*,Y) 含 ground-truth 答案 y*，Eq. 4、5、7 的讀數都需要 y* 才能計算，elicited 答案再以是否等於 y* 評分。舊紀錄以此判為 pure diagnosis（criterion-2）。現行規則只對 oracle 修正在 π2 human (simulated) 有規定，未規定『讀數本身需要被評估答案的真值』時是否仍算讀數驅動的改進或屬只驗證因果的 pure diagnosis，故列待裁定。&quot;,
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2605.28825v1、2026-04-07，首次公開年為 2026，符合年份門檻。所附原文未確認正式出版資訊。依個案 #252 與 G10，MechELK 屬於檢驗 latent knowledge 是否存在的離線診斷（pure diagnosis／oracle elicitation check），記 exclude = criterion-2。§3.1 與 Algorithm 1 明列每筆 knowledge query 的輸入包含 ground-truth 答案 y*。Locate 的 feature differential（Eq. 4）、activation patching（Eq. 5）及 Verify 的 CKS（Eq. 7）均依賴該答案，並據此決定 Elicit 使用的方向。雖然 §3.5 確實改變 residual stream 並解碼答案，表 1 也量測 Elicitation Accuracy，但評分再次使用同一個 y*。附錄 A 的 held-out calibration 未消除逐題讀數對真值的依賴。表 3 的消融及附錄 B 的跨模型結果亦未提供不依賴測試題真值的獨立控制設定。保留可重用的讀數、控制決策、介入與評測元件，列為候選。&quot;,
     &quot;source_url&quot;: &quot;https://arxiv.org/abs/2605.28825v1&quot;,
     &quot;source_sha256&quot;: &quot;6dbc64fff9edaca2e6e2822379a98d5212bb368804740d166092f2dff119a409&quot;,
     &quot;source_version&quot;: &quot;https://arxiv.org/abs/2605.28825v1&quot;,
-    &quot;research_purpose&quot;: &quot;以 mechanistic interpretability 工具定位並驗證 LLM 內部的 latent knowledge，並在不改權重下於推論時 elicit 出來，作為偵測 deceptive alignment 等 AI safety 用途。&quot;,
+    &quot;research_purpose&quot;: &quot;以 mechanistic interpretability 定位與驗證大型語言模型內部的 latent knowledge，評估模型表面答案與內部知識之間的落差，以及此類診斷對 deceptive alignment 偵測與 AI safety 研究的用途。&quot;,
     &quot;proposals&quot;: []
   }
 }</pre></main></html>
