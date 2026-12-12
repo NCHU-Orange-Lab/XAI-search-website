@@ -2,72 +2,87 @@
   &quot;id&quot;: &quot;2605.30690&quot;,
   &quot;title&quot;: &quot;ElasticMem: Latent Memory as a Learnable Resource for LLM Agents&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2605.30690&quot;,
-  &quot;status&quot;: &quot;待規則裁定&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
   &quot;source_note&quot;: &quot;&quot;,
   &quot;review&quot;: {
     &quot;id&quot;: &quot;2605.30690&quot;,
-    &quot;status&quot;: &quot;rule_pending&quot;,
-    &quot;component&quot;: &quot;以凍結 base LLM 隱藏狀態建的 latent memory bank、由推理模型隱藏狀態 cosine 檢索 top-K 記憶、GRPO 學得的逐片段 latent budget policy，以及 soft memory token 注入；MemorySuite（PersonaMem-32K／128K、LoCoMo、LongMemEval、ALFWorld）評測。&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;以凍結 base LLM 隱藏狀態建立的 latent memory bank、依 LoRA reasoner 的 query embedding 進行 cosine top-K 檢索、GRPO 學得的逐片段 latent budget policy、soft memory token 注入，以及 MemorySuite 的 QA 與 ALFWorld 評測。&quot;,
     &quot;components&quot;: [
       {
-        &quot;input&quot;: &quot;記憶片段文字；凍結 base LLM 的隱藏狀態。&quot;,
-        &quot;output&quot;: &quot;每片段的檢索鍵（最後隱藏狀態）與最後 Nc 個隱藏狀態的 content cache。&quot;,
-        &quot;model&quot;: &quot;Qwen2.5-3B／7B-Instruct 的凍結 base 模型作為 encoder。&quot;,
-        &quot;timing&quot;: &quot;離線建庫，訓練與推論期間不變。&quot;,
-        &quot;verified&quot;: &quot;§3.2（L261–273）Eq. 3–6。&quot;,
-        &quot;missing&quot;: &quot;僅為記憶表示，本身不構成讀數驅動的決定。&quot;
+        &quot;input&quot;: &quot;QA 個別樣本的對話歷史片段，或由 ALFWorld 成功訓練軌跡離線摘要的 procedural skill cards。&quot;,
+        &quot;output&quot;: &quot;每片段的 retrieval key（最後隱藏狀態）與 content cache（預設最後 20 個隱藏狀態），組成固定的 latent memory bank。&quot;,
+        &quot;model&quot;: &quot;Qwen2.5-3B-Instruct／Qwen2.5-7B-Instruct 的凍結 base LLM encoder。&quot;,
+        &quot;timing&quot;: &quot;離線建庫，訓練及推論期間維持唯讀。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §3.2 Eq. 3–6（L261–273）、附錄 D（L1152–1160）、附錄 F.1–F.2（L1310–1317、L1361–1373）及附錄 H.1（L1673–1678）。QA 不將測試答案、作答嘗試或評測回饋寫入記憶庫。ALFWorld 使用 2,832 張 Gemini 產生的 skill cards，供各 latent-space 方法共用。&quot;,
+        &quot;missing&quot;: &quot;固定記憶表示提供檢索材料，建庫過程沒有合格診斷讀數驅動的記憶寫入決定。&quot;
       },
       {
-        &quot;input&quot;: &quot;查詢與 retrieval-control token 經 LoRA 推理模型後的最後隱藏狀態 hq。&quot;,
-        &quot;output&quot;: &quot;與各檢索鍵的 cosine 分數及 top-K 記憶索引。&quot;,
-        &quot;model&quot;: &quot;LoRA 推理模型（Qwen2.5-3B／7B-Instruct）。&quot;,
-        &quot;timing&quot;: &quot;推論時每查詢一次；ALFWorld 一個 episode 內不變。&quot;,
-        &quot;verified&quot;: &quot;§3.3（L274–297）Eq. 7–10；§4.3 與圖 2(b) 比較 semantic retrieval、frozen reasoner states 等檢索變體，control-token 變體最佳（L588–590）。&quot;,
-        &quot;missing&quot;: &quot;cosine 分數是否算合格 interpretability readout 待規則裁定。&quot;
+        &quot;input&quot;: &quot;查詢與 retrieval-control token 經 LoRA reasoner 產生的最後隱藏狀態，以及凍結記憶庫的 retrieval keys。&quot;,
+        &quot;output&quot;: &quot;各片段的 cosine similarity、排序與 top-K 記憶索引。預設檢索數量依 PersonaMem-32K、PersonaMem-128K、LoCoMo、LongMemEval、ALFWorld 分別為 9、21、20、20、10。&quot;,
+        &quot;model&quot;: &quot;LoRA-adapted Qwen2.5-3B-Instruct／Qwen2.5-7B-Instruct reasoner。&quot;,
+        &quot;timing&quot;: &quot;訓練時取樣 retrieval-control token，評測時以 argmax 選取。QA 依查詢檢索，ALFWorld 依固定任務目標檢索，同一 episode 的檢索結果與容量分配維持不變。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §3.3 Eq. 7–10（L274–297）、§3.6（L373–391）、附錄 D（L1152–1160、L1191–1192）及附錄 F.2（L1389–1396）。§4.3 圖 2(b)（L563–569、L585–590）比較 Semantic Retrieval、Frozen-State Retrieval、Query-State Retrieval 與 ElasticMem，control-token 設定表現最佳。附錄 A.7 表 12（L1084–1102）固定 checkpoint 與記憶庫，保留 control token 相較 query-only，LoCoMo accuracy 由 0.80 提高至 0.84，ALFWorld 加權 SR 由 0.49 提高至 0.53。&quot;,
+        &quot;missing&quot;: &quot;依個案裁定及 G06，cosine 排序是端到端學得之 dense / latent retrieval 的原生運算，缺合格 interpretability readout。表 12 同時改變 budget policy 的輸入，無法單獨歸因於檢索索引。&quot;
       },
       {
-        &quot;input&quot;: &quot;查詢狀態、記憶鍵、兩者逐元素積、cosine 分數與排名 embedding。&quot;,
-        &quot;output&quot;: &quot;每個檢索片段 0 至 Bmax 的 latent budget。&quot;,
-        &quot;model&quot;: &quot;輕量 Transformer budget policy，以 GRPO 依任務 reward 訓練。&quot;,
-        &quot;timing&quot;: &quot;推論時檢索後。&quot;,
-        &quot;verified&quot;: &quot;§3.4（L298–314）、§3.6（L341–391）；§4.3 圖 2(a) 比較 random、uniform、MLP、Transformer 分配（L586–588）。&quot;,
-        &quot;missing&quot;: &quot;端到端學得的 policy，隱藏狀態只作學得映射的輸入，依 Q02 句不算讀數。&quot;
+        &quot;input&quot;: &quot;query state、retrieved memory key、兩者逐元素積、cosine score 與 rank embedding 的拼接特徵。&quot;,
+        &quot;output&quot;: &quot;每個檢索片段的離散 latent budget，預設為 0 至 20 個 soft memory tokens，0 表示完全不注入該片段。&quot;,
+        &quot;model&quot;: &quot;兩層、4 個 attention heads、隱藏維度 256 的 Transformer budget policy，透過 GRPO 共同訓練。&quot;,
+        &quot;timing&quot;: &quot;檢索完成後聯合處理候選片段。訓練時取樣 budget，評測時選取機率最高的 budget。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §3.4 Eq. 11（L298–314）、§3.6（L341–391）、附錄 B Eq. 22–25（L1107–1125）及附錄 D（L1171–1178、L1191–1192）。§4.3 圖 2(a)（L563–565、L586–588）顯示 Transformer 在五項設定均優於 Random Budget、Uniform Budget 與 MLP Budget Policy。圖 2(c)（L568–569、L595–599）以每片段上限 20 表現最佳。附錄 A.6 表 11（L1060–1083）中，PersonaMem-32K accuracy／ALFWorld 加權 SR 分別為上限 20 的 0.900／0.529、上限 40 的 0.860／0.482，以及上限 40 在推論時截至 20 的 0.880／0.511。&quot;,
+        &quot;missing&quot;: &quot;budget policy 只以任務 reward 訓練。cosine 分數僅為拼接特徵之一，未見直接加進最終控制分數或獨立消融驗證其決策作用。依 G07、Q02、T38 屬 learned controller，缺合格讀數。&quot;
       },
       {
-        &quot;input&quot;: &quot;MemorySuite 的 QA 與 ALFWorld 任務、文字與 latent 記憶基線。&quot;,
-        &quot;output&quot;: &quot;QA accuracy、ALFWorld SR 與 token 數。&quot;,
-        &quot;model&quot;: &quot;Qwen2.5-3B／7B-Instruct；附錄另測 Llama-3.2-3B、Llama-3.1-8B。&quot;,
-        &quot;timing&quot;: &quot;保留測試切分，五個訓練 seed 平均。&quot;,
-        &quot;verified&quot;: &quot;表 2（L406–445）：Qwen2.5-3B 上 ElasticMem QA 加權平均 Acc 0.74、ALFWorld 平均 SR 0.45；MemGen 分別為 0.59、0.27。&quot;,
-        &quot;missing&quot;: &quot;結果驗證整套方法，未單獨隔離 cosine 檢索步驟以讀數作為控制的效果。&quot;
+        &quot;input&quot;: &quot;依各片段 budget 從 content cache 取出的末端隱藏狀態。&quot;,
+        &quot;output&quot;: &quot;投影至 reasoner 的 input embedding 空間並插入輸入序列的 soft memory tokens，供後續答案或動作生成使用。&quot;,
+        &quot;model&quot;: &quot;兩層 MLP latent projector，含 GELU 與 LayerNorm，搭配 LoRA-adapted reasoner。&quot;,
+        &quot;timing&quot;: &quot;容量分配後、生成前。訓練時由下游任務 reward 共同最佳化 projector，推論時使用已學得的映射。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §3.5 Eq. 12–15（L315–336）、附錄 D Eq. 26–27（L1161–1170、L1193–1203）。§4.2 表 3（L477–486、L576–584）及附錄 A.1（L916–928）比較 Qwen2.5-7B-Instruct 的 identity projector 與 learned projector。完整方法的 LoCoMo accuracy 為 0.841、ALFWorld 加權 SR 為 0.529，直接注入 cached states 的對照分別為 0.739、0.460。&quot;,
+        &quot;missing&quot;: &quot;輸入注入及其下游效果已有量化證據，但選取與投影均依賴原生檢索及任務訓練所得的控制器，缺合格讀數驅動的寫入。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;MemorySuite 的 PersonaMem-32K、PersonaMem-128K、LoCoMo、LongMemEval 與 ALFWorld Seen／Unseen，以及 text-space、latent-space 記憶基線。&quot;,
+        &quot;output&quot;: &quot;QA accuracy、ALFWorld success rate（SR）、每題或每 episode 的 token 消耗，以及另行量測的線上推論時間。&quot;,
+        &quot;model&quot;: &quot;Qwen2.5-3B-Instruct／Qwen2.5-7B-Instruct，附錄另測 Llama-3.2-3B-Instruct／Llama-3.1-8B-Instruct。&quot;,
+        &quot;timing&quot;: &quot;保留測試切分評測。Qwen 主表任務成績取五個獨立訓練 seed 的平均，依測試樣本數加權。Llama 補充實驗每設定執行一次。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §4.1 表 2（L406–470、L570–575）、附錄 A.1–A.3（L929–976、L988–1002）及附錄 D（L1204–1211）。四個 QA 測試集共 697 題，ALFWorld 為 140 個 Seen 與 134 個 Unseen episodes。相較各項最強基線，3B 的 QA 加權 accuracy 由 MemGen 的 0.588 提高至 0.742，ALFWorld 加權 SR 由 MemGen 的 0.270 提高至 0.449。7B 的 QA 加權 accuracy 由 MemGen 的 0.668 提高至 0.832，ALFWorld 加權 SR 由 Mem0 的 0.416 提高至 0.529。表 2 的 ElasticMem 3B／7B 分別使用平均 589／443 tokens 每題及 11,917／9,033 tokens 每 episode。兩種規模在 ALFWorld 的平均 token 消耗均最低，QA 則高於 MemGen 與 M+。附錄 A.5 表 10（L1024–1050）另報線上 latency，未提供總 FLOPs 比較。&quot;,
+        &quot;missing&quot;: &quot;主表驗證完整系統，未隔離各元件的個別貢獻。附錄 A.2 未提供跨 seed 的不確定性估計或顯著性檢定。模型表現改善無法補足合格 interpretability readout 的缺口。&quot;
       }
     ],
-    &quot;gap&quot;: &quot;若檢索 cosine 分數不算讀數，整篇只剩端到端學得的 budget policy 與 projector，缺合格的 interpretability readout；若算讀數，則需另以 read.10 驅動 trigger retrieval 的正式列記錄。&quot;,
+    &quot;gap&quot;: &quot;缺少獨立於一般 dense / latent retrieval 與端到端 learned controller 的合格 interpretability readout。現有實驗已驗證檢索、容量分配及輸入注入的任務效益，但 query embedding 的 cosine 排序及 budget policy 的拼接特徵均不符合正式讀數定義。&quot;,
     &quot;missing&quot;: [
       &quot;R&quot;
     ],
     &quot;mapping&quot;: [
       {
         &quot;target&quot;: &quot;R1/read.10&quot;,
-        &quot;relation&quot;: &quot;待裁定&quot;,
-        &quot;reason&quot;: &quot;Eq. 9 以推理模型最後隱藏狀態與凍結 base 模型隱藏狀態檢索鍵的 cosine similarity 打分，屬固定公式的內部統計；但查詢狀態由 LoRA 與控制 token 依任務 reward 學得，是否視同一般嵌入檢索而不算讀數待裁定。&quot;
+        &quot;relation&quot;: &quot;形式相近，未符合定義&quot;,
+        &quot;reason&quot;: &quot;§3.3 Eq. 8–10 使用最後隱藏狀態與記憶鍵的 cosine similarity。依個案裁定及 G06，此處的隱藏狀態充當端到端學得的 query embedding，固定相似度公式屬原生檢索運算，不能據此認定為模型內部診斷讀數。&quot;
       },
       {
         &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
         &quot;relation&quot;: &quot;操作相符&quot;,
-        &quot;reason&quot;: &quot;Eq. 10 依 cosine 分數取 top-K 記憶片段。&quot;
+        &quot;reason&quot;: &quot;§3.3 Eq. 9–10 依 cosine 分數排序並挑選 top-K 記憶片段，實作以 Z 表示檢索數量。排序所用訊號缺合格讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi2/learned controller&quot;,
+        &quot;label_zh&quot;: &quot;學得的控制器&quot;,
+        &quot;description_zh&quot;: &quot;以訓練所得的模型或決策網路，根據輸入訊號決定介入對象、操作或強度。控制器的輸入是否包含合格的 interpretability readout，須另依讀數規則判定。&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.4、§3.6 與附錄 B 的 Transformer budget policy 依任務 reward 學習各片段的離散容量分配。cosine 分數與其他特徵拼接後送入網路，未直接加進最終控制分數，也未見隔離該特徵作用的獨立消融。&quot;
       },
       {
         &quot;target&quot;: &quot;U2/trigger retrieval&quot;,
         &quot;relation&quot;: &quot;操作相近&quot;,
-        &quot;reason&quot;: &quot;§3.5 將所選片段的快取隱藏狀態經 projector 轉成 soft memory token 插入輸入序列；插入 soft token 依 mech.07 屬改輸入或 context。&quot;
+        &quot;reason&quot;: &quot;§3.3–3.5 從固定記憶庫檢索片段，再將選定的 cached states 經 projector 轉為 soft memory tokens。檢索屬方法預設流程，沒有由獨立診斷讀數決定是否啟動。&quot;
       },
       {
         &quot;target&quot;: &quot;M2/input / context&quot;,
         &quot;relation&quot;: &quot;操作相符&quot;,
-        &quot;reason&quot;: &quot;Eq. 14 的最終輸入序列在 query 與 generation suffix 之間插入 soft memory token。&quot;
+        &quot;reason&quot;: &quot;§3.5 Eq. 14 與附錄 D Eq. 27 在 retrieval-control token 與 generation suffix 之間插入新的 soft memory tokens，依 B17 對應 mech.07 的輸入寫入位置。&quot;
       }
     ],
     &quot;roles&quot;: [
@@ -81,8 +96,13 @@
     &quot;evidence&quot;: [
       {
         &quot;line_start&quot;: 4,
-        &quot;line_end&quot;: 5,
+        &quot;line_end&quot;: 4,
         &quot;quote&quot;: &quot;ELASTICMEM: LATENT MEMORY AS A LEARNABLE&quot;
+      },
+      {
+        &quot;line_start&quot;: 5,
+        &quot;line_end&quot;: 5,
+        &quot;quote&quot;: &quot;RESOURCE FOR LLM AGENTS&quot;
       },
       {
         &quot;line_start&quot;: 53,
@@ -92,7 +112,12 @@
       {
         &quot;line_start&quot;: 269,
         &quot;line_end&quot;: 269,
-        &quot;quote&quot;: &quot;The final hidden state ki serves as a compact retrieval key&quot;
+        &quot;quote&quot;: &quot;The final hidden state ki serves as a compact retrieval key, while Ci stores the last Nc hidden states&quot;
+      },
+      {
+        &quot;line_start&quot;: 284,
+        &quot;line_end&quot;: 284,
+        &quot;quote&quot;: &quot;where θ denotes the trainable LoRA-adapted reasoner parameters.&quot;
       },
       {
         &quot;line_start&quot;: 286,
@@ -102,17 +127,52 @@
       {
         &quot;line_start&quot;: 289,
         &quot;line_end&quot;: 289,
-        &quot;quote&quot;: &quot;We score each memory chunk by cosine similarity between hq and the cached retrieval key&quot;
+        &quot;quote&quot;: &quot;We score each memory chunk by cosine similarity between hq and the cached retrieval key:&quot;
+      },
+      {
+        &quot;line_start&quot;: 291,
+        &quot;line_end&quot;: 291,
+        &quot;quote&quot;: &quot;The top-K chunks are selected as&quot;
+      },
+      {
+        &quot;line_start&quot;: 308,
+        &quot;line_end&quot;: 308,
+        &quot;quote&quot;: &quot;memories: the query state, memory key, their element-wise product, cosine score, and rank embedding.&quot;
       },
       {
         &quot;line_start&quot;: 312,
+        &quot;line_end&quot;: 312,
+        &quot;quote&quot;: &quot;Unlike similarity-based reweighting, πϕ is not trained to imitate cosine scores. It is optimized only&quot;
+      },
+      {
+        &quot;line_start&quot;: 313,
         &quot;line_end&quot;: 313,
-        &quot;quote&quot;: &quot;It is optimized only&quot;
+        &quot;quote&quot;: &quot;through downstream rewards, allowing it to assign larger budgets to memories that improve the final&quot;
       },
       {
         &quot;line_start&quot;: 321,
+        &quot;line_end&quot;: 321,
+        &quot;quote&quot;: &quot;If bj = 0, the chunk contributes no latent memory tokens. Otherwise, the selected states are mapped&quot;
+      },
+      {
+        &quot;line_start&quot;: 322,
         &quot;line_end&quot;: 322,
-        &quot;quote&quot;: &quot;the selected states are mapped&quot;
+        &quot;quote&quot;: &quot;into the reasoner’s input embedding space through a learned projector Pψ&quot;
+      },
+      {
+        &quot;line_start&quot;: 327,
+        &quot;line_end&quot;: 327,
+        &quot;quote&quot;: &quot;E(q); E(a); Z1; · · · ; ZZ ; E(u)&quot;
+      },
+      {
+        &quot;line_start&quot;: 386,
+        &quot;line_end&quot;: 386,
+        &quot;quote&quot;: &quot;Hard top-Z selection is non-differentiable.&quot;
+      },
+      {
+        &quot;line_start&quot;: 387,
+        &quot;line_end&quot;: 387,
+        &quot;quote&quot;: &quot;GRPO reinforces sampled control tokens whose resulting states retrieve useful memories&quot;
       },
       {
         &quot;line_start&quot;: 390,
@@ -120,21 +180,111 @@
         &quot;quote&quot;: &quot;are the LoRA-adapted reasoner θ, the budget policy πϕ, and the latent projector Pψ&quot;
       },
       {
+        &quot;line_start&quot;: 410,
+        &quot;line_end&quot;: 410,
+        &quot;quote&quot;: &quot;scores are means over five independent training seeds. Avg. columns are weighted by test-set size.&quot;
+      },
+      {
+        &quot;line_start&quot;: 427,
+        &quot;line_end&quot;: 427,
+        &quot;quote&quot;: &quot;MemGen 0.62 502 0.58 393 0.60 198 0.55 242 0.59 291 0.29 14,708 0.25 14,416 0.27 14,565&quot;
+      },
+      {
         &quot;line_start&quot;: 430,
         &quot;line_end&quot;: 430,
         &quot;quote&quot;: &quot;ElasticMem 0.74 537 0.77 682 0.74 577 0.68 433 0.74 589 0.49 11,028 0.41 12,846 0.45 11,917&quot;
       },
       {
-        &quot;line_start&quot;: 588,
+        &quot;line_start&quot;: 437,
+        &quot;line_end&quot;: 437,
+        &quot;quote&quot;: &quot;Mem0 0.54 794 0.39 676 0.38 921 0.48 3,202 0.41 1,157 0.43 26,165 0.40 27,327 0.42 26,733&quot;
+      },
+      {
+        &quot;line_start&quot;: 442,
+        &quot;line_end&quot;: 442,
+        &quot;quote&quot;: &quot;MemGen 0.70 502 0.66 393 0.68 198 0.63 242 0.67 291 0.39 12,933 0.34 13,551 0.36 13,235&quot;
+      },
+      {
+        &quot;line_start&quot;: 445,
+        &quot;line_end&quot;: 445,
+        &quot;quote&quot;: &quot;ElasticMem 0.90 483 0.84 557 0.84 362 0.76 410 0.83 443 0.56 9,035 0.49 9,031 0.53 9,033&quot;
+      },
+      {
+        &quot;line_start&quot;: 464,
+        &quot;line_end&quot;: 464,
+        &quot;quote&quot;: &quot;Weighted QA accuracy increases from 0.588 to 0.742&quot;
+      },
+      {
+        &quot;line_start&quot;: 465,
+        &quot;line_end&quot;: 465,
+        &quot;quote&quot;: &quot;with Qwen2.5-3B and from 0.668 to 0.832 with Qwen2.5-7B; weighted ALFWorld SR increases&quot;
+      },
+      {
+        &quot;line_start&quot;: 466,
+        &quot;line_end&quot;: 466,
+        &quot;quote&quot;: &quot;from 0.270 to 0.449 and from 0.416 to 0.529, respectively, relative to the strongest baseline in each&quot;
+      },
+      {
+        &quot;line_start&quot;: 485,
+        &quot;line_end&quot;: 485,
+        &quot;quote&quot;: &quot;ElasticMem with identity projector GRPO 0.739 0.460&quot;
+      },
+      {
+        &quot;line_start&quot;: 486,
+        &quot;line_end&quot;: 486,
+        &quot;quote&quot;: &quot;Full ElasticMem GRPO 0.841 0.529&quot;
+      },
+      {
+        &quot;line_start&quot;: 564,
+        &quot;line_end&quot;: 564,
+        &quot;quote&quot;: &quot;outperforms Random Budget, Uniform Budget, and MLP Budget Policy, showing that the Transformer&quot;
+      },
+      {
+        &quot;line_start&quot;: 589,
+        &quot;line_end&quot;: 589,
+        &quot;quote&quot;: &quot;states, trainable query-only states, and the control-token state. The control-token variant performs&quot;
+      },
+      {
+        &quot;line_start&quot;: 590,
         &quot;line_end&quot;: 590,
-        &quot;quote&quot;: &quot;The control-token variant performs&quot;
+        &quot;quote&quot;: &quot;best, supporting the use of a learned query-conditioned retrieval representation.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1096,
+        &quot;line_end&quot;: 1096,
+        &quot;quote&quot;: &quot;although bypassing the control step also changes the state supplied to the budget policy and is not an&quot;
+      },
+      {
+        &quot;line_start&quot;: 1097,
+        &quot;line_end&quot;: 1097,
+        &quot;quote&quot;: &quot;intervention on retrieval indices alone.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1101,
+        &quot;line_end&quot;: 1101,
+        &quot;quote&quot;: &quot;Control bypassed: query-only state 0.80 0.49&quot;
+      },
+      {
+        &quot;line_start&quot;: 1102,
+        &quot;line_end&quot;: 1102,
+        &quot;quote&quot;: &quot;Control retained: post-token state 0.84 0.53&quot;
+      },
+      {
+        &quot;line_start&quot;: 1117,
+        &quot;line_end&quot;: 1117,
+        &quot;quote&quot;: &quot;the concatenated features into the policy hidden dimension db.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1392,
+        &quot;line_end&quot;: 1392,
+        &quot;quote&quot;: &quot;these memory decisions remain unchanged within an episode.&quot;
       }
     ],
-    &quot;reason&quot;: &quot;書目題名與正文首頁一致。arXiv 編號 2605 表示 2026 年 5 月首次公開，所附來源為 v2（首頁標示 4 Oct 2026），符合年份門檻。§3.2–3.6 的 ElasticMem 以凍結 base LLM 對記憶片段取最後隱藏狀態為檢索鍵，推論時以 LoRA 推理模型加 retrieval-control token 的最後隱藏狀態與檢索鍵算 cosine similarity，取 top-K 片段，再由 budget policy 決定每片段注入幾個 soft memory token。budget policy 是以 GRPO 端到端學得的 Transformer，隱藏狀態只作為學得映射的輸入，依「讀數界線」Q02 句不算讀數。待裁定之處在檢索步驟：cosine 分數是兩個隱藏狀態間的固定公式統計，數值直接決定哪些記憶被注入（T11 字面可記 read.10、mech.07），但查詢表示本身由 LoRA 與控制 token 端到端學得，作用等同一般 dense retrieval 的嵌入檢索。現行規則未明定以被改動模型自身隱藏狀態做記憶檢索的 cosine 分數是否屬合格讀數，故列待規則裁定。&quot;,
+    &quot;reason&quot;: &quot;書目題名 ElasticMem: Latent Memory as a Learnable Resource for LLM Agents 與正文首頁一致。首次公開年份為 2026，所附版本為 arXiv v2（2026-10-04），符合年份門檻，未見正式出版資訊。依個案裁定及 G06，§3.3 的 LoRA reasoner 與 retrieval-control token 透過任務 reward 學習檢索表示，最後隱藏狀態充當 query embedding，與凍結 base LLM 的檢索鍵計算 cosine similarity 並選取 top-K 記憶，屬一般 dense / latent retrieval 架構，依 Q02、T38 記 criterion-1，兼涉 criterion-4。§3.4 與附錄 B 的 Transformer budget policy 僅以任務 reward 訓練，cosine 分數是拼接輸入特徵之一，亦缺獨立的 interpretability readout。§3.5 的 soft memory token 注入確實改變模型輸入，表 2、表 3、圖 2 與附錄表 12 均有下游任務成效證據，但未建立合格讀數驅動的介入。離線記憶庫、檢索與容量分配機制、輸入介面及評測均可重用，因此列為候選。&quot;,
     &quot;source_url&quot;: &quot;https://arxiv.org/abs/2605.30690v2&quot;,
     &quot;source_sha256&quot;: &quot;823ae993b0dad2c078587f9d26cc8fc876172f7da5c365b32ea07312dfe5a3cb&quot;,
     &quot;source_version&quot;: &quot;https://arxiv.org/abs/2605.30690v2&quot;,
-    &quot;research_purpose&quot;: &quot;讓 LLM agent 依查詢調整記憶的檢索與 latent 容量分配，以較少 token 改善長期記憶問答與 embodied agent 任務表現。&quot;,
+    &quot;research_purpose&quot;: &quot;讓 LLM agent 依查詢學習檢索有用的長期記憶，彈性分配各片段的 latent token 容量，改善長期記憶問答與 embodied agent 任務表現，並評估 token 消耗及推論成本。&quot;,
     &quot;proposals&quot;: []
   }
 }</pre></main></html>
