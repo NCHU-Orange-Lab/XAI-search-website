@@ -2,8 +2,299 @@
   &quot;id&quot;: &quot;2611.04231&quot;,
   &quot;title&quot;: &quot;Constructing a Regional Slang Lexicon for Electricity Demands via Soft-Label Bidirectional Anchoring and Active Learning&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2611.04231&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2611.04231&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;以 PMI、soft-label bidirectional anchoring、Sentence-BERT 相似度及 jieba wordhood 建構候選詞池，搭配 Margin、TD-CAL、Random 查詢策略與 Rule、RAG-LLM oracle 更新詞典，並以 DP、PDP 和人工標註一致性評估結果。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;13,980 則玉溪電力客服 WeChat 原始訊息、16 個經專家檢視的方言 anchor、65 個電力領域 seed terms，以及供 jieba 斷詞校準的 839 個參考方言詞。&quot;,
+        &quot;output&quot;: &quot;清理後語料、PMI bigram 與 unigram 候選詞、方言和電力相關性標記，以及 fragment filter 篩選後的詞池。&quot;,
+        &quot;model&quot;: &quot;中文文字處理流程，使用 jieba、語料 PMI 與詞形規則。&quot;,
+        &quot;timing&quot;: &quot;建立詞典前的候選生成與篩選階段。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2、§4.1–4.3、表 4（L454–504、L512–544、L548–581、L705–709、L742–748、L840–850）。清理後保留 11,177 則訊息，共 190,934 個 token。Soft Label 取得 349 個候選詞，其中 347 個為 bigram、2 個為 unigram。fragment filter 移除 291 個，剩下 58 個。Hard Gate 對照取得 41 個候選詞，篩選後剩下 9 個。&quot;,
+        &quot;missing&quot;: &quot;PMI、字元比對及斷詞結果來自外部語料與固定規則，缺合格模型內部讀數。語料受隱私與資料共享協議限制，作者明示無法公開。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;通過 fragment filter 的候選詞、65 個電力 seed terms 的 embedding，以及 jieba 產生的 token 數與方言助詞數。&quot;,
+        &quot;output&quot;: &quot;由 0.6 倍最大 cosine similarity 與 0.4 倍 wordhood 組成的分數。分數至少 0.78 直接收錄，低於 0.45 剔除，其餘進入 uncertain pool。&quot;,
+        &quot;model&quot;: &quot;現成 Sentence-BERT paraphrase-multilingual-MiniLM-L12-v2，使用 384 維 L2-normalized embedding、FAISS IndexFlatIP 與 jieba。&quot;,
+        &quot;timing&quot;: &quot;候選生成後、active learning 查詢之前。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.3 式（4）至（6）、表 2、§4.2（L582–619、L714–726、L742–748）。Soft Label 的 58 個候選詞中有 19 個直接收錄、39 個進入 uncertain pool，沒有候選詞在此階段直接遭剔除。&quot;,
+        &quot;missing&quot;: &quot;依 G05，直接取用外部 Sentence-BERT 對候選詞評分不構成合格讀數。原文未呈現為本方法訓練或微調該 encoder 的證據，也未評估最近 seed 所決定的語義類別是否正確。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;uncertain pool 中各候選詞的綜合分數、決策邊界 0.60、PMI 及候選詞形。&quot;,
+        &quot;output&quot;: &quot;Margin 選取最接近決策邊界的候選詞，TD-CAL 將正規化 PMI density 與 uncertainty 各加權 0.5 後排序。Rule oracle 依詞形條件決定詞典新增項目。&quot;,
+        &quot;model&quot;: &quot;文字候選詞排序與規則式驗證系統。&quot;,
+        &quot;timing&quot;: &quot;active learning 每輪查詢五個候選詞，最多三輪，接受後加入詞典。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.4、§4.2、表 3、§5.2（L620–666、L767–769、L793–798、L980–983）。Soft Label 下兩種 Rule 設定均查詢 15 次。Margin + Rule 的 DP 為 1.0、PDP 為 0.160、詞典 25 詞，其中 4 詞同時具方言及電力相關性。TD-CAL + Rule 的 DP 為 1.0、PDP 為 0.148、詞典 27 詞，其中同樣有 4 詞具兩項屬性。&quot;,
+        &quot;missing&quot;: &quot;Margin 和 TD-CAL 都依外部評分及語料統計決定查詢。Rule oracle 依固定詞形規則判定。原文未呈現詞典新增後重新訓練分類器或由受控模型重讀內部狀態的證據。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Margin、TD-CAL 或 Random 選出的候選詞、從 30 筆雙語知識庫檢索的五段資料，以及六個 few-shot 標註範例。&quot;,
+        &quot;output&quot;: &quot;DeepSeek V4 Flash 判斷方言特徵與電力相關性。至少一項成立且 confidence 至少為 0.6 時，將候選詞加入詞典。&quot;,
+        &quot;model&quot;: &quot;Sentence-BERT 檢索與 DeepSeek V4 Flash RAG-LLM oracle，文字模態。&quot;,
+        &quot;timing&quot;: &quot;每輪選取候選詞後進行檢索、語義判定與詞典更新。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.4、表 2–3、§5.2（L653–660、L667–684、L727–732、L767–772、L788–798、L964–976）。三種 LLM 設定均查詢 15 次，DP 均為 1.0，具方言及電力相關性的詞均為 4 個。主方法 TD-CAL + LLM 與 Margin + LLM 均得到 32 詞、PDP 0.125。Random + LLM 得到 33 詞、PDP 0.121。作者報告 LLM oracle 接受率約 89%，Rule oracle 約 47%。單一 random seed 與 39 個待查候選詞不足以支持策略間的統計顯著差異。&quot;,
+        &quot;missing&quot;: &quot;依 G05，外部 SBERT 檢索不構成合格讀數。依 G08，Flash 對候選詞直接標註屬性也不構成中間推理評讀。實驗未證明主方法比 Random 多取得電力相關方言詞。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;相同的 Margin + Rule 流程，分別使用 Hard Gate 與 Soft Label 處理電力相關性。&quot;,
+        &quot;output&quot;: &quot;各階段候選數、最終詞典詞數、DP、PDP、同時具方言與電力相關性的詞數及實際查詢次數。&quot;,
+        &quot;model&quot;: &quot;PMI 候選生成、Sentence-BERT 與 jieba 綜合評分、Margin 查詢及 Rule oracle。&quot;,
+        &quot;timing&quot;: &quot;候選生成階段改變篩選條件，完成整體流程後進行消融比較。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.3、表 3–4、圖 6（L767–773、L809–828、L840–862）。Hard Gate 與 Soft Label 的候選數分別為 41、349，fragment filter 後為 9、58，uncertain pool 為 5、39，最終詞典為 8、25。表 4 報告 Soft Label 候選數增加 751%、最終詞典增加 213%。兩組 DP 均為 1.0，但 Hard Gate 的 PDP 為 0.625、電力相關方言詞 5 個，Soft Label 為 0.160、4 個。表 3 實際查詢次數分別為 5、15，並非相同查詢量。&quot;,
+        &quot;missing&quot;: &quot;此比較驗證外部詞彙篩選規則對詞典組成的影響，缺合格讀數及其對受評估模型的介入。增加候選數與詞典規模不能直接推論為 recall 或下游任務改善。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;六種設定產生的 157 筆詞典項目，去重後共 46 個詞，以及一位領域專家的雙維度標註。&quot;,
+        &quot;output&quot;: &quot;DeepSeek V4 Pro 評估的 DP、PDP，及評估者與人工標註的 Cohen’s κ。&quot;,
+        &quot;model&quot;: &quot;DeepSeek V4 Pro 與人工專家，評估方言特徵及電力領域相關性。&quot;,
+        &quot;timing&quot;: &quot;各設定詞典建構完成後進行評估及人工校準。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.5、§4.4、表 5（L688–702、L866–901）。46 個詞的方言標籤由雙方全部判為 True，表列 κ 為 1.0，作者明示此分布退化，判別資訊有限。電力相關性的 κ 為 0.85，95% CI 為 [0.64, 1.0]，44 個詞判定一致，另有 1 個 false negative 和 1 個 false positive。初步校準中的固定表達維度因 κ 僅為 0.29 而移除。&quot;,
+        &quot;missing&quot;: &quot;評估對象是完成的詞典，結果未回寫受評估任務模型。§5.3（L995–1018）明示尚未執行跨模型家族驗證及下游任務評估，也未提供以專家 gold lexicon 計算的 recall。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;早期 NPMI 無雙向 anchoring、PMI strict power gate、PMI soft-label layering 三個設計階段。&quot;,
+        &quot;output&quot;: &quot;DP、PDP、詞典規模、候選數與 unigram noise 的歷次比較。&quot;,
+        &quot;model&quot;: &quot;中文方言詞典建構流程的歷史設計變體。&quot;,
+        &quot;timing&quot;: &quot;方法開發與設計迭代期間。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.5、表 6（L902–933）。早期 NPMI 設定的 DP 為 0.17–0.28、PDP 為 0.01–0.05、詞典 101–148 詞、候選 347–496 個，unigram noise 為 72–75%。PMI strict power gate 與 soft-label layering 的 DP 均為 1.0，unigram noise 均為 0%。表 6 同時記載前者 PDP 0.63、詞典 8 詞，後者 PDP 0.12–0.16、詞典 25–33 詞。&quot;,
+        &quot;missing&quot;: &quot;各設計階段同時調整候選抽取、方言字元篩選與評估維度，無法將改善單獨歸因於特定讀數。§5.3 明示多項設定在同一語料上反覆調整，沒有 held-out validation set。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;六種設定的決策訊號均缺合格的模型內部讀數。已驗證的寫入對象為詞典，未證實該詞典用於受評估模型的訓練、部署記憶或推論決策。作者明示尚未實施下游任務評估，無法判定詞典更新是否改善模型預測或服務處置。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;計算形式相近，來源不符&quot;,
+        &quot;reason&quot;: &quot;§3.3 式（4）計算候選詞與電力種子詞的最大 cosine similarity。embedding 來自直接取用的 paraphrase-multilingual-MiniLM-L12-v2，未見作者為本方法訓練或微調該 encoder。依 G05 不計為同系統內部統計讀數。PMI 與 jieba 分詞統計亦無合格內部讀取。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.11&quot;,
+        &quot;relation&quot;: &quot;用途相近，讀數來源不符&quot;,
+        &quot;reason&quot;: &quot;§3.4 式（7）至（10）以綜合分數與決策邊界的距離估計 uncertainty，TD-CAL 再加入語料 PMI。這些量未由合格的模型中間層狀態或 attention 推得。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.12&quot;,
+        &quot;relation&quot;: &quot;評讀對象不符&quot;,
+        &quot;reason&quot;: &quot;DeepSeek V4 Flash 判斷外部候選詞的兩項語義屬性，DeepSeek V4 Pro 評估完成的詞典。兩者均未評讀模型中間推理、工具軌跡或內部輸出，依 G08 不納入 read.12。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/threshold gate&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.3 以 0.78 與 0.45 決定直接收錄、待查或剔除。§3.4 的 RAG-LLM oracle 另以屬性判定及 0.6 信心門檻決定是否收錄。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;Margin 按綜合分數與 0.60 的距離排序，TD-CAL 按 uncertainty 與 PMI density 的加權分數排序，每輪選取五個候選詞。Random 為隨機對照。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/select / filter data&quot;,
+        &quot;relation&quot;: &quot;部分相符&quot;,
+        &quot;reason&quot;: &quot;候選詞經篩選與 oracle 驗證後納入詞典，具有整筆資料選取的操作形式。原文未將詞典作為受評估模型的訓練資料，因此無法正式對應 mech.01。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/input / context&quot;,
+        &quot;relation&quot;: &quot;局部操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.4 的 RAG-LLM oracle 將檢索段落與 few-shot 範例放入 DeepSeek V4 Flash 的評估 prompt。檢索依外部 SBERT 相似度執行，缺 G05 所要求的同系統讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/trigger retrieval&quot;,
+        &quot;relation&quot;: &quot;操作相近&quot;,
+        &quot;reason&quot;: &quot;RAG-LLM 分支對選定候選詞檢索五段知識庫內容。未呈現由合格內部讀數決定是否檢索的控制流程。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Constructing a Regional Slang Lexicon for&quot;
+      },
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;Electricity Demands via Soft-Label Bidirectional&quot;
+      },
+      {
+        &quot;line_start&quot;: 5,
+        &quot;line_end&quot;: 5,
+        &quot;quote&quot;: &quot;Anchoring and Active Learning&quot;
+      },
+      {
+        &quot;line_start&quot;: 36,
+        &quot;line_end&quot;: 36,
+        &quot;quote&quot;: &quot;arXiv:2611.04231v1  [cs.CL]  3 Nov 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 500,
+        &quot;line_end&quot;: 500,
+        &quot;quote&quot;: &quot;In the final experiments, NPMI is not used for candidate filtering&quot;
+      },
+      {
+        &quot;line_start&quot;: 512,
+        &quot;line_end&quot;: 512,
+        &quot;quote&quot;: &quot;We therefore use a soft-label approach: every dialect-anchored bigram that passes&quot;
+      },
+      {
+        &quot;line_start&quot;: 585,
+        &quot;line_end&quot;: 585,
+        &quot;quote&quot;: &quot;The SBERT backbone, paraphrase-multilingual-MiniLM-L12-v2&quot;
+      },
+      {
+        &quot;line_start&quot;: 590,
+        &quot;line_end&quot;: 590,
+        &quot;quote&quot;: &quot;tic similarity score is defined as the maximum cosine similarity to any power-domain&quot;
+      },
+      {
+        &quot;line_start&quot;: 611,
+        &quot;line_end&quot;: 611,
+        &quot;quote&quot;: &quot;score(c) = 0.6 · sim(c) + 0.4 · wordhood(c). (6)&quot;
+      },
+      {
+        &quot;line_start&quot;: 623,
+        &quot;line_end&quot;: 623,
+        &quot;quote&quot;: &quot;oracle verifies them, accepted terms are added to the lexicon, and the loop continues&quot;
+      },
+      {
+        &quot;line_start&quot;: 626,
+        &quot;line_end&quot;: 626,
+        &quot;quote&quot;: &quot;Margin Sampling selects the top-K candidates whose scores are clos-&quot;
+      },
+      {
+        &quot;line_start&quot;: 635,
+        &quot;line_end&quot;: 635,
+        &quot;quote&quot;: &quot;combined score, and density is estimated using PMI.&quot;
+      },
+      {
+        &quot;line_start&quot;: 652,
+        &quot;line_end&quot;: 652,
+        &quot;quote&quot;: &quot;scoretdcal(c) = 0.5 · density(c) + 0.5 · uncertainty(c). (10)&quot;
+      },
+      {
+        &quot;line_start&quot;: 653,
+        &quot;line_end&quot;: 653,
+        &quot;quote&quot;: &quot;Random Sampling serves as a lower-bound baseline.&quot;
+      },
+      {
+        &quot;line_start&quot;: 662,
+        &quot;line_end&quot;: 662,
+        &quot;quote&quot;: &quot;cle applies dialect morphological pattern matching across three pattern categories:&quot;
+      },
+      {
+        &quot;line_start&quot;: 667,
+        &quot;line_end&quot;: 667,
+        &quot;quote&quot;: &quot;The RAG-LLM oracle retrieves the top-5 most relevant&quot;
+      },
+      {
+        &quot;line_start&quot;: 675,
+        &quot;line_end&quot;: 675,
+        &quot;quote&quot;: &quot;(has dialect ∨ power relevant) ∧ confidence ≥ 0.6.&quot;
+      },
+      {
+        &quot;line_start&quot;: 689,
+        &quot;line_end&quot;: 689,
+        &quot;quote&quot;: &quot;The final lexicon is evaluated by a separate LLM instance (DeepSeek V4 Pro) using&quot;
+      },
+      {
+        &quot;line_start&quot;: 746,
+        &quot;line_end&quot;: 746,
+        &quot;quote&quot;: &quot;19 candidates into the initial lexicon (score ≥ 0.78) and placed 39 candidates into&quot;
+      },
+      {
+        &quot;line_start&quot;: 767,
+        &quot;line_end&quot;: 767,
+        &quot;quote&quot;: &quot;Model DP PDP |Ld| |Lpd| Lexicon Queries&quot;
+      },
+      {
+        &quot;line_start&quot;: 768,
+        &quot;line_end&quot;: 768,
+        &quot;quote&quot;: &quot;Margin + Rule (Soft-Label) 1.0 0.160 25 4 25 15&quot;
+      },
+      {
+        &quot;line_start&quot;: 769,
+        &quot;line_end&quot;: 769,
+        &quot;quote&quot;: &quot;TD-CAL + Rule 1.0 0.148 27 4 27 15&quot;
+      },
+      {
+        &quot;line_start&quot;: 770,
+        &quot;line_end&quot;: 770,
+        &quot;quote&quot;: &quot;Margin + LLM 1.0 0.125 32 4 32 15&quot;
+      },
+      {
+        &quot;line_start&quot;: 771,
+        &quot;line_end&quot;: 771,
+        &quot;quote&quot;: &quot;Proposed (TD-CAL + LLM) 1.0 0.125 32 4 32 15&quot;
+      },
+      {
+        &quot;line_start&quot;: 772,
+        &quot;line_end&quot;: 772,
+        &quot;quote&quot;: &quot;Random + LLM 1.0 0.121 33 4 33 15&quot;
+      },
+      {
+        &quot;line_start&quot;: 773,
+        &quot;line_end&quot;: 773,
+        &quot;quote&quot;: &quot;Margin + Rule (Hard Gate) 1.0 0.625 8 5 8 5&quot;
+      },
+      {
+        &quot;line_start&quot;: 846,
+        &quot;line_end&quot;: 846,
+        &quot;quote&quot;: &quot;Candidates extracted 41 349 +751%&quot;
+      },
+      {
+        &quot;line_start&quot;: 849,
+        &quot;line_end&quot;: 849,
+        &quot;quote&quot;: &quot;Final lexicon |L| 8 25 +213%&quot;
+      },
+      {
+        &quot;line_start&quot;: 869,
+        &quot;line_end&quot;: 869,
+        &quot;quote&quot;: &quot;has dialect features 1.0 — Degenerate (all True)&quot;
+      },
+      {
+        &quot;line_start&quot;: 870,
+        &quot;line_end&quot;: 870,
+        &quot;quote&quot;: &quot;power domain relevance 0.85 [0.64, 1.0] Strong agreement&quot;
+      },
+      {
+        &quot;line_start&quot;: 910,
+        &quot;line_end&quot;: 910,
+        &quot;quote&quot;: &quot;NPMI, no bidirectional anchoring 0.17–0.28 0.01–0.05 101–148 347–496 72–75%&quot;
+      },
+      {
+        &quot;line_start&quot;: 1012,
+        &quot;line_end&quot;: 1012,
+        &quot;quote&quot;: &quot;cross-model evaluation has not yet been executed. Seventh, the lexicon has not been&quot;
+      },
+      {
+        &quot;line_start&quot;: 1013,
+        &quot;line_end&quot;: 1013,
+        &quot;quote&quot;: &quot;evaluated on downstream tasks such as complaint classification, urgency detection, or&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致，arXiv:2611.04231v1 首次公開於 2026-11-03，符合年份門檻。所附原文未確認正式出版資訊。§3.2–3.4 與表 3 的六種設定均缺合格的 interpretability readout。候選詞篩選使用語料共現統計、現成 Sentence-BERT 的 embedding 相似度及 jieba 斷詞結果。Margin 與 TD-CAL 分別依上述綜合分數及額外的 PMI 排序，Random 則隨機取樣。依 G05，現成外部 encoder 對候選詞及知識庫文件的評分不構成合格讀數。Rule 依詞形規則判定，RAG-LLM 直接評估候選詞的方言特徵及電力領域相關性，未評讀模型中間推理過程，依 G08 不屬 read.12。各輪實際更新詞典，原文未呈現依更新後模型內部狀態重新判定或訓練下游模型的流程。表 3–5 已驗證詞典組成、篩選策略差異與評估者一致性，§5.3 明示尚未評估下游任務。依 criterion-1 不立正式列，保留可重用的候選篩選、active learning、oracle 驗證及評測元件。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2611.04231v1&quot;,
+    &quot;source_sha256&quot;: &quot;4da5910e43f1f2e70775a67195b1e34ab3a5424ddd050ddafeef25903412138f&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2611.04231v1&quot;,
+    &quot;research_purpose&quot;: &quot;運用 weak supervision 與 active learning，從玉溪電力客服的 WeChat 短訊建立區域方言詞典，研究延後判定電力相關性對候選涵蓋範圍與 precision 的影響，以及不同 oracle 和查詢策略對詞典規模與組成的影響。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

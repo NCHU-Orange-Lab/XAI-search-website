@@ -2,7 +2,7 @@
   &quot;id&quot;: &quot;2611.06108&quot;,
   &quot;title&quot;: &quot;Learning When to Think Aloud in Latent Reasoning&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2611.06108&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;excluded&quot;,
   &quot;history&quot;: [
     {
@@ -11,5 +11,311 @@
       &quot;former_loop_id&quot;: null
     }
   ],
-  &quot;source_note&quot;: &quot;2026-12-01 使用者裁定 U01（選項 B）：gate 以二元路由標籤監督，標籤由外部 LLMLingua-2 token importance 分數的 top-γ 決定（§4.2、§4.3、App C.2），屬任務／行為目標而非讀數目標標籤，gate 為 learned controller（兩層 MLP 作用在 hidden state 上，§4.3），非 read.06；全篇沒有其他合格讀數（LLMLingua-2 為外部標註，criterion-1），依收錄條件第 4 條排除。&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;2026-12-01 使用者裁定 U01（選項 B）：gate 以二元路由標籤監督，標籤由外部 LLMLingua-2 token importance 分數的 top-γ 決定（§4.2、§4.3、App C.2），屬任務／行為目標而非讀數目標標籤，gate 為 learned controller（兩層 MLP 作用在 hidden state 上，§4.3），非 read.06；全篇沒有其他合格讀數（LLMLingua-2 為外部標註，criterion-1），依收錄條件第 4 條排除。&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2611.06108&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;VITAL 的逐步 anchor 選擇與 hybrid trajectory 建構、兩層 MLP 路由控制器、explicit token embedding 與 hidden-state feedback 的切換、VITAL-RL 的 GRPO 訓練，以及推理正確率、長度與抗雜訊比較。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;完整 CoT demonstrations、逐步推理文字及凍結 LLMLingua-2 輸出的 token importance scores。&quot;,
+        &quot;output&quot;: &quot;每個 reasoning step 保留 top-20% tokens 作為 explicit anchors，其餘連續片段各壓縮為一個 &lt;latent&gt; placeholder，並產生逐位置二元路由標籤。&quot;,
+        &quot;model&quot;: &quot;外部 LLMLingua-2 與接受 hybrid trajectory 訓練的文字生成模型。&quot;,
+        &quot;timing&quot;: &quot;監督訓練前建構 trajectory，訓練時依 curriculum 逐步將原始 CoT 轉成混合序列。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2、§4.2、§4.4、§5.1、附錄 C.2、圖 2 與圖 6（L155–159、L167–194、L229–238、L449、L897–904、L1004–1024）確認評分來源、逐步排序、壓縮及標籤建構。附錄 B 表 4（L863–869）列 GSM8K-Aug 訓練資料 385,620 筆，平均 CoT 長度為 20.3 tokens。&quot;,
+        &quot;missing&quot;: &quot;LLMLingua-2 是直接取用的現成外部評分模型。依 G05，其分數不能作為被訓練模型的合格內部讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Hybrid trajectory、explicit anchor 與答案的 token 標籤，以及指定 explicit 或 latent 動作的二元標籤。&quot;,
+        &quot;output&quot;: &quot;以 language modeling loss 和 gating loss 聯合訓練的 VITAL，latent placeholders 不計入 language modeling loss。&quot;,
+        &quot;model&quot;: &quot;GPT-2、Llama-3.2-1B、Qwen3-1.7B，以及附錄的 Llama-3.2-3B。&quot;,
+        &quot;timing&quot;: &quot;Curriculum-based supervised training，逐階段增加採用 hybrid representation 的 reasoning steps。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.3–4.4 式（6）至（9）、附錄 C.2、表 6（L209–238、L905–909、L944–958）。gating loss 權重為 0.1，表 6 列出 3 個 curriculum stages，每階段 3 epochs。表 1、表 2 與附錄表 8 均報告監督訓練後的 VITAL 結果。&quot;,
+        &quot;missing&quot;: &quot;控制 loss 遮罩與 gate 監督的訊號來自外部路由標籤。未提供由合格內部讀數決定訓練目標的設定。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;目前最後位置的 hidden state，以及以二元路由目標訓練的兩層 MLP 所輸出的 gate probability。&quot;,
+        &quot;output&quot;: &quot;依 0.5 門檻選擇生成 explicit token 並回饋其 embedding，或直接回饋目前 hidden state 作為下一步輸入。產生 &lt;end_hybrid&gt; 後轉入最終答案生成。&quot;,
+        &quot;model&quot;: &quot;VITAL 與 VITAL-RL 的 autoregressive language model、gating head 及下一位置的輸入表示。&quot;,
+        &quot;timing&quot;: &quot;推論期間逐位置決定。先前分支提供的輸入會參與下一步 hidden state 的計算及後續路由。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.3 式（5）、§4.4、附錄 C.2（L197–208、L248–249、L905–907）確認實際路由與回饋。表 1（L252–429）中，GPT-2 的 VITAL 平均正確率為 42.1%、平均推理長度為 9.6 tokens，Coconut 為 38.4%、8.0 tokens，CoT-SFT 為 45.2%、25.9 tokens。Llama-3.2-1B 的 VITAL 為 48.5%、9.1 tokens，CoLaR 為 46.7%、10.1 tokens，CoT-SFT 為 52.8%、24.3 tokens。&quot;,
+        &quot;missing&quot;: &quot;MLP 只有路由動作監督，沒有獨立的性質標籤或直接參與控制的固定內部統計量。依 G07 與 U01，不能將此 gate 編為 read.06。hidden-state feedback 本身也未提供獨立的路由判準。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;已完成監督訓練的 VITAL、每題抽樣的 hybrid trajectories、最終答案正誤及推理序列長度。&quot;,
+        &quot;output&quot;: &quot;以 GRPO 更新的 VITAL-RL。主要數學推理設定使用正確性與簡潔性 reward，Qwen3-1.7B 的 hybrid methods 比較僅使用二元正確性 reward。&quot;,
+        &quot;model&quot;: &quot;GPT-2、Llama-3.2-1B、Qwen3-1.7B 的混合路由與生成策略。&quot;,
+        &quot;timing&quot;: &quot;監督訓練後的 RL post-training，完成後以相同的混合推理架構評測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.4 式（10）、§5.2–5.3、附錄 A 與 C.2（L239–247、L451–454、L532–549、L806–839、L910–913）。表 1（L330–351、L408–429）中，GPT-2 的 VITAL-RL 相較 VITAL，平均正確率由 42.1% 提升至 42.4%，平均推理長度由 9.6 降至 9.4 tokens。Llama-3.2-1B 的平均正確率由 48.5% 提升至 49.1%，平均推理長度均為 9.1 tokens。表 2（L455–531）中，Qwen3-1.7B 的平均正確率由 41.6% 提升至 50.8%，平均推理長度由 89.3 增至 96.2 tokens。Token Assorted 為 45.2%、149.8 tokens，HRPO 為 43.0%、525.7 tokens，CoT-SFT 為 49.4%、311.8 tokens。&quot;,
+        &quot;missing&quot;: &quot;兩種 reward 均由任務結果或序列長度決定。GRPO 的 policy probability 與 importance ratio 用於策略最佳化，沒有獨立的 interpretability readout。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;相同 Qwen3-1.7B 架構下的最高重要度、隨機及最低重要度 anchor 選擇策略，以及不同 anchor 保留比例。&quot;,
+        &quot;output&quot;: &quot;四個 benchmark 的答案正確率，以及 anchor 比例變動下的正確率與推理長度比較。&quot;,
+        &quot;model&quot;: &quot;Qwen3-1.7B，評測 GSM8K-Aug、GSM8K-Hard、MultiArith、SVAMP。&quot;,
+        &quot;timing&quot;: &quot;訓練資料建構時替換 anchor 選擇策略，完成訓練後進行任務評測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5.6 表 3、圖 5（L559–611）。最高重要度 VITAL 的四項正確率依序為 64.1%、30.1%、98.3%、69.2%，平均 65.4%。Random 依序為 62.8%、28.2%、97.8%、67.8%，平均 64.1%。Lowest 依序為 59.2%、25.1%、97.8%、66.1%，平均 62.1%。Coconut 平均 62.0%，SFT 平均 71.3%。圖 5 比較 γ 為 0.2、0.4、0.6、0.8、1.0，作者指出提高比例通常同時增加正確率與推理長度。&quot;,
+        &quot;missing&quot;: &quot;表 3 支持外部重要度排序相較隨機與反向排序的選擇效果，但未驗證合格的同系統內部讀數。圖 5 屬保留比例比較，沒有額外的讀數驅動決策。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;VITAL 與完整 CoT 的生成 token 類別，以及不同 Gaussian noise 強度下的推理 hidden states。&quot;,
+        &quot;output&quot;: &quot;explicit token 類別分布與推理正確率退化比較。&quot;,
+        &quot;model&quot;: &quot;圖 3 使用 Qwen3-1.7B 和 GSM8K-NL。圖 4 使用 Llama-3.2-1B 和 GSM8K，對照 Coconut。&quot;,
+        &quot;timing&quot;: &quot;生成後分析 token 分布，另於推理期間注入雜訊評估穩健性。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5.4–5.5、圖 3–4（L550–558）指出，VITAL 的 explicit outputs 含較高比例的數字 tokens，且相較 Coconut 較能抵抗 hidden-state 雜訊。所附文字未列兩圖各資料點的精確數值。&quot;,
+        &quot;missing&quot;: &quot;token 類別分析沒有回寫路由決策。雜訊注入用於診斷穩健性，未由讀數決定改善介入，依 G10 不構成獨立正式設定。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;GSM8K-Aug 訓練資料及四個數學推理 benchmark，搭配較大的 Llama-3.2-3B。&quot;,
+        &quot;output&quot;: &quot;監督訓練版 VITAL 與 CoT-SFT、Coconut、CODI、CoLaR 的正確率及推理長度比較。&quot;,
+        &quot;model&quot;: &quot;Llama-3.2-3B，限制段落另稱 Llama-3.2-3B-Instruct。&quot;,
+        &quot;timing&quot;: &quot;附錄補充的監督訓練與推論評測，作者明示未在此規模完成 RL 訓練。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 Limitations、附錄 E 表 8（L615–616、L1025–1114）。VITAL 的平均正確率為 54.1%、平均推理長度為 8.3 tokens，CODI 為 52.0%、8.0 tokens，CoLaR 為 51.1%、16.8 tokens，CoT-SFT 為 56.5%、24.0 tokens，Coconut 為 43.4%、8.0 tokens。附錄 C.1（L892–896）說明長度計入 explicit anchors 與 latent placeholders，排除問題及最終答案，除另有說明外各資料集結果來自單次執行。&quot;,
+        &quot;missing&quot;: &quot;沿用相同的外部標註及 learned controller，缺合格讀數。此規模的 RL 設定由作者明示未實作，亦僅有附錄中的監督訓練結果。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;已驗證路由決策、下一步輸入改變及實際任務效果。缺少直接參與路由或訓練決策的合格 interpretability readout。外部 LLMLingua-2 提供的排序不符合 G05，原始 hidden state 進入以路由目標監督的 MLP 也不符合 G07 的 probe 條件。直接回饋 hidden state 是路由選定後的運算，未提供獨立決策訊號。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§4.2 在每個 reasoning step 內依 LLMLingua-2 分數排序，選出 top-γ 的 explicit anchors。排序來源屬外部標註。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/training data&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;§4.2、§4.4 將完整 CoT 改寫為含 explicit anchors、latent placeholders 與二元路由標籤的訓練序列，再依 curriculum 逐步引入。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/loss term&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;§4.3 式（6）至（8）使用二元標籤遮罩 latent placeholders 的 language modeling loss，並加入逐位置 gating loss。監督訊號來自外部決定的路由目標。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/threshold gate&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§4.3 與附錄 C.2 將 gate probability 與預設門檻 0.5 比較，以決定下一步採用哪一種推理方式。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1:conditional routing&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§4.3 式（5）依二元決定切換 explicit token generation 與 latent computation，兩個分支提供不同的下一步輸入表示。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi2/learned controller&quot;,
+        &quot;label_zh&quot;: &quot;學得的控制器&quot;,
+        &quot;description_zh&quot;: &quot;透過訓練取得決策參數，依輸入訊號決定是否介入、選擇處理分支或調整介入方式的控制元件。其使用的訊號是否符合 interpretability readout 定義須另行判定。&quot;,
+        &quot;relation&quot;: &quot;相符&quot;,
+        &quot;reason&quot;: &quot;兩層 MLP 以目前位置的 hidden state 預測路由動作，接受 gating loss 監督，VITAL-RL 再以 GRPO 更新策略。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.06&quot;,
+        &quot;relation&quot;: &quot;形式相近但不符合定義&quot;,
+        &quot;reason&quot;: &quot;雖然 gate 具有非線性隱藏層，其監督標籤直接指定下一步是否 verbalize，依 G07 與 U01 屬路由行為目標，無獨立的性質或錯誤標籤可支持 nonlinear probe 分類。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.10&quot;,
+        &quot;relation&quot;: &quot;部分操作相近但不構成決策讀數&quot;,
+        &quot;reason&quot;: &quot;latent 分支直接回饋目前的 hidden state，但分支選擇由 learned controller 決定。原文未提供直接進入控制分數的獨立內部統計量，亦未驗證此類統計量的決策作用。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.09&quot;,
+        &quot;relation&quot;: &quot;不符合定義&quot;,
+        &quot;reason&quot;: &quot;§4.3 的路由依據是獨立 MLP 的 gate probability。explicit token 在選定分支後才由標準解碼生成，未以原生 latent step 詞表 logits 或中間表徵解碼結果決定切換。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/input / context&quot;,
+        &quot;relation&quot;: &quot;作用位置相近&quot;,
+        &quot;reason&quot;: &quot;式（5）會在下一個新位置加入生成 token 的 embedding 或目前 hidden state，改變後續推理使用的輸入序列。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/reward / preference signal&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;§4.4 式（10）依生成答案的正確性和推理長度設定 reward。§5.3 的 Qwen3-1.7B 比較只採答案正確性。兩者均缺少合格的內部讀數。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 9,
+        &quot;line_end&quot;: 9,
+        &quot;quote&quot;: &quot;arXiv:2611.06108v1 [cs.LG] 04 Nov 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 10,
+        &quot;line_end&quot;: 10,
+        &quot;quote&quot;: &quot;Learning When to Think Aloud in Latent Reasoning&quot;
+      },
+      {
+        &quot;line_start&quot;: 159,
+        &quot;line_end&quot;: 159,
+        &quot;quote&quot;: &quot;We will treat LLMLingua-2 as a frozen scoring module and use the scores to decide which tokens serve as reasoning anchors.&quot;
+      },
+      {
+        &quot;line_start&quot;: 168,
+        &quot;line_end&quot;: 168,
+        &quot;quote&quot;: &quot;as an off-the-shelf token importance scoring model.&quot;
+      },
+      {
+        &quot;line_start&quot;: 170,
+        &quot;line_end&quot;: 170,
+        &quot;quote&quot;: &quot;fraction of tokens in the reasoning step according to the importance score.&quot;
+      },
+      {
+        &quot;line_start&quot;: 178,
+        &quot;line_end&quot;: 178,
+        &quot;quote&quot;: &quot;This construction preserves important tokens as anchors, while less essential content is compressed into compact placeholder sequences&quot;
+      },
+      {
+        &quot;line_start&quot;: 184,
+        &quot;line_end&quot;: 184,
+        &quot;quote&quot;: &quot;associated with binary labels whose entry indicates whether the corresponding token is explicit&quot;
+      },
+      {
+        &quot;line_start&quot;: 198,
+        &quot;line_end&quot;: 198,
+        &quot;quote&quot;: &quot;given the hidden state $h_{t}$ at the last position, we compute a gate probability with a two-layer MLP&quot;
+      },
+      {
+        &quot;line_start&quot;: 199,
+        &quot;line_end&quot;: 199,
+        &quot;quote&quot;: &quot;During inference, we obtain a binary routing decision&quot;
+      },
+      {
+        &quot;line_start&quot;: 201,
+        &quot;line_end&quot;: 201,
+        &quot;quote&quot;: &quot;it directly feeds back the current hidden state $h_{t}$ as the next-input embedding.&quot;
+      },
+      {
+        &quot;line_start&quot;: 210,
+        &quot;line_end&quot;: 210,
+        &quot;quote&quot;: &quot;the anchor tokens and answer tokens are supervised, while latent placeholders are masked.&quot;
+      },
+      {
+        &quot;line_start&quot;: 216,
+        &quot;line_end&quot;: 216,
+        &quot;quote&quot;: &quot;we supervise the routing behavior at each hybrid token&quot;
+      },
+      {
+        &quot;line_start&quot;: 241,
+        &quot;line_end&quot;: 241,
+        &quot;quote&quot;: &quot;combining response correctness and conciseness&quot;
+      },
+      {
+        &quot;line_start&quot;: 249,
+        &quot;line_end&quot;: 249,
+        &quot;quote&quot;: &quot;Once &lt;end_hybrid&gt; is produced, the model exits hybrid reasoning and generates the final answer.&quot;
+      },
+      {
+        &quot;line_start&quot;: 254,
+        &quot;line_end&quot;: 254,
+        &quot;quote&quot;: &quot;Performance is measured by accuracy (Acc., %) and average reasoning length (# Tokens).&quot;
+      },
+      {
+        &quot;line_start&quot;: 454,
+        &quot;line_end&quot;: 454,
+        &quot;quote&quot;: &quot;The RL-trained variant, VITAL-RL, further improves performance and achieves the highest average accuracy among efficient reasoning methods.&quot;
+      },
+      {
+        &quot;line_start&quot;: 532,
+        &quot;line_end&quot;: 532,
+        &quot;quote&quot;: &quot;It reduces the average reasoning length from 25.9 to 9.4 tokens on GPT-2 and from 24.3 to 9.1 tokens on Llama-3.2-1B.&quot;
+      },
+      {
+        &quot;line_start&quot;: 545,
+        &quot;line_end&quot;: 545,
+        &quot;quote&quot;: &quot;We omit the length penalty to avoid explicitly favoring shorter reasoning trajectories in this comparison&quot;
+      },
+      {
+        &quot;line_start&quot;: 547,
+        &quot;line_end&quot;: 547,
+        &quot;quote&quot;: &quot;VITAL produces the shortest trajectories, albeit with lower average accuracy than the baselines.&quot;
+      },
+      {
+        &quot;line_start&quot;: 548,
+        &quot;line_end&quot;: 548,
+        &quot;quote&quot;: &quot;increasing average accuracy from 41.6% to 50.8%, with only 7.7% increase in average reasoning length (from 89.3 to 96.2).&quot;
+      },
+      {
+        &quot;line_start&quot;: 549,
+        &quot;line_end&quot;: 549,
+        &quot;quote&quot;: &quot;Compared with Token Assorted, VITAL-RL achieves higher accuracy with shorter trajectories on all four benchmarks.&quot;
+      },
+      {
+        &quot;line_start&quot;: 557,
+        &quot;line_end&quot;: 557,
+        &quot;quote&quot;: &quot;In comparison with the fully latent CoT method Coconut, emitting explicit tokens as reasoning anchors clearly improves the robustness to noises&quot;
+      },
+      {
+        &quot;line_start&quot;: 562,
+        &quot;line_end&quot;: 562,
+        &quot;quote&quot;: &quot;Qwen3-1.7B: highest-importance selection (used by VITAL)&quot;
+      },
+      {
+        &quot;line_start&quot;: 563,
+        &quot;line_end&quot;: 563,
+        &quot;quote&quot;: &quot;random selection, and lowest-importance selection.&quot;
+      },
+      {
+        &quot;line_start&quot;: 565,
+        &quot;line_end&quot;: 565,
+        &quot;quote&quot;: &quot;Highest-importance selection outperforms both alternatives&quot;
+      },
+      {
+        &quot;line_start&quot;: 570,
+        &quot;line_end&quot;: 570,
+        &quot;quote&quot;: &quot;Table 3: Accuracy (%) on four benchmarks. VITAL uses highest-importance tokens as reasoning anchors.&quot;
+      },
+      {
+        &quot;line_start&quot;: 610,
+        &quot;line_end&quot;: 610,
+        &quot;quote&quot;: &quot;increasing $\\gamma$ generally improves accuracy, as more information is preserved in explicit anchors. However, this also increases the reasoning length.&quot;
+      },
+      {
+        &quot;line_start&quot;: 892,
+        &quot;line_end&quot;: 892,
+        &quot;quote&quot;: &quot;each dataset-level result is obtained from a single run unless otherwise stated.&quot;
+      },
+      {
+        &quot;line_start&quot;: 896,
+        &quot;line_end&quot;: 896,
+        &quot;quote&quot;: &quot;together with the &lt;latent&gt; placeholders, and exclude the question and the final answer tokens.&quot;
+      },
+      {
+        &quot;line_start&quot;: 899,
+        &quot;line_end&quot;: 899,
+        &quot;quote&quot;: &quot;as a frozen token-importance scoring module.&quot;
+      },
+      {
+        &quot;line_start&quot;: 907,
+        &quot;line_end&quot;: 907,
+        &quot;quote&quot;: &quot;threshold $\\tau=0.5$&quot;
+      },
+      {
+        &quot;line_start&quot;: 1033,
+        &quot;line_end&quot;: 1033,
+        &quot;quote&quot;: &quot;It achieves 54.1% average accuracy with&quot;
+      },
+      {
+        &quot;line_start&quot;: 1035,
+        &quot;line_end&quot;: 1035,
+        &quot;quote&quot;: &quot;CODI, by 2.1 percentage points at a similar reasoning length.&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目與正文題名均為 Learning When to Think Aloud in Latent Reasoning，首頁確認 arXiv:2611.06108v1 首次公開於 2026-11-04，符合年份門檻。所附原文未載正式出版資訊。VITAL 及 VITAL-RL 均以兩層 MLP 接收原始 hidden state，決定下一步採用 explicit token generation 或 latent computation。§3.2、§4.2–4.3 與附錄 C.2 確認，監督 gate 的二元標籤來自現成且凍結的 LLMLingua-2 所產生的 token importance 排序，標籤指定的是路由動作。依 G07 與 U01，gate 屬 learned controller，無獨立的合格 interpretability readout，主方法記 criterion-4。資料建構使用外部現成模型，依 G05 另屬 criterion-1。VITAL-RL 的 reward 來自答案正確性與部分設定的推理長度，未增加合格讀數。表 3 驗證不同 anchor 選擇策略的效果，但無法改變其外部標註來源。本文提供可重用的路由控制、混合推理介入、訓練程序及量化對照，因此列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2611.06108v1&quot;,
+    &quot;source_sha256&quot;: &quot;3f253a68eda66b870b9aba29d0ea6aabdd8fc7467c5139902a96e32ad8129390&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2611.06108v1&quot;,
+    &quot;research_purpose&quot;: &quot;提升語言模型的推理效率，研究能否透過少量 explicit reasoning anchors 保留數學與科學推理所需的中間資訊，同時縮短推理序列，並評估 anchor 選擇、RL 與 hidden-state 雜訊對正確率的影響。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.06.html">查有 read.06 · 非線性探測 的正式 loop</a></p><p><a href="../class-read.10.html">查有 read.10 · 模型內部統計量 的正式 loop</a></p><p><a href="../class-read.09.html">查有 read.09 · 中間表徵解碼 的正式 loop</a></p></main></html>

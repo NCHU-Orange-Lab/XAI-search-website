@@ -2,8 +2,269 @@
   &quot;id&quot;: &quot;2611.06554&quot;,
   &quot;title&quot;: &quot;RAGAM-AI: A Hybrid Reinforcement Learning based Agentic approach powered by Generative AI for Edge Resource Management&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2611.06554&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2611.06554&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;以 MathΣtral 與自訂限制函數提供混合 reward，透過 MAE 門檻切換至 surrogate DNN，並以 MASAC 學習 MEC 資源配置策略。另提供 reward 穩定性及資源配置效能的比較方法。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;MEC 的 CPU、memory、bandwidth 配置與需求，以及 latency、data rate 等環境狀態。&quot;,
+        &quot;output&quot;: &quot;由 MathΣtral 透過固定 CoT prompt 評估限制條件後產生的 instantaneous reward。&quot;,
+        &quot;model&quot;: &quot;現成 MathΣtral，作為 MASAC 訓練期間的 reward oracle。&quot;,
+        &quot;timing&quot;: &quot;RL 訓練期間，依 reward 來源的選擇流程呼叫。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §IV.A 式（8）與式（10）、圖 2、§IV.B.3、Algorithm 1（L576–596、L669–673、L696–713、L778–785）。原文確認 prompt 使用環境狀態，所得 reward 進入訓練流程。§III.B（L528–561）只介紹一般 transformer attention 計算，未將 attention 值用於 reward 決策。&quot;,
+        &quot;missing&quot;: &quot;缺少對 MASAC 內部表徵或中間推理過程的評讀。原文亦未記載作者為本方法專門微調 MathΣtral。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;資源配置與需求的偏差、限制條件是否滿足、各 agent 的貢獻及人工設定的獎懲係數。&quot;,
+        &quot;output&quot;: &quot;自訂 reward，以及與 MathΣtral reward 交替使用的選擇結果。&quot;,
+        &quot;model&quot;: &quot;RAGAM-AI 的自訂 reward 函數與 MASAC。&quot;,
+        &quot;timing&quot;: &quot;訓練早期使用混合 reward，尚未採用 surrogate 時依排程選擇來源。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §IV.A 式（10）–（11）、Algorithm 1（L597–621、L773–785）。式（10）將 pψ(e) 指派給 MathΣtral，Algorithm 1 則在 u &lt; pψ(e) 時使用自訂 reward，兩處的機率分支相反。兩者均確認以排程及隨機抽樣選擇 reward 來源。&quot;,
+        &quot;missing&quot;: &quot;限制條件與選擇排程均未使用模型內部讀數。原文對兩種 reward 的實際抽樣機率有矛盾，無法確定主實驗採用哪一種分支配置。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;MathΣtral 產生的環境狀態與 reward 配對資料，以及 surrogate 預測值和目標 reward 的 MAE。&quot;,
+        &quot;output&quot;: &quot;近似 MathΣtral 的 reward 分數，並依 MAE 門檻決定是否採用 surrogate。&quot;,
+        &quot;model&quot;: &quot;作者訓練的 surrogate DNN。表 VI 列出 8 層、每層大小 64。&quot;,
+        &quot;timing&quot;: &quot;收集足夠樣本後進行 supervised learning，達到誤差門檻後用於 RL 訓練中的 reward 計算。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §IV.A 式（12）、表 VI、Algorithm 1（L622–638、L749–750、L773–776）。原文設定不同模型的平均 reward 預測誤差須低於 10%，Algorithm 1 明列 MAE 門檻及切換操作。&quot;,
+        &quot;missing&quot;: &quot;近似目標為最終 reward，未近似合格 interpretability readout。正文沒有報告實測 MAE、達標時間、切換比例或單獨使用 surrogate 的效能對照。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;各 agent 的環境觀測、資源配置動作、reward、下一狀態與 replay buffer 中的 transition。&quot;,
+        &quot;output&quot;: &quot;更新後的 MASAC policy 及各 MEC server 的 CPU、memory、bandwidth 配置決策。&quot;,
+        &quot;model&quot;: &quot;採 centralized training 與 decentralized execution 的 MASAC actor-critic 系統。&quot;,
+        &quot;timing&quot;: &quot;RL 訓練期間反覆收集 transition，從 replay buffer 抽取 minibatch 更新參數。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §IV.B 式（13）、表 VI、Algorithm 1、圖 4（L640–649、L674–695、L730–755、L760–796、L837–853）。模擬設定為 25 個 episodes、每個 episode 512 steps、batch size 64，使用 Adam。圖 4 呈現三個 agent 各兩個 critic 的 loss。&quot;,
+        &quot;missing&quot;: &quot;policy 更新具有實際訓練介入，但其 reward 來源缺合格內部讀數。critic loss 僅用於呈現訓練結果，未據此決定額外介入。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Microsoft Azure Packing traces 經清理後的資源需求，以及各 policy 在模擬環境中的配置結果。&quot;,
+        &quot;output&quot;: &quot;以總容量正規化的 CPU、memory、bandwidth 配置偏差，以及 latency cost 和 data rate cost。&quot;,
+        &quot;model&quot;: &quot;RAGAM-AI、採傳統 reward 的 single-agent SAC、REINFORCE、Random。&quot;,
+        &quot;timing&quot;: &quot;模擬訓練期間按 episode 彙總各步結果，並比較完整方法與基線。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 表 I、§IV.B.1、§V.A–C、表 VIII、圖 5–6（L183–190、L652–665、L719–721、L806–833、L854–882、L938–989）。依 RAGAM-AI、SAC、REINFORCE、Random 順序，CPU 偏差為 23.65%、28.61%、32.53%、44.93%，memory 偏差為 20.36%、24.35%、24.68%、46.37%，bandwidth 偏差為 20.40%、25.27%、26.5%、46.92%。latency cost 依序為 6.70e-3、6.72e-3、6.724e-3、8.12e-3，data rate cost 為 1.151e+8、1.153e+8、1.154e+8、1.228e+8。表 I 未標示兩種 cost 的物理單位。表 VIII 報告相對 SAC 的三項偏差改善為 17.33%、16.38%、19.27%。表 VIII 的部分 cost 差值與表 I 所列數值直接相減不一致，因此保留表 I 的原始比較值。&quot;,
+        &quot;missing&quot;: &quot;完整方法與 single-agent SAC 同時改變 agent 架構及 reward 設計，未提供相同 MASAC 架構下只替換 reward 來源的對照，無法單獨歸因於 MathΣtral 或 surrogate。§VI 將實際部署、runtime overhead 與 sensitivity studies 列為後續工作。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;50 個隨機環境狀態，各進行 5 次 LLM 查詢。&quot;,
+        &quot;output&quot;: &quot;重複查詢所得 reward 的平均值、標準差及表列 confidence。&quot;,
+        &quot;model&quot;: &quot;MathΣtral reward oracle。&quot;,
+        &quot;timing&quot;: &quot;評估 reward 在相同環境狀態下的重複性。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §V、表 VII（L723–729、L797–805）。表中列出三個狀態的結果，State 1 為 0.88、0.06、±0.07，State 2 為 0.68、0.08、±0.1，State 3 為 0.73、0.06、±0.07，依序為平均值、標準差及 confidence。&quot;,
+        &quot;missing&quot;: &quot;僅呈現 50 個狀態中的三個，未提供全部狀態的彙總結果、confidence 水準或獨立正確性標準。重複性結果無法單獨驗證 reward 的正確性或內部讀數的因果作用。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;缺少來自受控模型或同系統模型內部計算的合格 interpretability readout。現有 reward 來自環境狀態、限制條件及最終 reward 預測，MAE 也只比較 reward 輸出。主實驗未提供以合格內部讀數驅動上述介入的設定。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.12&quot;,
+        &quot;relation&quot;: &quot;用途相近，未符合定義&quot;,
+        &quot;reason&quot;: &quot;§IV.A、§IV.B 與圖 2 使用固定 CoT prompt，讓 MathΣtral 對 MEC 環境狀態及資源限制給予 reward。原文未描述評讀 MASAC 的中間推理、內部狀態或中間行動紀錄，不符合 G08。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.06&quot;,
+        &quot;relation&quot;: &quot;模型形式相近，未符合定義&quot;,
+        &quot;reason&quot;: &quot;surrogate DNN 以環境狀態與 MathΣtral 最終 reward 的配對資料訓練，目標為近似 reward，未以模型內部性質標籤訓練 probe，也未近似合格 readout。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/threshold gate&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;Algorithm 1 以 surrogate reward 預測的 MAE 是否低於門檻決定採用 surrogate 或返回其他 reward 來源。門檻判斷本身可重用，但 MAE 取自最終預測誤差。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/becomes objective&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;式（13）將各步 reward 納入 MASAC 的長期累積最佳化目標，另有 entropy regularization。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/reward / preference signal&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;§IV.A 與 Algorithm 1 直接決定 RL 訓練使用的 reward，並將其存入 replay buffer 供 policy 與 critic 更新。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/gradient update&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;Algorithm 1 從 replay buffer 取出 minibatch 更新 actor、critic 等參數，表 VI 指定 Adam。該訓練流程缺合格讀數作為決策依據。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;RAGAM-AI: A Hybrid Reinforcement Learning based Agentic&quot;
+      },
+      {
+        &quot;line_start&quot;: 5,
+        &quot;line_end&quot;: 5,
+        &quot;quote&quot;: &quot;approach powered by Generative AI for Edge Resource Management&quot;
+      },
+      {
+        &quot;line_start&quot;: 121,
+        &quot;line_end&quot;: 121,
+        &quot;quote&quot;: &quot;arXiv:2611.06554v1  [cs.AI]  4 Nov 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 175,
+        &quot;line_end&quot;: 175,
+        &quot;quote&quot;: &quot;preliminary results in [27]. The framework incorporates&quot;
+      },
+      {
+        &quot;line_start&quot;: 185,
+        &quot;line_end&quot;: 185,
+        &quot;quote&quot;: &quot;Policy RAGAM-AI SAC REINFORCE Random&quot;
+      },
+      {
+        &quot;line_start&quot;: 186,
+        &quot;line_end&quot;: 186,
+        &quot;quote&quot;: &quot;CPU dev. 23.65% 28.61% 32.53% 44.93%&quot;
+      },
+      {
+        &quot;line_start&quot;: 187,
+        &quot;line_end&quot;: 187,
+        &quot;quote&quot;: &quot;Memory dev. 20.36% 24.35% 24.68% 46.37%&quot;
+      },
+      {
+        &quot;line_start&quot;: 188,
+        &quot;line_end&quot;: 188,
+        &quot;quote&quot;: &quot;Bandwidth dev. 20.40% 25.27% 26.5% 46.92%&quot;
+      },
+      {
+        &quot;line_start&quot;: 189,
+        &quot;line_end&quot;: 189,
+        &quot;quote&quot;: &quot;Latency cost 6.70e-3 6.72e-3 6.724e-3 8.12e-3&quot;
+      },
+      {
+        &quot;line_start&quot;: 190,
+        &quot;line_end&quot;: 190,
+        &quot;quote&quot;: &quot;Data rate cost 1.151e+8 1.153e+8 1.154e+8 1.228e+8&quot;
+      },
+      {
+        &quot;line_start&quot;: 577,
+        &quot;line_end&quot;: 577,
+        &quot;quote&quot;: &quot;locations and demands alongside the performance metrics&quot;
+      },
+      {
+        &quot;line_start&quot;: 578,
+        &quot;line_end&quot;: 578,
+        &quot;quote&quot;: &quot;latency and data rate. In (8) a and d are the allocations&quot;
+      },
+      {
+        &quot;line_start&quot;: 591,
+        &quot;line_end&quot;: 591,
+        &quot;quote&quot;: &quot;states (s0, s1, ..., st) within CoT style prompting as in Fig.2&quot;
+      },
+      {
+        &quot;line_start&quot;: 598,
+        &quot;line_end&quot;: 598,
+        &quot;quote&quot;: &quot;penalizes (λ) the constraints f (k) based on the satisfaction&quot;
+      },
+      {
+        &quot;line_start&quot;: 625,
+        &quot;line_end&quot;: 625,
+        &quot;quote&quot;: &quot;reward pairs from LLM inferencing. Later, a small DNN&quot;
+      },
+      {
+        &quot;line_start&quot;: 626,
+        &quot;line_end&quot;: 626,
+        &quot;quote&quot;: &quot;architecture is trained to approximate the LLM-generated&quot;
+      },
+      {
+        &quot;line_start&quot;: 634,
+        &quot;line_end&quot;: 634,
+        &quot;quote&quot;: &quot;different models to be under 10%.&quot;
+      },
+      {
+        &quot;line_start&quot;: 653,
+        &quot;line_end&quot;: 653,
+        &quot;quote&quot;: &quot;available from Microsoft Azure Packing traces is used&quot;
+      },
+      {
+        &quot;line_start&quot;: 683,
+        &quot;line_end&quot;: 683,
+        &quot;quote&quot;: &quot;long-term cumulative reward rt while enforcing entropy&quot;
+      },
+      {
+        &quot;line_start&quot;: 712,
+        &quot;line_end&quot;: 712,
+        &quot;quote&quot;: &quot;is not user-driven but rather a fixed, system-controlled&quot;
+      },
+      {
+        &quot;line_start&quot;: 775,
+        &quot;line_end&quot;: 775,
+        &quot;quote&quot;: &quot;if MAE &lt; threshold ϵ then&quot;
+      },
+      {
+        &quot;line_start&quot;: 776,
+        &quot;line_end&quot;: 776,
+        &quot;quote&quot;: &quot;r ← Score using reward model&quot;
+      },
+      {
+        &quot;line_start&quot;: 782,
+        &quot;line_end&quot;: 782,
+        &quot;quote&quot;: &quot;Build CoT prompt based on s&quot;
+      },
+      {
+        &quot;line_start&quot;: 789,
+        &quot;line_end&quot;: 789,
+        &quot;quote&quot;: &quot;Store transition (s, a, r, s′) in D s ← s′&quot;
+      },
+      {
+        &quot;line_start&quot;: 793,
+        &quot;line_end&quot;: 793,
+        &quot;quote&quot;: &quot;Update parameters θi, ϕi, αi, ϕ′ i&quot;
+      },
+      {
+        &quot;line_start&quot;: 803,
+        &quot;line_end&quot;: 803,
+        &quot;quote&quot;: &quot;State 1 0.88 0.06 ±0.07&quot;
+      },
+      {
+        &quot;line_start&quot;: 813,
+        &quot;line_end&quot;: 813,
+        &quot;quote&quot;: &quot;SAC: A single agent SAC algorithm with a traditional&quot;
+      },
+      {
+        &quot;line_start&quot;: 833,
+        &quot;line_end&quot;: 833,
+        &quot;quote&quot;: &quot;a normalized to the total capacity. Fig.5 showcases the&quot;
+      },
+      {
+        &quot;line_start&quot;: 856,
+        &quot;line_end&quot;: 856,
+        &quot;quote&quot;: &quot;CPU deviation 17.33% 27.29% 47.36%&quot;
+      },
+      {
+        &quot;line_start&quot;: 1041,
+        &quot;line_end&quot;: 1041,
+        &quot;quote&quot;: &quot;be integrated. Further, this work serves as simulation&quot;
+      },
+      {
+        &quot;line_start&quot;: 1046,
+        &quot;line_end&quot;: 1046,
+        &quot;quote&quot;: &quot;in terms of runtime overhead measurements, convergence&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。arXiv:2611.06554v1 首次公開於 2026-11-04，符合年份門檻。正文說明本文延伸自參考文獻 [27] 的 2025 年會議研究，未確認本文另有正式出版版本。RAGAM-AI 的主要設定以 MathΣtral 評估 MEC 環境狀態、以自訂公式計算資源限制的滿足程度，並訓練 surrogate DNN 近似 MathΣtral 的 reward。三者均未讀取 MASAC 的內部表徵或中間推理過程。CoT prompting 是 MathΣtral 產生 reward 的方式，評讀對象為環境中的資源配置、需求及效能指標，依 G04、G05、G08 不構成合格 readout。surrogate 的切換依據為 reward 預測的 MAE，亦未近似合格內部讀數。Algorithm 1 與表 I 確認 reward 實際參與 policy 更新，並量到資源配置改善。由於具可重用的 reward 設計、切換機制及評測資料，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2611.06554&quot;,
+    &quot;source_sha256&quot;: &quot;77dde896ac48f8095cf6b59790b0722535bba5c33527f22789e390f23201145c&quot;,
+    &quot;source_version&quot;: &quot;sha256:77dde896ac48f8095cf6b59790b0722535bba5c33527f22789e390f23201145c&quot;,
+    &quot;research_purpose&quot;: &quot;研究結合 MASAC、MathΣtral 與 surrogate reward model 的 RLAIF 架構，改善 MEC 環境中 CPU、memory、bandwidth 的配置偏差及 latency、data rate 成本，並降低持續呼叫 LLM 的運算需求。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

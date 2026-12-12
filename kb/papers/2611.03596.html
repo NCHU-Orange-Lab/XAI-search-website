@@ -2,8 +2,231 @@
   &quot;id&quot;: &quot;2611.03596&quot;,
   &quot;title&quot;: &quot;Spacetime Emergence in the Memory of a Learning Agent&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2611.03596&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2611.03596&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;model-based RL agent 的 latent representation 診斷、planner score field 分析、lightcone branch 提取與 conformal metric 重建，以及具有解析真值的量化驗證環境。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;301 × 301 網格上 detector 2 的正規化座標、八個候選局部動作，以及環境提供的 quantum mutual information 衍生 reward。&quot;,
+        &quot;output&quot;: &quot;encoder 產生 20 維 latent state，latent dynamics model 預測下一狀態，reward model 預測各動作的 immediate reward，planner 執行分數最高的動作。訓練期間另採用 ϵ-greedy exploration。&quot;,
+        &quot;model&quot;: &quot;model-based RL agent，包含 encoder、decoder、latent dynamics model、reward model 與 H = 1 planner。&quot;,
+        &quot;timing&quot;: &quot;訓練與評測期間逐環境步驟決策，評測時凍結參數並停用 exploration。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §III 式（26）至（35）、圖 1、§IV 式（36）至（43）及評測段落（L498–533、L607–625、L674–732、L763–793、L865–888、L1115–1135）。五個 agent 各評測 1000 個 episodes，每個 episode 上限為 4000 步。五者成功率及平均最終 transformed objective 均為 1.0。五份評測摘要的平均 episode length 約為 103.85 步，平均 undiscounted shaped return 約為 −76.85。&quot;,
+        &quot;missing&quot;: &quot;決策依據是 reward model 的最終任務預測。latent state 的各維未被賦予明確物理概念，亦未以獨立內部診斷指標調整動作。依 G04、G07 缺合格讀數，不能僅因存在環境回饋就套用 G03。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;experience replay 所抽取的觀測、動作、實際 reward、下一觀測，以及 encoder、decoder、latent dynamics model 和 reward model 的預測。&quot;,
+        &quot;output&quot;: &quot;七項 loss 的加權和與模型參數更新。另依近期成功率、episode length、return 和 prediction error 調整更新間隔。&quot;,
+        &quot;model&quot;: &quot;共同訓練的四個 neural networks，使用 AdamW，replay batch size 為 256。&quot;,
+        &quot;timing&quot;: &quot;訓練共 4000 個 episodes。前 50 個 episodes 後依先前 50 個 episodes 的統計，在 1、4、8、16、32 個環境步驟的更新間隔中選擇。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §IV 式（44）至（56）、圖 3 及訓練設定（L906–980、L999–1048、L1075–1108）。式（56）列出固定的 reward prediction、latent dynamics、decoder reconstruction 與一致性 loss 權重。圖 3 呈現五個 agent 的平均 episode return、episode length 與標準差。&quot;,
+        &quot;missing&quot;: &quot;各 loss 用於原生 world model 學習。更新排程所稱 mean prediction error 未指明是否取自 latent dynamics error，亦未建立其與 §V 內部診斷讀數的對應。其餘排程訊號是任務或環境統計。原文沒有固定更新間隔或替代讀數的比較，無法將導航表現歸因於特定解釋讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;已凍結的五個 agent 在整個 detector grid 上的 encoder latent states、預測與實際編碼的下一狀態、decoder 重建及各動作的分數。&quot;,
+        &quot;output&quot;: &quot;前兩個 encoder principal components、mean one-step latent dynamics error、decoder reconstruction error、planner action gap、latent norm 與 mean predicted latent step norm 等診斷圖。&quot;,
+        &quot;model&quot;: &quot;model-based RL agent 的 encoder、decoder、latent dynamics model 與 planner。&quot;,
+        &quot;timing&quot;: &quot;訓練完成後，凍結參數並對整個網格進行離線診斷。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §V 圖 5、式（63）至（64）及附錄 A 圖 7（L1226–1261、L1460–1464、L1990–2009、L2272–2275）。前兩個 principal components 保留網格上的空間變化。作者報告探索區域的平均單步 latent dynamics error 很小，邊界的重建與轉移預測較差。附錄另呈現 latent norm 和動作條件下的 dynamics error。&quot;,
+        &quot;missing&quot;: &quot;PCA 與 latent 統計符合 read.10 的診斷用途，但沒有依此挑選模型元件、修正邊界預測、改寫狀態或變更實際行動，也沒有相應介入成效。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;五個已訓練 agent 在各網格點與八個動作上的 planner scores，以及固定 detector 的座標。&quot;,
+        &quot;output&quot;: &quot;平均 best-action score field、softmax expected-action field，以及供幾何重建的 scalar softmax-average score field。以局部鄰域比較建立 binary mask，提取 lightcone branches，透過 least squares 擬合 conformal metric。&quot;,
+        &quot;model&quot;: &quot;五個凍結 planner 的輸出與外部幾何分析工具。&quot;,
+        &quot;timing&quot;: &quot;訓練後離線處理。圖 4 的 β = 0.7 只用於視覺化，式（62）的 β′ = 2 用於幾何重建。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §V 式（58）至（62）、（65）至（74）、圖 4、圖 6（L1152–1206、L1262–1280、L1328–1332、L1465–1566、L1641–1644）。保留分數高於至少 70% 鄰近格點的網格點，排除鄰域不完整者，固定 gxx = 1。五個 agent 的平均 score field 擬合得到 gtt = −0.999878、gtx = 7.787 × 10⁻⁸，null slopes 約為 −0.999939 與 0.999939。解析 Minkowski 對照為 gtt = −1、gtx = 0、gxx = 1、null slopes = ±1。時間分量與解析值相差約 1.22 × 10⁻⁴，斜率偏差約 6.10 × 10⁻⁵。註 3（L1586–1590）說明這些差值是平均場的擬合偏差，並非統計不確定度。&quot;,
+        &quot;missing&quot;: &quot;§VI（L1655–1682）明示 planner 選擇動作時未計算 null condition，metric tensor 由外部工具事後提取。將 geometric inference 納入 world model 是未來構想。現有結果僅驗證幾何重建，缺回寫 agent 的介入與介入後任務對照。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;內部表徵診斷與幾何重建均在訓練後進行，沒有將所得讀數用於調整模型、訓練程序或實際動作。導航成功率衡量原生 planner 的任務表現，幾何擬合誤差衡量事後重建品質，兩者之間缺少讀數驅動的介入及其效果驗證。&quot;,
+    &quot;missing&quot;: [
+      &quot;pi&quot;,
+      &quot;U&quot;,
+      &quot;E&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;診斷元件相符&quot;,
+        &quot;reason&quot;: &quot;§V 圖 5 與附錄 A 圖 7 對 encoder latent representation 計算 PCA、latent norm、預測位移範數及 latent dynamics error，符合內部統計量定義。這些讀數僅供診斷。由最終 predicted reward 彙總而成的 planner score field 依 G04 不另認定為合格內部讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/threshold gate&quot;,
+        &quot;relation&quot;: &quot;分析操作相符&quot;,
+        &quot;reason&quot;: &quot;§V 式（70）以局部鄰域分數比較建立 binary mask，決定哪些網格點進入幾何分析。門檻只作用於事後資料處理，未控制 agent 的計算或輸出。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§III 式（35）依預測的 immediate reward 選擇動作。§V 式（71）另依連續區段的分數挑選 branch points。前者缺合格解釋讀數，後者只服務外部幾何重建。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/select candidate&quot;,
+        &quot;relation&quot;: &quot;操作相近&quot;,
+        &quot;reason&quot;: &quot;原生 planner 從八個候選動作選出預測 reward 最大者並執行。動作選擇具有可重用性，但未使用 PCA、latent dynamics error 或重建出的 metric 作為控制訊號。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/loss term&quot;,
+        &quot;relation&quot;: &quot;作用位置相近&quot;,
+        &quot;reason&quot;: &quot;§IV 式（47）至（56）以 reward prediction、latent dynamics、coordinate reconstruction 與 cycle consistency 組成訓練目標。這些項目直接訓練 world model 的原生預測與重建能力，未見獨立解釋讀數決定 loss 的位置、權重或啟用條件。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Spacetime Emergence in the Memory of a Learning Agent&quot;
+      },
+      {
+        &quot;line_start&quot;: 90,
+        &quot;line_end&quot;: 90,
+        &quot;quote&quot;: &quot;arXiv:2611.03596v1  [quant-ph]  2 Nov 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 509,
+        &quot;line_end&quot;: 509,
+        &quot;quote&quot;: &quot;provides explicit internal objects that can be interrogated&quot;
+      },
+      {
+        &quot;line_start&quot;: 584,
+        &quot;line_end&quot;: 584,
+        &quot;quote&quot;: &quot;After training: freeze parameters and evaluate the grid&quot;
+      },
+      {
+        &quot;line_start&quot;: 615,
+        &quot;line_end&quot;: 615,
+        &quot;quote&quot;: &quot;horizon is H = 1, the planner score is simply Jθ (st, at) = brt+1.&quot;
+      },
+      {
+        &quot;line_start&quot;: 710,
+        &quot;line_end&quot;: 710,
+        &quot;quote&quot;: &quot;a⋆ t = arg max a∈A RθR (zt, zt + FθF (zt, ea), ea) . (35)&quot;
+      },
+      {
+        &quot;line_start&quot;: 1028,
+        &quot;line_end&quot;: 1028,
+        &quot;quote&quot;: &quot;Ltotal = Lr + 2.5 Ldyn&quot;
+      },
+      {
+        &quot;line_start&quot;: 1090,
+        &quot;line_end&quot;: 1090,
+        &quot;quote&quot;: &quot;update interval is selected adaptively from (1, 4, 8, 16, 32)&quot;
+      },
+      {
+        &quot;line_start&quot;: 1096,
+        &quot;line_end&quot;: 1096,
+        &quot;quote&quot;: &quot;ical upper quartile, and a recent mean prediction error&quot;
+      },
+      {
+        &quot;line_start&quot;: 1124,
+        &quot;line_end&quot;: 1124,
+        &quot;quote&quot;: &quot;and the model is evaluated over 1000 episodes with ex-&quot;
+      },
+      {
+        &quot;line_start&quot;: 1130,
+        &quot;line_end&quot;: 1130,
+        &quot;quote&quot;: &quot;trained RL agent reaches a success rate of 1.0 and a mean&quot;
+      },
+      {
+        &quot;line_start&quot;: 1133,
+        &quot;line_end&quot;: 1133,
+        &quot;quote&quot;: &quot;103.85 and a mean undiscounted shaped return of ap-&quot;
+      },
+      {
+        &quot;line_start&quot;: 1134,
+        &quot;line_end&quot;: 1134,
+        &quot;quote&quot;: &quot;proximately −76.85.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1204,
+        &quot;line_end&quot;: 1204,
+        &quot;quote&quot;: &quot;with β′ = 2 giving the best results for the reconstruction&quot;
+      },
+      {
+        &quot;line_start&quot;: 1329,
+        &quot;line_end&quot;: 1329,
+        &quot;quote&quot;: &quot;with the choice of β used only for visualization and not entering into training or planning.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1460,
+        &quot;line_end&quot;: 1460,
+        &quot;quote&quot;: &quot;FIG. 5. Internal diagnostics for the trained planner. Panels (a) and (b) show the first two principal components of the latent&quot;
+      },
+      {
+        &quot;line_start&quot;: 1461,
+        &quot;line_end&quot;: 1461,
+        &quot;quote&quot;: &quot;encoder; panel (c) shows the mean one-step latent dynamics error; panel (d) shows the current-state decoder reconstruction&quot;
+      },
+      {
+        &quot;line_start&quot;: 1504,
+        &quot;line_end&quot;: 1504,
+        &quot;quote&quot;: &quot;score exceeds at least 70% of the scores in their local&quot;
+      },
+      {
+        &quot;line_start&quot;: 1546,
+        &quot;line_end&quot;: 1546,
+        &quot;quote&quot;: &quot;−0.999878 7.787 × 10−8&quot;
+      },
+      {
+        &quot;line_start&quot;: 1552,
+        &quot;line_end&quot;: 1552,
+        &quot;quote&quot;: &quot;v± ≃ (−0.999939, 0.999939), thus yielding a metric with&quot;
+      },
+      {
+        &quot;line_start&quot;: 1554,
+        &quot;line_end&quot;: 1554,
+        &quot;quote&quot;: &quot;dimensional Minkowski spacetime has gtt = −1, gtx = 0,&quot;
+      },
+      {
+        &quot;line_start&quot;: 1555,
+        &quot;line_end&quot;: 1555,
+        &quot;quote&quot;: &quot;gxx = 1, and v± = ±1.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1586,
+        &quot;line_end&quot;: 1586,
+        &quot;quote&quot;: &quot;These values characterize the fit to the averaged planner field&quot;
+      },
+      {
+        &quot;line_start&quot;: 1656,
+        &quot;line_end&quot;: 1656,
+        &quot;quote&quot;: &quot;the planner never explicitly evaluates gµν ∆xµ∆xν = 0&quot;
+      },
+      {
+        &quot;line_start&quot;: 1672,
+        &quot;line_end&quot;: 1672,
+        &quot;quote&quot;: &quot;learning, and the metric tensor is subsequently extracted&quot;
+      },
+      {
+        &quot;line_start&quot;: 1673,
+        &quot;line_end&quot;: 1673,
+        &quot;quote&quot;: &quot;using external tools supplied when studying it, such as&quot;
+      },
+      {
+        &quot;line_start&quot;: 1681,
+        &quot;line_end&quot;: 1681,
+        &quot;quote&quot;: &quot;part of the learned world model, for instance as a learned&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文一致。首頁標示 arXiv:2611.03596v1，首次公開日為 2026-11-02，符合年份門檻。稿件另署 2026-11-03，未確認正式出版資訊。§III–IV 的 model-based RL agent 以預測的 immediate reward 選擇動作，屬原生任務決策，依 G04、G07 缺合格的 interpretability readout。訓練時的 latent dynamics、重建及一致性 loss 用於學習 world model，未以獨立解釋讀數決定介入。§V 與附錄 A 則提供可重用的內部表徵診斷，並從五個已凍結模型的 planner score 重建 Minkowski spacetime 的 conformal metric。§VI 明確說明 metric tensor 由外部工具事後提取，未回寫 agent 或改變其行動。依 B01、G10，主要解釋分析缺讀數驅動的模型介入，整篇列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2611.03596&quot;,
+    &quot;source_sha256&quot;: &quot;d3f842aedb666289c51147bfa1cbe22e673e6f2524ec9a0f49c0b44789c8137e&quot;,
+    &quot;source_version&quot;: &quot;sha256:d3f842aedb666289c51147bfa1cbe22e673e6f2524ec9a0f49c0b44789c8137e&quot;,
+    &quot;research_purpose&quot;: &quot;研究只接收 detector coordinates 與 quantum mutual information 衍生 reward 的 model-based RL agent，能否在學習導航任務時形成保留 spacetime causal structure 的內部表徵，並檢驗能否從其 planner memory 重建 Minkowski spacetime 的 conformal geometry。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

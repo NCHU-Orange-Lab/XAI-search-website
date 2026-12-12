@@ -2,8 +2,310 @@
   &quot;id&quot;: &quot;2611.06802&quot;,
   &quot;title&quot;: &quot;ConDR: Conservative Reachability through Neural Hamilton-Jacobi Subsolutions&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2611.06802&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2611.06802&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;ConDR 的保守 HJI 訓練目標、ConDR-MADR 的組合訓練、sampled residual bound、least-restrictive safety filter，以及跨四個動力系統的安全性與介入成本評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;取樣的時間與系統狀態、已知動力學、unsafe set 的表示，以及 SIREN 預測的 value function 與時空導數。&quot;,
+        &quot;output&quot;: &quot;ConDR 的保守 value function、預測 BRT，以及結合 differential branch、complementarity 與最佳化輔助項的訓練目標。&quot;,
+        &quot;model&quot;: &quot;三層 SIREN，每層 512 個 neurons，評估 Air3D、Air6D、Multi-vehicle 9D 與 Quadrotor 13D。&quot;,
+        &quot;timing&quot;: &quot;訓練期間依當前模型計算 physics-informed loss 並更新參數。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §III-B–D、§IV-C、§V-A、表 I（L247–320、L425–440、L442–470、L562–575）。Air3D 的 FN 比例由 DeepReach 的 0.0022±0.0004 降至 ConDR 的 0.0009±0.0018，FP 由 0.0059±0.0008 升至 0.0071±0.0006。Air6D 的 FN 由 0.0123±0.0024 降至 0.0006±0.0001，FP 由 0.0032±0.0003 升至 0.0065±0.0004。Air3D 與 Air6D 分別使用 5 與 3 個 seeds，數值為平均值±標準差。&quot;,
+        &quot;missing&quot;: &quot;HJI residual 是原生 governing equation 的訓練誤差。未提供獨立的內部診斷或梯度歸因讀數來決定訓練介入。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;ConDR 的訓練目標，以及 MADR 根據當前 value function 產生的 MPC rollout 監督訊號。&quot;,
+        &quot;output&quot;: &quot;ConDR-MADR 組合模型及其安全狀態預測。&quot;,
+        &quot;model&quot;: &quot;採用相同 SIREN 架構的 ConDR-MADR，與 ExactBC 版本的 MADR 對照。&quot;,
+        &quot;timing&quot;: &quot;訓練期間定期更新 rollout 產生的監督資料，與 ConDR loss 共同訓練。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §II-C、§IV-B–C、§V-A、表 I（L193–210、L417–440、L463–466、L569–575）。Air3D 的 FN 比例由 MADR 的 0.0266±0.0035 降至 ConDR-MADR 的 0.0172±0.0013。Air6D 由 0.0196±0.0003 降至 0.0023±0.0005。兩個系統的預測 value function 不高於真值的比例均低於單獨使用 ConDR。&quot;,
+        &quot;missing&quot;: &quot;MPC rollout 提供的是任務監督訊號，既有 MADR 流程未另外提供符合 G04、G11 的解釋讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;訓練完成的四種模型，以及 200,000 組時間與系統狀態樣本上的 HJI VI residual violation。&quot;,
+        &quot;output&quot;: &quot;sampled residual bound、違反 subsolution 條件的樣本比例，以及修正後的 BRT 占狀態空間比例。&quot;,
+        &quot;model&quot;: &quot;DeepReach、ConDR、MADR、ConDR-MADR，涵蓋四個動力系統。&quot;,
+        &quot;timing&quot;: &quot;訓練完成後進行統計估計與 BRT 範圍評估。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §III-D、§V-B、表 II（L353–376、L533–559、L576–597）。ConDR 在 Air3D、Air6D、9D、13D 的 violation 比例分別為 0.01、0.03、0.03、0.03，DeepReach 分別為 0.25、0.52、0.49、0.49。修正後 BRT 的占比分別為 ConDR 0.097、0.094、0.247、0.071，DeepReach 0.116、0.129、0.379、0.124。原文限定有限樣本統計保證的適用範圍，未宣稱取得全域證明。&quot;,
+        &quot;missing&quot;: &quot;統計量來自任務方程式的 residual violation。表 II 評估修正後的集合範圍，未將此 sampled bound 與表 III 的實際控制門檻連結，亦未報告依此修正後的碰撞率。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;不同模型預測的 value function、系統當前狀態，以及既有 nominal controller 的動作。&quot;,
+        &quot;output&quot;: &quot;經安全控制器決定的連續控制動作、閉環碰撞率與介入比例。&quot;,
+        &quot;model&quot;: &quot;DeepReach、ConDR、MADR、ConDR-MADR 搭配 least-restrictive safety filter，另設 No filter 對照。&quot;,
+        &quot;timing&quot;: &quot;模擬推論期間跨控制步反覆取得系統狀態並決定當步控制輸出。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §V-C、表 III（L598–646）。每個 seed 使用 400 個共同起始狀態。未經安全驗證的起始狀態下，依 Air3D、Air6D、9D、13D 順序，ConDR 碰撞率為 0.047±0.005、0.096±0.010、0.042±0.003、0.052±0.007，DeepReach 為 0.083±0.043、0.118±0.008、0.126±0.005、0.081±0.003，No filter 為 0.265、0.182、0.155、0.085。13D 的 ConDR 介入比例為 0.014，DeepReach 為 0.006。ConDR-MADR 相較 MADR 在全部八種評測情境中有五種碰撞率下降、一種持平、兩種上升。&quot;,
+        &quot;missing&quot;: &quot;具有實際閉環控制及獨立效果指標，但介入判定依據是最終 value function。空間梯度用於原生控制求解，未經獨立歸因或中介狀態診斷。依 G03，仍缺合格內部讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;不同安全 margin、訓練目標元件組合、model mismatch 情境及 BRT 門檻下的模型預測。&quot;,
+        &quot;output&quot;: &quot;碰撞率、介入比例、IoU、FN、FP、subsolution violation 及相同 FN 目標下的 BRT 占比。&quot;,
+        &quot;model&quot;: &quot;Air3D、Air6D 的 ConDR 與比較模型，另於 Air3D 執行 loss ablation。&quot;,
+        &quot;timing&quot;: &quot;訓練變體完成後進行 robustness、ablation 與 matched-safety 評估。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §V-D–F、圖 3–4、表 IV–V（L650–693、L789–804、L839–869）。圖 3 顯示增加 margin 可提高 model mismatch 耐受性，同時降低 IoU。表 IV 的退化設定在 Air3D 上 FP 為 1.0000、IoU 為 0.086、碰撞率為 0.348±0.024，完整 ConDR 分別為 0.0071、0.929、0.000±0.000。表 V 在 FN ≤ 0.01 時，Air3D 的 BRT 占比為 ConDR 0.0882±0.0003、DeepReach 0.0900±0.0008。Air6D 分別為 0.0763±0.0004、0.0760±0.0002，ConDR 略高。&quot;,
+        &quot;missing&quot;: &quot;表 IV 為訓練設計消融，圖 3、圖 4 與表 V 為參數或輸出門檻比較。未提供在相同介入操作下替換合格內部讀數的對照，亦無法由這些比較建立新的解釋讀數驅動迴路。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;缺少由模型內部表徵、具有獨立診斷用途的梯度歸因、內建中介概念或其他合格 interpretability readout 驅動介入的證據。原文已驗證模型預測與閉環控制效果，但 HJI residual、最終 value function 及求解控制動作所需的空間梯度均屬原有任務計算。另未驗證將 sampled residual bound 直接用作安全控制門檻後的閉環成效。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.01&quot;,
+        &quot;relation&quot;: &quot;計算形式相近，未符合定義&quot;,
+        &quot;reason&quot;: &quot;§II-B、§III-C 與 §V-C 使用 automatic differentiation 取得 value function 的導數，以計算 HJI residual 或求取控制動作。未將導數轉為個別輸入元素或內部元件的歸因分數，再據此選擇介入對象。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.13&quot;,
+        &quot;relation&quot;: &quot;物理語義相近，未符合讀取位置&quot;,
+        &quot;reason&quot;: &quot;value function 具有明確的安全性語義，但它是 SIREN 所擬合與評估的最終任務輸出。原文未辨識另一個由模型架構提供、供控制器讀取的中介概念或原型。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/becomes objective&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§III-C 將 HJI residual 與 obstacle branch 的偏差納入訓練目標。其用途可對照 becomes objective，但缺合格的上游解釋讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/loss term&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;ConDR 的三項 loss 與 ConDR-MADR 額外採用的 MPC 監督均直接作用於訓練目標。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/threshold gate&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§V-C 的安全控制器依 value function 的最終預測決定是否介入，具有明確的門檻決策與閉環效果。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/continuous output correction&quot;,
+        &quot;label_zh&quot;: &quot;連續輸出修正&quot;,
+        &quot;description_zh&quot;: &quot;推論時直接改寫模型或決策系統交付的連續控制動作或回歸值，對應 mech.06 的輸出介入操作，直接寫入面記為 M2/output selection。&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;安全控制器實際改變連續控制輸出，符合 B17 的連續輸出修正操作。G03 所要求的合格內部讀數仍然欠缺。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/output selection&quot;,
+        &quot;label_zh&quot;: &quot;輸出選擇&quot;,
+        &quot;description_zh&quot;: &quot;推論時直接決定交付的輸出，包括選擇候選、停止生成、拒答或修正連續控制動作與回歸值。&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;§V-C 的直接介入位置是當步交付的控制動作，可對照 mech.06。表 III 量測介入後的碰撞率與介入比例。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;ConDR: Conservative Reachability through Neural&quot;
+      },
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;Hamilton–Jacobi Subsolutions&quot;
+      },
+      {
+        &quot;line_start&quot;: 99,
+        &quot;line_end&quot;: 99,
+        &quot;quote&quot;: &quot;arXiv:2611.06802v2  [cs.RO]  18 Nov 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 171,
+        &quot;line_end&quot;: 171,
+        &quot;quote&quot;: &quot;DeepReach [3] represents the value function with a SIREN,&quot;
+      },
+      {
+        &quot;line_start&quot;: 189,
+        &quot;line_end&quot;: 189,
+        &quot;quote&quot;: &quot;of the value function needed to evaluate the Hamiltonian and&quot;
+      },
+      {
+        &quot;line_start&quot;: 190,
+        &quot;line_end&quot;: 190,
+        &quot;quote&quot;: &quot;recover the control policy, are obtained through automatic&quot;
+      },
+      {
+        &quot;line_start&quot;: 231,
+        &quot;line_end&quot;: 231,
+        &quot;quote&quot;: &quot;ConDR constructs the output of the neural network to have a&quot;
+      },
+      {
+        &quot;line_start&quot;: 268,
+        &quot;line_end&quot;: 268,
+        &quot;quote&quot;: &quot;ConDR trains Vθ toward Vϵ using the losses below.&quot;
+      },
+      {
+        &quot;line_start&quot;: 294,
+        &quot;line_end&quot;: 294,
+        &quot;quote&quot;: &quot;The full objective is then&quot;
+      },
+      {
+        &quot;line_start&quot;: 295,
+        &quot;line_end&quot;: 295,
+        &quot;quote&quot;: &quot;L = wdiffLdiff + wdegLdeg + woptLopt, (15)&quot;
+      },
+      {
+        &quot;line_start&quot;: 357,
+        &quot;line_end&quot;: 357,
+        &quot;quote&quot;: &quot;ϵτ. Theorem 1 concerns the exact subsolution Vϵ but, in&quot;
+      },
+      {
+        &quot;line_start&quot;: 358,
+        &quot;line_end&quot;: 358,
+        &quot;quote&quot;: &quot;practice, a trained neural network can only satisfy the residual&quot;
+      },
+      {
+        &quot;line_start&quot;: 418,
+        &quot;line_end&quot;: 418,
+        &quot;quote&quot;: &quot;We compare against the baselines DeepReach and MADR&quot;
+      },
+      {
+        &quot;line_start&quot;: 420,
+        &quot;line_end&quot;: 420,
+        &quot;quote&quot;: &quot;ConDR-MADR as a composition of ConDR and MADR&quot;
+      },
+      {
+        &quot;line_start&quot;: 421,
+        &quot;line_end&quot;: 421,
+        &quot;quote&quot;: &quot;which combines the MADR MPC training signal with our&quot;
+      },
+      {
+        &quot;line_start&quot;: 544,
+        &quot;line_end&quot;: 544,
+        &quot;quote&quot;: &quot;and does not hold globally as Corollary 1 requires, we can still&quot;
+      },
+      {
+        &quot;line_start&quot;: 565,
+        &quot;line_end&quot;: 565,
+        &quot;quote&quot;: &quot;System Model IoU ↑ FN ↓ FP ↓ frac(Vθ ≤ Vtrue) ↑ max(Vθ − g) ↓&quot;
+      },
+      {
+        &quot;line_start&quot;: 567,
+        &quot;line_end&quot;: 567,
+        &quot;quote&quot;: &quot;DeepReach 0.939 ± 0.008 0.0022 ± 0.0004 0.0059 ± 0.0008 0.659 ± 0.016 +0.018&quot;
+      },
+      {
+        &quot;line_start&quot;: 568,
+        &quot;line_end&quot;: 568,
+        &quot;quote&quot;: &quot;ConDR 0.929 ± 0.004 0.0009 ± 0.0018 0.0071 ± 0.0006 0.959 ± 0.005 −0.005&quot;
+      },
+      {
+        &quot;line_start&quot;: 572,
+        &quot;line_end&quot;: 572,
+        &quot;quote&quot;: &quot;DeepReach 0.950 ± 0.002 0.0123 ± 0.0024 0.0032 ± 0.0003 0.466 ± 0.096 +0.028&quot;
+      },
+      {
+        &quot;line_start&quot;: 573,
+        &quot;line_end&quot;: 573,
+        &quot;quote&quot;: &quot;ConDR 0.924 ± 0.004 0.0006 ± 0.0001 0.0065 ± 0.0004 0.994 ± 0.001 −0.002&quot;
+      },
+      {
+        &quot;line_start&quot;: 574,
+        &quot;line_end&quot;: 574,
+        &quot;quote&quot;: &quot;MADR 0.933 ± 0.006 0.0196 ± 0.0003 0.0040 ± 0.0005 0.529 ± 0.008 +0.045&quot;
+      },
+      {
+        &quot;line_start&quot;: 575,
+        &quot;line_end&quot;: 575,
+        &quot;quote&quot;: &quot;ConDR-MADR 0.936 ± 0.003 0.0023 ± 0.0005 0.0052 ± 0.0003 0.930 ± 0.001 −0.004&quot;
+      },
+      {
+        &quot;line_start&quot;: 584,
+        &quot;line_end&quot;: 584,
+        &quot;quote&quot;: &quot;DeepReach ConDR MADR ConDR- MADR&quot;
+      },
+      {
+        &quot;line_start&quot;: 597,
+        &quot;line_end&quot;: 597,
+        &quot;quote&quot;: &quot;Shift. vol. ↓ 0.124 0.071 0.170 0.097&quot;
+      },
+      {
+        &quot;line_start&quot;: 599,
+        &quot;line_end&quot;: 599,
+        &quot;quote&quot;: &quot;We deploy each learned value function as least-restrictive&quot;
+      },
+      {
+        &quot;line_start&quot;: 616,
+        &quot;line_end&quot;: 616,
+        &quot;quote&quot;: &quot;and report the collision and intervention rate.&quot;
+      },
+      {
+        &quot;line_start&quot;: 620,
+        &quot;line_end&quot;: 620,
+        &quot;quote&quot;: &quot;CLOSED-LOOP SAFETY FILTERING: COLLISION RATE (MEAN ± STD) /&quot;
+      },
+      {
+        &quot;line_start&quot;: 621,
+        &quot;line_end&quot;: 621,
+        &quot;quote&quot;: &quot;INTERVENTION FRACTION, 400 STARTS PER SEED.&quot;
+      },
+      {
+        &quot;line_start&quot;: 634,
+        &quot;line_end&quot;: 634,
+        &quot;quote&quot;: &quot;Method Air3D Air6D 9D 13D&quot;
+      },
+      {
+        &quot;line_start&quot;: 635,
+        &quot;line_end&quot;: 635,
+        &quot;quote&quot;: &quot;No filter .265 .182 .155 .085&quot;
+      },
+      {
+        &quot;line_start&quot;: 636,
+        &quot;line_end&quot;: 636,
+        &quot;quote&quot;: &quot;DeepReach .083±.043 /.094 .118±.008 /.069 .126±.005 /.052 .081±.003 /.006&quot;
+      },
+      {
+        &quot;line_start&quot;: 637,
+        &quot;line_end&quot;: 637,
+        &quot;quote&quot;: &quot;ConDR .047±.005 /.088 .096±.010 /.071 .042±.003 /.052 .052±.007 /.014&quot;
+      },
+      {
+        &quot;line_start&quot;: 638,
+        &quot;line_end&quot;: 638,
+        &quot;quote&quot;: &quot;MADR .219±.014 /.093 .132±.017 /.070 .122±.003 /.052 .079±.001 /.012&quot;
+      },
+      {
+        &quot;line_start&quot;: 639,
+        &quot;line_end&quot;: 639,
+        &quot;quote&quot;: &quot;ConDR-MADR .201±.018 /.093 .137±.007 /.067 .073±.012 /.053 .079±.001 /.013&quot;
+      },
+      {
+        &quot;line_start&quot;: 664,
+        &quot;line_end&quot;: 664,
+        &quot;quote&quot;: &quot;DeepReach. The right column shows that the IoU falls roughly&quot;
+      },
+      {
+        &quot;line_start&quot;: 848,
+        &quot;line_end&quot;: 848,
+        &quot;quote&quot;: &quot;† ✓ ✓ – – 0 0.086 0.0000 1.0000 1.000 0.000 0.348 ± 0.024&quot;
+      },
+      {
+        &quot;line_start&quot;: 854,
+        &quot;line_end&quot;: 854,
+        &quot;quote&quot;: &quot;ConDR ✓ ✓ ✓ ✓ 0.02 0.929 0.0009 0.0071 0.959 0.012 0.000 ± 0.000&quot;
+      },
+      {
+        &quot;line_start&quot;: 880,
+        &quot;line_end&quot;: 880,
+        &quot;quote&quot;: &quot;its closed-loop collision rates in five out of eight settings.&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目與正文題名一致，僅 Hamilton-Jacobi 的連字號形式不同。書目首次公開年為 2026，首頁確認所附版本為 2026 年 11 月 18 日的 arXiv v2，符合年份門檻。未提供正式出版資訊。ConDR 與 ConDR-MADR 均有完整的訓練及閉環控制實驗，但未建立合格的 interpretability readout。§III 的 HJI residual 由 value function 及其時空導數依 governing equation 計算，直接構成 physics-informed 訓練目標，未對輸入元素或模型元件進行歸因。ConDR-MADR 另沿用 MADR 的 MPC rollout 監督。§V-C 的安全介入由模型最終輸出的 value function 決定是否觸發，其空間梯度用於求取控制動作，未另作歸因或內部狀態診斷。§V-B 的 residual bound 用於估計修正後的 BRT 範圍，§V-F 則掃描輸出門檻比較安全性。這些設定均未提供獨立的合格內部讀數。依 G03、G04、G06、G11 與讀數界線，保留可重用的控制流程、訓練目標及驗證方法，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2611.06802&quot;,
+    &quot;source_sha256&quot;: &quot;28ccce7704f77cf1bc5ff0eeb7e3f536135eedc5310d3f2017f528ff7aae5fbe&quot;,
+    &quot;source_version&quot;: &quot;sha256:28ccce7704f77cf1bc5ff0eeb7e3f536135eedc5310d3f2017f528ff7aae5fbe&quot;,
+    &quot;research_purpose&quot;: &quot;改善 neural Hamilton–Jacobi reachability 的安全性，降低將不安全狀態誤判為安全的風險，並評估保守估計對閉環碰撞率、介入比例、BRT 範圍及 model mismatch 耐受性的影響。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

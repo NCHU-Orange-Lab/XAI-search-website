@@ -2,8 +2,454 @@
   &quot;id&quot;: &quot;2611.05515&quot;,
   &quot;title&quot;: &quot;TSFM Meets LLM: Context as Covariates&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2611.05515&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2611.05515&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;CoCo 的 forecast covariate 與 confidence covariate、依下游預測改善計算的 GRPO reward、Chronos2 分階段微調、合成多模態資料生成、文字表徵 linear probes，以及跨領域預測與可靠性評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;真實時間序列的數值、時間戳記、領域描述及抽樣視窗。訓練用合成註記可參考視窗內的未來數值。&quot;,
+        &quot;output&quot;: &quot;逐時間戳記的合成文字註記，以及與數值序列配對的多模態訓練資料。&quot;,
+        &quot;model&quot;: &quot;Qwen3-30B-A3B-Instruct-2507 生成文字，後續用於 Qwen3-4B-Instruct-2507 與 Chronos2 的分階段訓練。&quot;,
+        &quot;timing&quot;: &quot;模型微調前建構資料，另以真實 FNSPID 註記及其他資料進行訓練與比較。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4、§6、附錄 E.2、I.1、表 10、24（L182–216、L218–223、L418–421、L1445–1452、L1474–1514、L2173–2187、L2331–2366）。表 10 記載訓練資料共 36,968 個資料集、12,553,638 筆樣本，其中 FNSPID 為 142 個資料集、140,977 筆樣本。表 24 在 38 個設定比較獨立 Qwen3-4B 預測，僅真實文字、僅合成文字、兩者混合的整體標準化 MAE 分別為 1.140、1.087、1.078，TimeMMD MAE 分別為 1.528、1.365、1.354，FNSPID MAE 分別為 0.891、0.903、0.894。&quot;,
+        &quot;missing&quot;: &quot;資料生成由抽樣視窗和外部數值條件決定，未使用合格內部讀數 steer 生成器或篩選資料。表 27 的 probe 分析僅提供設計動機，未呈現依 probe 數值決定訓練資料成員的流程。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;歷史數值、文字註記、LLM 產生的各次預測、真實未來數值，以及凍結 Chronos2 在有無 forecast covariate 時的預測結果。&quot;,
+        &quot;output&quot;: &quot;依相對預測誤差計算的 GRPO reward、群組標準化 advantage，以及更新後的 Qwen3-4B LoRA。&quot;,
+        &quot;model&quot;: &quot;Qwen3-4B-Instruct-2507 為被微調模型，預訓練 Chronos2 為固定的下游預測模型。&quot;,
+        &quot;timing&quot;: &quot;第一階段微調，每個 prompt 產生 8 次 rollout。此階段 reward 不納入 confidence covariate。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5 式 (7)、附錄 E.1、圖 10、表 22、24（L327–349、L396–398、L1379–1389、L1430–1433、L2150–2160、L2173–2187）。圖 10 顯示平均訓練 reward 隨訓練上升。表 24 在 38 個設定中，supervised fine-tuning 的獨立 LLM 整體 MAE 為 1.187，無文字 CoCo 微調為 1.172，使用真實與合成文字的 CoCo 微調為 1.078。表 22 顯示僅微調 LLM 時，加入 Mt 的 Chronos2 MAE 為 0.978，再加入 Ct 為 0.964。&quot;,
+        &quot;missing&quot;: &quot;reward 比較下游模型的最終任務誤差，未讀取其內部計算。被更新的是 LLM，亦不符合只對被改動模型自身進行輸入擾動歸因的例外。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;每筆歷史時間序列及文字註記對應的 LLM 完整數值預測。以預測中位數建構 Mt，以逐未來時點的 rollout 變異數除以歷史變異數建構 Ct。&quot;,
+        &quot;output&quot;: &quot;與歷史數值串接的 forecast covariate 和 confidence covariate，以及由 Chronos2 產生的最終數值預測。&quot;,
+        &quot;model&quot;: &quot;主要組合為微調後的 Qwen3-4B-Instruct-2507 與 Chronos2。附錄另測 GPT-OSS-120B、Qwen3-30B、Gemma3-27B、未微調 Qwen3-4B，以及 Toto、Moirai 和不同微調狀態的 Chronos2。&quot;,
+        &quot;timing&quot;: &quot;第二階段訓練前預先為每筆資料產生 covariates，推論時對當下輸入生成多次預測並組合成額外數值通道。預設信心通道使用 5 次 rollout。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5 式 (5)–(6)、圖 4、表 3、22–23、25–26、附錄 I.2（L279–326、L514–545、L1402–1404、L2150–2172、L2191–2224、L2228–2272、L2367–2399）。表 22 在 38 個設定比較僅 Mt 與 Mt 加 Ct 的標準化 MAE，完全未微調為 1.028、1.110，僅微調 LLM 為 0.978、0.964，僅微調 Chronos2 為 0.956、0.955，兩者依序微調為 0.954、0.947。表 3 以未微調單模態 Chronos2 為基準，雙微調的改善分別為 2.6% 與 3.36%。表 23 在 30 個資料集的 64–16 設定中，5、9、15 次 rollout 的 MAE 依序為 0.845、0.845、0.846。表 25 在 Media Cloud 64–16 設定中，微調 Qwen3-4B 搭配微調 Chronos2 的單模態、僅 Mt、Mt 加 Ct 結果為 0.824、0.815、0.809，搭配 Moirai 則為 0.843、0.841、0.845。表 26 的 30 個 64–16 設定中，Toto、Toto MV、Toto 加 Mt、Toto 加兩個 covariates 的平均 MAE 分別為 0.890、0.908、0.889、0.882。&quot;,
+        &quot;missing&quot;: &quot;Mt 與 Ct 均由 LLM 最終數值輸出構成。原文雖有信心通道的獨立消融，仍缺由內部表徵估計信心的讀數。Chronos2 依任務訓練學習利用通道，未見其他合格讀數參與控制。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;已微調 LLM 預先產生的 Mt、Ct、歷史數值及真實未來序列。&quot;,
+        &quot;output&quot;: &quot;以預測 MSE 訓練的 Chronos2 LoRA，以及部署時合併後的預測模型。&quot;,
+        &quot;model&quot;: &quot;Chronos2，基礎權重凍結，更新 rank-8 LoRA。&quot;,
+        &quot;timing&quot;: &quot;第一階段 LLM 收斂後進行第二階段訓練，使用預先生成的 covariates，依保留驗證集 MAE 選擇模型。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5、附錄 E.1、表 28（L399–414、L1402–1422、L2299–2310）。表 28 在全部 95 個設定中，兩個模型依序微調的平均 MAE 為 0.719，僅微調 LLM 為 0.732，僅微調 M-TSFM 為 0.724。相對全部基線的平均排名依序為 5.24、6.44、7.16。&quot;,
+        &quot;missing&quot;: &quot;MSE 以真實未來數值為目標，Mt、Ct 是由完成預測產生的輸入特徵。未見合格內部讀數直接決定 loss、參數更新範圍或資料生成。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;真實與合成文字註記的 LLM context embeddings，以及真實未來序列的方向、幅度三分組與最大值位置分組標籤。&quot;,
+        &quot;output&quot;: &quot;三種未來統計量的 linear probe 預測準確率，用來比較註記生成策略。&quot;,
+        &quot;model&quot;: &quot;LLM 文字 embeddings 上的 linear probes。表 27 未列明提供 embeddings 的具體 checkpoint 或層位。&quot;,
+        &quot;timing&quot;: &quot;附錄 H 的合成註記策略診斷，與主方法的訓練及推論控制分開。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 表 27（L2276–2298）。依方向、幅度三分組、最大值位置分組順序，Media Cloud 真實註記的準確率為 0.533、0.344、0.301，FNSPID 真實註記為 0.544、0.340、0.279。使用未來真值生成的合成註記為 0.555、0.316、0.272，僅使用歷史生成的合成註記為 0.491、0.376、0.346。僅使用歷史的版本在方向指標較低，另外兩項較高。&quot;,
+        &quot;missing&quot;: &quot;依 G07，probe 預測外部未來統計量，未證明其監督目標為模型內部性質。依 G10、G11，這組結果僅分析註記差異及支持設計動機，未呈現依 probe 分數進行的介入或介入後任務效果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;真實與合成註記所推得的未來描述、真實未來描述、外部 BERT embeddings，以及合成 SARIMA 時間序列案例的文字 sentiment 特徵。&quot;,
+        &quot;output&quot;: &quot;文字表徵的 cosine similarity、Euclidean distance、分布視覺化，以及真實與合成註記訓練的 SARIMA 測試 MAE 比較。&quot;,
+        &quot;model&quot;: &quot;BERT、Sentence Transformer 與 SARIMA 類模型。&quot;,
+        &quot;timing&quot;: &quot;資料生成策略的離線驗證及理論假設檢驗。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4、附錄 B–C、圖 3、8、9、表 7（L190–216、L242–250、L1059–1067、L1165–1176、L1202–1227、L1228–1251、L1275–1281、L1295–1314）。表 7 所有領域的真實與合成描述相對真實未來描述之平均 Euclidean distance 分別為 0.3715、0.3774，差值為 +0.0059。圖 3 與附錄 C 報告合成玩具資料中 TRTR 與 TSTR 的 MAE 相近，所附文字未列出兩者精確數值。&quot;,
+        &quot;missing&quot;: &quot;外部 encoder 的表徵距離用於資料品質分析，未控制被評估模型。SARIMA 使用外部 Sentence Transformer 估計的 sentiment，依 G05 缺同系統內部讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Media Cloud、FNSPID、TimeMMD 的數值與文字資料，以及 Context-Is-Key benchmark 的文字條件與預測任務。&quot;,
+        &quot;output&quot;: &quot;標準化 MAE、平均排名、ELO、配對 Wilcoxon 檢定、MASE 與 RCRPS。&quot;,
+        &quot;model&quot;: &quot;完整 CoCo、獨立 Qwen3-4B、Chronos2，以及 27 個涵蓋單模態、多模態、zero-shot 與微調的基線設定。&quot;,
+        &quot;timing&quot;: &quot;保留資料上的跨領域評測，主比較涵蓋 30 個資料集、95 個設定。Context-Is-Key 另行評估固定 reasoning prompt。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §6、附錄 D、F、H、表 1–2、4、8、11、13–20（L415–437、L441–493、L608–641、L1315–1353、L1597–1629、L1636–1701、L1746–2139）。表 1 的整體標準化 MAE 為 CoCo 0.719、TiRex1 0.735、zero-shot Chronos2 0.745、GPT-4o 0.836。CoCo 對前三個所列基線分別勝 60/95、81/95、85/95，Wilcoxon p 分別為 5.0e-04、2.0e-12、8.9e-15。表 2 的微調 Chronos2 與 Chronos2 MV 分別為 0.738、0.734。表 8 的平均 RCRPS 為原始 Qwen3-4B 0.358±0.031、原始模型加 reasoning 0.189±0.036、微調模型 0.301±0.027、微調模型加 reasoning 0.161±0.013、單模態 Chronos2 0.265±0.016、完整 CoCo 加 reasoning 0.256±0.017。RCRPS 越低越好。表 20 在 Media Cloud 30 個設定中，CoCo 與 GPT-5 的平均 MAE 分別為 0.623、0.638，CoCo 勝 21/30。&quot;,
+        &quot;missing&quot;: &quot;主結果已驗證最終預測改善，但驅動該改善的 covariates 缺合格內部讀數。Context-Is-Key 的 reasoning prompt 為固定條件，未見另行評讀中間 CoT 並依評讀結果控制預測的設定。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;LLM 預測有無文字時的誤差、rollout 變異數、真實或誤導性文字，以及不同隨機種子和推論模型。&quot;,
+        &quot;output&quot;: &quot;文字效用與信心的關聯分析、錯誤文字造成的預測退化、隨機性穩定度和單筆推論延遲。&quot;,
+        &quot;model&quot;: &quot;CoCo、微調 Chronos2、獨立 LLM 與其他 TSFM 基線。&quot;,
+        &quot;timing&quot;: &quot;主要預測完成後的可靠性、穩定度與成本評測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §6–7、附錄 G–H、圖 7、表 5–6、12、21、29（L524–539、L592–607、L651–655、L1255–1274、L1702–1742、L2140–2149、L2311–2326）。表 21 在 1,000 筆合成樣本中，微調 Chronos2、誤導文字 CoCo、真實趨勢文字 CoCo 的 MAE 分別為 2.929、3.025、2.802。表 12 在 95 個設定的整體 MAE 平均值與標準差為個別 LLM rollout 0.7787±0.0489、每組五次 rollout 的中位數預測 0.7860±0.0044、CoCo 0.7194±0.0001。表 29 在單張 H100、64–16 設定、128 筆樣本、batch size 16 下，CoCo 與 Chronos2 延遲分別為 280.07±21.96 和 11.43±7.18 ms/sample。&quot;,
+        &quot;missing&quot;: &quot;圖 7 的文字效用依真值計算，僅供事後分組。作者在 §7 明示文字可靠性評估為未來工作，尚未實作依可靠性決定是否採用文字的控制機制，也沒有此機制改善誤導文字情境的實驗結果。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;主要訓練和推論流程均缺合格內部讀數。附錄的 linear probes 具有可重用的表徵診斷形式，但預測目標是外部未來時間序列統計，且未形成 probe 驅動的控制決策、介入與下游效果驗證。作者尚未實作依文字可靠性決定是否採用文字資訊的控制機制。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;pi&quot;,
+      &quot;U&quot;,
+      &quot;E&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;read.11&quot;,
+        &quot;relation&quot;: &quot;用途相近，讀數來源不符&quot;,
+        &quot;reason&quot;: &quot;§5 式 (6) 的 Ct 表示逐時點預測信心，但其分子是多次 LLM 最終數值預測的變異數，分母是歷史序列變異數。附錄 I.2 確認 LLM 直接輸出預測數值，未由中間層狀態估計不確定性。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.05&quot;,
+        &quot;relation&quot;: &quot;診斷形式相近，使用範圍不符&quot;,
+        &quot;reason&quot;: &quot;表 27 在 LLM 的文字 context embeddings 上使用 linear probes，預測方向、幅度分組與最大值位置。依 G07，這些目標屬外部世界預測，且 probe 僅用於分析合成註記，未驅動介入。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.10&quot;,
+        &quot;relation&quot;: &quot;統計形式相近，來源與用途不符&quot;,
+        &quot;reason&quot;: &quot;圖 8 與表 7 使用現成 BERT embeddings 的 cosine similarity 和 Euclidean distance 驗證合成註記，未用於控制預測模型。主要方法的 rollout 統計則取自最終預測，依 G04、G05 均不能直接列為合格內部統計。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/input / context&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;圖 4 與式 (5)–(6) 將 Mt、Ct 與歷史數值沿特徵維度串接，構成 Chronos2 的多變量輸入。實際輸入改動及其預測效果均有量化證據。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/reward / preference signal&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;式 (7) 以 Chronos2 加入 Mt 前後相對於真值的預測誤差計算 GRPO reward，進而更新 Qwen3-4B 的 LoRA。該 reward 依賴最終任務輸出，缺合格讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/becomes objective&quot;,
+        &quot;relation&quot;: &quot;訓練操作相近&quot;,
+        &quot;reason&quot;: &quot;第一階段將預測改善轉為 GRPO reward 及 advantage。第二階段以預先產生的 covariates 作為輸入，最小化對真值的 MSE。兩階段均未確認有合格內部讀數進入訓練目標。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/augment data&quot;,
+        &quot;relation&quot;: &quot;資料操作相符&quot;,
+        &quot;reason&quot;: &quot;§4 與附錄 E.2 使用 Qwen3-30B 為既有數值序列生成文字註記，擴充多模態訓練資料。生成條件來自時間序列與領域資訊，未見由 interpretability readout 決定生成內容，故不構成 B20 正式設定。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/gradient update&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;附錄 E.1 確認兩階段均凍結基礎權重，分別透過 GRPO 與 MSE 更新 LLM 和 Chronos2 的 LoRA。模型更新已實作，但缺少合格讀數與更新決策的連結。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;TSFM Meets LLM: Context as Covariates&quot;
+      },
+      {
+        &quot;line_start&quot;: 44,
+        &quot;line_end&quot;: 44,
+        &quot;quote&quot;: &quot;40th Conference on Neural Information Processing Systems (NeurIPS 2026).&quot;
+      },
+      {
+        &quot;line_start&quot;: 45,
+        &quot;line_end&quot;: 45,
+        &quot;quote&quot;: &quot;arXiv:2611.05515v1  [cs.LG]  3 Nov 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 195,
+        &quot;line_end&quot;: 195,
+        &quot;quote&quot;: &quot;For each dataset, we randomly sample windows of fixed length and provide the numerical values,&quot;
+      },
+      {
+        &quot;line_start&quot;: 196,
+        &quot;line_end&quot;: 196,
+        &quot;quote&quot;: &quot;timestamps, and dataset description to an LLM (Qwen3-30B-A3B-Instruct-2507 [9], referred&quot;
+      },
+      {
+        &quot;line_start&quot;: 222,
+        &quot;line_end&quot;: 222,
+        &quot;quote&quot;: &quot;reflecting the use of future information by&quot;
+      },
+      {
+        &quot;line_start&quot;: 300,
+        &quot;line_end&quot;: 300,
+        &quot;quote&quot;: &quot;brown) and a rollout-based confidence covariate Ct (Equation 6, maroon), which are concatenated&quot;
+      },
+      {
+        &quot;line_start&quot;: 301,
+        &quot;line_end&quot;: 301,
+        &quot;quote&quot;: &quot;with X H t and passed to Chronos2 for multivariate forecasting.&quot;
+      },
+      {
+        &quot;line_start&quot;: 305,
+        &quot;line_end&quot;: 305,
+        &quot;quote&quot;: &quot;The future portion carries the LLM’s median forecast directly.&quot;
+      },
+      {
+        &quot;line_start&quot;: 311,
+        &quot;line_end&quot;: 311,
+        &quot;quote&quot;: &quot;Nrollouts independent rollouts for the same multimodal input sample&quot;
+      },
+      {
+        &quot;line_start&quot;: 317,
+        &quot;line_end&quot;: 317,
+        &quot;quote&quot;: &quot;dividing by σ2(X H t ) makes ct+j scale invariant.&quot;
+      },
+      {
+        &quot;line_start&quot;: 319,
+        &quot;line_end&quot;: 319,
+        &quot;quote&quot;: &quot;Small ct+j indicates higher LLM confidence at step t + j.&quot;
+      },
+      {
+        &quot;line_start&quot;: 330,
+        &quot;line_end&quot;: 330,
+        &quot;quote&quot;: &quot;We fine-tune the LLM with GRPO [55] to produce forecast covariates with&quot;
+      },
+      {
+        &quot;line_start&quot;: 335,
+        &quot;line_end&quot;: 335,
+        &quot;quote&quot;: &quot;error a meaningful reward signal.&quot;
+      },
+      {
+        &quot;line_start&quot;: 396,
+        &quot;line_end&quot;: 396,
+        &quot;quote&quot;: &quot;confidence covariate Ct is excluded from reward computation due to the cost of additional rollouts.&quot;
+      },
+      {
+        &quot;line_start&quot;: 399,
+        &quot;line_end&quot;: 399,
+        &quot;quote&quot;: &quot;Following LLM fine-tuning, we pre-generate the full covariate set&quot;
+      },
+      {
+        &quot;line_start&quot;: 401,
+        &quot;line_end&quot;: 401,
+        &quot;quote&quot;: &quot;tuned by minimizing the MSE between its covariate-conditioned forecast and the ground truth:&quot;
+      },
+      {
+        &quot;line_start&quot;: 444,
+        &quot;line_end&quot;: 444,
+        &quot;quote&quot;: &quot;CoCo (Ours) 0.809 0.907 0.811 0.567 0.613 0.672 0.446 0.453 0.678 1.329 0.719 5.24 1838 – –&quot;
+      },
+      {
+        &quot;line_start&quot;: 446,
+        &quot;line_end&quot;: 446,
+        &quot;quote&quot;: &quot;TiRex1 0.835 0.915 0.824 0.580 0.616 0.696 0.450 0.450 0.738 1.352 0.735 7.26 1750 60/95 5.0e-04&quot;
+      },
+      {
+        &quot;line_start&quot;: 447,
+        &quot;line_end&quot;: 447,
+        &quot;quote&quot;: &quot;Chronos2 0.847 0.942 0.832 0.590 0.631 0.701 0.461 0.462 0.718 1.362 0.745 10.18 1643 81/95 2.0e-12&quot;
+      },
+      {
+        &quot;line_start&quot;: 473,
+        &quot;line_end&quot;: 473,
+        &quot;quote&quot;: &quot;Chronos2 0.851 0.924 0.810 0.583 0.637 0.670 0.460 0.469 0.675 1.389 0.738 9.18 1677 64/95 1.2e-05&quot;
+      },
+      {
+        &quot;line_start&quot;: 480,
+        &quot;line_end&quot;: 480,
+        &quot;quote&quot;: &quot;Chronos2 MV 0.845 0.905 0.834 0.573 0.625 0.697 0.462 0.461 0.702 1.334 0.734 8.02 1714 68/95 1.8e-05&quot;
+      },
+      {
+        &quot;line_start&quot;: 517,
+        &quot;line_end&quot;: 517,
+        &quot;quote&quot;: &quot;Both θLLM and θM−TSFM 2.6 3.36&quot;
+      },
+      {
+        &quot;line_start&quot;: 538,
+        &quot;line_end&quot;: 538,
+        &quot;quote&quot;: &quot;confidently wrong covariates. This demonstrates that Ct acts as an effective gating mechanism,&quot;
+      },
+      {
+        &quot;line_start&quot;: 602,
+        &quot;line_end&quot;: 602,
+        &quot;quote&quot;: &quot;relative MAE improvement of the LLM forecast when the context St is provided versus withheld.&quot;
+      },
+      {
+        &quot;line_start&quot;: 651,
+        &quot;line_end&quot;: 651,
+        &quot;quote&quot;: &quot;As future work, we aim to add a text reliability&quot;
+      },
+      {
+        &quot;line_start&quot;: 652,
+        &quot;line_end&quot;: 652,
+        &quot;quote&quot;: &quot;assessment step to CoCo to improve the unimodal forecast only when text is useful and not misleading.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1304,
+        &quot;line_end&quot;: 1304,
+        &quot;quote&quot;: &quot;All domains 0.3715 0.3774 +0.0059&quot;
+      },
+      {
+        &quot;line_start&quot;: 1314,
+        &quot;line_end&quot;: 1314,
+        &quot;quote&quot;: &quot;representation space used is the unit normalized BERT embedding space.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1320,
+        &quot;line_end&quot;: 1320,
+        &quot;quote&quot;: &quot;Qwen3-4b (CoCo Fine-tuned) + Reasoning 0.161 ± 0.013&quot;
+      },
+      {
+        &quot;line_start&quot;: 1322,
+        &quot;line_end&quot;: 1322,
+        &quot;quote&quot;: &quot;CoCo (Fine-tuned + Reasoning) 0.256 ± 0.017&quot;
+      },
+      {
+        &quot;line_start&quot;: 1385,
+        &quot;line_end&quot;: 1385,
+        &quot;quote&quot;: &quot;against the frozen pretrained Chronos2 (amazon/chronos-2) and the resulting GRPO advantage&quot;
+      },
+      {
+        &quot;line_start&quot;: 1386,
+        &quot;line_end&quot;: 1386,
+        &quot;quote&quot;: &quot;updates only the LoRA adapters of θLLM.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1403,
+        &quot;line_end&quot;: 1403,
+        &quot;quote&quot;: &quot;from Equations 5 and 6 using Nrollouts = 5 rollouts per sample for the confidence channel.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1487,
+        &quot;line_end&quot;: 1487,
+        &quot;quote&quot;: &quot;TOTAL 36,968 12,553,638&quot;
+      },
+      {
+        &quot;line_start&quot;: 1662,
+        &quot;line_end&quot;: 1662,
+        &quot;quote&quot;: &quot;and all reported MAE values are computed in the normalized space.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1719,
+        &quot;line_end&quot;: 1719,
+        &quot;quote&quot;: &quot;CoCo (×3) 0.7194 ± 0.0001&quot;
+      },
+      {
+        &quot;line_start&quot;: 2143,
+        &quot;line_end&quot;: 2143,
+        &quot;quote&quot;: &quot;2.929 3.025 2.802&quot;
+      },
+      {
+        &quot;line_start&quot;: 2147,
+        &quot;line_end&quot;: 2147,
+        &quot;quote&quot;: &quot;describing the opposite trend. CoCo improves over the fine-tuned Chronos2 baseline with truthful&quot;
+      },
+      {
+        &quot;line_start&quot;: 2153,
+        &quot;line_end&quot;: 2153,
+        &quot;quote&quot;: &quot;Zeroshot 1.270 8.842 0.980 - 1.028 2.579 1.110 4.676&quot;
+      },
+      {
+        &quot;line_start&quot;: 2154,
+        &quot;line_end&quot;: 2154,
+        &quot;quote&quot;: &quot;Qwen3-4b Fine-tuned 1.078 3.816 0.980 - 0.978 2.632 0.964 2.684&quot;
+      },
+      {
+        &quot;line_start&quot;: 2155,
+        &quot;line_end&quot;: 2155,
+        &quot;quote&quot;: &quot;Chronos2 Fine-tuned 1.270 8.842 0.959 2.342 0.956 2.459 0.955 2.459&quot;
+      },
+      {
+        &quot;line_start&quot;: 2156,
+        &quot;line_end&quot;: 2156,
+        &quot;quote&quot;: &quot;Both Fine-tuned 1.078 3.816 0.959 2.342 0.954 2.263 0.947 2.184&quot;
+      },
+      {
+        &quot;line_start&quot;: 2159,
+        &quot;line_end&quot;: 2159,
+        &quot;quote&quot;: &quot;datasets with their native settings (38 settings in total) for different fine-tuning settings and covariate&quot;
+      },
+      {
+        &quot;line_start&quot;: 2178,
+        &quot;line_end&quot;: 2178,
+        &quot;quote&quot;: &quot;CoCo Fine-tuning with Real Text 1.140 1.528 0.891 3.605&quot;
+      },
+      {
+        &quot;line_start&quot;: 2179,
+        &quot;line_end&quot;: 2179,
+        &quot;quote&quot;: &quot;CoCo Fine-tuning with Real and Synthetic Text 1.078 1.354 0.894 3.737&quot;
+      },
+      {
+        &quot;line_start&quot;: 2198,
+        &quot;line_end&quot;: 2198,
+        &quot;quote&quot;: &quot;Qwen3-4B (FT) 0.862 0.847 0.818 0.801&quot;
+      },
+      {
+        &quot;line_start&quot;: 2210,
+        &quot;line_end&quot;: 2210,
+        &quot;quote&quot;: &quot;Qwen3-4B (FT) 0.862 0.843 0.841 0.845&quot;
+      },
+      {
+        &quot;line_start&quot;: 2216,
+        &quot;line_end&quot;: 2216,
+        &quot;quote&quot;: &quot;Qwen3-4B (FT) 0.862 0.824 0.815 0.809&quot;
+      },
+      {
+        &quot;line_start&quot;: 2262,
+        &quot;line_end&quot;: 2262,
+        &quot;quote&quot;: &quot;Mean 0.890 0.908 0.889 0.882&quot;
+      },
+      {
+        &quot;line_start&quot;: 2279,
+        &quot;line_end&quot;: 2279,
+        &quot;quote&quot;: &quot;Synthetic (LLM generated with ground truth future values) 0.555 0.316 0.272&quot;
+      },
+      {
+        &quot;line_start&quot;: 2280,
+        &quot;line_end&quot;: 2280,
+        &quot;quote&quot;: &quot;Synthetic (LLM generated without ground truth future values) 0.491 0.376 0.346&quot;
+      },
+      {
+        &quot;line_start&quot;: 2284,
+        &quot;line_end&quot;: 2284,
+        &quot;quote&quot;: &quot;argmax location/bucket. Note that the linear probes take an LLM’s embeddings of the context as&quot;
+      },
+      {
+        &quot;line_start&quot;: 2295,
+        &quot;line_end&quot;: 2295,
+        &quot;quote&quot;: &quot;real transfer and motivates our randomized-context design (Section 4) as a middle ground between&quot;
+      },
+      {
+        &quot;line_start&quot;: 2300,
+        &quot;line_end&quot;: 2300,
+        &quot;quote&quot;: &quot;M-TSFM &amp; LLM 0.719 5.24 1829 1.87 1535&quot;
+      },
+      {
+        &quot;line_start&quot;: 2301,
+        &quot;line_end&quot;: 2301,
+        &quot;quote&quot;: &quot;LLM 0.732 6.44 1785 1.93 1508&quot;
+      },
+      {
+        &quot;line_start&quot;: 2302,
+        &quot;line_end&quot;: 2302,
+        &quot;quote&quot;: &quot;M-TSFM 0.724 7.16 1758 2.19 1457&quot;
+      },
+      {
+        &quot;line_start&quot;: 2312,
+        &quot;line_end&quot;: 2312,
+        &quot;quote&quot;: &quot;CHRONOS2 11.43 ± 7.18&quot;
+      },
+      {
+        &quot;line_start&quot;: 2317,
+        &quot;line_end&quot;: 2317,
+        &quot;quote&quot;: &quot;COCO 280.07 ± 21.96&quot;
+      },
+      {
+        &quot;line_start&quot;: 2369,
+        &quot;line_end&quot;: 2369,
+        &quot;quote&quot;: &quot;annotations. It is used to both evaluate LLMs for forecasting performance and to obtain the covariates&quot;
+      },
+      {
+        &quot;line_start&quot;: 2396,
+        &quot;line_end&quot;: 2396,
+        &quot;quote&quot;: &quot;in the same order. Output ONLY {h: prediction horizon} comma-separated&quot;
+      },
+      {
+        &quot;line_start&quot;: 2397,
+        &quot;line_end&quot;: 2397,
+        &quot;quote&quot;: &quot;numbers representing your forecast. Do not include any explanations or&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。arXiv:2611.05515v1 首次公開於 2026-11-03，首頁另標示 NeurIPS 2026，符合年份門檻。CoCo 的主要設定確實改善時間序列預測，但 §5 式 (5)–(7) 與附錄 I.2 顯示，forecast covariate 取自 LLM 完成的數值預測，confidence covariate 取自多次完整預測的逐時點變異數，GRPO reward 則取自凍結 Chronos2 的最終預測誤差比較。依 G04，這些訊號均缺少合格的內部 interpretability readout。表 3、22、25、26 雖驗證 confidence covariate 的增量效果，仍無法改變其訊號來源。表 27 的 linear probes 僅分析文字表徵能否預測未來統計量，未將 probe 結果用於資料選擇、模型更新或推論介入。圖 7 的文字效用分析亦未形成實際控制決策，作者將文字可靠性評估明列為未來工作。合成資料、信心估計、分階段微調、表徵診斷及跨領域評測具有可重用價值，故列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2611.05515v1&quot;,
+    &quot;source_sha256&quot;: &quot;fcd343193f2b164af2a6bdfcfeaf6c7208470c61da61694cac76009f358ab600&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2611.05515v1&quot;,
+    &quot;research_purpose&quot;: &quot;結合 LLM 的文字理解能力與 TSFM 的數值預測能力，利用合成文字註記克服跨領域多模態訓練資料不足，並評估預測與信心 covariates 能否改善真實資料上的 zero-shot 時間序列預測、跨領域泛化與預測穩定性。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.11.html">查有 read.11 · 由內部訊號估計不確定性 的正式 loop</a></p><p><a href="../class-read.05.html">查有 read.05 · 用標籤判讀模型表徵 的正式 loop</a></p><p><a href="../class-read.10.html">查有 read.10 · 模型內部統計量 的正式 loop</a></p></main></html>

@@ -2,8 +2,315 @@
   &quot;id&quot;: &quot;2611.04489&quot;,
   &quot;title&quot;: &quot;Bridging CLIP with DINO: Cross-Modal Information Maximization for Online Test-Time Adaptation&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2611.04489&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2611.04489&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;CDIM 的跨模型 cross-covariance 投影與 logit ensemble、GT-IM 分位數信心門檻與非對稱 entropy loss、OLA 類別先驗校正，以及跨分布偏移的分類、校準與表徵穩定性評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;當批 CLIP 影像特徵、CLIP 類別文字特徵及外部凍結 DINO v2 影像特徵。&quot;,
+        &quot;output&quot;: &quot;由 cross-covariance 將文字 prototypes 投影至 DINO 特徵空間，取得 DINO 分支的分類 logits，再與 CLIP logits 等權平均。&quot;,
+        &quot;model&quot;: &quot;預設為 CLIP ViT-B/16 與 DINO v2-base ViT-B/14。表 3 另比較 DINO v1、DINO v3、MoCo v3、MAE、不同 DINO v2 尺寸及 CLIP backbone。&quot;,
+        &quot;timing&quot;: &quot;每個未標記測試 batch 的 forward pass 重新計算。DINO 分支與投影所得 prototypes 不接收梯度。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1–3.2、§3.5、附錄 A.3、演算法 1（L178–207、L213–224、L294–297、L365–373、L1161–1165、L1604–1615）。表 4、表 6、表 9（L489–508、L1191–1200、L1296–1303）顯示，單獨加入 ensemble 後，CLIP+TENT 在 ImageNet-C、CIFAR10-C、CIFAR100-C 的平均 top-1 accuracy 分別由 25.2%、61.9%、37.0% 升至 28.7%、63.1%、40.0%。圖 2b 的 ECE 由 0.400 降至 0.210。表 3a 的其他輔助模型在 CIFAR10-C 分別為 78.8%、79.7%、79.1%、79.3%，預設模型為 79.8%。&quot;,
+        &quot;missing&quot;: &quot;依 G05，DINO v2 為外部現成模型，作者明示全程凍結，未為本方法訓練或微調。cross-covariance 雖包含 CLIP 自身特徵，但未提供脫離外部模型、由合格內部診斷獨立決定介入的設定。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;每筆樣本的最終 ensemble logits，以及同批樣本的 negative log-sum-exp 分數分布。&quot;,
+        &quot;output&quot;: &quot;依分數排名取得二值 confidence gate，預設排除比例 ρ = 0.05，至少排除一筆樣本，只遮罩 conditional entropy。&quot;,
+        &quot;model&quot;: &quot;CDIM 的 GT-IM confidence gate。附錄表 8 另在 CLIP-only 設定比較有無 gate。&quot;,
+        &quot;timing&quot;: &quot;每個測試 batch 完成分類 forward pass 後、計算 GT-IM loss 前。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.3 式 (4)–(6)、§3.5、附錄 B.2 與演算法 1（L236–264、L276–283、L367–370、L1262–1282、L1617–1627）。表 8 關閉 OLA 且不使用 DINO ensemble 時，加入 gate 使 CIFAR10-C accuracy 由 74.4% 升至 76.9%，CIFAR100-C 由 44.0% 升至 45.2%，分別增加 2.5 與 1.2 個百分點。附錄 B.7 明示 discard ratio 掃描僅供敏感度分析，未用於選擇設定。&quot;,
+        &quot;missing&quot;: &quot;門檻確實改變 loss，但分數完全由最終 logits 計算，依 G04 不符合 read.11。表 8 比較有無 gate，未提供相同排除預算下以合格內部讀數替換該分數的實驗。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;保留樣本的 conditional entropy 與全部樣本平均預測分布的 marginal entropy。&quot;,
+        &quot;output&quot;: &quot;GT-IM loss 及每批一次的 gradient update，更新 CLIP 影像與文字編碼器 normalization layers 的 channel-wise affine parameters。&quot;,
+        &quot;model&quot;: &quot;CLIP-based vision-language classifier。其他 CLIP 參數及全部 DINO v2 參數保持凍結。&quot;,
+        &quot;timing&quot;: &quot;依 G12 屬 training 階段的 online TTA。每批更新一次，下一批使用更新後的 CLIP。online protocol 在不同 corruption 間重設參數，continual protocol 則持續保留參數。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1、§3.3、§3.5、§4.2、附錄 A.3、B.2、E（L171–184、L263–305、L364–373、L489–508、L1171–1177、L1262–1282、L1622–1642）。表 4 單獨加入 GT-IM 後，ImageNet-C、CIFAR10-C、CIFAR100-C 的 accuracy 分別由 CLIP+TENT 的 25.2%、61.9%、37.0% 升至 33.8%、76.9%、45.2%。圖 2b 的 ECE 由 0.400 降至 0.101。表 8 的 marginal-only 設定在 CIFAR100-C 由 37.0% 降至 35.6%，顯示單獨使用該項的負結果。&quot;,
+        &quot;missing&quot;: &quot;兩個 entropy 項皆由最終分類 posterior 計算。梯度僅用於最佳化，未用於元件歸因。依 G04 缺合格內部讀數。被 gate 排除的樣本仍參與 marginal entropy，依 B19 不屬整筆訓練資料篩選。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;當批未經 OLA 校正的最終 softmax 類別頻率、先前累積的 EMA 類別先驗與當批 ensemble logits。&quot;,
+        &quot;output&quot;: &quot;更新後的 EMA 類別先驗、經類別頻率校正的 logits，以及實際交付的 argmax 分類結果。&quot;,
+        &quot;model&quot;: &quot;CDIM 的 Online Logit Adjustment，使用一個 K 維狀態向量，沒有可訓練參數。&quot;,
+        &quot;timing&quot;: &quot;每批完成 GT-IM 梯度更新後，沿用該批原先 forward pass 的預測分布與 logits 執行校正，不重新執行分類 forward pass。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.4–3.5、附錄 B.1 與演算法 1（L317–348、L364–373、L1191–1200、L1226–1233、L1271–1272、L1630–1642）。表 6 顯示，從完整 CDIM 移除 OLA，ImageNet-C、CIFAR10-C、CIFAR100-C 的 accuracy 分別由 36.9%、79.8%、48.2% 降至 36.3%、79.2%、47.5%。單獨將 OLA 加至 CLIP+TENT 時，三項 accuracy 分別由 25.2%、61.9%、37.0% 升至 30.4%、64.0%、41.2%。圖 6b 的 ECE 由 0.400 降至 0.281。&quot;,
+        &quot;missing&quot;: &quot;OLA 只讀最終預測分布及其跨批 EMA，依 G04 不構成合格讀數。演算法 1 的 EMA 使用校正前的 batch-mean posterior，未將 OLA 校正後的分類結果回饋給下一批的先驗估計。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;適應期間的 CLIP 影像及文字表徵、正確類別標籤、跨 corruption 的樣本特徵，以及模型預測分布。&quot;,
+        &quot;output&quot;: &quot;Image-text cosine alignment、跨 corruption 類別內相似度、類別分離度、預測類別頻率、marginal entropy 與 t-SNE 視覺化。&quot;,
+        &quot;model&quot;: &quot;CIFAR10-C 上的 CLIP+TENT、完整 CDIM，以及圖 6a 的 CLIP-only、DINO v2-only 和 ensemble 表徵。&quot;,
+        &quot;timing&quot;: &quot;適應過程中的觀測及事後分析，未納入演算法 1 的控制決策。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.2 圖 3–4、附錄 C 圖 5–7（L520–552、L1376–1379、L1407–1423、L1457–1465）。圖 3a 顯示 CDIM 的正確文字 anchor 對齊程度較高。圖 6a 的類別分離度在 15 種 corruption 間的變動，ensemble 小於 0.02，CLIP-only 約 0.06，DINO v2-only 約 0.13。&quot;,
+        &quot;missing&quot;: &quot;表徵統計具有診斷價值，但作者未將這些數值用於選定更新、門檻或校正強度。部分指標使用正確類別標籤，只適用於評估。依 G10、G11 缺讀數驅動的決定與介入。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;ImageNet-C、CIFAR10-C、CIFAR100-C 的 15 種 corruption，以及自然 distribution shift 與 domain generalization 資料集。&quot;,
+        &quot;output&quot;: &quot;不同 TTA protocol 下的 top-1 accuracy、ECE、元件消融、跨 seed 穩定性及運算成本。&quot;,
+        &quot;model&quot;: &quot;完整 CDIM 與 SubTTA、CLIP+TENT、BATCLIP、Mint、EATA 等基線。預設使用 CLIP ViT-B/16 與 DINO v2-base，mixed-domain 依資料集更換 CLIP backbone。&quot;,
+        &quot;timing&quot;: &quot;online、continual 與 mixed-domain 測試流程。主要 corruption 結果採 severity 5 與單一固定 seed，附錄另報五個 seed 的平均值與標準差。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4 表 1–3、附錄 A.4、B.3–B.4、D（L374–452、L456–487、L1183–1190、L1212–1224、L1237–1261、L1296–1303、L1326–1336、L1427–1456）。表 1 的 ImageNet-C、CIFAR10-C、CIFAR100-C 平均 top-1 accuracy，CDIM 分別為 36.9%、79.8%、48.2%，SubTTA 為 32.1%、76.3%、44.5%，提升 4.8、3.5、3.7 個百分點。表 2a 的 continual 結果依 CIFAR10-C、CIFAR100-C、ImageNet-C 順序為 80.4%、46.3%、34.6%，各資料集最佳基線為 67.4%、45.8%、34.1%。表 2b 的 mixed-domain 結果依相同順序為 71.2%、40.1%、46.9%，Mint 為 65.9%、39.8%、45.2%。表 9 在相同 DINO ensemble 下，CDIM 的 CIFAR100-C、ImageNet-C 為 48.2%、36.9%，BATCLIP 加 ensemble 為 44.6%、32.6%。表 5 在 NVIDIA V100、CIFAR100-C、batch size 200 下，預設 CDIM 的 latency 為 1347 ms/batch、peak memory 為 16643 MB，TENT 分別為 555 ms/batch、13146 MB。表 7 的預設 batch size 五個 seed 平均 accuracy 與標準差，CIFAR10-C 為 79.8%（0.1），CIFAR100-C 為 48.2%（0.1），ImageNet-C 為 37.1%（0.2）。&quot;,
+        &quot;missing&quot;: &quot;已有完整任務效果、基線與運算成本比較。這些結果未補足主要方法的合格讀數來源。附錄 A.1 另指出 GT-IM 與 OLA 假設目標類別分布接近均勻，類別不平衡或時間相關的資料流可能降低準確率。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;跨模型投影依賴外部現成 DINO v2 的特徵。GT-IM 與 OLA 的控制訊號均取自最終分類輸出。雖然已量測參數更新及輸出校正的實際效果，仍缺同系統合格內部讀數直接驅動這些介入的設定。正文與附錄的內部表徵診斷未回寫控制流程。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;計算形式相近，讀數來源不符&quot;,
+        &quot;reason&quot;: &quot;§3.2 式 (1) 計算當批 CLIP 與 DINO 影像特徵的 cross-covariance，形式接近內部統計量。DINO v2 是直接採用的外部凍結模型，並非 CLIP 內建的模態編碼器或作者為本方法訓練的同系統元件，依 G05 不取得正式讀數資格。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.11&quot;,
+        &quot;relation&quot;: &quot;用途相近，讀取位置不符&quot;,
+        &quot;reason&quot;: &quot;§3.3 式 (4) 以最終 ensemble logits 的 negative log-sum-exp 表示不確定性。其用途是辨識不可靠樣本，但未從中間層狀態或注意力估計信心，依 G04 不符合 read.11。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.3 式 (4)–(5) 依每批樣本的不確定性分數排序，固定排除比例並從當批分布取得門檻。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/loss term&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;GT-IM 只遮罩 conditional entropy，全部樣本仍參與 marginal entropy。依 B19，該操作直接改變 loss term，未將整筆樣本排除於訓練。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/scale / mask / reweight&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;式 (6) 將二值 gate 乘在逐樣本 conditional entropy 上，改變該項對梯度的貢獻。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/gradient update&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.5 與演算法 1 每批執行一次 gradient update，僅更新 CLIP 影像與文字編碼器中 normalization layers 的 channel-wise affine parameters。依 G12，這項線上梯度 TTA 屬 training 階段。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/reweight decoding&quot;,
+        &quot;relation&quot;: &quot;輸出校正操作相近&quot;,
+        &quot;reason&quot;: &quot;§3.4 式 (8)–(9) 依預測類別頻率的 EMA 修正分類 logits，再取 argmax。直接作用於分類輸出分布，與分布重加權相近，但控制訊號完全來自最終預測。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;診斷元件相符&quot;,
+        &quot;reason&quot;: &quot;圖 3a、圖 5 與圖 6a 使用表徵 cosine alignment、跨 corruption 的類別內相似度及類別分離度分析模型狀態。這些統計量僅用於評估，未參與演算法 1 的更新或輸出決策。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Bridging CLIP with DINO: Cross-Modal Information&quot;
+      },
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;Maximization for Online Test-Time Adaptation&quot;
+      },
+      {
+        &quot;line_start&quot;: 46,
+        &quot;line_end&quot;: 46,
+        &quot;quote&quot;: &quot;40th Conference on Neural Information Processing Systems (NeurIPS 2026).&quot;
+      },
+      {
+        &quot;line_start&quot;: 47,
+        &quot;line_end&quot;: 47,
+        &quot;quote&quot;: &quot;arXiv:2611.04489v1  [cs.CV]  3 Nov 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 179,
+        &quot;line_end&quot;: 179,
+        &quot;quote&quot;: &quot;we use DINO v2 with ViT-B/14 as the default. The auxiliary backbone g is frozen&quot;
+      },
+      {
+        &quot;line_start&quot;: 184,
+        &quot;line_end&quot;: 184,
+        &quot;quote&quot;: &quot;All other parameters of CLIP, together with all parameters of g, are frozen.&quot;
+      },
+      {
+        &quot;line_start&quot;: 201,
+        &quot;line_end&quot;: 201,
+        &quot;quote&quot;: &quot;through the cross-covariance between the image features of the two backbones, computed over the&quot;
+      },
+      {
+        &quot;line_start&quot;: 206,
+        &quot;line_end&quot;: 206,
+        &quot;quote&quot;: &quot;It adapts the text prototypes to each test batch without any learned mapping between the&quot;
+      },
+      {
+        &quot;line_start&quot;: 217,
+        &quot;line_end&quot;: 217,
+        &quot;quote&quot;: &quot;ensembled logits Zens are the quantity on which both the GT-IM objective (Section 3.3) and the&quot;
+      },
+      {
+        &quot;line_start&quot;: 242,
+        &quot;line_end&quot;: 242,
+        &quot;quote&quot;: &quot;negative log-sum-exp of its ensembled logits, which serves as an uncertainty score:&quot;
+      },
+      {
+        &quot;line_start&quot;: 252,
+        &quot;line_end&quot;: 252,
+        &quot;quote&quot;: &quot;with the largest Ei are discarded from the sharpening term:&quot;
+      },
+      {
+        &quot;line_start&quot;: 264,
+        &quot;line_end&quot;: 264,
+        &quot;quote&quot;: &quot;The GT-IM loss applies the gating mask to the conditional-entropy term while computing the marginal-entropy term from the full batch:&quot;
+      },
+      {
+        &quot;line_start&quot;: 296,
+        &quot;line_end&quot;: 296,
+        &quot;quote&quot;: &quot;are recomputed for every batch from the current CLIP features and receive no gradient,&quot;
+      },
+      {
+        &quot;line_start&quot;: 325,
+        &quot;line_end&quot;: 325,
+        &quot;quote&quot;: &quot;a running average of the model’s own predicted class frequencies.&quot;
+      },
+      {
+        &quot;line_start&quot;: 336,
+        &quot;line_end&quot;: 336,
+        &quot;quote&quot;: &quot;an exponential moving average (EMA) of the per-batch softmax frequencies:&quot;
+      },
+      {
+        &quot;line_start&quot;: 369,
+        &quot;line_end&quot;: 369,
+        &quot;quote&quot;: &quot;updates only the channel-wise affine parameters of the&quot;
+      },
+      {
+        &quot;line_start&quot;: 371,
+        &quot;line_end&quot;: 371,
+        &quot;quote&quot;: &quot;DINO v2 is never updated.&quot;
+      },
+      {
+        &quot;line_start&quot;: 384,
+        &quot;line_end&quot;: 384,
+        &quot;quote&quot;: &quot;Table 1: Online TTA accuracy (%) with ViT-B/16 at severity 5.&quot;
+      },
+      {
+        &quot;line_start&quot;: 394,
+        &quot;line_end&quot;: 394,
+        &quot;quote&quot;: &quot;SubTTA [59] 21.2 22.9 21.4 25.3 24.8 30.7 29.6 37.2 35.9 41.3 57.0 29.7 29.4 37.6 38.2 32.1&quot;
+      },
+      {
+        &quot;line_start&quot;: 395,
+        &quot;line_end&quot;: 395,
+        &quot;quote&quot;: &quot;CDIM (Ours) 26.0 27.9 26.7 31.1 30.1 35.9 34.4 42.2 38.3 45.6 59.6 34.1 33.1 45.1 43.8 36.9&quot;
+      },
+      {
+        &quot;line_start&quot;: 403,
+        &quot;line_end&quot;: 403,
+        &quot;quote&quot;: &quot;SubTTA [59] 60.2 66.6 69.7 81.5 59.9 81.2 82.4 83.7 83.8 83.5 91.4 86.3 70.9 74.4 69.4 76.3&quot;
+      },
+      {
+        &quot;line_start&quot;: 404,
+        &quot;line_end&quot;: 404,
+        &quot;quote&quot;: &quot;CDIM (Ours) 67.8 70.9 76.3 83.2 67.1 83.0 85.2 86.2 87.0 84.8 92.5 87.0 74.9 77.5 73.4 79.8&quot;
+      },
+      {
+        &quot;line_start&quot;: 412,
+        &quot;line_end&quot;: 412,
+        &quot;quote&quot;: &quot;SubTTA [59] 31.9 34.2 36.3 49.5 29.7 48.9 53.9 53.6 54.1 48.2 63.2 46.5 36.5 40.2 40.8 44.5&quot;
+      },
+      {
+        &quot;line_start&quot;: 413,
+        &quot;line_end&quot;: 413,
+        &quot;quote&quot;: &quot;CDIM (Ours) 33.9 36.5 42.8 53.4 32.5 52.7 58.0 56.6 56.5 53.2 67.4 52.2 41.1 44.0 41.7 48.2&quot;
+      },
+      {
+        &quot;line_start&quot;: 423,
+        &quot;line_end&quot;: 423,
+        &quot;quote&quot;: &quot;CDIM (Ours) 80.4 46.3 34.6&quot;
+      },
+      {
+        &quot;line_start&quot;: 432,
+        &quot;line_end&quot;: 432,
+        &quot;quote&quot;: &quot;CDIM (Ours) 71.2 40.1 46.9&quot;
+      },
+      {
+        &quot;line_start&quot;: 492,
+        &quot;line_end&quot;: 492,
+        &quot;quote&quot;: &quot;25.2 61.9 37.0&quot;
+      },
+      {
+        &quot;line_start&quot;: 497,
+        &quot;line_end&quot;: 497,
+        &quot;quote&quot;: &quot;✓ ✓ ✓ 36.9 79.8 48.2&quot;
+      },
+      {
+        &quot;line_start&quot;: 521,
+        &quot;line_end&quot;: 521,
+        &quot;quote&quot;: &quot;which measures how well the adapted image features (fimg) align with the correct&quot;
+      },
+      {
+        &quot;line_start&quot;: 1164,
+        &quot;line_end&quot;: 1164,
+        &quot;quote&quot;: &quot;DINO v2-base (ViT-B/14) is used. The version without ImageNet fine-tuning&quot;
+      },
+      {
+        &quot;line_start&quot;: 1229,
+        &quot;line_end&quot;: 1229,
+        &quot;quote&quot;: &quot;lowers the accuracy by 0.6% on ImageNet-C, 0.6% on CIFAR10-C, and&quot;
+      },
+      {
+        &quot;line_start&quot;: 1268,
+        &quot;line_end&quot;: 1268,
+        &quot;quote&quot;: &quot;(c) both, no gate ✓ ✓ 74.4 44.0&quot;
+      },
+      {
+        &quot;line_start&quot;: 1269,
+        &quot;line_end&quot;: 1269,
+        &quot;quote&quot;: &quot;(d) + gate (full GT-IM) ✓ ✓ ✓ 76.9 45.2&quot;
+      },
+      {
+        &quot;line_start&quot;: 1270,
+        &quot;line_end&quot;: 1270,
+        &quot;quote&quot;: &quot;(e) + ensemble ✓ ✓ ✓ ✓ 79.2 47.5&quot;
+      },
+      {
+        &quot;line_start&quot;: 1302,
+        &quot;line_end&quot;: 1302,
+        &quot;quote&quot;: &quot;BATCLIP + DINO v2 ensemble 44.6 32.6&quot;
+      },
+      {
+        &quot;line_start&quot;: 1303,
+        &quot;line_end&quot;: 1303,
+        &quot;quote&quot;: &quot;CDIM (Ours) 48.2 36.9&quot;
+      },
+      {
+        &quot;line_start&quot;: 1633,
+        &quot;line_end&quot;: 1633,
+        &quot;quote&quot;: &quot;44 Z_adj = Z_ens - e m a _ p r i o r . log ()&quot;
+      },
+      {
+        &quot;line_start&quot;: 1634,
+        &quot;line_end&quot;: 1634,
+        &quot;quote&quot;: &quot;45 y_hat = Z_adj . argmax (1)&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目與正文題名一致。首頁標示 arXiv:2611.04489v1，首次公開日為 2026-11-03，並列 NeurIPS 2026，符合年份門檻。CDIM 的三個主要元件均有實際分類結果及消融比較。§3.2 的 cross-covariance 使用 CLIP 與外部現成且全程凍結的 DINO v2 特徵，作者未為本方法訓練或微調該輔助模型，依 G05 不構成合格的跨模型讀數。§3.3 的 GT-IM 以最終 ensemble logits 計算信心分數，並以最終預測分布計算兩項 entropy。§3.4 的 OLA 以最終 softmax 類別頻率的 EMA 修正 logits，兩者均依 G04 排除。圖 3–6 的內部表徵分析用於事後驗證，未據以決定介入。各設定均缺合格的 interpretability readout，故記 criterion-1。其跨模型特徵整合、信心門檻、線上參數更新、輸出校正及評測流程具有可重用價值，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2611.04489v1&quot;,
+    &quot;source_sha256&quot;: &quot;7af97d3f5325019bd18c194d3ce3ddeda43c6329aa1bd1fee757cb3a36df1526&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2611.04489v1&quot;,
+    &quot;research_purpose&quot;: &quot;改善 CLIP 在影像 corruption 與自然 distribution shift 下的 online test-time adaptation，減輕 modality bias 引發的過度自信、confirmation bias 與預測類別分布偏斜，並評估分類準確率、校準、持續適應穩定性及額外運算成本。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>
