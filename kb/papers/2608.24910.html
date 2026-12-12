@@ -2,57 +2,66 @@
   &quot;id&quot;: &quot;2608.24910&quot;,
   &quot;title&quot;: &quot;From Plots to Words: Model-Aware Multimodal Explanations as a Foundation for Accessible, Non-Visual Interaction&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2608.24910&quot;,
-  &quot;status&quot;: &quot;待規則裁定&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
   &quot;source_note&quot;: &quot;&quot;,
   &quot;review&quot;: {
     &quot;id&quot;: &quot;2608.24910&quot;,
-    &quot;status&quot;: &quot;rule_pending&quot;,
-    &quot;component&quot;: &quot;Random forest forecaster 的 SHAP lag-group 歸因與樹間標準差不確定性，作為 multimodal LLM 生成 model-aware 解釋的 prompt 上下文；BF／IF／EF 三層 pipeline 與 LLM-judge 評測。&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;Random Forest forecaster 的 SHAP lag-group 歸因與樹間預測標準差、利用這些訊號生成 model-aware 解釋的 multimodal LLM，以及 BF／IF／EF 三種 pipeline 的比較與 LLM judge 評測。&quot;,
     &quot;components&quot;: [
       {
-        &quot;input&quot;: &quot;GPU 需求時間序列前 24 個 lag 特徵、訓練集 100 筆背景樣本、已訓練的 random forest（100 棵樹）。&quot;,
-        &quot;output&quot;: &quot;每個預測步的 SHAP 特徵貢獻，彙總為 Recent（lag 1–3）、Mid-term（lag 4–12）、Long-term（lag 13+）三組；各樹預測的標準差作為不確定性。&quot;,
-        &quot;model&quot;: &quot;表格化時間序列；scikit-learn random forest。&quot;,
-        &quot;timing&quot;: &quot;推論時，遞迴多步預測後對記錄的輸入向量計算。&quot;,
-        &quot;verified&quot;: &quot;arXiv v1 §4.3–4.4（L505–532）交代計算方式。&quot;,
-        &quot;missing&quot;: &quot;未報讀數本身的保真度驗證。&quot;
+        &quot;input&quot;: &quot;GPU Cluster Spot Resource Dataset 的 GPU 需求時間序列、前 24 個時間步的 lag 特徵、訓練集 100 筆背景樣本，以及已訓練的 100 棵樹 Random Forest。&quot;,
+        &quot;output&quot;: &quot;各 lag 特徵的 SHAP 貢獻，依時間彙總為 Recent（lag 1–3）、Mid-term（lag 4–12）、Long-term（lag 13+）三組。另以每個預測步各棵樹預測的標準差估計不確定性。&quot;,
+        &quot;model&quot;: &quot;表格化時間序列，使用 scikit-learn Random Forest Regressor 與 SHAP TreeExplainer。&quot;,
+        &quot;timing&quot;: &quot;推論期間記錄遞迴多步預測使用的輸入向量，供後續歸因與解釋分析。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.1–4.4、§4.6（L466–518、L523–532、L568–570）交代資料、模型訓練、歸因與不確定性計算。§4.4 明確指出遞迴輸入來自前一步預測值。&quot;,
+        &quot;missing&quot;: &quot;SHAP 與不確定性未用於修正預測或更新模型。未報讀數本身的保真度驗證。&quot;
       },
       {
-        &quot;input&quot;: &quot;使用者查詢、歷史與預測數值、預測圖，以及上列 SHAP 與不確定性訊號。&quot;,
-        &quot;output&quot;: &quot;GPT-5.2（T = 0.2）生成的 model-aware 解釋文字，交由 Responder Agent 組成回覆。&quot;,
-        &quot;model&quot;: &quot;多模態 LLM（文字與影像輸入）。&quot;,
-        &quot;timing&quot;: &quot;推論時，每個查詢固定加入，無依讀數的條件判斷。&quot;,
-        &quot;verified&quot;: &quot;arXiv v1 §3.6、§4.5、§5、表 1（L417–452、L543–557、L632–635、L707–727）。LLM judge 的 overall 分數 BF 2.69、IF 3.29、EF 3.56；作者報 IF 較 BF 約 22%，EF 較 IF 再約 8%，EF 較 BF 約 32%；EF 的 Model Awareness 4.37、IF 3.03。&quot;,
-        &quot;missing&quot;: &quot;未改變 forecaster；IF→EF 同時加入多項訊號，未單獨消融 SHAP；無人類評測，作者明示 judge 只是早期 proxy。&quot;
+        &quot;input&quot;: &quot;使用者查詢、歷史與預測數值、預測圖，以及 SHAP、時間重要性與不確定性訊號。&quot;,
+        &quot;output&quot;: &quot;GPT-5.2 生成的 model-aware 解釋文字，由 Responder Agent 彙整為使用者回覆。&quot;,
+        &quot;model&quot;: &quot;GPT-5.2 負責多模態解釋，GPT-5-mini 負責流程協調與回覆彙整。Explain Tool 使用 T = 0.2，輸出上限為 1500 tokens。&quot;,
+        &quot;timing&quot;: &quot;推論時，EF pipeline 將模型訊號納入結構化 prompt，供預測完成後的解釋生成使用。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.6–3.7、§4.5（L384–394、L417–461、L533–557）說明模型訊號如何進入解釋流程，以及解釋文字如何呈現給使用者。&quot;,
+        &quot;missing&quot;: &quot;依個案裁定 #357，這項操作僅將讀數轉寫為自然語言。沒有依讀數決定的 Random Forest 介入、預測修正或實際系統處置變更。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;30 個 GPU cluster 監控、時間序列預測與系統行為分析查詢，以及各查詢在 BF、IF、EF 三種設定下的回覆。&quot;,
+        &quot;output&quot;: &quot;九項解釋品質指標的跨查詢平均分數及加權 Overall 分數。&quot;,
+        &quot;model&quot;: &quot;BF 使用 GPT-5-mini 與預測數值，IF 使用 GPT-5.2 與文字及圖像，EF 使用 GPT-5.2 並加入模型訊號。GPT-5.4 擔任 LLM judge。&quot;,
+        &quot;timing&quot;: &quot;各設定生成回覆後，以相同評測 prompt 及 temperature = 0 進行離線評分。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.6、§4.7–4.8、§5、表 1、圖 2–3（L399–426、L573–627、L632–653、L663–727）。Overall 加權分數為 BF 2.69、IF 3.29、EF 3.56。作者報告 IF 較 BF 提升約 22%，EF 較 IF 提升約 8%，EF 較 BF 提升約 32%。Model Awareness（0–5 分）依序為 1.63、3.03、4.37，Trustworthiness（0–5 分）為 2.40、2.97、3.10，Hallucination（0–1，越低越好）為 1.00、0.97、0.90。EF 的 Helpfulness 為 4.33，低於 IF 的 4.50。&quot;,
+        &quot;missing&quot;: &quot;評測限於解釋文字品質，沒有讀數介入後的預測準確度或系統處置成效。IF 與 EF 同時相差多項模型訊號，無法單獨歸因於 SHAP。§6–7 及 Safe and Responsible Innovation Statement（L730–753、L777–792、L798–815）明示尚未實作或評估語音互動迴路，亦未進行人類參與者或目標使用者評測，實際無障礙成效尚未驗證。&quot;
       }
     ],
-    &quot;gap&quot;: &quot;讀數確實進入 LLM 輸入並改變解釋文字，但未改變 forecaster 的模型、訓練、輸入或預測；IF 與 EF 同時差在多項 model-derived signals，未單獨消融 SHAP；評測只用 LLM judge。是否算合格 loop 有待規則裁定。&quot;,
+    &quot;gap&quot;: &quot;缺少由 SHAP 或不確定性讀數驅動的預測修正決策、對受解釋模型或其交付預測的介入，以及介入後的預測成效。IF 與 EF 同時相差多項模型訊號，未單獨消融 SHAP。作者明示尚未實作或評估語音互動迴路，也未進行目標使用者評測。&quot;,
     &quot;missing&quot;: [
       &quot;pi&quot;,
-      &quot;scope&quot;
+      &quot;U&quot;,
+      &quot;E&quot;
     ],
     &quot;mapping&quot;: [
       {
         &quot;target&quot;: &quot;R1/read.01&quot;,
         &quot;relation&quot;: &quot;讀數相符&quot;,
-        &quot;reason&quot;: &quot;SHAP TreeExplainer 以背景樣本估計各 lag 輸入特徵對 random forest 預測的貢獻，屬對個別輸入給分的歸因。&quot;
+        &quot;reason&quot;: &quot;§4.3 使用 SHAP TreeExplainer 與訓練集背景樣本估計各 lag 輸入特徵對 Random Forest 預測的貢獻，再依時間範圍彙總。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.11&quot;,
+        &quot;relation&quot;: &quot;讀數相符&quot;,
+        &quot;reason&quot;: &quot;§4.3 以 Random Forest 內部各棵樹在每個預測步的預測標準差估計該次預測的不確定性。此訊號僅用於解釋。&quot;
       },
       {
         &quot;target&quot;: &quot;U2/mark context&quot;,
-        &quot;relation&quot;: &quot;操作相符&quot;,
-        &quot;reason&quot;: &quot;EF pipeline 將 SHAP、時間重要性與不確定性以結構化文字放入 GPT-5.2 的 prompt，供生成解釋時使用。&quot;
+        &quot;relation&quot;: &quot;僅解釋元件的操作相符&quot;,
+        &quot;reason&quot;: &quot;EF pipeline 將 SHAP、時間重要性與不確定性以結構化資訊放入 GPT-5.2 的 prompt，供生成解釋時使用。依個案裁定，此操作不構成對預測任務的合格介入。&quot;
       },
       {
         &quot;target&quot;: &quot;M2/input / context&quot;,
-        &quot;relation&quot;: &quot;作用位置相符&quot;,
-        &quot;reason&quot;: &quot;介入作用於解釋用 LLM 的輸入上下文，不作用於被讀的 forecaster。&quot;
-      },
-      {
-        &quot;target&quot;: &quot;criterion-2&quot;,
-        &quot;relation&quot;: &quot;分界待裁定&quot;,
-        &quot;reason&quot;: &quot;讀數只被轉述成給使用者的解釋，forecast 不受影響；是否等同只呈現讀數而不收，規則未明定。&quot;
+        &quot;relation&quot;: &quot;僅解釋元件的作用位置相符&quot;,
+        &quot;reason&quot;: &quot;讀數進入外接 explanation verbalizer 的輸入上下文，受解釋的 Random Forest 及其預測輸出保持不變，因此不建立正式寫入面。&quot;
       }
     ],
     &quot;roles&quot;: [
@@ -70,24 +79,94 @@
         &quot;quote&quot;: &quot;arXiv:2608.24910v1  [cs.HC]  22 Jul 2026&quot;
       },
       {
-        &quot;line_start&quot;: 512,
-        &quot;line_end&quot;: 514,
-        &quot;quote&quot;: &quot;For the explainability component, SHAP (TreeExplainer) is used&quot;
+        &quot;line_start&quot;: 77,
+        &quot;line_end&quot;: 77,
+        &quot;quote&quot;: &quot;Preprint. This is the author’s preprint of a paper accepted for publication&quot;
       },
       {
-        &quot;line_start&quot;: 516,
-        &quot;line_end&quot;: 518,
-        &quot;quote&quot;: &quot;Model uncertainty&quot;
+        &quot;line_start&quot;: 399,
+        &quot;line_end&quot;: 399,
+        &quot;quote&quot;: &quot;Baseline Forecasting (BF) Generated using a unimodal&quot;
       },
       {
-        &quot;line_start&quot;: 419,
-        &quot;line_end&quot;: 421,
+        &quot;line_start&quot;: 404,
+        &quot;line_end&quot;: 404,
+        &quot;quote&quot;: &quot;Interpretable Forecasting (IF) This pipeline introduces&quot;
+      },
+      {
+        &quot;line_start&quot;: 420,
+        &quot;line_end&quot;: 420,
         &quot;quote&quot;: &quot;derived signals such as SHAP-based feature attributions,&quot;
       },
       {
-        &quot;line_start&quot;: 551,
-        &quot;line_end&quot;: 555,
+        &quot;line_start&quot;: 421,
+        &quot;line_end&quot;: 421,
+        &quot;quote&quot;: &quot;temporal importance, and uncertainty estimates.&quot;
+      },
+      {
+        &quot;line_start&quot;: 455,
+        &quot;line_end&quot;: 455,
+        &quot;quote&quot;: &quot;swer presented to the user. It aggregates: Outputs from all executed&quot;
+      },
+      {
+        &quot;line_start&quot;: 503,
+        &quot;line_end&quot;: 503,
+        &quot;quote&quot;: &quot;To model GPU demand, a Random Forest Regressor was employed&quot;
+      },
+      {
+        &quot;line_start&quot;: 512,
+        &quot;line_end&quot;: 512,
+        &quot;quote&quot;: &quot;For the explainability component, SHAP (TreeExplainer) is used&quot;
+      },
+      {
+        &quot;line_start&quot;: 513,
+        &quot;line_end&quot;: 513,
+        &quot;quote&quot;: &quot;with a background sample of 100 instances from the training data&quot;
+      },
+      {
+        &quot;line_start&quot;: 517,
+        &quot;line_end&quot;: 517,
+        &quot;quote&quot;: &quot;is estimated by computing the standard deviation of predictions&quot;
+      },
+      {
+        &quot;line_start&quot;: 518,
+        &quot;line_end&quot;: 518,
+        &quot;quote&quot;: &quot;across ensemble trees for each forecast step.&quot;
+      },
+      {
+        &quot;line_start&quot;: 526,
+        &quot;line_end&quot;: 526,
+        &quot;quote&quot;: &quot;the next time step, and this prediction is iteratively fed back as&quot;
+      },
+      {
+        &quot;line_start&quot;: 531,
+        &quot;line_end&quot;: 531,
+        &quot;quote&quot;: &quot;stored, facilitating downstream analysis such as explainability and&quot;
+      },
+      {
+        &quot;line_start&quot;: 546,
+        &quot;line_end&quot;: 546,
+        &quot;quote&quot;: &quot;signals (SHAP values and uncertainty estimates).&quot;
+      },
+      {
+        &quot;line_start&quot;: 552,
+        &quot;line_end&quot;: 552,
         &quot;quote&quot;: &quot;the LLM is prompted with explicitly structured inputs that com-&quot;
+      },
+      {
+        &quot;line_start&quot;: 592,
+        &quot;line_end&quot;: 592,
+        &quot;quote&quot;: &quot;For evaluation, we construct a dataset of 30 representative user&quot;
+      },
+      {
+        &quot;line_start&quot;: 599,
+        &quot;line_end&quot;: 599,
+        &quot;quote&quot;: &quot;based evaluation protocol using the latest GPT-5.4 language model&quot;
+      },
+      {
+        &quot;line_start&quot;: 632,
+        &quot;line_end&quot;: 632,
+        &quot;quote&quot;: &quot;System Clarity Help. Insight Trust Model Cons. Hall.↓ Act. Uncert. Overall&quot;
       },
       {
         &quot;line_start&quot;: 633,
@@ -95,26 +174,46 @@
         &quot;quote&quot;: &quot;Baseline Forecasting 3.93 3.57 2.97 2.40 1.63 3.93 1.00 1.87 1.80 2.69&quot;
       },
       {
+        &quot;line_start&quot;: 634,
+        &quot;line_end&quot;: 634,
+        &quot;quote&quot;: &quot;Interpretable Forecasting 4.00 4.50 3.77 2.97 3.03 3.73 0.97 2.00 1.80 3.29&quot;
+      },
+      {
         &quot;line_start&quot;: 635,
         &quot;line_end&quot;: 635,
         &quot;quote&quot;: &quot;Explainable Forecasting 4.00 4.33 3.87 3.10 4.37 3.77 0.90 1.97 2.00 3.56&quot;
       },
       {
-        &quot;line_start&quot;: 711,
+        &quot;line_start&quot;: 713,
         &quot;line_end&quot;: 713,
-        &quot;quote&quot;: &quot;yields an additional improvement of&quot;
+        &quot;quote&quot;: &quot;approximately 8% over IF.&quot;
+      },
+      {
+        &quot;line_start&quot;: 722,
+        &quot;line_end&quot;: 722,
+        &quot;quote&quot;: &quot;a total improvement of approximately 32% compared to the baseline,&quot;
+      },
+      {
+        &quot;line_start&quot;: 747,
+        &quot;line_end&quot;: 747,
+        &quot;quote&quot;: &quot;changing the core pipeline, though such a loop is not implemented&quot;
       },
       {
         &quot;line_start&quot;: 781,
-        &quot;line_end&quot;: 782,
+        &quot;line_end&quot;: 781,
         &quot;quote&quot;: &quot;our evaluation relies on an LLM-based judge as an early-stage proxy&quot;
+      },
+      {
+        &quot;line_start&quot;: 802,
+        &quot;line_end&quot;: 802,
+        &quot;quote&quot;: &quot;Our evaluation involves no human participants and relies on an&quot;
       }
     ],
-    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2608.24910v1，日期 2026-07-22，符合年份門檻；正文註明為 ACCESS-MI&#x27;26（ICMI 2026 workshop）接受論文的作者預印本。§4.3 以 random forest 預測 GPU 需求，於推論時以 SHAP（TreeExplainer）計算 lag 特徵貢獻，並以各棵樹預測的標準差估計不確定性。EF pipeline 把這些 model-derived signals 連同數值與圖表放入 GPT-5.2 的結構化 prompt，產生給使用者的解釋文字；表 1 以 LLM judge 比較 BF、IF、EF。讀數是被解釋的 forecaster 本身在當下單位上的歸因，作用位置是另一個 LLM 的輸入上下文，改變的是解釋文字，forecast 本身不變。現行規則未明定：把讀數轉述給使用者的解釋生成，是否屬收錄條件第 2 條所稱改變這次產生內容，或屬只呈現讀數的診斷用途；也未明定此用途是否符合第 3 條改進模型的目的。故列待規則裁定。&quot;,
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2608.24910v1，日期為 2026-07-22，符合年份門檻。正文確認為 ACCESS-MI’26（ICMI 2026 workshop）接受論文的作者預印本，未確認正式出版版本。§4.3–4.4 以 Random Forest Regressor 預測 GPU 需求，使用 SHAP TreeExplainer 計算 lag 特徵貢獻，並以各棵樹預測的標準差估計不確定性。§3.6 與 §4.5 的 EF pipeline 將這些讀數放入 GPT-5.2 的結構化 prompt，僅供生成使用者可讀的解釋文字。遞迴預測回饋的是前一步預測值，SHAP 與不確定性均未回寫 Random Forest 或修正其預測。表 1 僅驗證解釋品質。依個案裁定 #357 及 G02、G03，外接 LLM 在此充當 explanation verbalizer，記 exclude = criterion-2。保留可重用的歸因、不確定性估計、解釋生成與評測元件，列為候選。&quot;,
     &quot;source_url&quot;: &quot;https://arxiv.org/abs/2608.24910v1&quot;,
     &quot;source_sha256&quot;: &quot;f9fb17b333925b715b275ea10722f4cce21bf6e13b479c1d09a6ee3865d714b8&quot;,
     &quot;source_version&quot;: &quot;https://arxiv.org/abs/2608.24910v1&quot;,
-    &quot;research_purpose&quot;: &quot;把以圖表為主的時間序列預測結果轉成含模型歸因與不確定性的文字解釋，提升解釋品質，並作為盲人及低視力使用者非視覺互動的基礎。&quot;,
+    &quot;research_purpose&quot;: &quot;將以圖表為主的時間序列預測結果轉成含模型歸因與不確定性的文字解釋，提升解釋品質，並作為盲人及低視力使用者非視覺互動的基礎。&quot;,
     &quot;proposals&quot;: []
   }
 }</pre></main></html>
