@@ -2,25 +2,49 @@
   &quot;id&quot;: &quot;2608.08290&quot;,
   &quot;title&quot;: &quot;Test-Time Prototype Adaptation for Open-Vocabulary Semantic Segmentation&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2608.08290&quot;,
-  &quot;status&quot;: &quot;待規則裁定&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
   &quot;source_note&quot;: &quot;&quot;,
   &quot;review&quot;: {
     &quot;id&quot;: &quot;2608.08290&quot;,
-    &quot;status&quot;: &quot;rule_pending&quot;,
-    &quot;component&quot;: &quot;以 host 輸出信心挑選 anchor、在外部 DINOv2 特徵空間建立逐類 prototype bank、推論時 cosine 相似度置中後與 host logit 線性融合的 output-level plug-in；五個 OVSS host、三種 CLIP backbone、八個 benchmark 的 mIoU 評測與元件消融。&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;以 host 最終輸出信心選取 anchor、在外部 DINOv2 特徵空間建立跨影像的逐類 prototype bank，並於推論時將置中的 cosine 分數與 host log-probability 線性融合。另提供五個 OVSS host、三種 CLIP backbone、八個 benchmark 的 mIoU 評測、元件消融及組合實驗。&quot;,
     &quot;components&quot;: [
       {
-        &quot;input&quot;: &quot;部署領域無標籤影像池上 host 的逐像素輸出機率 p 與 DINOv2 ViT-B/14 的 dense feature。&quot;,
-        &quot;output&quot;: &quot;每類 unit-norm prototype；推論時每像素的置中 cosine 分數，乘 β 後加到 log p。&quot;,
-        &quot;model&quot;: &quot;影像模態；host 為 SCLIP、ClearCLIP、NACLIP、ProxyCLIP、Trident，外部 encoder 為凍結 DINOv2。&quot;,
-        &quot;timing&quot;: &quot;推論前的 adaptation phase 建 bank，推論時逐像素查詢。&quot;,
-        &quot;verified&quot;: &quot;arXiv v1 §3.2–3.3（L209–293）、表 1（L350–370）、表 3 與表 5（L416–467）報告 mIoU 改善與消融。&quot;,
-        &quot;missing&quot;: &quot;讀數來源是否合格待規則裁定；anchor 挑選只用最後輸出分布。&quot;
+        &quot;input&quot;: &quot;無標籤部署影像池中的 host 逐像素最終類別機率 p、類別數 C，以及凍結 DINOv2 ViT-B/14 的 dense features。&quot;,
+        &quot;output&quot;: &quot;以 argmax 一致且機率大於 τ=2/C 的像素作為 anchor。符合最低數量條件的 anchor 依類別跨影像加總 DINOv2 features，再正規化為 unit-norm prototype bank。&quot;,
+        &quot;model&quot;: &quot;OVSS host 為 SCLIP、ClearCLIP、NACLIP、ProxyCLIP、Trident。外部 feature extractor 為現成、凍結的 DINOv2 ViT-B/14。&quot;,
+        &quot;timing&quot;: &quot;推論前的 transductive adaptation phase 建立 prototype bank，主實驗於推論時使用固定的 bank。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1–3.2、§4.1、附錄 A Algorithm 1（L187–266、L321–327、L637–653）。預設 Kmin=5，Algorithm 1 在每張影像的各類別通過數量門檻後才累加特徵。表 3（L416–424）在 NACLIP B/16 上比較 VOC21、Context59、ADE20K 的平均 Δ mIoU，完整 TPA 為 +2.9，相同數量的隨機 anchor 為 +0.9，僅使用單張影像建立 prototype 為 +0.7。&quot;,
+        &quot;missing&quot;: &quot;anchor 選擇僅依 host 最終輸出機率，依 G04 不構成合格讀數。prototype 建構使用現成外部 DINOv2 特徵，依 #347、G05 與 R13／U04 排除。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;測試影像逐像素的 DINOv2 feature、固定的各類 prototype，以及 host 的最終類別機率。&quot;,
+        &quot;output&quot;: &quot;逐像素計算各類 prototype 的 cosine 相似度，在有 prototype 的類別間置中，乘以 β=(1−α)λ 後加入 host 的 log-probability，再以 argmax 產生分割標籤。缺少 prototype 的類別保留原始 log-probability。&quot;,
+        &quot;model&quot;: &quot;五個以 CLIP 為基礎的 OVSS host，搭配外部 DINOv2 輔助分類器。直接作用於逐像素輸出分數，host 權重及前向計算保持不變。&quot;,
+        &quot;timing&quot;: &quot;推論時逐像素查詢固定 prototype bank，預設 α=0.5、λ=5。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.3–3.4、§4.1–4.2、表 1、附錄 A Algorithm 2（L270–306、L321–344、L350–370、L654–666）。ViT-B/16 在八個 benchmark 的平均 mIoU 依表 1 所列 BASE 與 +Ours，SCLIP 為 38.2→41.9，ClearCLIP 為 38.1→41.2，NACLIP 為 43.0→46.1，ProxyCLIP 為 42.3→44.3，Trident 為 46.5→48.4。附錄表 9（L697–699）對 NACLIP B/16 的相同逐項數字另列 46.0（+3.0），與正文表 1 的 46.1（+3.1）不一致，主要比較採正文表 1 的報告值。&quot;,
+        &quot;missing&quot;: &quot;已驗證輸出介入及分割效果。決定融合分數的特徵來自現成外部 encoder，依 #347 屬 external foundation model ensembling，缺少合格的同系統 interpretability readout。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;NACLIP B/16 的不同 prototype 建構方式、anchor 選擇方式、輔助 encoder 與 cosine 分數處理方式。&quot;,
+        &quot;output&quot;: &quot;元件替換與消融對平均 Δ mIoU 的影響。&quot;,
+        &quot;model&quot;: &quot;NACLIP B/16。表 3 另以 CLIP 自身 patch features 取代 DINO。表 5 比較現成、凍結的 SAM ViT-B/16、MAE ViT-B/16 與 DINOv2 ViT-B/14。&quot;,
+        &quot;timing&quot;: &quot;§4.4 的 adaptation 與推論元件消融。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.4、表 3–5（L416–467）。表 3 在 VOC21、Context59、ADE20K 上的平均 Δ mIoU 分別為完整 TPA +2.9、CLIP 自身 patch features +0.8、相同數量隨機 anchor +0.9、取消置中 +1.3、單張影像 prototype +0.7。表 5 在八個 benchmark 上的平均 Δ mIoU 為 SAM +1.3、MAE +1.8、DINOv2 +3.1。表 4 的預設 k=2 平均增益列為 +2.94，L448 的文字另述 +2.97，數字以表 4 為準。&quot;,
+        &quot;missing&quot;: &quot;CLIP 自身 patch features 替代設定僅屬元件消融，依 G11 缺少獨立主要設定的證據。其他三種外部 encoder 均為直接取用的現成模型，不補足主要方法的讀數資格。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;不同 OVSS host、CLIP backbone、ProxyCLIP 內部 VFM，以及 FSA、MLMP 處理後的 host 輸出。&quot;,
+        &quot;output&quot;: &quot;跨模型、跨資料集的 mIoU、各方法相對 BASE 的增益，以及既有 plug-in 與 TPA 的組合效果。&quot;,
+        &quot;model&quot;: &quot;ViT-B/16、ViT-L/14、ViT-H/14。評測涵蓋 PASCAL VOC 的兩種類別設定、PASCAL Context 的兩種類別設定、ADE20K、COCO-Object、COCO-Stuff 與 Cityscapes。&quot;,
+        &quot;timing&quot;: &quot;§4.2–4.6 及附錄 B 的主結果、泛化、組合與效率評測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 表 2（L397–415）固定外部 DINOv2 bank extractor，ProxyCLIP B/16 內部 proxy 分別使用 SAM、MAE、DINOv2 時，TPA 相對各自 Proxy 基準的平均 Δ mIoU 為 +2.5、+4.0、+1.5。表 6（L504–519）中 ProxyCLIP B/16 的 BASE、FSA、TPA、TPA+FSA 平均 mIoU 分別為 42.3、43.3、44.3、45.4。NACLIP L/14 在 MLMP 的 224×224 評測設定下，BASE、MLMP、TPA、TPA+MLMP 分別為 35.1、39.7、39.3、42.6，ADE 欄未報結果。附錄表 8（L689–691）中 ProxyCLIP H/14 的 TPA 為 45.4（+1.0），低於 FSA 的 45.8（+1.4）。§4.6 與表 7（L535–549、L563–573）說明重用 ProxyCLIP 的 DINOv2 前向計算時，cosine lookup 耗時為 0.33–0.45 ms。&quot;,
+        &quot;missing&quot;: &quot;改變 host 內部 VFM 或重用既有 DINOv2 前向計算均未改變 TPA 以外部特徵進行輔助分類的用途。FSA、MLMP 為沿用的既有方法，TPA 只接收其處理後的最終輸出，依 G11 不另立正式列。&quot;
       }
     ],
-    &quot;gap&quot;: &quot;決定寫入值的讀數來自直接取用的現成外部 encoder（DINOv2），是否算同系統的合格讀數有規則衝突；anchor 挑選只用最後輸出分布。以 host 自身 CLIP 特徵為讀數的設定只出現在消融表。&quot;,
+    &quot;gap&quot;: &quot;主要設定的 anchor 選擇只使用最終輸出分布，輔助分類則使用現成外部 encoder 的特徵，缺少同系統的合格 interpretability readout。使用 host 自身 CLIP patch features 的替代設定僅有消融結果，未達獨立主要設定的收錄條件。&quot;,
     &quot;missing&quot;: [
       &quot;R&quot;,
       &quot;scope&quot;
@@ -28,18 +52,18 @@
     &quot;mapping&quot;: [
       {
         &quot;target&quot;: &quot;read.04&quot;,
-        &quot;relation&quot;: &quot;形式相符、讀數來源待裁定&quot;,
-        &quot;reason&quot;: &quot;以 host pseudo-label 界定的多個類別中心，對當下像素的 DINO feature 計算 cosine 相似度，對照以 pseudo-label 群組中心算相似度的對比讀數；但特徵來自現成外部 encoder。&quot;
+        &quot;relation&quot;: &quot;計算形式相近，主要設定的讀數來源不合格&quot;,
+        &quot;reason&quot;: &quot;§3.2–3.3 以 host pseudo-label 界定類別並建立多個 prototype，再計算逐像素 feature 對各類 prototype 的 cosine 相似度。此計算可對照有標籤群組中心的比較，但依 #347 與 G05，主要設定使用現成外部 DINOv2 的特徵，不構成合格讀數。表 3 的 CLIP 自身特徵替代設定僅屬消融。&quot;
       },
       {
         &quot;target&quot;: &quot;U2/reweight decoding&quot;,
         &quot;relation&quot;: &quot;操作相符&quot;,
-        &quot;reason&quot;: &quot;式 8 將置中後的 prototype 分數乘 β 加到 host 的 log p，再取 argmax，屬推論時輸出分布重加權（mech.06）。&quot;
+        &quot;reason&quot;: &quot;§3.3 式 8 將置中後的 prototype 分數乘以 β，再加至 host 的 log-probability，最後取 argmax 產生逐像素標籤。操作可對照 mech.06 的輸出分布重加權。&quot;
       },
       {
         &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
         &quot;relation&quot;: &quot;部分相符&quot;,
-        &quot;reason&quot;: &quot;anchor 以 argmax 與門檻 τ 挑選，但挑選依據只來自最後輸出分布。&quot;
+        &quot;reason&quot;: &quot;§3.2 式 3 使用 argmax 與信心門檻篩選 anchor，選取依據完全來自 host 最終輸出分布，依 G04 不具合格讀數。&quot;
       }
     ],
     &quot;roles&quot;: [
@@ -52,14 +76,19 @@
     ],
     &quot;evidence&quot;: [
       {
-        &quot;line_start&quot;: 5,
-        &quot;line_end&quot;: 6,
-        &quot;quote&quot;: &quot;Test-Time Prototype Adaptation for&quot;
-      },
-      {
         &quot;line_start&quot;: 3,
         &quot;line_end&quot;: 3,
         &quot;quote&quot;: &quot;arXiv:2608.08290v1  [cs.CV]  8 Aug 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 5,
+        &quot;line_end&quot;: 5,
+        &quot;quote&quot;: &quot;Test-Time Prototype Adaptation for&quot;
+      },
+      {
+        &quot;line_start&quot;: 6,
+        &quot;line_end&quot;: 6,
+        &quot;quote&quot;: &quot;Open-Vocabulary Semantic Segmentation&quot;
       },
       {
         &quot;line_start&quot;: 198,
@@ -69,22 +98,77 @@
       {
         &quot;line_start&quot;: 206,
         &quot;line_end&quot;: 206,
-        &quot;quote&quot;: &quot;g is never inserted into the forward pass of f&quot;
+        &quot;quote&quot;: &quot;g is never inserted into the forward pass of f ; it operates as a separate, read-only&quot;
+      },
+      {
+        &quot;line_start&quot;: 207,
+        &quot;line_end&quot;: 207,
+        &quot;quote&quot;: &quot;We never update the weights of f or g and do not use any ground-truth labels.&quot;
+      },
+      {
+        &quot;line_start&quot;: 215,
+        &quot;line_end&quot;: 215,
+        &quot;quote&quot;: &quot;p(c′, i, j) = c and p(c, i, j) &gt; τ, (3)&quot;
+      },
+      {
+        &quot;line_start&quot;: 216,
+        &quot;line_end&quot;: 216,
+        &quot;quote&quot;: &quot;where τ = 2/C is a dataset-adaptive threshold derived from the number of target classes&quot;
+      },
+      {
+        &quot;line_start&quot;: 238,
+        &quot;line_end&quot;: 238,
+        &quot;quote&quot;: &quot;Each anchor contributes its DINO feature to a per-class running&quot;
       },
       {
         &quot;line_start&quot;: 271,
         &quot;line_end&quot;: 271,
-        &quot;quote&quot;: &quot;we compare each pixel’s L2-normalised DINO&quot;
+        &quot;quote&quot;: &quot;At inference, we compare each pixel’s L2-normalised DINO&quot;
+      },
+      {
+        &quot;line_start&quot;: 278,
+        &quot;line_end&quot;: 278,
+        &quot;quote&quot;: &quot;We remove this offset by centring q across the available prototypes,&quot;
       },
       {
         &quot;line_start&quot;: 285,
         &quot;line_end&quot;: 285,
-        &quot;quote&quot;: &quot;ℓ(c, i, j) = logp(c, i, j) + β ˜q(c, i, j)&quot;
+        &quot;quote&quot;: &quot;ℓ(c, i, j) = logp(c, i, j) + β ˜q(c, i, j), β = (1 − α) λ , (8)&quot;
+      },
+      {
+        &quot;line_start&quot;: 296,
+        &quot;line_end&quot;: 296,
+        &quot;quote&quot;: &quot;only the dense tensor p of Eq. (1) is read from f ; no internal attention, hidden&quot;
+      },
+      {
+        &quot;line_start&quot;: 325,
+        &quot;line_end&quot;: 325,
+        &quot;quote&quot;: &quot;auxiliary encoder g is DINOv2 ViT-B/14 [23].&quot;
       },
       {
         &quot;line_start&quot;: 339,
+        &quot;line_end&quot;: 339,
+        &quot;quote&quot;: &quot;TPA yields a positive ∆ mIoU on every B/16 host: SCLIP (+3.7),&quot;
+      },
+      {
+        &quot;line_start&quot;: 340,
         &quot;line_end&quot;: 340,
-        &quot;quote&quot;: &quot;TPA yields a positive ∆ mIoU on every B/16 host&quot;
+        &quot;quote&quot;: &quot;ClearCLIP (+3.1), NACLIP (+3.1), ProxyCLIP (+2.0), and Trident (+1.9).&quot;
+      },
+      {
+        &quot;line_start&quot;: 355,
+        &quot;line_end&quot;: 355,
+        &quot;quote&quot;: &quot;SCLIP [27] 59.1 30.4 30.5 80.4 34.2 22.4 32.2 16.1 38.2&quot;
+      },
+      {
+        &quot;line_start&quot;: 358,
+        &quot;line_end&quot;: 358,
+        &quot;quote&quot;: &quot;+Ours 61.1 34.4 32.7 84.4 39.0 26.0 38.2 19.1 41.9 (+3.7)&quot;
+      },
+      {
+        &quot;line_start&quot;: 383,
+        &quot;line_end&quot;: 383,
+        &quot;quote&quot;: &quot;The bank extractor g is fixed to DINOv2 ViT-B/14 throughout, independent of the VFM&quot;
       },
       {
         &quot;line_start&quot;: 418,
@@ -92,16 +176,61 @@
         &quot;quote&quot;: &quot;CLIP patch features (replace DINO) +0.8 +1.2 +0.4 +0.8&quot;
       },
       {
+        &quot;line_start&quot;: 419,
+        &quot;line_end&quot;: 419,
+        &quot;quote&quot;: &quot;Random anchor selection (same K) +0.9 +1.4 +0.4 +0.9&quot;
+      },
+      {
+        &quot;line_start&quot;: 421,
+        &quot;line_end&quot;: 421,
+        &quot;quote&quot;: &quot;TPA (full) +2.4 +3.5 +2.9 +2.9&quot;
+      },
+      {
+        &quot;line_start&quot;: 422,
+        &quot;line_end&quot;: 422,
+        &quot;quote&quot;: &quot;Table 3: Component ablation on NACLIP B/16.&quot;
+      },
+      {
         &quot;line_start&quot;: 452,
-        &quot;line_end&quot;: 453,
+        &quot;line_end&quot;: 452,
         &quot;quote&quot;: &quot;Table 5 compares three frozen off-the-shelf encoders&quot;
+      },
+      {
+        &quot;line_start&quot;: 466,
+        &quot;line_end&quot;: 466,
+        &quot;quote&quot;: &quot;DINOv2 ViT-B/14 (ours) +2.4 +3.1 +2.0 +3.3 +3.5 +2.6 +4.5 +2.9 +3.1&quot;
+      },
+      {
+        &quot;line_start&quot;: 474,
+        &quot;line_end&quot;: 474,
+        &quot;quote&quot;: &quot;produce an adapted output p′, which TPA then reads as its host interface.&quot;
+      },
+      {
+        &quot;line_start&quot;: 513,
+        &quot;line_end&quot;: 513,
+        &quot;quote&quot;: &quot;+TPA+FSA 65.4 38.2 41.1 84.5 42.0 28.6 41.4 21.7 45.4 (+3.1)&quot;
+      },
+      {
+        &quot;line_start&quot;: 519,
+        &quot;line_end&quot;: 519,
+        &quot;quote&quot;: &quot;+TPA+MLMP 52.9 31.9 29.8 86.5 36.0 24.4 36.9 — 42.6 (+7.5)&quot;
+      },
+      {
+        &quot;line_start&quot;: 537,
+        &quot;line_end&quot;: 537,
+        &quot;quote&quot;: &quot;At inference, ProxyCLIP’s existing DINOv2 pass is re-used&quot;
+      },
+      {
+        &quot;line_start&quot;: 793,
+        &quot;line_end&quot;: 793,
+        &quot;quote&quot;: &quot;uses only the host’s own output probabilities,&quot;
       }
     ],
-    &quot;reason&quot;: &quot;書目題名與正文首頁一致，首頁標示 arXiv:2608.08290v1，2026-08-08 公開，符合年份門檻。TPA 先以 host OVSS 模型最後輸出機率（argmax 且大於 τ=2/C）挑選 anchor patch，作為 pseudo-label；再以凍結、現成的 DINOv2 encoder 取 anchor 的 patch feature，跨影像加總成各類 prototype（§3.2）。推論時對每個像素的 DINO feature 計算與各類 prototype 的 cosine 相似度、置中後線性加到 host 的 log-probability（§3.3 式 6–8），表 1 報告五個 host 的 mIoU 皆上升。anchor 挑選只用最後輸出分布；決定寫入值的是外部 DINO encoder 的 embedding 與 pseudo-label 類別中心的相似度，形式上可對照 read.04，寫入對應 mech.06 輸出重加權。規則包 1 節第 1 條第九批決定 R13 將直接取用的現成外部 encoder 讀數記 criterion-1，第十批決定 U04 也排除為產生證據另建的外部 encoder；但 4.2 STEP 1 補述（other-model-per-unit-read）又規定推論期對當下單位在外部 encoder embedding 上的讀取仍算讀取。本文 DINO 屬現成、與 host 不同系統、只產生輔助分類證據，兩條規定指向不同結論，依規則交使用者裁定。表 3 另有以 host 自身 CLIP patch feature 取代 DINO 的消融（+0.8），但只是消融變體。&quot;,
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2608.08290v1，首次公開日為 2026-08-08，符合年份門檻。所附原文未確認正式出版資訊。依個案裁定 #347、G04、G05 與 R13／U04，TPA 的主要設定缺少合格的 interpretability readout。§3.2 僅以 host 最終輸出機率的 argmax 與信心門檻選取 anchor。§3.1、§3.3 及 §4.1 確認輔助分類使用現成、凍結的外部 DINOv2 ViT-B/14，將逐像素 feature 與各類 prototype 的 cosine 相似度置中後融合至 host 的 log-probability，屬 external foundation model ensembling。§4.6 雖說明 ProxyCLIP 可重用既有 DINOv2 前向計算，但 TPA 仍以獨立的外部輔助分類證據進行輸出融合。表 1 驗證五個 host 的平均 mIoU 均有改善。表 3 使用 host 自身 CLIP patch features 的設定僅為元件消融，依 G11 不另立正式列。表 6 沿用 FSA、MLMP 的組合實驗亦未改變 TPA 的讀數來源。保留 prototype 建構、輸出融合與比較實驗作為候選元件。&quot;,
     &quot;source_url&quot;: &quot;https://arxiv.org/abs/2608.08290v1&quot;,
     &quot;source_sha256&quot;: &quot;835a1ee9a976562346c44b03ef6b1de9912395b1bec75949bdd02a91e56d9daa&quot;,
     &quot;source_version&quot;: &quot;https://arxiv.org/abs/2608.08290v1&quot;,
-    &quot;research_purpose&quot;: &quot;在不修改 host 前向計算與權重、不用標籤與梯度的條件下，以跨影像 prototype 改善 open-vocabulary semantic segmentation 的逐像素預測。&quot;,
+    &quot;research_purpose&quot;: &quot;在不修改 host 前向計算與權重、不使用人工標籤或梯度更新的條件下，利用無標籤部署影像建立跨影像 prototype，改善 open-vocabulary semantic segmentation 的逐像素預測，並評估不同 host、backbone、輔助 encoder 與既有 adaptation 方法的組合效果。&quot;,
     &quot;proposals&quot;: []
   }
 }</pre><p><a href="../class-read.04.html">查有 read.04 · 群組對比方向 的正式 loop</a></p></main></html>
