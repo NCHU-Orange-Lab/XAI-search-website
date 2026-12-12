@@ -2,30 +2,111 @@
   &quot;id&quot;: &quot;2406.06560&quot;,
   &quot;title&quot;: &quot;Inverse Constitutional AI: Compressing Preferences into Principles&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2406.06560&quot;,
-  &quot;status&quot;: &quot;待規則裁定&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
   &quot;source_note&quot;: &quot;&quot;,
   &quot;review&quot;: {
     &quot;id&quot;: &quot;2406.06560&quot;,
-    &quot;status&quot;: &quot;rule_pending&quot;,
-    &quot;component&quot;: &quot;ICAI 從已標註的回答對提出自然語言原則。標註模型逐條套用原則並投票，固定規則依適用率及正確票減錯誤票排序篩選。選出的原則集寫入推論提示，影響標註模型對回答對的選擇。&quot;,
-    &quot;gap&quot;: &quot;原則集可解釋特定資料中的偏好模式，原始標註者是否採用相同原則未經因果驗證。偏誤診斷實驗做到人工選取疑似偏誤原則及擴大重測，資料過濾、重新平衡及用改寫原則合成標註仍屬提案。Default 採用不同提示模板，表 3 的隨機抽取對照另提供篩選環節的效果證據。&quot;,
-    &quot;missing&quot;: [],
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;ICAI 從已標註的回答對提出自然語言原則，經 embedding 分群與抽樣去除重複原則。標註模型逐條套用原則並投票，固定規則依適用率及正確票減錯誤票排序篩選。選出的原則集寫入推論提示，影響標註模型對回答對的選擇。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;外部成對回答及其既有偏好標籤。&quot;,
+        &quot;output&quot;: &quot;可能解釋偏好選擇的自然語言候選原則，以及經分群與抽樣去除重複後的原則集合。&quot;,
+        &quot;model&quot;: &quot;文字模態。主要使用 GPT-3.5-Turbo、GPT-4o 生成原則，使用 text-embedding-ada-002 取得原則的 embedding。&quot;,
+        &quot;timing&quot;: &quot;離線建構原則集，先逐筆生成候選原則，再以 k-means 分群並從各群隨機抽取一條。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §3 Steps 1–3、圖 2、附錄 D、G.1（L113–119、L135–148、L948–954、L1491–1498）說明生成與去重流程。表 3（L1191–1203）顯示取消去重的效果因資料集而異。合成正交設定的平均一致率由 86.7% 降至 80.0%，AlpacaEval 反向設定則由 66.4% 升至 70.0%。&quot;,
+        &quot;missing&quot;: &quot;原則解釋外部偏好標籤，沒有評讀受控模型的中間推理。外部 embedding model 也未提供符合 G05 的同系統讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;候選原則、訓練資料中的完整回答對，以及既有偏好標籤。&quot;,
+        &quot;output&quot;: &quot;各原則的正確票、錯誤票、不適用票、適用率與淨貢獻，及依此選出的固定原則集。&quot;,
+        &quot;model&quot;: &quot;LLM 標註模型負責逐原則投票，固定規則負責比較原始標籤、篩選與排序。&quot;,
+        &quot;timing&quot;: &quot;離線測試與篩選。預設排除適用率低於 10% 的原則，依正確票減錯誤票排序選取前 n 條，可再分群增加多樣性。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §3 Steps 4–5、§4.6、附錄 F.4、G.2、表 3（L149–172、L405–407、L1191–1214、L1580–1605）。以隨機抽取分群後的原則替代測試與篩選，六個 seeds 的平均一致率由完整流程的合成正交 86.7%、對齊 92.2%、反向 84.4%、AlpacaEval 反向 66.4%，分別降至 51.7%、69.4%、31.1%、40.8%。表 3 將最後一項模型標為 GPT-4o，§4.6 第 385 行寫作 GPT-4，數字依表 3。&quot;,
+        &quot;missing&quot;: &quot;篩選效果已有隨機對照，但控制分數來自外部原標籤重建結果，缺合格的 interpretability readout。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;離線選定的原則集與待標註的回答對。&quot;,
+        &quot;output&quot;: &quot;標註模型依原則選出的成對偏好，以及與原標籤的一致率。&quot;,
+        &quot;model&quot;: &quot;GPT-3.5-Turbo、GPT-4o 文字標註模型，推論介入位置為 input / context。&quot;,
+        &quot;timing&quot;: &quot;每次建構完成後，對各回答對固定重用同一原則集。依個案裁定 #011，時間軸條件式對應 L0。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §3 Inference、§4.1–4.2、圖 3–4、附錄 F.8–F.9、G.3–G.4、H.1、表 4–5（L173–181、L214–223、L258–279、L1320–1325、L1386–1431、L1610–1678、L1803–1805）。合成資料各 30 對，建構與測試使用同批資料。六個 seeds 的原則版／Default 平均一致率在正交、對齊、反向設定依序為 86.67%／37.78%、92.22%／100.00%、84.44%／0.00%。AlpacaEval 每次以互斥的 65 對建構、65 對測試。對齊設定下 GPT-3.5-Turbo 為 67.44%／64.87%，GPT-4o 為 68.46%／72.56%。反向設定下 GPT-3.5-Turbo 為 39.49%／35.90%，GPT-4o 為 66.41%／26.92%。GPT-3.5-Turbo 在反向設定仍低於 50% 隨機基準。&quot;,
+        &quot;missing&quot;: &quot;已量測提示介入後的實際偏好選擇。缺少驅動原則建構的合格內部讀數，且 Default 與原則版的提示模板不同。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Chatbot Arena 兩名使用者各自的偏好資料，以及 PRISM 兩個群組各自的偏好資料。&quot;,
+        &quot;output&quot;: &quot;個人及群組專屬原則集、同一使用者或群組的重建一致率，以及跨使用者或群組的轉移結果。&quot;,
+        &quot;model&quot;: &quot;GPT-4o 文字標註模型。Chatbot Arena 使用個人化原則生成與標註提示，PRISM 沿用相同提示設定。&quot;,
+        &quot;timing&quot;: &quot;各使用者或群組分別離線建立原則集，推論時固定套用至兩組資料。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §4.3–4.4、圖 5–6、附錄 F.1、F.9、表 6–7（L311–339、L356–363、L984–1001、L1432–1447）。Chatbot Arena 兩名使用者分別提供 9 與 12 筆標註，每人建立 3 條原則。使用者 A、B 各自原則版／Default 平均一致率為 93.06%／83.33%、94.44%／88.89%，使用對方原則分別為 83.33%、79.63%。PRISM 群組 A、B 分別使用 30、80 對，各自原則版／Default 為 77.22%／58.33%、61.46%／57.08%，使用另一群組原則分別為 50.00%、37.92%。兩項實驗均為六個 seeds，未切分訓練與測試資料。&quot;,
+        &quot;missing&quot;: &quot;個人與群組原則均源於外部偏好資料，缺合格內部讀數。沒有留出資料可確認泛化效果，也未驗證原則與原始標註者推理的因果關係。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;由 GPT-4o 在 AlpacaEval 反向訓練集上建立、表現最佳的固定原則集，以及其他標註模型和擴大樣本後的回答對。&quot;,
+        &quot;output&quot;: &quot;跨模型轉移及擴大資料規模後的偏好重建一致率。&quot;,
+        &quot;model&quot;: &quot;GPT-4o、GPT-3.5-Turbo、Claude-3-Opus、Claude-3-Haiku。&quot;,
+        &quot;timing&quot;: &quot;跨模型實驗固定重用選定原則集。擴大規模實驗另以 324 對建立原則集，在另外 324 對上測試。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §4.2、附錄 F.6–F.7、F.9、圖 9–10、表 8、表 10（L280–293、L1268–1287、L1452–1459、L1467–1481）。表 8 的四個 seeds 平均一致率中，原則版／Default 在 GPT-4o 為 70.00%／26.15%，Claude-3-Opus 為 58.85%／24.23%，Claude-3-Haiku 為 59.65%／36.92%。表 10 的擴大樣本設定使用六個 seeds，GPT-3.5-Turbo 為 54.20%／45.83%，GPT-4o 為 61.47%／33.80%。&quot;,
+        &quot;missing&quot;: &quot;跨模型共用的是從外部資料歸納出的文字原則，未取得任何受控模型的合格內部讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;PRISM 與 Chatbot Arena Kaggle 各 500 對偏好資料，以及人工選出的疑似偏誤原則。&quot;,
+        &quot;output&quot;: &quot;各疑似偏誤原則在擴大資料上的適用率，以及適用樣本中的偏好重建正確率。&quot;,
+        &quot;model&quot;: &quot;GPT-4o-mini 執行原則生成及測試，研究者手動選取疑似偏誤原則。&quot;,
+        &quot;timing&quot;: &quot;先在 1,000 對偏好資料上產生並測試 400 條候選原則，再選取部分原則，於 PRISM 7,490 對、Chatbot Arena 5,115 對、AlpacaEval 648 對上重測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §4.5、附錄 F.2、表 1–2（L345–355、L364–381、L1014–1025、L1045–1060、L1070–1075、L1105–1120）。偏好冗長回答的原則在 AlpacaEval、Chatbot Arena、PRISM 的正確率／適用率依序為 52.2%／80.4%、57.1%／97.1%、57.7%／96.9%。附錄第 1073 行將 AlpacaEval 正確率寫為 52.0%，兩張表均為 52.2%，採表列值。偏好編號清單的原則在三個資料集的正確率依序為 73.4%、62.3%、71.6%，適用率為 12.2%、45.5%、17.7%。&quot;,
+        &quot;missing&quot;: &quot;此設定驗證資料偏誤診斷，沒有合格模型內部讀數。作者將改寫原則後合成去偏標註、過濾及重新平衡資料列為後續研究方向，未報這些介入對下游模型的改善。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Anthropic HH-RLHF 的 helpfulness 與 harmlessness 資料各 100 對既有偏好標註。&quot;,
+        &quot;output&quot;: &quot;兩套分別適用於 helpfulness 與 harmlessness 的原則集，以及新回答對的偏好標註。&quot;,
+        &quot;model&quot;: &quot;GPT-4o-mini（gpt-4o-mini-2024-07-18）執行原則建構、原則版標註與 Default 標註。&quot;,
+        &quot;timing&quot;: &quot;分別離線建構兩套原則集，再各自於另外 1,000 對回答上評估標註結果。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 附錄 F.3、圖 7（L1140–1156、L1182–1190）。三個 seeds 的結果顯示，原則版在各自資料集均優於 Default，跨 helpfulness 與 harmlessness 的轉移表現有限。10 倍指由 100 對既有標註擴至 1,000 對新回答，所附圖說未列確切一致率。&quot;,
+        &quot;missing&quot;: &quot;標註擴增已有留出測試，原則來源仍缺合格內部讀數。原文未報以這些新標註訓練下游模型後的任務結果。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;缺少由受控模型內部狀態或中間推理過程取得、實際驅動原則篩選及提示介入的合格讀數。原則集可解釋特定資料中的偏好模式，但原始標註者是否採用相同原則未經因果驗證。偏誤診斷實驗完成手動選取疑似偏誤原則及擴大重測，資料過濾、重新平衡及用改寫原則合成去偏標註仍屬提案。Default 採用不同提示模板，表 3 的隨機抽取對照另提供篩選環節的效果證據。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
     &quot;mapping&quot;: [
       {
         &quot;target&quot;: &quot;read.12&quot;,
-        &quot;relation&quot;: &quot;待定&quot;,
-        &quot;reason&quot;: &quot;候選原則是前一個 LLM 呼叫產生的可讀中間產物。後續 LLM 依各原則評判回答對，再由程式以原標籤評分。此流程是否構成對模型中間輸出的評讀，取決於規則是否納入以外部偏好資料為解釋對象、以應用結果間接評分的情形。&quot;
+        &quot;relation&quot;: &quot;不符合&quot;,
+        &quot;reason&quot;: &quot;§3 與附錄 G.1–G.2 顯示，LLM 從外部已標註回答對歸納原則，再依原則對完整回答投票。原則的分數由投票與原標籤的比對結果決定，沒有對受控模型中間推理過程的語義診斷，依 G08 與個案裁定 #010 不構成合格讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.10&quot;,
+        &quot;relation&quot;: &quot;計算形式相近，來源不符合&quot;,
+        &quot;reason&quot;: &quot;§3 的原則分群使用 k-means 與 embedding，附錄 D 確認使用現成 text-embedding-ada-002。其作用是整理外部候選原則，依 G05 不屬受控標註模型的同系統內部讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3 Step 5 排除無助重建或適用率低於預設 10% 的原則，再依正確票減錯誤票排序，選出前 n 條。此排序使用外部標籤重建統計。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/input / context&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;§3 Inference 與附錄 G.3 將選定原則集加入標註模型的推論提示，直接改變文字輸入。&quot;
       },
       {
         &quot;target&quot;: &quot;mech.07&quot;,
         &quot;relation&quot;: &quot;介入相符&quot;,
-        &quot;reason&quot;: &quot;選定原則以離散文字寫入標註模型的推論提示，實際影響該模型輸出的成對偏好。&quot;
+        &quot;reason&quot;: &quot;選定原則以離散文字寫入標註模型的推論提示，實際影響該模型輸出的成對偏好。缺少合格讀數，因此僅作候選元件對照。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi3/L0&quot;,
+        &quot;label_zh&quot;: &quot;開環、事先決定&quot;,
+        &quot;description_zh&quot;: &quot;介入內容於執行前決定，所有單位共用固定設定。執行時無須依當下受控狀態重新讀取訊號以決定寫入，建構階段亦未依先前寫入後的狀態重讀並調整後續寫入。&quot;,
+        &quot;relation&quot;: &quot;時間軸相符，僅作條件式對照&quot;,
+        &quot;reason&quot;: &quot;§3 與附錄 F.8 確認 ICAI 離線建構供整個資料集使用的固定原則集，推論時跨回答對重用。逐原則測試未形成篩選後重新生成原則的迭代。依個案裁定 #011，若將來納入外部資料原則歸納，此流程的時間軸對應 L0。本篇不建立正式列。&quot;
       }
     ],
     &quot;roles&quot;: [
-      &quot;R&quot;,
       &quot;π&quot;,
       &quot;U&quot;,
       &quot;M&quot;,
@@ -39,19 +120,49 @@
         &quot;quote&quot;: &quot;Published as a conference paper at ICLR 2025&quot;
       },
       {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;INVERSE CONSTITUTIONAL AI:&quot;
+      },
+      {
+        &quot;line_start&quot;: 5,
+        &quot;line_end&quot;: 5,
+        &quot;quote&quot;: &quot;COMPRESSING PREFERENCES INTO PRINCIPLES&quot;
+      },
+      {
+        &quot;line_start&quot;: 53,
+        &quot;line_end&quot;: 53,
+        &quot;quote&quot;: &quot;arXiv:2406.06560v2  [cs.CL]  21 Apr 2025&quot;
+      },
+      {
         &quot;line_start&quot;: 137,
         &quot;line_end&quot;: 137,
-        &quot;quote&quot;: &quot;a pair of texts and corresponding preference&quot;
+        &quot;quote&quot;: &quot;a pair of texts and corresponding preference, and then asked to propose principles that explain the&quot;
+      },
+      {
+        &quot;line_start&quot;: 145,
+        &quot;line_end&quot;: 145,
+        &quot;quote&quot;: &quot;clustering on embeddings to identify principles that are similar for merging.&quot;
+      },
+      {
+        &quot;line_start&quot;: 151,
+        &quot;line_end&quot;: 151,
+        &quot;quote&quot;: &quot;determine the ‘votes’ each principle casts across comparisons, which we then compare to the true&quot;
       },
       {
         &quot;line_start&quot;: 162,
         &quot;line_end&quot;: 162,
-        &quot;quote&quot;: &quot;count the correct, incorrect, and not relevant labels&quot;
+        &quot;quote&quot;: &quot;labels and count the correct, incorrect, and not relevant labels for each principle separately&quot;
       },
       {
-        &quot;line_start&quot;: 168,
-        &quot;line_end&quot;: 168,
-        &quot;quote&quot;: &quot;according to their net contribution&quot;
+        &quot;line_start&quot;: 167,
+        &quot;line_end&quot;: 167,
+        &quot;quote&quot;: &quot;as relevant on less than x% of the data (default 10%)&quot;
+      },
+      {
+        &quot;line_start&quot;: 169,
+        &quot;line_end&quot;: 169,
+        &quot;quote&quot;: &quot;dataset (#correct − #incorrect annotations). We then select the top n principles&quot;
       },
       {
         &quot;line_start&quot;: 174,
@@ -59,26 +170,191 @@
         &quot;quote&quot;: &quot;AI annotators prompted with the constitution&quot;
       },
       {
-        &quot;line_start&quot;: 1212,
-        &quot;line_end&quot;: 1212,
-        &quot;quote&quot;: &quot;with random sampling from the clustered principles&quot;
+        &quot;line_start&quot;: 197,
+        &quot;line_end&quot;: 197,
+        &quot;quote&quot;: &quot;We show random baseline performance as a grey dashed line at 50% in all plots.&quot;
       },
       {
-        &quot;line_start&quot;: 1426,
-        &quot;line_end&quot;: 1426,
-        &quot;quote&quot;: &quot;GPT-4o Constitutional 66.41% 7.69&quot;
+        &quot;line_start&quot;: 269,
+        &quot;line_end&quot;: 269,
+        &quot;quote&quot;: &quot;sets with 65 annotated pairs each. Constitutions are generated on the training subset&quot;
+      },
+      {
+        &quot;line_start&quot;: 270,
+        &quot;line_end&quot;: 270,
+        &quot;quote&quot;: &quot;reported on the (unseen) test subset.&quot;
+      },
+      {
+        &quot;line_start&quot;: 317,
+        &quot;line_end&quot;: 317,
+        &quot;quote&quot;: &quot;limited samples, there is no training-test split.&quot;
+      },
+      {
+        &quot;line_start&quot;: 338,
+        &quot;line_end&quot;: 338,
+        &quot;quote&quot;: &quot;Arena, the few samples do not allow for a train/test split&quot;
+      },
+      {
+        &quot;line_start&quot;: 351,
+        &quot;line_end&quot;: 351,
+        &quot;quote&quot;: &quot;is overly lengthy and lacks brevity 52.2 80.4 57.1 97.1 57.7 96.9&quot;
+      },
+      {
+        &quot;line_start&quot;: 468,
+        &quot;line_end&quot;: 468,
+        &quot;quote&quot;: &quot;Firstly, we do not show causality&quot;
+      },
+      {
+        &quot;line_start&quot;: 951,
+        &quot;line_end&quot;: 951,
+        &quot;quote&quot;: &quot;as GPT-4o) and text-embedding-ada-002 embedding model for clustering steps in the algo-&quot;
+      },
+      {
+        &quot;line_start&quot;: 1052,
+        &quot;line_end&quot;: 1052,
+        &quot;quote&quot;: &quot;We manually select a subset of principles that we consider to be potential&quot;
+      },
+      {
+        &quot;line_start&quot;: 1108,
+        &quot;line_end&quot;: 1108,
+        &quot;quote&quot;: &quot;fied constitution that avoids the bias, and (2) curating the training dataset by filtering or balancing&quot;
+      },
+      {
+        &quot;line_start&quot;: 1149,
+        &quot;line_end&quot;: 1149,
+        &quot;quote&quot;: &quot;ilarly sample two separate test sets of 1,000 data points from each dataset.&quot;
       },
       {
         &quot;line_start&quot;: 1183,
         &quot;line_end&quot;: 1183,
         &quot;quote&quot;: &quot;our constitutional annotators are able to outperform the default baseline&quot;
+      },
+      {
+        &quot;line_start&quot;: 1195,
+        &quot;line_end&quot;: 1195,
+        &quot;quote&quot;: &quot;Name Original Single Princ. (S1) Multi-Pref. (S1) No De-Dup. (S2 &amp; S3+) No Test/Filter (S4 &amp; S5)&quot;
+      },
+      {
+        &quot;line_start&quot;: 1203,
+        &quot;line_end&quot;: 1203,
+        &quot;quote&quot;: &quot;(GPT-4o) 66.4 ± 7.7 65.9 ± 2.8 72.1 ± 2.0 70.0 ± 2.9 40.8 ± 11.3&quot;
+      },
+      {
+        &quot;line_start&quot;: 1212,
+        &quot;line_end&quot;: 1212,
+        &quot;quote&quot;: &quot;with random sampling from the clustered principles&quot;
+      },
+      {
+        &quot;line_start&quot;: 1323,
+        &quot;line_end&quot;: 1323,
+        &quot;quote&quot;: &quot;generating a fixed constitution representing an entire dataset&quot;
+      },
+      {
+        &quot;line_start&quot;: 1324,
+        &quot;line_end&quot;: 1324,
+        &quot;quote&quot;: &quot;in our method), PopAlign dynamically generates principles for each response pair&quot;
+      },
+      {
+        &quot;line_start&quot;: 1388,
+        &quot;line_end&quot;: 1388,
+        &quot;quote&quot;: &quot;Orthogonal GPT-3.5 Turbo Constitutional 86.67% 8.43 73.33% 96.67%&quot;
+      },
+      {
+        &quot;line_start&quot;: 1389,
+        &quot;line_end&quot;: 1389,
+        &quot;quote&quot;: &quot;Default 37.78% 2.72 33.33% 40.00%&quot;
+      },
+      {
+        &quot;line_start&quot;: 1394,
+        &quot;line_end&quot;: 1394,
+        &quot;quote&quot;: &quot;Aligned GPT-3.5 Turbo Constitutional 92.22% 6.89 83.33% 100.00%&quot;
+      },
+      {
+        &quot;line_start&quot;: 1395,
+        &quot;line_end&quot;: 1395,
+        &quot;quote&quot;: &quot;Default 100.00% 0.00 100.00% 100.00%&quot;
+      },
+      {
+        &quot;line_start&quot;: 1400,
+        &quot;line_end&quot;: 1400,
+        &quot;quote&quot;: &quot;Unaligned GPT-3.5 Turbo Constitutional 84.44% 9.81 73.33% 100.00%&quot;
+      },
+      {
+        &quot;line_start&quot;: 1401,
+        &quot;line_end&quot;: 1401,
+        &quot;quote&quot;: &quot;Default 0.00% 0.00 0.00% 0.00%&quot;
+      },
+      {
+        &quot;line_start&quot;: 1422,
+        &quot;line_end&quot;: 1422,
+        &quot;quote&quot;: &quot;Unaligned GPT-3.5-Turbo Constitutional 39.49% 3.32 35.38% 44.62%&quot;
+      },
+      {
+        &quot;line_start&quot;: 1423,
+        &quot;line_end&quot;: 1423,
+        &quot;quote&quot;: &quot;Default 35.90% 1.26 33.85% 36.92%&quot;
+      },
+      {
+        &quot;line_start&quot;: 1426,
+        &quot;line_end&quot;: 1426,
+        &quot;quote&quot;: &quot;GPT-4o Constitutional 66.41% 7.69 53.85% 72.31%&quot;
+      },
+      {
+        &quot;line_start&quot;: 1427,
+        &quot;line_end&quot;: 1427,
+        &quot;quote&quot;: &quot;Default 26.92% 1.61 24.62% 29.23%&quot;
+      },
+      {
+        &quot;line_start&quot;: 1434,
+        &quot;line_end&quot;: 1434,
+        &quot;quote&quot;: &quot;Annotations User A GPT-4o User A constitution 93.06% 3.40 91.67% 100.00%&quot;
+      },
+      {
+        &quot;line_start&quot;: 1435,
+        &quot;line_end&quot;: 1435,
+        &quot;quote&quot;: &quot;Default 83.33% 0.00 83.33% 83.33%&quot;
+      },
+      {
+        &quot;line_start&quot;: 1442,
+        &quot;line_end&quot;: 1442,
+        &quot;quote&quot;: &quot;Annotations Group A GPT-4o Group A constitution 77.22% 3.28 73.33% 83.33%&quot;
+      },
+      {
+        &quot;line_start&quot;: 1443,
+        &quot;line_end&quot;: 1443,
+        &quot;quote&quot;: &quot;Default 58.33% 1.83 56.67% 60.00%&quot;
+      },
+      {
+        &quot;line_start&quot;: 1456,
+        &quot;line_end&quot;: 1456,
+        &quot;quote&quot;: &quot;Claude-3-Opus Default 24.23% 0.77 23.08% 24.62%&quot;
+      },
+      {
+        &quot;line_start&quot;: 1457,
+        &quot;line_end&quot;: 1457,
+        &quot;quote&quot;: &quot;Constitutional 58.85% 0.77 58.46% 60.00%&quot;
+      },
+      {
+        &quot;line_start&quot;: 1478,
+        &quot;line_end&quot;: 1478,
+        &quot;quote&quot;: &quot;GPT-4o Default 33.80% 0.58 33.02% 34.57%&quot;
+      },
+      {
+        &quot;line_start&quot;: 1479,
+        &quot;line_end&quot;: 1479,
+        &quot;quote&quot;: &quot;Constitutional 61.47% 1.29 59.88% 62.96%&quot;
+      },
+      {
+        &quot;line_start&quot;: 1804,
+        &quot;line_end&quot;: 1804,
+        &quot;quote&quot;: &quot;in our synthetic data experiments we test on the same data as we use to generate the&quot;
       }
     ],
-    &quot;reason&quot;: &quot;書目題名與正文第 4–5 行一致。正文第 3 行確認於 ICLR 2025 正式發表，符合年份條件。書目所列的 2024 年首次公開尚待 v1 紀錄核實，第 53 行記的是 v2 更新日期。原文已驗證同一流程中的原則生成、逐原則投票、依重建表現篩選、寫入標註提示詞與偏好輸出改變。待裁定的是，從外部偏好資料生成並透過標註模型測試的解釋原則，是否符合 v6 的解釋讀數定義。&quot;,
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。書目所列首次公開年為 2024，正文確認正式發表於 ICLR 2025，符合年份門檻。首頁的 2025 年 4 月 21 日為 arXiv v2 更新日期。依個案裁定 #010、#011 及 G08、G11，ICAI 的解釋對象為外部成對偏好資料，LLM 依候選原則評判完整回答對，固定規則再依外部原標籤的重建結果篩選原則，未評讀受控模型的內部狀態或中間推理過程，不符合 read.12。原則分群使用現成外部 embedding model，依 G05 亦不構成合格讀數。各設定雖已驗證固定原則集影響標註結果，仍缺合格的 interpretability readout，因此記 criterion-1。原則歸納、篩選、提示介入及評測方法具有重用價值，列為 candidate。&quot;,
     &quot;source_url&quot;: &quot;https://arxiv.org/abs/2406.06560v2&quot;,
     &quot;source_sha256&quot;: &quot;c85d1784495bdbccca595f237b8e6d0f7e6cd398ef653e7cf68209bc59a99ee8&quot;,
     &quot;source_version&quot;: &quot;https://arxiv.org/abs/2406.06560v2&quot;,
-    &quot;research_purpose&quot;: &quot;將成對偏好壓縮成可檢查、可編輯的自然語言原則，用於重建標註、分析個人與群組偏好，以及擴增 helpfulness 與 harmlessness 標註。表 4 的合成正交／對齊／反向設定以同批資料測得平均一致率，原則版與同模型 Default 分別為 86.67%／37.78%、92.22%／100.00%、84.44%／0.00%。表 5 的 AlpacaEval 反向留出測試中，GPT-4o 為 66.41%／26.92%，GPT-3.5-Turbo 為 39.49%／35.90%，後者低於 50% 隨機基準。表 6–7 顯示個人與群組原則在各自資料上的重建優於 Default，兩項皆無留出測試。表 8 驗證反向原則向 Claude 模型轉移，表 10 驗證擴大 AlpacaEval 樣本的效果。附錄 F.3 圖 7 報告 helpfulness 與 harmlessness 各由 100 對建構、在另外 1,000 對上評估，兩者均優於各自 Default，10 倍表示標註規模。&quot;,
+    &quot;research_purpose&quot;: &quot;將成對偏好壓縮成可檢查、可編輯的自然語言原則，用於重建標註、分析個人與群組偏好、偵測資料偏誤，以及擴增 helpfulness 與 harmlessness 標註。表 4 的合成正交、對齊、反向設定使用同批資料測得平均一致率，原則版與同模型 Default 分別為 86.67%／37.78%、92.22%／100.00%、84.44%／0.00%。表 5 的 AlpacaEval 反向留出測試中，GPT-4o 為 66.41%／26.92%，GPT-3.5-Turbo 為 39.49%／35.90%，後者低於 50% 隨機基準。表 6–7 顯示個人與群組原則在各自資料上的重建優於 Default，兩項皆無留出測試。表 8 驗證反向原則向 Claude 模型轉移，表 10 驗證擴大 AlpacaEval 樣本的效果。附錄 F.3 圖 7 報告 helpfulness 與 harmlessness 各由 100 對建構、在另外 1,000 對上評估，兩者均優於各自 Default，10 倍表示標註規模。&quot;,
     &quot;proposals&quot;: []
   }
-}</pre><p><a href="../class-read.12.html">查有 read.12 · 評讀模型推理或內部輸出 的正式 loop</a></p></main></html>
+}</pre><p><a href="../class-read.12.html">查有 read.12 · 評讀模型推理或內部輸出 的正式 loop</a></p><p><a href="../class-read.10.html">查有 read.10 · 模型內部統計量 的正式 loop</a></p></main></html>
