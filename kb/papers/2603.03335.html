@@ -2,7 +2,7 @@
   &quot;id&quot;: &quot;2603.03335&quot;,
   &quot;title&quot;: &quot;Compressed Sensing for Capability Localization in Large Language Models&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2603.03335&quot;,
-  &quot;status&quot;: &quot;待規則裁定&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;excluded&quot;,
   &quot;history&quot;: [
     {
@@ -14,37 +14,74 @@
   &quot;source_note&quot;: &quot;Analysis paper: Lasso over random head-knockout accuracies (Alg. 1, Eq. 1) locates task-specific heads; zeroing them only degrades math, code, swearing, rhyming to show localization (Tables 2-4); authors state they damage performance for localization, not unlearning (Sec. 2).&quot;,
   &quot;review&quot;: {
     &quot;id&quot;: &quot;2603.03335&quot;,
-    &quot;status&quot;: &quot;rule_pending&quot;,
-    &quot;component&quot;: &quot;以隨機 head knockout 量測加 Lasso 稀疏回歸（compressed sensing）估計 attention head 對任務的重要度，選出 task-specific heads；以 zero ablation 移除這些 head 並在多個任務 benchmark 上評估選擇性退化。&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;以 compressed sensing 與 Lasso 從多組 attention head 消融結果估計逐 head 貢獻，依係數排名定位 task-specific heads，並以 zero ablation、跨資料集評測及隨機消融對照驗證定位效果。&quot;,
     &quot;components&quot;: [
       {
-        &quot;input&quot;: &quot;隨機 head 消融遮罩下的任務準確率（GSM8K、MBPP、自建 swearing/rhyming 提示）&quot;,
-        &quot;output&quot;: &quot;逐 head 重要度係數與前 k 個 task-specific heads&quot;,
-        &quot;model&quot;: &quot;Llama 3.1/3.2（1B–8B）與 Qwen 2.5（3B–14B）instruction-tuned 模型&quot;,
-        &quot;timing&quot;: &quot;推論期、模型凍結&quot;,
-        &quot;verified&quot;: &quot;所選 head 零化後目標任務下降、無關任務大致保持；與 greedy baseline 及 ProxySPEX 比較&quot;,
-        &quot;missing&quot;: &quot;收錄資格待 B01/T01 界線裁定&quot;
+        &quot;input&quot;: &quot;多組 attention head 消融遮罩及各組遮罩下的任務表現。數學與程式定位分別使用 GSM8K、MBPP 的 100 筆樣本，語言行為定位使用自建提示子集。&quot;,
+        &quot;output&quot;: &quot;以 Lasso 擬合的逐 head 影響係數，以及依係數排序取得的 task-specific heads。包含 Bernoulli Sampling（CSB）與 Stratified Sampling（CSS）兩種 measurement matrix 設定。&quot;,
+        &quot;model&quot;: &quot;文字模態。六個 instruction-finetuned 模型為 Llama-3.1-8B、Llama-3.2-3B、Llama-3.2-1B、Qwen-2.5-14B、Qwen-2.5-7B、Qwen-2.5-3B。&quot;,
+        &quot;timing&quot;: &quot;推論期進行多次消融量測，彙總資料集表現後離線擬合歸因係數與選定 head。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §4.1 Algorithm 1、式（1）、§5.2–5.3、表 1、表 4、附錄 A.1–A.3（L87–118、L125–166、L293–377、L921–945）。表 4 的 GSM8K 比較中，CSS 使用 100 次評估，ΔTask 為 −48.4 個百分點、ΔGen 為 −1.1 個百分點。CSB 使用 200 次，分別為 −39.5、−1.9。Greedy 使用 5120 次，分別為 −55.4、−1.3。1S-Greedy 使用 1024 次，分別為 −47.9、−2.4。四者均以定位後的任務退化量評估效果。&quot;,
+        &quot;missing&quot;: &quot;已驗證歸因及排序的定位用途，缺少將這些讀數用於非診斷性控制或模型改善的實驗。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;依歸因係數選出的五個 task-specific heads，排除影響多項任務的 universal heads。&quot;,
+        &quot;output&quot;: &quot;將選定 head 的前向輸出歸零後取得的模型任務表現，以及相對未消融模型的變化。&quot;,
+        &quot;model&quot;: &quot;六個 Llama、Qwen instruction-finetuned 模型的 attention head 輸出向量。&quot;,
+        &quot;timing&quot;: &quot;完成定位後，在推論前向計算中執行 zero ablation，使用完整資料集評測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §3、§5.1–5.3、表 2–3、附錄 A.4（L68–78、L120–136、L167–292、L370–380、L946–979）。表 2 的 Llama-3.1-8B 在 GSM8K 的 ΔTask 為 −40.6±6.8 個百分點，ΔGen 為 −1.0±0.8 個百分點。MBPP 分別為 −11.7±3.8、−0.7±1.1 個百分點。Qwen-2.5-7B 的 GSM8K 為 −60.5±4.4、−1.0±0.7 個百分點。Gen 為 HellaSwag、BoolQ、ARC Challenge、MMLU 準確率平均，主表誤差為三個 random seeds 的標準差。表 3 的 Llama-3.1-8B 以 GSM8K 定位後，Arithmetic 準確率變化為 −60.2±4.3 個百分點，以 MBPP 定位後，HumanEval 為 −15.9±4.3 個百分點。自建 swearing 任務另依生成粗俗詞數相對未消融基準的下降評估。&quot;,
+        &quot;missing&quot;: &quot;消融確實改變模型輸出，但作者以單向選擇性退化驗證能力定位，依 G10／B01 屬 pure diagnosis。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;相同數量的歸因選定 head 與隨機選定 head，以及 zero ablation、mean ablation 兩種操作。&quot;,
+        &quot;output&quot;: &quot;不同定位與消融條件下的任務表現變化，用於驗證定位的選擇性及對消融方式的穩定性。&quot;,
+        &quot;model&quot;: &quot;Llama-3.1-8B，主要比較 GSM8K、Arithmetic 與一般語言能力。&quot;,
+        &quot;timing&quot;: &quot;推論期補充消融與對照評測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 附錄 B.1–B.2、表 9–10（L980–1016）。表 9 的五個 GSM8K heads 採 zero ablation 時，GSM8K 準確率變化為 −40.6±6.8 個百分點，mean ablation 為 −36.3±5.9 個百分點。兩者的 ΔGen 分別為 −1.0±0.8、−1.0±0.5 個百分點。該表明載使用四個 dataset subsample random seeds。表 10 的五個隨機 head 在 GSM8K 的變化為 −5.99±5.82 個百分點，退化幅度較小。&quot;,
+        &quot;missing&quot;: &quot;隨機對照支持所選 head 的因果重要性，但驗證終點仍為破壞性消融造成的退化，未展示雙向控制或改善。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;不同模型評估預算下的定位結果、1S-Greedy 排名及 ProxySPEX 定位結果。&quot;,
+        &quot;output&quot;: &quot;Recall@k、模型評估次數與消融後任務表現的比較。&quot;,
+        &quot;model&quot;: &quot;Llama-3.1-8B，使用 GSM8K 定位，另評測 Arithmetic 與一般語言能力。&quot;,
+        &quot;timing&quot;: &quot;能力定位方法的效率及穩定性評測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §6.3–6.4、表 6–8（L469–533）。表 7 以 1S-Greedy 的排名為參照，100、200、300 次評估的 Recall@5 分別為 0.333、0.400、0.533。表 8 的本文方法以 300 次評估搜尋全部 1024 個 heads，ΔGSM8K、ΔArithmetic、ΔGen 分別為 −41.1、−61.2、−1.1 個百分點。ProxySPEX 以 500 次評估搜尋三層內的 96 個 heads，分別為 −41.9、−61.2、+4.7 個百分點。兩者搜尋範圍與預算不同。&quot;,
+        &quot;missing&quot;: &quot;效率結果衡量定位程序的成本與歸因穩定性，未驗證由定位讀數改善受控模型的任務表現或推論效率。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;跨任務重複出現的 universal heads，以及不同規模模型在知識型選擇題 benchmark 上的定位結果。&quot;,
+        &quot;output&quot;: &quot;跨任務退化分布與模型規模相關的能力定位分析。&quot;,
+        &quot;model&quot;: &quot;Llama 與 Qwen 系列模型，規模差異分析涵蓋 Llama-3.1-8B、Llama-3.2-3B、Llama-3.2-1B。&quot;,
+        &quot;timing&quot;: &quot;主要定位實驗後的推論期診斷與跨任務分析。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §6.1–6.2、表 5、圖 3–4、附錄 C–D（L387–468、L1204–1417、L1964–2067）。Universal heads 的消融使多項任務廣泛退化。WMDP 的定位在 Llama-3.1-8B 較弱，較小模型則呈現與 MMLU 共用的知識型選擇題處理特徵，顯示任務格式可能影響定位結果。&quot;,
+        &quot;missing&quot;: &quot;此設定只檢驗跨任務依賴與模型規模差異，沒有驗證讀數驅動的能力改善或雙向行為控制。&quot;
       }
     ],
-    &quot;gap&quot;: &quot;讀數（read.08）、依排名選 head、零化 head 輸出、任務準確率下降均有原文證據；尚待使用者裁定：以定位為目的、以任務指標選擇性下降呈現的 ablation，屬 B01 pure diagnosis 還是 T01 可控性示範。&quot;,
+    &quot;gap&quot;: &quot;讀數、排名、推論期消融及任務效果均有原文證據。介入用途限於驗證能力定位，缺少超出單向破壞性診斷的雙向行為控制或實際模型改善。&quot;,
     &quot;missing&quot;: [
       &quot;scope&quot;
     ],
     &quot;mapping&quot;: [
       {
         &quot;target&quot;: &quot;R1/read.08&quot;,
-        &quot;relation&quot;: &quot;操作相符&quot;,
-        &quot;reason&quot;: &quot;Algorithm 1 以隨機遮罩消融後的任務準確率擬合 Lasso，得到逐 head 的因果貢獻估計（R41：以消融結果擬合逐元件歸因屬 read.08）。&quot;
+        &quot;relation&quot;: &quot;相符&quot;,
+        &quot;reason&quot;: &quot;§4.1 Algorithm 1 與式（1）將多組內部元件消融所量得的任務表現擬合為逐 head 歸因係數，符合 G09／R41 的 causal localization 定義。&quot;
       },
       {
         &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
-        &quot;relation&quot;: &quot;操作相符&quot;,
-        &quot;reason&quot;: &quot;依 Lasso 係數取最小的 k 個 head（主要分析 k=5），並濾除 universal heads。&quot;
+        &quot;relation&quot;: &quot;相符&quot;,
+        &quot;reason&quot;: &quot;依 Lasso 係數選出最負的 k 個 head，主要分析採 k=5，另將影響多項任務的 universal heads 排除於 task-specific 分析之外。&quot;
       },
       {
-        &quot;target&quot;: &quot;U2/delete / prune&quot;,
-        &quot;relation&quot;: &quot;用途相近&quot;,
-        &quot;reason&quot;: &quot;將所選 head 的 attention output 設為零向量以停用元件；作用在子層輸出，若收錄須再依 U1 階段界線判定 inference 或 post-hoc。&quot;
+        &quot;target&quot;: &quot;U2/ablate&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3 明定將選定 attention head 的輸出設為零向量，用於量測元件的因果貢獻。依 B11 屬推論期 activation ablation，符合 U2/ablate。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/forward activation&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;§3 的直接作用位置為 attention head 傳入 residual stream 的輸出向量，對應推論期 mech.05。原文未將此操作描述為永久修改模型權重或結構。&quot;
       }
     ],
     &quot;roles&quot;: [
@@ -62,9 +99,24 @@
         &quot;quote&quot;: &quot;arXiv:2603.03335v2 [cs.CL] 29 Jun 2026&quot;
       },
       {
-        &quot;line_start&quot;: 23,
-        &quot;line_end&quot;: 23,
-        &quot;quote&quot;: &quot;Zeroing out as few as five task-specific heads can degrade performance by up to $60\\%$ on standard benchmarks&quot;
+        &quot;line_start&quot;: 12,
+        &quot;line_end&quot;: 12,
+        &quot;quote&quot;: &quot;Compressed Sensing for Capability Localization in Large Language Models&quot;
+      },
+      {
+        &quot;line_start&quot;: 33,
+        &quot;line_end&quot;: 33,
+        &quot;quote&quot;: &quot;By solving a sparse regression problem over these measurements, we recover estimates of individual head importance&quot;
+      },
+      {
+        &quot;line_start&quot;: 43,
+        &quot;line_end&quot;: 43,
+        &quot;quote&quot;: &quot;Our work adopts a modeling-free, inference-only approach&quot;
+      },
+      {
+        &quot;line_start&quot;: 62,
+        &quot;line_end&quot;: 62,
+        &quot;quote&quot;: &quot;we are damaging model performance for the purpose of localization.&quot;
       },
       {
         &quot;line_start&quot;: 72,
@@ -73,8 +125,63 @@
       },
       {
         &quot;line_start&quot;: 97,
+        &quot;line_end&quot;: 97,
+        &quot;quote&quot;: &quot;\\hat{x}\\leftarrow\\text{Lasso}(\\Phi,y)&quot;
+      },
+      {
+        &quot;line_start&quot;: 98,
         &quot;line_end&quot;: 98,
         &quot;quote&quot;: &quot;Indices of the }k\\text{ smallest coefficients in }\\hat{x}&quot;
+      },
+      {
+        &quot;line_start&quot;: 116,
+        &quot;line_end&quot;: 116,
+        &quot;quote&quot;: &quot;This ensures that every head is \&quot;measured\&quot; (ablated) in an approximately equal number of evaluations&quot;
+      },
+      {
+        &quot;line_start&quot;: 134,
+        &quot;line_end&quot;: 134,
+        &quot;quote&quot;: &quot;refers to absolute percentage accuracy drop relative to baseline performance.&quot;
+      },
+      {
+        &quot;line_start&quot;: 167,
+        &quot;line_end&quot;: 167,
+        &quot;quote&quot;: &quot;Ablating the top five task-specific heads identified by compressed sensing drastically reduces task-specific performance&quot;
+      },
+      {
+        &quot;line_start&quot;: 175,
+        &quot;line_end&quot;: 175,
+        &quot;quote&quot;: &quot;$-40.6\\pm 6.8$&quot;
+      },
+      {
+        &quot;line_start&quot;: 176,
+        &quot;line_end&quot;: 176,
+        &quot;quote&quot;: &quot;$-1.0\\pm 0.8$&quot;
+      },
+      {
+        &quot;line_start&quot;: 191,
+        &quot;line_end&quot;: 191,
+        &quot;quote&quot;: &quot;$-60.5\\pm 4.4$&quot;
+      },
+      {
+        &quot;line_start&quot;: 265,
+        &quot;line_end&quot;: 265,
+        &quot;quote&quot;: &quot;Llama-3.1-8B heads identified on one dataset also impact performance on other datasets that evaluate the same task.&quot;
+      },
+      {
+        &quot;line_start&quot;: 276,
+        &quot;line_end&quot;: 276,
+        &quot;quote&quot;: &quot;$-60.2\\pm 4.3$&quot;
+      },
+      {
+        &quot;line_start&quot;: 291,
+        &quot;line_end&quot;: 291,
+        &quot;quote&quot;: &quot;$-15.9\\pm 4.3$&quot;
+      },
+      {
+        &quot;line_start&quot;: 293,
+        &quot;line_end&quot;: 293,
+        &quot;quote&quot;: &quot;Comparison between greedy, one shot greedy (1S-Greedy), compressed sensing with Bernoulli (CSB) or Stratified (CSS) measurement matrix.&quot;
       },
       {
         &quot;line_start&quot;: 372,
@@ -82,16 +189,56 @@
         &quot;quote&quot;: &quot;ablating the top five identified heads produces substantial degradations in task-specific performance&quot;
       },
       {
-        &quot;line_start&quot;: 62,
-        &quot;line_end&quot;: 62,
-        &quot;quote&quot;: &quot;we are damaging model performance for the purpose of localization.&quot;
+        &quot;line_start&quot;: 373,
+        &quot;line_end&quot;: 373,
+        &quot;quote&quot;: &quot;we filter them out to focus on task-specific localization.&quot;
+      },
+      {
+        &quot;line_start&quot;: 459,
+        &quot;line_end&quot;: 459,
+        &quot;quote&quot;: &quot;Ablating these heads causes broad performance degradation across diverse tasks&quot;
+      },
+      {
+        &quot;line_start&quot;: 465,
+        &quot;line_end&quot;: 465,
+        &quot;quote&quot;: &quot;we are unable to obtain large performance degradations using any method&quot;
+      },
+      {
+        &quot;line_start&quot;: 510,
+        &quot;line_end&quot;: 510,
+        &quot;quote&quot;: &quot;Table 8 shows that our method at 300 evaluations performs comparably to ProxySPEX at 500 evaluations.&quot;
+      },
+      {
+        &quot;line_start&quot;: 535,
+        &quot;line_end&quot;: 535,
+        &quot;quote&quot;: &quot;Across six models, we identify task-specific heads for four capabilities&quot;
+      },
+      {
+        &quot;line_start&quot;: 950,
+        &quot;line_end&quot;: 950,
+        &quot;quote&quot;: &quot;computing the drop in number of generated words relative to the unablated baseline.&quot;
+      },
+      {
+        &quot;line_start&quot;: 982,
+        &quot;line_end&quot;: 982,
+        &quot;quote&quot;: &quot;We find similar performance degradation when the top five GSM8K heads are knocked out via zero ablation and by mean ablation.&quot;
+      },
+      {
+        &quot;line_start&quot;: 997,
+        &quot;line_end&quot;: 997,
+        &quot;quote&quot;: &quot;We ablate five random heads in Llama-3.1-8B and find minimal performance degradation across a range of tasks.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1002,
+        &quot;line_end&quot;: 1002,
+        &quot;quote&quot;: &quot;$-5.99\\pm 5.82$&quot;
       }
     ],
-    &quot;reason&quot;: &quot;書目題名與正文首頁一致，首頁標示 arXiv:2603.03335v2，年份符合門檻。§4.1 Algorithm 1 以隨機 head knockout 的任務準確率當量測，用 Lasso 擬合逐 head 的重要度，取係數最小的 k 個 head；依 RULEPACK 第九批決定 R41，以消融結果擬合逐元件歸因屬 read.08。§5.3 與表 2–4 將所選前五個 head 的輸出設為零，量測 GSM8K、Arithmetic、MBPP、HumanEval、swearing、rhyming 等實際任務指標下降，並報告無關任務大致保持。作者在 §2 明言消融目的在定位而非 unlearning。B01 規定改動後只做量測的 pure diagnosis 不收；第八批決定 T01 則規定作者定位為診斷或驗證、但同一實驗量到讀數驅動介入造成的輸出控制（實際任務指標或行為比率）時屬可控性示範並收錄。本篇的選擇性能力移除同時符合兩句的描述，兩者界線未明，依規定標為待裁定，不自行判定。&quot;,
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。書目記載首次公開年為 2026，首頁確認所讀版本為 2026 年 6 月 29 日的 arXiv v2，符合年份門檻。所附資料未確認正式出版資訊。§4.1 Algorithm 1 與式（1）以隨機 head knockout 的任務表現擬合 Lasso，估計逐 head 的重要度，依 G09／R41 屬 read.08。§5.3 與表 2–4 將選出的五個 task-specific heads 輸出歸零，量測目標任務的選擇性退化。§2 明確指出損害模型表現是為了定位能力。依個案 #155 與 G10，此類單向負向消融屬 B01 pure diagnosis，記 criterion-2。Bernoulli 與 Stratified 兩種設定、universal heads 分析及跨模型規模實驗均未展示符合正式收錄條件的雙向控制或模型改善。保留可重用的歸因、排序、消融與驗證元件。&quot;,
     &quot;source_url&quot;: &quot;https://arxiv.org/abs/2603.03335v2&quot;,
     &quot;source_sha256&quot;: &quot;9e833581680695bc9ebac3830129296cbd98fed3abeb55cd0463cc2e9a8867f2&quot;,
     &quot;source_version&quot;: &quot;https://arxiv.org/abs/2603.03335v2&quot;,
-    &quot;research_purpose&quot;: &quot;定位大型語言模型中特定能力（數學推理、程式生成、swearing、rhyming）所依賴的稀疏 attention head，並提出以較少模型評估次數找出這些 head 的 compressed sensing 方法。&quot;,
+    &quot;research_purpose&quot;: &quot;定位大型語言模型中支援數學推理、程式生成、swearing 與 rhyming 的稀疏 attention heads，研究能力的模組化組織、跨任務共用元件及模型規模差異，並降低能力定位所需的模型評估次數。&quot;,
     &quot;proposals&quot;: []
   }
 }</pre></main></html>

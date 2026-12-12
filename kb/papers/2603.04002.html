@@ -2,55 +2,70 @@
   &quot;id&quot;: &quot;2603.04002&quot;,
   &quot;title&quot;: &quot;Discriminative Perception via Anchored Description for Reasoning Segmentation&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2603.04002&quot;,
-  &quot;status&quot;: &quot;待規則裁定&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
   &quot;source_note&quot;: &quot;&quot;,
   &quot;review&quot;: {
     &quot;id&quot;: &quot;2603.04002&quot;,
-    &quot;status&quot;: &quot;rule_pending&quot;,
-    &quot;component&quot;: &quot;以外部 CLIP 對模型生成 caption 與 ground-truth ROI／整張影像計算相似度差、二值化後作為 GRPO 獎勵的 Discriminative Perception reward，以及 ReasonSeg／RefCOCO 系列上的分割與推理長度評測。&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;DPAD 以外部 CLIP 評估 anchored caption 對目標區域及整張影像的相對語義相關性，形成 GRPO 獎勵，並提供 ReasonSeg、RefCOCO 系列的分割準確度、推理長度及獎勵形式比較。&quot;,
     &quot;components&quot;: [
       {
-        &quot;input&quot;: &quot;MLLM policy 生成的 anchored caption、ground-truth box 裁切的 ROI 影像與整張影像。&quot;,
-        &quot;output&quot;: &quot;S1、S2 cosine 相似度與二值獎勵 Rdpad（Δ &gt; 0 為 1）。&quot;,
-        &quot;model&quot;: &quot;凍結 CLIP ViT-B/32 作為 semantic scorer；被訓練模型為 7B MLLM（與 Seg-Zero-7B 比較）。&quot;,
-        &quot;timing&quot;: &quot;GRPO 訓練期間每個 rollout 計算；推論時不使用 CLIP。&quot;,
-        &quot;verified&quot;: &quot;arXiv v1 §3.2–3.3、§4.1、§4.3（L269–297、L373–379、L401–403、L488–493）。&quot;,
-        &quot;missing&quot;: &quot;訊號是外部模型對輸出文字與標註的相似度，是否屬合格 interpretability readout 待裁定。&quot;
+        &quot;input&quot;: &quot;MLLM policy 生成的 anchored caption、依 ground-truth bounding box 裁切的 ROI 影像及整張影像 AOI。&quot;,
+        &quot;output&quot;: &quot;caption 與 ROI、AOI 的 cosine 相似度 S1、S2，以及由 ∆ = max(0, S1 − S2) 決定的二值獎勵 Rdpad。∆ &gt; 0 時為 1，否則為 0。&quot;,
+        &quot;model&quot;: &quot;外部凍結的 CLIP ViT-B/32 擔任 semantic scorer，受訓模型為以 Qwen2.5-VL 為基礎的 DPAD-7B。&quot;,
+        &quot;timing&quot;: &quot;GRPO 訓練期間對生成結果評分，推論時移除 CLIP。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1–3.2、式 (1)–(5)、圖 2、§4.1、§4.3（L232–239、L257–297、L350–353、L401–403、L461–462、L487–493）確認 caption 是 policy 的輸出，評分依據為外部 CLIP 的圖文相似度。&quot;,
+        &quot;missing&quot;: &quot;缺少受訓模型本身或合格同系統模型的內部讀數。依 G05、G08，此項外部品質獎勵不符合 read.10。&quot;
       },
       {
-        &quot;input&quot;: &quot;ReasonSeg 與 RefCOCO／RefCOCO+／RefCOCOg 測試集；訓練只用 RefCOCOg 3,000 筆。&quot;,
-        &quot;output&quot;: &quot;gIoU、cIoU 與推理 token 數；獎勵形式消融。&quot;,
-        &quot;model&quot;: &quot;DPAD-7B 對 Seg-Zero-7B 重現版。&quot;,
-        &quot;timing&quot;: &quot;訓練後評測。&quot;,
-        &quot;verified&quot;: &quot;表 1（L397–398）ReasonSeg test cIoU 由 54.4 升至 57.5；表 4（L476）Hard 子集 token 數 105.06 → 62.17；表 7（L613–617）Binary 優於 Difference、Scaled。&quot;,
-        &quot;missing&quot;: &quot;無。&quot;
+        &quot;input&quot;: &quot;格式檢查獎勵 Rformat、定位幾何獎勵 Rgeo 與外部語義獎勵 Rdpad。訓練資料為 RefCOCOg 的 3,000 筆樣本，未使用明確標註推理鏈的資料集。&quot;,
+        &quot;output&quot;: &quot;合成獎勵 Rfinal，以及經 GRPO 微調後的 MLLM policy。推論時由 policy 提供幾何定位資訊，交由凍結的 SAM2-Large 產生分割 mask。&quot;,
+        &quot;model&quot;: &quot;Qwen2.5-VL 與凍結的 SAM2-Large，採分離式 vision-language segmentation 架構。&quot;,
+        &quot;timing&quot;: &quot;訓練期將獎勵納入 GRPO objective，訓練後評測分割結果。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1、§3.3 式 (6)、§4.1、§4.3（L225–246、L302–305、L354–383、L406–411、L461–462、L487–493）確認三項獎勵共同驅動 policy 更新。幾何定位 A 決定最終 mask，caption 未作為後續分割模組的輸入。&quot;,
+        &quot;missing&quot;: &quot;訓練介入及受影響模型均有明確證據，但三項獎勵皆未提供合格 interpretability readout。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;ReasonSeg val、test，以及 RefCOCO testA、RefCOCO+ testA、RefCOCOg test 的影像、查詢與分割標註。&quot;,
+        &quot;output&quot;: &quot;分割 gIoU、cIoU、平均推理 token 數，以及 caption SNR 和推理鏈 TSNR。&quot;,
+        &quot;model&quot;: &quot;DPAD-7B 與使用官方程式及 checkpoint 重現的 Seg-Zero-7B∗ 比較分割表現，另與表 5–6 所列 Seg-Zero-7B 比較推理長度及語義指標。&quot;,
+        &quot;timing&quot;: &quot;訓練完成後進行 benchmark 與分組評測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.2–4.4、表 1–6（L384–398、L416–459、L463–486、L568–601、L618–654）。表 1 的 ReasonSeg test gIoU 從 57.7 提升至 60.8，cIoU 從 54.4 提升至 57.5，均增加 3.1 個百分點。表 2 的三個 RefCOCO 系列切分 cIoU 依序從 78.7、74.4、71.3 提升至 79.3、74.7、72.6。表 4 的 Hard 子集 gIoU 從 45.19 提升至 47.48，平均推理 token 數從 105.06 降至 62.17。表 5 的 ReasonSeg test TSNR 從 0.94 提升至 1.04，平均 token 數從 111.90 降至 68.52。正文 L651 將基準寫為 117.90 並稱下降 41.7%，與表 5 不一致，數值採表 5。&quot;,
+        &quot;missing&quot;: &quot;分割與推理長度已有量化對照。TSNR 僅作事後診斷，式 (6) 未將推理鏈的 TSNR 納入獎勵，亦無據此改變推論輸出的實驗。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;同一組外部 CLIP 相似度 S1、S2，以及未加入 discriminative signal 的 Baseline。&quot;,
+        &quot;output&quot;: &quot;Binary、Difference、Scaled 三種獎勵形式的分割表現比較。&quot;,
+        &quot;model&quot;: &quot;DPAD-7B 的 GRPO 獎勵設計變體。&quot;,
+        &quot;timing&quot;: &quot;訓練時替換獎勵形式，訓練後在 ReasonSeg 與 RefCOCO 系列進行消融評測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.5、表 7–8（L611–617、L660–667、L770–804）。表 7 的 ReasonSeg test gIoU／cIoU 分別為 Baseline 57.7／54.4、Difference 57.6／54.3、Scaled 58.4／57.5、Binary 60.8／57.5。Binary 的 test cIoU 與 Scaled 持平。表 8 的 RefCOCO testA、RefCOCO+ testA、RefCOCOg test cIoU 依序為 Baseline 78.7／74.4／71.3、Difference 77.2／73.2／70.8、Scaled 78.4／74.6／71.6、Binary 79.3／74.7／72.6。Difference 在三個切分皆低於 Baseline，Scaled 在 RefCOCO testA 也低於 Baseline，與正文 L787–788 的概括敘述不一致，採表格數值。&quot;,
+        &quot;missing&quot;: &quot;三種獎勵形式均使用相同的外部任務品質訊號，缺少合格內部讀數。消融驗證了獎勵設計差異，未驗證 interpretability readout 的介入效果。&quot;
       }
     ],
-    &quot;gap&quot;: &quot;訊號只讀模型輸出文字與外部標註的相似度，未讀取模型內部狀態；是否依 S14 句算 read.10 待規則裁定。&quot;,
+    &quot;gap&quot;: &quot;缺少實際驅動訓練介入的合格 interpretability readout。外部 CLIP 的相似度衡量最終 caption 與標註影像區域的對齊程度，未讀取受訓 MLLM 的內部表徵。推理鏈的語義評測亦未回寫訓練或推論流程。&quot;,
     &quot;missing&quot;: [
       &quot;R&quot;
     ],
     &quot;mapping&quot;: [
       {
-        &quot;target&quot;: &quot;read.10&quot;,
-        &quot;relation&quot;: &quot;待裁定&quot;,
-        &quot;reason&quot;: &quot;§3.2 式 (3)–(5) 以凍結 CLIP 將 caption 轉成文字嵌入，與 ROI、AOI 視覺嵌入算 cosine，判斷由固定門檻 Δ &gt; 0 完成，字面符合 S14 句；但被讀的是任務輸出與 ground-truth 的對齊程度，不是模型內部量。&quot;
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;不符合&quot;,
+        &quot;reason&quot;: &quot;§3.2 式 (3)–(5) 與 §4.1 顯示 cosine 相似度來自外部現成 CLIP 對最終 caption、ground-truth ROI 及整張影像的編碼。依 G05、G08 與個案裁定，此處的固定門檻無法使外部任務品質評分成為合格內部統計讀數。&quot;
       },
       {
         &quot;target&quot;: &quot;pi1/becomes objective&quot;,
         &quot;relation&quot;: &quot;操作相符&quot;,
-        &quot;reason&quot;: &quot;式 (6) Rfinal = Rformat + Rgeo + Rdpad，Rdpad 直接出現在 GRPO 最大化的獎勵中。&quot;
+        &quot;reason&quot;: &quot;§3.3 式 (6) 將 Rdpad、Rformat 與 Rgeo 相加，直接構成 GRPO 最大化的獎勵。&quot;
       },
       {
-        &quot;target&quot;: &quot;M2/loss term&quot;,
-        &quot;relation&quot;: &quot;操作相符&quot;,
-        &quot;reason&quot;: &quot;介入作用於 policy 微調的獎勵項；CLIP 在推論時捨棄（§4.3）。&quot;
+        &quot;target&quot;: &quot;M2/reward / preference signal&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;§3.3 的直接介入位置為 policy 微調所用的 RL 獎勵訊號。§4.3 明示推論時不使用 CLIP。&quot;
       }
     ],
     &quot;roles&quot;: [
-      &quot;R&quot;,
       &quot;π&quot;,
       &quot;U&quot;,
       &quot;M&quot;,
@@ -69,14 +84,34 @@
         &quot;quote&quot;: &quot;arXiv:2603.04002v1  [cs.CV]  4 Mar 2026&quot;
       },
       {
-        &quot;line_start&quot;: 276,
-        &quot;line_end&quot;: 278,
+        &quot;line_start&quot;: 236,
+        &quot;line_end&quot;: 236,
+        &quot;quote&quot;: &quot;Y = (T, A, C) ∼ π(·|s) (1)&quot;
+      },
+      {
+        &quot;line_start&quot;: 239,
+        &quot;line_end&quot;: 239,
+        &quot;quote&quot;: &quot;such that M = Fseg (I, A).&quot;
+      },
+      {
+        &quot;line_start&quot;: 275,
+        &quot;line_end&quot;: 275,
+        &quot;quote&quot;: &quot;(ROI) as the image crop bounded by the ground-truth box,&quot;
+      },
+      {
+        &quot;line_start&quot;: 277,
+        &quot;line_end&quot;: 277,
         &quot;quote&quot;: &quot;pre-trained vision-language model (e.g., CLIP), we extract&quot;
       },
       {
         &quot;line_start&quot;: 285,
+        &quot;line_end&quot;: 285,
+        &quot;quote&quot;: &quot;Based on this, we derive ROI Score, S1 = Sim(VC , VROI),&quot;
+      },
+      {
+        &quot;line_start&quot;: 286,
         &quot;line_end&quot;: 286,
-        &quot;quote&quot;: &quot;and AOI Score, S2 = Sim(VC , VAOI). An effective caption&quot;
+        &quot;quote&quot;: &quot;and AOI Score, S2 = Sim(VC , VAOI).&quot;
       },
       {
         &quot;line_start&quot;: 290,
@@ -84,19 +119,19 @@
         &quot;quote&quot;: &quot;∆ = max(0, S1 − S2) (4)&quot;
       },
       {
+        &quot;line_start&quot;: 296,
+        &quot;line_end&quot;: 296,
+        &quot;quote&quot;: &quot;1, if ∆ &gt; 0&quot;
+      },
+      {
         &quot;line_start&quot;: 374,
         &quot;line_end&quot;: 374,
         &quot;quote&quot;: &quot;Rfinal = Rformat + Rgeo + Rdpad (6)&quot;
       },
       {
-        &quot;line_start&quot;: 492,
-        &quot;line_end&quot;: 493,
-        &quot;quote&quot;: &quot;model, which is entirely discarded during inference.&quot;
-      },
-      {
-        &quot;line_start&quot;: 398,
-        &quot;line_end&quot;: 398,
-        &quot;quote&quot;: &quot;DPAD-7B (ours) 63.1 61.2 60.8 57.5&quot;
+        &quot;line_start&quot;: 376,
+        &quot;line_end&quot;: 376,
+        &quot;quote&quot;: &quot;using GRPO to maximize the expected Rfinal.&quot;
       },
       {
         &quot;line_start&quot;: 397,
@@ -104,21 +139,106 @@
         &quot;quote&quot;: &quot;Seg-Zero-7B∗ 60.9 57.3 57.7 54.4&quot;
       },
       {
+        &quot;line_start&quot;: 398,
+        &quot;line_end&quot;: 398,
+        &quot;quote&quot;: &quot;DPAD-7B (ours) 63.1 61.2 60.8 57.5&quot;
+      },
+      {
+        &quot;line_start&quot;: 401,
+        &quot;line_end&quot;: 401,
+        &quot;quote&quot;: &quot;We adopt a frozen CLIP model (ViT-B/32) as the seman-&quot;
+      },
+      {
+        &quot;line_start&quot;: 407,
+        &quot;line_end&quot;: 407,
+        &quot;quote&quot;: &quot;small subset of 3,000 samples from the RefCOCOg dataset&quot;
+      },
+      {
+        &quot;line_start&quot;: 428,
+        &quot;line_end&quot;: 428,
+        &quot;quote&quot;: &quot;Seg-Zero-7B∗ 78.7 74.4 71.3&quot;
+      },
+      {
+        &quot;line_start&quot;: 429,
+        &quot;line_end&quot;: 429,
+        &quot;quote&quot;: &quot;DPAD-7B (ours) 79.3 74.7 72.6&quot;
+      },
+      {
+        &quot;line_start&quot;: 455,
+        &quot;line_end&quot;: 455,
+        &quot;quote&quot;: &quot;pute T S1 and T S2 as the similarities of T to the ROI and&quot;
+      },
+      {
         &quot;line_start&quot;: 476,
         &quot;line_end&quot;: 476,
         &quot;quote&quot;: &quot;Hard 45.19 47.48 105.06 62.17&quot;
       },
       {
+        &quot;line_start&quot;: 480,
+        &quot;line_end&quot;: 480,
+        &quot;quote&quot;: &quot;Tokens# 117.50 111.90 68.49 68.52&quot;
+      },
+      {
+        &quot;line_start&quot;: 486,
+        &quot;line_end&quot;: 486,
+        &quot;quote&quot;: &quot;TSNR 0.98 0.94 1.05 1.04&quot;
+      },
+      {
+        &quot;line_start&quot;: 493,
+        &quot;line_end&quot;: 493,
+        &quot;quote&quot;: &quot;model, which is entirely discarded during inference.&quot;
+      },
+      {
+        &quot;line_start&quot;: 614,
+        &quot;line_end&quot;: 614,
+        &quot;quote&quot;: &quot;Baseline 60.9 57.3 57.7 54.4&quot;
+      },
+      {
+        &quot;line_start&quot;: 615,
+        &quot;line_end&quot;: 615,
+        &quot;quote&quot;: &quot;+ Difference 61.3 58.8 57.6 54.3&quot;
+      },
+      {
+        &quot;line_start&quot;: 616,
+        &quot;line_end&quot;: 616,
+        &quot;quote&quot;: &quot;+ Scaled 62.6 54.0 58.4 57.5&quot;
+      },
+      {
         &quot;line_start&quot;: 617,
         &quot;line_end&quot;: 617,
         &quot;quote&quot;: &quot;DPAD (Binary) 63.1 61.2 60.8 57.5&quot;
+      },
+      {
+        &quot;line_start&quot;: 651,
+        &quot;line_end&quot;: 651,
+        &quot;quote&quot;: &quot;drops from 117.90 to 68.52 (a 41.7% reduction).&quot;
+      },
+      {
+        &quot;line_start&quot;: 664,
+        &quot;line_end&quot;: 664,
+        &quot;quote&quot;: &quot;Baseline 78.7 74.4 71.3&quot;
+      },
+      {
+        &quot;line_start&quot;: 665,
+        &quot;line_end&quot;: 665,
+        &quot;quote&quot;: &quot;+ Difference 77.2 73.2 70.8&quot;
+      },
+      {
+        &quot;line_start&quot;: 666,
+        &quot;line_end&quot;: 666,
+        &quot;quote&quot;: &quot;+ Scaled 78.4 74.6 71.6&quot;
+      },
+      {
+        &quot;line_start&quot;: 667,
+        &quot;line_end&quot;: 667,
+        &quot;quote&quot;: &quot;DPAD (Binary) 79.3 74.7 72.6&quot;
       }
     ],
-    &quot;reason&quot;: &quot;書目題名與正文首頁一致，首頁標示 arXiv:2603.04002v1（2026-03-04），符合年份門檻；正式出版資訊未獲確認。DPAD 要求 MLLM policy 在推理鏈與定位之外另生成描述目標的 caption，以凍結 CLIP (ViT-B/32) 取 caption 文字嵌入與 ground-truth ROI 裁切、整張影像的視覺嵌入，計算 cosine 相似度 S1、S2，Δ = max(0, S1 − S2) &gt; 0 時給 Rdpad = 1，與格式及幾何獎勵相加後以 GRPO 微調 policy。表 1、表 3–4、表 7 報告 ReasonSeg gIoU／cIoU 提升與推理 token 數下降。此訊號是外部模型對被訓練模型的輸出文字（caption）與 ground-truth 區域的表示相似度，再以固定門檻（Δ &gt; 0）判斷。RULEPACK 第 24 條 (c) 的 S14 句寫明：另一個模型只把文字轉成向量表示、判斷由固定相似度門檻完成時，依表示相似度記 read.10；但 S14 句的語境是 read.12 所讀的 CoT／已解碼文字或模型輸出，而本篇的相似度是以 ground-truth 標註比對任務輸出的品質獎勵，未讀取被訓練模型的任何內部狀態。依 S14 字面可收為 read.10 → becomes objective → loss term 的正式列；依收錄條件第 1 條（須為 interpretability readout）則應為 criterion-1 排除後進候選。兩種讀法結論不同，交使用者裁定。&quot;,
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致，arXiv:2603.04002v1 首次公開於 2026-03-04，符合年份門檻。所附原文未確認正式出版資訊。依個案裁定 #157、G05 與 G08，DPAD 使用外部現成且凍結的 CLIP ViT-B/32，比較 MLLM 最終輸出的 caption 與 ground-truth ROI、整張影像的語義相似度，據以計算 GRPO 訓練獎勵。此訊號屬外部多模態任務品質評分，未讀取受訓模型內部狀態，S14 不適用，亦不符合 read.10 或 read.12。Binary、Difference 與 Scaled 共用相同外部評分來源。格式及幾何獎勵也只檢查輸出與標註。推理鏈的 TSNR 僅供事後評測，未參與獎勵決策。依 criterion-1 排除正式收錄，保留可重用的獎勵設計、訓練流程與實驗對照。&quot;,
     &quot;source_url&quot;: &quot;https://arxiv.org/abs/2603.04002v1&quot;,
     &quot;source_sha256&quot;: &quot;ecc0395cf66f89f0a4118d9b08a8fcd5a5a14102260978cc5e1def1d9396c42a&quot;,
     &quot;source_version&quot;: &quot;https://arxiv.org/abs/2603.04002v1&quot;,
-    &quot;research_purpose&quot;: &quot;在 reasoning segmentation 的 RL 微調中加入區分目標與背景的獎勵，使 MLLM 的推理鏈更聚焦、更短，並提升分割準確度。&quot;,
+    &quot;research_purpose&quot;: &quot;在 reasoning segmentation 的 RL 微調中加入區分目標與背景的獎勵，使 MLLM 的推理鏈更聚焦、更精簡，提升像素層級分割準確度，並以 anchored caption 提供定位結果的文字說明。&quot;,
     &quot;proposals&quot;: []
   }
-}</pre><p><a href="../class-read.10.html">查有 read.10 · 模型內部統計量 的正式 loop</a></p></main></html>
+}</pre></main></html>
