@@ -2,7 +2,7 @@
   &quot;id&quot;: &quot;2611.00352&quot;,
   &quot;title&quot;: &quot;Cross-Prompt Reuse of Entity-Replacement Responses&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2611.00352&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;excluded&quot;,
   &quot;history&quot;: [
     {
@@ -11,5 +11,312 @@
       &quot;former_loop_id&quot;: null
     }
   ],
-  &quot;source_note&quot;: &quot;Injected source hidden-state changes (Eqs. 1-2) only measure how much of a target&#x27;s own entity-replacement response is reproduced (answer-contrast error, Eq. 3); no improvement goal (Sec. 3.2), and behavioral steering is not evaluated (Sec. 7).&quot;
+  &quot;source_note&quot;: &quot;Injected source hidden-state changes (Eqs. 1-2) only measure how much of a target&#x27;s own entity-replacement response is reproduced (answer-contrast error, Eq. 3); no improvement goal (Sec. 3.2), and behavioral steering is not evaluated (Sec. 7).&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2611.00352&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;跨問題的實體替換 hidden-state 對比讀數、依未修改狀態距離加權的來源整合、suffix interpolation 與 span-aligned activation addition、直接輸出變化轉移、relation-selective 保真度評測，以及離散答案與自由生成的補充對照。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;同一來源問句中原始實體與替換實體的配對 hidden states，以及未修改來源與目標問句的末位置 hidden states。&quot;,
+        &quot;output&quot;: &quot;逐 token 的 finite-difference response、正規化反平方距離權重，以及兩個來源對齊後的加權反應矩陣。&quot;,
+        &quot;model&quot;: &quot;Qwen2.5-0.5B-Instruct、Llama-3.2-1B-Instruct、Gemma-2-2B-it、Qwen2.5-7B-Instruct、Llama-3.1-8B-Instruct、Gemma-2-9B-it。各 checkpoint 在自身內部讀取，權重固定。&quot;,
+        &quot;timing&quot;: &quot;推論時於 50% 深度取得來源反應。完整答案評分逐候選前綴重新擷取來源反應，來源權重在各候選間固定。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1 式 1–2、附錄 A 式 5–6、9、附錄 B.3（L218–253、L1409–1430、L1480–1489、L1580–1589）。實體替換的配對激活差直接提供介入內容，未修改狀態距離決定來源權重。六個 checkpoint 分別使用第 12/24、8/16、13/26、14/28、16/32、21/42 層的介面。對齊及加權均未使用替換後的目標狀態。&quot;,
+        &quot;missing&quot;: &quot;讀數、權重與介入內容之間的連結已實作。主要完整答案評分依賴已知候選前綴，缺相同設定下的自由生成行為控制結果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;由其他 relation 的來源取得、經 suffix interpolation 對齊與加權的實體替換反應，以及未修改目標的中間層激活。&quot;,
+        &quot;output&quot;: &quot;加入來源反應後的目標 hidden states，經剩餘 decoder layers 產生預測答案分數，並計算 answer-contrast error。&quot;,
+        &quot;model&quot;: &quot;六個固定權重的文字生成 checkpoint，介入位置為 decoder 中間層的 forward activation。&quot;,
+        &quot;timing&quot;: &quot;推論時於 50% 深度加入反應，逐已知候選前綴評分。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1–3.2、§4.1、表 2、7–8、19（L233–249、L257–299、L426–436、L568–581、L1801–1923、L2947–3001）。原始 35 blocks、140 targets、plain 格式，Qwen 0.5B／Llama 1B／Gemma 2B 的 zero prediction 平均誤差依序為 2.869／2.821／2.961 nats，same-replacement hidden reuse 為 1.572／1.427／2.298 nats，same-replacement direct reuse 為 2.923／1.887／2.858 nats，different-replacement hidden reuse 為 3.269／3.059／3.382 nats。Hidden reuse 相對 zero prediction 分別減少 45%／49%／22% 的誤差。Qwen 7B／Llama 8B／Gemma 9B 分別減少 51%／46%／14%。兩種規模的 Qwen 和 Llama 均通過三項 family-wise 比較，Gemma 各通過一項。&quot;,
+        &quot;missing&quot;: &quot;主結果衡量已觀察答案機率變化的重現誤差，未量測此逐前綴設定造成的離散答案翻轉率或事實問答正確率改善。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;兩個來源的實體替換前後 logits 差、由未修改 hidden states 得到的共同來源權重，以及未修改目標 logits。&quot;,
+        &quot;output&quot;: &quot;Direct reuse 預測的目標 logits 及完整答案對比分數。&quot;,
+        &quot;model&quot;: &quot;與 hidden reuse 相同的六個文字生成 checkpoint，直接作用於輸出分布。&quot;,
+        &quot;timing&quot;: &quot;推論時在來源完成前向計算後整合輸出變化，不經目標剩餘 decoder layers 轉換來源反應。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1、§4.1、附錄 A、表 7、16b、18、22（L237–244、L601–632、L1431–1438、L1801–1859、L2741–2780、L2885–2946、L3281–3355）。原始 35 blocks 的 plain 格式，other-relation direct reuse 在 Qwen 7B／Llama 8B／Gemma 9B 相對 zero prediction 的誤差減少比例為 −28%／−16%／−12%。改採 target-relation sources 後，99 blocks 的 plain 格式 direct minus hidden 平均誤差差距為 0.24–0.90 nats，但第二批新實體的六項預先指定 matched-route 比較均未通過。&quot;,
+        &quot;missing&quot;: &quot;此路徑主要用於比較來源與目標 read-out 的影響。正文缺直接輸出介入後的獨立任務或生成控制主要結果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;相同實體替換的來源反應、不同深度與位置的目標激活、單一向量建構及 entity-state replacement 對照。&quot;,
+        &quot;output&quot;: &quot;Span-aligned addition、不同位置子集的 activation patches、單一向量加入與實體狀態覆寫後的答案反應重現誤差。&quot;,
+        &quot;model&quot;: &quot;六個文字生成 checkpoint，使用各 checkpoint 的 default encoding。Qwen 使用 plain，Llama 和 Gemma 使用 plain+BOS。&quot;,
+        &quot;timing&quot;: &quot;推論時在九個不同深度進行描述性掃描。單一向量比較先於原始 35 blocks 選擇設定，再於另外 64 blocks 評估。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.2–4.3、圖 2、表 3、16c、26–27、30–32（L633–661、L713–780、L2781–2815、L3794–3837、L4263–4432、L4678–4794）。50% 深度下，原始 35 blocks 的 other-relation 全位置 span-aligned addition 依 Qwen 0.5B／Llama 1B／Gemma 2B／Qwen 7B／Llama 8B／Gemma 9B 順序，減少 52.7%／63.3%／69.8%／56.9%／46.4%／68.7% 的 zero-prediction error。64 blocks 的最佳單一向量與 span-aligned addition 比較中，Qwen 0.5B 分別減少 13.3% 與 47.3%，平均誤差差距 0.85 nats，95% label-resampled interval 為 [0.33, 1.62]。六個 checkpoint 中五個通過 family-wise 比較，四個通過 pooled correction。原始尺度的 broadcast vector 在六個 checkpoint 均比 zero prediction 差。表 30 的 entity-state replacement 與 additive entity-row patches 比較均未通過差異檢定。Qwen 7B 的重新執行未通過一致性檢查，深度圖採先前保存的結果，缺部分 target-relation 與 neutral-source 子集。&quot;,
+        &quot;missing&quot;: &quot;深度與 90 種向量建構的選擇依答案重現誤差進行，屬設定掃描。作者在 §7 明示 construction comparisons 未評估 behavioral steering。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;ZsRE 英文問句的兩種 relation 配對、實體替換前後答案群組的機率，以及相同的 relation-neutral entity-row 變化、其他替換和隨機對照。&quot;,
+        &quot;output&quot;: &quot;Shared 與 relation-selective 成分、各自的絕對誤差，以及不同介入內容對 selective error 的影響。&quot;,
+        &quot;model&quot;: &quot;六個固定權重的文字生成 checkpoint。相同內容實驗將等權平均的 neutral-source 變化加入兩個不同 relation 的目標問題。&quot;,
+        &quot;timing&quot;: &quot;推論期加入相同內容，完成候選評分後依式 4 分解兩個目標問題的反應。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2、§4.1、附錄 G、表 12、24、30、34–37（L302–317、L662–705、L2049–2066、L3471–3521、L4716–4758、L4959–5183）。原始 plain 格式小模型的 selective-error reduction 為 Qwen 0.5B 8.7%、Llama 1B −11.4%、Gemma 2B −9.8%，三者的 95% 區間均包含零。99 blocks 的 identical-content 實驗中，相同替換的 neutral 反應在各模型的 60–83 個 blocks 降低 selective error。表 34 的 Qwen 7B 相對八次 matched-norm random 擾動平均值及其他替換，分別降低 1.54 與 1.47 nats，正負 block 數為 75/24 與 68/31，兩項 family-wise Holm-adjusted p 均小於 0.001。Llama 1B 的兩項比較在 pooled correction 後分別為 0.822、0.176。&quot;,
+        &quot;missing&quot;: &quot;相同內容與隨機對照可檢驗反應的內容特異性，但終點仍是候選答案機率的代數對比誤差。未在此設定下驗證離散生成行為的控制。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;實體位置的 transferred、neutral 或目標自身反應，以及介面以上各層從答案位置指向不同 prompt 區域的 attention。&quot;,
+        &quot;output&quot;: &quot;KO-E、KO-Q、KO-P、KO-PQ 的反應保留比例及未修改答案對比的變化。&quot;,
+        &quot;model&quot;: &quot;六個文字生成 checkpoint 的 attention，包含介面以上全部層及前半、後半層的診斷比較。&quot;,
+        &quot;timing&quot;: &quot;推論時在加入實體反應後阻斷指定 attention 路徑，再以相同 knockout 條件下的未修改目標為參考。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.1、附錄 G、表 30、33（L706–712、L4716–4758、L4895–4958）。99 blocks 中，KO-E 對 other-relation entity-row 介入保留的原始誤差減少比例，依 Qwen 0.5B／Llama 1B／Gemma 2B／Qwen 7B／Llama 8B／Gemma 9B 順序為 0.03／0.12／0.55／0.15／0.11／0.70。KO-E 同時使未修改答案對比產生平均絕對變化 1.72／1.21／1.07／3.89／1.38／0.98 nats。KO-E 相對 KO-PQ 提高誤差的預先指定檢定僅兩個 Llama checkpoint 通過。&quot;,
+        &quot;missing&quot;: &quot;這些 knockout 是機制診斷。沒有使用所得路徑效應決定後續介入並驗證任務改善，且 knockout 本身會改變未修改目標的參考分數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;不含已知候選前綴的 answer cue，以及其他或相同 relation 來源的 hidden-state 反應、直接輸出變化、實體狀態替換與單一向量對照。&quot;,
+        &quot;output&quot;: &quot;全詞表 KL recovery，以及模型最高機率 token 與直接替換實體後目標的 top-token agreement。&quot;,
+        &quot;model&quot;: &quot;六個文字生成 checkpoint，各自採 default encoding，涵蓋三個 cohorts 共 99 blocks。&quot;,
+        &quot;timing&quot;: &quot;推論時完成問題與 answer cue 的前向計算後，在第一個答案 token 位置評估。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.1、附錄 A、附錄 E 表 28（L592–595、L1444–1456、L4435–4453、L4454–4587）。依 Qwen 0.5B／Llama 1B／Gemma 2B／Qwen 7B／Llama 8B／Gemma 9B 順序，other-relation suffix interpolation 的 KL recovery 為 88%／97%／94%／94%／94%／95%，direct output reuse 為 44%／87%／67%／76%／72%／69%。Top-token agreement 的 clean baseline 為 37%／20%／44%／13%／19%／22%，suffix interpolation 為 75%／88%／77%／76%／85%／84%，全位置 span-aligned addition 為 77%／89%／78%／78%／86%／85%，other-relation direct reuse 為 46%／64%／50%／45%／51%／51%。&quot;,
+        &quot;missing&quot;: &quot;表 28 的 top-token agreement 提供離散預測證據，但完整比較僅見附錄。該指標以 edited target 的最高機率 token 為參考，未直接列出介入相對 clean target 的逐例 argmax flip rate，也未衡量完整答案正確率。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;單次擷取、不含答案 token 的來源問題與 answer cue 反應，以及未修改目標問句。&quot;,
+        &quot;output&quot;: &quot;最多 16 tokens 的 greedy generation，評估與直接替換實體後答案的 Exact、候選集合涵蓋率及 post hoc Contains。&quot;,
+        &quot;model&quot;: &quot;Qwen2.5-0.5B-Instruct、Llama-3.2-1B-Instruct、Gemma-2-2B-it、Qwen2.5-7B-Instruct、Llama-3.1-8B-Instruct、Gemma-2-9B-it，每個 checkpoint 評估 396 個 targets。&quot;,
+        &quot;timing&quot;: &quot;推論時在 50% 深度對問題、實體與 cue 位置進行 span-aligned addition，後續依模型自身生成的 token 解碼。另比較 entity-state replacement 及包含生成位置的單一向量介入。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.1、§7、附錄 E 表 29（L595–600、L843–846、L4435–4441、L4588–4677）。依 Qwen 0.5B／Llama 1B／Gemma 2B／Qwen 7B／Llama 8B／Gemma 9B 順序，other-relation Span 的 Exact 為 18%／5%／17%／6%／10%／23%，target-relation Span 為 18%／5%／21%／7%／11%／26%，Repl. 為 17%／5%／14%／5%／8%／22%，Vec. 為 2%／0%／3%／1%／4%／8%。Changed 為 96%／100%／96%／98%／98%／97%，其比較對象是直接替換實體後與原始問題的答案。Post hoc Contains 僅在 edited target 已包含替換實體之目標答案的子集比較，各模型分母為 42／60／82／72／154／123；other-relation Span 為 81%／28%／66%／43%／46%／67%，Vec. 為 29%／32%／29%／28%／38%／41%，Clean 為 31%／27%／21%／14%／19%／18%。&quot;,
+        &quot;missing&quot;: &quot;已實際生成並量化結果，但此設定的詳細比較僅在附錄表 29，正文單段報告 Exact 範圍，未達 T12 的主要比較門檻。Contains 使用經 edited target 表現篩選的子集，不能直接推論全部 396 個 targets 的事實正確率改善。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;ZsRE、BEAR、T-REx、ParaRel、LPAQA 的早期實體替換資料，以及 finite source response、local derivative 與不同替換對照。&quot;,
+        &quot;output&quot;: &quot;預測與實測 next-token logit-change 向量的方向一致程度，以及不同來源和幅度設定的比較。&quot;,
+        &quot;model&quot;: &quot;Qwen2.5-0.5B-Instruct、Llama-3.2-1B-Instruct、Gemma-2-2B-it。&quot;,
+        &quot;timing&quot;: &quot;早期推論分析於問題末端計算 next-token 變化，未加入 answer cue 或 BOS token。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 附錄 B.4、表 6（L1655–1721）。Single-token、multi-token、replacement/relation crossing、native-amplitude 四組研究分別有 64、184、160、144 個 targets。Multi-token 的 12 項比較均通過各自的 Holm family，single-token 僅三項 identity 比較通過。Crossing 的九項比較均有 40 個正向 blocks。Native-amplitude 的部分方向優勢對評分尺度敏感，六個平均對比中有五個在替代尺度下改變正負號。&quot;,
+        &quot;missing&quot;: &quot;僅量測 next-token logit 變化的方向與重現程度，未驗證離散答案控制或生成品質改善，依 G10 屬補充診斷。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;正文主要比較缺少以讀數驅動介入後的實際答案控制或任務改善為終點的量化實驗。附錄已有資料集層級的生成與離散預測結果，但其完整比較未達正文主要設定門檻，且重現 edited target 的答案不等同 factual accuracy 改善。&quot;,
+    &quot;missing&quot;: [
+      &quot;E&quot;,
+      &quot;scope&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.04&quot;,
+        &quot;relation&quot;: &quot;相符&quot;,
+        &quot;reason&quot;: &quot;§3.1 式 1 在同一來源問題的原始實體與替換實體兩種輸入條件下計算逐位置 hidden-state 差，直接形成轉移的向量或矩陣。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;相符&quot;,
+        &quot;reason&quot;: &quot;附錄 A 式 6 以未修改來源與目標的正規化 hidden-state 距離決定兩個來源的相對權重。部分變體另使用各位置的激活範數決定向量大小。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/add / subtract vector&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;Hidden reuse 將對齊、加權後的實體替換反應加入目標模型的既有 hidden states，直接作用於 forward activation，對應 mech.05。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/clamp / overwrite&quot;,
+        &quot;relation&quot;: &quot;對照操作相符&quot;,
+        &quot;reason&quot;: &quot;§4.3 與附錄 E 比較 entity-state replacement 和 additive entity-row patches，前者以來源狀態替換目標的實體位置激活。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/reweight decoding&quot;,
+        &quot;relation&quot;: &quot;對照操作相符&quot;,
+        &quot;reason&quot;: &quot;Direct reuse 依共同來源權重將來源 logits 變化加入未修改目標 logits，對應 decoding distribution 的改動。主要結果將其用作反應重現的比較基準。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/attention&quot;,
+        &quot;relation&quot;: &quot;診斷操作相符&quot;,
+        &quot;reason&quot;: &quot;附錄 G 的 attention knockout 直接阻斷指定位置間的 attention，用於檢驗反應傳遞路徑及其對未修改答案分數的影響。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/ablate&quot;,
+        &quot;relation&quot;: &quot;診斷操作相符&quot;,
+        &quot;reason&quot;: &quot;KO-E、KO-Q、KO-P、KO-PQ 分別移除指定 attention 路徑的貢獻，量測保真度變化，未依消融所得的定位結果另行控制模型行為。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.08&quot;,
+        &quot;relation&quot;: &quot;部分相符&quot;,
+        &quot;reason&quot;: &quot;Attention knockout 可提供內部路徑的因果效應量測，但其結果僅用於機制分析，未進一步決定受評估模型的介入。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 9,
+        &quot;line_end&quot;: 9,
+        &quot;quote&quot;: &quot;arXiv:2611.00352v1 [cs.CL] 30 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 10,
+        &quot;line_end&quot;: 10,
+        &quot;quote&quot;: &quot;Cross-Prompt Reuse of Entity-Replacement Responses&quot;
+      },
+      {
+        &quot;line_start&quot;: 27,
+        &quot;line_end&quot;: 27,
+        &quot;quote&quot;: &quot;With model weights fixed, we measure how much of an entity-replacement response&quot;
+      },
+      {
+        &quot;line_start&quot;: 199,
+        &quot;line_end&quot;: 199,
+        &quot;quote&quot;: &quot;original cohort of 35 blocks (140 targets) and two fresh cohorts of 33 and 31 blocks;&quot;
+      },
+      {
+        &quot;line_start&quot;: 222,
+        &quot;line_end&quot;: 222,
+        &quot;quote&quot;: &quot;\\Delta_{s,e}=H_{\\ell}(s,e)-H_{\\ell}(s,a).&quot;
+      },
+      {
+        &quot;line_start&quot;: 233,
+        &quot;line_end&quot;: 233,
+        &quot;quote&quot;: &quot;The weights are normalized inverse squared distances between unedited final hidden states&quot;
+      },
+      {
+        &quot;line_start&quot;: 284,
+        &quot;line_end&quot;: 284,
+        &quot;quote&quot;: &quot;Lower error means closer reproduction of the observed signed contrast change;&quot;
+      },
+      {
+        &quot;line_start&quot;: 294,
+        &quot;line_end&quot;: 294,
+        &quot;quote&quot;: &quot;not answer correctness or free generation.&quot;
+      },
+      {
+        &quot;line_start&quot;: 295,
+        &quot;line_end&quot;: 295,
+        &quot;quote&quot;: &quot;Qwen 0.5B’s original plain-format mean error is 2.869 nats for zero&quot;
+      },
+      {
+        &quot;line_start&quot;: 296,
+        &quot;line_end&quot;: 296,
+        &quot;quote&quot;: &quot;prediction and 1.572 for hidden reuse (Table 7): 45.2% of the&quot;
+      },
+      {
+        &quot;line_start&quot;: 433,
+        &quot;line_end&quot;: 433,
+        &quot;quote&quot;: &quot;same-replacement hidden reuse from $S_{O}$ with direct reuse from $S_{O}$ , zero prediction and&quot;
+      },
+      {
+        &quot;line_start&quot;: 434,
+        &quot;line_end&quot;: 434,
+        &quot;quote&quot;: &quot;different-replacement hidden reuse from $S^{\\prime}_{O}$ , which checks that predictions depend on the&quot;
+      },
+      {
+        &quot;line_start&quot;: 598,
+        &quot;line_end&quot;: 598,
+        &quot;quote&quot;: &quot;span-aligned addition from other-relation sources reproduces the edited answer string for 5–23% of targets within 16&quot;
+      },
+      {
+        &quot;line_start&quot;: 692,
+        &quot;line_end&quot;: 692,
+        &quot;quote&quot;: &quot;lowers relation-selective error in 60–83 of 99 blocks, passing all six pre-specified tests&quot;
+      },
+      {
+        &quot;line_start&quot;: 755,
+        &quot;line_end&quot;: 755,
+        &quot;quote&quot;: &quot;This broadcast vector has larger mean error than zero prediction on all six checkpoints&quot;
+      },
+      {
+        &quot;line_start&quot;: 836,
+        &quot;line_end&quot;: 836,
+        &quot;quote&quot;: &quot;jointly vary coverage, direction and prefix information and do not evaluate behavioral&quot;
+      },
+      {
+        &quot;line_start&quot;: 837,
+        &quot;line_end&quot;: 837,
+        &quot;quote&quot;: &quot;steering; norm-matched vectors borrow span-aligned norms&quot;
+      },
+      {
+        &quot;line_start&quot;: 1364,
+        &quot;line_end&quot;: 1364,
+        &quot;quote&quot;: &quot;Aligned, weighted source hidden responses added at 50% depth and continued through the target’s remaining layers&quot;
+      },
+      {
+        &quot;line_start&quot;: 1368,
+        &quot;line_end&quot;: 1368,
+        &quot;quote&quot;: &quot;Weighted source output-score changes added to the target’s unedited scores&quot;
+      },
+      {
+        &quot;line_start&quot;: 1430,
+        &quot;line_end&quot;: 1430,
+        &quot;quote&quot;: &quot;No edited target enters alignment or weighting.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1489,
+        &quot;line_end&quot;: 1489,
+        &quot;quote&quot;: &quot;Source weights use the clean final prompt state and stay fixed across candidates.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1648,
+        &quot;line_end&quot;: 1648,
+        &quot;quote&quot;: &quot;This work is intended for controlled analysis of response transfer, not deployment&quot;
+      },
+      {
+        &quot;line_start&quot;: 4437,
+        &quot;line_end&quot;: 4437,
+        &quot;quote&quot;: &quot;lets greedy generation follow its own tokens, using one question-plus-cue capture.&quot;
+      },
+      {
+        &quot;line_start&quot;: 4438,
+        &quot;line_end&quot;: 4438,
+        &quot;quote&quot;: &quot;These results are not interchangeable with per-prefix candidate scoring: capture,&quot;
+      },
+      {
+        &quot;line_start&quot;: 4442,
+        &quot;line_end&quot;: 4442,
+        &quot;quote&quot;: &quot;The clean target’s top-token agreement is the baseline.&quot;
+      },
+      {
+        &quot;line_start&quot;: 4588,
+        &quot;line_end&quot;: 4588,
+        &quot;quote&quot;: &quot;Greedy generation of up to 16 tokens after the answer cue, over 396 targets of three cohorts in each checkpoint’s default encoding.&quot;
+      },
+      {
+        &quot;line_start&quot;: 4588,
+        &quot;line_end&quot;: 4588,
+        &quot;quote&quot;: &quot;Exact: answer string identical to the edited target’s (%).&quot;
+      },
+      {
+        &quot;line_start&quot;: 4588,
+        &quot;line_end&quot;: 4588,
+        &quot;quote&quot;: &quot;Changed: the edited target’s answer string, the text before the first line break, differs from the clean target’s (%).&quot;
+      },
+      {
+        &quot;line_start&quot;: 4711,
+        &quot;line_end&quot;: 4711,
+        &quot;quote&quot;: &quot;minimizes mean block answer error on the original 35 blocks, with exact ties&quot;
+      },
+      {
+        &quot;line_start&quot;: 4896,
+        &quot;line_end&quot;: 4896,
+        &quot;quote&quot;: &quot;The knockouts block attention from the answer positions above the interface.&quot;
+      },
+      {
+        &quot;line_start&quot;: 4961,
+        &quot;line_end&quot;: 4961,
+        &quot;quote&quot;: &quot;neutral change or eight random perturbations with matched row norms.&quot;
+      },
+      {
+        &quot;line_start&quot;: 4998,
+        &quot;line_end&quot;: 4998,
+        &quot;quote&quot;: &quot;75/24, 1.54, $&lt;$ 0.001&quot;
+      },
+      {
+        &quot;line_start&quot;: 4999,
+        &quot;line_end&quot;: 4999,
+        &quot;quote&quot;: &quot;68/31, 1.47, $&lt;$ 0.001&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文一致。arXiv:2611.00352v1 首次公開於 2026-10-30，符合年份門檻，原文標示為預印本，未確認正式出版資訊。§3.1 的 hidden reuse 確實依實體替換前後的 hidden-state 差及來源相似度決定介入內容，並改寫目標模型的中間層激活。主要實驗、表 2–3 與圖 2 評估已知答案前綴下的 answer-contrast error、relation-selective error 與反應重現程度，依 G10、B01、U06 屬保真度診斷。附錄 E 表 28–29 另有離散 top-token agreement 與實際 greedy generation 的量化結果，不能概括為全篇均未生成答案。然而，正文 §4.1 僅以單段摘要報告補充生成結果，主要比較仍採條件式答案評分。生成設定另改用單次擷取與 span-aligned addition，詳細對照僅見附錄，依 T12、G11 不另立正式列。表 29 的 Changed 衡量直接替換實體造成的答案變化，並非 hidden reuse 的答案翻轉率。其餘 attention knockout、相同內容控制與單一向量比較均以反應重現誤差為主要終點。保留可重用的讀數、介入及評測元件，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2611.00352v1&quot;,
+    &quot;source_sha256&quot;: &quot;85bbe3586d69fcc05f1a3387a5f603e7b87b6bd3afe3bd1d75c88c8cfdb375a2&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2611.00352v1&quot;,
+    &quot;research_purpose&quot;: &quot;研究固定權重的語言模型能否跨英文事實問句重用實體替換所產生的內部反應，量化整體反應及 relation-selective 成分的可轉移程度，並分析模型規模、輸入格式、介入深度、位置對齊與接收問題對反應重現的影響。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

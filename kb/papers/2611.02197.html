@@ -2,8 +2,339 @@
   &quot;id&quot;: &quot;2611.02197&quot;,
   &quot;title&quot;: &quot;Conditional Diffusion-Based Generation of T2-Weighted Prostate MRI for Clinically Significant Prostate Cancer Classification&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2611.02197&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2611.02197&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;以 ControlNet 進行條件式 T2W prostate MRI 合成，搭配 relWLoss、Bounded 合成影像篩選、18 種資料增補配置及跨機構分類評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;T2W MRI、由 biopsy GG 界定的 csPCa 類別、prostate zone 與 lesion masks，以及生成模型所需的影像與時間資訊。遮罩由 QP-Prostate 產生，病灶遮罩另經 radiologist 修訂。&quot;,
+        &quot;output&quot;: &quot;依 csPCa 類別、解剖區域及病灶位置生成的 3D T2W MRI。&quot;,
+        &quot;model&quot;: &quot;MAISI-v2 rflow-mr、凍結的 VAE、LDM 與 ControlNet。第二階段凍結 LDM，僅微調 ControlNet。&quot;,
+        &quot;timing&quot;: &quot;第一階段以 1,047 筆 patient-level 訓練案例微調 LDM，第二階段以 1,335 筆 lesion-level 訓練案例進行 mask conditioning，再生成下游訓練用影像。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §2.1–2.5、圖 2、§3.1、表 4、圖 3（L137–159、L255–279、L293–308、L324–326、L405–454）。表 4 的 patient-level 測試集為 130 筆，FID 由 pretrained MAISI-v2 的 13.28 ± 2.01 降至微調 LDM 的 3.587 ± 0.37，加入 csPCa conditioning 後為 3.173 ± 0.31，再加入 EMA 後為 2.789 ± 0.27。ControlNet 系列改用 160 筆 lesion-level 測試案例，完整方法 FID 為 2.039 ± 0.06。各數值為三個正交平面的平均值 ± SD。&quot;,
+        &quot;missing&quot;: &quot;生成條件來自外部類別與遮罩。ControlNet 的特徵注入屬學得的條件映射，未見獨立內部診斷讀數決定注入對象或強度。不同測試單位間的 FID 差異亦不能單獨歸因於 ControlNet。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;有條件與無條件的 velocity prediction、目標 velocity、區域遮罩、region weight、margin 及兩項 loss 的權重。&quot;,
+        &quot;output&quot;: &quot;relative advantage loss、region-weighted loss 與合併後的 relWLoss，用於更新 ControlNet。&quot;,
+        &quot;model&quot;: &quot;由第一階段 EMA 權重初始化的 ControlNet 與凍結 LDM。&quot;,
+        &quot;timing&quot;: &quot;第二階段生成模型訓練期間。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §2.3 式（1）至（3）、§2.4、§3.1、表 4（L280–289、L306–308、L412–415、L428–446）。在相同 160 筆 lesion-level 測試案例上，ControlNet 基準 M4 的 FID 為 2.653 ± 0.08，加入 relLoss 的 M5 為 2.439 ± 0.08，加入 wLoss 的 M6 為 2.465 ± 0.08，合併 relWLoss 的 M7 為 2.039 ± 0.06。M7 的 generative precision 為 0.610 ± 0.08，recall 為 0.436 ± 0.10，M4 分別為 0.559 ± 0.08、0.385 ± 0.10。誤差為三個正交平面間的 SD。&quot;,
+        &quot;missing&quot;: &quot;relLoss 比較單次 denoiser 的輸出誤差，wLoss 由外部遮罩加權。依 G04 與 S02，兩者均未提供合格內部讀數。表 4 驗證 loss 設計效果，未驗證內部讀數的控制作用。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;使用下游訓練切分的類別及遮罩建立的合成影像池、各情境真實訓練資料量與類別比例，以及 Bounded 所需的 csPCa+ 預測機率。&quot;,
+        &quot;output&quot;: &quot;18 種合成資料子集。合成數量為各情境真實訓練集的 10%、20% 或 30%，類別比例為 Balanced、TR-ratio 或 TR-inv，案例選擇為 Fixed 或 Bounded。Fixed 取前 N 張，Bounded 保留 csPCa+ 預測機率介於 0.40 與 0.60 的影像。&quot;,
+        &quot;model&quot;: &quot;條件式 T2W MRI 生成模型及下游 csPCa 分類系統。正文未明示 Bounded 所用預測機率的產生模型及其訓練細節。&quot;,
+        &quot;timing&quot;: &quot;合成影像生成後、下游分類器訓練前。每種子集分別搭配真實資料訓練分類器。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §2.5–2.6.2、表 2–3、§3.2、表 5（L317–336、L344–378、L474–549）。五種院內情境的最佳配置中，四種採用 Bounded。csPCa+ imbalance 的最佳配置採用 Fixed、20% 合成資料及 TR-inv，測試 AUC 為 0.635 ± 0.01，real-only 為 0.590 ± 0.02。&quot;,
+        &quot;missing&quot;: &quot;Fixed 不使用讀數，Bounded 僅採用最終分類機率。即使產生機率的分類器屬同一系統，依 G04 仍缺合格內部讀數。正文未報相同數量和類別比例下兩種篩選方法的完整測試對照。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;五種院內訓練情境的真實資料及各自的 18 種合成增補配置。真實訓練案例數依序為完整資料 968、低資料量 290、csPCa+ imbalance 693、TZ imbalance 727、csPCa+/TZ imbalance 866。驗證集與測試集分別為 113 與 122 筆真實案例。&quot;,
+        &quot;output&quot;: &quot;各情境依五個 seeds 的平均 validation AUC 選出最佳配置，量測 test AUC、F1、precision、sensitivity 與 specificity，並與 real-only 配對比較。&quot;,
+        &quot;model&quot;: &quot;凍結的 pretrained SwinTransformer backbone 搭配含兩個 dense layers、dropout 及 batch normalization 的分類頭。&quot;,
+        &quot;timing&quot;: &quot;分類器訓練與驗證後，在保留的真實測試集評估。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §2.5–2.6.4、表 2–3、§3.2、表 5、圖 5（L309–336、L344–401、L463–549）。以下為 real-only 至 real plus synthetic 的 test AUC，數值為五個 seeds 的平均值 ± SD。完整資料採 10%、TR-inv、Bounded，0.673 ± 0.01 至 0.705 ± 0.01，差 +0.032，BH 校正後 p = 0.032。低資料量採 20%、TR-ratio、Bounded，0.616 ± 0.08 至 0.704 ± 0.02，差 +0.088，p = 0.016。csPCa+ imbalance 採 20%、TR-inv、Fixed，0.590 ± 0.02 至 0.635 ± 0.01，差 +0.045，p = 0.036。TZ imbalance 採 10%、Balanced、Bounded，0.686 ± 0.01 至 0.713 ± 0.01，差 +0.027，p = 0.032。csPCa+/TZ imbalance 採 10%、TR-inv、Bounded，0.669 ± 0.01 至 0.699 ± 0.01，差 +0.030，p = 0.043。五種情境的 sensitivity 與 F1 均提高，除低資料量情境外 specificity 均下降。&quot;,
+        &quot;missing&quot;: &quot;已量測合成資料對下游實際任務的效益，但配置選擇依 validation AUC，屬任務指標掃描。現有比較無法分離合成影像數量、類別比例及預測機率篩選各自的效果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;院內真實與合成 T2W MRI、PI-CAI 的 283 筆測試案例及等量依其遮罩生成的合成影像。&quot;,
+        &quot;output&quot;: &quot;FID、KID、generative precision 與 recall，以及依 validation FID 選出的生成模型。&quot;,
+        &quot;model&quot;: &quot;以 RadImageNet-pretrained ResNet50 擷取 axial、coronal 與 sagittal 切片特徵，評估 MAISI-v2 及其衍生生成模型。&quot;,
+        &quot;timing&quot;: &quot;生成模型驗證與測試期間。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §2.6.4、§3.1、表 4、圖 3（L383–389、L435–454）。M7 院內 FID 為 2.039 ± 0.06、KID 為 0.0014 ± 8.1 × 10−4、precision 為 0.610 ± 0.08、recall 為 0.436 ± 0.10。PI-CAI 外部 FID 為 3.83 ± 0.51、KID 為 0.0028 ± 4.4 × 10−4、precision 為 0.41 ± 0.15、recall 為 0.24 ± 0.13，四項均較院內結果差。&quot;,
+        &quot;missing&quot;: &quot;特徵來自現成外部評估模型，依 G05 不構成合格的同系統讀數。§4（L602–606）明示未執行 expert reader study，亦未評估訓練影像 memorization。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;PI-CAI 共 1,399 筆具 prostate zone masks 的案例，其中 1,116 筆供訓練、283 筆供測試，另加入由院內遮罩生成的合成影像。&quot;,
+        &quot;output&quot;: &quot;跨機構 real-only 與 real plus synthetic 分類器的 test AUC 差異及統計檢定。&quot;,
+        &quot;model&quot;: &quot;PI-CAI 上的 T2W csPCa 分類器，使用院內生成模型提供的合成資料。&quot;,
+        &quot;timing&quot;: &quot;以 PI-CAI 訓練切分進行 5-fold cross-validation 選擇配置與分類門檻，再評估保留測試集。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §2.1、§2.6.3–2.6.4、§3.2（L237–244、L380–382、L394–401、L550–553）。選出的配置為 20% 合成資料、Balanced、Bounded。五個 fold 模型的 test AUC 平均值 ± SD 為 0.654 ± 0.02，real-only 為 0.641 ± 0.02，平均差 +0.013，95% CI 為 −0.022 至 0.048，未校正 p = 0.397，未達統計顯著。&quot;,
+        &quot;missing&quot;: &quot;此設定提供跨機構效益未達顯著的實驗結果。資料篩選仍只依最終預測機率，配置選擇仍依任務驗證指標，缺合格內部讀數。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;生成模型與下游分類器均有實際訓練介入及量化結果，但驅動介入的訊號限於外部標籤與遮罩、最終預測誤差、最終分類機率及驗證指標。原文未呈現由合格 interpretability readout 驅動同一設定介入的證據。表 5 亦未提供固定資料量及類別比例下 Bounded 與 Fixed 的完整配對比較。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;M2/loss term&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§2.3 式（1）至（3）將 relative advantage loss 與 region-weighted loss 合併，用於第二階段 ControlNet 訓練。其直接作用位置符合 loss term，但計算依據未構成合格讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/becomes objective&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;有條件與無條件 velocity prediction 的誤差差距及 margin 直接進入最佳化目標。此處僅對照控制形式。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.08&quot;,
+        &quot;relation&quot;: &quot;不符合&quot;,
+        &quot;reason&quot;: &quot;relLoss 比較兩個生成分支相對於目標 velocity 的預測誤差，用途是約束訓練目標。未以內部元件的因果效應定位控制對象，且訊號來自單次 denoiser 呼叫的輸出。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.11&quot;,
+        &quot;relation&quot;: &quot;用途相近&quot;,
+        &quot;reason&quot;: &quot;表 3 的 Bounded 以預測機率接近 0.5 表示不確定性。依 G04，最終分類機率無法單獨構成 internal uncertainty。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/threshold gate&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;Bounded 依 csPCa+ 預測機率是否介於 0.40 至 0.60 決定合成影像是否保留。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/select / filter data&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;由合成影像池挑選整筆影像作為分類器訓練資料，符合資料篩選操作。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/augment data&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;將依訓練集遮罩及類別標籤生成的 T2W 影像加入真實訓練資料。缺少讀數驅動的生成條件，無法依 B20 成立正式迴路。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/training data&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;合成子集的大小、類別比例及篩選方式直接改變下游 csPCa 分類器的訓練資料組成。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;各情境依平均 validation AUC 選出最佳資料配置。此程序屬以任務指標選擇設定，不能單獨建立合格讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.10&quot;,
+        &quot;relation&quot;: &quot;不符合正式讀數來源&quot;,
+        &quot;reason&quot;: &quot;§2.6.4 使用現成 RadImageNet-pretrained ResNet50 擷取特徵以計算 FID 等指標。該模型屬外部評估工具，依 G05 不構成被控制生成模型的內部讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;view.05&quot;,
+        &quot;relation&quot;: &quot;研究主題相近&quot;,
+        &quot;reason&quot;: &quot;研究比較合成訓練資料的數量、類別組成與篩選策略，具有資料篩選及增補的參考價值。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Conditional Diffusion-Based Generation of&quot;
+      },
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;T2-Weighted Prostate MRI for Clinically Significant&quot;
+      },
+      {
+        &quot;line_start&quot;: 5,
+        &quot;line_end&quot;: 5,
+        &quot;quote&quot;: &quot;Prostate Cancer Classification&quot;
+      },
+      {
+        &quot;line_start&quot;: 46,
+        &quot;line_end&quot;: 46,
+        &quot;quote&quot;: &quot;arXiv:2611.02197v2  [cs.CV]  3 Nov 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 138,
+        &quot;line_end&quot;: 138,
+        &quot;quote&quot;: &quot;Lesions with biopsy GG ≥ 2 were labeled csPCa+ and the rest csPCa− (iPCa or benign)&quot;
+      },
+      {
+        &quot;line_start&quot;: 143,
+        &quot;line_end&quot;: 143,
+        &quot;quote&quot;: &quot;radiologist (5 years of experience) refined the lesion masks and delineated lesions missed by the&quot;
+      },
+      {
+        &quot;line_start&quot;: 270,
+        &quot;line_end&quot;: 270,
+        &quot;quote&quot;: &quot;The binary csPCa label was injected into the LDM through&quot;
+      },
+      {
+        &quot;line_start&quot;: 276,
+        &quot;line_end&quot;: 276,
+        &quot;quote&quot;: &quot;A trainable copy of the LDM encoder was added, taking a multi-class&quot;
+      },
+      {
+        &quot;line_start&quot;: 278,
+        &quot;line_end&quot;: 278,
+        &quot;quote&quot;: &quot;csPCa status) and injecting its outputs into the frozen LDM&quot;
+      },
+      {
+        &quot;line_start&quot;: 283,
+        &quot;line_end&quot;: 283,
+        &quot;quote&quot;: &quot;that of the unconditioned prediction (vldm, from the frozen LDM alone).&quot;
+      },
+      {
+        &quot;line_start&quot;: 285,
+        &quot;line_end&quot;: 285,
+        &quot;quote&quot;: &quot;Lrel = max (0, ectrl − eldm + m) , ectrl = ∥vctrl − v∗∥1, eldm = ∥vldm − v∗∥1 (1)&quot;
+      },
+      {
+        &quot;line_start&quot;: 286,
+        &quot;line_end&quot;: 286,
+        &quot;quote&quot;: &quot;Lw = mean (|vctrl − v∗| ⊙ w · M ) (2)&quot;
+      },
+      {
+        &quot;line_start&quot;: 287,
+        &quot;line_end&quot;: 287,
+        &quot;quote&quot;: &quot;LrelW = Lw + α · Lrel (3)&quot;
+      },
+      {
+        &quot;line_start&quot;: 307,
+        &quot;line_end&quot;: 307,
+        &quot;quote&quot;: &quot;the ControlNet was fine-tuned, on lesion-level cases (n = 1, 335) with relWLoss.&quot;
+      },
+      {
+        &quot;line_start&quot;: 324,
+        &quot;line_end&quot;: 324,
+        &quot;quote&quot;: &quot;The synthetic pool was generated conditioned only on downstream training-partition masks&quot;
+      },
+      {
+        &quot;line_start&quot;: 327,
+        &quot;line_end&quot;: 327,
+        &quot;quote&quot;: &quot;csPCa classifiers used a frozen, pretrained SwinTransformer backbone [30] with a lightweight&quot;
+      },
+      {
+        &quot;line_start&quot;: 362,
+        &quot;line_end&quot;: 362,
+        &quot;quote&quot;: &quot;trained per subset (real + synthetic), alongside a real-only baseline.&quot;
+      },
+      {
+        &quot;line_start&quot;: 375,
+        &quot;line_end&quot;: 375,
+        &quot;quote&quot;: &quot;first N images without filtering. Bounded:&quot;
+      },
+      {
+        &quot;line_start&quot;: 376,
+        &quot;line_end&quot;: 376,
+        &quot;quote&quot;: &quot;uncertainty-guided, retaining images with predicted&quot;
+      },
+      {
+        &quot;line_start&quot;: 377,
+        &quot;line_end&quot;: 377,
+        &quot;quote&quot;: &quot;csPCa+ probability between 0.40 and 0.60.&quot;
+      },
+      {
+        &quot;line_start&quot;: 388,
+        &quot;line_end&quot;: 388,
+        &quot;quote&quot;: &quot;all axial, coronal, and sagittal slices with a RadImageNet-pretrained ResNet50 [35]&quot;
+      },
+      {
+        &quot;line_start&quot;: 389,
+        &quot;line_end&quot;: 389,
+        &quot;quote&quot;: &quot;Validation FID guided generative model selection.&quot;
+      },
+      {
+        &quot;line_start&quot;: 393,
+        &quot;line_end&quot;: 393,
+        &quot;quote&quot;: &quot;The configuration with the highest mean validation AUC was selected&quot;
+      },
+      {
+        &quot;line_start&quot;: 422,
+        &quot;line_end&quot;: 422,
+        &quot;quote&quot;: &quot;LDM 130 13.28 ± 2.01 0.0093 ± 4.7 × 10−4 0.302 ± 0.06 0.014 ± 0.01&quot;
+      },
+      {
+        &quot;line_start&quot;: 428,
+        &quot;line_end&quot;: 428,
+        &quot;quote&quot;: &quot;M4 CNet + LDM (M3) 160 2.653 ± 0.08 0.0019 ± 9.4 × 10−4 0.559 ± 0.08 0.385 ± 0.10&quot;
+      },
+      {
+        &quot;line_start&quot;: 439,
+        &quot;line_end&quot;: 439,
+        &quot;quote&quot;: &quot;160 2.039 ± 0.06 0.0014 ± 8.1 × 10−4 0.610 ± 0.08 0.436 ± 0.10&quot;
+      },
+      {
+        &quot;line_start&quot;: 453,
+        &quot;line_end&quot;: 453,
+        &quot;quote&quot;: &quot;test set masks (n = 283), was FID 3.83 ± 0.51, KID 0.0028 ± 4.4 × 10−4&quot;
+      },
+      {
+        &quot;line_start&quot;: 469,
+        &quot;line_end&quot;: 469,
+        &quot;quote&quot;: &quot;(adjusted p = 0.032, 0.016, 0.036, 0.032, and 0.043).&quot;
+      },
+      {
+        &quot;line_start&quot;: 476,
+        &quot;line_end&quot;: 476,
+        &quot;quote&quot;: &quot;Full data R – – – 0.673 ± 0.01&quot;
+      },
+      {
+        &quot;line_start&quot;: 477,
+        &quot;line_end&quot;: 477,
+        &quot;quote&quot;: &quot;R+S 10 TR-inv Bound 0.705 ±&quot;
+      },
+      {
+        &quot;line_start&quot;: 487,
+        &quot;line_end&quot;: 487,
+        &quot;quote&quot;: &quot;Low data R – – – 0.616 ± 0.08&quot;
+      },
+      {
+        &quot;line_start&quot;: 488,
+        &quot;line_end&quot;: 488,
+        &quot;quote&quot;: &quot;R+S 20 TR-ratio Bound 0.704 ±&quot;
+      },
+      {
+        &quot;line_start&quot;: 498,
+        &quot;line_end&quot;: 498,
+        &quot;quote&quot;: &quot;csPCa+ imbal. R – – – 0.590 ± 0.02&quot;
+      },
+      {
+        &quot;line_start&quot;: 499,
+        &quot;line_end&quot;: 499,
+        &quot;quote&quot;: &quot;R+S 20 TR-inv Fixed 0.635 ±&quot;
+      },
+      {
+        &quot;line_start&quot;: 509,
+        &quot;line_end&quot;: 509,
+        &quot;quote&quot;: &quot;TZ imbal. R – – – 0.686 ± 0.01&quot;
+      },
+      {
+        &quot;line_start&quot;: 510,
+        &quot;line_end&quot;: 510,
+        &quot;quote&quot;: &quot;R+S 10 Balanced Bound 0.713 ±&quot;
+      },
+      {
+        &quot;line_start&quot;: 520,
+        &quot;line_end&quot;: 520,
+        &quot;quote&quot;: &quot;csPCa+/TZ imbal. R – – – 0.669 ± 0.01&quot;
+      },
+      {
+        &quot;line_start&quot;: 521,
+        &quot;line_end&quot;: 521,
+        &quot;quote&quot;: &quot;R+S 10 TR-inv Bound 0.699 ±&quot;
+      },
+      {
+        &quot;line_start&quot;: 552,
+        &quot;line_end&quot;: 552,
+        &quot;quote&quot;: &quot;position, uncertainty-bounded selection) achieved a test AUC of 0.654 ± 0.02, versus 0.641 ± 0.02&quot;
+      },
+      {
+        &quot;line_start&quot;: 553,
+        &quot;line_end&quot;: 553,
+        &quot;quote&quot;: &quot;for real data alone (non-significant mean difference +0.013; 95% CI: −0.022 to 0.048; p = 0.397).&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。書目所載首次公開年為 2026，正文確認 arXiv:2611.02197v2 日期為 2026-11-03，符合年份門檻。所附資料未確認 v1 確切日期及正式出版資訊。生成模型的 csPCa conditioning 與 ControlNet 使用外部類別標籤及解剖、病灶遮罩，EMA 屬一般訓練程序。relWLoss 比較有無 ControlNet conditioning 時的最終 velocity prediction 誤差，並以外部遮罩加權，依 G04、G06 與 S02 不構成合格內部讀數。下游 Fixed 直接取前 N 張合成影像，Bounded 依最終 csPCa+ 預測機率篩選，均缺合格讀數。以 validation AUC 選擇資料配置及以外部 ResNet50 特徵計算 validation FID 選擇生成模型，也不符合讀數條件。研究具有可重用的合成資料篩選、訓練目標、生成品質消融與跨機構評測，因此列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2611.02197v2&quot;,
+    &quot;source_sha256&quot;: &quot;a3ba10b3ff7b2ef6bac621f36eaf226022cfcaf9bed4d550f2ce976c0575ed32&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2611.02197v2&quot;,
+    &quot;research_purpose&quot;: &quot;改善條件式 T2W prostate MRI 的生成品質，評估合成影像能否提升 csPCa 分類器在資料不足、類別不平衡及 TZ 病灶代表性不足情境下的表現，並檢驗跨機構移轉效益。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.08.html">查有 read.08 · 元件的因果定位 的正式 loop</a></p><p><a href="../class-read.11.html">查有 read.11 · 由內部訊號估計不確定性 的正式 loop</a></p><p><a href="../class-read.10.html">查有 read.10 · 模型內部統計量 的正式 loop</a></p></main></html>

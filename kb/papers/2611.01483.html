@@ -2,8 +2,275 @@
   &quot;id&quot;: &quot;2611.01483&quot;,
   &quot;title&quot;: &quot;$TF^2$-Steering: Action Refinement with Tactile Forecasts and Feedback via Velocity-Field Steering&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2611.01483&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2611.01483&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;結合預測觸覺特徵與即時觸覺回饋的雙頻率 learned controller、flow-matching velocity-field 修正、非同步動作更新及模擬與實體機器人評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;當前視覺與觸覺觀測、未來觸覺觀測的 VAE latent 及 flow-matching timestep。&quot;,
+        &quot;output&quot;: &quot;預測未來觸覺觀測的 tactile world model，以及供下游控制器使用的最後一個 block 的 hidden states。&quot;,
+        &quot;model&quot;: &quot;約 500M 參數的 LTX-Video 衍生 tactile world model，透過單向 attention 取得視覺特徵，另使用經觸覺影片微調的 VAE。&quot;,
+        &quot;timing&quot;: &quot;第一階段預訓練觸覺預測，第二階段共同訓練。推論時每個 action chunk 產生一次預測特徵，後續高頻更新期間固定使用。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1、§3.2、§3.3、附錄 A.1.2（L301–312、L346–350、L375–386、L885–901）確認預測目標與實際特徵介面。圖 4(b)及 §4.3（L560–563、L596–599）以定性比較呈現預訓練對觸覺預測的影響。表 3 移除預測觸覺分支後，三項實體任務平均 PSR 由 72.3% 降至 69.7%，原表列差異為 −2.7 個百分點。&quot;,
+        &quot;missing&quot;: &quot;原文明示推論時未解碼預測觸覺影像。缺少將具有明確物理語義的預測值或獨立內部統計直接交給控制器的環節。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;預測觸覺 hidden states、即時觸覺特徵、經 stop-gradient 的 action expert 特徵、帶雜訊的動作及 flow-matching timestep。&quot;,
+        &quot;output&quot;: &quot;由兩個 tactile subexperts 整合資訊後預測的 delta velocity，與基礎 velocity 相加形成修正後的 velocity。&quot;,
+        &quot;model&quot;: &quot;TF²-Steering 的 action expert 與 forecast–feedback tactile correction expert。圖 2 標示兩者各為 200M 參數。&quot;,
+        &quot;timing&quot;: &quot;第二階段預訓練及第三階段任務微調時學得修正映射。推論時於每次動作重新生成的 flow-matching iteration 執行。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 圖 2、§3.1 式（1）至（2）、§3.2、附錄 A.1.2（L234–235、L277–283、L313–340、L351–353、L892–904）確認學得的加性速度修正。表 3（L504–510）完整方法平均 PSR 為 72.3%，保留預測觸覺而移除即時觸覺為 63.0%，兩者皆移除為 61.7%，改成生成完成後的 action-space residual correction 為 61.3%。&quot;,
+        &quot;missing&quot;: &quot;原始激活只作為 learned controller 的輸入。sigmoid weighting 由模型學得，未見獨立的性質標籤 probe、固定讀數或跨樣本路由統計直接決定修正。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;基礎 velocity、學得的 delta velocity、flow-matching target、隨機抽樣的感測延遲與對應訓練視窗。&quot;,
+        &quot;output&quot;: &quot;含視覺預測、觸覺預測、基礎動作及 steering loss 的共同訓練目標。梯度隔離使 steering loss 不更新 action expert。&quot;,
+        &quot;model&quot;: &quot;LTX-Video、Q-Former、action expert、tactile world model 與 tactile expert。&quot;,
+        &quot;timing&quot;: &quot;第一階段凍結視覺模型，只訓練 tactile world model。第二階段共同訓練各模組，第三階段沿用共同目標進行任務微調。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1–3.3 式（2）至（6）、附錄 A.1.2 表 6（L327–340、L354–371、L375–398、L877–925）確認兩個觸覺預訓練階段各訓練 50,000 步。第二階段觸覺資料占 90%，無觸覺資料占 10%。表 3（L513）共同移除 attention masking 與 stop-gradient 後，平均 PSR 為 62.7%，較完整方法低 9.7 個百分點。圖 4(a) 與附錄 A.3.2（L589–595、L1063–1072）顯示四項任務均受益於觸覺預訓練，所附圖文未提供可逐項確認的精確數值。&quot;,
+        &quot;missing&quot;: &quot;訓練位置與視窗由抽樣及預設規則決定。基礎速度屬動作生成器的輸出，修正量由任務目標學得，未呈現獨立 interpretability readout 驅動的訓練介入。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;固定於當前 action chunk 的視覺及觸覺預測特徵、已執行的動作區段與新取得的觸覺觀測。&quot;,
+        &quot;output&quot;: &quot;重新生成尚未執行的動作，並將修正後的控制指令交由機器人執行。&quot;,
+        &quot;model&quot;: &quot;雙頻率 world-action 系統。圖 2 標示低頻規劃為 5 Hz、高頻動作修正為 30 Hz。實體平台使用兩支 UR5e 機械手臂及 Sharpa 靈巧手。&quot;,
+        &quot;timing&quot;: &quot;推論期間，每執行一個含 k 步的 subchunk 後取得最新觸覺回饋，更新剩餘動作。k 可於推論時調整。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2、圖 2、§4.1、表 3、附錄 A.3.1（L216–217、L341–353、L368–371、L469–475、L504、L512、L1049–1054）確認實際跨動作區段回饋。移除非同步推論後，三項實體任務平均 PSR 由 72.3% 降至 66.7%，原表列差異為 −5.7 個百分點，Twist Cap 由 67.0% 降至 56.0%。&quot;,
+        &quot;missing&quot;: &quot;已有實體環境重觀測與後續動作更新。依 G03，仍缺合格內部讀數。即時感測觀測與固定快取的原始特徵不足以單獨成立正式 L2 設定。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;UniVTAC 六項模擬任務，以及六項實體操作任務的示範、執行結果與各任務進度評分。&quot;,
+        &quot;output&quot;: &quot;模擬任務 success rate、實體任務 progress success rate（PSR）、各任務結果與不加權平均。&quot;,
+        &quot;model&quot;: &quot;TF²-Steering 與 ACT、VITaL、FTP-1、π0.5、π0.5 + tactile、ViTacFormer、T-Rex 等各表所列對照方法。&quot;,
+        &quot;timing&quot;: &quot;任務微調完成後進行模擬及實體執行評測。作者自行評測的模擬方法每項任務 50 次，實體方法每項任務 20 次。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.1–4.2、表 1–2、附錄 A.2.1–A.2.4、表 7（L419–487、L515–544、L965–979、L993–1023）。表 1 的六項模擬任務平均成功率為 TF²-Steering 68.3%、FTP-1 57.7%、π0.5 + tactile 56.0%、π0.5 55.7%。§4.2 依表列平均報告領先 FTP-1 10.6 個百分點，摘要與貢獻段落報告 10.7 個百分點。依六項任務原始百分比計算，兩者平均差為 10.666… 個百分點，四捨五入至小數點後一位為 10.7 個百分點。表 2 的六項實體任務平均 PSR 為 TF²-Steering 71.5%、T-Rex 62.4%、FTP-1 52.7%、π0.5 40.2%、π0.5 + tactile 35.2%、ViTacFormer 6.1%。完整方法領先 T-Rex 9.1 個百分點。PSR 計入部分完成的進度，與模擬的二元任務成功率分開計算。&quot;,
+        &quot;missing&quot;: &quot;已有獨立任務成效及多組基線。各表的完整系統比較未建立合格 interpretability readout 與控制決策之間的關係。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;相同第二階段 checkpoint 衍生的完整模型及六種模型設計消融，另比較有無兩階段觸覺預訓練。&quot;,
+        &quot;output&quot;: &quot;三項實體任務的設計消融 PSR、四項實體任務的預訓練效果，以及觸覺預測的定性比較。&quot;,
+        &quot;model&quot;: &quot;TF²-Steering 的觸覺分支、修正位置、非同步架構、attention masking 與 stop-gradient 變體。&quot;,
+        &quot;timing&quot;: &quot;表 3 各變體在任務微調前修改架構或目標並分別訓練。圖 4 的無預訓練變體跳過兩個觸覺預訓練階段，保留完整模型的共同微調目標。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.3、表 3、圖 4、附錄 A.3.1–A.3.2（L491–513、L560–599、L1024–1072）。表 3 三項任務為 Twist Cap、Close Zipper、Split Cups。完整模型平均 PSR 為 72.3%，移除預測觸覺、移除即時觸覺、移除兩者、改用 action-space residual correction、移除非同步推論、共同移除 attention masking 與 stop-gradient 時，依序為 69.7%、63.0%、61.7%、61.3%、66.7%、62.7%。原表的平均差異使用四捨五入前的數值計算。&quot;,
+        &quot;missing&quot;: &quot;各消融同時涉及分支、架構、訓練目標或訓練流程的改變。未提供同預算、同算子下將合格讀數替換為 random、uniform 或其他訊號的對照，也未將消融效應用於後續元件選擇。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;缺少直接參與控制決策的合格 interpretability readout。tactile world model 的原始 hidden states 僅作為學得映射的輸入，即時觸覺則來自外部感測器。原文未呈現由具明確物理語義的中介量、獨立 probe 或固定內部統計驅動修正的設定。現有消融可驗證觸覺分支的貢獻，無法補足此缺口。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.13&quot;,
+        &quot;relation&quot;: &quot;用途相近，未符合定義&quot;,
+        &quot;reason&quot;: &quot;tactile world model 具有未來觸覺預測目標，但 §3.1 明示推論時使用最後一層特徵，未解碼觸覺影像。原文沒有證明交給控制器的特徵本身具有可直接判讀的接觸概念或物理量，故不符合 G03 的中介場或概念條件。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;相鄰，未符合定義&quot;,
+        &quot;reason&quot;: &quot;tactile world model 與 action expert 的原始特徵進入學得的 tactile expert，未直接用於覆寫或內插，也未另行計算固定重要度、距離或跨樣本路由統計。依 T38 與 G07，不能將這些 hidden states 本身記為合格讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi2/learned controller&quot;,
+        &quot;label_zh&quot;: &quot;學得的控制器&quot;,
+        &quot;description_zh&quot;: &quot;透過訓練學得從輸入訊號到介入決策或修正量的映射。正式收錄仍須有合格的 interpretability readout 參與決定。&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;tactile expert 以兩個 subexperts、獨立 sigmoid weighting 與動作生成目標學得修正量。其控制功能有實驗支持，但缺少合格讀數參與決定。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/continuous output correction&quot;,
+        &quot;label_zh&quot;: &quot;連續輸出修正&quot;,
+        &quot;description_zh&quot;: &quot;在推論時直接改寫模型產生的連續動作或回歸值，依修正量調整實際交付的連續輸出。&quot;,
+        &quot;relation&quot;: &quot;操作相近&quot;,
+        &quot;reason&quot;: &quot;主方法在動作生成期間修正連續的 flow-matching velocity。表 3 的 action-space residual correction 消融則直接修正已生成的動作序列，更接近連續輸出修正的定義。兩者均缺合格讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/output selection&quot;,
+        &quot;label_zh&quot;: &quot;輸出選擇與修正&quot;,
+        &quot;description_zh&quot;: &quot;介入直接作用於推論時交付的輸出，包括選擇候選結果、提前結束生成，以及依 B17 歸入此寫入面的連續動作或回歸值修正。&quot;,
+        &quot;relation&quot;: &quot;作用位置相近&quot;,
+        &quot;reason&quot;: &quot;依 G03 與 B17，機器人控制指令及連續動作修正可對照輸出端介入。本文實際執行修正後的動作並重新取得感測回饋，但尚未建立合格讀數驅動的控制關係。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/loss term&quot;,
+        &quot;relation&quot;: &quot;訓練操作相近&quot;,
+        &quot;reason&quot;: &quot;式（2）、（4）、（6）包含 steering loss。其計算使用 flow-matching target、停止梯度的基礎速度與學得的修正量。訓練視窗由抽樣延遲決定，未見獨立 interpretability readout 決定 loss 的權重、位置或目標。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;T F 2-STEERING: ACTION REFINEMENT WITH TACTILE&quot;
+      },
+      {
+        &quot;line_start&quot;: 85,
+        &quot;line_end&quot;: 85,
+        &quot;quote&quot;: &quot;arXiv:2611.01483v1  [cs.RO]  1 Nov 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 310,
+        &quot;line_end&quot;: 310,
+        &quot;quote&quot;: &quot;rather than decoding the predicted tactile image, we use the feature from the final layer of the tactile&quot;
+      },
+      {
+        &quot;line_start&quot;: 311,
+        &quot;line_end&quot;: 311,
+        &quot;quote&quot;: &quot;world model as the tactile-world prior for the downstream tactile expert.&quot;
+      },
+      {
+        &quot;line_start&quot;: 316,
+        &quot;line_end&quot;: 316,
+        &quot;quote&quot;: &quot;the action expert’s features, with stop-gradient applied before these features enter the tactile expert.&quot;
+      },
+      {
+        &quot;line_start&quot;: 320,
+        &quot;line_end&quot;: 320,
+        &quot;quote&quot;: &quot;We use sigmoid weighting to modulate the two branches independently, without constraining&quot;
+      },
+      {
+        &quot;line_start&quot;: 326,
+        &quot;line_end&quot;: 326,
+        &quot;quote&quot;: &quot;vcorr = vbase θ + ∆vϕ. (1)&quot;
+      },
+      {
+        &quot;line_start&quot;: 327,
+        &quot;line_end&quot;: 327,
+        &quot;quote&quot;: &quot;The action and tactile experts are trained with separately computed flow matching losses:&quot;
+      },
+      {
+        &quot;line_start&quot;: 350,
+        &quot;line_end&quot;: 350,
+        &quot;quote&quot;: &quot;high-frequency system receives the latest tactile feedback and regenerates the remaining actions.&quot;
+      },
+      {
+        &quot;line_start&quot;: 351,
+        &quot;line_end&quot;: 351,
+        &quot;quote&quot;: &quot;During every flow-matching iteration of this regeneration process, the tactile expert continues to&quot;
+      },
+      {
+        &quot;line_start&quot;: 387,
+        &quot;line_end&quot;: 387,
+        &quot;quote&quot;: &quot;In the second stage, we train all modules end-to-end on the&quot;
+      },
+      {
+        &quot;line_start&quot;: 392,
+        &quot;line_end&quot;: 392,
+        &quot;quote&quot;: &quot;Ljoint = Lv pred + Lτ pred + Lact + λsteerLsteer. (6)&quot;
+      },
+      {
+        &quot;line_start&quot;: 419,
+        &quot;line_end&quot;: 419,
+        &quot;quote&quot;: &quot;Table 1: Simulation results on UniVTAC. Success rate (%, ↑) on six tasks; Avg. denotes the&quot;
+      },
+      {
+        &quot;line_start&quot;: 437,
+        &quot;line_end&quot;: 437,
+        &quot;quote&quot;: &quot;FTP-1 (Yuan et al., 2026a) 88.0 14.0 68.0 74.0 26.0 76.0 57.7&quot;
+      },
+      {
+        &quot;line_start&quot;: 440,
+        &quot;line_end&quot;: 440,
+        &quot;quote&quot;: &quot;T F 2-Steering (ours) 98.0 34.0 60.0 44.0 94.0 80.0 68.3&quot;
+      },
+      {
+        &quot;line_start&quot;: 441,
+        &quot;line_end&quot;: 441,
+        &quot;quote&quot;: &quot;Table 2: Real-world results. Progress success rate (%, ↑) over 20 trials per task; Avg. denotes&quot;
+      },
+      {
+        &quot;line_start&quot;: 460,
+        &quot;line_end&quot;: 460,
+        &quot;quote&quot;: &quot;T-Rex (Niu et al., 2026) 72.5 56.0 61.0 58.0 87.0 40.0 62.4&quot;
+      },
+      {
+        &quot;line_start&quot;: 462,
+        &quot;line_end&quot;: 462,
+        &quot;quote&quot;: &quot;T F 2-Steering (ours) 70.0 60.0 76.0 67.0 90.0 66.0 71.5&quot;
+      },
+      {
+        &quot;line_start&quot;: 504,
+        &quot;line_end&quot;: 504,
+        &quot;quote&quot;: &quot;T F 2-Steering (full model) 67.0 60.0 90.0 72.3 –&quot;
+      },
+      {
+        &quot;line_start&quot;: 506,
+        &quot;line_end&quot;: 506,
+        &quot;quote&quot;: &quot;w/o predicted tactile 61.0 58.0 90.0 69.7 −2.7&quot;
+      },
+      {
+        &quot;line_start&quot;: 507,
+        &quot;line_end&quot;: 507,
+        &quot;quote&quot;: &quot;w/o real-time tactile 54.0 49.0 86.0 63.0 −9.3&quot;
+      },
+      {
+        &quot;line_start&quot;: 508,
+        &quot;line_end&quot;: 508,
+        &quot;quote&quot;: &quot;w/o both tactile modalities 51.0 50.0 84.0 61.7 −10.7&quot;
+      },
+      {
+        &quot;line_start&quot;: 510,
+        &quot;line_end&quot;: 510,
+        &quot;quote&quot;: &quot;Action-space residual correction 53.0 49.0 82.0 61.3 −11.0&quot;
+      },
+      {
+        &quot;line_start&quot;: 512,
+        &quot;line_end&quot;: 512,
+        &quot;quote&quot;: &quot;w/o asynchronous inference 56.0 54.0 90.0 66.7 −5.7&quot;
+      },
+      {
+        &quot;line_start&quot;: 513,
+        &quot;line_end&quot;: 513,
+        &quot;quote&quot;: &quot;w/o attention masking &amp; stop-gradient 49.0 51.0 88.0 62.7 −9.7&quot;
+      },
+      {
+        &quot;line_start&quot;: 594,
+        &quot;line_end&quot;: 594,
+        &quot;quote&quot;: &quot;improves progress success rates across all four evaluated tasks, demonstrating its value beyond&quot;
+      },
+      {
+        &quot;line_start&quot;: 899,
+        &quot;line_end&quot;: 899,
+        &quot;quote&quot;: &quot;The tactile world model supplies its final-block hidden states to the tactile expert, which combines&quot;
+      },
+      {
+        &quot;line_start&quot;: 900,
+        &quot;line_end&quot;: 900,
+        &quot;quote&quot;: &quot;them with real-time tactile features to learn local corrections to the base flow-matching velocity.&quot;
+      },
+      {
+        &quot;line_start&quot;: 975,
+        &quot;line_end&quot;: 975,
+        &quot;quote&quot;: &quot;by us is tested for 50 trials per task. The task-level success rate is the fraction of successful trials,&quot;
+      },
+      {
+        &quot;line_start&quot;: 1029,
+        &quot;line_end&quot;: 1029,
+        &quot;quote&quot;: &quot;each variant separately. The reported results therefore evaluate models adapted to their ablated&quot;
+      },
+      {
+        &quot;line_start&quot;: 1030,
+        &quot;line_end&quot;: 1030,
+        &quot;quote&quot;: &quot;configurations, rather than inference-time modifications of a fully post-trained model.&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致，arXiv:2611.01483v1 首次公開於 2026-11-01，符合年份門檻。所附原文未確認正式出版資訊。TF²-Steering 具有實際的感測回饋、動作修正及任務成效驗證，但 §3.1 與附錄 A.1.2 明確指出，推論時直接將 tactile world model 的最後一個 block 的 hidden states 交給 tactile expert，未解碼為具有明確物理語義的觸覺預測值。tactile expert 透過學得的 attention、sigmoid weighting 與 delta-velocity prediction 完成修正。§3.3 的訓練目標為感測預測與動作生成，未提供獨立的 interpretability readout。依 G03、G06、G07 與 T38，原始 hidden states 作為 learned controller 的輸入，無法單憑感測回饋或模態消融取得正式資格。表 3 各變體均為重新訓練的設計消融，圖 4 為預訓練消融，均未建立另一個合格 loop。保留其可重用的控制架構、介入操作與實體評測。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2611.01483v1&quot;,
+    &quot;source_sha256&quot;: &quot;91a0e091677ac92ad4ed57f4138bfd22b858bf652be3844ec7d801d909747410&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2611.01483v1&quot;,
+    &quot;research_purpose&quot;: &quot;改善機器人在接觸密集操作中的動作生成與即時修正能力，評估預測觸覺特徵和即時感測回饋的互補性，以及在 flow-matching 生成期間修正速度場對模擬與實體任務表現的影響。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

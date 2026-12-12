@@ -2,8 +2,259 @@
   &quot;id&quot;: &quot;2611.02574&quot;,
   &quot;title&quot;: &quot;RLVR Sharpens the Pencil, Not the Mind&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2611.02574&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2611.02574&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;算術推理錯誤的線性 probe、checkpoint 身分辨識的 positive control、跨層及跨讀取位置的穩定性檢驗，以及 GSM8K 跨 checkpoint 行為評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;GSM8K 中原先答對的問題及其推理過程，三種預設算術錯誤分別為 operand (+3)、operator-swap、result-scale。重新生成後依答案是否仍正確標記 REPAIR 或 CARRY，並擷取 clean 與 corrupt hidden states。&quot;,
+        &quot;output&quot;: &quot;各 checkpoint、層及讀取位置的 logistic regression probe 分數、5-fold CV AUROC 與 bootstrap confidence interval。&quot;,
+        &quot;model&quot;: &quot;文字模態的 OLMo-2-0425-1B-Instruct，16 層，hidden dimension 2048。主要讀取位置為第 11 層的 dependent-step number token，probe 使用 PCA-256。&quot;,
+        &quot;timing&quot;: &quot;既有 checkpoint 的離線推論與事後診斷。先注入錯誤並重新生成，再擷取表徵、擬合及評估 probe。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3、§4.2、圖 2(a)、附錄 A Algorithm 2（L81–91、L124–134、L163–167、L189–190、L255–267）。operand (+3) 在 13 個 checkpoints 的 AUROC 為 0.798–0.840，spread 0.042，小於約 0.044 的 CI half-width。operator-swap 與 result-scale 的 spread 分別為 0.032、0.033。圖 2(a) 將後兩類各標為 n=5，故不依摘要將三類一概記為 13 個 checkpoints。activation norm 對照為 0.50–0.52，主實驗第 0 層 AUROC 為 0.498，中間層峰值為 0.833。&quot;,
+        &quot;missing&quot;: &quot;原文只評估錯誤訊息的可解碼性。沒有依 probe 分數決定是否修正推理、重新生成或選擇答案，也未報告此類介入後的任務效果。Algorithm 2 雖定義 REPAIR 與 CARRY，仍未報告由 probe 驅動的答案翻轉率。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;來自早期與晚期 RLVR checkpoints 的 clean activations、checkpoint 身分標籤，以及不同推理位置與最終答案 token 的 hidden states。&quot;,
+        &quot;output&quot;: &quot;各讀取位置辨識早期與晚期 checkpoint 身分的 AUROC。&quot;,
+        &quot;model&quot;: &quot;OLMo-2-0425-1B-Instruct，使用與算術錯誤 probe 相同的分析流程，圖 2(b) 比較第 11 層與第 0 層。&quot;,
+        &quot;timing&quot;: &quot;離線分析既有 checkpoints，作為錯誤表徵穩定性研究的 positive control。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.2、圖 2(b)、附錄 B(iv)（L135–141、L183–192、L291–297）。operator-swap 與 result-scale 兩組的最終答案 token 均達 AUROC 0.93，中間推理 token 及第 0 層對照接近機率水準。此結果支持 probe 能在部分位置辨識訓練階段差異。&quot;,
+        &quot;missing&quot;: &quot;沒有使用 checkpoint 身分分數控制模型。positive control 驗證讀數對表徵差異的敏感性，未建立該表徵對解題行為的因果作用。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;訓練步數 200、800、1400、2000、2600 的五個 checkpoints，涵蓋 embedding 至第 16 層，以及第 11 層的六個讀取位置。&quot;,
+        &quot;output&quot;: &quot;各層與各位置的平均 AUROC、跨 checkpoint spread、平均 CI half-width 及穩定性判定。&quot;,
+        &quot;model&quot;: &quot;OLMo-2-0425-1B-Instruct 的 hidden states 與 PCA-256 logistic regression probe。&quot;,
+        &quot;timing&quot;: &quot;主分析完成後的離線 robustness 檢驗，分別掃描模型層與推理鏈讀取位置。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.3、附錄 C–D、圖 3–4、表 1–2（L142–146、L301–328、L342–370、L371–378、L390–399、L418–423）。表 1 以 spread 小於兩倍 CI half-width 為判準，17 層中有 16 層符合。第 6 層平均 AUROC 0.983、spread 0.008、CI half-width 0.009。第 13 層為例外，依序為 0.864、0.073、0.031。表 2 六個位置的 spread 為 0.000–0.034，dependent-step number token 平均 AUROC 0.933，答案位置為 0.960。附錄採用較大的樣本，REPAIR 約 208 筆，主分析約 174 筆，兩者的絕對 AUROC 應分開解讀。附錄 D 稱所有 spread 均在平均 CI half-width 內，但表 2 部分位置超過單倍 half-width，故保留表列數值與作者判定。&quot;,
+        &quot;missing&quot;: &quot;層與位置掃描只檢驗量測結果的穩定性。沒有依量測結果選定實際介入位置並比較介入後的解題表現。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;GSM8K test split 共 1319 題中的評測子集，以及訓練步數 200–2600、每隔 200 步的 13 個公開 checkpoints。主要抽樣 temperature 為 0.8。&quot;,
+        &quot;output&quot;: &quot;各 checkpoint 的 pass@k、首次作答正確率、解題覆蓋率，以及不同 decoding 與 parser 設定下的正確率。&quot;,
+        &quot;model&quot;: &quot;OLMo-2-0425-1B-Instruct 的逐步文字生成與最終數字答案解析。&quot;,
+        &quot;timing&quot;: &quot;離線推論。Wide sweep 在全部 13 個 checkpoints 各評估 200 題，每題抽樣 32 次。Deep sweep 在五個 checkpoints 各評估 128 題，每題抽樣 256 次。附錄 E 另以固定 200 題比較 decoding 與 parser。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3、§4.1、圖 1、§5、附錄 A Algorithm 1、附錄 E 表 3（L81–89、L95–100、L121–123、L194–203、L248–254、L424–454）。主結果 pass@1 從 0.580 增至 0.613，提高 3.3 個百分點，pass@256 從 0.945 增至 0.969，提高 2.4 個百分點。表 3 五個 checkpoints 的平均正確率依 Greedy/strict、Greedy/lenient、Sampled/strict、Sampled/lenient 順序為 0.646、0.644、0.615、0.613。正文稱各 checkpoint 的 parser 差異不超過 0.002，但表 3 部分列相差 0.005，0.002 僅與表列平均值差異一致。表 3 的起訖變化也不全等於主結果的 3.3 個百分點。&quot;,
+        &quot;missing&quot;: &quot;已有實際生成結果與跨 checkpoint 對照，但這些結果沒有使用 probe 分數決定生成或答案選擇。作者明示使用公開 checkpoints 且未更新模型權重，因此不能將跨 checkpoint 改善當作本文讀數介入的成效。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;缺少由 probe 讀數決定的控制策略、實際改變模型或交付輸出的介入，以及同一介入設定下的任務效果比較。原文提出 probe 或 verifier 可能跨 RLVR checkpoints 遷移，但未實測固定 probe 的跨 checkpoint 遷移及其用於推理修正的效果。&quot;,
+    &quot;missing&quot;: [
+      &quot;pi&quot;,
+      &quot;U&quot;,
+      &quot;E&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.05&quot;,
+        &quot;relation&quot;: &quot;讀數相符&quot;,
+        &quot;reason&quot;: &quot;§3 與附錄 A Algorithm 2 在 PCA-256 降維後的 hidden states 上，以標籤訓練 logistic regression probe。主要錯誤辨識與 checkpoint 身分辨識均符合 trained probe 的定義，尚未用於介入決策。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;輔助統計相符&quot;,
+        &quot;reason&quot;: &quot;附錄 A 使用 clean 與 corrupt activations 的合併資料擬合 PCA-256，§4.2 另以 activation norm 作為表面特徵對照。這些統計用於前處理及診斷驗證，沒有獨立驅動介入。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M1/residual stream&quot;,
+        &quot;relation&quot;: &quot;讀取位置相符&quot;,
+        &quot;reason&quot;: &quot;§3、圖 2 及附錄 A、C、D 從模型不同層及指定 token 位置擷取 hidden states，主要報告位置為第 11 層的 dependent-step number token。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/input / context&quot;,
+        &quot;relation&quot;: &quot;僅診斷操作相近&quot;,
+        &quot;reason&quot;: &quot;Algorithm 2 修改早期推理步驟並重新生成其餘內容。錯誤注入發生在 probe 讀取之前，屬建立診斷資料的操作，沒有由讀數決定的正式寫入面。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Published as a conference paper at COLM 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;RLVR Sharpens the Pencil, Not the Mind&quot;
+      },
+      {
+        &quot;line_start&quot;: 48,
+        &quot;line_end&quot;: 48,
+        &quot;quote&quot;: &quot;Accepted at the Workshop on Methods and Opportunities at Small Scale (MOSS), co-located with&quot;
+      },
+      {
+        &quot;line_start&quot;: 51,
+        &quot;line_end&quot;: 51,
+        &quot;quote&quot;: &quot;arXiv:2611.02574v1  [cs.LG]  2 Nov 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 81,
+        &quot;line_end&quot;: 81,
+        &quot;quote&quot;: &quot;OLMo-2-0425-1B-Instruct (OLMo Team, 2025); 16 layers (d=2048); 13 checkpoints at&quot;
+      },
+      {
+        &quot;line_start&quot;: 90,
+        &quot;line_end&quot;: 90,
+        &quot;quote&quot;: &quot;correctly solved problems and trains logistic-regression probes on PCA-reduced hidden&quot;
+      },
+      {
+        &quot;line_start&quot;: 96,
+        &quot;line_end&quot;: 96,
+        &quot;quote&quot;: &quot;pass@1 rises from 0.580 to 0.613 across training.&quot;
+      },
+      {
+        &quot;line_start&quot;: 97,
+        &quot;line_end&quot;: 97,
+        &quot;quote&quot;: &quot;pass@256 actually rises from 0.945 to 0.969 (Figure 1)&quot;
+      },
+      {
+        &quot;line_start&quot;: 125,
+        &quot;line_end&quot;: 125,
+        &quot;quote&quot;: &quot;For the (+3) operand error, AUROC spans 0.798–0.840 across all 13 checkpoints&quot;
+      },
+      {
+        &quot;line_start&quot;: 127,
+        &quot;line_end&quot;: 127,
+        &quot;quote&quot;: &quot;operator-swap (spread 0.032, R2=0.005) and result-scale (spread 0.033, R2=0.345)&quot;
+      },
+      {
+        &quot;line_start&quot;: 131,
+        &quot;line_end&quot;: 131,
+        &quot;quote&quot;: &quot;proxy rules this out here, sitting at chance throughout (0.50–0.52).&quot;
+      },
+      {
+        &quot;line_start&quot;: 132,
+        &quot;line_end&quot;: 132,
+        &quot;quote&quot;: &quot;from chance at layer 0 (AUROC 0.498) to a mid-layer peak of 0.833&quot;
+      },
+      {
+        &quot;line_start&quot;: 135,
+        &quot;line_end&quot;: 135,
+        &quot;quote&quot;: &quot;Using the identical pipeline, we probe whether clean activations can&quot;
+      },
+      {
+        &quot;line_start&quot;: 137,
+        &quot;line_end&quot;: 137,
+        &quot;quote&quot;: &quot;0.93 for both operator-swap and result-scale, with the layer-0 baseline at chance.&quot;
+      },
+      {
+        &quot;line_start&quot;: 138,
+        &quot;line_end&quot;: 138,
+        &quot;quote&quot;: &quot;intermediate reasoning tokens, it lands near chance (Figure 2(b)).&quot;
+      },
+      {
+        &quot;line_start&quot;: 166,
+        &quot;line_end&quot;: 166,
+        &quot;quote&quot;: &quot;operator-swap (n=5)&quot;
+      },
+      {
+        &quot;line_start&quot;: 167,
+        &quot;line_end&quot;: 167,
+        &quot;quote&quot;: &quot;result-scale (n=5)&quot;
+      },
+      {
+        &quot;line_start&quot;: 194,
+        &quot;line_end&quot;: 194,
+        &quot;quote&quot;: &quot;All experiments are inference-only: we evaluate publicly released OLMo-2-1B checkpoints&quot;
+      },
+      {
+        &quot;line_start&quot;: 195,
+        &quot;line_end&quot;: 195,
+        &quot;quote&quot;: &quot;without updating any weights&quot;
+      },
+      {
+        &quot;line_start&quot;: 253,
+        &quot;line_end&quot;: 253,
+        &quot;quote&quot;: &quot;Wide sweep: K=32, n=200, all 13 checkpoints&quot;
+      },
+      {
+        &quot;line_start&quot;: 254,
+        &quot;line_end&quot;: 254,
+        &quot;quote&quot;: &quot;Deep sweep: K=256, n=128, 5-checkpoint subset&quot;
+      },
+      {
+        &quot;line_start&quot;: 259,
+        &quot;line_end&quot;: 259,
+        &quot;quote&quot;: &quot;Inject e into an early reasoning step; regenerate remainder;&quot;
+      },
+      {
+        &quot;line_start&quot;: 260,
+        &quot;line_end&quot;: 260,
+        &quot;quote&quot;: &quot;Label chain REPAIR if answer correct, CARRY if answer flips;&quot;
+      },
+      {
+        &quot;line_start&quot;: 261,
+        &quot;line_end&quot;: 261,
+        &quot;quote&quot;: &quot;Extract hidden states at 6 readout sites: corrupted step, dependent step, answer&quot;
+      },
+      {
+        &quot;line_start&quot;: 264,
+        &quot;line_end&quot;: 264,
+        &quot;quote&quot;: &quot;Fit PCA-256 on concatenated clean + corrupt activations;&quot;
+      },
+      {
+        &quot;line_start&quot;: 265,
+        &quot;line_end&quot;: 265,
+        &quot;quote&quot;: &quot;Train logistic regression; evaluate via 5-fold CV AUROC with bootstrap confidence&quot;
+      },
+      {
+        &quot;line_start&quot;: 291,
+        &quot;line_end&quot;: 291,
+        &quot;quote&quot;: &quot;Linear probes establish that information&quot;
+      },
+      {
+        &quot;line_start&quot;: 292,
+        &quot;line_end&quot;: 292,
+        &quot;quote&quot;: &quot;is present in activations but not that the model uses it causally.&quot;
+      },
+      {
+        &quot;line_start&quot;: 350,
+        &quot;line_end&quot;: 350,
+        &quot;quote&quot;: &quot;half-width indicates invariance within noise; 16 of 17 layers satisfy this.&quot;
+      },
+      {
+        &quot;line_start&quot;: 367,
+        &quot;line_end&quot;: 367,
+        &quot;quote&quot;: &quot;13 0.864 0.073 0.031 ×&quot;
+      },
+      {
+        &quot;line_start&quot;: 396,
+        &quot;line_end&quot;: 396,
+        &quot;quote&quot;: &quot;L dep num 0.933 0.034 0.020 ✓&quot;
+      },
+      {
+        &quot;line_start&quot;: 399,
+        &quot;line_end&quot;: 399,
+        &quot;quote&quot;: &quot;L answer 0.960 0.021 0.014 ✓&quot;
+      },
+      {
+        &quot;line_start&quot;: 448,
+        &quot;line_end&quot;: 448,
+        &quot;quote&quot;: &quot;Checkpoint Greedy/strict Greedy/lenient Sampled/strict Sampled/lenient&quot;
+      },
+      {
+        &quot;line_start&quot;: 454,
+        &quot;line_end&quot;: 454,
+        &quot;quote&quot;: &quot;mean 0.646 0.644 0.615 0.613&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文一致。arXiv v1 首次公開日期為 2026-11-02，符合年份門檻。首頁頁首標示 COLM 2026，註腳具體說明獲與 COLM 2026 共同舉辦的 MOSS Workshop 接受，應保留此發表身分。本文分析公開的 OLMo-2-0425-1B-Instruct RLVR checkpoints，以 logistic regression probe 讀取算術錯誤表徵，另以 checkpoint-identity probe 驗證不同位置的表徵變化。兩者均有合格的 read.05 讀數，但僅用於診斷。Algorithm 2 先依預設條件注入錯誤並重新生成，再擷取 hidden states 訓練及評估 probe，沒有依 probe 讀數決定後續介入。Algorithm 1 的 pass@k 變化來自既有 checkpoints 的比較，無法歸因於 probe 驅動的控制。依 G02、G10、B01 與 T21，列為具可重用讀數及驗證方法的候選，排除正式迴路。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2611.02574v1&quot;,
+    &quot;source_sha256&quot;: &quot;d7a769ef131c070134fe20c0f86f38643a9f8ce9e54ff1123c4fca3aea03f072&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2611.02574v1&quot;,
+    &quot;research_purpose&quot;: &quot;檢驗 RLVR 訓練期間的算術解題表現改善是否伴隨內部推理錯誤表徵改變，並比較中間推理步驟與最終答案 token 的表徵變化，以評估 sharpening 假說。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>
