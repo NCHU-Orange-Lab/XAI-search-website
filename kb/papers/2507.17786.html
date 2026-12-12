@@ -2,34 +2,86 @@
   &quot;id&quot;: &quot;2507.17786&quot;,
   &quot;title&quot;: &quot;Reinforcement Learning for Accelerated Aerodynamic Shape Optimisation&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2507.17786&quot;,
-  &quot;status&quot;: &quot;待規則裁定&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
   &quot;source_note&quot;: &quot;&quot;,
   &quot;review&quot;: {
     &quot;id&quot;: &quot;2507.17786&quot;,
-    &quot;status&quot;: &quot;rule_pending&quot;,
-    &quot;component&quot;: &quot;Reduced PARSEC 翼型參數、由 CFD 模擬結果建立的局部插值代理、逐座標敏感度讀數、相對門檻控制與自適應搜尋降維。&quot;,
-    &quot;gap&quot;: &quot;方法、讀數、決策與結果均可在 §2–3 定位。實驗 1 第 472–477 行，依六組相同起點比較固定二維基準與自適應降維，中尺度路徑長度依序為 1→1、3→4、5→3、5→5、8→5、7→5 步。實驗 2 第 514–518 行，在相同遠端起點比較五個半徑，路徑長度依序為 25→6、12→14、9→11、10→9、7→7 步，價值估計迭代數為 48→10、26→27、24→23、27→19、18→14 次。這些是路徑與迭代計數，供件未報實測耗時。圖 4 的固定一維比較衡量首次到達全域最小值的微觀隨機漫步步數，平均步數反而較高。書目列 2025 年，供件未載可核實的首次公開日期或正式出版日期。首頁僅列研討會名稱與論文編號占位文字。&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;Reduced PARSEC 翼型參數、由 CFD 模擬結果建立的局部插值代理、逐座標敏感度估計、相對門檻控制與自適應搜尋降維。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;Reduced PARSEC 翼型幾何參數、目前搜尋中心及鄰域內的 CFD 模擬結果。&quot;,
+        &quot;output&quot;: &quot;局部目標函數的插值估計及供搜尋使用的 value function 估計。&quot;,
+        &quot;model&quot;: &quot;解析插值 surrogate model、Metropolis MCMC 與二維 Stokes flow 模擬。實驗使用翼型參數 f、b。&quot;,
+        &quot;timing&quot;: &quot;每個 mesoscopic 搜尋週期以目前幾何狀態及鄰域取樣建立局部估計，再進行 value function 迭代。&quot;,
+        &quot;verified&quot;: &quot;所附 arXiv:2507.17786 全文，版次未標示。§2、圖 3、圖 5–6（L189–197、L260–284、L301–304、L316–352）說明 CFD 取樣、插值與迭代估計。圖 5 說明實驗使用四個矩形角點作為額外取樣點。§3（L405–417、L446–448）交代兩個幾何參數的物理意義。&quot;,
+        &quot;missing&quot;: &quot;surrogate model 提供外部工程搜尋所需的目標估計。原文未呈現由敏感度決定、以改善該模型自身預測或推論為目的的介入。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;目前局部最適幾何參數、沿各座標軸的候選點及整個鄰域的代理目標值。&quot;,
+        &quot;output&quot;: &quot;各軸最大改善量、相對穩定性判定，以及下一週期允許變動的幾何自由度。&quot;,
+        &quot;model&quot;: &quot;CFD 插值 surrogate model 與 Reduced PARSEC 幾何搜尋控制器。&quot;,
+        &quot;timing&quot;: &quot;每個 microscopic episode 結束後進行 policy evaluation，下一週期開始前決定可變維度。&quot;,
+        &quot;verified&quot;: &quot;所附 arXiv:2507.17786 全文，版次未標示。§2 Definition 1、式（6）及 Dimension Reduction 第 5 步（L305–315、L393–400）區分理論偏導數定義與實際單軸最大改善量估計。當單軸改善量低於整個鄰域最大改善量的 ε 倍時，移除該維度。&quot;,
+        &quot;missing&quot;: &quot;依 #077 及 G01，逐座標敏感度用於外部翼型設計。即使其形式接近 read.01，仍缺少對合格受控模型的直接介入。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;逐座標穩定性判定、目前可用動作集合與搜尋鄰域。&quot;,
+        &quot;output&quot;: &quot;限制下一週期的幾何搜尋動作，暫時固定低影響座標，擴張其餘座標的搜尋範圍，並以更新後的鄰域繼續估計。&quot;,
+        &quot;model&quot;: &quot;以 Reduced PARSEC 幾何網格為狀態空間的 MDP 搜尋程序。&quot;,
+        &quot;timing&quot;: &quot;跨搜尋週期更新，單一 microscopic episode 內維持相同 policy。&quot;,
+        &quot;verified&quot;: &quot;所附 arXiv:2507.17786 全文，版次未標示。§2、圖 2–3 及 Dimension Reduction 第 3–6 步（L125–144、L146–148、L180–197、L227–235、L305–307、L382–402）確認動作集合限制、鄰域調整及後續重估流程。&quot;,
+        &quot;missing&quot;: &quot;依 #078，改動只作用於外部幾何設計的可行搜尋空間，沒有符合正式 M2 的模型寫入面。此操作不新增分類。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;六組相同起點下的固定二維搜尋與自適應降維搜尋。&quot;,
+        &quot;output&quot;: &quot;到達最小值所需的 mesoscopic path length，以離散步數計。&quot;,
+        &quot;model&quot;: &quot;二維翼型整流問題，固定使用完整動作集合 A3 的搜尋作為基準，與允許切換至 A1、A2 的方法比較。&quot;,
+        &quot;timing&quot;: &quot;完成各起點的搜尋後比較路徑長度。&quot;,
+        &quot;verified&quot;: &quot;所附 arXiv:2507.17786 全文，版次未標示。§3 Experiment 1、圖 8 及第 10 頁未編號表（L451–477）。依 Run 1–6，固定二維基準與自適應方法的路徑長度依序為 1→1、3→4、5→3、5→5、8→5、7→5 步。三組縮短、兩組持平、一組增加。圖 8 另示範 8 步與 5 步的搜尋路徑。&quot;,
+        &quot;missing&quot;: &quot;結果衡量外部幾何搜尋效率，未驗證受控模型的任務輸出或推論效率。原文未報實測耗時。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;相同遠端起點 (f₀, b₀) = (9.7, 3.9)，搜尋半徑依序為 1、2、3、4、5，分別比較固定二維鄰域與寬度為一的自適應矩形鄰域。&quot;,
+        &quot;output&quot;: &quot;mesoscopic path length 與 value function 估計收斂所需迭代次數。&quot;,
+        &quot;model&quot;: &quot;二維翼型整流問題的固定維度搜尋及依 surrogate model 調整方向的降維搜尋。&quot;,
+        &quot;timing&quot;: &quot;各半徑的搜尋完成並取得收斂估計後比較。&quot;,
+        &quot;verified&quot;: &quot;所附 arXiv:2507.17786 全文，版次未標示。§3 Experiment 2、第 11 頁未編號表及表後說明（L479–482、L492–529）。依半徑 1–5，固定二維基準與自適應方法的路徑長度依序為 25→6、12→14、9→11、10→9、7→7 步，value function 估計迭代數依序為 48→10、26→27、24→23、27→19、18→14 次。半徑 2 的兩項指標均增加，半徑 3 的路徑增加但迭代數下降，半徑 5 的路徑持平。&quot;,
+        &quot;missing&quot;: &quot;效果隨半徑及指標改變，不能據此推論所有設定皆加速。原文未報實測耗時，也未提供模型控制介入的評測。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;相同 cooling schedule 下，限制可變維度與不固定維度的二維 Metropolis random walk。&quot;,
+        &quot;output&quot;: &quot;首次到達全域最小值所需的 microscopic 步數比較。&quot;,
+        &quot;model&quot;: &quot;幾何參數空間上的 Metropolis random walk。&quot;,
+        &quot;timing&quot;: &quot;於方法分析階段比較首次到達全域最小值的步數。&quot;,
+        &quot;verified&quot;: &quot;所附 arXiv:2507.17786 全文，版次未標示。§2 圖 4（L293–298）指出，固定維度時首次到達全域最小值的平均步數較高。此負結果衡量 microscopic random walk，與 §3 的 mesoscopic path length 及 value function 迭代次數分屬不同指標。&quot;,
+        &quot;missing&quot;: &quot;所附文字未列圖 4 的確切平均步數。該對照亦未涉及合格受控模型的介入。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;已驗證敏感度估計如何決定幾何搜尋自由度，以及搜尋鄰域改變後的路徑長度與迭代次數。缺少合格受控模型及由讀數直接改變其參數、內部計算或交付輸出的介入。這是 G01 所定的研究範圍限制。原文另未報實測耗時，亦未載明可核實的首次公開日期及正式出版日期。&quot;,
     &quot;missing&quot;: [
+      &quot;U&quot;,
+      &quot;M&quot;,
       &quot;scope&quot;,
       &quot;source&quot;
     ],
     &quot;mapping&quot;: [
       {
         &quot;target&quot;: &quot;read.01&quot;,
-        &quot;relation&quot;: &quot;partial&quot;,
-        &quot;reason&quot;: &quot;理論定義以逐座標偏導表示局部穩定性。實驗演算法以單軸擾動下代理目標值的最大改善量衡量各幾何輸入的影響，符合逐輸入擾動評分的形式。物理代理模型的適用範圍待裁定。&quot;
+        &quot;relation&quot;: &quot;形式部分相符&quot;,
+        &quot;reason&quot;: &quot;§2 式（6）以逐座標偏導數定義局部穩定性。實際演算法第 5 步以單軸擾動下代理目標值的最大改善量衡量各幾何輸入的影響，形式上接近逐輸入擾動歸因。依 #077 及 G01，此敏感度僅導引外部工程幾何設計，不列為正式模型控制迴路的讀數。&quot;
       },
       {
         &quot;target&quot;: &quot;pi1/threshold gate&quot;,
-        &quot;relation&quot;: &quot;exact&quot;,
-        &quot;reason&quot;: &quot;將單軸最大改善量與整個鄰域最大改善量的指定比例比較，據此決定下一週期是否移除該維度。&quot;
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§2 演算法第 5 步將單軸最大改善量與整個鄰域最大改善量的指定比例比較，據此決定下一週期是否移除該維度。&quot;
       },
       {
         &quot;target&quot;: &quot;U2/clamp / overwrite&quot;,
-        &quot;relation&quot;: &quot;partial&quot;,
-        &quot;reason&quot;: &quot;將座標從動作集合移除，使該幾何設計變數在下一搜尋週期保持固定。介入同時擴張其餘維度的搜尋範圍，作用對象為最佳化器的可行動作集合。&quot;
+        &quot;relation&quot;: &quot;操作形式相近&quot;,
+        &quot;reason&quot;: &quot;移除特定維度的可用動作，使該幾何設計變數在下一搜尋週期保持固定，同時擴張其餘維度的搜尋範圍。依 #078，作用對象屬外部工程搜尋空間，不對應正式模型寫入面，亦不據此新增介入類別。&quot;
       }
     ],
     &quot;roles&quot;: [
@@ -47,9 +99,54 @@
         &quot;quote&quot;: &quot;Proceedings of the 1st international Symposium on AI and Fluid Mechanics&quot;
       },
       {
+        &quot;line_start&quot;: 7,
+        &quot;line_end&quot;: 7,
+        &quot;quote&quot;: &quot;Paper No [leave blank]&quot;
+      },
+      {
+        &quot;line_start&quot;: 8,
+        &quot;line_end&quot;: 8,
+        &quot;quote&quot;: &quot;Reinforcement Learning for Accelerated Aerodynamic&quot;
+      },
+      {
+        &quot;line_start&quot;: 9,
+        &quot;line_end&quot;: 9,
+        &quot;quote&quot;: &quot;Shape Optimisation&quot;
+      },
+      {
+        &quot;line_start&quot;: 126,
+        &quot;line_end&quot;: 126,
+        &quot;quote&quot;: &quot;mapping a given state of geometric shape parameters into the new, changed state&quot;
+      },
+      {
         &quot;line_start&quot;: 147,
         &quot;line_end&quot;: 147,
         &quot;quote&quot;: &quot;stable it is removed from the set of changeable parameters.&quot;
+      },
+      {
+        &quot;line_start&quot;: 266,
+        &quot;line_end&quot;: 266,
+        &quot;quote&quot;: &quot;model defined from a set of ground truth simulations, however few, but increasing in number as the&quot;
+      },
+      {
+        &quot;line_start&quot;: 271,
+        &quot;line_end&quot;: 271,
+        &quot;quote&quot;: &quot;These are used in an interpolation model for the estimate&quot;
+      },
+      {
+        &quot;line_start&quot;: 296,
+        &quot;line_end&quot;: 296,
+        &quot;quote&quot;: &quot;It is seen that the mean number of steps to reach the global minimum is much higher in the case of&quot;
+      },
+      {
+        &quot;line_start&quot;: 297,
+        &quot;line_end&quot;: 297,
+        &quot;quote&quot;: &quot;the Metropolis random walk with fixed dimension.&quot;
+      },
+      {
+        &quot;line_start&quot;: 314,
+        &quot;line_end&quot;: 314,
+        &quot;quote&quot;: &quot;Since the gradient isn’t known exactly (just like the objective function), it must be estimated.&quot;
       },
       {
         &quot;line_start&quot;: 393,
@@ -62,14 +159,54 @@
         &quot;quote&quot;: &quot;then remove this dimension from the action set.&quot;
       },
       {
+        &quot;line_start&quot;: 400,
+        &quot;line_end&quot;: 400,
+        &quot;quote&quot;: &quot;dimensions, such that the size of the resulting neighbourhood approximately matches that of 𝑵(𝜽𝒏).&quot;
+      },
+      {
         &quot;line_start&quot;: 455,
         &quot;line_end&quot;: 455,
         &quot;quote&quot;: &quot;accelerates the detection of the minimum.&quot;
       },
       {
+        &quot;line_start&quot;: 458,
+        &quot;line_end&quot;: 458,
+        &quot;quote&quot;: &quot;In all cases we compare the discrete time steps necessary to reach the minimum with and without fixing&quot;
+      },
+      {
+        &quot;line_start&quot;: 472,
+        &quot;line_end&quot;: 472,
+        &quot;quote&quot;: &quot;1 (2.2, 1.7) (7x7) 1 (3x3) 1&quot;
+      },
+      {
+        &quot;line_start&quot;: 473,
+        &quot;line_end&quot;: 473,
+        &quot;quote&quot;: &quot;2 (2.2, 2.6) (7x7)3 3 (7x7)2, (11x1)2 4&quot;
+      },
+      {
+        &quot;line_start&quot;: 474,
+        &quot;line_end&quot;: 474,
+        &quot;quote&quot;: &quot;3 (3.0, 1.7) (7x7)5 5 (7x7)2, (11x1) 3&quot;
+      },
+      {
+        &quot;line_start&quot;: 475,
+        &quot;line_end&quot;: 475,
+        &quot;quote&quot;: &quot;4 (3.0, 2.6) (7x7)5 5 (7x7)2, (11x1)3 5&quot;
+      },
+      {
         &quot;line_start&quot;: 476,
         &quot;line_end&quot;: 476,
         &quot;quote&quot;: &quot;5 (3.9, 1.7) (7x7)8 8 (7x7)2, (11x1)3 5&quot;
+      },
+      {
+        &quot;line_start&quot;: 477,
+        &quot;line_end&quot;: 477,
+        &quot;quote&quot;: &quot;6 (3.9, 2.6) (7x6)7 7 (7x7)2, (11x1)3 5&quot;
+      },
+      {
+        &quot;line_start&quot;: 480,
+        &quot;line_end&quot;: 480,
+        &quot;quote&quot;: &quot;path as well as the number of iterations needed for a converged value function estimation is compared for the&quot;
       },
       {
         &quot;line_start&quot;: 514,
@@ -80,13 +217,28 @@
         &quot;line_start&quot;: 515,
         &quot;line_end&quot;: 515,
         &quot;quote&quot;: &quot;2 5x5 12 26  5x1 -&gt; 1x5 14 27&quot;
+      },
+      {
+        &quot;line_start&quot;: 516,
+        &quot;line_end&quot;: 516,
+        &quot;quote&quot;: &quot;3 7x7 9 24  7x1 -&gt; 1x7 11 23&quot;
+      },
+      {
+        &quot;line_start&quot;: 517,
+        &quot;line_end&quot;: 517,
+        &quot;quote&quot;: &quot;4 9x9 10 27  9x1 -&gt; 1x9 9 19&quot;
+      },
+      {
+        &quot;line_start&quot;: 518,
+        &quot;line_end&quot;: 518,
+        &quot;quote&quot;: &quot;5 11x11 7 18  11x1 -&gt; 1x11 7 14&quot;
       }
     ],
-    &quot;reason&quot;: &quot;首頁題名與書目一致。原文證實一條反覆運作的回饋迴路。演算法以流體力學代理模型估計各翼型幾何座標對局部目標值的影響，依門檻限制下一輪可用動作，並重新評估改變後的搜尋鄰域。兩個實驗均以固定二維搜尋為基準量測效果。現有 v6 規則未明定這種物理代理模型的輸入敏感度與對設計搜尋空間的介入是否在正式收錄範圍內，且沒有可直接對應的作用位置代碼。&quot;,
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致，書目所載首次公開年為 2025，符合年份門檻。首頁列出 1st international Symposium on AI and Fluid Mechanics，但論文編號仍為占位文字，無法確認正式出版年。§2 的方法利用 CFD 模擬建立局部插值代理模型，估計各翼型幾何座標對目標函數的影響，依相對門檻限制下一輪可用動作並調整搜尋鄰域。§3 的兩項實驗均與固定二維搜尋比較。依個案裁定 #077、#078 及 G01，直接受控對象為外部工程設計的幾何參數與可行搜尋範圍，未以敏感度讀數介入機器學習模型本身或其推論機制，故記 criterion-2。保留敏感度估計、門檻決策、自適應降維及比較實驗為候選元件，不新增外部幾何設計分類。&quot;,
     &quot;source_url&quot;: &quot;https://arxiv.org/abs/2507.17786&quot;,
     &quot;source_sha256&quot;: &quot;71facbf1d03465b0706c86bc8ea441334b6ebe1d8289c73052d098bb1cc601c1&quot;,
     &quot;source_version&quot;: &quot;sha256:71facbf1d03465b0706c86bc8ea441334b6ebe1d8289c73052d098bb1cc601c1&quot;,
-    &quot;research_purpose&quot;: &quot;以局部敏感度辨識當前區域中對整流目標較不重要的翼型參數，減少後續搜尋的自由度與計算工作量，並解釋幾何特徵對流場目標的相對影響。&quot;,
+    &quot;research_purpose&quot;: &quot;利用局部敏感度辨識當前搜尋區域中對整流目標影響較小的翼型幾何參數，減少後續搜尋的自由度與計算工作量，並解釋幾何特徵對流場目標的相對影響。&quot;,
     &quot;proposals&quot;: []
   }
 }</pre><p><a href="../class-read.01.html">查有 read.01 · 梯度或擾動歸因 的正式 loop</a></p></main></html>
