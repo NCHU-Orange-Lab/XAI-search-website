@@ -2,59 +2,80 @@
   &quot;id&quot;: &quot;2606.01041&quot;,
   &quot;title&quot;: &quot;ExpWeaver: LLM Agents Learn from Experience via Latent RAG&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2606.01041&quot;,
-  &quot;status&quot;: &quot;待規則裁定&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
   &quot;source_note&quot;: &quot;&quot;,
   &quot;review&quot;: {
     &quot;id&quot;: &quot;2606.01041&quot;,
-    &quot;status&quot;: &quot;rule_pending&quot;,
-    &quot;component&quot;: &quot;以 LLM 自身 hidden state 做 latent 經驗檢索（Top-K cosine）、cross-attention 聚合、gated residual 注入 hidden state，以及 ExpBench-Generic／Sci／Rec 共 13 項任務評測。&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;以 LLM 自身 hidden state 進行 Top-K cosine latent experience retrieval，透過 cross-attention 聚合及 gated residual 改寫 hidden state，並提供 ExpBench-Generic、Sci、Rec 共 13 項任務的評測。&quot;,
     &quot;components&quot;: [
       {
-        &quot;input&quot;: &quot;當步最後一層 hidden state ht 與經驗庫中以同一 LLM hidden state 編碼的經驗 embedding。&quot;,
-        &quot;output&quot;: &quot;每個 decoding step 的 Top-K（K=3）經驗集合。&quot;,
-        &quot;model&quot;: &quot;Qwen2.5-3B-Instruct（LoRA），文字模態。&quot;,
-        &quot;timing&quot;: &quot;推論與訓練時每個 decoding step。&quot;,
-        &quot;verified&quot;: &quot;arXiv v1 §3.1–3.2、式 6–8、§4 實作細節（L342–375、L582–590）。&quot;,
-        &quot;missing&quot;: &quot;相似度是否屬合格讀數待規則裁定。&quot;
+        &quot;input&quot;: &quot;訓練期間的 query、reasoning trajectory、生成答案及任務 reward，以及由同一 LLM 產生的經驗摘要。&quot;,
+        &quot;output&quot;: &quot;以摘要最後一個 token 的 final-layer hidden state 編碼的 experience embedding，以及供後續檢索的 experience bank。&quot;,
+        &quot;model&quot;: &quot;Qwen2.5-3B-Instruct，使用 LoRA，文字模態。&quot;,
+        &quot;timing&quot;: &quot;訓練期間累積經驗。主實驗每組隨機抽取一條 trajectory 加入 experience bank，容量滿時移除最舊項目。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1、Algorithm 1、§4 Implementation Details、附錄 A 表 5–6（L298–357、L582–590、L1335–1339、L1381–1407、L1462–1490）。成功與失敗 trajectory 均可形成經驗。Algorithm 1 描述逐條加入，實際抽取數量依 §4 的主實驗實作記錄。&quot;,
+        &quot;missing&quot;: &quot;經驗摘要與編碼屬檢索架構的資料建構流程。主實驗以隨機抽樣決定納入項目，未提供獨立解釋讀數決定經驗寫入或移除的證據。&quot;
       },
       {
-        &quot;input&quot;: &quot;Top-K 經驗 embedding 與 ht。&quot;,
-        &quot;output&quot;: &quot;以學得 gate 內插後的 h′t，用於 next-token prediction 或排序分數。&quot;,
-        &quot;model&quot;: &quot;同上，新增 ψexp = {u, Wr, Wi, λ}。&quot;,
-        &quot;timing&quot;: &quot;每個 decoding step。&quot;,
-        &quot;verified&quot;: &quot;式 9–12（L376–405），以 GRPO 端到端訓練（L597–599）。&quot;,
-        &quot;missing&quot;: &quot;gate 只以任務 reward 訓練，依 T38 不算讀數。&quot;
+        &quot;input&quot;: &quot;當步 final-layer hidden state ht，以及 experience bank 中由同一 LLM 編碼的 experience embedding。&quot;,
+        &quot;output&quot;: &quot;依 cosine similarity 排序的 Top-K 經驗集合，主實驗 K=3。&quot;,
+        &quot;model&quot;: &quot;Qwen2.5-3B-Instruct（LoRA），使用 FAISS 對 L2-normalized embedding 執行 inner product search。&quot;,
+        &quot;timing&quot;: &quot;訓練時通過 cold-start 條件後及推論時的各 decoding step。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 圖 1、§3.1–3.2 式 6–8、Algorithm 1、§4 Implementation Details（L253–258、L324–329、L342–375、L582–590）。圖 4(a) 比較 K=1、3、5、8，K=3 與 K=5 的整體表現最佳（L797–809、L933–934）。&quot;,
+        &quot;missing&quot;: &quot;依個案 #257 及 G06，此相似度是一般 latent retrieval 的內建運算，不符合 read.10 所需的獨立 interpretability readout。&quot;
       },
       {
-        &quot;input&quot;: &quot;ExpBench-Generic 10 項、Sci 1 項、Rec 2 項任務。&quot;,
-        &quot;output&quot;: &quot;準確率、NDCG@10、MRR 與 token 用量比較。&quot;,
-        &quot;model&quot;: &quot;ExpWeaver 與 CoT、HRPO、R1、ReasoningBank、ExpeL、LLM-R、IRCoT、Search-o1、Search-R1 等基線。&quot;,
-        &quot;timing&quot;: &quot;測試集評估，greedy decoding。&quot;,
-        &quot;verified&quot;: &quot;表 2–4（L544–560、L629–660）。表 2 平均 ExpWeaver 78.25，Search-R1 73.27。&quot;,
-        &quot;missing&quot;: &quot;無移除檢索、只留 gate 的對照可分離檢索讀數的貢獻；§4.3 只消融 K 與聚合方式。&quot;
+        &quot;input&quot;: &quot;Top-K experience embedding、當步 hidden state ht、learnable query token 與 gate 參數。&quot;,
+        &quot;output&quot;: &quot;經 cross-attention 聚合及 gated residual 內插後的 h′t，供 next-token prediction 或推薦排序使用。&quot;,
+        &quot;model&quot;: &quot;Qwen2.5-3B-Instruct（LoRA）及新增經驗整合參數 ψexp = {u, Wr, Wi, λ}。&quot;,
+        &quot;timing&quot;: &quot;訓練和推論的前向計算期間，在啟用檢索的 decoding step 整合經驗。訓練時以 GRPO 共同更新 LoRA 與經驗整合參數。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2–3.3 式 9–13、§4 Implementation Details（L376–456、L582–609）。生成任務依答案正確性或程式測試結果提供 reward，推薦任務依正確項目的 reciprocal rank 提供 reward。§4.3 圖 4(b)–(c) 比較聚合方式與 mixing coefficient 初始化（L810–847、L935–938）。&quot;,
+        &quot;missing&quot;: &quot;gate 與聚合模組使用任務 reward 端到端訓練，未另以內部性質標籤監督，也沒有獨立的合格讀數參與介入決定。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;ExpBench-Generic 的 10 項問答、數學推理及程式生成任務，ExpBench-Sci 的 Chem-TDC，以及 ExpBench-Rec 的 Rec-Movie、Rec-Music。&quot;,
+        &quot;output&quot;: &quot;Accuracy、Exact Match、Pass@1、NDCG@10、MRR、每個 query 平均 token 用量及跨領域遷移結果。&quot;,
+        &quot;model&quot;: &quot;三個 suite 分別訓練 ExpWeaver 模型。比較 CoT、HRPO、R1、ReasoningBank、ExpeL、LLM-R、IRCoT、Search-o1、Search-R1，推薦任務另比較 Rec-R1 與 IRanker。&quot;,
+        &quot;timing&quot;: &quot;測試集評估，生成採 greedy decoding。另比較 ZeroShot、FewShot 與 InDomain 遷移設定。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.1–4.2、表 2–4、圖 2–3、附錄表 24（L544–560、L608–623、L629–663、L679–794、L2160–2179）。表 2 的 Avg. 欄列 ExpWeaver 78.25、HRPO 74.04、Search-R1 73.27，這些表列值與十項分數的簡單算術平均不一致，原文未交代加權方式。HumanEval+ 的 Pass@1 為 ExpWeaver 72.00、HRPO 74.36。表 3 的 Chem-TDC Exact Match 為 ExpWeaver 69.58、Search-R1 63.78。表 4 的平均 NDCG@10、MRR 分別為 ExpWeaver 44.40、36.38，IRanker 37.90、31.94，均沿用表列尺度。圖 2 正文指出 ExpWeaver 的 token 用量約比 HRPO 多 10%。圖 3 的 ZeroShot、FewShot、InDomain 表現依序為 ExpWeaver 58.67%、62.44%、69.58%，Search-R1 50.44%、54.20%、63.78%。&quot;,
+        &quot;missing&quot;: &quot;完整方法已有量化任務效果。這些比較未隔離獨立 interpretability readout 的貢獻，無法補足正式收錄所缺的讀數連結。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;不同檢索數量、經驗聚合方法及 mixing coefficient 初始化範圍。&quot;,
+        &quot;output&quot;: &quot;五類任務的設計消融結果，以及附錄中的個別輸出案例。&quot;,
+        &quot;model&quot;: &quot;ExpWeaver 與 Mean Pooling、Weighted Mean、Qformer 聚合變體。&quot;,
+        &quot;timing&quot;: &quot;§4.3 的設計消融與附錄 D 的定性案例評估。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.3、圖 4(a)–(c)（L795–847、L933–938）。K=3 與 K=5 整體表現最佳，cross-attention 優於三種替代聚合方法，amin=0.98 的初始化整體表現最佳。附錄 D 表 63–67（L3658–3799）展示 ExpWeaver 的問答、數學、程式生成、科學預測及推薦案例。&quot;,
+        &quot;missing&quot;: &quot;Mean Pooling 改變已檢索經驗的聚合方式，未在相同 K、相同整合算子下以 random 或其他替代訊號取代 cosine Top-K 檢索。附錄案例也未提供獨立讀數驅動介入的資料集層級量化結果。&quot;
       }
     ],
-    &quot;gap&quot;: &quot;介入（改寫 hidden state）與成效（表 2–4）已有原文證據。缺的是檢索 key 是否屬合格 interpretability readout 的規則裁定。gate 本身只以任務 reward 訓練，不能作讀數。&quot;,
+    &quot;gap&quot;: &quot;原文已證實經驗檢索、hidden state 改寫及完整方法的任務成效。缺少獨立於一般 latent retrieval 架構與任務 reward 訓練之外、實際決定介入的合格 interpretability readout。&quot;,
     &quot;missing&quot;: [
       &quot;R&quot;
     ],
     &quot;mapping&quot;: [
       {
         &quot;target&quot;: &quot;R1/read.10&quot;,
-        &quot;relation&quot;: &quot;待裁定&quot;,
-        &quot;reason&quot;: &quot;式 8 以當步 hidden state 與經驗 embedding 的 cosine 取 Top-K，是否屬 read.10 的內部統計待使用者裁定。&quot;
+        &quot;relation&quot;: &quot;計算形式相近，未符合正式定義&quot;,
+        &quot;reason&quot;: &quot;§3.1–3.2 式 6–8 使用同一 LLM 的原始 hidden state 與 experience embedding 計算 cosine similarity。依個案 #257 及 G06，此計算屬端到端訓練架構內建的 latent retrieval，未提供獨立的解釋讀數。&quot;
       },
       {
         &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
         &quot;relation&quot;: &quot;操作相符&quot;,
-        &quot;reason&quot;: &quot;式 8 依相似度排名每步取 K 個經驗。&quot;
+        &quot;reason&quot;: &quot;式 8 依相似度排序，主實驗在每個啟用檢索的 decoding step 選取三筆經驗。&quot;
       },
       {
         &quot;target&quot;: &quot;U2/affine map / adapter / flow&quot;,
         &quot;relation&quot;: &quot;用途相近&quot;,
-        &quot;reason&quot;: &quot;式 9–12 以學得的 cross-attention 與 gate 將聚合經驗內插進 hidden state。&quot;
+        &quot;reason&quot;: &quot;式 9–12 使用學得的 cross-attention 與 gate，將聚合經驗內插至當步 hidden state。此操作由任務 reward 共同最佳化，缺乏合格讀數驅動的獨立介入。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/forward activation&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;§3.2 直接改寫 final-layer hidden state，改寫後的表徵用於 next-token prediction 或推薦候選排序。&quot;
       }
     ],
     &quot;roles&quot;: [
@@ -62,7 +83,8 @@
       &quot;π&quot;,
       &quot;U&quot;,
       &quot;M&quot;,
-      &quot;E&quot;
+      &quot;E&quot;,
+      &quot;V&quot;
     ],
     &quot;evidence&quot;: [
       {
@@ -71,34 +93,119 @@
         &quot;quote&quot;: &quot;ExpWeaver: LLM Agents Learn from Experience via Latent RAG&quot;
       },
       {
+        &quot;line_start&quot;: 47,
+        &quot;line_end&quot;: 47,
+        &quot;quote&quot;: &quot;Learning, Seoul, South Korea. PMLR 306, 2026. Copyright 2026&quot;
+      },
+      {
         &quot;line_start&quot;: 93,
         &quot;line_end&quot;: 93,
         &quot;quote&quot;: &quot;arXiv:2606.01041v1  [cs.CL]  31 May 2026&quot;
       },
       {
+        &quot;line_start&quot;: 255,
+        &quot;line_end&quot;: 255,
+        &quot;quote&quot;: &quot;at each decoding step, the hidden state ht retrieves Top-K experience embeddings Zt, which are aggregated via cross-attention and&quot;
+      },
+      {
+        &quot;line_start&quot;: 256,
+        &quot;line_end&quot;: 256,
+        &quot;quote&quot;: &quot;integrated through a gated mechanism to produce h′ t;&quot;
+      },
+      {
         &quot;line_start&quot;: 344,
+        &quot;line_end&quot;: 344,
+        &quot;quote&quot;: &quot;where hθ (s) denotes the hidden state of the last token at the&quot;
+      },
+      {
+        &quot;line_start&quot;: 345,
         &quot;line_end&quot;: 345,
-        &quot;quote&quot;: &quot;denotes the hidden state of the last token at the&quot;
+        &quot;quote&quot;: &quot;final transformer layer of pθ when processing s.&quot;
       },
       {
-        &quot;line_start&quot;: 364,
+        &quot;line_start&quot;: 353,
+        &quot;line_end&quot;: 353,
+        &quot;quote&quot;: &quot;normalized embeddings with cosine similarity:&quot;
+      },
+      {
+        &quot;line_start&quot;: 366,
         &quot;line_end&quot;: 366,
-        &quot;quote&quot;: &quot;we use the current hidden state ht as the query&quot;
+        &quot;quote&quot;: &quot;Specifically, we use the current hidden state ht as the query&quot;
       },
       {
-        &quot;line_start&quot;: 390,
+        &quot;line_start&quot;: 374,
+        &quot;line_end&quot;: 374,
+        &quot;quote&quot;: &quot;ht and ze are derived from the same LLM pθ , no separate&quot;
+      },
+      {
+        &quot;line_start&quot;: 384,
+        &quot;line_end&quot;: 384,
+        &quot;quote&quot;: &quot;where u ∈ Rd is a learnable query token and LN denotes&quot;
+      },
+      {
+        &quot;line_start&quot;: 391,
         &quot;line_end&quot;: 391,
         &quot;quote&quot;: &quot;where Wr , Wi ∈ Rd×d are learnable and σ is the sigmoid&quot;
       },
       {
         &quot;line_start&quot;: 404,
+        &quot;line_end&quot;: 404,
+        &quot;quote&quot;: &quot;All additional parameters ψexp = {u, Wr , Wi, λ} are&quot;
+      },
+      {
+        &quot;line_start&quot;: 405,
         &quot;line_end&quot;: 405,
         &quot;quote&quot;: &quot;jointly optimized with θ during training.&quot;
       },
       {
+        &quot;line_start&quot;: 415,
+        &quot;line_end&quot;: 415,
+        &quot;quote&quot;: &quot;sim(h′ T , cj ), where h′ T is the final hidden state.&quot;
+      },
+      {
+        &quot;line_start&quot;: 426,
+        &quot;line_end&quot;: 426,
+        &quot;quote&quot;: &quot;function (e.g., exact matching for QA, pass@1 for coding).&quot;
+      },
+      {
+        &quot;line_start&quot;: 429,
+        &quot;line_end&quot;: 429,
+        &quot;quote&quot;: &quot;rrank(π, y⋆) = 1/ρπ (y⋆) yields 1 when ranked first and&quot;
+      },
+      {
+        &quot;line_start&quot;: 583,
+        &quot;line_end&quot;: 583,
+        &quot;quote&quot;: &quot;based on Qwen2.5-3B-Instruct1 using the Unsloth library2&quot;
+      },
+      {
+        &quot;line_start&quot;: 589,
+        &quot;line_end&quot;: 589,
+        &quot;quote&quot;: &quot;K = 3; we randomly sample one trajectory per group to&quot;
+      },
+      {
         &quot;line_start&quot;: 597,
-        &quot;line_end&quot;: 598,
+        &quot;line_end&quot;: 597,
         &quot;quote&quot;: &quot;We use GRPO&quot;
+      },
+      {
+        &quot;line_start&quot;: 601,
+        &quot;line_end&quot;: 601,
+        &quot;quote&quot;: &quot;5 × 10−6 for LoRA parameters and 1 × 10−4 for ψexp,&quot;
+      },
+      {
+        &quot;line_start&quot;: 547,
+        &quot;line_end&quot;: 547,
+        &quot;quote&quot;: &quot;Method ARC-C CommonsenseQA GPQA MMLU OBQA GSM8K GSM-Symbolic MATH HumanEval+ MBPP+ Avg.&quot;
+      },
+      {
+        &quot;line_start&quot;: 550,
+        &quot;line_end&quot;: 550,
+        &quot;quote&quot;: &quot;HRPO 79.33 75.33 20.00 67.11 72.00 88.22 80.89 63.11 74.36 70.89 74.04&quot;
+      },
+      {
+        &quot;line_start&quot;: 559,
+        &quot;line_end&quot;: 559,
+        &quot;quote&quot;: &quot;Search-R1 80.44 76.67 23.33 67.78 73.33 85.11 77.56 59.78 71.79 67.50 73.27&quot;
       },
       {
         &quot;line_start&quot;: 560,
@@ -106,16 +213,66 @@
         &quot;quote&quot;: &quot;ExpWeaver 84.00 82.00 35.00 68.00 80.00 89.78 85.00 65.33 72.00 78.00 78.25&quot;
       },
       {
-        &quot;line_start&quot;: 559,
-        &quot;line_end&quot;: 559,
-        &quot;quote&quot;: &quot;Search-R1 80.44 76.67 23.33 67.78 73.33 85.11 77.56 59.78 71.79 67.50 73.27&quot;
+        &quot;line_start&quot;: 643,
+        &quot;line_end&quot;: 643,
+        &quot;quote&quot;: &quot;Search-R1 63.78&quot;
+      },
+      {
+        &quot;line_start&quot;: 644,
+        &quot;line_end&quot;: 644,
+        &quot;quote&quot;: &quot;ExpWeaver 69.58&quot;
+      },
+      {
+        &quot;line_start&quot;: 649,
+        &quot;line_end&quot;: 649,
+        &quot;quote&quot;: &quot;Method NDCG@10 MRR NDCG@10 MRR NDCG@10 MRR&quot;
+      },
+      {
+        &quot;line_start&quot;: 654,
+        &quot;line_end&quot;: 654,
+        &quot;quote&quot;: &quot;IRanker 42.32 34.69 33.47 29.18 37.90 31.94&quot;
+      },
+      {
+        &quot;line_start&quot;: 663,
+        &quot;line_end&quot;: 663,
+        &quot;quote&quot;: &quot;ExpWeaver 49.37 39.55 39.42 33.21 44.40 36.38&quot;
+      },
+      {
+        &quot;line_start&quot;: 720,
+        &quot;line_end&quot;: 720,
+        &quot;quote&quot;: &quot;only approximately 10% more tokens than HRPO, yet de-&quot;
+      },
+      {
+        &quot;line_start&quot;: 934,
+        &quot;line_end&quot;: 934,
+        &quot;quote&quot;: &quot;ExpWeaver shows robust performance across different K values, with K=3 and K=5 achieving the best overall results.&quot;
+      },
+      {
+        &quot;line_start&quot;: 935,
+        &quot;line_end&quot;: 935,
+        &quot;quote&quot;: &quot;Cross-attention aggregation (ExpWeaver) consistently outperforms Mean Pooling, Weighted Mean, and&quot;
+      },
+      {
+        &quot;line_start&quot;: 937,
+        &quot;line_end&quot;: 937,
+        &quot;quote&quot;: &quot;amin: ExpWeaver performs best with moderate initialization range (amin=0.98), balancing experience integration and hidden state&quot;
+      },
+      {
+        &quot;line_start&quot;: 3658,
+        &quot;line_end&quot;: 3658,
+        &quot;quote&quot;: &quot;Table 63. ExpWeaver’s case study in Question Answering.&quot;
+      },
+      {
+        &quot;line_start&quot;: 3774,
+        &quot;line_end&quot;: 3774,
+        &quot;quote&quot;: &quot;Table 67. ExpWeaver’s case study in Movie Recommendation.&quot;
       }
     ],
-    &quot;reason&quot;: &quot;書目題名與正文首頁一致，首頁標示 arXiv:2606.01041v1（2026-05-31），並標為 ICML 2026 論文，符合年份門檻。§3.1–3.2 以 LLM 自身最後一層 hidden state 作為 experience embedding 與查詢，在每個 decoding step 以 cosine similarity 取 Top-K 經驗，再經 cross-attention 聚合與 gated residual 寫回 hidden state。gate 與 query token 等參數以 GRPO 任務 reward 端到端訓練，依 T38 屬只以任務目標訓練的 learned controller，不構成合格讀數。尚未確定的是：被評估模型自身 raw hidden state 直接算 cosine、依 Top-K 決定注入哪些經驗，是否算 read.10 的合格讀數；或因檢索 key 隨 LoRA 參數以任務 reward 共同訓練、屬一般 retrieval 架構而不算讀數。現行條文未明列此情形，列待裁定。&quot;,
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2606.01041v1（2026-05-31），並載明 ICML 2026、PMLR 306，首次公開年與正式發表年均為 2026，符合年份門檻。§3.1–3.3 以同一 LLM 的 final-layer hidden state 建立 experience embedding 與 query，透過 cosine similarity 選取 Top-K 經驗，再以 cross-attention 和 gated residual 整合至 hidden state。LoRA 與經驗整合模組以 GRPO 任務 reward 端到端共同訓練。依個案 #257 裁定及 G06，這是端到端訓練的一般 latent retrieval 架構，記 criterion-4，兼具 criterion-1。內建檢索相似度不構成合格 read.10，gate 亦缺乏獨立的 interpretability readout。生成與推薦排序設定均適用此裁定。經驗檢索、整合機制及跨任務評測具有可重用價值，列為候選。&quot;,
     &quot;source_url&quot;: &quot;https://arxiv.org/abs/2606.01041v1&quot;,
     &quot;source_sha256&quot;: &quot;26d66cda27a950f3681ed195c0cc45a46a20d57dfc027529cfe79a66d09ce5d8&quot;,
     &quot;source_version&quot;: &quot;https://arxiv.org/abs/2606.01041v1&quot;,
-    &quot;research_purpose&quot;: &quot;讓 LLM agent 在 latent space 中檢索與整合過去經驗，取代文字層 RAG，以提升規劃與推理表現並降低 token 用量。&quot;,
+    &quot;research_purpose&quot;: &quot;讓 LLM agent 在 latent space 中檢索及整合過去經驗，提升問答、推理、程式生成、科學預測與推薦排序表現，降低文字層 RAG 的 token 用量，並評估跨領域經驗遷移能力。&quot;,
     &quot;proposals&quot;: []
   }
 }</pre></main></html>

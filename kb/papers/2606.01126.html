@@ -2,25 +2,49 @@
   &quot;id&quot;: &quot;2606.01126&quot;,
   &quot;title&quot;: &quot;STARFISH: faST Accuracy Recovery in pruned networks From Internal State Healing&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2606.01126&quot;,
-  &quot;status&quot;: &quot;待規則裁定&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
   &quot;source_note&quot;: &quot;&quot;,
   &quot;review&quot;: {
     &quot;id&quot;: &quot;2606.01126&quot;,
-    &quot;status&quot;: &quot;rule_pending&quot;,
-    &quot;component&quot;: &quot;STARFISH post-pruning recovery：以小型無標籤 calibration set 上 dense 與 pruned model 各 block 輸出的 cosine 對齊 loss 修復剪枝後模型；附 ImageNet-1K 上 DeiT、ViT、MobileNet 多種 pruning scope 與 sparsity 的比較結果。&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;STARFISH 的固定 pruning mask 下逐層表徵對齊、剪枝後權重恢復程序，以及 ImageNet-1K 上跨架構、pruning scope、sparsity 與 recovery objective 的比較實驗。&quot;,
     &quot;components&quot;: [
       {
-        &quot;input&quot;: &quot;dense model 在 calibration set 上各 block 輸出表徵&quot;,
-        &quot;output&quot;: &quot;pruned model 的更新權重（mask 不變）&quot;,
-        &quot;model&quot;: &quot;ImageNet-1K 影像分類：DeiT、DeiT3、ViT、MobileNetV1&quot;,
-        &quot;timing&quot;: &quot;剪枝後的 recovery 訓練（T ≤ 10 epochs）&quot;,
-        &quot;verified&quot;: &quot;Table 1、Table 2 top-1 accuracy 相對 CE、KL、CORP、SNOWS 的比較&quot;,
-        &quot;missing&quot;: &quot;讀數資格待裁定；無讀數決定的 controller&quot;
+        &quot;input&quot;: &quot;少量無標籤 calibration 影像、dense model 各 block 快取的輸出表徵，以及 pruned model 對應 block 的輸出。&quot;,
+        &quot;output&quot;: &quot;跨所有對應 block 平均的 cosine alignment loss，以及固定 pruning mask 下恢復後的模型權重。&quot;,
+        &quot;model&quot;: &quot;ImageNet-1K 影像分類模型 DeiT、DeiT3、ViT、MobileNetV1。ViT 使用 post-block token matrix，MobileNetV1 使用 depthwise-separable convolution block 經 point-wise convolution、BatchNorm 與 ReLU 後的輸出。&quot;,
+        &quot;timing&quot;: &quot;剪枝後先執行一次 dense forward pass，再以 AdamW 執行 5 或 10 epochs 的 recovery，依模型架構而定。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1–3.3、式 (1)、圖 2、附錄 B（L165–192、L206–208、L215–227、L1054–1075）。原文確認所有 block 參與對齊，僅更新指定可剪枝張量中的存留權重，其他參數凍結，被剪除的權重固定為零。&quot;,
+        &quot;missing&quot;: &quot;依 #258 與 G06，原始激活作為固定蒸餾目標不構成合格讀數。缺少依獨立診斷訊號決定更新對象、位置或強度的控制決策。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;以 Magnitude Pruning 對 DeiT-B 的 QKV、Out、MLP 進行 unstructured pruning，sparsity 分別為 0.5、0.6、0.7、0.8。&quot;,
+        &quot;output&quot;: &quot;STARFISH、STARFISH+KL、CE、KL 與未恢復模型的 top-1 accuracy，以及相對 dense accuracy 的 retention。另比較 cosine 與 MSE 對齊。&quot;,
+        &quot;model&quot;: &quot;DeiT-B，dense top-1 accuracy 為 81.73%，以 ImageNet-1K validation split 評估。&quot;,
+        &quot;timing&quot;: &quot;剪枝後進行 recovery，再評估分類準確率。STARFISH+KL 兩項 loss 各使用固定權重 0.5。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.1 表 1、附錄 A.2 與 B.1 表 3（L348–355、L367–377、L1001–1006、L1092–1110）。sparsity 0.8 時，未恢復為 0.83%，CE 為 56.84%，KL 為 60.11%，STARFISH+KL 為 63.00%，STARFISH 為 73.26%，其 retention 為 89.64%。表 3 同一 sparsity 下 MSE 為 70.56%，cosine 為 73.26%，相差 2.70 個百分點。CE 與 KL 使用 ImageNet training split，STARFISH 與 STARFISH+KL 使用 test split 的 calibration 影像。&quot;,
+        &quot;missing&quot;: &quot;固定等權重的聯合目標與 MSE 替代目標均未引入合格讀數。比較實驗支持不同 recovery objective 的效果，無法驗證讀數驅動的選擇性介入。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;CORP structured pruning 及 Magnitude Pruning 的 2:4 semi-structured pruning 結果，搭配不同模型、pruning scope 與 calibration set 大小。&quot;,
+        &quot;output&quot;: &quot;恢復後的 top-1 accuracy、相對 dense model 的 retention，以及與 CORP 或 SNOWS 的 retention 差距。&quot;,
+        &quot;model&quot;: &quot;DeiT-T、DeiT-S、DeiT-B、DeiT3-L、DeiT3-H、ViT/B-16、ViT/L-16。&quot;,
+        &quot;timing&quot;: &quot;在 sparsity 0.5 的既定剪枝設定完成後比較各 recovery method。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5.2 表 2、附錄 B（L449–469、L500–581、L1076–1091）。Panel A 的 DeiT-T、MLP+QK 設定中，dense accuracy 為 72.01%，剪枝後為 7.57%，CORP 恢復至 36.30%，STARFISH 恢復至 59.01%。兩者 retention 分別為 50.41% 與 81.95%，相差 31.54 個百分點。Panel B 的 ViT/B-16、QKV+Out+MLP 設定中，dense accuracy 為 80.40%，剪枝後為 70.86%，SNOWS 與 STARFISH 各使用 5,000 筆 calibration 樣本，恢復至 76.57% 與 79.07%，retention 分別為 95.24% 與 98.35%。Panel B 採 ImageNet-1K-mini 評估。CORP recovery 數字引用原論文，STARFISH 使用作者重作的 CORP mask-selection procedure。&quot;,
+        &quot;missing&quot;: &quot;剪枝範圍及 mask 由先行剪枝程序指定。STARFISH 未利用表徵對齊誤差重新選擇剪枝對象或調整各 block 的介入強度。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;不同高 sparsity 設定下的 structured DeiT 模型與 unstructured MobileNetV1 模型，以及不同數量的 calibration 影像。&quot;,
+        &quot;output&quot;: &quot;高 sparsity 下的 top-1 accuracy、retention、恢復時間及 calibration 資料量與效能的關係。&quot;,
+        &quot;model&quot;: &quot;DeiT-S、DeiT-B、DeiT3-L、DeiT3-H、MobileNetV1，runtime 實驗使用單張 NVIDIA A10 GPU。&quot;,
+        &quot;timing&quot;: &quot;固定剪枝設定後進行 recovery，分別比較 sparsity 與 calibration set 大小。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5.1 圖 1、圖 4，附錄 B.3–B.4 表 5–8（L416–448、L1163–1194、L1201–1210、L1214–1258）。表 8 中 DeiT-B 的 QK+MLP structured pruning 在 sparsity 0.75 時，剪枝後為 1.42%，CORP 為 32.70%，STARFISH 為 67.03%，top-1 accuracy 相差 34.33 個百分點，retention 相差 42.00 個百分點。DeiT3-H 在 sparsity 0.85 時由 5.88% 恢復至 78.24%，retention 為 92.08%，該設定未提供 CORP 結果。表 6 中 MobileNetV1 在 sparsity 0.8 時，STARFISH 為 60.66%，SNOWS 為 54.83%，兩者 dense 基準分別為 71.95% 與 70.89%。表 5 中 DeiT3-H 在 sparsity 0.8、1,000 筆 calibration 樣本下，耗時 16 分 7 秒 ± 9 秒，top-1 accuracy 為 73.06%，retention 為 85.98%。&quot;,
+        &quot;missing&quot;: &quot;各設定沿用固定表徵蒸餾程序。sparsity 與 calibration set 大小屬實驗設定，未由合格讀數決定。&quot;
       }
     ],
-    &quot;gap&quot;: &quot;訊號為 dense model 各 block 的原始激活，作為 loss 的回歸目標；沒有讀數決定介入的選擇、位置或強度。是否構成合格 interpretability readout 待使用者裁定。&quot;,
+    &quot;gap&quot;: &quot;dense model 的原始激活僅作為逐層蒸餾目標。所有 block 依固定公式參與對齊，既有 pruning mask 決定可更新的權重，缺少合格讀數及由該讀數驅動的控制決策。作者將依受損程度調整 block 權重及依表徵差異選擇剪枝對象列為未來研究，未在本文實作或驗證。&quot;,
     &quot;missing&quot;: [
       &quot;R&quot;,
       &quot;pi&quot;
@@ -28,34 +52,41 @@
     &quot;mapping&quot;: [
       {
         &quot;target&quot;: &quot;R1/read.10&quot;,
-        &quot;relation&quot;: &quot;待裁定&quot;,
-        &quot;label_zh&quot;: &quot;模型內部統計量&quot;,
-        &quot;reason&quot;: &quot;§3.2 式 (1) 計算 pruned 與 dense 表徵的 cosine similarity；read.10 列有相似度與距離，但原始激活作為對齊目標的情形未明列。&quot;
+        &quot;relation&quot;: &quot;形式相近，未符合讀數定義&quot;,
+        &quot;reason&quot;: &quot;§3.2 式 (1) 使用 dense 與 pruned model 對應 block 的 cosine similarity。依個案裁定 #258 與 G06，未經讀數篩選或 steering 的一般 feature distillation 不構成合格 read.10。&quot;
       },
       {
         &quot;target&quot;: &quot;M2/loss term&quot;,
         &quot;relation&quot;: &quot;操作相符&quot;,
-        &quot;label_zh&quot;: &quot;損失項&quot;,
-        &quot;reason&quot;: &quot;對齊量直接構成訓練 pruned model 的唯一 loss（Table 1 STARFISH 列）。&quot;
+        &quot;reason&quot;: &quot;逐層 cosine alignment loss 直接用於最佳化 pruned model，附錄 B.1 另比較 MSE。此處可對照 loss term 的作用位置，但缺合格讀數，無法成立正式 mech.02。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/gradient update&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;附錄 B 說明以 AdamW 更新指定張量中未被剪除的權重，其他參數維持固定，並在每次 optimizer step 後重新套用既有 mask。&quot;
       },
       {
         &quot;target&quot;: &quot;pi1/becomes objective&quot;,
-        &quot;relation&quot;: &quot;待裁定&quot;,
-        &quot;label_zh&quot;: &quot;納入訓練目標&quot;,
-        &quot;reason&quot;: &quot;若 cosine 對齊被認定為讀數，則屬讀數進入訓練損失；否則為一般 representation distillation 目標。&quot;
+        &quot;relation&quot;: &quot;形式相近，未符合控制決策定義&quot;,
+        &quot;reason&quot;: &quot;表徵對齊直接構成固定蒸餾目標，但沒有獨立的合格讀數進入控制決策。STARFISH+KL 的兩項 loss 亦採固定權重 0.5。&quot;
       }
     ],
     &quot;roles&quot;: [
-      &quot;R&quot;,
       &quot;U&quot;,
       &quot;M&quot;,
-      &quot;E&quot;
+      &quot;E&quot;,
+      &quot;V&quot;
     ],
     &quot;evidence&quot;: [
       {
         &quot;line_start&quot;: 3,
-        &quot;line_end&quot;: 4,
+        &quot;line_end&quot;: 3,
         &quot;quote&quot;: &quot;STARFISH: faST Accuracy Recovery in pruned&quot;
+      },
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;networks From Internal State Healing&quot;
       },
       {
         &quot;line_start&quot;: 45,
@@ -64,7 +95,7 @@
       },
       {
         &quot;line_start&quot;: 174,
-        &quot;line_end&quot;: 175,
+        &quot;line_end&quot;: 174,
         &quot;quote&quot;: &quot;First, we run the dense model on Scal and cache the target&quot;
       },
       {
@@ -73,26 +104,146 @@
         &quot;quote&quot;: &quot;Second, we train fθ⊙m to align with those cached representations.&quot;
       },
       {
-        &quot;line_start&quot;: 138,
-        &quot;line_end&quot;: 139,
-        &quot;quote&quot;: &quot;Representation alignment has been widely studied in knowledge&quot;
+        &quot;line_start&quot;: 177,
+        &quot;line_end&quot;: 177,
+        &quot;quote&quot;: &quot;as the vectorized output of the dense model fθ after block ℓ&quot;
       },
       {
-        &quot;line_start&quot;: 351,
-        &quot;line_end&quot;: 352,
-        &quot;quote&quot;: &quot;It shows that cosine alignment consistently&quot;
+        &quot;line_start&quot;: 191,
+        &quot;line_end&quot;: 191,
+        &quot;quote&quot;: &quot;and train the pruned model fθ⊙m by minimizing the empirical loss over Scal, namely,&quot;
+      },
+      {
+        &quot;line_start&quot;: 207,
+        &quot;line_end&quot;: 207,
+        &quot;quote&quot;: &quot;the cosine similarity is computed using the hidden representation taken after each corresponding&quot;
+      },
+      {
+        &quot;line_start&quot;: 371,
+        &quot;line_end&quot;: 371,
+        &quot;quote&quot;: &quot;Dense Acc.: 81.73%&quot;
+      },
+      {
+        &quot;line_start&quot;: 372,
+        &quot;line_end&quot;: 372,
+        &quot;quote&quot;: &quot;Method/Sparsity 0.5 0.6 0.7 0.8&quot;
+      },
+      {
+        &quot;line_start&quot;: 373,
+        &quot;line_end&quot;: 373,
+        &quot;quote&quot;: &quot;Pruned Acc. 74.59 (91.26%) 56.16 (68.71%) 20.02 (24.49%) 0.83 (1.02%)&quot;
+      },
+      {
+        &quot;line_start&quot;: 374,
+        &quot;line_end&quot;: 374,
+        &quot;quote&quot;: &quot;Cross-Entropy (CE) 69.81 (85.42%) 70.79 (86.61%) 68.26 (83.52%) 56.84 (69.55%)&quot;
+      },
+      {
+        &quot;line_start&quot;: 375,
+        &quot;line_end&quot;: 375,
+        &quot;quote&quot;: &quot;Kullback–Leibler (KL) 73.88 (90.40%) 73.96 (90.49%) 71.35 (87.30%) 60.11 (73.55%)&quot;
+      },
+      {
+        &quot;line_start&quot;: 376,
+        &quot;line_end&quot;: 376,
+        &quot;quote&quot;: &quot;STARFISH+KL 77.46 (94.78%) 77.00 (94.21%) 74.33 (90.95%) 63.00 (77.08%)&quot;
       },
       {
         &quot;line_start&quot;: 377,
         &quot;line_end&quot;: 377,
         &quot;quote&quot;: &quot;STARFISH 81.34 (99.52%) 80.59 (98.61%) 78.91 (96.55%) 73.26 (89.64%)&quot;
+      },
+      {
+        &quot;line_start&quot;: 472,
+        &quot;line_end&quot;: 472,
+        &quot;quote&quot;: &quot;Given a fixed pruning mask, STARFISH updates only the remaining weights so that&quot;
+      },
+      {
+        &quot;line_start&quot;: 473,
+        &quot;line_end&quot;: 473,
+        &quot;quote&quot;: &quot;the sparse model’s intermediate representations match those of the dense model across all blocks.&quot;
+      },
+      {
+        &quot;line_start&quot;: 488,
+        &quot;line_end&quot;: 488,
+        &quot;quote&quot;: &quot;Future work could extend this approach in several directions. First, adaptive block weighting may&quot;
+      },
+      {
+        &quot;line_start&quot;: 490,
+        &quot;line_end&quot;: 490,
+        &quot;quote&quot;: &quot;mismatch as a criterion for pruning itself might yield even further improvement.&quot;
+      },
+      {
+        &quot;line_start&quot;: 520,
+        &quot;line_end&quot;: 520,
+        &quot;quote&quot;: &quot;CORP – 36.30 50.41% +31.54%STARFISH 1,000 59.01 81.95%&quot;
+      },
+      {
+        &quot;line_start&quot;: 573,
+        &quot;line_end&quot;: 573,
+        &quot;quote&quot;: &quot;SNOWS 5,000 76.57 95.24% +3.11%STARFISH 5,000 79.07 98.35%&quot;
+      },
+      {
+        &quot;line_start&quot;: 1005,
+        &quot;line_end&quot;: 1005,
+        &quot;quote&quot;: &quot;The STARFISH+KL objective combines the two losses with equal weights of 0.5 and uses a&quot;
+      },
+      {
+        &quot;line_start&quot;: 1055,
+        &quot;line_end&quot;: 1055,
+        &quot;quote&quot;: &quot;fixed and we update only the surviving weights in the tensors that were designated as prunable by&quot;
+      },
+      {
+        &quot;line_start&quot;: 1061,
+        &quot;line_end&quot;: 1061,
+        &quot;quote&quot;: &quot;this constraint by applying the mask after each optimizer step, ensuring that the sparsity pattern is&quot;
+      },
+      {
+        &quot;line_start&quot;: 1089,
+        &quot;line_end&quot;: 1089,
+        &quot;quote&quot;: &quot;on ImageNet-1K-mini, using the same evaluation setting in order to ensure a fair comparison. All&quot;
+      },
+      {
+        &quot;line_start&quot;: 1109,
+        &quot;line_end&quot;: 1109,
+        &quot;quote&quot;: &quot;MSE 81.15 80.18 78.17 70.56&quot;
+      },
+      {
+        &quot;line_start&quot;: 1110,
+        &quot;line_end&quot;: 1110,
+        &quot;quote&quot;: &quot;Cosine Similarity 81.34 80.59 78.91 73.26&quot;
+      },
+      {
+        &quot;line_start&quot;: 1184,
+        &quot;line_end&quot;: 1184,
+        &quot;quote&quot;: &quot;1,000 16m 7s ± 9s 73.06 85.98%&quot;
+      },
+      {
+        &quot;line_start&quot;: 1209,
+        &quot;line_end&quot;: 1209,
+        &quot;quote&quot;: &quot;SNOWS 70.89 70.10 −0.79 68.70 −2.19 65.28 −5.61 54.83 −16.06&quot;
+      },
+      {
+        &quot;line_start&quot;: 1210,
+        &quot;line_end&quot;: 1210,
+        &quot;quote&quot;: &quot;STARFISH 71.95 71.12 −0.83 70.10 −1.85 67.67 −4.28 60.66 −11.29&quot;
+      },
+      {
+        &quot;line_start&quot;: 1248,
+        &quot;line_end&quot;: 1248,
+        &quot;quote&quot;: &quot;0.75 1.42 CORP – 32.70 40.01% +42.00%STARFISH 5,000 67.03 82.01%&quot;
+      },
+      {
+        &quot;line_start&quot;: 1258,
+        &quot;line_end&quot;: 1258,
+        &quot;quote&quot;: &quot;0.85 5.88 CORP – – – –STARFISH 9,000 78.24 92.08%&quot;
       }
     ],
-    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2606.01126v1，日期 2026-05-31，符合年份門檻；所附來源為預印本，正式出版資訊未確認。§3.2 的 STARFISH 先在 calibration set 上跑 dense model、快取各 block 輸出，再以 pruned model 與 dense model 各 block 表徵的 cosine 距離平均作為 loss 訓練 pruned model；主結果為 Table 1 與 Table 2 的 top-1 accuracy。方法沒有依讀數做任何離散選擇、門檻或強度決定，dense 表徵只作為逐層回歸目標，性質等同 feature-level knowledge distillation。現行 read.10 定義列有「相似度與距離」及另一模型的原始激活（限覆寫或內插），收錄條件第 1 條也把前身 checkpoint 上的讀取視為同系統讀數；但規則未明定：以前身模型原始激活作逐層 cosine 對齊 loss（無讀數決定的介入、純表徵蒸餾）是否算 read.10 讀數進 loss（mech.02）而收錄，或屬 exclude = criterion-1／criterion-4 的相鄰方法。此分界影響所有 feature distillation 類論文，依規定不自創規則，列待裁定。&quot;,
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2606.01126v1，首次公開日為 2026-05-31，符合年份門檻。所附版本為預印本，未確認正式出版資訊。依個案裁定 #258 與 G06，STARFISH 屬於純 feature-level knowledge distillation。§3.2 式 (1) 將 dense model 各 block 的原始激活快取為固定對齊目標，對所有對應 block 計算平均 cosine alignment loss。附錄 B 確認 pruning mask 固定，更新範圍由既有 pruning method 指定。表 1 的 STARFISH+KL 使用固定等權重，附錄 B.1 的 MSE 變體只更換對齊函數，均無合格讀數決定選擇、位置或介入強度。§6 明列 adaptive block weighting 與利用 representation mismatch 決定剪枝為未來研究方向。雖然實驗已證實剪枝後分類準確率改善，但缺少合格 interpretability readout，故記 criterion-1，保留為相鄰方法候選，不納入正式迴路。&quot;,
     &quot;source_url&quot;: &quot;https://arxiv.org/abs/2606.01126v1&quot;,
     &quot;source_sha256&quot;: &quot;a9db3e53399be44ec2453e73961a89e0df1928085551c6a91b5735d9680531ef&quot;,
     &quot;source_version&quot;: &quot;https://arxiv.org/abs/2606.01126v1&quot;,
-    &quot;research_purpose&quot;: &quot;在不使用原訓練資料、只用少量無標籤 calibration 樣本的條件下，快速恢復高 sparsity 剪枝後影像分類模型的準確度。&quot;,
+    &quot;research_purpose&quot;: &quot;在固定剪枝結構及少量無標籤 calibration 樣本的條件下，快速恢復高 sparsity 影像分類模型的準確率，降低對原始訓練資料及完整重新訓練的需求，並比較不同剪枝方式、模型架構與恢復成本。&quot;,
     &quot;proposals&quot;: []
   }
 }</pre></main></html>

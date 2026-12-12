@@ -2,7 +2,7 @@
   &quot;id&quot;: &quot;2606.01923&quot;,
   &quot;title&quot;: &quot;Resonant Context Anchoring: Decoupling Attention Routing and Signal Gain at Inference Time&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2606.01923&quot;,
-  &quot;status&quot;: &quot;待規則裁定&quot;,
+  &quot;status&quot;: &quot;查核後排除&quot;,
   &quot;legacy_status&quot;: &quot;excluded&quot;,
   &quot;history&quot;: [
     {
@@ -14,43 +14,46 @@
   &quot;source_note&quot;: &quot;RCA rescales every value vector by 1 + γ·Softplus(qᵀk/√d_k), the head&#x27;s own pre-softmax score (Sec. 3.2, Eqs. 3–6): a fixed operator inside attention with constant γ tuned on NQ-Swap (Table 2); no gate, selection or separately computed strength.&quot;,
   &quot;review&quot;: {
     &quot;id&quot;: &quot;2606.01923&quot;,
-    &quot;status&quot;: &quot;rule_pending&quot;,
-    &quot;component&quot;: &quot;以 raw pre-softmax attention score 經 Softplus 算出的逐 token value 增益（推論期 run-time operator），以及 XSum、NQ-Swap、MemoTrap、TruthfulQA、TriviaQA、PopQA 上的 faithfulness 與無害性評測。&quot;,
+    &quot;status&quot;: &quot;excluded&quot;,
+    &quot;component&quot;: &quot;RCA 在推論期以固定 Softplus 公式調整同一 attention head 的逐 token value vector 增益，以及 XSum、NQ-Swap、MemoTrap、TruthfulQA、TriviaQA、PopQA 上的效果評測。&quot;,
     &quot;components&quot;: [
       {
-        &quot;input&quot;: &quot;每個 head 的 raw pre-softmax score s_{t,i}&quot;,
-        &quot;output&quot;: &quot;逐 token value 增益 λ_{t,i}&quot;,
-        &quot;model&quot;: &quot;Llama-3-8B、Llama-3-70B&quot;,
-        &quot;timing&quot;: &quot;inference&quot;,
-        &quot;verified&quot;: &quot;表 1 faithfulness 提升；表 3 一般 QA 幾乎不變&quot;,
-        &quot;missing&quot;: &quot;讀數資格待裁定；套用層與 head 範圍未說明&quot;
+        &quot;input&quot;: &quot;同一 attention head 的 raw pre-softmax score s_{t,i}、value vector 及固定超參數 γ。&quot;,
+        &quot;output&quot;: &quot;逐 token 增益 λ_{t,i} 與縮放後的 value vector，原有 attention 機率分布保持不變。&quot;,
+        &quot;model&quot;: &quot;Llama-3-8B-Instruct、Llama-3-70B-Instruct。&quot;,
+        &quot;timing&quot;: &quot;推論期，於 self-attention 前向計算中無條件套用。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2 圖 3、式 3–6（L97–100、L114–134）說明運算方式。§4.2 表 1（L154–199）以 standard greedy decoding 為基準，NQ-Swap 的 Exact Match 在 8B 從 60.62% 提升至 64.54%，在 70B 從 76.11% 提升至 77.46%。70B 的 XSum ROUGE-L 從 22.41 降至 22.21，與表說宣稱所有指標均改善有出入。§4.3 表 2（L201–227）依 NQ-Swap 表現選定 8B 的 γ 為 0.04、70B 為 0.05。§4.4 表 3（L229–249）中 TruthfulQA MC1 維持 38.92%，MC2 從 55.64% 降至 55.61%，TriviaQA EM 從 56.58% 降至 56.52%，PopQA Acc 從 26.64% 降至 26.59%。表 3 未標明模型規模。&quot;,
+        &quot;missing&quot;: &quot;依 #259 與 G06，固定的 attention 前向運算不構成合格 interpretability readout，亦無獨立讀數驅動的控制決策。原文未明列套用的層與 head 範圍。&quot;
       }
     ],
-    &quot;gap&quot;: &quot;讀數資格未定：增益訊號是 attention 前向計算本身的中間量，以固定公式直接回寫同一 head 的 value，未見獨立讀取、選擇或閘控步驟；論文亦未寫明套用的層與 head 範圍。&quot;,
+    &quot;gap&quot;: &quot;架構內建的 attention 運算缺少獨立的 interpretability readout 及其驅動的控制決策。原文亦未明列實際套用的層與 head 範圍。&quot;,
     &quot;missing&quot;: [
       &quot;R&quot;,
-      &quot;scope&quot;
+      &quot;pi&quot;
     ],
     &quot;mapping&quot;: [
       {
         &quot;target&quot;: &quot;read.10&quot;,
-        &quot;relation&quot;: &quot;待裁定&quot;,
-        &quot;reason&quot;: &quot;§3.2 以 q·k/√d_k 的 raw score 作為語意對齊量；若算讀數，屬直接由注意力算出的統計量，但是否屬 interpretability 讀數須裁定。&quot;
+        &quot;relation&quot;: &quot;不符合&quot;,
+        &quot;reason&quot;: &quot;§3.2 式 3–6 使用 attention head 自身的 raw pre-softmax score，逐項套用固定非線性公式，沒有獨立診斷或選擇決策。依 #259 與 G06，此前向中間量不具合格讀數資格。&quot;
       },
       {
         &quot;target&quot;: &quot;U2/scale / mask / reweight&quot;,
         &quot;relation&quot;: &quot;操作相符&quot;,
-        &quot;reason&quot;: &quot;式 5 以 λ_{t,i} 縮放 value vector，屬推論期逐 token 的縮放算子。&quot;
+        &quot;reason&quot;: &quot;式 5 將逐 token 增益乘上 value vector，符合縮放操作的數學形式。此操作屬架構內建運算，無合格讀數驅動的正式 loop。&quot;
       }
     ],
     &quot;roles&quot;: [
-      &quot;R&quot;,
-      &quot;π&quot;,
       &quot;U&quot;,
       &quot;M&quot;,
       &quot;E&quot;
     ],
     &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 2,
+        &quot;line_end&quot;: 2,
+        &quot;quote&quot;: &quot;Resonant Context Anchoring: Decoupling Attention Routing and Signal Gain at Inference Time&quot;
+      },
       {
         &quot;line_start&quot;: 9,
         &quot;line_end&quot;: 9,
@@ -62,14 +65,64 @@
         &quot;quote&quot;: &quot;By utilizing raw pre-softmax attention scores as an instantaneous metric of semantic alignment&quot;
       },
       {
+        &quot;line_start&quot;: 114,
+        &quot;line_end&quot;: 114,
+        &quot;quote&quot;: &quot;This mechanism operates directly on the value projection stage of the attention layer&quot;
+      },
+      {
         &quot;line_start&quot;: 119,
         &quot;line_end&quot;: 119,
         &quot;quote&quot;: &quot;we employ the Softplus operator with a sensitivity coefficient&quot;
       },
       {
-        &quot;line_start&quot;: 43,
-        &quot;line_end&quot;: 43,
-        &quot;quote&quot;: &quot;selectively amplify the norms of value vectors corresponding to context tokens&quot;
+        &quot;line_start&quot;: 121,
+        &quot;line_end&quot;: 121,
+        &quot;quote&quot;: &quot;$\\lambda_{t,i}=1+\\gamma\\cdot\\psi(s_{t,i})=1+\\gamma\\cdot\\ln(1+\\exp(s_{t,i}))$&quot;
+      },
+      {
+        &quot;line_start&quot;: 126,
+        &quot;line_end&quot;: 126,
+        &quot;quote&quot;: &quot;$\\tilde{\\mathbf{v}}_{i}=\\lambda_{t,i}\\cdot\\mathbf{v}_{i}$&quot;
+      },
+      {
+        &quot;line_start&quot;: 129,
+        &quot;line_end&quot;: 129,
+        &quot;quote&quot;: &quot;is computed via the standard probability-weighted summation, but taking the energy-enhanced value vectors as input.&quot;
+      },
+      {
+        &quot;line_start&quot;: 150,
+        &quot;line_end&quot;: 150,
+        &quot;quote&quot;: &quot;All experiments are conducted on the Llama-3-8B-Instruct and Llama-3-70B-Instruct models&quot;
+      },
+      {
+        &quot;line_start&quot;: 154,
+        &quot;line_end&quot;: 154,
+        &quot;quote&quot;: &quot;The table reports the performance of standard greedy decoding (Baseline) versus RCA across two model scales.&quot;
+      },
+      {
+        &quot;line_start&quot;: 198,
+        &quot;line_end&quot;: 198,
+        &quot;quote&quot;: &quot;an increase in the FactKB score from a baseline of 47.61 to 50.14, alongside a concurrent rise in AlignScore from 58.20 to 59.45.&quot;
+      },
+      {
+        &quot;line_start&quot;: 199,
+        &quot;line_end&quot;: 199,
+        &quot;quote&quot;: &quot;the Llama-3-8B model under standard decoding achieves an Exact Match rate of only 60.62%&quot;
+      },
+      {
+        &quot;line_start&quot;: 199,
+        &quot;line_end&quot;: 199,
+        &quot;quote&quot;: &quot;The introduction of RCA boosts the Exact Match rate to 64.54%, an absolute improvement of 3.92%.&quot;
+      },
+      {
+        &quot;line_start&quot;: 199,
+        &quot;line_end&quot;: 199,
+        &quot;quote&quot;: &quot;for Llama-3-70B, the Micro Accuracy surges from 66.52% to 77.35%, and Macro Accuracy improves from 68.47% to 75.58%.&quot;
+      },
+      {
+        &quot;line_start&quot;: 226,
+        &quot;line_end&quot;: 226,
+        &quot;quote&quot;: &quot;We conducted a granular grid search and ablation analysis (detailed in Table 2)&quot;
       },
       {
         &quot;line_start&quot;: 227,
@@ -77,16 +130,21 @@
         &quot;quote&quot;: &quot;we fix the optimal configurations for Llama-3-8B and Llama-3-70B at 0.04 and 0.05, respectively&quot;
       },
       {
-        &quot;line_start&quot;: 199,
-        &quot;line_end&quot;: 199,
-        &quot;quote&quot;: &quot;The introduction of RCA boosts the Exact Match rate to 64.54%, an absolute improvement of 3.92%.&quot;
+        &quot;line_start&quot;: 249,
+        &quot;line_end&quot;: 249,
+        &quot;quote&quot;: &quot;the Exact Match rate fluctuates only marginally from 56.58% to 56.52%&quot;
+      },
+      {
+        &quot;line_start&quot;: 249,
+        &quot;line_end&quot;: 249,
+        &quot;quote&quot;: &quot;RCA can function as an always-on decoding strategy&quot;
       }
     ],
-    &quot;reason&quot;: &quot;書目題名與正文首頁一致，首頁標示 arXiv:2606.01923v1，首次公開日為 2026-06-01，符合年份門檻；正式出版資訊未獲確認。RCA 在推論期以每個 attention head 自身的 raw pre-softmax score s_{t,i} 經 Softplus 算出逐 token 增益 λ_{t,i}=1+γ·Softplus(s_{t,i})，再乘到 value vector 上，不改 attention 機率分布（§3.2，式 4–6）。γ 為固定超參數，由 NQ-Swap 上的 grid search 選定（表 2），屬超參數調整、不算讀數。增益在每次前向中由注意力分數逐 token 算出，形式上符合 RULEPACK §1 第 1 條「注意力」與第 2 條「另外算出的連續強度」；但此算子固定嵌入 attention 計算、對所有輸入一律套用，無 gate、選擇或與前向分開的讀取步驟，舊紀錄據此判為 readout not interpretability。現行規則未明定「把同一 head 的前向中間量直接改寫為同一子層內的固定縮放算子」是否算 interpretability 讀數，故送使用者裁定。&quot;,
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。arXiv:2606.01923v1 首次公開於 2026-06-01，符合年份門檻，所附原文未確認正式出版資訊。依個案裁定 #259 與 G06，RCA 屬架構內建的 attention 運算變體。§3.2 式 3–6 將同一 attention head 的 raw pre-softmax score 經固定 Softplus 公式轉換為逐 token 增益，直接縮放該 head 的 value vector，維持原有 Softmax 機率分布。此運算對所有輸入無條件套用，沒有獨立診斷、選擇或 gate。§4.3 表 2 依 NQ-Swap 的 Exact Match 掃描並固定 γ，屬超參數調整。兩種模型規模及各項任務均沿用同一運算，雖然表 1 已量測 contextual faithfulness 與知識衝突處理效果，仍缺合格的 interpretability readout，故依 criterion-1 排除。&quot;,
     &quot;source_url&quot;: &quot;https://arxiv.org/abs/2606.01923v1&quot;,
     &quot;source_sha256&quot;: &quot;52ae5ed3b95f74c4765b32198a1217987b8d784059f6f0a4af9c08f45f55388c&quot;,
     &quot;source_version&quot;: &quot;https://arxiv.org/abs/2606.01923v1&quot;,
-    &quot;research_purpose&quot;: &quot;在不訓練模型的前提下，於推論期放大與查詢對齊之 context token 的 value 訊號，改善大型語言模型在知識衝突下的 contextual faithfulness，同時維持流暢度與一般能力。&quot;,
+    &quot;research_purpose&quot;: &quot;在不訓練模型的前提下，於推論期放大與查詢對齊的 context token 之 value 訊號，改善大型語言模型在知識衝突下的 contextual faithfulness，並評估摘要內容涵蓋度與一般問答能力是否受到影響。&quot;,
     &quot;proposals&quot;: []
   }
 }</pre><p><a href="../class-read.10.html">查有 read.10 · 模型內部統計量 的正式 loop</a></p></main></html>
