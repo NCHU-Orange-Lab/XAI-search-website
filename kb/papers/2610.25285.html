@@ -2,8 +2,239 @@
   &quot;id&quot;: &quot;2610.25285&quot;,
   &quot;title&quot;: &quot;A discrete-continuous-time stochastic framework for attention-deficit/hyperactivity disorder-related symptom modeling and pharmacological intervention via methylphenidate&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.25285&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.25285&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;由 fMRI 表徵建立四個具症狀語義的內建參數、以 symptom penalty 約束模型訓練、以 SDE 模擬及獨立數值最佳化產生控制結果，以及 ViT gradient saliency 視覺化。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;ADHD-200 與 ABIDE-I 的 resting-state fMRI 時間序列，經 Schaefer atlas 劃分為 400 個 ROI。&quot;,
+        &quot;output&quot;: &quot;128 維 Zglobal，分為四個各 32 維的區段，分別產生注意力衰退、動機流失、過動幅度及 temporal discounting 參數。&quot;,
+        &quot;model&quot;: &quot;1D-CNN、ViT、average temporal pooling 與固定語義的 latent partition。&quot;,
+        &quot;timing&quot;: &quot;訓練與推論的前向計算，並供後續 SDE 參數化使用。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §1、§2.2–2.3、§4、Algorithm 2、Table 1（L80–113、L172–208、L390–477、L568–590、L676–681）明載四個區段及其映射，並列出個別樣本的參數值。&quot;,
+        &quot;missing&quot;: &quot;缺少各症狀參數與獨立臨床量測之間的量化驗證。固定語義分區本身不足以證明四個區段確實學得相互獨立的症狀概念。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;混合模型的 Zglobal、診斷標籤及分類 BCE。&quot;,
+        &quot;output&quot;: &quot;由 symptom penalty 與 BCE 組成的訓練目標，以及經 backpropagation 更新的模型參數。&quot;,
+        &quot;model&quot;: &quot;1D-CNN、Positional Embeddings、ViT 與 MLP 組成的 ND／NT 二元分類模型。&quot;,
+        &quot;timing&quot;: &quot;每個訓練 batch 重新計算 Zglobal 與 symptom penalty，再更新參數。後續 batch 的讀數受到先前更新影響，具備 L2 的 training step 路徑。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2.1 式 (2)、§6、Algorithm 1（L144–161、L536–546、L650–672）。symptom penalty 權重為 0.1。2265 筆有效 fMRI 來自 1260 位受試者，採受試者層級五折 GroupKFold，每折 1812 筆訓練樣本及 453 筆驗證樣本，每折訓練 50 epochs。完整模型平均驗證準確率為 75.67% ± 3.62%。&quot;,
+        &quot;missing&quot;: &quot;未報告 BCE-only 或其他相同架構的對照結果，也未列出 symptom penalty 的完整計算式。現有準確率可確認完整模型的分類表現，無法確認讀數驅動的訓練介入造成多少改善。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;由 Zglobal 取得的四項症狀參數、內部表徵的 standard deviation、模擬基準軌跡與預設追蹤目標。&quot;,
+        &quot;output&quot;: &quot;個別化的模擬控制結果、介入前後症狀軌跡及最佳化成本 J。&quot;,
+        &quot;model&quot;: &quot;與混合神經網路串接的 SDE 症狀模擬模型及獨立數值最佳化器。&quot;,
+        &quot;timing&quot;: &quot;完成神經網路表徵擷取後執行，與分類模型訓練分離。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3–5、Table 1、Fig. 2、Fig. 4、Algorithm 2（L323–339、L478–522、L568–590、L625–627、L635–637、L676–714）。Table 1 可見 20 筆個案，其中 14 筆列有最佳化結果，6 筆 NT 個案的最佳化欄位為空。14 筆已列結果的 J 介於 0.1962 與 0.9202。Fig. 2、Fig. 4 各呈現一個個案的模擬介入前後影像。&quot;,
+        &quot;missing&quot;: &quot;Table 1 未提供同一個案的未介入成本或固定策略成本，NT 欄位亦無可比較的 J。§5 將 tracking MSE 定義為介入後軌跡與 NT 目標之差，Algorithm 2 第 19 步卻寫為介入與未介入軌跡之差，兩處描述不一致。現有結果不足以量化介入改善，也未證實跨控制步重新觀測受介入狀態並據以改變後續控制決策。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;ViT self-attention 的 gradient weights、全域表徵及模擬介入前後的 NIfTI 影像。&quot;,
+        &quot;output&quot;: &quot;區域 saliency、全域連結影像及各影像的視覺化門檻。&quot;,
+        &quot;model&quot;: &quot;混合模型的 ViT 歸因分析與 NIfTI 視覺化流程。&quot;,
+        &quot;timing&quot;: &quot;模型訓練與模擬結果產生後的診斷及視覺化階段。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §6、Table 2、Fig. 1–4、Algorithm 3（L547–563、L594–616、L620–637、L718–734）。Table 2 報告各影像的顯示門檻，Fig. 1、Fig. 3 呈現基準 saliency 與全域激活，Fig. 2、Fig. 4 呈現兩例介入前後影像。&quot;,
+        &quot;missing&quot;: &quot;原文未將 gradient saliency 回寫至分類模型或納入控制量決策。Table 2 的數值是視覺化門檻，無法作為症狀改善或分類改善的效果指標。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;訓練設定缺少可判定 symptom penalty 對分類或症狀表徵造成改善的量化對照。模擬控制設定缺少介入前後或替代策略間的資料集層級效果比較。影像歸因設定未將 saliency 用於改變模型預測或控制決策。原文亦未提供實際治療反應驗證。&quot;,
+    &quot;missing&quot;: [
+      &quot;E&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.13&quot;,
+        &quot;relation&quot;: &quot;相符&quot;,
+        &quot;reason&quot;: &quot;§1、§4 與 Algorithm 2 將 Zglobal 的四個固定區段分別映射到注意力、動機、過動及衝動相關參數。這些概念由模型架構預先指定，具有明確語義。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;相符&quot;,
+        &quot;reason&quot;: &quot;Algorithm 2 另以 Zglobal 的 standard deviation 表示模擬中的波動程度，屬內部表徵統計量。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/becomes objective&quot;,
+        &quot;relation&quot;: &quot;相符&quot;,
+        &quot;reason&quot;: &quot;Algorithm 1 以 Zglobal 與診斷標籤計算 symptom penalty，並將其直接加入 BCE 訓練目標。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/loss term&quot;,
+        &quot;relation&quot;: &quot;相符&quot;,
+        &quot;reason&quot;: &quot;§2.1 式 (2) 與 Algorithm 1 明確顯示 symptom penalty 直接進入被最佳化的 loss，對應 mech.02。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/gradient update&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;Algorithm 1 使用包含 symptom penalty 的總 loss 進行 backpropagation，更新混合模型參數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/iterative search / optimization&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§5 與 Algorithm 2 依個別表徵所決定的模擬軌跡評估成本，再以獨立數值最佳化選擇控制量。此流程與分類模型訓練分離。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.01&quot;,
+        &quot;relation&quot;: &quot;僅診斷元件相符&quot;,
+        &quot;reason&quot;: &quot;§6 明述 saliency 來自 ViT self-attention 的 gradient weights。原文未顯示這些歸因值參與訓練更新或模擬控制量的選擇。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;A discrete-continuous-time stochastic framework&quot;
+      },
+      {
+        &quot;line_start&quot;: 29,
+        &quot;line_end&quot;: 29,
+        &quot;quote&quot;: &quot;arXiv:2610.25285v1  [cs.LG]  18 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 102,
+        &quot;line_end&quot;: 102,
+        &quot;quote&quot;: &quot;explicitly partitioned into four contiguous 32-dimensional segments to parameterize&quot;
+      },
+      {
+        &quot;line_start&quot;: 105,
+        &quot;line_end&quot;: 105,
+        &quot;quote&quot;: &quot;directly to a specific clinical parameter: beff for attention decay, leff for motivation&quot;
+      },
+      {
+        &quot;line_start&quot;: 106,
+        &quot;line_end&quot;: 106,
+        &quot;quote&quot;: &quot;loss, Heff for hyperactivity amplitude, and kdisc for temporal discounting.&quot;
+      },
+      {
+        &quot;line_start&quot;: 154,
+        &quot;line_end&quot;: 154,
+        &quot;quote&quot;: &quot;a hyperparameter λ = 0.1, that was empirically determined through hyperparameter&quot;
+      },
+      {
+        &quot;line_start&quot;: 157,
+        &quot;line_end&quot;: 157,
+        &quot;quote&quot;: &quot;Tloss = BCE + (λ · Spnty) , (2)&quot;
+      },
+      {
+        &quot;line_start&quot;: 519,
+        &quot;line_end&quot;: 519,
+        &quot;quote&quot;: &quot;This SOC optimization step is completely decoupled from the neural network train-&quot;
+      },
+      {
+        &quot;line_start&quot;: 537,
+        &quot;line_end&quot;: 537,
+        &quot;quote&quot;: &quot;the dataset was curated to 2265 valid fMRIs from 1260 unique patients.&quot;
+      },
+      {
+        &quot;line_start&quot;: 538,
+        &quot;line_end&quot;: 538,
+        &quot;quote&quot;: &quot;a patient-level GroupKFold split (k = 5)&quot;
+      },
+      {
+        &quot;line_start&quot;: 542,
+        &quot;line_end&quot;: 542,
+        &quot;quote&quot;: &quot;folds, the hybrid architecture achieved a robust average validation accuracy of 75.67%&quot;
+      },
+      {
+        &quot;line_start&quot;: 543,
+        &quot;line_end&quot;: 543,
+        &quot;quote&quot;: &quot;± 3.62%.&quot;
+      },
+      {
+        &quot;line_start&quot;: 560,
+        &quot;line_end&quot;: 560,
+        &quot;quote&quot;: &quot;Derived directly from the gradient weights of the ViT’s self-attention mechanism&quot;
+      },
+      {
+        &quot;line_start&quot;: 568,
+        &quot;line_end&quot;: 568,
+        &quot;quote&quot;: &quot;Table 1 Phenotypics, extracted latent parameters and optimization results for the entire validation cohort.&quot;
+      },
+      {
+        &quot;line_start&quot;: 569,
+        &quot;line_end&quot;: 569,
+        &quot;quote&quot;: &quot;Phenotypics Latent parameters Optimization results&quot;
+      },
+      {
+        &quot;line_start&quot;: 594,
+        &quot;line_end&quot;: 594,
+        &quot;quote&quot;: &quot;Table 2 NIfTI visualization thresholds for the whole validation cohort computed in Algorithm 3.&quot;
+      },
+      {
+        &quot;line_start&quot;: 625,
+        &quot;line_end&quot;: 625,
+        &quot;quote&quot;: &quot;Fig. 2 Pre and post-intervention spatial activations&quot;
+      },
+      {
+        &quot;line_start&quot;: 627,
+        &quot;line_end&quot;: 627,
+        &quot;quote&quot;: &quot;left column - baseline state, right column - medicated state.&quot;
+      },
+      {
+        &quot;line_start&quot;: 635,
+        &quot;line_end&quot;: 635,
+        &quot;quote&quot;: &quot;Fig. 4 Pre- and post-intervention spatial activations&quot;
+      },
+      {
+        &quot;line_start&quot;: 666,
+        &quot;line_end&quot;: 666,
+        &quot;quote&quot;: &quot;Lpenalty ← ComputeSymptomPenalty(Zglobal, y)&quot;
+      },
+      {
+        &quot;line_start&quot;: 668,
+        &quot;line_end&quot;: 668,
+        &quot;quote&quot;: &quot;Ltotal ← LBCE + λ · Lpenalty&quot;
+      },
+      {
+        &quot;line_start&quot;: 669,
+        &quot;line_end&quot;: 669,
+        &quot;quote&quot;: &quot;Update parameters Θ via backpropagation utilizing ∇ΘLtotal&quot;
+      },
+      {
+        &quot;line_start&quot;: 681,
+        &quot;line_end&quot;: 681,
+        &quot;quote&quot;: &quot;StandardDeviation(Zglobal) # biological noise volatility&quot;
+      },
+      {
+        &quot;line_start&quot;: 704,
+        &quot;line_end&quot;: 704,
+        &quot;quote&quot;: &quot;Update medicated trajectories using ueff t&quot;
+      },
+      {
+        &quot;line_start&quot;: 718,
+        &quot;line_end&quot;: 718,
+        &quot;quote&quot;: &quot;Algorithm 3 Empirical thresholding for NIfTI visualization boundaries&quot;
+      },
+      {
+        &quot;line_start&quot;: 767,
+        &quot;line_end&quot;: 767,
+        &quot;quote&quot;: &quot;structural normalization of the fronto-striatal networks, establishing a computational&quot;
+      },
+      {
+        &quot;line_start&quot;: 768,
+        &quot;line_end&quot;: 768,
+        &quot;quote&quot;: &quot;proof of concept.&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。arXiv:2610.25285v1 首次公開於 2026-10-18，符合年份門檻，所附原文未確認正式出版資訊。§2.1 與 Algorithm 1 明確將具有症狀語義的內部表徵透過 symptom penalty 納入分類模型的訓練目標。§6 報告完整模型的五折平均驗證準確率為 75.67% ± 3.62%，但未提供移除 symptom penalty 的分類結果或其他可判定改善的量化對照。§5 與 Algorithm 2 另以內部表徵參數化 SDE，並獨立求解模擬控制問題。Table 1 僅列最佳化後的成本與個別參數，未列同一受試者介入前的成本或其他控制策略的比較結果。Fig. 2、Fig. 4 僅呈現兩個個案的介入前後影像，依 G10 不足以證明資料集層級的控制效果。Algorithm 3 的 saliency 與影像門檻僅用於視覺化。各設定均有可重用元件，但未建立具充分效果證據的完整 loop，因此依 criterion-2 列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.25285v1&quot;,
+    &quot;source_sha256&quot;: &quot;f903ac8bbf52c582ba4bbce692fdd6ae11b4977728430916c2d69d70ef5cdabb&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2610.25285v1&quot;,
+    &quot;research_purpose&quot;: &quot;研究如何透過 fMRI 的內部表徵建立 ADHD 相關症狀的計算模型，並在模擬環境中評估 methylphenidate 相關控制策略是否能使症狀軌跡接近預設目標。研究定位為計算概念驗證，未提供臨床療效驗證。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

@@ -2,7 +2,7 @@
   &quot;id&quot;: &quot;2610.25351&quot;,
   &quot;title&quot;: &quot;Probing and Mitigating Hallucinations in Speech-augmented Language Models for Automatic Speech Recognition via Small Language Models&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.25351&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;excluded&quot;,
   &quot;history&quot;: [
     {
@@ -11,5 +11,242 @@
       &quot;former_loop_id&quot;: null
     }
   ],
-  &quot;source_note&quot;: &quot;因果中介僅作診斷；AudioSLM 的 CTC-Gate 與 cross-attention 為端到端訓練架構，非讀數決定（§2、§3）&quot;
+  &quot;source_note&quot;: &quot;因果中介僅作診斷；AudioSLM 的 CTC-Gate 與 cross-attention 為端到端訓練架構，非讀數決定（§2、§3）&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.25351&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;以 zero-ablation 量測 MHA、MLP、cross-attention 對 hallucinated tokens 的影響，分析跨模態 attention 分布，並提供 AudioSLM 的 CTC-Gate、cross-attention 架構及 LibriSpeech 上的 HER、WER 與元件消融結果。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;ASR hypothesis、經 reference transcription 對齊辨識的 hallucinated tokens，以及完整模型與指定元件輸出歸零後模型的逐 token 條件機率。&quot;,
+        &quot;output&quot;: &quot;各內部元件對 hallucinated tokens 的平均條件機率絕對差，作為 influence score。&quot;,
+        &quot;model&quot;: &quot;Vanilla-SLM 與 AudioSLM 的 MHA、MLP，以及 AudioSLM 新增的 cross-attention。&quot;,
+        &quot;timing&quot;: &quot;模型產生轉錄結果後進行離線 causal mediation analysis。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2 式（5）、§4.2 圖 4（L54–60、L64、L138）。Vanilla-SLM 移除 MHA 的影響大於移除 MLP。AudioSLM 的 influence score 依序為 MHA、cross-attention、MLP。原文文字未提供圖中各層的精確數值。&quot;,
+        &quot;missing&quot;: &quot;influence score 未用來決定後續介入的元件、位置或強度。量測以已辨識的 hallucinated tokens 為對象，未報依分數介入後的轉錄控制結果，依 G10 屬診斷。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Vanilla-SLM 的 MHA attention weights，以及依 reference transcription 對齊區分的 hallucinated 與 non-hallucinated words。&quot;,
+        &quot;output&quot;: &quot;各層分配給 audio tokens 與 text tokens 的平均 attention weights，依各自序列長度正規化。&quot;,
+        &quot;model&quot;: &quot;Vanilla-SLM 的 Transformer MHA，語音與文字模態。&quot;,
+        &quot;timing&quot;: &quot;轉錄後依 token 類別進行離線分組分析。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.2 圖 5（L71、L139）。non-hallucinated words 在較深層逐漸增加對 audio tokens 的注意力。hallucinated words 在各層均明顯偏向 text tokens。圖說指出陰影為跨 heads 的 standard error。&quot;,
+        &quot;missing&quot;: &quot;統計結果未直接決定 AudioSLM 的 gate、attention 修改量或介入層集合。依 G11 僅支持設計動機及行為診斷。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;connector 輸出的 audio tokens，以及以 reference transcription 的 CTC objective 學得的逐時間位置 vocabulary logits。&quot;,
+        &quot;output&quot;: &quot;CTC-Gate 產生逐元素 gating vectors，調整 audio tokens 並經 SwiGLU 輸出融合後的連續表示。&quot;,
+        &quot;model&quot;: &quot;AudioSLM 的 Whisper-large-v2 衍生 audio encoder、connector、CTC module、CTC-Gate 與 SmolLM2 backbone。&quot;,
+        &quot;timing&quot;: &quot;以 CTC objective 學得 alignment features，於模型前向計算中融合聲音表示。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3 圖 3、式（6）–（10）、§4.2 表 1（L62–90、L106–140）。Dev-clean 上完整 AudioSLM 的 HER 為 8.69%、INS 為 0.74%，w/o CTC-Gate 的 HER 為 14.67%、INS 為 1.52%。&quot;,
+        &quot;missing&quot;: &quot;CTC 的監督目標為 ASR transcription。原文未提供獨立性質標籤、讀數直接加入最終控制分數的公式，或證實獨立固定統計決策作用的消融。依 G07，學得的 gate 不構成合格 interpretability readout。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Transformer block 的 MHA contextualized representations 與 audio tokens。&quot;,
+        &quot;output&quot;: &quot;cross-attention 將聲音資訊融合至送入 MLP 的中間表示。&quot;,
+        &quot;model&quot;: &quot;AudioSLM 的 Transformer block，在 MHA 與 MLP 之間加入 cross-attention。&quot;,
+        &quot;timing&quot;: &quot;§3 描述訓練 cross-attention 參數並凍結其餘參數，於 Transformer 前向計算中執行跨模態融合。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3 式（11）–（12）、§4.2 表 1（L91–100、L106–130、L140）。Dev-clean 上完整 AudioSLM 的 HER 為 8.69%、INS 為 0.74%，w/o CA 的 HER 為 11.96%、INS 為 3.50%。&quot;,
+        &quot;missing&quot;: &quot;原文未依 influence score 或 attention 統計選擇插入位置、啟用條件或權重。標準 cross-attention 運算與移除整個模組的設計消融，未建立讀數驅動的介入。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;LibriSpeech train-clean-100、dev-clean、dev-other、test-clean、test-other，以及 ASR hypotheses 與 reference transcriptions。&quot;,
+        &quot;output&quot;: &quot;HER、CORR、SUB、DEL、INS、WER，以及不同 backbone 規模的任務表現比較。&quot;,
+        &quot;model&quot;: &quot;Vanilla-SLM、AudioSLM 的 SmolLM2-135M、360M、1.7B 設定，以及 CTC、RNN-T、CTC-Atten、LLM-Guided Decoder 對照。&quot;,
+        &quot;timing&quot;: &quot;完成訓練後以 beam size 5 進行推論，評估實際轉錄結果。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2 式（1）、§4.1–4.2 表 1–2（L33–38、L103–201）。表 1 的 Dev-clean 上，Vanilla-SLM 與 AudioSLM 的 HER 分別為 52.01%、8.69%，INS 為 3.69%、0.74%，CORR 為 94.58%、94.16%，SUB 為 4.78%、5.20%，DEL 為 0.63%、0.64%。表 2 依 dev-clean、dev-other、test-clean、test-other 順序，Vanilla-SLM 135M 的 WER 為 9.11%、13.75%、10.82%、13.93%，AudioSLM 135M 為 6.58%、12.29%、7.11%、11.92%，360M 為 5.79%、10.69%、6.04%、11.07%，1.7B 為 4.69%、8.75%、4.71%、10.21%。LLM-Guided Decoder 為 6.20%、16.50%、6.70%、16.90%。§4.2 另報 AudioSLM 的 Dev-clean HER 隨規模由 135M、360M 至 1.7B 升為 8.69%、10.64%、12.76%。&quot;,
+        &quot;missing&quot;: &quot;表 1、表 2 驗證架構與模型規模的效果，未驗證診斷讀數驅動的介入。另依式（1），HER 的分母為 reference tokens，且正文將 hallucination 定義為 insertion error 的子集，但表 1 各設定的 HER 均高於 INS。原文未交代可調和兩者的計算差異，故保留原報百分比，不自行換算。§5 將 training-free decoding 緩解方法列為未來工作，本文未實作驗證。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;診斷實驗已有內部讀數，缺少依讀數決定並實施改善的控制流程。AudioSLM 已有介入及任務結果，但 CTC logits 來自 ASR 任務監督，gate 由學得映射產生，cross-attention 的插入位置亦未由量化診斷結果決定。原文未驗證同一設定中由合格讀數驅動的介入及其效果。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;pi&quot;,
+      &quot;U&quot;,
+      &quot;E&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.08&quot;,
+        &quot;relation&quot;: &quot;診斷元件相符&quot;,
+        &quot;reason&quot;: &quot;§2 式（5）逐一將內部元件輸出歸零，量測原模型與移除元件後模型對 hallucinated tokens 給出的條件機率絕對差。圖 4 比較元件影響，未將所得分數用於後續介入決策。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;診斷元件相符&quot;,
+        &quot;reason&quot;: &quot;§4.2 圖 5 將 MHA 的 audio 與 text attention weights 跨 heads 平均並依各自序列長度正規化。此統計用於解釋 hallucination，未進入 AudioSLM 的控制公式。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/ablate&quot;,
+        &quot;relation&quot;: &quot;診斷操作相符&quot;,
+        &quot;reason&quot;: &quot;§2 的 zero-ablation 確實停用指定元件的輸出，但用途為估計元件影響，缺少依該估計執行的後續改善。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/scale / mask / reweight&quot;,
+        &quot;relation&quot;: &quot;操作部分相符&quot;,
+        &quot;reason&quot;: &quot;§3 式（9）以 gating vectors 逐元素調整 audio tokens，並經 SwiGLU 產生更新後的表示。其控制值來自以任務目標學得的映射，未符合 G07 的獨立讀數要求。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/forward activation&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;CTC-Gate 調整既有 audio tokens 的連續表示，cross-attention 更新 MHA 與 MLP 之間的表示。這些作用位置可供對照，但沒有合格讀數決定其寫入。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M1/attention&quot;,
+        &quot;relation&quot;: &quot;讀取位置相符&quot;,
+        &quot;reason&quot;: &quot;圖 5 直接分析 Vanilla-SLM 各 Transformer block 的 MHA attention weights，用於比較 hallucinated 與 non-hallucinated words 的跨模態注意力分布。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 9,
+        &quot;line_end&quot;: 9,
+        &quot;quote&quot;: &quot;arXiv:2610.25351v1 [eess.AS] 18 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 14,
+        &quot;line_end&quot;: 14,
+        &quot;quote&quot;: &quot;Probing and Mitigating Hallucinations in Speech-augmented Language Models for Automatic Speech Recognition via Small Language Models&quot;
+      },
+      {
+        &quot;line_start&quot;: 33,
+        &quot;line_end&quot;: 33,
+        &quot;quote&quot;: &quot;the ratio of the hallucinated tokens to the total number of reference (ground-truth) tokens&quot;
+      },
+      {
+        &quot;line_start&quot;: 54,
+        &quot;line_end&quot;: 54,
+        &quot;quote&quot;: &quot;We employ a knockout strategy through zero-ablation to selectively neutralize a target component&quot;
+      },
+      {
+        &quot;line_start&quot;: 60,
+        &quot;line_end&quot;: 60,
+        &quot;quote&quot;: &quot;A high influence score indicates that&quot;
+      },
+      {
+        &quot;line_start&quot;: 65,
+        &quot;line_end&quot;: 65,
+        &quot;quote&quot;: &quot;with the reference transcription&quot;
+      },
+      {
+        &quot;line_start&quot;: 81,
+        &quot;line_end&quot;: 81,
+        &quot;quote&quot;: &quot;CTC-Gated module produces refined audio tokens via element-wise gating and a Swish-Gated Linear Unit (SwiGLU) layer&quot;
+      },
+      {
+        &quot;line_start&quot;: 90,
+        &quot;line_end&quot;: 90,
+        &quot;quote&quot;: &quot;followed by a sigmoid activation&quot;
+      },
+      {
+        &quot;line_start&quot;: 91,
+        &quot;line_end&quot;: 91,
+        &quot;quote&quot;: &quot;the cross-attention layer is inserted between the MHA module and the MLP module.&quot;
+      },
+      {
+        &quot;line_start&quot;: 103,
+        &quot;line_end&quot;: 103,
+        &quot;quote&quot;: &quot;We used the train-clean-100 subset for training, while evaluating on the dev-clean/other and test-clean/other sets.&quot;
+      },
+      {
+        &quot;line_start&quot;: 105,
+        &quot;line_end&quot;: 105,
+        &quot;quote&quot;: &quot;without any CTC-related components or cross-attention layers.&quot;
+      },
+      {
+        &quot;line_start&quot;: 106,
+        &quot;line_end&quot;: 106,
+        &quot;quote&quot;: &quot;Table 1: Detailed ASR Performance and hallucination error rates (HER%) of SLMs on the Dev-clean.&quot;
+      },
+      {
+        &quot;line_start&quot;: 125,
+        &quot;line_end&quot;: 125,
+        &quot;quote&quot;: &quot;-w/o CA&quot;
+      },
+      {
+        &quot;line_start&quot;: 130,
+        &quot;line_end&quot;: 130,
+        &quot;quote&quot;: &quot;11.96&quot;
+      },
+      {
+        &quot;line_start&quot;: 131,
+        &quot;line_end&quot;: 131,
+        &quot;quote&quot;: &quot;-w/o CTC-Gate&quot;
+      },
+      {
+        &quot;line_start&quot;: 136,
+        &quot;line_end&quot;: 136,
+        &quot;quote&quot;: &quot;14.67&quot;
+      },
+      {
+        &quot;line_start&quot;: 138,
+        &quot;line_end&quot;: 138,
+        &quot;quote&quot;: &quot;the removal of MHA modules results to a larger impact than that of MLP modules.&quot;
+      },
+      {
+        &quot;line_start&quot;: 139,
+        &quot;line_end&quot;: 139,
+        &quot;quote&quot;: &quot;weights assigned to audio and text tokens are averaged across heads and normalized by their respective sequence lengths.&quot;
+      },
+      {
+        &quot;line_start&quot;: 139,
+        &quot;line_end&quot;: 139,
+        &quot;quote&quot;: &quot;attention weights for hallucinated words are overwhelmingly skewed toward text tokens across all Transformer blocks&quot;
+      },
+      {
+        &quot;line_start&quot;: 140,
+        &quot;line_end&quot;: 140,
+        &quot;quote&quot;: &quot;compared to Vanilla-SLM, AudioSLM significantly reduces the HER from 52.01% to 8.69%&quot;
+      },
+      {
+        &quot;line_start&quot;: 140,
+        &quot;line_end&quot;: 140,
+        &quot;quote&quot;: &quot;the removal of either leads to an increase in HER compared to AudioSLM.&quot;
+      },
+      {
+        &quot;line_start&quot;: 141,
+        &quot;line_end&quot;: 141,
+        &quot;quote&quot;: &quot;Table 2: ASR Performance (WER%) of AudioSLM and Comparative Methods on the LibriSpeech-100 Dataset.&quot;
+      },
+      {
+        &quot;line_start&quot;: 183,
+        &quot;line_end&quot;: 183,
+        &quot;quote&quot;: &quot;10.82&quot;
+      },
+      {
+        &quot;line_start&quot;: 184,
+        &quot;line_end&quot;: 184,
+        &quot;quote&quot;: &quot;13.93&quot;
+      },
+      {
+        &quot;line_start&quot;: 190,
+        &quot;line_end&quot;: 190,
+        &quot;quote&quot;: &quot;11.92&quot;
+      },
+      {
+        &quot;line_start&quot;: 201,
+        &quot;line_end&quot;: 201,
+        &quot;quote&quot;: &quot;the HER(%) for AudioSLM on Dev-clean rises from 8.69 to 10.64 and 12.76 as the backbone scales from 135M to 360M and 1.7B, respectively.&quot;
+      },
+      {
+        &quot;line_start&quot;: 203,
+        &quot;line_end&quot;: 203,
+        &quot;quote&quot;: &quot;In future work, we plan to investigate training-free methods to suppress hallucinations via decoding strategies&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文一致。首頁確認 arXiv:2610.25351v1 首次公開於 2026-10-18，符合年份門檻。所附原文未確認正式出版資訊。§2、§4.2 的 zero-ablation 與 attention 統計提供可重用的 hallucination 診斷讀數，但未依其數值選定介入位置、對象或強度，依 G10、G11 屬診斷與設計動機。§3 的 CTC-Gate 以 ASR transcription 目標訓練的 CTC logits 和 audio tokens 經學得映射產生 gate，未提供獨立的 hallucination、錯誤或其他讀數性質標籤。cross-attention 則是固定插入 Transformer block 的架構元件。依 G06、G07，兩者均未建立合格讀數驅動的介入。表 1、表 2 確實量到 HER 與 WER 改善，但無法將改善連結至前述診斷讀數。主方法依 criterion-4 不立正式列，診斷設定另符合 criterion-2。因具體診斷方法、介入元件與量化對照均可重用，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.25351v1&quot;,
+    &quot;source_sha256&quot;: &quot;3c5893eeb0b298a03ad744109cd228662f1c6b679ca335786995e719e49f4f84&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2610.25351v1&quot;,
+    &quot;research_purpose&quot;: &quot;探討 speech-augmented language models 在 ASR 中產生 hallucinations 的內部成因，並以 CTC alignment features 和 cross-attention 加強聲音與文字的對齊，降低虛構轉錄內容，同時評估辨識效能及 backbone 規模的影響。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

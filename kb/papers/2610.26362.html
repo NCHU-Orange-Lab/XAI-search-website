@@ -2,8 +2,276 @@
   &quot;id&quot;: &quot;2610.26362&quot;,
   &quot;title&quot;: &quot;GAIDA: Generative AI for Human-in-the-Loop Document Annotation&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.26362&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.26362&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;GAIDA 的模組化文件標註流程、OCR 結果正規化、依預測錯誤修訂 prompt、人工修正與核准介面、分階段人工耗時評測，以及 AraReceipt 阿拉伯文收據資料集。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;掃描表單或收據影像，以及 OCR 回傳的 bounding box、轉錄文字與 confidence。&quot;,
+        &quot;output&quot;: &quot;統一影像相對座標格式的文字區域與轉錄結果，移除缺少文字或座標無效的偵測項目，供人工修正。&quot;,
+        &quot;model&quot;: &quot;文件影像模態。GAIDA 整合 Tesseract、EasyOCR 與 PaddleOCR，量化實驗採 PaddleOCR。&quot;,
+        &quot;timing&quot;: &quot;推論時執行 OCR 與格式正規化，於人工建立或修正文件區域及轉錄文字時提供協助。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1–3.2、§4.1–4.3、表 2–4（L159–191、L260–265、L281–287、L304–327、L346–370）。表 3 以 IoU ≥ 0.5 配對，FUNSD 與 WildReceipt 的 Precision 分別為 65.00%、83.88%，Recall 為 73.00%、75.80%，配對區域 Mean IoU 為 75.00%、76.50%，CER 為 8.60%、6.70%。表 4 的每張影像平均時間採分:秒，FUNSD 50 張由純人工 13:30 降至輔助 3:37，減少 73.2%。WildReceipt 20 張由 8:49 降至 1:41，減少 80.9%。&quot;,
+        &quot;missing&quot;: &quot;OCR confidence 雖由介面回傳，原文未記載以它或其他內部訊號決定人工審閱、區域選擇或模型介入。格式檢查只依輸出文字及座標有效性執行。作者明示未進行三種 OCR 引擎的正式量化比較。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;FUNSD 的 ground-truth OCR 區域、轉錄文字、共同 rule-based prompt 與四個 LLM 的預測標籤。&quot;,
+        &quot;output&quot;: &quot;依 Macro F1 選定 Llama 4 Maverick，供後續 prompt 比較與語義標註計時使用。&quot;,
+        &quot;model&quot;: &quot;GPT-OSS 20B、GPT-OSS 120B、Llama 3.3 70B、Llama 4 Maverick，使用文字及以座標表示的文件配置資訊。&quot;,
+        &quot;timing&quot;: &quot;離線比較模型，先於後續 prompt 實驗完成選擇。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.3、§4.1–4.2、§4.4、表 5（L193–200、L287–302、L328–333、L379–391）。共同 rule-based prompt 下，Micro F1／Macro F1 分別為 GPT-OSS 20B 40.57%／39.15%、GPT-OSS 120B 67.20%／56.38%、Llama 3.3 70B 72.43%／62.26%、Llama 4 Maverick 72.43%／63.77%。後兩者的 Micro F1 相同，Maverick 的 Macro F1 較高。&quot;,
+        &quot;missing&quot;: &quot;選擇訊號是以最終預測標籤及 benchmark 真值計算的任務指標，缺少合格模型內部讀數。每個模型與 prompt 組合只評估一次，未估計重複執行的變異。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;文件文字、區域座標、有效標籤集合、任務指示，以及初步預測中反覆出現的誤分類與類別歧義。&quot;,
+        &quot;output&quot;: &quot;三種 prompt 設定及其逐區域語義標籤，包含 label-definition、decision-order 與 dataset-refined prompt。&quot;,
+        &quot;model&quot;: &quot;Llama 4 Maverick，使用 FUNSD 與 WildReceipt 的 ground-truth OCR 區域和轉錄文字。&quot;,
+        &quot;timing&quot;: &quot;先人工檢視初步預測並修訂資料集專屬指示，再以各 prompt 執行推論。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.3、§4.4、§5、表 6（L201–208、L227–230、L392–423、L516–521）。依 label-definition、decision-order、dataset-refined 順序，FUNSD 的 Micro F1／Macro F1 為 74.23%／64.15%、70.80%／62.45%、78.86%／70.18%。WildReceipt 分別為 86.42%／77.15%、86.60%／77.41%、86.98%／77.36%。decision-order 在 FUNSD 兩項指標均低於 label-definition，在 WildReceipt 則取得最高 Macro F1。&quot;,
+        &quot;missing&quot;: &quot;dataset-refined prompt 的修訂依據是完成的分類輸出，依 G08 不符合 read.12。作者明示使用評測資料本身的錯誤修訂 prompt，缺少獨立開發切分與樣本外泛化驗證。其餘兩種 prompt 於評測前固定。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;相同的 ground-truth OCR 區域及轉錄文字、Llama 4 Maverick 搭配 dataset-refined prompt 產生的語義預標註，以及計時期間可見的 benchmark 真值。&quot;,
+        &quot;output&quot;: &quot;人工確認或修改後的語義標籤，以及達到指定真值所需的每張影像平均時間。&quot;,
+        &quot;model&quot;: &quot;Llama 4 Maverick 與 Label Studio 人工標註介面，輔助模型維持固定。&quot;,
+        &quot;timing&quot;: &quot;模型完成預標註後、匯出前，由人工逐區域確認或修正。純人工與輔助條件相隔一週，順序固定。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 圖 1、§3.1、§4.1、§4.5、§5、表 2、表 4（L140–143、L167–175、L249–280、L300–302、L366–371、L424–437、L500–515）。FUNSD 50 張的每張平均語義標註時間由純人工 1 分 53 秒降至輔助 36 秒，減少 68.1%。WildReceipt 20 張由 1 分 39 秒降至 26 秒，減少 73.7%。對應兩資料集的預標註 Micro F1 分別為 78.86%、86.98%。&quot;,
+        &quot;missing&quot;: &quot;人工依最終標籤與可見真值修正，缺少合格讀數。依 G10，已知真值下的修正時間不能直接證明獨立決策品質改善。作者明示採單一標註者及固定先後順序，熟悉效應可能放大時間收益。OCR 與語義標註分開計時，無法合併推估端到端節省比例。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;從 ReceiptSense 選出的 100 張阿拉伯文收據影像、阿拉伯文與混合文字 OCR 設定、由右至左書寫及語言專屬欄位的 prompt 設定。&quot;,
+        &quot;output&quot;: &quot;公開的 AraReceipt 資料集，含 4,609 個標註區域、25 個關鍵資訊類別及 Ignore 類別。&quot;,
+        &quot;model&quot;: &quot;PaddleOCR、Llama 4 Maverick 與 GAIDA 原有人工標註架構，未進行語言專屬微調。&quot;,
+        &quot;timing&quot;: &quot;跨語言應用時調整 OCR 與 prompt 設定，再執行完整的預標註、人工修正及匯出流程。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.6、§5、表 7（L438–460、L464–480、L522–524）。100 張影像平均每張有 46.1 ± 21.6 個標註區域，52.0% 的區域包含阿拉伯文字，43.6% 僅含數字，4.0% 為拉丁文字區域。端到端輔助標註平均每張 5 分 51 秒，合計約 10 小時。原有架構與實作邏輯維持不變。&quot;,
+        &quot;missing&quot;: &quot;設定調整依語言與文件格式需求進行，缺少合格內部讀數。作者明示未計時純人工阿拉伯文基準，無法估計相對效率收益。資料集由單一標註者完成，未提供標註者間一致性分析或使用該資料集訓練下游模型的效果。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;缺少來自受控模型內部計算或中間推理過程的合格 interpretability readout，以及由該讀數驅動的介入與效果驗證。作者明示輔助模型維持固定，人工修正用於匯出標註。英文計時實驗以可見真值為修正目標，無法證明獨立標註品質改善。阿拉伯文實驗另缺純人工計時基準。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§4.1、§4.4 依共同 rule-based prompt 下的 Macro F1 選擇後續實驗使用的 LLM。選擇依據為最終任務表現，無合格內部讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/optimize prompt&quot;,
+        &quot;relation&quot;: &quot;操作相近&quot;,
+        &quot;reason&quot;: &quot;§3.3 將初步預測中的反覆誤分類與類別歧義轉為 dataset-refined prompt 的規則。作者依最終輸出進行人工修訂，未建立由合格讀數驅動的 prompt 最佳化迴圈。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/input / context&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;§3.3 與表 6 的 prompt 變體改變 Llama 4 Maverick 接收的類別定義、判定順序與資料集專屬指示，直接作用於推論輸入。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.12&quot;,
+        &quot;relation&quot;: &quot;評讀形式相近，未符合定義&quot;,
+        &quot;reason&quot;: &quot;人工檢視的是 OCR 辨識結果及 LLM 完成的語義分類標籤。依 G08，這些最終任務輸出不屬於中間推理過程的語義評讀。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;view.02&quot;,
+        &quot;relation&quot;: &quot;工作流程相符&quot;,
+        &quot;reason&quot;: &quot;圖 1 與 §3.1 說明人工在 Label Studio 內修正並核准預標註後才匯出。這項人機協作流程可供參考，但缺少合格讀數驅動的模型控制。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;GAIDA: Generative AI for Human-in-the-Loop&quot;
+      },
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;Document Annotation&quot;
+      },
+      {
+        &quot;line_start&quot;: 43,
+        &quot;line_end&quot;: 43,
+        &quot;quote&quot;: &quot;arXiv:2610.26362v1  [cs.AI]  19 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 125,
+        &quot;line_end&quot;: 125,
+        &quot;quote&quot;: &quot;sisting models fixed and instead decomposes where human effort is spent&quot;
+      },
+      {
+        &quot;line_start&quot;: 155,
+        &quot;line_end&quot;: 155,
+        &quot;quote&quot;: &quot;LLM inference produce editable pre-annotations that a human inspects, corrects,&quot;
+      },
+      {
+        &quot;line_start&quot;: 170,
+        &quot;line_end&quot;: 170,
+        &quot;quote&quot;: &quot;the annotator reviews and corrects the regions, transcriptions, and labels before&quot;
+      },
+      {
+        &quot;line_start&quot;: 178,
+        &quot;line_end&quot;: 178,
+        &quot;quote&quot;: &quot;Each OCR engine returns a set of regions&quot;
+      },
+      {
+        &quot;line_start&quot;: 182,
+        &quot;line_end&quot;: 182,
+        &quot;quote&quot;: &quot;pace from recognized text, and discards detections with missing text or invalid&quot;
+      },
+      {
+        &quot;line_start&quot;: 207,
+        &quot;line_end&quot;: 207,
+        &quot;quote&quot;: &quot;review of preliminary predictions. Recurring misclassifications and ambiguous&quot;
+      },
+      {
+        &quot;line_start&quot;: 208,
+        &quot;line_end&quot;: 208,
+        &quot;quote&quot;: &quot;label distinctions were identified from the model outputs and translated into&quot;
+      },
+      {
+        &quot;line_start&quot;: 228,
+        &quot;line_end&quot;: 228,
+        &quot;quote&quot;: &quot;rors observed on the evaluated data rather than a held-out development split,&quot;
+      },
+      {
+        &quot;line_start&quot;: 251,
+        &quot;line_end&quot;: 251,
+        &quot;quote&quot;: &quot;dition, the annotator worked toward the visible benchmark ground truth and&quot;
+      },
+      {
+        &quot;line_start&quot;: 255,
+        &quot;line_end&quot;: 255,
+        &quot;quote&quot;: &quot;was timed until producing a matching annotation; final quality is thus matched&quot;
+      },
+      {
+        &quot;line_start&quot;: 263,
+        &quot;line_end&quot;: 263,
+        &quot;quote&quot;: &quot;assisted-OCR ✓ ✗ Regions, transcriptions Validate, correct regions/text.&quot;
+      },
+      {
+        &quot;line_start&quot;: 265,
+        &quot;line_end&quot;: 265,
+        &quot;quote&quot;: &quot;assisted-labeling ✗ ✓ Labels Validate, correct labels.&quot;
+      },
+      {
+        &quot;line_start&quot;: 299,
+        &quot;line_end&quot;: 299,
+        &quot;quote&quot;: &quot;the prompt experiments because it achieved the highest Macro F1 under the&quot;
+      },
+      {
+        &quot;line_start&quot;: 328,
+        &quot;line_end&quot;: 328,
+        &quot;quote&quot;: &quot;Semantic pre-annotation is evaluated on the ground-truth OCR regions and&quot;
+      },
+      {
+        &quot;line_start&quot;: 357,
+        &quot;line_end&quot;: 357,
+        &quot;quote&quot;: &quot;Transcription CER ↓ 8.60% 6.70%&quot;
+      },
+      {
+        &quot;line_start&quot;: 366,
+        &quot;line_end&quot;: 366,
+        &quot;quote&quot;: &quot;Table 4. Manual vs. assisted annotation time per image, by pipeline stage (mm:ss), for&quot;
+      },
+      {
+        &quot;line_start&quot;: 370,
+        &quot;line_end&quot;: 370,
+        &quot;quote&quot;: &quot;OCR / transcription FUNSD (n = 50) 13:30 3:37 73.2% WildReceipt (n = 20) 8:49 1:41 80.9%&quot;
+      },
+      {
+        &quot;line_start&quot;: 371,
+        &quot;line_end&quot;: 371,
+        &quot;quote&quot;: &quot;Semantic labeling FUNSD (n = 50) 1:53 0:36 68.1% WildReceipt (n = 20) 1:39 0:26 73.7%&quot;
+      },
+      {
+        &quot;line_start&quot;: 387,
+        &quot;line_end&quot;: 387,
+        &quot;quote&quot;: &quot;Model Micro F1 (%) Macro F1 (%)&quot;
+      },
+      {
+        &quot;line_start&quot;: 390,
+        &quot;line_end&quot;: 390,
+        &quot;quote&quot;: &quot;Llama 3.3 70B 72.43 62.26&quot;
+      },
+      {
+        &quot;line_start&quot;: 391,
+        &quot;line_end&quot;: 391,
+        &quot;quote&quot;: &quot;Llama 4 Maverick 72.43 63.77&quot;
+      },
+      {
+        &quot;line_start&quot;: 405,
+        &quot;line_end&quot;: 405,
+        &quot;quote&quot;: &quot;Label-definition prompt 74.23 64.15&quot;
+      },
+      {
+        &quot;line_start&quot;: 406,
+        &quot;line_end&quot;: 406,
+        &quot;quote&quot;: &quot;Decision-order prompt 70.80 62.45&quot;
+      },
+      {
+        &quot;line_start&quot;: 407,
+        &quot;line_end&quot;: 407,
+        &quot;quote&quot;: &quot;Dataset-refined prompt 78.86 70.18&quot;
+      },
+      {
+        &quot;line_start&quot;: 410,
+        &quot;line_end&quot;: 410,
+        &quot;quote&quot;: &quot;Decision-order prompt 86.60 77.41&quot;
+      },
+      {
+        &quot;line_start&quot;: 411,
+        &quot;line_end&quot;: 411,
+        &quot;quote&quot;: &quot;Dataset-refined prompt 86.98 77.36&quot;
+      },
+      {
+        &quot;line_start&quot;: 432,
+        &quot;line_end&quot;: 432,
+        &quot;quote&quot;: &quot;Because the annotator corrected each image toward visible ground truth&quot;
+      },
+      {
+        &quot;line_start&quot;: 446,
+        &quot;line_end&quot;: 446,
+        &quot;quote&quot;: &quot;rations were retained without language-specific fine-tuning.&quot;
+      },
+      {
+        &quot;line_start&quot;: 460,
+        &quot;line_end&quot;: 460,
+        &quot;quote&quot;: &quot;since no manual Arabic baseline was timed, this is an assisted cost only.&quot;
+      },
+      {
+        &quot;line_start&quot;: 468,
+        &quot;line_end&quot;: 468,
+        &quot;quote&quot;: &quot;Annotated regions 4,609 Prod_price_value 466&quot;
+      },
+      {
+        &quot;line_start&quot;: 511,
+        &quot;line_end&quot;: 511,
+        &quot;quote&quot;: &quot;Stage-specific timing. OCR and semantic labeling were timed independently,&quot;
+      },
+      {
+        &quot;line_start&quot;: 517,
+        &quot;line_end&quot;: 517,
+        &quot;quote&quot;: &quot;rors observed on the evaluated FUNSD and WildReceipt sets; their scores&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。arXiv:2610.26362v1 首次公開於 2026-10-19，符合年份門檻，未確認正式出版資訊。GAIDA 提供可重用的 OCR、LLM 預標註、人工修正及分階段計時流程。RQ1 的 OCR 輔助使用辨識結果，未見內部讀數驅動介入。RQ2 依最終標籤的 Macro F1 選擇模型，並依最終預測錯誤修改 prompt，依 G04、G08 不構成合格讀數。RQ3 的人工修正以可見的 benchmark ground truth 為目標，依 G10 亦不構成合格控制實驗。RQ4 僅調整語言相關設定並建置 AraReceipt，未以模型內部讀數決定改動。全文沒有合格 loop，依 criterion-1 列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.26362v1&quot;,
+    &quot;source_sha256&quot;: &quot;30dba25a44a810d814b13d7223db269312af2c1398400e16ac9e5b5ac44aa1fa&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2610.26362v1&quot;,
+    &quot;research_purpose&quot;: &quot;研究 OCR 與 LLM 預標註能否減少文件區域建立、文字轉錄及語義標註所需的人工時間，評估模型與 prompt 選擇對預標註品質的影響，並檢驗相同架構能否透過設定調整支援阿拉伯文收據標註。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.12.html">查有 read.12 · 評讀模型推理或內部輸出 的正式 loop</a></p></main></html>

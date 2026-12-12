@@ -2,8 +2,274 @@
   &quot;id&quot;: &quot;2610.25317&quot;,
   &quot;title&quot;: &quot;Atoms, Not Knowledge: What Production-Scale Addressed-Memory Writes Deposit&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.25317&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.25317&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;Addressed-memory 局部參數寫入與還原、OAW 保留約束、slot isolation、gate／value 診斷，以及區分單跳檢索、雙跳組合、獨立檢索基準與 lexical-distortion floor 的分層評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;待寫入事實的 token 序列、指定答案、原始記憶表及其 deterministic hash 地址。&quot;,
+        &quot;output&quot;: &quot;局部更新後的記憶表參數、指定答案的首個 token 排名、未相關輸入的保留結果與還原結果。&quot;,
+        &quot;model&quot;: &quot;文字模型。受控實驗使用附加 engram layers 的模型，生產規模實驗使用 Qwen3.8-Flash-Next-FP8 與 DeepSeek-V4.1-Flash。&quot;,
+        &quot;timing&quot;: &quot;部署前針對特定事實進行 post-hoc 編輯，評測後還原記憶表列。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3、§7、§10、表 3（L98–118、L209–243、L341–347）。Qwen 的 132 個獨立重設目標中，93 個由未居首位提升至首位，39 個原已居首位，失敗與 FP8 clipping 均為 0。相同逐目標迭代次數下，Adam 的 24 個目標中有 13 個原未居首位，13 個均提升至首位。SPSA 的 12 個目標中有 4 個原未居首位，2 個提升至首位。兩組目標數與初始狀態不同。表 3 的重新推論為 52/52 成功，其中 24 個為新提升，原始 26 個目標的基準排名全部吻合。DeepSeek 的修正目標由排名 1 升至 0，兩個反事實目標未升至首位。&quot;,
+        &quot;missing&quot;: &quot;未以獨立的內部重要度、因果定位或其他合格讀數選擇記憶表列。原生 hash 地址與一般目標最佳化不足以成立正式迴路。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;不同 readout 寬度、backbone 預訓練程度、gate 可訓練性及固定寫入預算。&quot;,
+        &quot;output&quot;: &quot;指定答案在測試 prompt 下排名第一的 write coverage。&quot;,
+        &quot;model&quot;: &quot;283M、779M、1.7B 與 7B 受控文字模型。&quot;,
+        &quot;timing&quot;: &quot;先指定模型架構、checkpoint 或 gate 條件，再執行局部寫入及評測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4–5、表 1–2、圖 1（L119–137、L141–174、L190–193）。283M 在 bias 4.0 下，full-width 與 narrow 分別為 146/150、68/150。預訓練不足的 7B 分別為 8/150、1/150。凍結 gate 的最強設定為 0/150，可訓練 gate 在三個 seeds 分別為 145/150、143/150、143/150。779M 固定 2,500 步寫入的六個 checkpoint 分別為 4、8、48、52、56、63 個成功目標，分母均為 150。&quot;,
+        &quot;missing&quot;: &quot;各條件由研究設計指定。未報告將先前的內部量測用於選定某次實際寫入的架構、gate 或參數範圍。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;不同數量的待寫入事實、固定寫入預算、三種 prompt 形式及地址重疊情形。&quot;,
+        &quot;output&quot;: &quot;不同負載下的 write coverage、答案排名及未相關輸入的分布變化。&quot;,
+        &quot;model&quot;: &quot;生產規模的 addressed-memory 文字模型。&quot;,
+        &quot;timing&quot;: &quot;分別完成各負載條件的寫入後，使用 150 個 probes 評測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §6、圖 2（L175–186、L194–208）。寫入 50、100、200、500、1,000 個事實時，coverage 依序為 98.0%、76.0%、64.7%、38.0%、12.7%，答案排名中位數依序為 0、0、0、1、4。指數模型的 R² 為 0.98，budget-threshold 模型為 0.93。正文認為純地址碰撞不足以解釋衰減，並保留預算稀釋與寫入干擾的機制問題。圖 2 圖說則將衰減歸因於地址碰撞，兩處解釋不一致。&quot;,
+        &quot;missing&quot;: &quot;負載曲線屬事後評測，未用於驅動實際預算調整或寫入選擇。衰減的具體因果機制亦未確立。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Anchor inputs 上各記憶模組的寫入前參考 residual、編輯期間的輸出 residual，以及 anchor pool 的記憶表地址。&quot;,
+        &quot;output&quot;: &quot;OAW 的輸出偏移懲罰項，或 slot isolation 的可更新記憶表列集合。&quot;,
+        &quot;model&quot;: &quot;受控文字模型的 addressed-memory 模組及其可編輯參數。&quot;,
+        &quot;timing&quot;: &quot;在局部編輯期間套用保留約束，於相同預算下進行消融比較。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3、§10（L112–115、L328–336）。作者報告最強 anchor weight 下 OAW 降低量測到的偏移，且未降低目標 coverage。Slot isolation 避免 anchor pool 受損，但降低有效寫入容量。兩者均未改變組合能力。原文未列各組偏移量、coverage 或容量的數字。&quot;,
+        &quot;missing&quot;: &quot;OAW 雖具 read.10 對應的內部統計及直接寫入目標，作者僅將其列為防護消融，缺主要設定的獨立量化比較。Slot isolation 另缺合格讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;50 組由三個實體組成的合成事實鏈、各跳檢索結果、雙跳查詢與主體錯配查詢。&quot;,
+        &quot;output&quot;: &quot;單跳成功數、雙跳成功數、獨立檢索預期值與 lexical-distortion floor。&quot;,
+        &quot;model&quot;: &quot;124M 受控文字模型，另以 779M、283M 模型家族及不同記憶負載評估。&quot;,
+        &quot;timing&quot;: &quot;完成事實鏈寫入後，以三個 writing seeds 及不同預訓練程度和負載進行分層評測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §8–9、表 4–5、圖 3（L244–276、L301–321）。表 4 三個 seeds 的雙跳成功數為 12/50、13/50、14/50，平均 13.0/50（26%）。表列獨立基準平均 12.8/50（26%），正文及摘要則寫 25%。錯配對照平均 7.3/50（15%）。表 5 在寫入 12、25、50、100 條鏈時，雙跳成功數依序為 6、3、15、12，獨立基準為 1.9、2.4、5.4、13.5，錯配對照為 10、7、6、8。50 條鏈的觀察值高於獨立基準，作者的結論是跨負載未見一致的額外組合效益，不能解讀為各組觀察值均低於基準。&quot;,
+        &quot;missing&quot;: &quot;此元件提供可重用的負結果與對照設計。各項分數均用於評測，未決定任何後續模型介入。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;寫入前後的 gate activation、單跳及雙跳查詢，以及是否在 prompt 明示中介實體的實驗條件。&quot;,
+        &quot;output&quot;: &quot;Gate／value 路徑診斷與明示中介實體對雙跳成功率的影響。&quot;,
+        &quot;model&quot;: &quot;124M 受控文字模型及生產規模記憶模型。&quot;,
+        &quot;timing&quot;: &quot;寫入後量測內部狀態，再比較預先指定的查詢條件。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §10–11、§13、附錄 A（L322–327、L348–356、L386–397、L455–457）。§10 報告生產規模的 12 次同預算寫入中 gate 值保持相同，例示 0.3768 → 0.3768。§11 在 seed 777 下，明示中介實體為 27/50（54%），隱含雙跳為 13/50（26%），差 28 個百分點。各類查詢的平均 gate activation 為 0.95 至 1.0。附錄 A 將直接 gate instrumentation 限定於受控模型，生產規模則依寫入路徑的不對稱性判讀，故不將兩者視為相同的量測。&quot;,
+        &quot;missing&quot;: &quot;Gate 量測僅供事後診斷，未觸發 prompt 修改。明示中介實體是實驗對照，未驗證依模型內部讀數自動選擇中介實體並串接查詢的流程。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;六條含多個 token 答案的雙跳事實鏈，每條包含兩個事實，以及單跳、雙跳與明示中介實體的生成查詢。&quot;,
+        &quot;output&quot;: &quot;首個 token 排名、完整中介實體生成及第二跳與雙跳生成結果。&quot;,
+        &quot;model&quot;: &quot;Qwen3.8-Flash-Next-FP8 的生產規模記憶表。&quot;,
+        &quot;timing&quot;: &quot;完成附錄的局部寫入後，分別評估首個 token 與完整生成內容。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §7、§14、附錄 A（L224–227、L401–404、L441–454）。12 次寫入的首個 token 均達排名 0，六條鏈均成功還原。第一跳有 3/6 完整生成寫入的中介實體，另有 1/6 部分生成。第二跳及雙跳在六條鏈中均受到 backbone 原有偏好壓制，明示中介實體的對照亦未成功。這與受控 124M 模型的明示條件結果不同。&quot;,
+        &quot;missing&quot;: &quot;此為附錄補充的生成層級負結果，缺讀數驅動的介入。不能由首個 token 排名提升推定完整答案已成功寫入或可供組合。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;主要寫入流程缺少實際決定介入的合格 interpretability readout。OAW 有內部偏移讀數及保留效果描述，但僅見正文消融敘述，缺獨立主要量化比較。Gate 讀數未用於控制寫入或重新提示。作者建議的自動串接檢索流程未提供完整實作與評測結果。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;pi&quot;,
+      &quot;U&quot;,
+      &quot;E&quot;,
+      &quot;scope&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;M2/model parameters&quot;,
+        &quot;label_zh&quot;: &quot;模型參數&quot;,
+        &quot;description_zh&quot;: &quot;介入直接修改模型內部的可訓練參數，包含權重、偏置及參數化記憶表中的向量。本文的寫入位置為模型內建的 addressed-memory 表列。&quot;,
+        &quot;relation&quot;: &quot;操作位置相符&quot;,
+        &quot;reason&quot;: &quot;§3、§10 直接修改參數化記憶表的指定列，backbone 保持凍結。這些列屬模型本身的參數，與推論期間累積的外掛記憶庫有別。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/gradient update&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3、§7、§10 將 Adam 與 SPSA 用於一次局部編輯的 residual 最佳化，操作可對照 post-hoc 的 mech.04。最佳化方向本身未構成獨立讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.10&quot;,
+        &quot;relation&quot;: &quot;消融與診斷元件相符&quot;,
+        &quot;reason&quot;: &quot;§3、§10 的 OAW 比較 anchor inputs 上模組輸出 residual 與寫入前參考值，屬內部偏移統計。§10–11 的 gate activation 亦為內部統計。前者僅有消融結果，後者僅供診斷。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/becomes objective&quot;,
+        &quot;relation&quot;: &quot;僅消融設定相符&quot;,
+        &quot;reason&quot;: &quot;§10 的 OAW 將模組輸出偏移納入懲罰項，控制局部寫入對其他輸入的影響。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/loss term&quot;,
+        &quot;relation&quot;: &quot;僅消融設定相符&quot;,
+        &quot;reason&quot;: &quot;OAW 直接改變編輯目標中的保留約束。依 B15，若具備正式收錄條件，這類特定編輯請求的最佳化屬 post-hoc。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/scale / mask / reweight&quot;,
+        &quot;relation&quot;: &quot;操作相近&quot;,
+        &quot;reason&quot;: &quot;§10 的 slot isolation 排除與 anchor pool 共用的記憶表列，限制可更新參數。其選擇依據為 deterministic address 的集合關係，未證實有合格內部診斷讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/input / context&quot;,
+        &quot;relation&quot;: &quot;對照操作相符&quot;,
+        &quot;reason&quot;: &quot;§11 直接在 prompt 提供中介實體，量測模型使用已提供資訊的能力。此操作由實驗條件指定，未由 gate 或其他內部讀數觸發。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/re-prompt&quot;,
+        &quot;relation&quot;: &quot;用途相近&quot;,
+        &quot;reason&quot;: &quot;§11、§13 的明示中介實體對照與後續串接查詢構想可供重新提示研究參考。本文未驗證以內部讀數決定後續查詢的完整流程。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Atoms, Not Knowledge:&quot;
+      },
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;What Production-Scale Addressed-Memory Writes Deposit&quot;
+      },
+      {
+        &quot;line_start&quot;: 46,
+        &quot;line_end&quot;: 46,
+        &quot;quote&quot;: &quot;arXiv:2610.25317v1  [cs.CL]  18 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 107,
+        &quot;line_end&quot;: 107,
+        &quot;quote&quot;: &quot;Because addresses are deterministic functions of the token id sequence&quot;
+      },
+      {
+        &quot;line_start&quot;: 108,
+        &quot;line_end&quot;: 108,
+        &quot;quote&quot;: &quot;while processing a fact can be enumerated exactly.&quot;
+      },
+      {
+        &quot;line_start&quot;: 109,
+        &quot;line_end&quot;: 109,
+        &quot;quote&quot;: &quot;trained to reduce cross-entropy on the fact’s answer span&quot;
+      },
+      {
+        &quot;line_start&quot;: 112,
+        &quot;line_end&quot;: 112,
+        &quot;quote&quot;: &quot;Output-anchored variants anchor each mounted module’s&quot;
+      },
+      {
+        &quot;line_start&quot;: 113,
+        &quot;line_end&quot;: 113,
+        &quot;quote&quot;: &quot;output residual to its pre-write reference on anchor inputs, suppressing collateral drift.&quot;
+      },
+      {
+        &quot;line_start&quot;: 142,
+        &quot;line_end&quot;: 142,
+        &quot;quote&quot;: &quot;Pathway width 283M full vs. narrow 146 vs. 68 recomputed&quot;
+      },
+      {
+        &quot;line_start&quot;: 192,
+        &quot;line_end&quot;: 192,
+        &quot;quote&quot;: &quot;Write coverage (of 150) 4 8 48 52 56 63&quot;
+      },
+      {
+        &quot;line_start&quot;: 181,
+        &quot;line_end&quot;: 181,
+        &quot;quote&quot;: &quot;50 facts reach 98.0%, 100 facts 76.0%, 200 facts 64.7%, 500&quot;
+      },
+      {
+        &quot;line_start&quot;: 182,
+        &quot;line_end&quot;: 182,
+        &quot;quote&quot;: &quot;facts 38.0%, and 1,000 facts 12.7%&quot;
+      },
+      {
+        &quot;line_start&quot;: 215,
+        &quot;line_end&quot;: 215,
+        &quot;quote&quot;: &quot;targets, of which 13 start non-top-ranked; all 13 promote) versus 2 for SPSA (12 targets, 4 starting non-top).&quot;
+      },
+      {
+        &quot;line_start&quot;: 238,
+        &quot;line_end&quot;: 238,
+        &quot;quote&quot;: &quot;New promotions (non-top→ rank 1) 5 24&quot;
+      },
+      {
+        &quot;line_start&quot;: 248,
+        &quot;line_end&quot;: 248,
+        &quot;quote&quot;: &quot;Mean 23.7 (47%) 27.0 (54%) 13.0 (26%) 12.8 (26%) 7.3 (15%)&quot;
+      },
+      {
+        &quot;line_start&quot;: 262,
+        &quot;line_end&quot;: 262,
+        &quot;quote&quot;: &quot;Observed composition (26% mean) does not exceed the independent baseline L1 ×L2/50 (25% mean)&quot;
+      },
+      {
+        &quot;line_start&quot;: 308,
+        &quot;line_end&quot;: 308,
+        &quot;quote&quot;: &quot;50 16 17 15 5.4 6&quot;
+      },
+      {
+        &quot;line_start&quot;: 324,
+        &quot;line_end&quot;: 324,
+        &quot;quote&quot;: &quot;bit-identical before and after writing regardless of write success or failure&quot;
+      },
+      {
+        &quot;line_start&quot;: 329,
+        &quot;line_end&quot;: 329,
+        &quot;quote&quot;: &quot;anchored weighting (OAW), which penalizes module-output residual drift on anchor inputs, and slot isolation,&quot;
+      },
+      {
+        &quot;line_start&quot;: 333,
+        &quot;line_end&quot;: 333,
+        &quot;quote&quot;: &quot;OAW lowers measured drift at the strongest anchor&quot;
+      },
+      {
+        &quot;line_start&quot;: 334,
+        &quot;line_end&quot;: 334,
+        &quot;quote&quot;: &quot;weight without reducing target coverage; slot isolation prevents anchor-pool damage but reduces effective&quot;
+      },
+      {
+        &quot;line_start&quot;: 345,
+        &quot;line_end&quot;: 345,
+        &quot;quote&quot;: &quot;writes optimize a residual on enumerated rows with the backbone frozen.&quot;
+      },
+      {
+        &quot;line_start&quot;: 350,
+        &quot;line_end&quot;: 350,
+        &quot;quote&quot;: &quot;Supplying B explicitly in the prompt closes most of the gap: in-context two-hop success is 27/50&quot;
+      },
+      {
+        &quot;line_start&quot;: 351,
+        &quot;line_end&quot;: 351,
+        &quot;quote&quot;: &quot;(54%) against 13/50 (26%) for the implicit two-hop query at seed 777&quot;
+      },
+      {
+        &quot;line_start&quot;: 352,
+        &quot;line_end&quot;: 352,
+        &quot;quote&quot;: &quot;Instrumenting the module gate shows it open throughout (0.95 to 1.0 mean gate activation across&quot;
+      },
+      {
+        &quot;line_start&quot;: 444,
+        &quot;line_end&quot;: 444,
+        &quot;quote&quot;: &quot;twelve writes reached rank-0 first tokens and every chain restored exactly.&quot;
+      },
+      {
+        &quot;line_start&quot;: 447,
+        &quot;line_end&quot;: 447,
+        &quot;quote&quot;: &quot;hop-2 and two-hop generations were overridden by backbone priors in all six chains&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目與正文題名一致。首頁確認 arXiv:2610.25317v1 首次公開於 2026-10-18，符合年份門檻，未提供正式出版資訊。§3、§7、§10 的主要寫入設定依輸入 token 的 deterministic hash 枚舉記憶表列，再以答案的 cross-entropy 最佳化局部參數。地址來自架構原生運算，Adam 與 SPSA 的最佳化訊號未用於獨立歸因，依 G06 與讀數界線記 criterion-1。§4–9 的架構、預訓練程度、寫入負載與組合能力實驗均為受控比較，未以內部診斷讀數決定後續寫入。§10 的 output-anchored weighting（OAW）使用模組內部輸出偏移量，但僅作防護消融，沒有獨立主要量化比較，依 G11、T12 不立正式列。§11 的 gate 量測用於解釋結果，明示中介實體的 prompt 則由實驗條件指定。本文提供可重用的參數編輯、內部診斷與組合能力評測元件，因此列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.25317v1&quot;,
+    &quot;source_sha256&quot;: &quot;1ec1c8148f0518aafc74df907bdd5af5d07a8c696b38f74178148ef8e8e623ae&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2610.25317v1&quot;,
+    &quot;research_purpose&quot;: &quot;分析 deterministic hash-addressed conditional memory 的局部知識寫入能否形成可供推理組合的事實，並評估預訓練程度、記憶讀取路徑、gate 可訓練性、寫入負載及保留約束對檢索、干擾與生成表現的影響。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.10.html">查有 read.10 · 模型內部統計量 的正式 loop</a></p></main></html>

@@ -2,8 +2,336 @@
   &quot;id&quot;: &quot;2610.26275&quot;,
   &quot;title&quot;: &quot;From Cause to Effect: Generating Intermediate Event Chains in Videos&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.26275&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.26275&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;CCG 影片因果事件鏈生成任務、SF20K-CC 與 CMD-CC 資料集、SODA-Embedding 語義與順序評測、Causal-QA 因果資訊完整性評測、GRPO composite reward，以及推論期 judge self-consistency 候選選擇。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;影片、起始事件、結束事件及指定事件數量。資料建構使用人工 Audio Descriptions、事件關係與參考事件鏈。&quot;,
+        &quot;output&quot;: &quot;CCG 任務、結構化事件鏈、SF20K-CC 與 CMD-CC 資料集，以及配套 Causal-QA 題庫。&quot;,
+        &quot;model&quot;: &quot;vision-language 模態。受評估模型包含 Qwen3.5-9B 等 VLM。資料建構另使用 LLM 整理 Audio Descriptions，並進行人工檢視。&quot;,
+        &quot;timing&quot;: &quot;訓練前建構資料，推論時生成完整事件鏈，生成後評測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1、§3.3、表 1、附錄 O（L155–163、L243–260、L423–482、L1806–1820）。SF20K-CC Test 包含 20 部短片、205 條事件鏈及 537 題 MCQ。CMD-CC Test 包含 471 段影片、98 部電影、1,031 條事件鏈及 2,001 題 MCQ。CMD-CC Train 包含 6,497 段影片、1,320 部電影、14,175 條事件鏈及 26,726 題 MCQ，與測試集使用不同電影。&quot;,
+        &quot;missing&quot;: &quot;資料建構使用外部內容與標註流程，未呈現由受控模型合格讀數決定資料修改的機制。§2 明確將生成事件鏈定義為最終任務輸出。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;生成事件鏈及參考事件鏈中各事件的文字 embedding。&quot;,
+        &quot;output&quot;: &quot;SODA-Embedding 分數。以 pairwise cosine similarity 及保留順序的 dynamic programming 對齊事件，計算 soft F1。&quot;,
+        &quot;model&quot;: &quot;固定的外部 Qwen3-Embedding-4B，另比較 Qwen3-Embedding-0.6B、8B 與 MiniLM 等 encoder。&quot;,
+        &quot;timing&quot;: &quot;事件鏈生成完成後評測，亦於 GRPO 訓練期間提供 semantic reward。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2.1、§5.1、圖 5、附錄 H 表 9–11、Algorithm 1（L271–301、L570–629、L1470–1490、L1551–1579、L1604–1621、L1939–1975）。表 10 的 256 組 A/B 比較中，SODA-E（Qwen-4B）與人工偏好的一致率為 79.2%，相同對齊方式但採 METEOR 的 SODA-C 為 66.1%，paired McNemar 檢定 p &lt; 0.001。表 9 的 Qwen3-Embedding-4B 在 Swapping、Shuffling、Intruder、Random 四種擾動下，辨識品質退化的成功率依序為 71.9%、77.1%、87.0%、100.0%。&quot;,
+        &quot;missing&quot;: &quot;現成外部 encoder 提供完成答案的語義評分，依 G05 不符合正式 read.10。擾動實驗檢驗的是評測指標的敏感度，未以擾動歸因決定被評估 VLM 的介入。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;由參考事件鏈建立的五選一 MCQ 題庫，以及作為唯一 context 的完成生成事件鏈。&quot;,
+        &quot;output&quot;: &quot;Causal-QA 正確率，衡量事件鏈是否包含足以回答因果問題的資訊。&quot;,
+        &quot;model&quot;: &quot;Qwen3.6-27B 產生候選問題，固定 Qwen2.5-3B-Instruct 執行問題篩選及回答，另以不同規模與家族的 judge 驗證排名穩定性。&quot;,
+        &quot;timing&quot;: &quot;先建立並篩選題庫，生成後評測，亦於 GRPO 訓練期間提供 reward。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2.2、§5.1、附錄 D、H 表 11（L370–422、L630–654、L1327–1338、L1604–1621）。150 題抽樣 MCQ 在提供完整參考事件鏈時，兩位標註者平均正確率為 94.2%，隨機機率為 20%，Fleiss’ κ = 0.853。表 11 中，7B Qwen judge 對預設 3B judge 的系統排名一致率在 CMD-CC 與 SF20K 分別為 97% 與 89%，0.5B judge 則為 89% 與 52%。&quot;,
+        &quot;missing&quot;: &quot;固定 reader 評估的是已完成的任務答案，最後以 MCQ 標準答案比對計分。依 G08 缺少對中間推理過程的合格語義診斷。題庫可回答性及排名穩定性亦未驗證內部讀數對介入的因果作用。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;CMD-CC 訓練影片、起訖事件、參考事件鏈，以及 SFT 所需的目標 token 序列。&quot;,
+        &quot;output&quot;: &quot;以標準 cross-entropy 微調後的 Qwen3.5-9B，另提供後續 GRPO 的初始化模型。&quot;,
+        &quot;model&quot;: &quot;Qwen3.5-9B，vision-language 模態。§5.3 使用 LoRA，r = 16、α = 32，作用於 q/k/v/o projections。&quot;,
+        &quot;timing&quot;: &quot;訓練階段，SFT 執行一個 epoch。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.1、§5.3、表 3、附錄 D 與 E 表 6（L499–509、L709–739、L774–784、L1192–1202、L1393–1401）。依表 3，CMD-CC 的 Base 與 SFT 分別為 SODA-E 54.6、62.3，Causal-QA 21.5%、24.6%。SF20K-CC 分別為 SODA-E 52.7、56.6，Causal-QA 16.5%、19.3%。表 6 的 held-out judge 使用 0–5 分量尺，CMD-CC 由 2.59 提升至 2.83，SF20K-CC 由 2.41 提升至 2.55。§5.3 所述 CMD-CC SODA-E 增加 7.6 分與表 3 顯示值相減所得的 7.7 分不一致，保留表列原值。&quot;,
+        &quot;missing&quot;: &quot;SFT 被作者定位為 baseline，採標準參考答案監督，未使用合格 interpretability readout 決定 loss、訓練位置或資料選擇。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;每個訓練查詢由舊 policy 生成的候選事件鏈、JSON 格式檢查結果、參考事件鏈的 SODA-Embedding 分數，以及固定 reader 的 Causal-QA 正確率。&quot;,
+        &quot;output&quot;: &quot;三項分數相加形成 composite reward，經組內標準化取得 advantage，透過 clipped GRPO objective 更新 policy。比較直接從 Base 訓練及先 SFT 再 GRPO 兩種初始化。&quot;,
+        &quot;model&quot;: &quot;Qwen3.5-9B 的 LoRA 微調。評分使用固定 Qwen3-Embedding-4B 與 Qwen2.5-3B-Instruct。&quot;,
+        &quot;timing&quot;: &quot;訓練期間對候選事件鏈評分並更新 policy。§5.3 的 GRPO 階段執行一個 epoch。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.2、圖 4、§5.3、表 3、附錄 D、E 表 6（L510–561、L709–739、L774–784、L1203–1260、L1327–1355、L1393–1401）。表 3 的完整 reward 設定中，CMD-CC 的 Base、GRPO、SFT + GRPO 依序為 SODA-E 54.6、58.9、63.3，Causal-QA 21.5%、32.2%、29.4%。SF20K-CC 依序為 SODA-E 52.7、57.2、57.9，Causal-QA 16.5%、24.9%、22.1%。表 6 未參與 reward 的 GPT-5.6-Luna 在 0–5 分量尺上，SFT + GRPO 的 CMD-CC 與 SF20K-CC 得分分別為 2.92 與 2.58，SFT 對照為 2.83 與 2.55。表 6 未列直接從 Base 訓練的 GRPO。&quot;,
+        &quot;missing&quot;: &quot;已有實際 policy 更新及生成品質改善，但格式檢查、外部 encoder 評分及完整答案的 MCQ 正確率均不構成合格讀數。held-out judge 證實部分生成品質改善，無法補足讀數來源條件。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;固定啟用格式 reward（F），分別加入或移除 SODA-Embedding（S）與 Causal-QA（C），並比較 Base 與 SFT 初始化。&quot;,
+        &quot;output&quot;: &quot;四種 reward 組合的 GRPO 訓練結果，以及語義對齊與因果問答正確率之間的取捨。&quot;,
+        &quot;model&quot;: &quot;Qwen3.5-9B，附錄 F 表 7 報告 8,192 筆訓練樣本的預算。&quot;,
+        &quot;timing&quot;: &quot;訓練期間調整 reward 組成，完成微調後在兩個測試集評估。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5.4 表 4、附錄 F 表 7（L740–744、L785–823、L1402–1420、L1497–1517）。以下各組依序為 CMD-CC 的 SODA-E、Causal-QA 正確率及 SF20K-CC 的 SODA-E、Causal-QA 正確率。Base 初始化的 F 為 55.4、17.7%、53.9、12.9%，F+S 為 60.1、26.8%、58.8、17.7%，F+C 為 57.0、37.8%、54.9、26.0%，F+S+C 為 58.9、32.2%、57.2、24.9%。SFT 初始化的 F 為 57.8、18.3%、53.9、14.1%，F+S 為 63.3、25.5%、59.3、18.1%，F+C 為 62.9、27.8%、56.2、24.1%，F+S+C 為 63.3、29.4%、57.9、22.1%。§5.4 指出含 C 的組別使用具題庫的訓練子集，其餘使用完整事件鏈集合。正文稱 Base 初始化的 F 在所有指標均退步，但表 4 的兩個 SODA-E 均高於 Base。表 7 圖說稱 Base 初始化的 F+C 缺 SF20K trained eval，表 4 與表 7 卻均列 54.9、26.0，該組數值保留原表記載，實際評測狀態無法確認。&quot;,
+        &quot;missing&quot;: &quot;各 reward 組合均缺合格讀數。含 C 與不含 C 的訓練資料範圍不同，無法將全部差異單獨歸因於 reward 項替換。這些結果可重用於 reward 設計比較，未構成合格讀數的 causal validation。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;GRPO 微調模型針對同一查詢產生的多條完整候選事件鏈，以及每條候選自動產生的 MCQ 題庫。&quot;,
+        &quot;output&quot;: &quot;依固定 judge 的回答一致性選出單一最高分候選事件鏈。&quot;,
+        &quot;model&quot;: &quot;附錄 G 表 8 標為 Qwen3.5-VL-9B，搭配固定 judge LLM。&quot;,
+        &quot;timing&quot;: &quot;推論期間，完成多次候選生成後進行 reference-free selection。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 附錄 G 表 8（L1421–1436、L1518–1531）。在選擇流程支援的 150 段 CMD-CC 影片子集上，k = 1、16、32 的 SODA-E 分別為 54.9、60.0、59.8，Causal-QA 分別為 27.5%、29.9%、29.9%。SF20K-CC 支援子集的同三種設定分別為 SODA-E 53.4、54.7、54.7，Causal-QA 18.1%、18.5%、20.9%。作者明示不可直接與主表比較。附錄文字稱兩項指標隨 k 單調提升，但表 8 顯示 CMD-CC SODA-E 在 k = 32 略降，SF20K-CC 的兩項指標亦有波動。&quot;,
+        &quot;missing&quot;: &quot;候選選擇已有實際輸出結果，決策依據則是外部 judge 對完成候選的答題一致性，依 G05、G08 缺合格讀數。此設定僅見附錄，依 G11、T12 不具獨立正式列資格。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;不同 VLM、字幕條件、影片取樣條件、事件鏈長度、因果類型，以及 caption → chain、graph → chain 等對照流程。&quot;,
+        &quot;output&quot;: &quot;跨模型、跨資料集的 CCG 基準結果及生成失敗分析。&quot;,
+        &quot;model&quot;: &quot;Qwen3.5-9B、Qwen3.5-9B-Thinking、其他開放與專有 VLM、兩階段生成流程及文字對照模型。&quot;,
+        &quot;timing&quot;: &quot;推論與事後評測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5.2 表 2、附錄 I–N（L655–708、L747–773、L1592–1603、L1622–1650、L1684–1749、L1792–1805）。表 2 的 CMD-CC 上，Qwen3.5-9B 為 SODA-E 54.6、Causal-QA 21.5%，Thinking 設定為 40.3、24.9%，caption → chain 為 45.9、8.5%，graph → chain 為 47.4、11.2%，Blind 為 52.9、20.8%。§5.2 與附錄 L 報告移除字幕後，Qwen3.5-9B 在 CMD-CC 的 Causal-QA 下降 4.2 個百分點。表 2 將 Qwen3.5-9B 的 54.6、21.5%、52.7、16.5% 標為完整影片 1 FPS，附錄 K 表 12 卻將相同數值標為 32 frames 的截短影片，完整影片列為 53.8、20.7%、54.3、15.3%。兩表的取樣條件標示不一致。&quot;,
+        &quot;missing&quot;: &quot;這些設定屬 baseline、輸入條件比較或事後診斷。未呈現合格讀數決定介入的主要實驗。字幕移除只用於分析輸入依賴，未將量得的效應用於後續模型控制。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;訓練與推論設定均已量測實際生成結果，但決策訊號來自完成答案的格式、外部 embedding、固定 reader 的答題結果或回答一致性。缺少同系統模型的合格內部讀數，亦未驗證由此類讀數驅動的介入效果。附錄 G 的候選選擇另缺正文主要比較資格。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;scope&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;計算形式相近，讀數來源不符&quot;,
+        &quot;reason&quot;: &quot;§3.2.1 與 Algorithm 1 使用事件 embedding 的 cosine similarity，但 embedding 由現成外部 Qwen3-Embedding-4B 產生，評分對象為完成的生成事件鏈及參考事件鏈。依 G05 不認列為被訓練 VLM 的內部統計讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.12&quot;,
+        &quot;relation&quot;: &quot;評讀形式相近，評讀對象不符&quot;,
+        &quot;reason&quot;: &quot;§2 明定 causal chain 是任務的主要輸出。§3.2.2 的固定 reader 以完整生成事件鏈為唯一 context 回答 MCQ，再以答案正確率計分。依 G08，這是最終輸出評測，未評讀模型的中間推理過程。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/becomes objective&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§4.2 將格式、SODA-Embedding 與 Causal-QA 分數相加，經組內標準化形成 GRPO advantage，實際參與 policy 最佳化。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/reward / preference signal&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;Figure 4 與附錄 D 顯示 composite reward 直接決定 GRPO 訓練訊號。其作用位置可對照 mech.02，但 reward 的來源未符合正式讀數條件。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;附錄操作相符&quot;,
+        &quot;reason&quot;: &quot;附錄 G 根據固定 judge 對各候選事件鏈所對應 MCQ 的回答一致性排序，取最高分候選。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/select candidate&quot;,
+        &quot;relation&quot;: &quot;附錄操作相符&quot;,
+        &quot;reason&quot;: &quot;附錄 G 實際從多條已完成的事件鏈選出一條交付，操作可對照 mech.06 的 output selection。評分來源及主要比較資格均未符合正式收錄條件。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;From Cause to Effect: Generating Intermediate Event Chains in Videos&quot;
+      },
+      {
+        &quot;line_start&quot;: 100,
+        &quot;line_end&quot;: 100,
+        &quot;quote&quot;: &quot;arXiv:2610.26275v1  [cs.CV]  19 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 161,
+        &quot;line_end&quot;: 161,
+        &quot;quote&quot;: &quot;SF20K-CC Test 20 20 205 7.67 537 96.9&quot;
+      },
+      {
+        &quot;line_start&quot;: 162,
+        &quot;line_end&quot;: 162,
+        &quot;quote&quot;: &quot;CMD-CC Test 471 98 1,031 6.17 2,001 69.1&quot;
+      },
+      {
+        &quot;line_start&quot;: 163,
+        &quot;line_end&quot;: 163,
+        &quot;quote&quot;: &quot;CMD-CC Train 6,497 1,320 14,175 6.12 26,726 68.6&quot;
+      },
+      {
+        &quot;line_start&quot;: 191,
+        &quot;line_end&quot;: 191,
+        &quot;quote&quot;: &quot;choice answer. Our task instead makes the causal&quot;
+      },
+      {
+        &quot;line_start&quot;: 192,
+        &quot;line_end&quot;: 192,
+        &quot;quote&quot;: &quot;chain the primary output, which also lets us di-&quot;
+      },
+      {
+        &quot;line_start&quot;: 291,
+        &quot;line_end&quot;: 291,
+        &quot;quote&quot;: &quot;then find the optimal order-preserving alignment&quot;
+      },
+      {
+        &quot;line_start&quot;: 375,
+        &quot;line_end&quot;: 375,
+        &quot;quote&quot;: &quot;as the sole context to a fixed reader LLM and mea-&quot;
+      },
+      {
+        &quot;line_start&quot;: 406,
+        &quot;line_end&quot;: 406,
+        &quot;quote&quot;: &quot;reaches 94.2% on average (five-way MCQ, chance&quot;
+      },
+      {
+        &quot;line_start&quot;: 419,
+        &quot;line_end&quot;: 419,
+        &quot;quote&quot;: &quot;We use Qwen2.5-3B-Instruct as the fixed judge,&quot;
+      },
+      {
+        &quot;line_start&quot;: 502,
+        &quot;line_end&quot;: 502,
+        &quot;quote&quot;: &quot;truth causal chain Cgt via standard cross-entropy&quot;
+      },
+      {
+        &quot;line_start&quot;: 517,
+        &quot;line_end&quot;: 517,
+        &quot;quote&quot;: &quot;and update πθ with the standard clipped GRPO&quot;
+      },
+      {
+        &quot;line_start&quot;: 526,
+        &quot;line_end&quot;: 526,
+        &quot;quote&quot;: &quot;R(oi) = Rformat(oi) + RSODA-E(oi, Cgt)&quot;
+      },
+      {
+        &quot;line_start&quot;: 527,
+        &quot;line_end&quot;: 527,
+        &quot;quote&quot;: &quot;+ RCausal-QA(oi, Qgt) (1)&quot;
+      },
+      {
+        &quot;line_start&quot;: 549,
+        &quot;line_end&quot;: 549,
+        &quot;quote&quot;: &quot;reward that drives the GRPO update (Section 4.2).&quot;
+      },
+      {
+        &quot;line_start&quot;: 652,
+        &quot;line_end&quot;: 652,
+        &quot;quote&quot;: &quot;Qwen3-Embedding-4B and Qwen2.5-3B-Instruct&quot;
+      },
+      {
+        &quot;line_start&quot;: 710,
+        &quot;line_end&quot;: 710,
+        &quot;quote&quot;: &quot;Setup. We fine-tune the Qwen3.5-9B backbone&quot;
+      },
+      {
+        &quot;line_start&quot;: 781,
+        &quot;line_end&quot;: 781,
+        &quot;quote&quot;: &quot;Base 54.6 21.5 52.7 16.5&quot;
+      },
+      {
+        &quot;line_start&quot;: 782,
+        &quot;line_end&quot;: 782,
+        &quot;quote&quot;: &quot;SFT 62.3 24.6 56.6 19.3&quot;
+      },
+      {
+        &quot;line_start&quot;: 783,
+        &quot;line_end&quot;: 783,
+        &quot;quote&quot;: &quot;GRPO 58.9 32.2 57.2 24.9&quot;
+      },
+      {
+        &quot;line_start&quot;: 784,
+        &quot;line_end&quot;: 784,
+        &quot;quote&quot;: &quot;SFT + GRPO 63.3 29.4 57.9 22.1&quot;
+      },
+      {
+        &quot;line_start&quot;: 787,
+        &quot;line_end&quot;: 787,
+        &quot;quote&quot;: &quot;on the subset of clips with a Causal-QA bank&quot;
+      },
+      {
+        &quot;line_start&quot;: 810,
+        &quot;line_end&quot;: 810,
+        &quot;quote&quot;: &quot;✓ × × 55.4 17.7 53.9 12.9&quot;
+      },
+      {
+        &quot;line_start&quot;: 811,
+        &quot;line_end&quot;: 811,
+        &quot;quote&quot;: &quot;✓ ✓ × 60.1 26.8 58.8 17.7&quot;
+      },
+      {
+        &quot;line_start&quot;: 812,
+        &quot;line_end&quot;: 812,
+        &quot;quote&quot;: &quot;✓ × ✓ 57.0 37.8 54.9 26.0&quot;
+      },
+      {
+        &quot;line_start&quot;: 813,
+        &quot;line_end&quot;: 813,
+        &quot;quote&quot;: &quot;✓ ✓ ✓ 58.9 32.2 57.2 24.9&quot;
+      },
+      {
+        &quot;line_start&quot;: 857,
+        &quot;line_end&quot;: 857,
+        &quot;quote&quot;: &quot;Embedding relies on a frozen text embedder and&quot;
+      },
+      {
+        &quot;line_start&quot;: 858,
+        &quot;line_end&quot;: 858,
+        &quot;quote&quot;: &quot;Causal-QA on a frozen judge LLM.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1399,
+        &quot;line_end&quot;: 1399,
+        &quot;quote&quot;: &quot;Base 54.6 21.5 2.59 52.7 16.5 2.41&quot;
+      },
+      {
+        &quot;line_start&quot;: 1400,
+        &quot;line_end&quot;: 1400,
+        &quot;quote&quot;: &quot;SFT 62.3 24.6 2.83 56.6 19.3 2.55&quot;
+      },
+      {
+        &quot;line_start&quot;: 1401,
+        &quot;line_end&quot;: 1401,
+        &quot;quote&quot;: &quot;SFT + GRPO 63.3 29.4 2.92 57.9 22.1 2.58&quot;
+      },
+      {
+        &quot;line_start&quot;: 1429,
+        &quot;line_end&quot;: 1429,
+        &quot;quote&quot;: &quot;the highest-scoring candidate is returned. Table 8&quot;
+      },
+      {
+        &quot;line_start&quot;: 1504,
+        &quot;line_end&quot;: 1504,
+        &quot;quote&quot;: &quot;in bold; the from-scratch F+C SF20K cell has no trained&quot;
+      },
+      {
+        &quot;line_start&quot;: 1526,
+        &quot;line_end&quot;: 1526,
+        &quot;quote&quot;: &quot;1 54.9 27.5 53.4 18.1&quot;
+      },
+      {
+        &quot;line_start&quot;: 1530,
+        &quot;line_end&quot;: 1530,
+        &quot;quote&quot;: &quot;16 60.0 29.9 54.7 18.5&quot;
+      },
+      {
+        &quot;line_start&quot;: 1531,
+        &quot;line_end&quot;: 1531,
+        &quot;quote&quot;: &quot;32 59.8 29.9 54.7 20.9&quot;
+      },
+      {
+        &quot;line_start&quot;: 1572,
+        &quot;line_end&quot;: 1572,
+        &quot;quote&quot;: &quot;SODA-E (Qwen-4B) embed 79.2 .584&quot;
+      },
+      {
+        &quot;line_start&quot;: 1577,
+        &quot;line_end&quot;: 1577,
+        &quot;quote&quot;: &quot;SODA-C lexical 66.1 .323&quot;
+      },
+      {
+        &quot;line_start&quot;: 1943,
+        &quot;line_end&quot;: 1943,
+        &quot;quote&quot;: &quot;Require: Pre-trained text encoder Φ(·) (i.e.,&quot;
+      },
+      {
+        &quot;line_start&quot;: 1944,
+        &quot;line_end&quot;: 1944,
+        &quot;quote&quot;: &quot;Qwen3-Embedding-4B)&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。原文標示 arXiv:2610.26275v1，首次公開日為 2026-10-19，符合年份門檻。所附原文未載正式出版資訊。§2、§3.1 明確界定事件鏈為 CCG 的最終交付輸出，其中的 intermediate events 指影片敘事中介於起點與終點之間的事件。§4.2 的 GRPO 確實依 composite reward 更新模型，但 SODA-Embedding 使用現成外部 Qwen3-Embedding-4B 評分，依 G05 不構成合格讀數。Causal-QA 使用固定 Qwen2.5-3B-Instruct 讀取完整生成答案，再依 MCQ 正確率計分，依 G08 不構成 read.12。格式檢查及 SFT 的標準 cross-entropy 亦無合格讀數。附錄 G 的 test-time scaling 依外部 judge 對完成候選的回答一致性選答，同樣缺合格讀數，且僅有附錄結果。各設定均未形成合格 loop，依 criterion-1 排除正式收錄。兩項評測指標、訓練 reward、候選選擇機制及資料集均具有可重用價值，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.26275v1&quot;,
+    &quot;source_sha256&quot;: &quot;994834a8cf2fe8f291836d218f935ec0cfd8b29b5edf27c8971c5c320c06597f&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2610.26275v1&quot;,
+    &quot;research_purpose&quot;: &quot;建立影片敘事因果推理的開放式生成任務與自動評測方法，分析 VLM 遺漏關鍵事件、產生幻覺及因果連貫性不足的情形，並比較 SFT、GRPO、不同 reward 組合與推論期候選選擇對事件鏈品質的影響。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

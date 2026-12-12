@@ -2,8 +2,272 @@
   &quot;id&quot;: &quot;2610.25734&quot;,
   &quot;title&quot;: &quot;Think Densely, Act Sparsely: Latent Expert Cognitive Chains for Vision-Language-Action Autonomous Driving&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.25734&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.25734&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;LECDrive 的多層 task-specific latent embeddings 擷取、三種 dense perception heads、外部專家監督、混合式軌跡預測，以及跨資料集的任務評測與消融。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;多視角駕駛影像、語言指令，以及每個視角分別對應 DINO、SAM、DEPTH 的三組 task-specific latent tokens，每組預設 8 個。&quot;,
+        &quot;output&quot;: &quot;依固定 positional ID masks 擷取第 4、10、18、28 層的三組 latent embeddings，跨層聚合後分別送入 dense perception heads。&quot;,
+        &quot;model&quot;: &quot;Qwen2.5-VL-7B，vision-language 模態。正文另以 Qwen2.5-VL-3B 作規模消融。&quot;,
+        &quot;timing&quot;: &quot;訓練前向時擷取與聚合各層表徵。推論時保留 compact latent tokens，移除 dense prediction heads。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1–3.2、式（2）、§4.1、§4.4 表 6（L193–209、L225–248、L364–372、L432–439、L464–470、L502–505）。NAVSIM-v1 的 PDMS 為完整方法 89.81、直接使用 visual tokens 加 task heads 88.73、只用第 28 層 task tokens 加 task heads 89.26、每組 2 個 task tokens 89.13、3B backbone 89.21。&quot;,
+        &quot;missing&quot;: &quot;擷取位置及 token 數量由設計固定，沒有依當下表徵的獨立診斷分數選擇位置或決定介入。表 6 驗證架構設計差異，未驗證讀數驅動的控制。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;凍結的 DINOv3 對影像產生的目標特徵，以及 VLM 的 representation latent embeddings。&quot;,
+        &quot;output&quot;: &quot;經輕量 representation head 產生的視覺特徵預測，以及與 DINOv3 目標特徵之間的 MSE。&quot;,
+        &quot;model&quot;: &quot;Qwen2.5-VL-7B 搭配 representation head，外部教師為預訓練的 840M 參數 DINOv3。&quot;,
+        &quot;timing&quot;: &quot;訓練時產生外部監督並計算輔助 loss，推論時移除教師及預測 head。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.3 式（3）–（4）、§4.1、§4.4 表 5 與表 7(a)（L254–256、L291–303、L364–372、L426–427、L445–446、L480–485）。NAVSIM-v1 在 MT+Offset 上加入 DINOv3，PDMS 從 88.49 提升至 89.07。未使用 MT+Offset 時，單獨加入 DINOv3 的 PDMS 為 87.98，baseline 為 86.04。&quot;,
+        &quot;missing&quot;: &quot;DINOv3 屬現成外部模型，特徵直接構成一般 feature distillation 目標。依 G05、G06 缺少合格讀數及由其決定的介入。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;VLM 的 semantic latent embeddings，以及凍結 SAM3 產生的交通語義 segmentation pseudo-label。&quot;,
+        &quot;output&quot;: &quot;六類交通相關語義區域的預測及 weighted cross-entropy loss。背景權重固定為 0.2，其餘類別為 1.0。&quot;,
+        &quot;model&quot;: &quot;Qwen2.5-VL-7B 搭配 semantic perception head，外部監督來自 SAM3。&quot;,
+        &quot;timing&quot;: &quot;訓練時進行輔助預測與參數更新，另於圖 4 展示預測結果。正式推論流程移除此 head。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.3 式（5）、§4.3–4.4 圖 4、表 5、表 7(a)（L304–317、L413–418、L427–428、L446–447、L480–485、L502–505）。NAVSIM-v1 在 MT+Offset 與 DINOv3 上加入 SAM3，PDMS 從 89.07 提升至 89.31。未使用 MT+Offset 時，單獨加入 SAM3 的 PDMS 為 88.17，baseline 為 86.04。&quot;,
+        &quot;missing&quot;: &quot;外部 pseudo-label 依 G05 不算合格讀數。內部 semantic head 雖有明確區域監督，原文未展示以預測的語義區域另行決定訓練介入或駕駛動作。推論時移除此 head 為作者明示的實作。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;VLM 的 depth latent embeddings，以及 DepthAnything3 結合相機參數產生的 metric depth pseudo-label。&quot;,
+        &quot;output&quot;: &quot;逐像素深度預測與 masked Smooth L1 loss。有效區域由外部目標深度滿足 0 &lt; Dgt ≤ 60 決定。&quot;,
+        &quot;model&quot;: &quot;Qwen2.5-VL-7B 搭配 geometric perception head，外部專家為 1.4B 參數的 DepthAnything3 DA3NESTED-GIANT-LARGE。&quot;,
+        &quot;timing&quot;: &quot;訓練時產生深度監督並計算輔助 loss，另於圖 4 展示預測結果。正式推論流程移除此 head。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.3 式（6）–（7）、§4.1、§4.4 表 5、表 7(a)（L343–361、L367–372、L428–431、L447–449、L480–485、L502–505）。NAVSIM-v1 在 MT+Offset、DINOv3 與 SAM3 上加入 DepthAnything3，PDMS 從 89.31 提升至 89.81。未使用 MT+Offset 時，單獨加入 DepthAnything3 的 PDMS 為 88.47，baseline 為 86.04。&quot;,
+        &quot;missing&quot;: &quot;深度有效性遮罩取決於外部 pseudo-label，未依模型自身深度預測或不確定性選擇介入。作者明示推論時移除此 head，未形成 G03 所要求的物理語義讀數驅動控制。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;語言生成 cross-entropy、DINO feature MSE、SAM segmentation weighted cross-entropy、depth masked Smooth L1 四項 loss，以及固定的專家 token 排列順序。&quot;,
+        &quot;output&quot;: &quot;共同最佳化的訓練目標與更新後的 VLM。四項 loss 權重依序為 1、0.5、0.5、1.5。&quot;,
+        &quot;model&quot;: &quot;LECDrive，以 Qwen2.5-VL-7B 為 backbone，搭配三個訓練期 dense perception heads。&quot;,
+        &quot;timing&quot;: &quot;共同訓練 5 epochs，推論時使用已內化專家知識的 VLM 與 compact latent tokens。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.3 式（7）、§4.1、§4.4 表 7（L359–372、L478–506）。NAVSIM-v1 未使用 MT+Offset 時，三個專家共同監督的 PDMS 為 89.15，baseline 為 86.04。使用 MT+Offset 時，DINO → SAM → DEPTH 為 89.81，DINO → DEPTH → SAM 為 89.18，SAM → DINO → DEPTH 為 89.66。未使用 MT+Offset 的成本比較中，每 epoch 訓練時間由 2.6 增至 5.4 小時，推論時間由 0.80 增至 0.85 秒。&quot;,
+        &quot;missing&quot;: &quot;loss 權重與專家順序固定，未見以模型內部讀數動態調整目標、選擇專家或控制訓練流程。表 7(b) 比較架構排列，未建立合格讀數的因果驗證。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;NAVSIM 約 120K 筆訓練軌跡、軌跡幾何相似度、固定的 2048 個 motion primitives，以及 ground-truth trajectory rollout。&quot;,
+        &quot;output&quot;: &quot;由離散 motion primitive 與連續位置、朝向 offsets 組成的軌跡預測目標及最終軌跡。&quot;,
+        &quot;model&quot;: &quot;LECDrive 的混合式軌跡預測，使用 Qwen2.5-VL-7B。&quot;,
+        &quot;timing&quot;: &quot;先由資料聚類建立固定 motion primitives。訓練時依軌跡相似度從前 10 個候選中隨機取樣並計算 residuals，推論時生成混合式軌跡。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.1、§4.4 表 5、附錄 A.3 圖 5–6（L373–375、L422–431、L455–463、L877–904、L905–923）。NAVSIM-v1 的直接座標回歸 baseline 為 86.04 PDMS，改用離散 motion primitives 為 87.44，加入 continuous offset refinement 為 88.49。完整方法為 89.81。&quot;,
+        &quot;missing&quot;: &quot;motion primitive 的聚類及訓練排序依據是資料軌跡的幾何相似度。continuous offset 屬直接預測的任務輸出，未見由模型內部診斷讀數決定候選或修正量。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;NAVSIM-v1、NAVSIM-v2 navtest、NuInstruct、DriveLM、nuScenes-Plan 與 OmniDrive 的駕駛影像及各任務所需的指令或車輛狀態。&quot;,
+        &quot;output&quot;: &quot;軌跡規劃、物件感知、狀態預測與語言生成的任務指標，以及架構和監督元件消融結果。&quot;,
+        &quot;model&quot;: &quot;LECDrive、微調 Qwen2.5-VL-7B baseline、VGGDrive 與各表所列其他比較方法。&quot;,
+        &quot;timing&quot;: &quot;訓練完成後，以各 benchmark 的標準指標評估。NAVSIM 使用 nonreactive simulation environment。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.2–4.4 表 1–7、附錄 A.1–A.2 表 8–9（L260–290、L321–342、L385–412、L422–449、L478–506、L703–746、L750–776）。表 1 NAVSIM-v1 的 PDMS 為 LECDrive 89.81、baseline 86.04、VGGDrive 88.76。表 2 NAVSIM-v2 的 EPDMS 為 LECDrive 89.44、VGGDrive 88.50。表 3 NuInstruct 的 MAP 為 38.25 對 baseline 6.15，Accuracy 為 57.02 對 47.71，MAE 為 3.57，高於 VGGDrive 的 3.08。表 4 DriveLM 的 Average 為 61.41 對 baseline 54.59。表 8 nuScenes 的平均 Collision 為 0.21% 對 baseline 0.41%，平均 Intersection 為 2.26% 對 2.89%，平均 L2 為 0.32 對 0.36。表 9 OmniDrive 的 Average 為 52.83，baseline 為 52.64，VGGDrive 為 52.85。&quot;,
+        &quot;missing&quot;: &quot;已驗證完整方法的任務結果及設計差異。NAVSIM 的 closed-loop 指標未證實模型依合格內部讀數發出控制指令、再依受先前指令影響的感測結果重新決策，無法據此成立 L2。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;訓練階段的監督目標來自現成外部模型，內部表徵直接用於輔助任務，缺少合格讀數驅動的獨立介入決策。推論階段已明示移除 dense prediction heads，未展示依 semantic segmentation、metric depth 或其他合格內部讀數調整軌跡、輸出或模型狀態的流程。混合式軌跡建模亦未建立此連結。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;pi&quot;,
+      &quot;U&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.06&quot;,
+        &quot;relation&quot;: &quot;候選讀數元件相近&quot;,
+        &quot;reason&quot;: &quot;§3.3 的 semantic 與 geometric perception heads 由多層 latent embeddings 預測交通語義區域與深度，具有 G07 所述明確性質監督的特徵。原文只證實其輔助訓練與視覺化用途，未證實預測值另行驅動介入。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.13&quot;,
+        &quot;relation&quot;: &quot;語義相近，未形成控制連結&quot;,
+        &quot;reason&quot;: &quot;semantic segmentation 與 metric depth 具有明確場景語義，但推論時移除產生這些預測的 heads，保留的 latent tokens 未被證實提供可直接控制動作的概念讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;讀取位置相近，未符合讀數定義&quot;,
+        &quot;reason&quot;: &quot;§3.2 擷取第 4、10、18、28 層的 task-specific embeddings，依固定 positional ID masks 聚合。原始激活僅送入學得的預測模組，未另算重要度、信心或其他決定寫入的內部統計。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/loss term&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;式（7）將語言生成、DINO feature alignment、semantic segmentation 與 depth estimation 的 loss 合併為訓練目標。外部 pseudo-label 與一般 feature distillation 依 G05、G06 不具正式讀數資格。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;附錄 A.3 在訓練時依軌跡相似度排序 motion primitives，再從前 10 個候選中隨機取樣。排序依據來自軌跡資料，缺模型內部讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/continuous output correction&quot;,
+        &quot;label_zh&quot;: &quot;連續輸出修正&quot;,
+        &quot;description_zh&quot;: &quot;在推論時依讀數直接修正連續動作或回歸輸出值，對應 mech.06 的 output selection。本文的 continuous offset refinement 提供操作相近的候選元件，尚缺合格讀數驅動修正的連結。&quot;,
+        &quot;relation&quot;: &quot;輸出操作相近&quot;,
+        &quot;reason&quot;: &quot;混合式軌跡預測以 continuous offsets 修正離散 motion primitives 的位置與朝向誤差。該修正屬直接學習的軌跡預測設計，原文未建立獨立 interpretability readout 決定修正量的證據。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Think Densely, Act Sparsely:&quot;
+      },
+      {
+        &quot;line_start&quot;: 5,
+        &quot;line_end&quot;: 5,
+        &quot;quote&quot;: &quot;Vision-Language-Action Autonomous Driving&quot;
+      },
+      {
+        &quot;line_start&quot;: 49,
+        &quot;line_end&quot;: 49,
+        &quot;quote&quot;: &quot;arXiv:2610.25734v1  [cs.CV]  19 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 165,
+        &quot;line_end&quot;: 165,
+        &quot;quote&quot;: &quot;Three frozen dense expert models first generate task-specific&quot;
+      },
+      {
+        &quot;line_start&quot;: 193,
+        &quot;line_end&quot;: 193,
+        &quot;quote&quot;: &quot;We adopt the Qwen2.5-VL-7B model [9] as the visual-language backbone for LECDrive.&quot;
+      },
+      {
+        &quot;line_start&quot;: 240,
+        &quot;line_end&quot;: 240,
+        &quot;quote&quot;: &quot;using fixed positional ID masks corresponding to different&quot;
+      },
+      {
+        &quot;line_start&quot;: 245,
+        &quot;line_end&quot;: 245,
+        &quot;quote&quot;: &quot;i ∈ {4, 10, 18, 28}&quot;
+      },
+      {
+        &quot;line_start&quot;: 252,
+        &quot;line_end&quot;: 252,
+        &quot;quote&quot;: &quot;we leverage three state-of-the-art vision expert models to generate pseudo-labels&quot;
+      },
+      {
+        &quot;line_start&quot;: 298,
+        &quot;line_end&quot;: 298,
+        &quot;quote&quot;: &quot;error (MSE) between the predicted features and the target DINO representations:&quot;
+      },
+      {
+        &quot;line_start&quot;: 308,
+        &quot;line_end&quot;: 308,
+        &quot;quote&quot;: &quot;We optimize the semantic segmentation branch using a weighted cross-entropy&quot;
+      },
+      {
+        &quot;line_start&quot;: 348,
+        &quot;line_end&quot;: 348,
+        &quot;quote&quot;: &quot;Smooth L1 loss. Only valid depth regions are involved in optimization&quot;
+      },
+      {
+        &quot;line_start&quot;: 360,
+        &quot;line_end&quot;: 360,
+        &quot;quote&quot;: &quot;L = λ1 · LCE + λ2 · LDINO + λ3 · LSAM + λ4 · LDEPTH, (7)&quot;
+      },
+      {
+        &quot;line_start&quot;: 269,
+        &quot;line_end&quot;: 269,
+        &quot;quote&quot;: &quot;Baseline [9] Camera 97.83 94.08 81.0 94.04 99.98 86.04&quot;
+      },
+      {
+        &quot;line_start&quot;: 278,
+        &quot;line_end&quot;: 278,
+        &quot;quote&quot;: &quot;VGGDrive [25] Camera 98.55 96.3 82.92 95.59 99.98 88.76&quot;
+      },
+      {
+        &quot;line_start&quot;: 279,
+        &quot;line_end&quot;: 279,
+        &quot;quote&quot;: &quot;OURS Camera 98.72 96.97 83.68 96.39 99.99 89.81&quot;
+      },
+      {
+        &quot;line_start&quot;: 289,
+        &quot;line_end&quot;: 289,
+        &quot;quote&quot;: &quot;VGGDrive 98.56 96.30 99.38 99.85 87.85 98.18 97.29 98.31 83.40 88.50&quot;
+      },
+      {
+        &quot;line_start&quot;: 290,
+        &quot;line_end&quot;: 290,
+        &quot;quote&quot;: &quot;OURS 98.73 96.97 99.49 99.88 87.89 98.43 97.34 98.34 84.50 89.44&quot;
+      },
+      {
+        &quot;line_start&quot;: 425,
+        &quot;line_end&quot;: 425,
+        &quot;quote&quot;: &quot;2 ✓ ✓ 98.44 94.95 81.45 95.72 99.99 87.44&quot;
+      },
+      {
+        &quot;line_start&quot;: 426,
+        &quot;line_end&quot;: 426,
+        &quot;quote&quot;: &quot;3 ✓ ✓ ✓ 98.62 96.06 82.38 95.78 100.00 88.49&quot;
+      },
+      {
+        &quot;line_start&quot;: 485,
+        &quot;line_end&quot;: 485,
+        &quot;quote&quot;: &quot;+ All Experts 98.59 96.51 82.97 96.05 89.15&quot;
+      },
+      {
+        &quot;line_start&quot;: 502,
+        &quot;line_end&quot;: 502,
+        &quot;quote&quot;: &quot;Importantly, all expert models and&quot;
+      },
+      {
+        &quot;line_start&quot;: 503,
+        &quot;line_end&quot;: 503,
+        &quot;quote&quot;: &quot;dense prediction heads are discarded during inference, leaving only compact expert-specific latent&quot;
+      },
+      {
+        &quot;line_start&quot;: 510,
+        &quot;line_end&quot;: 510,
+        &quot;quote&quot;: &quot;relies on high-quality pseudo-labels and external expert models&quot;
+      },
+      {
+        &quot;line_start&quot;: 710,
+        &quot;line_end&quot;: 710,
+        &quot;quote&quot;: &quot;The NAVSIM benchmark provides a nonreactive simulation environment&quot;
+      },
+      {
+        &quot;line_start&quot;: 889,
+        &quot;line_end&quot;: 889,
+        &quot;quote&quot;: &quot;the pose sequences corresponding to these cluster centers are fixed as motion primitives&quot;
+      },
+      {
+        &quot;line_start&quot;: 894,
+        &quot;line_end&quot;: 894,
+        &quot;quote&quot;: &quot;primitive is selected from the top-k nearest candidates ranked by trajectory similarity, where k = 10&quot;
+      },
+      {
+        &quot;line_start&quot;: 897,
+        &quot;line_end&quot;: 897,
+        &quot;quote&quot;: &quot;matching the discrete motion primitives to the ground-truth trajectory rollout&quot;
+      },
+      {
+        &quot;line_start&quot;: 899,
+        &quot;line_end&quot;: 899,
+        &quot;quote&quot;: &quot;These continuous residuals are then modeled as offset refinement terms to&quot;
+      },
+      {
+        &quot;line_start&quot;: 921,
+        &quot;line_end&quot;: 921,
+        &quot;quote&quot;: &quot;tokens, and red denotes the final prediction after continuous offset refinement.&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2610.25734v1，首次公開日為 2026-10-19，符合年份門檻。所附原文未確認正式出版資訊。LECDrive 使用凍結的現成外部 DINOv3、SAM3 與 DepthAnything3 產生訓練用 pseudo-label，依 G05 不構成合格讀數。§3.2–3.3 的四層 latent embeddings 依固定位置擷取後送入 perception heads，進行一般 feature alignment、semantic segmentation 與 depth estimation 輔助訓練，未見獨立讀數決定介入，適用 G06。雖然 semantic 與 depth heads 提供具有明確語義的內部預測，§4.4 明示推論時移除所有外部專家及 dense prediction heads，未見這些預測直接控制軌跡生成。附錄 A.3 的 motion primitive 選擇依據來自訓練軌跡與 ground truth 的相似度，亦未使用合格模型內部讀數。NAVSIM 的 closed-loop 評測與各項消融確實驗證任務表現改善，但未建立 G03 所要求的內部讀數驅動控制。保留多層表徵擷取、輔助預測、軌跡建模與評測元件，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.25734v1&quot;,
+    &quot;source_sha256&quot;: &quot;1ae904ac665fb6ca94798ca6a073bf427513e1121e641ca714f38ed1af60bf10&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2610.25734v1&quot;,
+    &quot;research_purpose&quot;: &quot;改善 Vision-Language-Action 自動駕駛模型在稀疏監督下的場景表徵能力，透過漸進式視覺、語義與幾何輔助監督提升風險物件感知、狀態預測及軌跡規劃表現，並評估額外訓練與推論成本。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

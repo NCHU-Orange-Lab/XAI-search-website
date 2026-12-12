@@ -2,8 +2,317 @@
   &quot;id&quot;: &quot;2610.26747&quot;,
   &quot;title&quot;: &quot;recAMPLIFY: Large-Scale Pretraining of Recursive Protein Language Models&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.26747&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.26747&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;recAMPLIFY 的遞迴深度評測、GMR 的自監督 halting 與 residual gating、跨循環 hidden state 和 attention 收斂診斷，以及 categorical Jacobian 歸因評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;蛋白質序列的內部表徵與事先指定的遞迴深度。&quot;,
+        &quot;output&quot;: &quot;固定深度的 recurrent core 表徵及下游預測結果。&quot;,
+        &quot;model&quot;: &quot;recAMPLIFY，使用 weight-tied Transformer core 的 masked protein language model。&quot;,
+        &quot;timing&quot;: &quot;預訓練與推論階段，遞迴深度由外部指定。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4、§5.1、表 1、表 4、表 6（L198–215、L290–293、L304–314、L1019–1025、L1066–1075）。1M steps 設定下，recAMPLIFY 有 155M 個獨立參數，AMPLIFY-350M 有 354M 個。兩者的 Fold accuracy 分別為 0.696 與 0.568，Localization accuracy 為 0.741 與 0.716，Stability Spearman ρ 為 0.703 與 0.585，SSP 平均 accuracy 均為 0.742。CASP P@T 分別為 0.179 與 0.146。表 1 的有效深度分別為 44 與 32 層次運算。&quot;,
+        &quot;missing&quot;: &quot;固定深度由架構與實驗設定指定。深度掃描比較任務指標，未提供驅動介入的合格讀數，依 T22、G11 屬 criterion-1。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;預訓練 minibatch 與隨機抽取的遞迴深度。&quot;,
+        &quot;output&quot;: &quot;可在不同推論深度下評測的 variable-depth recAMPLIFY。&quot;,
+        &quot;model&quot;: &quot;133M 參數的 recAMPLIFY，與相同規模的 fixed-depth 模型比較。&quot;,
+        &quot;timing&quot;: &quot;預訓練期逐 minibatch 隨機指定深度，推論期另行指定評測深度。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5.1、表 1、圖 3b、表 4（L294–298、L348–351、L367–375、L1026–1030）。100K steps 設定下，vary-𝐿 與 fixed-𝐿 的 Fold accuracy 分別為 0.653 與 0.601，Localization accuracy 為 0.711 與 0.700，Stability Spearman ρ 為 0.688 與 0.644，SSP 平均 accuracy 為 0.726 與 0.720。兩者的表列推論有效深度均為 52。圖 3b 顯示 variable-depth 訓練在超過訓練深度時較穩定。&quot;,
+        &quot;missing&quot;: &quot;深度由隨機抽樣決定，未使用模型內部診斷訊號。跨深度的結果只支持設計比較，依 G11 屬 criterion-1。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;各 recurrent cycle 的原始 hidden state，經自監督學得的 halt head 產生控制訊號。&quot;,
+        &quot;output&quot;: &quot;halt-only GMR 的循環權重與加權 mixture representation，保留原有的 recurrent state 更新。&quot;,
+        &quot;model&quot;: &quot;133M 參數的 recAMPLIFY，附加線性 halt head。&quot;,
+        &quot;timing&quot;: &quot;預訓練期共同學習 halt signal，推論評測時彙總循環表徵。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.1、§5.1、附錄 A、表 1、表 4、表 7（L227–240、L298–299、L430–435、L801–820、L1029–1031、L1670–1674）。100K steps 的 halt-only GMR 相對 fixed-𝐿，預期有效深度由 52 降至 33，CASP P@T 由 0.117 升至 0.135，Fold accuracy 由 0.601 升至 0.637，Localization accuracy 由 0.700 升至 0.714，Stability Spearman ρ 由 0.644 升至 0.650，SSP 平均 accuracy 由 0.720 升至 0.729，DMS Spearman ρ 由 0.359 降至 0.347。表 7 的平均預期循環數為 3.57，潛在循環預算降幅為 40%。&quot;,
+        &quot;missing&quot;: &quot;halt head 由任務目標與通用 entropy regularizer 訓練，缺少獨立的合格讀數。主評測使用完整 mixture，沒有實際 hard stopping 的任務結果或 wall-clock 節省證據。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;每個循環的原始 hidden state 與學得的逐序列 scalar gate。&quot;,
+        &quot;output&quot;: &quot;scalar gated GMR 的 residual update 縮放及加權 mixture representation。&quot;,
+        &quot;model&quot;: &quot;133M 參數的 recAMPLIFY，使用單一共享 scalar survival。&quot;,
+        &quot;timing&quot;: &quot;預訓練期學習 gate，前向計算期間逐循環調整內部狀態。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.1、§5.1–5.1.1、附錄 A、表 1、表 4、表 7（L242–255、L298–300、L447–460、L821–836、L1029–1032、L1675）。100K steps 設定下，相對 fixed-𝐿，預期有效深度由 52 降至 37，CASP P@T 由 0.117 升至 0.161，Fold accuracy 由 0.601 升至 0.628，Localization accuracy 由 0.700 升至 0.708，Stability Spearman ρ 由 0.644 升至 0.737，SSP 平均 accuracy 由 0.720 升至 0.722，DMS Spearman ρ 由 0.359 降至 0.346。表 7 報告預期循環數 4.07，潛在循環預算降幅 32%。&quot;,
+        &quot;missing&quot;: &quot;控制幅度直接來自自監督 learned controller，未採用獨立收斂讀數或性質標籤。事後觀察到的收斂特性沒有回饋至 gate 決策。缺實測 hard stopping 成效。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;每個循環的原始 hidden state 與學得的 low-rank gate。&quot;,
+        &quot;output&quot;: &quot;rank-16 gated GMR 的特徵更新權重及加權 mixture representation。&quot;,
+        &quot;model&quot;: &quot;133M 參數的 recAMPLIFY，使用 rank-16 residual gate。&quot;,
+        &quot;timing&quot;: &quot;預訓練期共同學習控制參數，前向計算期間逐循環更新。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.1、§5.1–5.1.1、附錄 A、表 1、表 4、表 7（L255–257、L298–301、L455–459、L821–836、L1029–1033、L1676）。100K steps 設定下，相對 fixed-𝐿，預期有效深度由 52 降至 36，CASP P@T 由 0.117 升至 0.150，Fold accuracy 由 0.601 升至 0.621，Localization accuracy 由 0.700 升至 0.708，Stability Spearman ρ 由 0.644 升至 0.703，SSP 平均 accuracy 由 0.720 升至 0.721，DMS Spearman ρ 由 0.359 降至 0.346。表 7 報告預期循環數 4.06，潛在循環預算降幅 32%。§5.1.1 另指出此設定出現徑向漂移。&quot;,
+        &quot;missing&quot;: &quot;low-rank gate 與其特徵映射均由訓練目標學得，沒有獨立的合格讀數參與控制。漂移量只供事後分析。缺實測 hard stopping 成效。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;每個循環的原始 hidden state 與逐特徵學得的 gate。&quot;,
+        &quot;output&quot;: &quot;per-dimension gated GMR 的特徵更新幅度及加權 mixture representation。&quot;,
+        &quot;model&quot;: &quot;133M 參數的 recAMPLIFY，使用 per-dimension residual gate。&quot;,
+        &quot;timing&quot;: &quot;預訓練與推論前向計算期間逐循環調整。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.1、§5.1–5.1.2、附錄 A、表 1、表 4、表 7（L257–260、L298–302、L452–460、L500–508、L821–836、L1029–1034、L1677）。100K steps 設定下，相對 fixed-𝐿，預期有效深度由 52 降至 37，CASP P@T 由 0.117 升至 0.143，Fold accuracy 由 0.601 升至 0.621，Localization accuracy 由 0.700 升至 0.718，Stability Spearman ρ 由 0.644 降至 0.627，SSP 平均 accuracy 由 0.720 升至 0.722，DMS Spearman ρ 由 0.359 降至 0.347。表 7 報告預期循環數 4.08，潛在循環預算降幅 32%。&quot;,
+        &quot;missing&quot;: &quot;逐特徵控制訊號由自監督 head 直接學得，沒有合格的獨立 interpretability readout。attention profile 與收斂統計均未控制後續更新。缺實測 hard stopping 成效。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;不同循環、不同實體層的 hidden state 與 attention map。&quot;,
+        &quot;output&quot;: &quot;相鄰循環更新範數、相對最深狀態的正規化距離、cosine similarity、attention map 的 Frobenius distance 與 ColSum concentration。&quot;,
+        &quot;model&quot;: &quot;recAMPLIFY 固定及變動深度設定、四種 GMR 變體與非遞迴 feedforward 參考模型。&quot;,
+        &quot;timing&quot;: &quot;訓練完成後進行 mechanistic analysis，包含超過訓練深度的評測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5.1.1–5.1.2、附錄 E、圖 5–6、圖 13–15（L426–429、L439–460、L493–508、L1055–1061、L1091–1102、L1514–1521、L1605–1612、L1646–1649）。評測延伸至 50 個循環。圖 13 彙總 32 筆 probe 的結果，scalar 與 per-dimension gate 的更新幅度和正規化殘差趨近零，halt-only 與 rank-16 未呈現同等收斂。各設定的 cosine alignment 均接近完全一致，單獨使用此指標難以區分收斂狀態。圖 14 的 attention 比較採 4 筆 probe sequences。&quot;,
+        &quot;missing&quot;: &quot;這些 read.10 訊號沒有用來決定停止、縮放或修改模型。依 G10 與 B01 屬事後診斷，缺讀數驅動的決策、介入及其任務結果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;GMR 預測的逐序列 expected halt depth、模型信心、序列長度與外部性質資料。&quot;,
+        &quot;output&quot;: &quot;控制混淆因素後的相關係數、分組差異與 halt depth 的可解釋性分析。&quot;,
+        &quot;model&quot;: &quot;四種 recAMPLIFY GMR 變體。&quot;,
+        &quot;timing&quot;: &quot;推論結果產生後的統計分析。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5.1.3、表 2、圖 7、附錄 F–G、表 7（L509–519、L556–566、L1524–1539、L1663–1677）。圖 7 的 halt-only GMR 使用 6,868 筆資料，控制長度與預測信心後，expected halt depth 與 KL 的相關係數由 −0.39 變為約 +0.11。表 2 的分析使用 10K 筆保留序列，sequence Shannon entropy 的 Cohen’s d 為 +1.47。附錄 G 指出逐序列 expected halt depth 的變動幅度僅約為平均值的 1%。&quot;,
+        &quot;missing&quot;: &quot;相關分析可以描述學得控制器反映的性質，但這些性質與校正後的統計量沒有參與 GMR 的實際控制。未驗證利用這些讀數另行介入的效果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;凍結模型在個別輸入位置受到擾動前後的預測差異。&quot;,
+        &quot;output&quot;: &quot;categorical Jacobian 歸因分數與 CASP16 contact recovery 評測結果。&quot;,
+        &quot;model&quot;: &quot;recAMPLIFY、GMR 與 AMPLIFY 的 frozen MLM head。&quot;,
+        &quot;timing&quot;: &quot;預訓練完成後的 zero-shot 評測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 附錄 C.1.1、表 1（L278–302、L910–917）。CASP16 評測涵蓋 41 個 targets，主表使用 P@T。1M steps 的 fixed-𝐿 recAMPLIFY 為 0.179，AMPLIFY-350M 為 0.146。100K steps 的 fixed-𝐿 recAMPLIFY 為 0.117，四種 GMR 依表列順序為 0.135、0.161、0.150、0.143。&quot;,
+        &quot;missing&quot;: &quot;擾動歸因直接用於既有 benchmark 的評分與排序，沒有將歸因結果回饋至遞迴模型、訓練程序或另一次受控預測。缺少由歸因驅動的介入及相應對照。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;凍結 encoder 的 recurrent-core 或 coda 表徵、下游任務標籤與不同架構設定。&quot;,
+        &quot;output&quot;: &quot;5-NN、兩層 MLP 的下游表現，以及訓練與架構消融結果。&quot;,
+        &quot;model&quot;: &quot;recAMPLIFY、GMR、AMPLIFY 與 ESM-2 的下游評測 head。&quot;,
+        &quot;timing&quot;: &quot;預訓練完成後擷取表徵，另行擬合與評估下游 head。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4–5、附錄 C.2–D、圖 3–4、圖 8–12、表 3–6（L211–213、L266–273、L348–360、L993–1014、L1019–1054、L1280–1286、L1362–1367）。固定與變動深度模型使用 recurrent-core 表徵，GMR 使用 coda 表徵。表 4 報告五個 random seeds 的平均值與標準差。圖 10 顯示 truncated BPTT 在不同評測深度下約損失 0.2 Fold accuracy 與 0.08 SSP accuracy。表 5 的實測 throughput 比較限於固定循環預算的訓練設定。&quot;,
+        &quot;missing&quot;: &quot;下游 head 用於任務預測及表徵評測，沒有依其讀數決定 GMR 介入。不同設定使用不同的表徵擷取位置，主表結果無法單獨歸因於 gating。架構消融也沒有建立合格讀數驅動的控制流程。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;GMR 已實際改變 hidden state 的更新與彙總方式，並量測下游任務結果，但其控制訊號缺少獨立的 interpretability readout。具有解釋性的收斂統計、attention 統計及擾動歸因僅供分析或評測，未用於決定介入。主評測解碼完整 mixture，未驗證實際 hard stopping 的任務表現與執行時間。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;pi&quot;,
+      &quot;U&quot;,
+      &quot;E&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;診斷元件相符&quot;,
+        &quot;reason&quot;: &quot;§5.1.1–5.1.2 使用跨循環 hidden state 差異範數、相對距離、attention map 的 Frobenius distance 與 ColSum concentration 描述模型內部動態。這些統計符合 internal statistics 的定義，但沒有參與 GMR 控制決策。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.01&quot;,
+        &quot;relation&quot;: &quot;評測元件相符&quot;,
+        &quot;reason&quot;: &quot;附錄 C.1.1 的 CASP16 categorical Jacobian 以個別輸入位置的擾動效應建立歸因分數，符合 perturbation attribution。本文將其用於評估模型表徵，未據此介入被評估模型。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.05&quot;,
+        &quot;relation&quot;: &quot;架構相近，監督條件不符&quot;,
+        &quot;reason&quot;: &quot;附錄 A 明列 halt head 與 gate head 為線性映射，但訓練目標只有 MLM 與 halt-distribution entropy regularizer，未使用獨立的讀數目標標籤。依 G07，這些 head 屬 learned controller。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi2/learned controller&quot;,
+        &quot;label_zh&quot;: &quot;學得的控制器&quot;,
+        &quot;description_zh&quot;: &quot;由訓練取得控制參數的元件，依輸入訊號決定介入時機、對象、操作或強度。僅以任務或行為目標學得的控制器本身不構成合格的 interpretability readout，正式收錄仍須有符合讀數定義的訊號參與決策。&quot;,
+        &quot;relation&quot;: &quot;控制元件相符&quot;,
+        &quot;reason&quot;: &quot;四種 GMR 設定均由學得的 head 產生逐序列控制訊號，決定不同循環的 mixture 權重，三種 residual gate 另控制狀態更新幅度。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/scale / mask / reweight&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;GMR 對各循環的 hidden state 加權彙總。scalar、rank-16 與 per-dimension 設定亦對 residual update 進行縮放。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/forward activation&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;推論時的直接作用位置為 recurrent core 的 hidden state 與送入 coda 的 mixture representation，對應 mech.05 的前向激活寫入面。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/loss term&quot;,
+        &quot;relation&quot;: &quot;位置相符，讀數資格不符&quot;,
+        &quot;reason&quot;: &quot;附錄 A 的訓練目標含 halt-distribution entropy regularizer。此項用於鼓勵更多循環，屬學得控制器的通用正則化，未建立獨立的解釋讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/stop / exit&quot;,
+        &quot;relation&quot;: &quot;方法描述相符，主要評測未驗證&quot;,
+        &quot;reason&quot;: &quot;§4.1 描述依 continuation mass 或 channel survival 門檻停止遞迴的機制。§5.1 明示主要評測使用完整 mixture，表 7 的 hard stopping 效率數字為潛在預算節省。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.06&quot;,
+        &quot;relation&quot;: &quot;評測用途相近&quot;,
+        &quot;reason&quot;: &quot;正文使用 5-NN 與兩層 MLP 評估表徵的下游預測能力。這些評測結果沒有用來決定模型介入，不能據此建立正式 loop。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 53,
+        &quot;line_end&quot;: 53,
+        &quot;quote&quot;: &quot;recAMPLIFY: Large-Scale Pretraining of Recursive Protein Language Models&quot;
+      },
+      {
+        &quot;line_start&quot;: 50,
+        &quot;line_end&quot;: 50,
+        &quot;quote&quot;: &quot;arXiv:2610.26747v1  [cs.LG]  19 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 214,
+        &quot;line_end&quot;: 214,
+        &quot;quote&quot;: &quot;as a globally specified inference-time&quot;
+      },
+      {
+        &quot;line_start&quot;: 228,
+        &quot;line_end&quot;: 228,
+        &quot;quote&quot;: &quot;we instead adopt a self-supervised approach [Banino et al., 2021] within&quot;
+      },
+      {
+        &quot;line_start&quot;: 230,
+        &quot;line_end&quot;: 230,
+        &quot;quote&quot;: &quot;where the stopgrad operator sg prevents the head’s gradients from directly steering the LM features.&quot;
+      },
+      {
+        &quot;line_start&quot;: 239,
+        &quot;line_end&quot;: 239,
+        &quot;quote&quot;: &quot;asinglehaltprobabilityweightsthedecodemixturebut&quot;
+      },
+      {
+        &quot;line_start&quot;: 253,
+        &quot;line_end&quot;: 253,
+        &quot;quote&quot;: &quot;We instantiate the gate at three channel-level granularities&quot;
+      },
+      {
+        &quot;line_start&quot;: 804,
+        &quot;line_end&quot;: 804,
+        &quot;quote&quot;: &quot;are linear heads that produce&quot;
+      },
+      {
+        &quot;line_start&quot;: 806,
+        &quot;line_end&quot;: 806,
+        &quot;quote&quot;: &quot;is the MLM cross-entropy on the mixture-decoded state ¯z minus the halt-distribution entropy regularizer&quot;
+      },
+      {
+        &quot;line_start&quot;: 281,
+        &quot;line_end&quot;: 281,
+        &quot;quote&quot;: &quot;The bottom block reports ablations with variable-depth training and four GMR variants.&quot;
+      },
+      {
+        &quot;line_start&quot;: 292,
+        &quot;line_end&quot;: 292,
+        &quot;quote&quot;: &quot;AMPLIFY-350M 69.31 38.79 0.360 0.146 0.568 0.716 0.585 0.742 354M 32 32&quot;
+      },
+      {
+        &quot;line_start&quot;: 293,
+        &quot;line_end&quot;: 293,
+        &quot;quote&quot;: &quot;fixed-𝐿 recAMPLIFY 59.32 37.70 0.348 0.179 0.696 0.741 0.703 0.742 155M 44 44&quot;
+      },
+      {
+        &quot;line_start&quot;: 297,
+        &quot;line_end&quot;: 297,
+        &quot;quote&quot;: &quot;vary-𝐿 recAMPLIFY 48.88 36.22 0.352 0.128 0.653 0.711 0.688 0.726 133M 52 52&quot;
+      },
+      {
+        &quot;line_start&quot;: 298,
+        &quot;line_end&quot;: 298,
+        &quot;quote&quot;: &quot;fixed-𝐿 recAMPLIFY 49.92 36.59 0.359 0.117 0.601 0.700 0.644 0.720 133M 52 52&quot;
+      },
+      {
+        &quot;line_start&quot;: 299,
+        &quot;line_end&quot;: 299,
+        &quot;quote&quot;: &quot;+ halt-only GMR 49.71 36.27 0.347 0.135 0.637 0.714 0.650 0.729 133M 52 33&quot;
+      },
+      {
+        &quot;line_start&quot;: 300,
+        &quot;line_end&quot;: 300,
+        &quot;quote&quot;: &quot;+ scalar gated GMR 49.82 36.45 0.346 0.161 0.628 0.708 0.737 0.722 133M 52 37&quot;
+      },
+      {
+        &quot;line_start&quot;: 301,
+        &quot;line_end&quot;: 301,
+        &quot;quote&quot;: &quot;+ rank-16 gated GMR 50.39 36.51 0.346 0.150 0.621 0.708 0.703 0.721 133M 52 36&quot;
+      },
+      {
+        &quot;line_start&quot;: 302,
+        &quot;line_end&quot;: 302,
+        &quot;quote&quot;: &quot;+ per-dim gated GMR 50.36 36.45 0.347 0.143 0.621 0.718 0.627 0.722 133M 52 37&quot;
+      },
+      {
+        &quot;line_start&quot;: 371,
+        &quot;line_end&quot;: 371,
+        &quot;quote&quot;: &quot;uniformly from {1,..., 6} per minibatch generally improves robustness to unseen depths&quot;
+      },
+      {
+        &quot;line_start&quot;: 431,
+        &quot;line_end&quot;: 431,
+        &quot;quote&quot;: &quot;allocation policy rather than measured wall-clock savings, since our evaluation decodes the full mixture&quot;
+      },
+      {
+        &quot;line_start&quot;: 446,
+        &quot;line_end&quot;: 446,
+        &quot;quote&quot;: &quot;measured by pairwise Frobenius distances between attention maps across cycles.&quot;
+      },
+      {
+        &quot;line_start&quot;: 455,
+        &quot;line_end&quot;: 455,
+        &quot;quote&quot;: &quot;scalar and per-dim gates reach near-zero residual within a few cycles of the trained&quot;
+      },
+      {
+        &quot;line_start&quot;: 457,
+        &quot;line_end&quot;: 457,
+        &quot;quote&quot;: &quot;rank-16 gate drifts radially.&quot;
+      },
+      {
+        &quot;line_start&quot;: 494,
+        &quot;line_end&quot;: 494,
+        &quot;quote&quot;: &quot;attention geometry with ColSum concentration&quot;
+      },
+      {
+        &quot;line_start&quot;: 513,
+        &quot;line_end&quot;: 513,
+        &quot;quote&quot;: &quot;drops from 𝑟 =−0.39 to +0.11, a reduction of ≈ 72%&quot;
+      },
+      {
+        &quot;line_start&quot;: 910,
+        &quot;line_end&quot;: 910,
+        &quot;quote&quot;: &quot;CASP16 categorical-Jacobian contacts. We evaluate residue-residue contact prediction on 41 CASP16&quot;
+      },
+      {
+        &quot;line_start&quot;: 916,
+        &quot;line_end&quot;: 916,
+        &quot;quote&quot;: &quot;and rank residue pairs by the resulting score.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1014,
+        &quot;line_end&quot;: 1014,
+        &quot;quote&quot;: &quot;Our GMR variants are probed on their coda output, which decodes the halting mixture.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1537,
+        &quot;line_end&quot;: 1537,
+        &quot;quote&quot;: &quot;GMR’s adaptivity is thus a small, structured modulation around a learned mean.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1671,
+        &quot;line_end&quot;: 1671,
+        &quot;quote&quot;: &quot;the potential budget reduction 1− 𝔼[𝑘]/𝐿 with respect to the fixed 𝐿 = 6 budget under hard stopping.&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文一致。首頁確認 arXiv:2610.26747v1 首次公開於 2026-10-19，符合年份門檻，所附原文未確認正式出版資訊。固定深度與隨機深度的 recAMPLIFY 均未依合格讀數決定遞迴深度。GMR 的 halt-only、scalar、rank-16 與 per-dimension 四種設定均由自監督訓練的線性 head 直接接收原始 hidden state，透過 MLM loss 與 halt-distribution entropy regularizer 學習控制訊號，沒有獨立的性質、錯誤或收斂標籤，也沒有另外計算的合格讀數參與決策。依 G06、G07 與 T38，主要自適應方法屬 criterion-4。§5.1.1–5.1.3 的收斂統計、attention geometry 與 halt depth 分析均為事後診斷。附錄 C.1.1 的 categorical Jacobian 屬可重用的擾動歸因評測，但未回寫模型或控制 GMR。全文沒有合格的正式 loop，保留控制元件、診斷讀數及量化比較作為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.26747v1&quot;,
+    &quot;source_sha256&quot;: &quot;bcfde6dd3e0e843086d335ff5256a618e5d167277bb47f8f64980897ca431d35&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2610.26747v1&quot;,
+    &quot;research_purpose&quot;: &quot;研究 recursive pretraining 如何在減少獨立參數的情況下維持 protein language model 的預測能力，並評估 GMR 自適應運算的預期深度、任務表現、遞迴穩定性與可解釋性。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

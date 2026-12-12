@@ -2,8 +2,300 @@
   &quot;id&quot;: &quot;2610.25964&quot;,
   &quot;title&quot;: &quot;Token-Set Choice Confounds POPE: A Systematic Audit of Yes/No Extraction in VLM Hallucination Evaluation&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.25964&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.25964&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;POPE 跨 tokenizer 的 yes/no 擷取與配對評測流程、decoder image attention 診斷、推論時 logits 修正及其 precision、recall、F1 負結果。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;POPE adversarial、popular、random 各 3,000 題的第一個生成 token、答案位置最終 logits 與真值標籤。每個 split 各有 1,500 題正例及負例。&quot;,
+        &quot;output&quot;: &quot;Two-token 與 Eight-token 的配對 yes/no 判定、F1、precision、recall、yes-rate 及 confusion matrix。&quot;,
+        &quot;model&quot;: &quot;LLaVA-1.5-7B，vision-language，4-bit NF4，greedy decoding。&quot;,
+        &quot;timing&quot;: &quot;推論產生第一個 token 後，在評測階段比較兩種擷取規則。&quot;,
+        &quot;verified&quot;: &quot;arXiv v3 §3.1–3.4、表 1–2、圖 1–2、表 7、表 13（L152–201、L219–251、L516–519、L639–646、L1116–1121）。9,000 題共生成 3,893 個帶前置空白的 Yes 與 5,107 個帶前置空白的 No。Two-token 所查兩個 ID 均未成為 argmax。Two-token 與 Eight-token 的 F1 在 adversarial 分別為 0.7608、0.8221，在 popular 為 0.7961、0.8498，在 random 為 0.8397、0.8713。adversarial 的差異為 6.13 個 F1 百分點，yes-rate 由 0.760 降至 0.452。兩種評分使用相同生成結果。&quot;,
+        &quot;missing&quot;: &quot;缺合格的模型內部讀數及實際模型介入。評分差異不能當作模型幻覺行為改善。原始紀錄未保存兩個被排除 token 的個別 logits，無法驗證其數值大小或排序。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;各模型的 tokenizer、yes/no 表面形式、第一個 token 的最終 logits 及生成文字。&quot;,
+        &quot;output&quot;: &quot;legacy_2tok、legacy_8tok、dynamic_single、string_parse 四種擷取方式的跨模型 F1，以及 tokenizer 與 prompt template 的一致性檢驗。&quot;,
+        &quot;model&quot;: &quot;LLaVA-1.5-7B、LLaVA-1.6-Mistral-7B、InstructBLIP-Vicuna-7B、mPLUG-Owl2-LLaMA2-7B、Qwen2-VL-7B-Instruct。&quot;,
+        &quot;timing&quot;: &quot;評測前依 tokenizer 建立候選 token 集合，推論後擷取答案並計算評測指標。&quot;,
+        &quot;verified&quot;: &quot;arXiv v3 §5–6、表 4、附錄 D–E、G、表 10–11（L267–292、L306–368、L674–702、L729–767、L1025–1077）。每個模型評測 9,000 題。adversarial 上 legacy_8tok 與 dynamic_single 的 F1 在 LLaVA-1.6-Mistral 分別為 0.0000、0.8521，在 Qwen2-VL 為 0.0000、0.8457。InstructBLIP 的 dynamic_single 為 0.8183，string_parse 為 0.6667。表 11 的 LLaVA-1.6-Mistral 前 500 題中，dynamic_single 與 string_parse 在論文模板均為 0.8719，在原生模板均為 0.8621。附錄 G 說明表 4 採原始環境結果，後續 InstructBLIP adversarial 重跑約差 0.004 F1，mPLUG-Owl2 random 重跑遇到儲存錯誤。&quot;,
+        &quot;missing&quot;: &quot;四種規則均讀取最終輸出或其文字形式。Algorithm 1 即使依生成 token 補齊集合，也只調整評測規則，未建立合格的 interpretability loop。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;CLIP-B/32 或 CLIP-L/14-336 的影像 patch、CLS 或整張影像 embedding，以及問題中的物件名詞 embedding。&quot;,
+        &quot;output&quot;: &quot;由 cosine similarity 決定的視覺信心與 yes-logit 抑制量，產生修正後的二元答案。&quot;,
+        &quot;model&quot;: &quot;LLaVA-1.5-7B 搭配 CLIP-ViT-B/32 或 CLIP-ViT-L/14-336。原文將訊號描述為外部視覺不確定性，CLIP-L 與 LLaVA vision tower 的 embedding 空間相符。&quot;,
+        &quot;timing&quot;: &quot;推論時，在答案位置的 eight-token 判定之前。&quot;,
+        &quot;verified&quot;: &quot;arXiv v3 附錄 F.1–F.3、表 8、圖 7（L776–784、L789–792、L799–815、L875–888）。POPE adversarial 3,000 題的 Eight-token baseline F1 為 0.8221。CLIP-B/32 certainty 在 β = 1.0、1.5 時分別為 0.8171、0.8104，CLIP-L/14-336 certainty 為 0.8159，CLS feature similarity 為 0.8153，Object-noun CLIP 為 0.8166。CLIP-B/32 β = 1.0 的 precision 為 0.9072，recall 為 0.7433，基準分別為 0.8658、0.7827。另一次診斷中，CLIP-L 最大 patch 相似度在 TP 與 FP 組的平均值分別為 0.1507、0.1375，Cohen’s d = 0.40。&quot;,
+        &quot;missing&quot;: &quot;依 G05，現成外部 CLIP 的分數不足以構成同系統讀數。CLIP-L 的 embedding 空間與內建 vision tower 相符，仍缺直接取用被評估模型自身 vision tower 激活的明確證據。全部修正僅在附錄報告，依 G11 不立正式列。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;答案位置最終 token 分布的 entropy、yes-token logit 相對大小，或生成中途的 yes/no logit gap。&quot;,
+        &quot;output&quot;: &quot;Entropy gating、Magnitude gating 與 Generation midpoint gating 的抑制決策，以及修正後的 yes/no 判定。&quot;,
+        &quot;model&quot;: &quot;LLaVA-1.5-7B 的輸出 logits，vision-language。&quot;,
+        &quot;timing&quot;: &quot;推論期間計算分數，在 eight-token 決策之前調整答案 logits。&quot;,
+        &quot;verified&quot;: &quot;arXiv v3 附錄 F.1–F.2、表 8、圖 7（L785–788、L795–796、L803–815、L828–851）。以 F1、precision、recall 順序列示，Eight-token baseline 為 0.8221、0.8658、0.7827，Entropy gating 為 0.8164、0.9023、0.7453，Magnitude gating 為 0.8148、0.8981、0.7467。兩項均提高 precision 並降低 recall，F1 低於基準。&quot;,
+        &quot;missing&quot;: &quot;前兩項只使用最終輸出分布，依 G04 不屬合格讀數。Generation midpoint gating 未說明中間網路層解碼，表 8 與圖 7 也未列出其獨立結果。方法清單列九種方法，結果表將 CLIP-B/32 的兩個 β 分開列示，不能把其中一列當作 midpoint 的結果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;每題的原始答案 logits，以及所有題目共用的固定抑制量。&quot;,
+        &quot;output&quot;: &quot;Uniform suppression 對照組的修正答案。&quot;,
+        &quot;model&quot;: &quot;LLaVA-1.5-7B 的答案位置 logits。&quot;,
+        &quot;timing&quot;: &quot;推論時，在 eight-token 評測判定之前。&quot;,
+        &quot;verified&quot;: &quot;arXiv v3 附錄 F.1–F.2、表 8（L793–794、L803–814）。Uniform suppression 的 F1、precision、recall 分別為 0.8110、0.9221、0.7247，Eight-token baseline 分別為 0.8221、0.8658、0.7827。&quot;,
+        &quot;missing&quot;: &quot;原文明示此設定為固定抑制對照，沒有逐題讀數驅動的決策。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;原始影像與擾動影像條件下的兩組答案 logits。&quot;,
+        &quot;output&quot;: &quot;VCD-noise perturbation 的對比 logits 與二元判定。&quot;,
+        &quot;model&quot;: &quot;LLaVA-1.5-7B，沿用 Leng et al. [2024] 的 VCD。&quot;,
+        &quot;timing&quot;: &quot;推論時比較兩次 forward pass，在 eight-token 判定之前形成對比結果。&quot;,
+        &quot;verified&quot;: &quot;arXiv v3 附錄 F.1–F.2、表 8（L797–815）。VCD-noise perturbation 的 F1、precision、recall 分別為 0.8169、0.9009、0.7440，Eight-token baseline 分別為 0.8221、0.8658、0.7827。&quot;,
+        &quot;missing&quot;: &quot;原文未呈現逐個輸入元素的歸因分數。此設定為沿用既有方法的附錄比較，全文核心未對 VCD loop 進行系統性評測，依 G11 不另立正式列。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;LLaVA-1.5-7B 最後一個文字 token 對 576 個影像位置的 decoder attention，以及逐題預測正誤與 TP、FP、TN、FN 分組。&quot;,
+        &quot;output&quot;: &quot;第 14–20 層平均 image attention 的群組分布、效果量及統計檢定。&quot;,
+        &quot;model&quot;: &quot;LLaVA-1.5-7B 的 32 層 LLaMA-2 decoder，讀取 attention。&quot;,
+        &quot;timing&quot;: &quot;獨立的 POPE adversarial 診斷執行，於推論時擷取 attention，事後依預測結果分組。&quot;,
+        &quot;verified&quot;: &quot;arXiv v3 附錄 F.3、圖 8、表 9（L816–823、L889–898、L927–937、L993–997）。3,000 題中，正確組 2,490 題平均 attention 為 0.0738，SD 為 0.0142，錯誤組 510 題平均為 0.0801，SD 為 0.0128。Mann–Whitney U = 452635，雙尾 p = 1.45 × 10−24，Cohen’s d = −0.46。FP 平均為 0.0833，TP 為 0.0780，FN 為 0.0783，TN 為 0.0700。診斷執行與主實驗有 2 題判定不同，原文歸因於 fp16 平手或近乎平手。&quot;,
+        &quot;missing&quot;: &quot;此 read.10 只驗證內部 attention 與預測正誤的相關性。表 8 沒有以這項 decoder attention 直接控制修正的獨立實驗，缺讀數至決策、介入及任務效果的連結，依 G10、G11 保留為診斷元件。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;六篇既有研究各自報告的 LLaVA-1.5-7B POPE adversarial baseline、方法結果、增益與評測說明。&quot;,
+        &quot;output&quot;: &quot;跨研究 F1×100 比較表及 readout、precision 未匹配的可比性限制。&quot;,
+        &quot;model&quot;: &quot;各研究所報告的 LLaVA-1.5-7B，以及本文 4-bit NF4 參考設定。&quot;,
+        &quot;timing&quot;: &quot;彙整已發表的實驗結果並與本文評測規則造成的差異比較。&quot;,
+        &quot;verified&quot;: &quot;arXiv v3 §4、表 3、附錄 H、表 12（L206–218、L252–263、L293–305、L1078–1107）。六篇研究的 adversarial baseline 為 73.54 至 82.07，增益為 0.70 至 10.81 個 F1 百分點。其中五篇增益小於本文同一批生成結果因擷取規則改變所產生的 6.13 個百分點差異。&quot;,
+        &quot;missing&quot;: &quot;六篇研究皆未明示答案擷取規則，且 precision、prompt format 與 decoding 未匹配。原文未驗證任何一篇採用 Two-token，無法估計統一評測後的實際增益。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;正文主要評測缺少合格內部讀數及由該讀數驅動的模型介入。附錄 F.3 已量測 decoder attention，但未提供以該 attention 統計決定修正並評估任務結果的獨立設定。附錄 F 的修正比較未達正文主要設定門檻，Generation midpoint gating 也缺可辨識的獨立結果列。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;pi&quot;,
+      &quot;U&quot;,
+      &quot;E&quot;,
+      &quot;scope&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;診斷元件相符&quot;,
+        &quot;reason&quot;: &quot;附錄 F.3 對 decoder 第 14–20 層計算末端文字 token 指向 576 個影像位置的平均 attention，符合模型內部統計量定義。圖 8 與表 9 驗證其與預測正誤的關聯，未建立其控制作用。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.11&quot;,
+        &quot;relation&quot;: &quot;用途相近，讀數來源不符&quot;,
+        &quot;reason&quot;: &quot;Entropy gating 與 Magnitude gating 用於估計信心，但只取答案位置的最終輸出分布。Generation midpoint gating 只描述生成中途的 yes/no logit gap，未提供中間網路層解碼的證據。依 G04 均不能據此認定為 read.11。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.01&quot;,
+        &quot;relation&quot;: &quot;部分相近&quot;,
+        &quot;reason&quot;: &quot;附錄 F.1 的 VCD-noise 比較加入影像擾動前後的 logits，與擾動歸因相關。原文未呈現逐個輸入元素的重要度估計，且該設定沿用既有 VCD，僅作附錄比較。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/reweight decoding&quot;,
+        &quot;relation&quot;: &quot;介入操作相符&quot;,
+        &quot;reason&quot;: &quot;附錄 F.1 在 eight-token 決策前調整答案位置的 yes logits，或以對比 logits 作決策，操作對應 mech.06 的 decoding distribution。介入操作成立，但缺符合正式收錄條件的主要設定。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/threshold gate&quot;,
+        &quot;relation&quot;: &quot;部分相近&quot;,
+        &quot;reason&quot;: &quot;附錄 F.1 的 Magnitude gating 採用 soft suppression threshold。CLIP certainty 等設定則依信號連續調節抑制量，不能將全部 gating 一概視為離散門檻控制。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Token-Set Choice Confounds POPE: A Systematic&quot;
+      },
+      {
+        &quot;line_start&quot;: 5,
+        &quot;line_end&quot;: 5,
+        &quot;quote&quot;: &quot;Yes/No Extraction in VLM Hallucination Evaluation&quot;
+      },
+      {
+        &quot;line_start&quot;: 51,
+        &quot;line_end&quot;: 51,
+        &quot;quote&quot;: &quot;40th Conference on Neural Information Processing Systems (NeurIPS 2026). Workshop: VLM4RWD.&quot;
+      },
+      {
+        &quot;line_start&quot;: 52,
+        &quot;line_end&quot;: 52,
+        &quot;quote&quot;: &quot;arXiv:2610.25964v3  [cs.CV]  23 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 88,
+        &quot;line_end&quot;: 88,
+        &quot;quote&quot;: &quot;Nothing in the model’s behaviour changed. The same generated tokens, read under the&quot;
+      },
+      {
+        &quot;line_start&quot;: 99,
+        &quot;line_end&quot;: 99,
+        &quot;quote&quot;: &quot;are secondary findings, and the readout audit does not depend on them.&quot;
+      },
+      {
+        &quot;line_start&quot;: 152,
+        &quot;line_end&quot;: 152,
+        &quot;quote&quot;: &quot;We ran LLaVA-1.5-7B in 4-bit NF4 quantization via BitsAndBytes&quot;
+      },
+      {
+        &quot;line_start&quot;: 167,
+        &quot;line_end&quot;: 167,
+        &quot;quote&quot;: &quot;Total 3,893 5,107 0 0&quot;
+      },
+      {
+        &quot;line_start&quot;: 172,
+        &quot;line_end&quot;: 172,
+        &quot;quote&quot;: &quot;Adversarial Two-token 0.7608 0.6307 0.9587 0.760 +0.0613Eight-token 0.8221 0.8658 0.7827 0.452&quot;
+      },
+      {
+        &quot;line_start&quot;: 173,
+        &quot;line_end&quot;: 173,
+        &quot;quote&quot;: &quot;Popular Two-token 0.7961 0.6797 0.9607 0.707 +0.0537Eight-token 0.8498 0.9140 0.7940 0.434&quot;
+      },
+      {
+        &quot;line_start&quot;: 174,
+        &quot;line_end&quot;: 174,
+        &quot;quote&quot;: &quot;Random Two-token 0.8397 0.7459 0.9607 0.644 +0.0316Eight-token 0.8713 0.9652 0.7940 0.411&quot;
+      },
+      {
+        &quot;line_start&quot;: 198,
+        &quot;line_end&quot;: 198,
+        &quot;quote&quot;: &quot;Table 2 pairs the two protocols on the same set of predictions.&quot;
+      },
+      {
+        &quot;line_start&quot;: 254,
+        &quot;line_end&quot;: 254,
+        &quot;quote&quot;: &quot;None of these papers states which readout it used&quot;
+      },
+      {
+        &quot;line_start&quot;: 269,
+        &quot;line_end&quot;: 269,
+        &quot;quote&quot;: &quot;dynamic_single re-derives the single-token yes/no IDs from each model’s own tokenizer&quot;
+      },
+      {
+        &quot;line_start&quot;: 272,
+        &quot;line_end&quot;: 272,
+        &quot;quote&quot;: &quot;Model (tokenizer) Split legacy_2tok legacy_8tok dynamic_single string_parse&quot;
+      },
+      {
+        &quot;line_start&quot;: 278,
+        &quot;line_end&quot;: 278,
+        &quot;quote&quot;: &quot;adversarial 0.6667 0.0000 0.8521 0.8521&quot;
+      },
+      {
+        &quot;line_start&quot;: 282,
+        &quot;line_end&quot;: 282,
+        &quot;quote&quot;: &quot;adversarial 0.7074 0.8183 0.8183 0.6667&quot;
+      },
+      {
+        &quot;line_start&quot;: 286,
+        &quot;line_end&quot;: 286,
+        &quot;quote&quot;: &quot;adversarial 0.7754 0.8001 0.8001 0.8001&quot;
+      },
+      {
+        &quot;line_start&quot;: 290,
+        &quot;line_end&quot;: 290,
+        &quot;quote&quot;: &quot;adversarial 0.6674 0.0000 0.8457 0.8457&quot;
+      },
+      {
+        &quot;line_start&quot;: 344,
+        &quot;line_end&quot;: 344,
+        &quot;quote&quot;: &quot;Prefer the tokenizer-derived single-token logit readout. It depends only on the logit vector,&quot;
+      },
+      {
+        &quot;line_start&quot;: 777,
+        &quot;line_end&quot;: 777,
+        &quot;quote&quot;: &quot;All nine variants act on the answer-position logits, before the eight-token decision rule.&quot;
+      },
+      {
+        &quot;line_start&quot;: 778,
+        &quot;line_end&quot;: 778,
+        &quot;quote&quot;: &quot;yes-logits when an external visual-uncertainty signal is low&quot;
+      },
+      {
+        &quot;line_start&quot;: 785,
+        &quot;line_end&quot;: 785,
+        &quot;quote&quot;: &quot;Entropy gating. Answer-position token-distribution entropy, normalised to [0, 1]&quot;
+      },
+      {
+        &quot;line_start&quot;: 795,
+        &quot;line_end&quot;: 795,
+        &quot;quote&quot;: &quot;Generation midpoint gating. The yes/no logit gap read at an intermediate generation step rather&quot;
+      },
+      {
+        &quot;line_start&quot;: 797,
+        &quot;line_end&quot;: 797,
+        &quot;quote&quot;: &quot;VCD-noise perturbation. Following Leng et al. [2024], a second forward pass with Gaussian&quot;
+      },
+      {
+        &quot;line_start&quot;: 806,
+        &quot;line_end&quot;: 806,
+        &quot;quote&quot;: &quot;Eight-token baseline 0.8221 0.8658 0.7827&quot;
+      },
+      {
+        &quot;line_start&quot;: 807,
+        &quot;line_end&quot;: 807,
+        &quot;quote&quot;: &quot;CLIP-B/32 certainty (β = 1.0) 0.8171 0.9072 0.7433&quot;
+      },
+      {
+        &quot;line_start&quot;: 809,
+        &quot;line_end&quot;: 809,
+        &quot;quote&quot;: &quot;CLIP-L/14-336 certainty 0.8159 0.9031 0.7453&quot;
+      },
+      {
+        &quot;line_start&quot;: 814,
+        &quot;line_end&quot;: 814,
+        &quot;quote&quot;: &quot;Uniform suppression 0.8110 0.9221 0.7247&quot;
+      },
+      {
+        &quot;line_start&quot;: 815,
+        &quot;line_end&quot;: 815,
+        &quot;quote&quot;: &quot;VCD-noise perturbation 0.8169 0.9009 0.7440&quot;
+      },
+      {
+        &quot;line_start&quot;: 889,
+        &quot;line_end&quot;: 889,
+        &quot;quote&quot;: &quot;Mean attention from the final text token to the 576 image&quot;
+      },
+      {
+        &quot;line_start&quot;: 890,
+        &quot;line_end&quot;: 890,
+        &quot;quote&quot;: &quot;positions, averaged across layers 14–20, is 0.0738 for correct predictions (n=2,490) and 0.0801&quot;
+      },
+      {
+        &quot;line_start&quot;: 891,
+        &quot;line_end&quot;: 891,
+        &quot;quote&quot;: &quot;for wrong ones (n=510); Mann–Whitney U = 452635, two-sided p = 1.45 × 10−24, Cohen’s&quot;
+      },
+      {
+        &quot;line_start&quot;: 892,
+        &quot;line_end&quot;: 892,
+        &quot;quote&quot;: &quot;d = −0.46. The layers-14–20 window was fixed before analysis&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。書目所載首次公開年為 2026，首頁標示 arXiv:2610.25964v3，日期為 2026-10-23，並列 NeurIPS 2026 Workshop VLM4RWD，符合年份門檻。所附原文未確認正式出版紀錄。正文 §3、§5 的主要實驗比較四種 POPE 答案擷取規則，訊號來自最終輸出 logits、生成文字及 tokenizer，依 G04 缺合格的 interpretability readout。表 2 的 F1 差異來自相同生成結果的評分規則改變，模型行為保持不變。附錄 F 的推論修正與 attention 診斷由作者明列為次要發現，依 G11、T12 不另立正式列。外部 CLIP 打分、最終輸出統計及固定抑制均未建立合格讀數，VCD-noise 為沿用既有方法的附錄比較。§F.3 的 decoder attention 屬 read.10，但只有相關性分析，未證實該讀數驅動實際修正。本文提供可重用的評測流程、內部讀數診斷及介入負結果，因此列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.25964v3&quot;,
+    &quot;source_sha256&quot;: &quot;8abd373c0d83486532575c5560059db36c8d1920ba2169ebce81a51c581deaaa&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2610.25964v3&quot;,
+    &quot;research_purpose&quot;: &quot;檢驗 POPE 的 yes/no token 集合及文字解析方式如何影響 VLM 物件幻覺評測，釐清跨模型、跨 tokenizer 與跨論文比較的限制，並探索推論時修正能否改善 adversarial split 的 F1。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

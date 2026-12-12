@@ -2,8 +2,362 @@
   &quot;id&quot;: &quot;2610.25376&quot;,
   &quot;title&quot;: &quot;TILDE: Teacher-in-the-Loop Distillation from Embodied Foundation Models&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.25376&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.25376&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;AutoDAgger 的外部任務監測、停滯偵測、teacher takeover、成功恢復軌跡篩選，以及 TILDE 的三來源 action-space distillation 和等量資料介入時機評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;執行期間的前方攝影機影像歷史與語言指令。每次最多取 8 張影像，包含最新觀測。&quot;,
+        &quot;output&quot;: &quot;Robometer 預測各取樣時點的任務進度及成功機率，取各序列最後一項作為當前監測訊號。&quot;,
+        &quot;model&quot;: &quot;現成 Robometer-4B robotic reward model，獨立於 student 與 teacher policy，未針對下游任務微調。&quot;,
+        &quot;timing&quot;: &quot;AutoDAgger 資料蒐集期間非同步監測，兩次提交監測請求至少間隔 1 秒。切換至 teacher 時重新建立影像歷史及監測狀態。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §3.3 式（2）、§4.1、附錄 §7.1（L291–300、L331–334、L489–493、L1188–1218、L1231、L1263–1272、L1282–1289）。表 7、表 12 以 LIBERO-10 的 200 個 episode 對照模擬器結果，失敗偵測 precision 為 91.2%、recall 為 99.2%、F1 為 95.0%。附錄表 13 的 Fold Dishcloth 共 20 條軌跡，人工標記下 precision 為 81.8%、recall 為 90.0%、F1 為 85.7%。&quot;,
+        &quot;missing&quot;: &quot;依 G04、G05、G08，現成外部模型對環境影像產生的最終分數不屬合格內部讀數。偵測準確率已驗證，仍缺合格的 R。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;當前進度、成功機率、進度參考值、最近有效執行時間與依任務設定的時間門檻。&quot;,
+        &quot;output&quot;: &quot;判定持續停滯、觸發 teacher takeover，並在切換後判定恢復成功或失敗。&quot;,
+        &quot;model&quot;: &quot;AutoDAgger execution manager，以固定規則協調 student policy 與經下游示範資料微調並凍結的 π0.5 teacher。&quot;,
+        &quot;timing&quot;: &quot;資料蒐集期間持續監測。失敗時停止 student，轉交 teacher 執行修正動作，之後繼續監測恢復情形。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §3.2–3.3、圖 2、附錄 §7.1、表 9（L266–281、L326–373、L1219–1230、L1235–1289）。§4.5 表 8（L769–796）顯示 LIBERO-10 的 AutoDAgger 介入時機取得 75/136 的恢復成功率（55.1%），蒸餾後成功率為 80.8%。隨機介入分別為 68/153（44.4%）與 77.2%。固定第 50 步介入分別為 166/200（83.0%）與 77.8%。&quot;,
+        &quot;missing&quot;: &quot;已有控制決定、實際動作切換及環境重觀測。G03 所需的合格內部讀數仍未成立，因為控制依據全部來自外部監測模型的最終輸出及計時資訊。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;介入前的 student rollout、teacher 實際執行的恢復軌跡，以及監測模型的任務完成判定。&quot;,
+        &quot;output&quot;: &quot;只保留成功恢復的合併軌跡，形成包含 student 訪問狀態及 teacher 恢復狀態的額外訓練資料。&quot;,
+        &quot;model&quot;: &quot;固定的 BC student policy、凍結的 π0.5 teacher 與 AutoDAgger 資料蒐集系統。後續受訓模型包括 π0.5 w/o PT、X-VLA w/o PT 與 SmolVLA w/o PT。&quot;,
+        &quot;timing&quot;: &quot;先以固定 BC policy 蒐集一輪互動資料，再重新初始化 student，以彙整資料進行訓練。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §3.2–3.3、§4.3、附錄 §7.1、§7.4、§9（L274–283、L364–373、L558–564、L635–645、L1273–1281、L1455–1461、L1624–1632）。表 2 依 Fold Dishcloth、Pick Pen、Pick Beverage 順序，額外蒐集 0、30、60、90 個 episode 的任務分數依序為（27.8、45.4、26.7）、（63.9、80.6、69.2）、（65.3、81.5、71.7）、（77.8、86.1、75.0）。表 3 在均增加 30 個 episode 且啟用蒸餾時，額外人工示範為 29.2、54.6、48.3 分，AutoDAgger 為 63.9、80.6、69.2 分。&quot;,
+        &quot;missing&quot;: &quot;資料補充與篩選已實作並評估，但觸發及保留依據缺合格內部讀數。作者於 §9 明示尚未實作更新後的 student 再次蒐集資料的多輪程序。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;人工示範、student rollout、teacher recovery，以及同架構 π0.5 teacher 與 student 在共享 flow-matching timestep 和 noise 下的 velocity predictions。&quot;,
+        &quot;output&quot;: &quot;人工示範與恢復資料使用 BC+KD，student rollout 僅使用 KD。蒸餾權重為 1。&quot;,
+        &quot;model&quot;: &quot;微調後凍結的 π0.5 teacher 與未接受動作預訓練的 π0.5 student。&quot;,
+        &quot;timing&quot;: &quot;完成資料蒐集並重新初始化 student 後，在訓練期間依樣本來源選擇 loss。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §3.4 式（6）至（8）、§4.2–4.3、圖 3–4、表 1、附錄 §7.2、§7.5、表 10、表 14（L374–397、L401–444、L504–513、L517–557、L586–597、L1346–1358、L1477–1507、L1648–1657）。依 Fold Dishcloth、Pick Pen、Pick Beverage 順序，BC 為 20.8、37.0、16.7 分，Offline Distill 為 27.8、45.4、26.7 分，OPD 為 43.1、58.3、40.0 分，Recovery BC 為 48.6、63.0、50.0 分，Recovery Distill 為 54.2、72.2、68.3 分，完整 TILDE 為 63.9、80.6、69.2 分。分數為各階段及各次試驗平均後乘以 100。表 1 的 Fold Dishcloth 固定 12 個錯誤狀態中，teacher、BC、Offline Distill、OPD、TILDE 分別成功 9、4、5、5、8 次。&quot;,
+        &quot;missing&quot;: &quot;同架構實作匹配的是 action model 每次呼叫的 velocity prediction，依輸出層級規則不構成內部讀數。資料來源直接決定 loss，未另以 interpretability readout 選擇訓練目標。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;三來源訓練資料，以及 π0.5 teacher 完全去噪、經後處理並轉換至原生動作空間的預測。&quot;,
+        &quot;output&quot;: &quot;以 teacher 動作作為 imitation learning 的監督目標，訓練不同架構的 student policy。&quot;,
+        &quot;model&quot;: &quot;3.4B π0.5 teacher，實體機器人的 0.88B X-VLA student，以及 LIBERO 的 0.45B SmolVLA student。兩個 student 均未接受動作預訓練。&quot;,
+        &quot;timing&quot;: &quot;資料彙整後進行跨架構蒸餾。表 6 的 SmolVLA 聯合訓練 LIBERO 四個 suites。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §4.4、表 5–6、附錄 §7.3、§7.5（L687–734、L1426–1431、L1473–1476、L1500–1507）。表 5 的 Fold Dishcloth、Pick Pen、Pick Beverage 中，X-VLA w/o PT 為 9.7、41.7、10.0 分，X-VLA w/ PT 為 19.4、45.4、26.7 分，TILDE 為 40.3、77.8、42.5 分。表 6 的 Spatial、Object、Goal、10 成功率依序為 88.0%、96.6%、94.0%、79.6%，平均 89.6%。SmolVLA w/o PT、Offline Distill、teacher 平均成功率分別為 81.2%、83.5%、96.9%。每個 suite 包含 10 個任務，各評估 50 次 rollout。&quot;,
+        &quot;missing&quot;: &quot;經微調的 teacher 可提供同系統監督，但本設定只使用其最終動作預測，沒有從其內部計算取得介入依據。跨架構蒸餾的改善不能補足 R。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;LIBERO-10 的 200 條 SmolVLA student 軌跡、模擬器真值，以及 AutoDAgger、提前、延後、固定步數、隨機介入策略。&quot;,
+        &quot;output&quot;: &quot;失敗偵測混淆矩陣、實際接管後的恢復成功率，以及等量資料蒸餾後的 student 成功率。&quot;,
+        &quot;model&quot;: &quot;固定的 SmolVLA checkpoint、π0.5 teacher、Robometer 與 execution manager。此項下游評測僅在 LIBERO-10 訓練。&quot;,
+        &quot;timing&quot;: &quot;離線評估原始 student 軌跡的失敗偵測，再回放至指定介入時點並由 teacher 接管。各介入策略隨機抽取 50 個 episode 訓練 student。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §4.5、表 7–8、附錄 §7.5、§7.7、表 12（L735–796、L1473–1476、L1519–1536、L1555–1562、L1587–1593）。表 8 的 Offline Distill 成功率為 71.8%。相對 AutoDAgger 時點提前 50、提前 20、原時點、延後 20、延後 50 步的蒸餾成功率依序為 75.8%、79.0%、80.8%、79.2%、76.2%。固定第 50、100、200 步及隨機介入依序為 77.8%、73.2%、73.8%、77.2%。相對時點比較限於 136 個觸發案例，固定及隨機策略從全部 200 條軌跡評估，恢復成功率分母只計實際接管案例。表 8 與表 6 的訓練範圍不同。&quot;,
+        &quot;missing&quot;: &quot;此比較已驗證等量訓練資料下介入時機的下游效果，可重用為控制策略驗證設計。介入訊號的來源仍不符合 G04、G05，不能直接作為合格內部讀數的因果驗證。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;相同固定 BC policy 下由 HG-DAgger 與 AutoDAgger 蒐集的恢復資料，以及各方法額外 30 次蒐集試驗。&quot;,
+        &quot;output&quot;: &quot;下游任務分數、接管後成功恢復所需平均時間、恢復成功率及包含失敗嘗試的每筆有效 episode 平均蒐集時間。&quot;,
+        &quot;model&quot;: &quot;實體 AgileX PiperX 機器人、π0.5 student、人工操作的 HG-DAgger 與使用 π0.5 teacher 的 AutoDAgger。&quot;,
+        &quot;timing&quot;: &quot;資料蒐集期間量測恢復及效率，完成蒸餾後另評估 student 的任務表現。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §4.3、表 4、附錄 §7.4、表 16–17（L646–686、L1455–1461、L1666–1675）。依 Fold Dishcloth、Pick Pen、Pick Beverage 順序，蒸餾後 HG-DAgger 為 65.3、80.6、63.3 分，AutoDAgger 為 63.9、80.6、69.2 分。HG-DAgger 每筆有效 episode 平均需 95.8、46.6、39.3 秒，AutoDAgger 為 48.8、30.9、20.3 秒，原表報告加速 2.0、1.5、1.9 倍。恢復成功率分別為 HG-DAgger 76.7%、76.7%、90.0%，AutoDAgger 73.3%、66.7%、90.0%。前兩項任務的自動恢復成功率較低。&quot;,
+        &quot;missing&quot;: &quot;已有實際效率、恢復品質及下游表現對照。HG-DAgger 是既有比較基線，AutoDAgger 的監測仍缺合格內部讀數，兩者均無法據此另立正式設定。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;缺少由受控 policy 或符合 G05 的同系統組件取得、實際決定介入的合格內部讀數。外部 Robometer 的進度及成功預測、teacher 的動作輸出與資料來源標記均未滿足此條件。作者另明示只進行一輪資料蒐集後訓練，尚未實作交替更新 policy 與重新蒐集資料的多輪流程。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;pi1/threshold gate&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.3 式（3）至（5）與附錄 §7.1 式（10）依進度變化、成功機率及持續時間判定失敗或完成。控制規則明確，但其輸入來自現成外部 reward model。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1:conditional routing&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;Execution manager 在偵測到 student 執行失敗時將控制權轉交 teacher，改變後續動作的產生者。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/select candidate&quot;,
+        &quot;relation&quot;: &quot;操作相近&quot;,
+        &quot;reason&quot;: &quot;資料蒐集期間切換負責後續動作的 policy，與 B17 切換生成者的操作相近。本文主要評估使用所蒐集資料訓練的 student，且切換依據缺合格讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/training data&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;AutoDAgger 將介入前的 student rollout 與介入後成功的 teacher recovery 合併成訓練軌跡，直接改變後續 student 的訓練資料。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/augment data&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;Teacher 實際執行修正動作，補充原始示範未涵蓋的恢復狀態與動作。缺少合格讀數驅動的生成決定，不能據此成立正式 B20 設定。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/select / filter data&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;附錄 §7.1 明示保留 teacher 成功恢復的完整軌跡，排除 teacher 恢復失敗及 student 自行完成的 episode。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/loss term&quot;,
+        &quot;relation&quot;: &quot;作用位置相近&quot;,
+        &quot;reason&quot;: &quot;§3.4 與表 10 依資料來源組合 BC 與 KD。資料來源和 teacher 動作預測均未提供合格內部讀數，因此只能對照訓練目標的組成。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.11&quot;,
+        &quot;relation&quot;: &quot;用途相近但不符合定義&quot;,
+        &quot;reason&quot;: &quot;Robometer 的成功機率用於辨識失敗風險，但它是外部模型對環境觀測的最終預測，未從 student 或 teacher 的內部狀態估計輸出不確定性。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.12&quot;,
+        &quot;relation&quot;: &quot;不符合定義&quot;,
+        &quot;reason&quot;: &quot;Robometer 評估前方攝影機的環境影像歷史與任務指令，未評讀 policy 的中間推理、內部狀態或具語義診斷的模型行動紀錄。依 G08，純環境畫面評估不屬此類。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;TILDE: Teacher-in-the-Loop Distillation from Embodied Foundation Models&quot;
+      },
+      {
+        &quot;line_start&quot;: 89,
+        &quot;line_end&quot;: 89,
+        &quot;quote&quot;: &quot;arXiv:2610.25376v2  [cs.RO]  29 Nov 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 292,
+        &quot;line_end&quot;: 292,
+        &quot;quote&quot;: &quot;R as a policy-independent task monitor.&quot;
+      },
+      {
+        &quot;line_start&quot;: 296,
+        &quot;line_end&quot;: 296,
+        &quot;quote&quot;: &quot;frame indices from the visual history, including the latest&quot;
+      },
+      {
+        &quot;line_start&quot;: 298,
+        &quot;line_end&quot;: 298,
+        &quot;quote&quot;: &quot;the monitor predicts a task progress score and a&quot;
+      },
+      {
+        &quot;line_start&quot;: 299,
+        &quot;line_end&quot;: 299,
+        &quot;quote&quot;: &quot;success probability for each sampled observation:&quot;
+      },
+      {
+        &quot;line_start&quot;: 332,
+        &quot;line_end&quot;: 332,
+        &quot;quote&quot;: &quot;We use the final entry of each sequence,&quot;
+      },
+      {
+        &quot;line_start&quot;: 360,
+        &quot;line_end&quot;: 360,
+        &quot;quote&quot;: &quot;A failure is detected when the elapsed time since the last&quot;
+      },
+      {
+        &quot;line_start&quot;: 365,
+        &quot;line_end&quot;: 365,
+        &quot;quote&quot;: &quot;diately halts the student and transfers control to the teacher&quot;
+      },
+      {
+        &quot;line_start&quot;: 371,
+        &quot;line_end&quot;: 371,
+        &quot;quote&quot;: &quot;Otherwise, the student rollout and teacher recovery&quot;
+      },
+      {
+        &quot;line_start&quot;: 386,
+        &quot;line_end&quot;: 386,
+        &quot;quote&quot;: &quot;imposed only on action outputs, TILDE does not require&quot;
+      },
+      {
+        &quot;line_start&quot;: 490,
+        &quot;line_end&quot;: 490,
+        &quot;quote&quot;: &quot;monitor in AutoDAgger uses the off-the-shelf robotic re-&quot;
+      },
+      {
+        &quot;line_start&quot;: 491,
+        &quot;line_end&quot;: 491,
+        &quot;quote&quot;: &quot;ward model Robometer [30] without task-specific fine-&quot;
+      },
+      {
+        &quot;line_start&quot;: 432,
+        &quot;line_end&quot;: 432,
+        &quot;quote&quot;: &quot;BC Baseline 4/12&quot;
+      },
+      {
+        &quot;line_start&quot;: 434,
+        &quot;line_end&quot;: 434,
+        &quot;quote&quot;: &quot;OPD 5/12&quot;
+      },
+      {
+        &quot;line_start&quot;: 435,
+        &quot;line_end&quot;: 435,
+        &quot;quote&quot;: &quot;TILDE (Ours) 8/12&quot;
+      },
+      {
+        &quot;line_start&quot;: 644,
+        &quot;line_end&quot;: 644,
+        &quot;quote&quot;: &quot;+Extra Demo ✓ 230 29.2 (+1.4) 130 54.6 (+9.2) 130 48.3 (+21.6)&quot;
+      },
+      {
+        &quot;line_start&quot;: 645,
+        &quot;line_end&quot;: 645,
+        &quot;quote&quot;: &quot;+AutoDAgger ✓ 230 63.9 (+36.1) 130 80.6 (+35.2) 130 69.2 (+42.5)&quot;
+      },
+      {
+        &quot;line_start&quot;: 672,
+        &quot;line_end&quot;: 672,
+        &quot;quote&quot;: &quot;ing collection speedups of 1.5–2.0×.&quot;
+      },
+      {
+        &quot;line_start&quot;: 720,
+        &quot;line_end&quot;: 720,
+        &quot;quote&quot;: &quot;X-VLA w/o PT 0.88B 9.7 41.7 10.0&quot;
+      },
+      {
+        &quot;line_start&quot;: 721,
+        &quot;line_end&quot;: 721,
+        &quot;quote&quot;: &quot;TILDE (Ours) 0.88B 40.3 (+30.6) 77.8 (+36.1) 42.5 (+32.5)&quot;
+      },
+      {
+        &quot;line_start&quot;: 727,
+        &quot;line_end&quot;: 727,
+        &quot;quote&quot;: &quot;SmolVLA w/o PT 0.45B 81.4 94.4 84.2 64.6 81.2&quot;
+      },
+      {
+        &quot;line_start&quot;: 728,
+        &quot;line_end&quot;: 728,
+        &quot;quote&quot;: &quot;Offline Distill 0.45B 85.2 96.4 88.4 63.8 83.5&quot;
+      },
+      {
+        &quot;line_start&quot;: 729,
+        &quot;line_end&quot;: 729,
+        &quot;quote&quot;: &quot;TILDE (Ours) 0.45B 88.0 96.6 94.0 79.6 89.6&quot;
+      },
+      {
+        &quot;line_start&quot;: 768,
+        &quot;line_end&quot;: 768,
+        &quot;quote&quot;: &quot;91.2% 99.2% 95.0% 12/136 1/125&quot;
+      },
+      {
+        &quot;line_start&quot;: 774,
+        &quot;line_end&quot;: 774,
+        &quot;quote&quot;: &quot;Offline Distill – 71.8&quot;
+      },
+      {
+        &quot;line_start&quot;: 777,
+        &quot;line_end&quot;: 777,
+        &quot;quote&quot;: &quot;sAD 75/136 (55.1) 80.8&quot;
+      },
+      {
+        &quot;line_start&quot;: 780,
+        &quot;line_end&quot;: 780,
+        &quot;quote&quot;: &quot;Fixed 50 166/200 (83.0) 77.8&quot;
+      },
+      {
+        &quot;line_start&quot;: 783,
+        &quot;line_end&quot;: 783,
+        &quot;quote&quot;: &quot;Random (0, 520) 68/153 (44.4) 77.2&quot;
+      },
+      {
+        &quot;line_start&quot;: 1191,
+        &quot;line_end&quot;: 1191,
+        &quot;quote&quot;: &quot;the policy server, the corresponding front-camera observa-&quot;
+      },
+      {
+        &quot;line_start&quot;: 1216,
+        &quot;line_end&quot;: 1216,
+        &quot;quote&quot;: &quot;In our experiments, we use the official Robometer check-&quot;
+      },
+      {
+        &quot;line_start&quot;: 1217,
+        &quot;line_end&quot;: 1217,
+        &quot;quote&quot;: &quot;as the reward model without fine-tuning on down-&quot;
+      },
+      {
+        &quot;line_start&quot;: 1278,
+        &quot;line_end&quot;: 1278,
+        &quot;quote&quot;: &quot;a single training trajectory. If the teacher fails or the student&quot;
+      },
+      {
+        &quot;line_start&quot;: 1279,
+        &quot;line_end&quot;: 1279,
+        &quot;quote&quot;: &quot;completes the task without intervention, the episode is dis-&quot;
+      },
+      {
+        &quot;line_start&quot;: 1457,
+        &quot;line_end&quot;: 1457,
+        &quot;quote&quot;: &quot;baseline. We then use this same fixed baseline policy to&quot;
+      },
+      {
+        &quot;line_start&quot;: 1459,
+        &quot;line_end&quot;: 1459,
+        &quot;quote&quot;: &quot;ing a fair comparison. After collection, we reinitialize the&quot;
+      },
+      {
+        &quot;line_start&quot;: 1479,
+        &quot;line_end&quot;: 1479,
+        &quot;quote&quot;: &quot;loss applied to each sample is determined by its data source.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1495,
+        &quot;line_end&quot;: 1495,
+        &quot;quote&quot;: &quot;TILDE BC+KD KD BC+KD&quot;
+      },
+      {
+        &quot;line_start&quot;: 1498,
+        &quot;line_end&quot;: 1498,
+        &quot;quote&quot;: &quot;LKD(s, l) by directly matching their flow-matching veloc-&quot;
+      },
+      {
+        &quot;line_start&quot;: 1502,
+        &quot;line_end&quot;: 1502,
+        &quot;quote&quot;: &quot;fully denoised action predictions as supervision targets af-&quot;
+      },
+      {
+        &quot;line_start&quot;: 1561,
+        &quot;line_end&quot;: 1561,
+        &quot;quote&quot;: &quot;50 episodes for each strategy and train the student policy&quot;
+      },
+      {
+        &quot;line_start&quot;: 1627,
+        &quot;line_end&quot;: 1627,
+        &quot;quote&quot;: &quot;uated with a single round of AutoDAgger collection fol-&quot;
+      },
+      {
+        &quot;line_start&quot;: 1652,
+        &quot;line_end&quot;: 1652,
+        &quot;quote&quot;: &quot;BC Baseline 20.8 (2.8, 41.7) 37.0 (22.2, 51.9) 16.7 (8.3, 25.8)&quot;
+      },
+      {
+        &quot;line_start&quot;: 1654,
+        &quot;line_end&quot;: 1654,
+        &quot;quote&quot;: &quot;OPD 43.1 (16.7, 69.4) 58.3 (45.4, 70.4) 40.0 (25.0, 55.0)&quot;
+      },
+      {
+        &quot;line_start&quot;: 1657,
+        &quot;line_end&quot;: 1657,
+        &quot;quote&quot;: &quot;TILDE 63.9 (38.9, 87.5) 80.6 (72.2, 88.0) 69.2 (53.3, 83.3)&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致，首次公開年為 2026，所附版本為 2026 年 11 月 29 日的 arXiv v2，符合年份門檻。所附資料未確認正式出版資訊。AutoDAgger 確實依任務進度與成功機率決定 teacher takeover、執行恢復動作並篩選訓練軌跡，但 §3.3、§4.1 與附錄 §7.1 明確指出，訊號來自未經任務微調的現成外部 Robometer，輸入為環境影像歷史與語言指令，取用的是該模型的最終預測。依 G04、G05、G08，這些訊號不構成合格的 interpretability readout。G03 的環境控制閉環仍要求合格內部讀數。另依 §3.4 與附錄 §7.5，同架構設定直接匹配 flow-matching velocity predictions，跨架構設定採用完全去噪後的動作預測，均只使用動作輸出。訓練 loss 依資料來源選定，沒有獨立內部讀數決定介入。表 8 已驗證介入時機對下游任務的影響，但無法補足讀數來源的缺口。保留可重用的監測、控制、資料蒐集、蒸餾與評測元件。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.25376v2&quot;,
+    &quot;source_sha256&quot;: &quot;ab15d93b4494f5c7f183cf502294844b2f834bd5ee32d823b45ee35c1af7a201&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2610.25376v2&quot;,
+    &quot;research_purpose&quot;: &quot;將經大規模 robot action pretraining 的 Embodied Foundation Model 所具備的操作與錯誤恢復能力轉移至未接受動作預訓練的 student policy，改善實體機器人與模擬環境中的任務表現，並降低人工監督及恢復資料蒐集成本。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.11.html">查有 read.11 · 由內部訊號估計不確定性 的正式 loop</a></p><p><a href="../class-read.12.html">查有 read.12 · 評讀模型推理或內部輸出 的正式 loop</a></p></main></html>
