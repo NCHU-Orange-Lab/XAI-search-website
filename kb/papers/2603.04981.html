@@ -15,37 +15,79 @@
   &quot;review&quot;: {
     &quot;id&quot;: &quot;2603.04981&quot;,
     &quot;status&quot;: &quot;candidate&quot;,
-    &quot;component&quot;: &quot;以 SAE 稀疏單元統計計算樣本 representativeness（高頻因子覆蓋）與 diversity（因子稀有度），加上 usage-frequency penalty 與排程 α(t) 的逐 epoch 動態資料選擇；CIFAR-10/100、Tiny-ImageNet、ImageNet-1K、RSD_15K 上的比較與消融。&quot;,
+    &quot;component&quot;: &quot;以 Top-k SAE 稀疏單元統計計算樣本 representativeness 與 diversity，結合 Usage-Frequency Penalty 和 curriculum scheduler 逐 epoch 選擇訓練子集。附錄另提供合格的 ResNet-18 同系統參考模型讀數、跨特徵空間比較及重訓結果。&quot;,
     &quot;components&quot;: [
       {
-        &quot;input&quot;: &quot;CLIP ViT-L/14 影像嵌入（附錄 B.1 另有 CIFAR-10 預訓練 ResNet-18 表徵）&quot;,
-        &quot;output&quot;: &quot;SAE 稀疏單元活化及 Rep/Div 樣本分數，結合使用頻率懲罰決定每 epoch 子集&quot;,
-        &quot;model&quot;: &quot;vision；被訓練模型 ResNet-18/34/50、ViT、VGG&quot;,
-        &quot;timing&quot;: &quot;訓練前離線算分，訓練中逐 epoch 更新懲罰與排程&quot;,
-        &quot;verified&quot;: &quot;表 1、表 2 準確率比較，表 5 訓練時間與加速，消融（w/o Pen、w/o α、Static）&quot;,
-        &quot;missing&quot;: &quot;讀數非被訓練模型或合格同系統模型的內部計算&quot;
+        &quot;input&quot;: &quot;CIFAR-10 預訓練 ResNet-18 的樣本表徵、各樣本的 SAE 稀疏單元活化、全資料集的單元活化頻率及類別覆蓋資訊。&quot;,
+        &quot;output&quot;: &quot;逐樣本 Rep/Div 分數，經相同的動態篩選流程決定 ResNet-18 重訓使用的資料子集。&quot;,
+        &quot;model&quot;: &quot;vision。CIFAR-10 預訓練 ResNet-18 為同系統參考模型，Top-k SAE 為讀數工具，受訓分類模型為 ResNet-18。&quot;,
+        &quot;timing&quot;: &quot;訓練前建立 SAE 並預算樣本分數，訓練期間逐 epoch 更新排名及選取子集。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2、附錄 A.1–A.3、B.1、表 7（L81–83、L853–874、L908–924）。依表 7 標示的 30%、50%、70% selection ratio 順序，ResNet-18 embeddings 設定的準確率分別為 95.9%、95.4%、95.1%，CLIP embeddings 對照分別為 96.1%、95.6%、95.3%，每組均低 0.2 個百分點。表 7 的 CLIP 數值排列與表 4 的 C-10 → C-10 在 30%、70% 欄位相反，故此處保留表 7 原列序及其組內對照，不跨表調換數值。&quot;,
+        &quot;missing&quot;: &quot;依個案裁定 #161，讀數來源已符合資格。該設定的量化重訓結果僅見附錄表 7，缺正文主要比較，依 G11、U07 不立正式列。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;預設 CLIP ViT-L/14 影像 embeddings、Top-k SAE 稀疏單元活化、單元跨樣本活化次數及跨類別覆蓋數。&quot;,
+        &quot;output&quot;: &quot;Rep 衡量高頻單元的加權覆蓋，Div 累加活化單元的頻率倒數。兩者預先計算供訓練資料排序使用。&quot;,
+        &quot;model&quot;: &quot;vision。外部 CLIP encoder 與另行訓練的 SAE，受訓模型涵蓋 ResNet-18/34/50、VGG-16 與 ViT。&quot;,
+        &quot;timing&quot;: &quot;訓練前離線擷取表徵並訓練 SAE，固定逐樣本 Rep/Div 分數。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2–3.4、§4.3、§4.5、附錄 A（L71–96、L117–125、L529–534、L675–679、L849–898）。表 4（L534–550）比較不同資料集訓練的 SAE。在 CIFAR-10、ResNet-18、每 epoch 選取 30% 的條件下，ImageNet-1K 訓練的 SAE 為 95.7%，CIFAR-10 訓練的 SAE 為 95.3%，全資料基準為 96.1%。&quot;,
+        &quot;missing&quot;: &quot;預設讀數來自外部現成 CLIP。另訓 SAE 未建立 CLIP 與受訓分類模型的同系統關係，依 G05、R13 缺合格 R。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;固定的逐樣本 Rep/Div 分數、累積入選次數、epoch、selection ratio 與類別標籤。&quot;,
+        &quot;output&quot;: &quot;依 curriculum scheduler 調整 Rep/Div 權重，扣除 Usage-Frequency Penalty，按排名與類別平衡條件選出當次訓練子集。&quot;,
+        &quot;model&quot;: &quot;影像分類模型的 training data，涵蓋 CIFAR-10、CIFAR-100、Tiny-ImageNet 與 ImageNet-1K。&quot;,
+        &quot;timing&quot;: &quot;每個 epoch 開始時選取樣本，訓練後更新累積入選次數。除另有說明，最後 15% epochs 使用完整資料。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.4–3.5、Algorithm 1、§4.1–4.2、表 1（L165–179、L203–266、L268–367、L427–440）。CIFAR-10、ResNet-18、30% selection ratio 下，Ours 準確率為 95.3%，動態 Random∗ 為 93.0%，InfoBatch 為 94.7%，RCAP 為 94.4%，Whole Dataset 為 96.1±0.1%。表 1 的 Random∗ 箭頭標示下降 2.6 個百分點，與所列完整資料基準相減所得的 3.1 個百分點不一致，故採原表準確率比較。&quot;,
+        &quot;missing&quot;: &quot;資料排序、整筆樣本納入及下游訓練效果均已驗證。正文預設設定缺合格 R，符合 R 的 ResNet-18 替代設定僅在附錄報告量化結果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;RSD_15K 訓練資料的預算 Rep/Div 分數。&quot;,
+        &quot;output&quot;: &quot;依合併分數進行靜態資料篩選，再以選定的訓練子集微調 RoBERTa。&quot;,
+        &quot;model&quot;: &quot;text。受訓模型為 roberta-base，原文未明示此設定的 feature extractor。&quot;,
+        &quot;timing&quot;: &quot;微調前選取訓練資料。附錄 C.3 明載選取前 30% 樣本並微調 3 epochs。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.2、表 2、§4.5、附錄 C.3（L443、L494–505、L682–684、L1030–1032）。RSD_15K 的 Ours 在 100%、70%、50%、30% 欄位分別為 71.0%、72.5%、71.5%、69.5%，K-Center 分別為 71.0%、71.6%、69.7%、69.1%。正文提及靜態與動態設定，表 2 只列一組 Ours，附錄 C.3 僅明確描述 30% 靜態設定，因此無法將其他比例的結果分別歸於靜態或動態流程。&quot;,
+        &quot;missing&quot;: &quot;缺少 Rep/Div 所用 encoder 與受訓 RoBERTa 屬同系統的證據，也缺可區分靜態與動態設定的獨立結果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;不同資料選擇策略、完整資料基準、移除 Rep、Div、Penalty、scheduler 或末期完整資料訓練的消融設定。&quot;,
+        &quot;output&quot;: &quot;分類準確率、訓練加速倍數、額外成本及各元件的消融效果。&quot;,
+        &quot;model&quot;: &quot;CIFAR-10、CIFAR-100、Tiny-ImageNet 等影像分類評測，消融使用 CIFAR-100 的 ResNet-50。&quot;,
+        &quot;timing&quot;: &quot;比較訓練過程及完成訓練後的表現，消融於第 50 個 epoch 與第 200 個 epoch 結束時評估。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.3–4.4、表 5–6（L552–673）。表 5 的 CIFAR-10 完整資料與 Ours 準確率分別為 96.1±0.1%、95.7±0.1%，Ours 額外成本為 0.0028 GPU h，訓練加速為 2.51×。Tiny-ImageNet 分別為 58.2±0.1%、58.1±0.2%，額外成本為 0.12 GPU h，訓練加速為 1.34×。表 6 的最終準確率為完整方法 79.1%、w/o Rep 78.1%、w/o Div 77.2%、w/o Pen 76.4%、w/o α 78.2%、Static 76.3%、only Pen 78.1%、w/o Full-data 78.3%。&quot;,
+        &quot;missing&quot;: &quot;正文效率及消融結果未獨立驗證合格 ResNet-18 參考模型設定的訓練成本與各元件效果，不能直接歸於附錄表 7 的替代設定。&quot;
       }
     ],
-    &quot;gap&quot;: &quot;讀數來自現成外部編碼器（CLIP）上另訓的 SAE，不是被訓練模型或同系統參考模型的內部計算。若改以被訓練模型自身（或其前身 checkpoint）的表徵打分並驗證選資料後的訓練結果，即可補上 R 的連結；附錄 B.1 的 ResNet-18 編碼器來源待確認。&quot;,
+    &quot;gap&quot;: &quot;正文主要影像設定使用外部 CLIP，缺合格的同系統讀數。附錄 B.1 的 ResNet-18 參考模型設定已具備合格讀數、資料選擇、訓練介入及準確率比較，僅缺正文主要量化比較的收錄條件。RSD_15K 設定未明示用於計算 Rep/Div 的 feature extractor 及其與 RoBERTa 的關係。&quot;,
     &quot;missing&quot;: [
       &quot;R&quot;,
       &quot;scope&quot;
     ],
     &quot;mapping&quot;: [
       {
-        &quot;target&quot;: &quot;read.07&quot;,
-        &quot;relation&quot;: &quot;元件相符，讀取對象不合格&quot;,
-        &quot;reason&quot;: &quot;§3.2 與附錄 A 以 Top-k SAE 的稀疏單元活化作為樣本特徵因子，操作對應稀疏字典特徵；但 SAE 建在現成 CLIP 嵌入上，依 R13 不屬合格讀數。&quot;
+        &quot;target&quot;: &quot;R1/read.07&quot;,
+        &quot;relation&quot;: &quot;附錄設定相符，正文預設設定僅元件相符&quot;,
+        &quot;reason&quot;: &quot;§3.2、附錄 A.1–A.3 與 B.1 使用 Top-k SAE 的稀疏單元活化計算樣本分數。依個案裁定 #161，CIFAR-10 預訓練 ResNet-18 屬合格同系統參考模型。SAE 採 reconstruction loss 與 dead neuron revival loss，未以性質標籤擬合線性分類器，因此歸入 read.07。預設 CLIP 設定仍受 G05 限制。&quot;
       },
       {
         &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
         &quot;relation&quot;: &quot;操作相符&quot;,
-        &quot;reason&quot;: &quot;每個 epoch 依 Rep/Div 加權分數與使用頻率懲罰排序，取比例 p 的樣本。&quot;
+        &quot;reason&quot;: &quot;§3.1、§3.3–3.5 與 Algorithm 1 依 Rep、Div、scheduler 權重及累積使用次數計算排序分數，按指定比例選取樣本，並施加類別平衡限制。&quot;
       },
       {
         &quot;target&quot;: &quot;U2/select / filter data&quot;,
         &quot;relation&quot;: &quot;操作相符&quot;,
-        &quot;reason&quot;: &quot;決定每個 epoch 哪些完整訓練樣本納入，對應 mech.01 的資料挑選。&quot;
+        &quot;reason&quot;: &quot;Algorithm 1 逐 epoch 選取完整訓練樣本，模型只使用當次選中的子集訓練。附錄 B.1 更換 feature extractor 後沿用相同篩選流程。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/training data&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;依 B19，直接改變完整樣本是否納入訓練，對應 mech.01。Usage-Frequency Penalty 作用於篩選排名，未直接加進受訓分類模型的 loss。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;view.05&quot;,
+        &quot;relation&quot;: &quot;研究用途相符&quot;,
+        &quot;reason&quot;: &quot;以離線計算的樣本讀數改變訓練資料組成，並比較資料選擇後的分類準確率與訓練效率。&quot;
       }
     ],
     &quot;roles&quot;: [
@@ -58,14 +100,19 @@
     ],
     &quot;evidence&quot;: [
       {
+        &quot;line_start&quot;: 2,
+        &quot;line_end&quot;: 2,
+        &quot;quote&quot;: &quot;Rethinking Representativeness and Diversity in Dynamic Data Selection&quot;
+      },
+      {
         &quot;line_start&quot;: 9,
         &quot;line_end&quot;: 9,
         &quot;quote&quot;: &quot;arXiv:2603.04981v1 [cs.AI] 05 Mar 2026&quot;
       },
       {
-        &quot;line_start&quot;: 35,
-        &quot;line_end&quot;: 35,
-        &quot;quote&quot;: &quot;A plug-in feature encoder (CLIP by default) maps inputs to a fixed feature space, where an SAE yields sparse unit activations&quot;
+        &quot;line_start&quot;: 33,
+        &quot;line_end&quot;: 33,
+        &quot;quote&quot;: &quot;downstream-model can also be used to train the sparse autoencoder with comparable performance&quot;
       },
       {
         &quot;line_start&quot;: 81,
@@ -73,31 +120,201 @@
         &quot;quote&quot;: &quot;use CLIP encoder to extract features and train a sparse autoencoder on the target dataset to obtain sparse unit activations&quot;
       },
       {
+        &quot;line_start&quot;: 83,
+        &quot;line_end&quot;: 83,
+        &quot;quote&quot;: &quot;We also train the probe on downstream-model as an alternative instantiation, with results reported in the Appendix B.1.&quot;
+      },
+      {
+        &quot;line_start&quot;: 87,
+        &quot;line_end&quot;: 87,
+        &quot;quote&quot;: &quot;sparse units with the highest activation frequency over the full dataset&quot;
+      },
+      {
+        &quot;line_start&quot;: 118,
+        &quot;line_end&quot;: 118,
+        &quot;quote&quot;: &quot;We measure the rarity of a sparse unit by the inverse of its dataset-level activation count:&quot;
+      },
+      {
+        &quot;line_start&quot;: 171,
+        &quot;line_end&quot;: 171,
+        &quot;quote&quot;: &quot;which is subtracted from the sampling score so that overused samples gradually lose priority, promoting rotation across training.&quot;
+      },
+      {
+        &quot;line_start&quot;: 258,
+        &quot;line_end&quot;: 258,
+        &quot;quote&quot;: &quot;Select $\\mathcal{S}(t)$ as the top- $\\lfloor p|\\mathcal{D}|\\rfloor$ samples by $\\mathcal{H}(i,t)$&quot;
+      },
+      {
+        &quot;line_start&quot;: 262,
+        &quot;line_end&quot;: 262,
+        &quot;quote&quot;: &quot;Train the model for one epoch on $\\mathcal{S}(t)$&quot;
+      },
+      {
+        &quot;line_start&quot;: 268,
+        &quot;line_end&quot;: 268,
+        &quot;quote&quot;: &quot;Table 1: Accuracy (%) comparison on CIFAR-10/100. Random∗ denotes dynamic random selection.&quot;
+      },
+      {
+        &quot;line_start&quot;: 315,
+        &quot;line_end&quot;: 315,
+        &quot;quote&quot;: &quot;Random∗&quot;
+      },
+      {
+        &quot;line_start&quot;: 318,
+        &quot;line_end&quot;: 318,
+        &quot;quote&quot;: &quot;93.0↓2.6&quot;
+      },
+      {
+        &quot;line_start&quot;: 360,
+        &quot;line_end&quot;: 360,
+        &quot;quote&quot;: &quot;95.3↓0.8&quot;
+      },
+      {
+        &quot;line_start&quot;: 366,
+        &quot;line_end&quot;: 366,
+        &quot;quote&quot;: &quot;96.1±0.1&quot;
+      },
+      {
+        &quot;line_start&quot;: 429,
+        &quot;line_end&quot;: 429,
+        &quot;quote&quot;: &quot;we keep the training schedule and optimization hyperparameters identical across methods and only change the data stream&quot;
+      },
+      {
         &quot;line_start&quot;: 530,
         &quot;line_end&quot;: 530,
         &quot;quote&quot;: &quot;After training the SAE once, we precompute Rep/Div scores for all samples&quot;
       },
       {
-        &quot;line_start&quot;: 676,
-        &quot;line_end&quot;: 676,
-        &quot;quote&quot;: &quot;do not rely on architecture-specific training signals such as losses or gradients&quot;
+        &quot;line_start&quot;: 531,
+        &quot;line_end&quot;: 531,
+        &quot;quote&quot;: &quot;an SAE trained on ImageNet-1K yields comparable performance when used to score CIFAR-10&quot;
+      },
+      {
+        &quot;line_start&quot;: 568,
+        &quot;line_end&quot;: 568,
+        &quot;quote&quot;: &quot;Overhead includes CLIP feature extraction, SAE training, and samples scoring. Speedup = Full / Ours training time.&quot;
+      },
+      {
+        &quot;line_start&quot;: 577,
+        &quot;line_end&quot;: 577,
+        &quot;quote&quot;: &quot;96.1±0.1&quot;
+      },
+      {
+        &quot;line_start&quot;: 581,
+        &quot;line_end&quot;: 581,
+        &quot;quote&quot;: &quot;95.7±0.1&quot;
+      },
+      {
+        &quot;line_start&quot;: 583,
+        &quot;line_end&quot;: 583,
+        &quot;quote&quot;: &quot;2.51×&quot;
+      },
+      {
+        &quot;line_start&quot;: 593,
+        &quot;line_end&quot;: 593,
+        &quot;quote&quot;: &quot;Table 6: Ablation on CIFAR-100 (ResNet-50, 200 epochs).&quot;
+      },
+      {
+        &quot;line_start&quot;: 677,
+        &quot;line_end&quot;: 677,
+        &quot;quote&quot;: &quot;During training, only the usage-frequency penalty and the scheduler weight are updated online.&quot;
+      },
+      {
+        &quot;line_start&quot;: 853,
+        &quot;line_end&quot;: 853,
+        &quot;quote&quot;: &quot;we train a Top- $k$ Sparse Autoencoder (SAE) on the chosen embedding space (CLIP by default).&quot;
+      },
+      {
+        &quot;line_start&quot;: 874,
+        &quot;line_end&quot;: 874,
+        &quot;quote&quot;: &quot;The SAE is trained by minimizing the reconstruction loss, augmented with a dead neuron revival term&quot;
       },
       {
         &quot;line_start&quot;: 909,
         &quot;line_end&quot;: 909,
-        &quot;quote&quot;: &quot;here the ResNet-18 encoder is pretrained on CIFAR-10 to provide a reasonable feature space&quot;
+        &quot;quote&quot;: &quot;We additionally instantiate the probe on downstream ResNet-18 representations while keeping the rest of the selection pipeline unchanged&quot;
       },
       {
-        &quot;line_start&quot;: 1028,
-        &quot;line_end&quot;: 1028,
-        &quot;quote&quot;: &quot;All models were implemented from scratch following the official architectures&quot;
+        &quot;line_start&quot;: 909,
+        &quot;line_end&quot;: 909,
+        &quot;quote&quot;: &quot;here the ResNet-18 encoder is pretrained on CIFAR-10 to provide a reasonable feature space.&quot;
+      },
+      {
+        &quot;line_start&quot;: 910,
+        &quot;line_end&quot;: 910,
+        &quot;quote&quot;: &quot;the downstream-feature probe is consistently lower by 0.2 accuracy points at 30%, 50%, and 70% selection ratios&quot;
+      },
+      {
+        &quot;line_start&quot;: 911,
+        &quot;line_end&quot;: 911,
+        &quot;quote&quot;: &quot;Table 7: Effect of sparse-unit probe instantiation on ResNet-18.&quot;
+      },
+      {
+        &quot;line_start&quot;: 912,
+        &quot;line_end&quot;: 912,
+        &quot;quote&quot;: &quot;We compare probes trained on CLIP features and downstream ResNet-18 representations under different selection ratios.&quot;
+      },
+      {
+        &quot;line_start&quot;: 917,
+        &quot;line_end&quot;: 917,
+        &quot;quote&quot;: &quot;CLIP embeddings&quot;
+      },
+      {
+        &quot;line_start&quot;: 918,
+        &quot;line_end&quot;: 918,
+        &quot;quote&quot;: &quot;| 96.1&quot;
+      },
+      {
+        &quot;line_start&quot;: 919,
+        &quot;line_end&quot;: 919,
+        &quot;quote&quot;: &quot;| 95.6&quot;
+      },
+      {
+        &quot;line_start&quot;: 920,
+        &quot;line_end&quot;: 920,
+        &quot;quote&quot;: &quot;| 95.3&quot;
+      },
+      {
+        &quot;line_start&quot;: 921,
+        &quot;line_end&quot;: 921,
+        &quot;quote&quot;: &quot;ResNet-18 embeddings&quot;
+      },
+      {
+        &quot;line_start&quot;: 922,
+        &quot;line_end&quot;: 922,
+        &quot;quote&quot;: &quot;| 95.9&quot;
+      },
+      {
+        &quot;line_start&quot;: 923,
+        &quot;line_end&quot;: 923,
+        &quot;quote&quot;: &quot;| 95.4&quot;
+      },
+      {
+        &quot;line_start&quot;: 924,
+        &quot;line_end&quot;: 924,
+        &quot;quote&quot;: &quot;| 95.1&quot;
+      },
+      {
+        &quot;line_start&quot;: 952,
+        &quot;line_end&quot;: 952,
+        &quot;quote&quot;: &quot;This evaluation is not used for training and serves only as an analysis tool&quot;
+      },
+      {
+        &quot;line_start&quot;: 1030,
+        &quot;line_end&quot;: 1030,
+        &quot;quote&quot;: &quot;We fine-tune roberta-base (Liu et al., 2019) for RSD_15K.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1032,
+        &quot;line_end&quot;: 1032,
+        &quot;quote&quot;: &quot;Our method is instantiated as a static selector on the training split&quot;
       }
     ],
-    &quot;reason&quot;: &quot;書目題名與正文首頁一致，首頁標示 arXiv:2603.04981v1，首次公開日 2026-03-05，符合年份門檻；所附來源只確認預印本版本。§3.2 與附錄 A 的主要設定以現成 CLIP 編碼器的嵌入訓練 Top-k SAE，再以 SAE 稀疏單元的 dataset-level 統計為每筆樣本打 representativeness 與 diversity 分數，按 epoch 挑選訓練子集。讀數取自直接取用的現成 CLIP，只在其上另訓 SAE，依收錄條件第 1 條第九批決定 R13 記 criterion-1，被訓練的 ResNet/ViT 本身未被讀取。附錄 B.1 另以在 CIFAR-10 上預訓練的 ResNet-18 表徵訓練 probe，但原文未寫明此編碼器由誰訓練、與被訓練模型的關係，僅表 7 一組結果，無法據以成立正式列（見 issues）。SAE 稀疏單元打分、使用頻率懲罰與排程器的動態資料選擇流程及多資料集比較可重用，列為候選。&quot;,
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2603.04981v1，首次公開日為 2026-03-05，符合年份門檻。所附原文可確認預印本版本，未確認正式出版資訊。正文 §3.2、§4.3、§4.5 與附錄 A 的預設設定使用現成 CLIP encoder 的 embeddings 訓練 Top-k SAE，再以稀疏單元統計決定訓練子集，依 G05 與 R13 記 criterion-1。依個案裁定 #161，附錄 B.1 使用 CIFAR-10 預訓練 ResNet-18 作為同資料集、同架構的合格參考模型，其 SAE 讀數符合 read.07，資料篩選及重訓符合 mech.01。正文 §1 僅概述替代設定的表現相近，§3.2 明確將結果指向附錄 B.1。正文表 1、表 3 的 ResNet-18 是受訓分類模型，表 4 比較 SAE 的訓練資料來源，均未獨立報告使用 ResNet-18 embeddings 打分的重訓結果。該設定的量化比較僅見附錄表 7，依個案裁定及 G11、U07 維持 candidate。RSD_15K 的靜態篩選設定亦未交代合格的同系統讀數來源。&quot;,
     &quot;source_url&quot;: &quot;https://arxiv.org/abs/2603.04981v1&quot;,
     &quot;source_sha256&quot;: &quot;997cef795c8a3a0f02e8e3606c40cdc59aa998d73cb438d42dc2002f6c4888d3&quot;,
     &quot;source_version&quot;: &quot;https://arxiv.org/abs/2603.04981v1&quot;,
-    &quot;research_purpose&quot;: &quot;以較少的每 epoch 訓練樣本加速影像分類模型訓練並維持準確率，重新定義資料選擇中的 representativeness 與 diversity。&quot;,
+    &quot;research_purpose&quot;: &quot;重新定義動態資料選擇中的 representativeness 與 diversity，以高頻特徵覆蓋、稀有特徵探索及跨 epoch 樣本輪替減少重複取樣，在影像與文字分類任務中降低訓練成本並維持準確率。&quot;,
     &quot;proposals&quot;: []
   }
-}</pre><p><a href="../class-read.07.html">查有 read.07 · 稀疏字典特徵 的正式 loop</a></p></main></html>
+}</pre></main></html>

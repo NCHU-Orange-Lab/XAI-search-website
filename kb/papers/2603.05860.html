@@ -2,57 +2,90 @@
   &quot;id&quot;: &quot;2603.05860&quot;,
   &quot;title&quot;: &quot;Evolving Medical Imaging Agents via Experience-driven Self-skill Discovery&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2603.05860&quot;,
-  &quot;status&quot;: &quot;待規則裁定&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
   &quot;source_note&quot;: &quot;&quot;,
   &quot;review&quot;: {
     &quot;id&quot;: &quot;2603.05860&quot;,
-    &quot;status&quot;: &quot;rule_pending&quot;,
-    &quot;component&quot;: &quot;影像特徵 cosine 相似度檢索的經驗記憶（top-k in-context demonstrations）、composite tool 的頻繁子序列挖掘與註冊，以及 SFT 加 GRPO 的工具編排訓練與醫學影像多資料集評測。&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;MACRO 的影像特徵近鄰檢索與 in-context demonstrations、成功軌跡記憶更新、composite tool 頻繁子序列挖掘與註冊、SFT 與 GRPO 兩階段工具編排訓練，以及醫學影像多資料集評測。&quot;,
     &quot;components&quot;: [
       {
-        &quot;input&quot;: &quot;查詢影像的 frozen visual encoder 特徵向量&quot;,
-        &quot;output&quot;: &quot;top-k 相似記憶條目作為 in-context demonstrations&quot;,
-        &quot;model&quot;: &quot;Qwen2.5-VL-3B-Instruct（encoder 未指明）&quot;,
-        &quot;timing&quot;: &quot;訓練與推論的每筆輸入&quot;,
-        &quot;verified&quot;: &quot;表 3 消融 B 列相對 A 列&quot;,
-        &quot;missing&quot;: &quot;讀數資格待裁定、encoder 身分未說明&quot;
+        &quot;input&quot;: &quot;查詢影像與記憶條目的 frozen visual encoder 特徵向量。記憶條目另含 prompt 或歷史 context、工具呼叫序列及工具結果摘要。&quot;,
+        &quot;output&quot;: &quot;依 cosine similarity 取得 top-k 相似記憶條目，作為 in-context demonstrations 加入 prompt。&quot;,
+        &quot;model&quot;: &quot;Qwen2.5-VL-3B-Instruct。原文未指明 frozen visual encoder 的名稱或其與 VLM 的架構關係。&quot;,
+        &quot;timing&quot;: &quot;每筆輸入影像規劃工具使用前檢索。圖 2 與 §3.2 描述共通流程，未另列測試階段的檢索實作細節。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 圖 2、§3.2 式 4、§4.3 表 3（L295–300、L359–369、L569–577、L591–604）。只加入 memory retrieval 的 B 組相對 A 組，REFUGE2 BACC 由 82.8% 升至 83.9%，F1 由 69.7% 升至 75.8%。MITEA BACC 由 69.2% 升至 72.4%，F1 由 64.8% 升至 65.3%。&quot;,
+        &quot;missing&quot;: &quot;依個案裁定 #162 與 G05，外部影像近鄰檢索不構成受控 VLM 的內部讀數。表 3 驗證加入記憶檢索的整體效果，未提供同一檢索預算下替換相似度訊號的對照。&quot;
       },
       {
-        &quot;input&quot;: &quot;成功軌跡的工具呼叫序列&quot;,
-        &quot;output&quot;: &quot;頻率超過門檻的 composite tool 註冊&quot;,
-        &quot;model&quot;: &quot;Qwen2.5-VL-3B-Instruct&quot;,
-        &quot;timing&quot;: &quot;訓練期&quot;,
-        &quot;verified&quot;: &quot;表 3 消融 C 列&quot;,
-        &quot;missing&quot;: &quot;R&quot;
+        &quot;input&quot;: &quot;DeepSeek 教師示範軌跡，以及學生執行後最終預測符合標準答案的軌跡。&quot;,
+        &quot;output&quot;: &quot;初始化經驗記憶，並將成功軌跡拆成逐步條目寫入記憶庫，供後續查詢使用。&quot;,
+        &quot;model&quot;: &quot;DeepSeek 教師 VLM、Qwen2.5-VL-3B-Instruct 學生模型與外接經驗記憶庫。&quot;,
+        &quot;timing&quot;: &quot;訓練前以教師軌跡初始化，SFT 與 GRPO 訓練期間在成功 episode 結束後更新。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1–3.4 式 2、3、5（L336–353、L373–378、L402–405、L438–440、L457–463）明載寫入條件。表 3 的 A、B 組比較提供記憶元件整體效果，未單獨隔離記憶更新條件的貢獻。&quot;,
+        &quot;missing&quot;: &quot;記憶寫入由最終答案與標準答案比對決定，缺合格的 interpretability readout。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;成功軌跡中的工具呼叫序列及其跨樣本連續子序列出現頻率。&quot;,
+        &quot;output&quot;: &quot;將超過頻率門檻的子序列註冊為 composite tool，擴充 agent 可選用的動作集合。&quot;,
+        &quot;model&quot;: &quot;Qwen2.5-VL-3B-Instruct 與動態更新的 composite tool registry。&quot;,
+        &quot;timing&quot;: &quot;訓練期間持續統計與註冊，SFT 階段即開始累積，GRPO 階段繼續更新。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.3、§3.4、§4.3 表 3 與圖 3（L379–405、L438–440、L569–577、L594–607、L619–629）。在已有記憶檢索的 B 組上加入 composite tool discovery 形成 C 組，REFUGE2 BACC 由 83.9% 升至 90.6%，F1 由 75.8% 升至 80.3%。MITEA BACC 由 72.4% 升至 75.1%，F1 由 65.3% 升至 71.8%。圖 3 另報工具註冊數與 BACC 的相關趨勢。&quot;,
+        &quot;missing&quot;: &quot;工具序列頻率來自成功執行紀錄，沒有讀取模型內部表徵，也沒有模型或人對中間軌跡進行語義診斷。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;教師示範動作、學生自身執行 context、on-policy 軌跡及已註冊的 composite tool 集合。&quot;,
+        &quot;output&quot;: &quot;SFT 建立工具使用能力，GRPO 依 composite tool 的序列比對獎勵更新 policy。&quot;,
+        &quot;model&quot;: &quot;Qwen2.5-VL-3B-Instruct，使用 LoRA 微調，GRPO 的 reference policy 固定為第一階段完成後的模型。&quot;,
+        &quot;timing&quot;: &quot;先進行 SFT，再進行 GRPO。訓練期間持續執行工具並更新成功軌跡記憶。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.4 式 6–9、§4.1、§4.3 表 3（L395–465、L505–509、L569–577、L594–608）。完整方法 D 組相對未啟用 GRPO 的 C 組，REFUGE2 BACC 由 90.6% 升至 92.7%，F1 維持 80.3%。MITEA BACC 由 75.1% 升至 77.2%，F1 由 71.8% 升至 74.9%。原文明載最終答案正誤未直接影響第二階段的 policy gradient。&quot;,
+        &quot;missing&quot;: &quot;SFT 的教師動作屬示範監督。GRPO 的獎勵由確定性工具序列比對產生，依 G08 不構成 read.12，亦無其他合格內部讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;REFUGE2、MITEA 與 RAM-W600 的醫學影像及診斷標籤。&quot;,
+        &quot;output&quot;: &quot;REFUGE2、MITEA 的 BACC 與 F1，以及 RAM-W600 的 BACC、F1、ACC、SEN、SPC、PRE。&quot;,
+        &quot;model&quot;: &quot;完整 MACRO，對照一般 VLM、醫療 agent 與任務專用影像分類模型。&quot;,
+        &quot;timing&quot;: &quot;完成訓練後進行預測評測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.1–4.3 表 1–3（L479–522、L526–537、L542–565、L569–590）。表 1 中，MACRO 與 MedAgent-Pro 的 REFUGE2 BACC 分別為 92.7%、90.4%，F1 為 80.3%、76.4%。MITEA BACC 分別為 77.2%、77.8%，MACRO 低 0.6 個百分點，F1 分別為 74.9%、72.3%。表 2 中，MACRO 在 RAM-W600 測試集的 BACC、F1、ACC、SEN、SPC、PRE 依序為 61.75%、30.00%、90.01%、28.50%、95.00%、31.61%。對照模型中最高 BACC 為 MobileViT 的 52.64%，最高 F1 為 EfficientFormer 的 12.40%。&quot;,
+        &quot;missing&quot;: &quot;已有資料集層級的預測成效與元件消融比較，缺由合格 interpretability readout 驅動介入的實驗。§5 明載評估集中於預測指標，前瞻性 human-in-the-loop 評測留待後續研究。&quot;
       }
     ],
-    &quot;gap&quot;: &quot;記憶檢索設定的讀數來源（frozen visual encoder 身分）未說明，且外部現成 encoder embedding 用於推論期挑選 in-context 範例是否屬合格讀數，現行條文有分歧。composite tool 與 GRPO 設定缺 interpretability readout。&quot;,
+    &quot;gap&quot;: &quot;影像檢索使用外部影像 embedding 相似度，缺受控 VLM 或合格同系統組件的內部讀數。記憶更新、工具註冊及 GRPO 分別依最終答案正誤、工具序列頻率與確定性序列比對決定，亦缺合格的 interpretability readout。&quot;,
     &quot;missing&quot;: [
-      &quot;R&quot;,
-      &quot;scope&quot;
+      &quot;R&quot;
     ],
     &quot;mapping&quot;: [
       {
         &quot;target&quot;: &quot;R1/read.10&quot;,
-        &quot;relation&quot;: &quot;待裁定&quot;,
-        &quot;reason&quot;: &quot;§3.2 以 frozen visual encoder 的影像特徵向量計算 cosine similarity 排序記憶條目；encoder 是否屬同一系統未說明。&quot;
+        &quot;relation&quot;: &quot;計算形式相近，讀數來源不符&quot;,
+        &quot;reason&quot;: &quot;§3.2 式 4 計算影像 embedding 的 cosine similarity。依個案裁定 #162 與 G05，此處屬外部輸入影像檢索，原文未證實特徵來自受控 VLM 的內部計算，不符合 read.10 的同系統讀數條件。&quot;
       },
       {
         &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
         &quot;relation&quot;: &quot;操作相符&quot;,
-        &quot;reason&quot;: &quot;依相似度排名取 top-k 記憶條目。&quot;
+        &quot;reason&quot;: &quot;§3.2 依 cosine similarity 排序，取 top-k 記憶條目。&quot;
       },
       {
         &quot;target&quot;: &quot;U2/select in-context examples&quot;,
         &quot;relation&quot;: &quot;操作相符&quot;,
-        &quot;reason&quot;: &quot;取出的條目作為 in-context demonstrations 注入 prompt。&quot;
+        &quot;reason&quot;: &quot;檢索出的記憶條目作為 in-context demonstrations 注入 prompt。&quot;
       },
       {
         &quot;target&quot;: &quot;M2/input / context&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;檢索結果直接改變 Qwen2.5-VL-3B-Instruct 的 prompt context。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/threshold gate&quot;,
         &quot;relation&quot;: &quot;操作相符&quot;,
-        &quot;reason&quot;: &quot;介入作用於 base model 的 prompt context。&quot;
+        &quot;reason&quot;: &quot;§3.3 以成功軌跡中連續工具子序列的出現頻率是否超過門檻，決定是否註冊 composite tool。頻率來自執行紀錄，缺合格內部讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/reward / preference signal&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;§3.4 式 7–9 以工具序列是否符合已註冊的 composite tool 形成 GRPO 獎勵。該訊號由確定性比對產生，未使用模型內部讀數。&quot;
       }
     ],
     &quot;roles&quot;: [
@@ -65,8 +98,13 @@
     &quot;evidence&quot;: [
       {
         &quot;line_start&quot;: 3,
-        &quot;line_end&quot;: 4,
+        &quot;line_end&quot;: 3,
         &quot;quote&quot;: &quot;Evolving Medical Imaging Agents via&quot;
+      },
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;Experience-driven Self-skill Discovery&quot;
       },
       {
         &quot;line_start&quot;: 43,
@@ -74,24 +112,124 @@
         &quot;quote&quot;: &quot;arXiv:2603.05860v1  [cs.AI]  6 Mar 2026&quot;
       },
       {
-        &quot;line_start&quot;: 362,
-        &quot;line_end&quot;: 363,
-        &quot;quote&quot;: &quot;a summarized tool result, and f ∈ Rd is an image feature vector extracted by a&quot;
+        &quot;line_start&quot;: 349,
+        &quot;line_end&quot;: 349,
+        &quot;quote&quot;: &quot;a strong teacher VLM Mteach (DeepSeek)&quot;
       },
       {
-        &quot;line_start&quot;: 364,
-        &quot;line_end&quot;: 366,
-        &quot;quote&quot;: &quot;we rank mem-&quot;
+        &quot;line_start&quot;: 362,
+        &quot;line_end&quot;: 362,
+        &quot;quote&quot;: &quot;an image feature vector extracted by a&quot;
+      },
+      {
+        &quot;line_start&quot;: 363,
+        &quot;line_end&quot;: 363,
+        &quot;quote&quot;: &quot;frozen visual encoder.&quot;
       },
       {
         &quot;line_start&quot;: 365,
-        &quot;line_end&quot;: 366,
-        &quot;quote&quot;: &quot;ory entries by cosine similarity as in Eq. 4, and inject the top-k retrieved entries&quot;
+        &quot;line_end&quot;: 365,
+        &quot;quote&quot;: &quot;by cosine similarity as in Eq. 4, and inject the top-k retrieved entries&quot;
       },
       {
-        &quot;line_start&quot;: 385,
+        &quot;line_start&quot;: 366,
+        &quot;line_end&quot;: 366,
+        &quot;quote&quot;: &quot;into the prompt as in-context demonstrations.&quot;
+      },
+      {
+        &quot;line_start&quot;: 373,
+        &quot;line_end&quot;: 373,
+        &quot;quote&quot;: &quot;After each training episode, if the final prediction is&quot;
+      },
+      {
+        &quot;line_start&quot;: 374,
+        &quot;line_end&quot;: 374,
+        &quot;quote&quot;: &quot;we decompose the trajectory into step-level entries and insert&quot;
+      },
+      {
+        &quot;line_start&quot;: 386,
         &quot;line_end&quot;: 386,
-        &quot;quote&quot;: &quot;A candidate subsequence&quot;
+        &quot;quote&quot;: &quot;c is registered as a composite tool when its frequency exceeds a threshold τ,&quot;
+      },
+      {
+        &quot;line_start&quot;: 396,
+        &quot;line_end&quot;: 396,
+        &quot;quote&quot;: &quot;We initialize πθ on teacher demonstrations&quot;
+      },
+      {
+        &quot;line_start&quot;: 419,
+        &quot;line_end&quot;: 419,
+        &quot;quote&quot;: &quot;is 1 if the rollout contains any registered&quot;
+      },
+      {
+        &quot;line_start&quot;: 420,
+        &quot;line_end&quot;: 420,
+        &quot;quote&quot;: &quot;composite c ∈ C, and 0 otherwise.&quot;
+      },
+      {
+        &quot;line_start&quot;: 448,
+        &quot;line_end&quot;: 448,
+        &quot;quote&quot;: &quot;gt contains any contiguous subsequence that exactly matches a composite tool&quot;
+      },
+      {
+        &quot;line_start&quot;: 460,
+        &quot;line_end&quot;: 460,
+        &quot;quote&quot;: &quot;use it to update the memory store M and the composite registry C.&quot;
+      },
+      {
+        &quot;line_start&quot;: 462,
+        &quot;line_end&quot;: 462,
+        &quot;quote&quot;: &quot;but it does not directly affect the policy&quot;
+      },
+      {
+        &quot;line_start&quot;: 463,
+        &quot;line_end&quot;: 463,
+        &quot;quote&quot;: &quot;gradient updates in Stage 2.&quot;
+      },
+      {
+        &quot;line_start&quot;: 496,
+        &quot;line_end&quot;: 496,
+        &quot;quote&quot;: &quot;MedAgent-Pro [42] 90.4 76.4 77.8 72.3&quot;
+      },
+      {
+        &quot;line_start&quot;: 497,
+        &quot;line_end&quot;: 497,
+        &quot;quote&quot;: &quot;MACRO (Ours) 92.7 80.3 77.2 74.9&quot;
+      },
+      {
+        &quot;line_start&quot;: 505,
+        &quot;line_end&quot;: 505,
+        &quot;quote&quot;: &quot;The base model is Qwen2.5-VL-3B-Instruct&quot;
+      },
+      {
+        &quot;line_start&quot;: 529,
+        &quot;line_end&quot;: 529,
+        &quot;quote&quot;: &quot;Method BACC↑ F1↑ ACC↑ SEN↑ SPC↑ PRE↑&quot;
+      },
+      {
+        &quot;line_start&quot;: 530,
+        &quot;line_end&quot;: 530,
+        &quot;quote&quot;: &quot;MobileViT [28] 52.64 11.85 81.42 21.06 84.23 9.31&quot;
+      },
+      {
+        &quot;line_start&quot;: 534,
+        &quot;line_end&quot;: 534,
+        &quot;quote&quot;: &quot;EfficientFormer [22] 50.63 12.40 72.04 27.90 73.37 8.82&quot;
+      },
+      {
+        &quot;line_start&quot;: 537,
+        &quot;line_end&quot;: 537,
+        &quot;quote&quot;: &quot;MACRO (Ours) 61.75 30.00 90.01 28.50 95.00 31.61&quot;
+      },
+      {
+        &quot;line_start&quot;: 573,
+        &quot;line_end&quot;: 573,
+        &quot;quote&quot;: &quot;Memory Composite GRPO BACC F1 BACC F1&quot;
+      },
+      {
+        &quot;line_start&quot;: 574,
+        &quot;line_end&quot;: 574,
+        &quot;quote&quot;: &quot;✗ ✗ ✗ 82.8 69.7 69.2 64.8&quot;
       },
       {
         &quot;line_start&quot;: 575,
@@ -99,16 +237,46 @@
         &quot;quote&quot;: &quot;✓ ✗ ✗ 83.9 75.8 72.4 65.3&quot;
       },
       {
-        &quot;line_start&quot;: 505,
-        &quot;line_end&quot;: 505,
-        &quot;quote&quot;: &quot;The base model is Qwen2.5-VL-3B-Instruct&quot;
+        &quot;line_start&quot;: 576,
+        &quot;line_end&quot;: 576,
+        &quot;quote&quot;: &quot;✓ ✓ ✗ 90.6 80.3 75.1 71.8&quot;
+      },
+      {
+        &quot;line_start&quot;: 577,
+        &quot;line_end&quot;: 577,
+        &quot;quote&quot;: &quot;✓ ✓ ✓ 92.7 80.3 77.2 74.9&quot;
+      },
+      {
+        &quot;line_start&quot;: 594,
+        &quot;line_end&quot;: 594,
+        &quot;quote&quot;: &quot;(A) baseline without memory, composite tool discovery, or GRPO&quot;
+      },
+      {
+        &quot;line_start&quot;: 595,
+        &quot;line_end&quot;: 595,
+        &quot;quote&quot;: &quot;adding only memory retrieval; (C) further enabling composite tool discovery&quot;
+      },
+      {
+        &quot;line_start&quot;: 596,
+        &quot;line_end&quot;: 596,
+        &quot;quote&quot;: &quot;(without GRPO reinforcement); and (D) the full system with memory&quot;
+      },
+      {
+        &quot;line_start&quot;: 598,
+        &quot;line_end&quot;: 598,
+        &quot;quote&quot;: &quot;training epochs etc.) are kept identical across conditions.&quot;
+      },
+      {
+        &quot;line_start&quot;: 730,
+        &quot;line_end&quot;: 730,
+        &quot;quote&quot;: &quot;our evaluation focuses on predictive metrics&quot;
       }
     ],
-    &quot;reason&quot;: &quot;書目題名與正文首頁一致，首頁標示 arXiv:2603.05860v1，首次公開日為 2026-03-06，符合年份門檻；正式出版資訊未見。MACRO 以 Qwen2.5-VL-3B-Instruct 為 base model，含三個元件：(1) 以 frozen visual encoder 抽取的影像特徵向量算 cosine similarity，取 top-k 記憶條目作為 in-context demonstrations 注入 prompt；(2) 從成功軌跡挖掘高頻工具子序列並註冊為 composite tool；(3) SFT 與 GRPO 兩階段訓練，獎勵依是否呼叫已註冊 composite 與最終答案正誤。(2) 與 (3) 的決定只依外部工具執行結果、答案正誤與序列頻率，沒有 interpretability readout。(1) 是唯一可能的讀數：表 3 B 列（只加 memory）相對 A 列，REFUGE2 F1 由 69.7 升至 75.8，MITEA BACC 由 69.2 升至 72.4。原文只寫 a frozen visual encoder，未說明是否為 base model 自身的 vision encoder 或另一個現成 encoder，也未明寫推論時是否同樣檢索。RULEPACK 第 1 節第 1 條稱其他現成外部 encoder 的輸出記 exclude = criterion-1，第 30 條則稱推論期對當下單位在另一個模型內部計算（含外部 encoder 的 embedding）上的讀取仍算讀取；兩條對以現成 frozen encoder 的 embedding 相似度挑選 in-context 範例的分界不明，故列待裁定。&quot;,
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2603.05860v1，首次公開日為 2026-03-06，符合年份門檻。所附原文未載正式出版資訊。依個案裁定 #162 與 G05，§3.2 使用 frozen visual encoder 的影像 embedding 計算 cosine similarity，挑選 top-k 記憶條目作為 in-context demonstrations，歸為外部影像近鄰檢索。原文未指明 encoder 身分，也未證實讀取受控 VLM 的內部計算，因此記 exclude = criterion-1。§3.3 依成功軌跡中的工具子序列頻率註冊 composite tool。§3.4 的 SFT 使用教師示範，GRPO 依工具序列是否符合已註冊的 composite tool 給予獎勵，最終答案正誤只決定記憶與工具登錄資料的更新，未直接影響 GRPO 的 policy gradient。這些設定均缺合格的 interpretability readout。表 3 已驗證各元件組合的預測效果，記憶檢索、工具註冊及訓練機制具有重用價值，列為候選。&quot;,
     &quot;source_url&quot;: &quot;https://arxiv.org/abs/2603.05860v1&quot;,
     &quot;source_sha256&quot;: &quot;add05f78b48d549cd13546028e91a07c8cfa8531fe2f2f5ea15f64364822dcf6&quot;,
     &quot;source_version&quot;: &quot;https://arxiv.org/abs/2603.05860v1&quot;,
-    &quot;research_purpose&quot;: &quot;讓醫學影像 agent 從已驗證的執行軌跡中自動發現並註冊可重用的多步 composite tool，提升多步工具編排準確度與跨領域泛化。&quot;,
+    &quot;research_purpose&quot;: &quot;讓醫學影像 agent 從已驗證的執行軌跡中自動發現、註冊並重用多步 composite tool，透過經驗檢索與兩階段訓練改善工具編排、診斷預測及跨領域泛化。&quot;,
     &quot;proposals&quot;: []
   }
 }</pre></main></html>
