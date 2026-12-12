@@ -2,31 +2,76 @@
   &quot;id&quot;: &quot;2511.17563&quot;,
   &quot;title&quot;: &quot;Dynamic Weight Adaptation in Spiking Neural Networks Inspired by Biological Homeostasis&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2511.17563&quot;,
-  &quot;status&quot;: &quot;待規則裁定&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
   &quot;source_note&quot;: &quot;&quot;,
   &quot;review&quot;: {
     &quot;id&quot;: &quot;2511.17563&quot;,
-    &quot;status&quot;: &quot;rule_pending&quot;,
-    &quot;component&quot;: &quot;DWAM：推論期以突觸前後 firing rate、滑動修正門檻與 firing CV 決定逐權重的增強或減弱，不需微調即可插入已訓練 SNN。&quot;,
-    &quot;components&quot;: [],
-    &quot;gap&quot;: &quot;迴圈各環節（讀 firing 統計→固定規則決定→改寫權重→成功率改善）在原文都可定位；待裁定的是 firing rate 及其時間統計驅動的生物可塑性規則能否算 interpretability readout（read.10），或屬算子依賴（T18）而記 criterion-1。&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;DWAM 的推論期局部突觸權重調整、以 firing rate 變異調節的滑動門檻、BioDWAM 對照，以及機器人避障與連續控制的 homeostasis 評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;突觸前後神經元當下的 firing rate、既有突觸權重、突觸後 firing rate 平方的 EMA，以及該神經元過去 n 個時間步的 firing rate 標準差與平均值。&quot;,
+        &quot;output&quot;: &quot;由 CV 調節的滑動門檻，以及逐突觸的權重增強或減弱量。當 firing rate 趨於穩定時，門檻接近當下 firing rate，使權重更新量縮小。&quot;,
+        &quot;model&quot;: &quot;採用 LIF 或 SRM 神經元的 SAN、PopSAN 與 BDETT。直接作用於相鄰層神經元之間的突觸權重。&quot;,
+        &quot;timing&quot;: &quot;宿主 SNN 完成訓練後加入 DWAM，無須額外微調，於推論期間逐時間步更新。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1–3.2、圖 1–2、式（4）、（5）、（8）、（9）（L215–225、L266–297、L320–343、L382–414）。圖 2 的單一高 firing rate 神經元實驗顯示，直接採用原始滑動門檻的 BioDWAM 出現振盪，加入 CV 調節的 DWAM 可減輕此現象。&quot;,
+        &quot;missing&quot;: &quot;依個案裁定 #111、G06 與 T18，局部 firing rate 及其時間統計屬於可塑性算子本身，缺少獨立的 interpretability readout。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;已訓練的 SAN、BDETT 及其加入 DWAM 或 BioDWAM 的版本，在靜態障礙、動態障礙、感測輸入擾動及權重擾動條件下取得的機器人狀態。&quot;,
+        &quot;output&quot;: &quot;機器人避障控制動作、抵達目標且未碰撞的成功率 SR，以及 HMm、HMstd。&quot;,
+        &quot;model&quot;: &quot;以 SDDPG 訓練的 SAN 與 BDETT，分別採用 LIF、SRM 神經元，在模擬機器人避障環境中評測。&quot;,
+        &quot;timing&quot;: &quot;推論時執行控制。每輪 200 次試驗，共五輪，取各輪 SR 的平均值。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4、§4.1、表 1、Supplementary Note 5 表 4–5（L421–427、L444–459、L486–527、L994–1012、L1066–1113）。表 1 的 6.0 輸入擾動條件下，LIF 的 SAN 與 SAN-DWAM 分別為 71.7%、84.3%。30% Zero weight 條件下，SRM 的 BDETT 與 BDETT-DWAM 分別為 56.0%、81.6%。8-bit Loihi weight 條件下，SRM 的 SAN 從 85.5% 降至 SAN-DWAM 的 84.7%。表 4 的動態障礙條件下，LIF 的 SAN、SAN-BioDWAM、SAN-DWAM 分別為 85.9%、81.5%、90.1%。&quot;,
+        &quot;missing&quot;: &quot;已量測實際控制結果及負向例外，但驅動 DWAM 的訊號均屬局部可塑性更新律。沿用的 BDETT 為宿主及對照，未提供本文獨立提出的合格讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;HalfCheetah-v3 與 Ant-v3 的環境觀測，以及標準條件、MIN、MAX、GN、8-bit Loihi weight、GN weight、30% Zero weight 各條件下的模型狀態。&quot;,
+        &quot;output&quot;: &quot;連續控制動作、累積 reward 及 firing rate 穩定性指標。&quot;,
+        &quot;model&quot;: &quot;以 TD3 訓練的 PopSAN 與 BDETT，分別採用 LIF、SRM 神經元，對照原宿主、加入 DWAM 及加入 BioDWAM 的版本。&quot;,
+        &quot;timing&quot;: &quot;推論時進行連續控制。每次試驗 1000 步，每輪 10 次試驗，記錄該輪最高累積 reward，再取 10 輪平均。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4、§4.2、表 2–3、Supplementary Note 6 表 6–9（L428–435、L460–480、L543–615、L1114–1234）。表 2 的 HalfCheetah-v3 MIN 條件下，LIF 的 PopSAN 與 PopSAN-DWAM 平均 reward 分別為 9993、10155。表 3 的 Ant-v3 GN 輸入擾動條件下，LIF 的 PopSAN 與 PopSAN-DWAM 分別為 2160、2541。Ant-v3 GN weight 條件下，SRM 的 BDETT 與 BDETT-DWAM 分別為 4939、5558。上述數字均為 reward，非成功率百分比。&quot;,
+        &quot;missing&quot;: &quot;兩項任務均有介入後的量化結果，但使用相同的內建局部更新律，缺少合格 interpretability readout。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;同一神經元在標準條件及退化條件下的 firing rate，以及避障任務中單一隨機選取軌跡的隱藏層神經元活動。&quot;,
+        &quot;output&quot;: &quot;HMm、HMstd 與 PCA 投影，用於比較神經元活動偏移及雜訊下的穩定性。&quot;,
+        &quot;model&quot;: &quot;HMm、HMstd 用於各宿主 SNN 與 DWAM 版本。PCA 分析比較 SAN 和 SAN-DWAM。&quot;,
+        &quot;timing&quot;: &quot;取得試驗資料後計算穩定性指標及 PCA，未將分析結果回寫模型。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 Supplementary Note 4 式（24）、Supplementary Note 5 圖 4、表 5（L894–914、L988–991、L1013–1021、L1100–1105）。式（24）先計算各神經元在兩種條件下 firing rate 的絕對差，再計算平均值與標準差。表 5 的 GN weight 條件下，LIF 的 SAN 與 SAN-DWAM 的 HMm 分別為 0.14374、0.10598，HMstd 分別為 0.16831、0.12725。圖 4 顯示所選軌跡中 SAN-DWAM 的有雜訊與無雜訊 PCA 投影較接近。&quot;,
+        &quot;missing&quot;: &quot;HMm、HMstd 及 PCA 僅供事後評估，沒有據以選擇或修改權重的決策與介入。圖 4 另限於單一軌跡的定性比較。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;原文已驗證局部更新律能改變 SNN 權重及任務表現。正式收錄所缺的是獨立驅動介入的合格 interpretability readout。firing rate、EMA 與 CV 均屬局部可塑性算子的內建狀態，HMm、HMstd 和 PCA 則只用於評估，未參與權重更新決策。&quot;,
     &quot;missing&quot;: [
       &quot;R&quot;
     ],
     &quot;mapping&quot;: [
       {
         &quot;target&quot;: &quot;R1/read.10&quot;,
-        &quot;relation&quot;: &quot;字面相符、待裁定&quot;,
-        &quot;reason&quot;: &quot;Eq. 8、9 以神經元 firing rate 的指數移動平均及過去 n 步的標準差／平均（CV）決定修正門檻，屬激活頻率與時間統計；但每個門檻只作用於該神經元自身的入射權重，是否屬 Q04 彙總統計或 T18 算子依賴未定。&quot;
+        &quot;relation&quot;: &quot;訊號形式相近，依個案裁定不符合&quot;,
+        &quot;reason&quot;: &quot;式（8）與（9）使用神經元 firing rate 平方的 EMA，以及同一神經元跨時間步的 CV。依 G06、T18 與個案裁定 #111，兩者均屬局部突觸可塑性更新律自身的狀態依賴，不構成合格的 read.10。&quot;
       },
       {
         &quot;target&quot;: &quot;M2/model parameters&quot;,
         &quot;label_zh&quot;: &quot;模型參數&quot;,
         &quot;description_zh&quot;: &quot;介入直接改寫模型權重張量。&quot;,
-        &quot;relation&quot;: &quot;操作相符&quot;,
-        &quot;reason&quot;: &quot;Eq. 4 於推論期逐時間步改寫權重 w_ij。&quot;
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;§3.1 式（4）直接更新相鄰神經元之間的突觸權重。§4 說明 DWAM 在宿主模型完成訓練後加入，於推論期間運作。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/continuous proportional&quot;,
+        &quot;label_zh&quot;: &quot;連續比例調整&quot;,
+        &quot;description_zh&quot;: &quot;依訊號數值連續調整介入的方向或幅度。&quot;,
+        &quot;relation&quot;: &quot;運算形式相近&quot;,
+        &quot;reason&quot;: &quot;式（4）與（5）的權重變化量由突觸前 firing rate、突觸後 firing rate 與滑動門檻的差異及既有權重共同決定。此運算是內建更新律，未由獨立解釋讀數驅動。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;僅事後分析元件相符&quot;,
+        &quot;reason&quot;: &quot;Supplementary Note 5 圖 4 對隱藏層神經元活動進行 PCA，比較雜訊條件下的表徵穩定性。PCA 結果未用於決定任何後續介入。&quot;
       }
     ],
     &quot;roles&quot;: [
@@ -40,13 +85,13 @@
     &quot;evidence&quot;: [
       {
         &quot;line_start&quot;: 3,
-        &quot;line_end&quot;: 4,
+        &quot;line_end&quot;: 3,
         &quot;quote&quot;: &quot;Dynamic Weight Adaptation in Spiking Neural Networks&quot;
       },
       {
-        &quot;line_start&quot;: 94,
-        &quot;line_end&quot;: 94,
-        &quot;quote&quot;: &quot;arXiv:2511.17563v1  [cs.NE]  13 Nov 2025&quot;
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;Inspired by Biological Homeostasis&quot;
       },
       {
         &quot;line_start&quot;: 49,
@@ -54,9 +99,24 @@
         &quot;quote&quot;: &quot;*Accepted at AAAI 2026.&quot;
       },
       {
+        &quot;line_start&quot;: 94,
+        &quot;line_end&quot;: 94,
+        &quot;quote&quot;: &quot;arXiv:2511.17563v1  [cs.NE]  13 Nov 2025&quot;
+      },
+      {
+        &quot;line_start&quot;: 254,
+        &quot;line_end&quot;: 254,
+        &quot;quote&quot;: &quot;applied directly to pre-trained SNNs during inference&quot;
+      },
+      {
         &quot;line_start&quot;: 275,
         &quot;line_end&quot;: 275,
         &quot;quote&quot;: &quot;wij (t) = wij (t−1) + ϕij (t)cl−1 j (t)|wij (t−1)|ψ, (4)&quot;
+      },
+      {
+        &quot;line_start&quot;: 291,
+        &quot;line_end&quot;: 291,
+        &quot;quote&quot;: &quot;presynaptic neuron firing rate.&quot;
       },
       {
         &quot;line_start&quot;: 320,
@@ -65,25 +125,140 @@
       },
       {
         &quot;line_start&quot;: 388,
-        &quot;line_end&quot;: 391,
+        &quot;line_end&quot;: 388,
         &quot;quote&quot;: &quot;standard deviation and mean of the postsynaptic neuron’s&quot;
       },
       {
-        &quot;line_start&quot;: 253,
-        &quot;line_end&quot;: 254,
-        &quot;quote&quot;: &quot;applied directly to pre-trained SNNs during inference&quot;
+        &quot;line_start&quot;: 389,
+        &quot;line_end&quot;: 389,
+        &quot;quote&quot;: &quot;firing rates over the past n time steps.&quot;
+      },
+      {
+        &quot;line_start&quot;: 392,
+        &quot;line_end&quot;: 392,
+        &quot;quote&quot;: &quot;As shown in Eq.9, the CV modulates the influence of the&quot;
+      },
+      {
+        &quot;line_start&quot;: 398,
+        &quot;line_end&quot;: 398,
+        &quot;quote&quot;: &quot;matches the firing rate, weight updates diminish, preventing&quot;
+      },
+      {
+        &quot;line_start&quot;: 402,
+        &quot;line_end&quot;: 402,
+        &quot;quote&quot;: &quot;As shown in Figure 2e, DWAM effectively mitigates the&quot;
+      },
+      {
+        &quot;line_start&quot;: 453,
+        &quot;line_end&quot;: 453,
+        &quot;quote&quot;: &quot;After training, we directly integrated DWAM into the trained&quot;
+      },
+      {
+        &quot;line_start&quot;: 478,
+        &quot;line_end&quot;: 478,
+        &quot;quote&quot;: &quot;included in the experiments as supplementary baselines.&quot;
+      },
+      {
+        &quot;line_start&quot;: 486,
+        &quot;line_end&quot;: 486,
+        &quot;quote&quot;: &quot;Table 1: Quantitative performance of the robotic obstacle avoidance task under degraded conditions&quot;
+      },
+      {
+        &quot;line_start&quot;: 491,
+        &quot;line_end&quot;: 491,
+        &quot;quote&quot;: &quot;SAN 88.2% 0.109/0.115 86.0% 0.130/0.117 71.7%&quot;
       },
       {
         &quot;line_start&quot;: 492,
         &quot;line_end&quot;: 492,
         &quot;quote&quot;: &quot;SAN-DWAM 90.6% 0.091/0.113 87.3% 0.121/0.112 84.3%&quot;
+      },
+      {
+        &quot;line_start&quot;: 498,
+        &quot;line_end&quot;: 498,
+        &quot;quote&quot;: &quot;SAN 85.4% 0.005/0.005 85.5% 0.004/0.003&quot;
+      },
+      {
+        &quot;line_start&quot;: 499,
+        &quot;line_end&quot;: 499,
+        &quot;quote&quot;: &quot;SAN-DWAM 90.1% 0.004/0.003 84.7% 0.004/0.004&quot;
+      },
+      {
+        &quot;line_start&quot;: 500,
+        &quot;line_end&quot;: 500,
+        &quot;quote&quot;: &quot;56.7% 0.057/0.070 56.0% 0.056/0.066&quot;
+      },
+      {
+        &quot;line_start&quot;: 501,
+        &quot;line_end&quot;: 501,
+        &quot;quote&quot;: &quot;78.3% 0.046/0.057 81.6% 0.054/0.059&quot;
+      },
+      {
+        &quot;line_start&quot;: 579,
+        &quot;line_end&quot;: 579,
+        &quot;quote&quot;: &quot;Table 2: Quantitative performance of the Half Cheetah-v3 task under degraded conditions&quot;
+      },
+      {
+        &quot;line_start&quot;: 584,
+        &quot;line_end&quot;: 584,
+        &quot;quote&quot;: &quot;PopSAN 9993 0.035/0.036 10354 0.029/0.027&quot;
+      },
+      {
+        &quot;line_start&quot;: 585,
+        &quot;line_end&quot;: 585,
+        &quot;quote&quot;: &quot;PopSAN-DWAM 10155 0.032/0.034 10413 0.026/0.025&quot;
+      },
+      {
+        &quot;line_start&quot;: 595,
+        &quot;line_end&quot;: 595,
+        &quot;quote&quot;: &quot;Table 3: Quantitative performance of the Ant-v3 task under degraded conditions&quot;
+      },
+      {
+        &quot;line_start&quot;: 600,
+        &quot;line_end&quot;: 600,
+        &quot;quote&quot;: &quot;2160 0.125/0.091 2109 0.093/0.080&quot;
+      },
+      {
+        &quot;line_start&quot;: 601,
+        &quot;line_end&quot;: 601,
+        &quot;quote&quot;: &quot;2541 0.105/0.087 2153 0.092/0.080&quot;
+      },
+      {
+        &quot;line_start&quot;: 906,
+        &quot;line_end&quot;: 906,
+        &quot;quote&quot;: &quot;HMm = µ(abs(f l,pbase i − f l,pdegraded i )) for p = 1, 2, ..., P,&quot;
+      },
+      {
+        &quot;line_start&quot;: 907,
+        &quot;line_end&quot;: 907,
+        &quot;quote&quot;: &quot;HMstd = σ(abs(f l,pbase i − f l,pdegraded i )) for p = 1, 2, ..., P,&quot;
+      },
+      {
+        &quot;line_start&quot;: 1007,
+        &quot;line_end&quot;: 1007,
+        &quot;quote&quot;: &quot;SAN 85.9% (2.4) 87.3% (2.5)&quot;
+      },
+      {
+        &quot;line_start&quot;: 1008,
+        &quot;line_end&quot;: 1008,
+        &quot;quote&quot;: &quot;SAN-BioDWAM 81.5% (3.6) 67.2% (2.9)&quot;
+      },
+      {
+        &quot;line_start&quot;: 1009,
+        &quot;line_end&quot;: 1009,
+        &quot;quote&quot;: &quot;SAN-DWAM 90.1% (1.3) 88.9% (1.9)&quot;
+      },
+      {
+        &quot;line_start&quot;: 1020,
+        &quot;line_end&quot;: 1020,
+        &quot;quote&quot;: &quot;Figure 4: PCA comparison of SAN and SAN-DWAM under noise.&quot;
       }
     ],
-    &quot;reason&quot;: &quot;書目題名與正文首頁一致，首頁標示 arXiv:2511.17563v1，首次公開日 2025-11-13，並註明 AAAI 2026 接受，符合年份門檻。DWAM 在推論期依神經元 firing rate、其指數移動平均（θM）與過去 n 步 firing rate 的 coefficient of variation 即時改寫 SNN 權重（Eq. 4、5、8、9），表 1 報告 SAN／BDETT 加入 DWAM 後在多種退化條件下的成功率變化。讀數是模型自身激活的頻率與時間統計，字面上可對照 read.10；但這是生物啟發的局部 synaptic plasticity（BCM）規則，逐神經元套用固定公式，現行規則未明定此類無監督局部可塑性規則是否屬 interpretability readout，也未明定單一神經元跨時間步的 CV 是否屬 Q04 所說的彙總統計（Q04 指跨單位彙總），或屬 T18 的算子依賴。依規定不自創規則，列待裁定。&quot;,
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2511.17563v1，首次公開日為 2025-11-13，並註明已獲 AAAI 2026 接受，符合年份門檻。所附版本未提供正式出版紀錄。§3.1–3.2 的 DWAM 在推論期依突觸前後 firing rate、突觸後 firing rate 平方的 EMA，以及單一神經元過去 n 個時間步的 CV，自動調整突觸權重。依個案裁定 #111、G06 與 T18，這些訊號屬於 BCM 類局部可塑性算子自身的狀態依賴，缺少獨立的 interpretability readout，故記 criterion-1。SAN-DWAM、PopSAN-DWAM 和 BDETT-DWAM 均使用相同更新律。BioDWAM 是補充基線，BDETT 是沿用的宿主模型，附錄 PCA 僅作事後分析，均未形成其他合格 loop。論文提供可重用的動態權重調整機制、穩定性指標及跨任務對照，因此列為候選。&quot;,
     &quot;source_url&quot;: &quot;https://arxiv.org/abs/2511.17563&quot;,
     &quot;source_sha256&quot;: &quot;09d9a9f6510e0e08dcdfa5ffe19e4243f2888dc15a2c7b9db3c060832230064a&quot;,
     &quot;source_version&quot;: &quot;sha256:09d9a9f6510e0e08dcdfa5ffe19e4243f2888dc15a2c7b9db3c060832230064a&quot;,
-    &quot;research_purpose&quot;: &quot;將 BCM 理論的 homeostasis 引入 SNN，在輸入擾動、動態障礙與權重擾動等退化條件下提升機器人避障與連續控制表現。&quot;,
+    &quot;research_purpose&quot;: &quot;將 BCM 理論的 homeostasis 引入 SNN，透過推論期動態調整突觸權重，降低神經元活動在環境與模型擾動下的變化，改善機器人避障及連續控制表現，並檢驗此機制能否與既有的動態 firing threshold 機制並用。&quot;,
     &quot;proposals&quot;: []
   }
 }</pre></main></html>
