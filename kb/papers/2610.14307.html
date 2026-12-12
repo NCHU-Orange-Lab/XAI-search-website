@@ -2,8 +2,295 @@
   &quot;id&quot;: &quot;2610.14307&quot;,
   &quot;title&quot;: &quot;ConicFlow: constrained Inference-time optimal control for flow matching models&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.14307&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.14307&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;ConicFlow 的 RH-H 與 RH-T 推論期軌跡最佳化、跨取樣步延續的 dual multipliers、生成狀態介入，以及比較 reward、control energy、feasibility rate 與執行時間的評測設計。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;當前取樣狀態、預訓練 flow 的動態、局部規劃視窗、terminal reward 與選用的硬性限制。&quot;,
+        &quot;output&quot;: &quot;最佳化後的局部軌跡、實際執行的第一個狀態轉移，以及相對於 nominal flow 的 residual control。&quot;,
+        &quot;model&quot;: &quot;預訓練 flow matching 模型，涵蓋二維 MLP flow map 與 FLUX.1-dev 搭配 FlowMap LoRA。&quot;,
+        &quot;timing&quot;: &quot;推論時每個取樣步重新規劃，執行當前視窗的第一個轉移後，再依更新後的取樣狀態進行下一輪最佳化。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2–3、Algorithm 1（L117–148、L168–197、L200–252、L258–290）。RH-H 在局部視窗終點評估目標，RH-T 使用預訓練 flow map 預測真正終點。兩者均實際改變生成軌跡。§4 的收斂與誤差界具有明列的 affine dynamics、convexity 等適用條件。&quot;,
+        &quot;missing&quot;: &quot;控制器使用生成狀態與目標函數，未取得模型內部表徵、元件歸因或其他合格讀數。反覆規劃本身無法補足 R。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;two moons 的二維取樣狀態，以及 upper-moon RBF reward 或 off-manifold Gaussian reward。&quot;,
+        &quot;output&quot;: &quot;由 RH-H 或 RH-T 控制的二維生成樣本、平均 terminal reward 與平均取樣軌跡偏離量。&quot;,
+        &quot;model&quot;: &quot;以 sklearn make_moons 資料訓練的 flow map，具有三個各含 256 個 GELU 單元的 MLP 隱藏層，使用 15k 訓練步的 EMA 權重。&quot;,
+        &quot;timing&quot;: &quot;推論期使用 16 個 Euler steps。每個視窗從新的 uncontrolled rollout 初始化，沒有跨視窗 warm start。此設定未啟用硬性限制。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5 圖 1、附錄 C.1.1 與表 2（L412–432、L2010–2059、L2068–2088）。各方法共用 seed 42 的 512 個粒子。未控制時 upper-moon 與 off-manifold 的平均 reward 分別為 0.589、0.062。前者的兩種 ConicFlow 設定均與 FMRG 表現接近。後者的 RH-H 在 H = 4 時與 HardFlow 相近，增加至 H = 8 後優於各基線。RH-H 與 RH-T 之間沒有一致的優勝者。圖 1 橫軸為平均累積位移平方，依附錄定義等於式 (3) 的 control energy 除以 16。&quot;,
+        &quot;missing&quot;: &quot;兩項 reward 都由樣本座標與幾何目標直接計算。RH-T 增加的預測終點仍是 flow map 輸出。各 λ 下依控制目標選擇最佳超參數也不構成讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;初始影像 latent、base prompt、edit prompt、預測終點，以及 CLIP、ImageReward 或 PickScore 對解碼影像的評分。&quot;,
+        &quot;output&quot;: &quot;RH-T 編輯後的影像，以及相對於同一 seed 未控制影像的平均 reward gain。&quot;,
+        &quot;model&quot;: &quot;FLUX.1-dev 搭配既有 FlowMap LoRA，使用 VAE decoder 與外部 CLIP-ViT-H-14、ImageReward、PickScore 評分模型。&quot;,
+        &quot;timing&quot;: &quot;無硬性限制的推論期影像編輯。主結果採 N = 8、H = 2、24 次內部 Adam 迭代，沿用前一視窗的解，並以剩餘取樣步的 rollout 估計終點。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5 圖 2、表 1、附錄 C.1.2、表 3 與表 6（L433–457、L2089–2122、L2139–2157、L2178–2197、L2308–2331）。每項 reward 使用四組 prompt 與 seed，在三種方法共同可達的 log10 control energy 範圍內計算平均增益，± 為標準誤。依 CLIP、ImageReward、PickScore 順序，ConicFlow 為 0.130 ± 0.018、2.048 ± 0.455、6.158 ± 0.728，HardFlow 為 0.118 ± 0.021、1.279 ± 0.374、1.736 ± 0.472，FMRG 為 0.065 ± 0.008、1.278 ± 0.504、2.670 ± 0.073。各欄使用各自的 reward 單位。ConicFlow 在 12 個問題中分別有 12 個及 11 個優於 HardFlow 與 FMRG。附錄圖 5（L2364–2367）也指出，部分需要大幅重組影像的案例中，所有方法均未完成指定編輯。&quot;,
+        &quot;missing&quot;: &quot;三種外部評分器均評估已解碼影像。經過 decoder 與評分器的梯度僅供軌跡最佳化使用。依 G05 與梯度讀數界線，缺少受控生成模型的合格內部讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;同一 seed 的未控制影像所取得的 PickScore 基準、一至三個屬性 prompt、各屬性的分數門檻，以及預測終點的 constraint violation。&quot;,
+        &quot;output&quot;: &quot;跨取樣步更新的 dual multipliers、受限制的生成影像、control energy 與最終 feasibility rate。&quot;,
+        &quot;model&quot;: &quot;FLUX.1-dev 搭配 FlowMap LoRA，使用外部 PickScore 對各屬性分別評分。對照為 HardFlow。&quot;,
+        &quot;timing&quot;: &quot;推論期 RH-T 使用 N = 8、H = 2。每步以單次 flow-map 呼叫預測終點，執行局部最佳化後更新一次 dual multipliers，並延續至下一個取樣步。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5 圖 3、附錄 C.1.3、表 4–5（L458–475、L2162–2174、L2198–2231、L2241–2281、L2292–2307）。實作設定 r ≡ 0，以 control energy 為目標，PickScore 僅用於硬性限制。門檻倍率 m 從 1.1 至 1.5，每次增加 0.1。圖 3 報告 ConicFlow 的 feasibility rate 接近 100%，相較 HardFlow 所需 control energy 最多相差 20 倍。FMRG 未納入此比較。附錄記載 86 組比較、172 次受控執行，但九組 prompt、兩個 seed 與五個門檻倍率的完整組合應為 90 組，原文未解釋差額。HardFlow 的 penalty 與 learning rate 亦因穩定性而調整，因此結果限於文中實作。&quot;,
+        &quot;missing&quot;: &quot;dual multipliers 由外部 PickScore 的限制違反量更新，屬控制器最佳化狀態。未讀取受控模型內部的概念、表徵或元件重要度。單項與多項限制共用此缺口。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;不同規劃視窗 H、近似相同的執行時間預算，以及 RH-H 與 RH-T 的目標評估位置。&quot;,
+        &quot;output&quot;: &quot;各設定的 reward gain、control energy 與 wall clock 中位數。&quot;,
+        &quot;model&quot;: &quot;影像編輯的 ConicFlow、HardFlow 與 FMRG-J。&quot;,
+        &quot;timing&quot;: &quot;附錄中的推論期設計消融與運算成本對照，使用獨立的 prompt、seed 與超參數配置。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 附錄 D.1–D.3、表 7–9（L2396–2460）。表 7 的 H = 1 與 H = 2 分別得到 Δr 3.98、4.45，control energy 78.5、68.7。表 8 在近似相同執行時間下，ConicFlow、HardFlow、FMRG-J 的中位執行時間依序為 124、123、128 秒，Δr 為 4.16、2.39、1.84，control energy 為 84.6、555.2、32.5。表 9 的 RH-T 與 RH-H 分別為 238、90 秒，Δr 為 4.79、3.25，control energy 為 68.7、86.9。表 9 使用 48 個操作點，屬附錄設計比較。&quot;,
+        &quot;missing&quot;: &quot;這些實驗驗證規劃視窗、運算預算及評估位置對生成結果的影響。沒有引入合格內部讀數，也沒有以替代讀數檢驗其控制作用。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;各主要設定均已實際改變生成結果，但決定介入的訊號來自取樣軌跡、flow map 的輸出、外部 reward 或限制條件。缺少從受控模型內部計算取得、並實際參與控制決策的合格 interpretability readout。原文已交代各設定的最佳化目標與實作，缺口屬方法本身的讀數資格。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;pi1/iterative search / optimization&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3 與 Algorithm 1 反覆最佳化局部生成軌跡，執行第一個轉移後重新規劃。有硬性限制時另依限制違反程度更新 dual multipliers。此流程可對照迭代最佳化控制器。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/decoding distribution&quot;,
+        &quot;label_zh&quot;: &quot;解碼分布&quot;,
+        &quot;description_zh&quot;: &quot;推論時直接改動生成模型的解碼分布、各取樣步的生成預測或 guidance，亦涵蓋生成取樣步之間的 latent 改動。&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;§2–3 與附錄 C.1 說明介入直接改變生成取樣步之間的狀態。依 B17，生成過程中跨步的 latent 改動可對照 mech.06。未見改寫生成網路內部 activation 的證據。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/continuous output correction&quot;,
+        &quot;label_zh&quot;: &quot;連續輸出修正&quot;,
+        &quot;description_zh&quot;: &quot;推論時直接修正模型產生的連續動作、回歸值或其他連續輸出，使後續處理採用修正後的數值。&quot;,
+        &quot;relation&quot;: &quot;操作相近&quot;,
+        &quot;reason&quot;: &quot;Algorithm 1 將最佳化軌跡的第一個狀態作為下一步取樣狀態，並計算相對於預訓練動態的連續修正量。此操作可對照連續輸出修正。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.01&quot;,
+        &quot;relation&quot;: &quot;不符合讀數定義&quot;,
+        &quot;reason&quot;: &quot;附錄 C.1.2 說明 reward gradient 經過 VAE decoder 與評分器。梯度供最佳化器更新生成軌跡，沒有對個別輸入元素或模型元件打分、排序或定位。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;不符合讀數定義&quot;,
+        &quot;reason&quot;: &quot;RH-H 的視窗終點、RH-T 的預測終點與 nominal flow drift 均取自生成軌跡或模型呼叫的輸出。control energy 衡量軌跡偏離程度，dual multipliers 反映外部限制的滿足程度，均未提供合格的模型內部統計量。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;CONICFLOW: CONSTRAINED INFERENCE-TIME&quot;
+      },
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;OPTIMAL CONTROL FOR FLOW MATCHING MODELS&quot;
+      },
+      {
+        &quot;line_start&quot;: 50,
+        &quot;line_end&quot;: 50,
+        &quot;quote&quot;: &quot;arXiv:2610.14307v1  [cs.AI]  9 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 119,
+        &quot;line_end&quot;: 119,
+        &quot;quote&quot;: &quot;than modifying or retraining the underlying flow model, we introduce an inference-time control&quot;
+      },
+      {
+        &quot;line_start&quot;: 201,
+        &quot;line_end&quot;: 201,
+        &quot;quote&quot;: &quot;We apply the first induced control, and then repeat&quot;
+      },
+      {
+        &quot;line_start&quot;: 202,
+        &quot;line_end&quot;: 202,
+        &quot;quote&quot;: &quot;the optimization from the resulting state.&quot;
+      },
+      {
+        &quot;line_start&quot;: 225,
+        &quot;line_end&quot;: 225,
+        &quot;quote&quot;: &quot;we can propagate this state under the uncontrolled flow&quot;
+      },
+      {
+        &quot;line_start&quot;: 269,
+        &quot;line_end&quot;: 269,
+        &quot;quote&quot;: &quot;Execute the first state of x(K) j&quot;
+      },
+      {
+        &quot;line_start&quot;: 284,
+        &quot;line_end&quot;: 284,
+        &quot;quote&quot;: &quot;the planned path for the current multipliers, while the dual step increases the weight of violated&quot;
+      },
+      {
+        &quot;line_start&quot;: 287,
+        &quot;line_end&quot;: 287,
+        &quot;quote&quot;: &quot;This transfers the learned constraint weights between&quot;
+      },
+      {
+        &quot;line_start&quot;: 420,
+        &quot;line_end&quot;: 420,
+        &quot;quote&quot;: &quot;and (RH-T) achieve the best trade-off between terminal reward and control energy, closely matched&quot;
+      },
+      {
+        &quot;line_start&quot;: 427,
+        &quot;line_end&quot;: 427,
+        &quot;quote&quot;: &quot;ConicFlow (RH-H) with H = 4 matches HardFlow&quot;
+      },
+      {
+        &quot;line_start&quot;: 430,
+        &quot;line_end&quot;: 430,
+        &quot;quote&quot;: &quot;Neither (RH-H) nor (RH-T) consistently outperforms the other.&quot;
+      },
+      {
+        &quot;line_start&quot;: 434,
+        &quot;line_end&quot;: 434,
+        &quot;quote&quot;: &quot;FLUX.1-dev with the flow-map LoRA released by (Huang et al., 2026), distilled from the base model&quot;
+      },
+      {
+        &quot;line_start&quot;: 440,
+        &quot;line_end&quot;: 440,
+        &quot;quote&quot;: &quot;The RH-T variant of ConicFlow was used across all image&quot;
+      },
+      {
+        &quot;line_start&quot;: 453,
+        &quot;line_end&quot;: 453,
+        &quot;quote&quot;: &quot;uncontrolled sample (units are those of rewards). Mean over n=4 (prompt, seed) pairs per reward.&quot;
+      },
+      {
+        &quot;line_start&quot;: 454,
+        &quot;line_end&quot;: 454,
+        &quot;quote&quot;: &quot;Method CLIP (↑) ImageReward (↑) PickScore (↑)&quot;
+      },
+      {
+        &quot;line_start&quot;: 455,
+        &quot;line_end&quot;: 455,
+        &quot;quote&quot;: &quot;ConicFlow 0.130 ± 0.018 2.048 ± 0.455 6.158 ± 0.728&quot;
+      },
+      {
+        &quot;line_start&quot;: 456,
+        &quot;line_end&quot;: 456,
+        &quot;quote&quot;: &quot;HardFlow 0.118 ± 0.021 1.279 ± 0.374 1.736 ± 0.472&quot;
+      },
+      {
+        &quot;line_start&quot;: 457,
+        &quot;line_end&quot;: 457,
+        &quot;quote&quot;: &quot;FMRG 0.065 ± 0.008 1.278 ± 0.504 2.670 ± 0.073&quot;
+      },
+      {
+        &quot;line_start&quot;: 470,
+        &quot;line_end&quot;: 470,
+        &quot;quote&quot;: &quot;the constraints with substantially less energy (up to 20×). ConicFlow also maintains a feasibility&quot;
+      },
+      {
+        &quot;line_start&quot;: 471,
+        &quot;line_end&quot;: 471,
+        &quot;quote&quot;: &quot;rate close to 100%, whereas HardFlow’s drops as the threshold grows (bottom left).&quot;
+      },
+      {
+        &quot;line_start&quot;: 2023,
+        &quot;line_end&quot;: 2023,
+        &quot;quote&quot;: &quot;The upper-moon reward is an RBF envelope over one mode&quot;
+      },
+      {
+        &quot;line_start&quot;: 2028,
+        &quot;line_end&quot;: 2028,
+        &quot;quote&quot;: &quot;The off-manifold reward is a single Gaussian bump&quot;
+      },
+      {
+        &quot;line_start&quot;: 2042,
+        &quot;line_end&quot;: 2042,
+        &quot;quote&quot;: &quot;which evaluates the reward directly at the window’s terminal state&quot;
+      },
+      {
+        &quot;line_start&quot;: 2099,
+        &quot;line_end&quot;: 2099,
+        &quot;quote&quot;: &quot;on the decoded image, so every reward gradient is taken through the VAE decoder as well as the&quot;
+      },
+      {
+        &quot;line_start&quot;: 2107,
+        &quot;line_end&quot;: 2107,
+        &quot;quote&quot;: &quot;the ± in Table 1 is the standard error over the four instances of that reward.&quot;
+      },
+      {
+        &quot;line_start&quot;: 2165,
+        &quot;line_end&quot;: 2165,
+        &quot;quote&quot;: &quot;There is no reward: r ≡ 0, so each method’s objective is its control energy alone&quot;
+      },
+      {
+        &quot;line_start&quot;: 2173,
+        &quot;line_end&quot;: 2173,
+        &quot;quote&quot;: &quot;is the PickScore of the decoded image against ci&quot;
+      },
+      {
+        &quot;line_start&quot;: 2198,
+        &quot;line_end&quot;: 2198,
+        &quot;quote&quot;: &quot;terminal latent, and a run is feasible when maxi hi ≤ 0 on the final decoded image.&quot;
+      },
+      {
+        &quot;line_start&quot;: 2225,
+        &quot;line_end&quot;: 2225,
+        &quot;quote&quot;: &quot;and the multipliers persist across sampling steps.&quot;
+      },
+      {
+        &quot;line_start&quot;: 2254,
+        &quot;line_end&quot;: 2254,
+        &quot;quote&quot;: &quot;Every instance is run at both seeds, giving 86 comparisons, i.e. 172 controlled runs&quot;
+      },
+      {
+        &quot;line_start&quot;: 2331,
+        &quot;line_end&quot;: 2331,
+        &quot;quote&quot;: &quot;ConicFlow wins, all 12 problems – 12/12 11/12&quot;
+      },
+      {
+        &quot;line_start&quot;: 2434,
+        &quot;line_end&quot;: 2434,
+        &quot;quote&quot;: &quot;ConicFlow 12 124 s 4.16 84.6&quot;
+      },
+      {
+        &quot;line_start&quot;: 2435,
+        &quot;line_end&quot;: 2435,
+        &quot;quote&quot;: &quot;HardFlow 167 123 s 2.39 555.2&quot;
+      },
+      {
+        &quot;line_start&quot;: 2436,
+        &quot;line_end&quot;: 2436,
+        &quot;quote&quot;: &quot;FMRG-J 13 128 s 1.84 32.5&quot;
+      },
+      {
+        &quot;line_start&quot;: 2457,
+        &quot;line_end&quot;: 2457,
+        &quot;quote&quot;: &quot;ConicFlow endpoint 238 s 4.79 68.7&quot;
+      },
+      {
+        &quot;line_start&quot;: 2458,
+        &quot;line_end&quot;: 2458,
+        &quot;quote&quot;: &quot;horizon 90 s 3.25 86.9&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。arXiv v1 首次公開日為 2026-10-09，符合年份門檻。所附原文未確認正式出版資訊。ConicFlow 確實在推論時反覆規劃並改變生成軌跡，也量測最終生成效果。然而，低維度 RH-H 與 RH-T 使用取樣狀態或預測終點的幾何 reward，影像 RH-T 使用現成外部評分模型對解碼影像計算 reward 或 constraint violation。預訓練 flow map 的預測與逐步取樣 latent 均屬輸出層級，dual multipliers 則是最佳化程序依限制條件更新的變數。梯度用於直接最佳化生成軌跡，未對輸入元素或模型內部元件進行歸因。依 G04、G05、R27 與梯度讀數界線，各設定均缺合格的 interpretability readout。其 receding-horizon controller、生成軌跡介入與量化對照具有重用價值，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.14307v1&quot;,
+    &quot;source_sha256&quot;: &quot;2bb733df569bbea4a47a20efdf5d10212f7a38a8519bebdb79aa9df1f5cd226d&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2610.14307v1&quot;,
+    &quot;research_purpose&quot;: &quot;研究如何在不重新訓練 flow matching 模型的情況下，於推論時控制生成軌跡，使最終樣本符合指定偏好或多項硬性限制，同時降低相對於預訓練生成動態的偏離程度，並分析規劃視窗截斷與有限次最佳化造成的誤差。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

@@ -2,8 +2,282 @@
   &quot;id&quot;: &quot;2610.16709&quot;,
   &quot;title&quot;: &quot;Attention-Graph Curvature for the Verification of Mathematical Reasoning&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.16709&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.16709&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;從生成模型各層 attention graph 計算 directed Forman curvature，彙整為 token 或步驟層級特徵，搭配四種 verifier 估計推理步驟正確機率，並以門檻定位首個錯誤步驟。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;截至當前推理步驟的 prefix，及其生成模型各層、各 attention head 的 attention weights。&quot;,
+        &quot;output&quot;: &quot;逐層建立有向 attention graph，計算 directed Forman curvature，將 outgoing edges 的第 0、25、50、75、100 百分位數跨層串接成 5L 維向量 q。可取單一 token 或整個步驟的表示。&quot;,
+        &quot;model&quot;: &quot;凍結的 Qwen2、Qwen2.5、Qwen2.5-Math、Llama-3、Llama-3.1 系列文字生成模型。Qwen 的 L = 28，q 為 140 維。Llama 的 L = 32，q 為 160 維。&quot;,
+        &quot;timing&quot;: &quot;各步驟完成後即可計算。對已完成的解答，一次 forward pass 可提供所有步驟所需的圖，再分別限制至各步驟的 prefix。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §2.1 式（2）–（3）、表 1、附錄 A–B（L99–115、L142–169、L341–388、L391–397）。表 2 證實加入 q 後四種 verifier 的整體加權平均 A 均提高。附錄 A 指出負曲率本身不足以判定推理錯誤，且逐步彙整會捨棄邊所連接的 token 身分。&quot;,
+        &quot;missing&quot;: &quot;曲率只作為 verifier 特徵，沒有直接決定生成模型的介入，也未驗證依曲率改變推理後的任務效果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;每層五項 spectral statistics，包含 Dirichlet energy、spectral entropy、high-frequency energy ratio、Fiedler value 與 smoothness。Curvature 設定另加入整個步驟的 q。&quot;,
+        &quot;output&quot;: &quot;Spectral, logistic 以 logistic regression 估計步驟正確機率。原始輸入為 5L 維，加入曲率後為 10L 維。&quot;,
+        &quot;model&quot;: &quot;在七個凍結生成模型各自的特徵上訓練的線性 verifier。&quot;,
+        &quot;timing&quot;: &quot;離線擬合分類器，測試時逐步取得分數，再以各自選定的門檻判定。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §2.2、§3.2、表 1–2、附錄 B（L119–122、L171–175、L232–234、L253–254、L404–416）。表 2 的 A 依 Base、Neg-log、Stats、Curvature 順序為 0.3261、0.3165、0.3298、0.3474。Curvature 相對 Base 的 ∆A = +0.0213，22 組中有 18 組提高，未校正雙尾 Wilcoxon p &lt; 0.001。&quot;,
+        &quot;missing&quot;: &quot;僅驗證首個錯誤步驟的定位能力，未將線性 verifier 的分數用於改變解答。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;步驟最後一個保留 token 的 last-layer hidden state。Curvature 設定另加入相同 token 的 q。&quot;,
+        &quot;output&quot;: &quot;Hidden states, linear 以 logistic regression 估計該步驟正確機率。&quot;,
+        &quot;model&quot;: &quot;凍結文字生成模型的 last-layer hidden state 與外接線性 verifier。&quot;,
+        &quot;timing&quot;: &quot;離線擬合，於步驟末端評分。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §2.2、§3.2、表 1–2、附錄 B（L123–127、L175–176、L232–234、L253–255、L404–408、L417）。表 2 的 A 依 Base、Neg-log、Stats、Curvature 順序為 0.1828、0.1872、0.1847、0.1907。Curvature 相對 Base 的 ∆A = +0.0079，22 組中有 14 組提高，未校正雙尾 Wilcoxon p = 0.044。&quot;,
+        &quot;missing&quot;: &quot;末端 token 的讀數只產生偵測結果，沒有後續生成介入或介入後的解題結果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;步驟最後一個保留 token 的 last-layer hidden state，分別搭配原始輸入、Neg-log、Stats 或相同 token 的 q，並使用步驟正誤標籤。&quot;,
+        &quot;output&quot;: &quot;MLP probe 的步驟正確機率。搜尋 d ∈ {0, 16, 32}，其中 d = 0 為單一線性層，其餘設定使用 ReLU hidden layer。&quot;,
+        &quot;model&quot;: &quot;凍結文字生成模型與外接監督式 MLP probe。&quot;,
+        &quot;timing&quot;: &quot;先以 fitting folds 訓練並由 validation fold 選擇設定與 checkpoint，再於測試步驟末端評分。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §2.2、§3.2、表 1–2、表 4、附錄 B（L128–132、L176–178、L235–236、L253–256、L418–435、L630–631）。表 2 的 A 依 Base、Neg-log、Stats、Curvature 順序為 0.2991、0.3033、0.3021、0.3037。Curvature 相對 Base 的 ∆A = +0.0047，22 組中有 13 組提高，未校正雙尾 Wilcoxon p = 0.483，未達統計顯著。表 4 顯示 GSM8K 的平均 A 從 0.187 降至 0.181，OlympiadBench 從 0.340 降至 0.336，Omni-MATH 從 0.376 降至 0.370。&quot;,
+        &quot;missing&quot;: &quot;未逐組公布最終選中的 d。實驗未依 probe 結果執行修正，現有負結果只涉及偵測效能。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;當前步驟所有保留 token 的 last-layer hidden states。Curvature 設定對每個 token 分別附加 q，保留步驟內的曲率變化。&quot;,
+        &quot;output&quot;: &quot;ReProbe 經 projection、transformer encoder、token 平均與分類頭得到錯誤機率，再以其補數作為步驟正確機率。&quot;,
+        &quot;model&quot;: &quot;凍結文字生成模型與外接 ReProbe，包含一層具有 16 個 heads 的 transformer encoder。&quot;,
+        &quot;timing&quot;: &quot;離線訓練 verifier，於當前步驟完成後讀取該步驟所有保留 token 的特徵。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §2.2、§3.2、表 1–2、表 4–5、附錄 B（L133–141、L178–180、L230–241、L253–259、L402–404、L436–455、L632–633、L643–644）。表 2 的 A 依 Base、Neg-log、Stats、Curvature 順序為 0.2932、0.3068、0.3103、0.3472。Curvature 相對 Base 的 ∆A = +0.0540，22 組中有 18 組提高，未校正雙尾 Wilcoxon p = 0.0011。表 4 的四個子集平均 A 均提高，但表 5 的 GSM8K／Qwen2-1.5B 從 0.372 降至 0.232。&quot;,
+        &quot;missing&quot;: &quot;未依 ReProbe 分數改變生成內容。作者將逐 token 與逐步曲率表示的直接比較留待未來研究，因此尚無法單獨確認步驟內曲率變化造成增益。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;各 verifier 的步驟正確機率 σ，以及 fitting folds 的人工標記解答。&quot;,
+        &quot;output&quot;: &quot;以 σ &lt; τ 產生錯誤標記，並記錄每份解答首個被標記的步驟。τ 從 fitting scores 的 50 個 quantile 層級產生候選，以最大化 A 選定。&quot;,
+        &quot;model&quot;: &quot;四種 verifier 共用的固定門檻判定規則，各方法與特徵設定分別估計自己的 τ。&quot;,
+        &quot;timing&quot;: &quot;在 fitting folds 選取門檻，固定後套用至對應 test fold，未使用 test scores 調整門檻。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 圖 1、§3.1、附錄 C（L66–69、L207–218、L515–527）。門檻選取使用分類器本身的 fitting data，作者指出可能對這些分數過度擬合。測試評估包含完整門檻選取程序。&quot;,
+        &quot;missing&quot;: &quot;門檻已用於標記，但沒有接續控制生成的操作。§4（L279–281）將拒絕、重新取樣或引導其他推理路徑明列為未來工作。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;ProcessBench 的 GSM8K、MATH、OlympiadBench、Omni-MATH 四個子集，七個參數量不超過 8B 的生成模型，共 22 個生成模型與子集組合、1,994 份解答、14,906 個步驟，以及人工專家標記的首個錯誤位置或全程正確標籤。&quot;,
+        &quot;output&quot;: &quot;A 為完整正確解答未被誤標的比例與錯誤解答首個錯誤精確定位比例的調和平均。另計 Curvature 相對 Base 的 ∆A、改善組數及未校正雙尾 Wilcoxon signed-rank test。&quot;,
+        &quot;model&quot;: &quot;四種 verifier 各搭配 Base、Neg-log、Stats、Curvature，共 16 種設定。&quot;,
+        &quot;timing&quot;: &quot;依題目分組的分層五折 cross-validation，重複 10 個 seeds。每個 seed 先合併五折的測試判定計算 A，再跨 seeds 平均，最後依各組解答數加權。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §3.1–3.2、表 2、附錄 B–D、表 4–9、圖 2（L196–236、L244–257、L456–487、L495–567、L605–743）。Neg-log 與曲率同為新增 5L 維特徵，Stats 新增 3L 維。四種方法的 Curvature 整體加權平均 A 均高於其餘三種輸入設定。統計檢定只比較 Curvature 與 Base，與 Neg-log、Stats 的比較僅為描述性結果。各組可能共用題目。2,048 tokens 截斷使四份解答中的八個步驟完全未保留，這些步驟一律視為未標記。&quot;,
+        &quot;missing&quot;: &quot;A 衡量偵測與錯誤定位，無法據此推論介入後的數學解題成功率。原文亦指出其彙整方式與 ProcessBench 公布分數不同，不能直接比較。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;依實際受評步驟 prefix 長度建立的隨機矩陣與隨機 token 序列。&quot;,
+        &quot;output&quot;: &quot;每步 plain forward pass、取得 attention、跨 head 平均及形成 q 的運算時間，另記錄 GPU 記憶體可容納的步驟比例。&quot;,
+        &quot;model&quot;: &quot;七個文字生成模型及四種 verifier，使用單張 24 GB NVIDIA GeForce RTX 3090 與 AMD EPYC 7232P CPU。&quot;,
+        &quot;timing&quot;: &quot;獨立計時實驗，依 prefix 長度插值，再依各組解答數加權彙整。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §3.3、附錄 C、表 3（L260–269、L571–604）。表 3 的 All 列顯示 plain forward pass 平均每步 118 ms，取得 attention 額外增加 13.7 ms，跨 head 平均增加 0.9 ms，形成 q 需 6.8 ms，98% 的步驟可在記憶體限制內完成取得 attention 的 forward pass。四種 verifier 加入 q 後的評分時間變動均低於 0.1 ms。摘要報告平均額外成本為 18%。&quot;,
+        &quot;missing&quot;: &quot;計時採用合成輸入，部分數值排除超過記憶體限制的 prefix。未量測包含驗證及介入的端到端生成延遲，也未驗證提早偵測能否節省實際生成成本。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;四種 verifier 及其 Base、Neg-log、Stats、Curvature 設定均止於錯誤偵測。作者明示將依偵測結果介入生成的操作留待未來研究，因此缺少實際介入、受介入改變的生成狀態或交付解答，以及介入後數學解題正確率或其他生成品質的對照結果。&quot;,
+    &quot;missing&quot;: [
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;讀數定義相符&quot;,
+        &quot;reason&quot;: &quot;§2.1 式（2）與式（3）由模型各層 attention weights 建立有向圖，計算邊的 directed Forman curvature，再彙整 outgoing edges 的五個 quantiles。這些數值屬模型內部統計量。Spectral、Neg-log 與 Stats 也提供可對照的內部統計特徵。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.05&quot;,
+        &quot;relation&quot;: &quot;讀數定義相符&quot;,
+        &quot;reason&quot;: &quot;Spectral, logistic 與 Hidden states, linear 均以人工標記的步驟正誤訓練 logistic regression，分別讀取逐層 spectral statistics 與步驟末端 token 的 last-layer hidden state。MLP probe 搜尋範圍中的 d = 0 亦為線性設定。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.06&quot;,
+        &quot;relation&quot;: &quot;讀數定義相符&quot;,
+        &quot;reason&quot;: &quot;ReProbe 以 transformer encoder 和非線性分類頭處理逐 token 表徵。MLP probe 在 d = 16 或 32 時具有 ReLU hidden layer。兩者均以步驟正誤為監督目標，符合 G07 的 probe 定義。原文未逐組列出 MLP 最終選中的 d，故無法將其所有結果一律歸為非線性 probe。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/threshold gate&quot;,
+        &quot;relation&quot;: &quot;判定規則相符，尚未連接介入&quot;,
+        &quot;reason&quot;: &quot;§3.1 以 σ &lt; τ 標記錯誤步驟，附錄 C 說明各設定如何從 fitting folds 選取 τ。門檻決定偵測標記，未觸發拒答、停止生成、重新取樣或其他實際處置。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Attention-Graph Curvature for the&quot;
+      },
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;Verification of Mathematical Reasoning&quot;
+      },
+      {
+        &quot;line_start&quot;: 47,
+        &quot;line_end&quot;: 47,
+        &quot;quote&quot;: &quot;40th Conference on Neural Information Processing Systems (NeurIPS 2026). Workshop: The 6th Workshop on Mathematical&quot;
+      },
+      {
+        &quot;line_start&quot;: 49,
+        &quot;line_end&quot;: 49,
+        &quot;quote&quot;: &quot;arXiv:2610.16709v2  [cs.LG]  26 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 93,
+        &quot;line_end&quot;: 93,
+        &quot;quote&quot;: &quot;is frozen, and hsi ,k ∈ Rm denotes its last-layer hidden state&quot;
+      },
+      {
+        &quot;line_start&quot;: 102,
+        &quot;line_end&quot;: 102,
+        &quot;quote&quot;: &quot;we average the attention weights over heads and remove self-loops.&quot;
+      },
+      {
+        &quot;line_start&quot;: 151,
+        &quot;line_end&quot;: 151,
+        &quot;quote&quot;: &quot;by their quantiles, and stack these quantiles across layers to obtain the curvature vector of S.&quot;
+      },
+      {
+        &quot;line_start&quot;: 175,
+        &quot;line_end&quot;: 175,
+        &quot;quote&quot;: &quot;Hidden states, linear applies the same logistic classifier to the last-layer hidden&quot;
+      },
+      {
+        &quot;line_start&quot;: 177,
+        &quot;line_end&quot;: 177,
+        &quot;quote&quot;: &quot;We train it at the final token of a step to predict the step’s correctness&quot;
+      },
+      {
+        &quot;line_start&quot;: 178,
+        &quot;line_end&quot;: 178,
+        &quot;quote&quot;: &quot;ReProbe [7] is a transformer encoder over the&quot;
+      },
+      {
+        &quot;line_start&quot;: 183,
+        &quot;line_end&quot;: 183,
+        &quot;quote&quot;: &quot;five quantiles of the edge weights we instead of their curvatures, giving 5L features (Neg-log).&quot;
+      },
+      {
+        &quot;line_start&quot;: 199,
+        &quot;line_end&quot;: 199,
+        &quot;quote&quot;: &quot;For every solution, human experts annotate either the first erroneous step or that no&quot;
+      },
+      {
+        &quot;line_start&quot;: 208,
+        &quot;line_end&quot;: 208,
+        &quot;quote&quot;: &quot;and a step is flagged when σ &lt; τ for a threshold τ .&quot;
+      },
+      {
+        &quot;line_start&quot;: 210,
+        &quot;line_end&quot;: 210,
+        &quot;quote&quot;: &quot;and the fraction of erroneous solutions whose first flagged step is the annotated first erroneous step.&quot;
+      },
+      {
+        &quot;line_start&quot;: 230,
+        &quot;line_end&quot;: 230,
+        &quot;quote&quot;: &quot;ReProbe shows the largest improvement, with ∆A = +0.054 and positive differences in 18 of the&quot;
+      },
+      {
+        &quot;line_start&quot;: 236,
+        &quot;line_end&quot;: 236,
+        &quot;quote&quot;: &quot;combinations, and its improvement is not statistically significant (p = 0.483).&quot;
+      },
+      {
+        &quot;line_start&quot;: 249,
+        &quot;line_end&quot;: 249,
+        &quot;quote&quot;: &quot;solutions, averaged over the 22 generator–subset combinations with solution-count weights.&quot;
+      },
+      {
+        &quot;line_start&quot;: 250,
+        &quot;line_end&quot;: 250,
+        &quot;quote&quot;: &quot;the unadjusted two-sided Wilcoxon p-value compare curvature with Base only&quot;
+      },
+      {
+        &quot;line_start&quot;: 253,
+        &quot;line_end&quot;: 253,
+        &quot;quote&quot;: &quot;Method Base + Neg-log + Stats + Curvature (ours) ∆A p&quot;
+      },
+      {
+        &quot;line_start&quot;: 254,
+        &quot;line_end&quot;: 254,
+        &quot;quote&quot;: &quot;Spectral, logistic 0.3261 0.3165 0.3298 0.3474 +0.0213 &lt;0.001&quot;
+      },
+      {
+        &quot;line_start&quot;: 255,
+        &quot;line_end&quot;: 255,
+        &quot;quote&quot;: &quot;Hidden states, linear 0.1828 0.1872 0.1847 0.1907 +0.0079 0.044&quot;
+      },
+      {
+        &quot;line_start&quot;: 256,
+        &quot;line_end&quot;: 256,
+        &quot;quote&quot;: &quot;MLP probe 0.2991 0.3033 0.3021 0.3037 +0.0047 0.483&quot;
+      },
+      {
+        &quot;line_start&quot;: 257,
+        &quot;line_end&quot;: 257,
+        &quot;quote&quot;: &quot;ReProbe 0.2932 0.3068 0.3103 0.3472 +0.0540 0.0011&quot;
+      },
+      {
+        &quot;line_start&quot;: 279,
+        &quot;line_end&quot;: 279,
+        &quot;quote&quot;: &quot;Future work can therefore use curvature-based verification to improve&quot;
+      },
+      {
+        &quot;line_start&quot;: 280,
+        &quot;line_end&quot;: 280,
+        &quot;quote&quot;: &quot;a generator’s reasoning on the fly, for example by rejecting or resampling flagged steps or guiding&quot;
+      },
+      {
+        &quot;line_start&quot;: 358,
+        &quot;line_end&quot;: 358,
+        &quot;quote&quot;: &quot;Negative curvature alone does not identify a&quot;
+      },
+      {
+        &quot;line_start&quot;: 419,
+        &quot;line_end&quot;: 419,
+        &quot;quote&quot;: &quot;d = 0 a single linear layer&quot;
+      },
+      {
+        &quot;line_start&quot;: 495,
+        &quot;line_end&quot;: 495,
+        &quot;quote&quot;: &quot;The 22 generator–subset combinations contain 1,994 solutions and 14,906 steps&quot;
+      },
+      {
+        &quot;line_start&quot;: 524,
+        &quot;line_end&quot;: 524,
+        &quot;quote&quot;: &quot;The threshold is selected on the same data used to fit the model, rather than on an independent&quot;
+      },
+      {
+        &quot;line_start&quot;: 583,
+        &quot;line_end&quot;: 583,
+        &quot;quote&quot;: &quot;and exclude prefixes that exceed the memory limit; they do not measure the latency of end-to-end&quot;
+      },
+      {
+        &quot;line_start&quot;: 599,
+        &quot;line_end&quot;: 599,
+        &quot;quote&quot;: &quot;Subset Plain Attention Head mean Forming q Within memory&quot;
+      },
+      {
+        &quot;line_start&quot;: 604,
+        &quot;line_end&quot;: 604,
+        &quot;quote&quot;: &quot;All 118 13.7 0.9 6.8 98%&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。書目記載首次公開年為 2026，首頁確認所讀版本為 2026 年 10 月 26 日的 arXiv v2，並列出 NeurIPS 2026 的 The 6th Workshop on Mathematical Reasoning and AI，符合年份門檻。所附原文未確認 v1 的確切日期及正式出版紀錄。本文從凍結的生成模型取得 attention graph 與 hidden states，以 directed Forman curvature 補充四種逐步 verifier 的輸入，依正確機率門檻標記錯誤步驟。表 2 證實四種 verifier 的整體加權平均偵測表現均有提升，但所有設定只評估既有解答的錯誤定位，未依標記改變生成模型、推理路徑或實際交付的解答。§4 明確將拒絕錯誤步驟、重新取樣及引導其他推理路徑列為未來工作。依 G02、T15、T21 與 B01，屬讀數工具建構及偵測驗證，記 criterion-2。曲率讀數、監督式 probe、門檻判定及配對評測具有可重用價值，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.16709v2&quot;,
+    &quot;source_sha256&quot;: &quot;953f7ab86c9c5bc1d64a92443c319b503503a909418f5e9c450459d2867eac3b&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2610.16709v2&quot;,
+    &quot;research_purpose&quot;: &quot;研究生成模型 attention graph 的局部幾何資訊能否改善自然語言數學解答的逐步錯誤偵測，並比較 directed Forman curvature、較簡單的 attention 統計特徵及原始 verifier 輸入的偵測表現與額外運算成本。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

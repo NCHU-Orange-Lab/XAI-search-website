@@ -2,8 +2,273 @@
   &quot;id&quot;: &quot;2610.16299&quot;,
   &quot;title&quot;: &quot;Learning Temporal Evidence Selection for Video Anomaly Understanding&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.16299&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.16299&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;Temporal Q-Former 的視覺證據選取、以選取分布相似度辨識並合併重複證據的固定規則，以及 HIVAU-70K 的多時間尺度生成評測與 paired bootstrap 比較。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;均勻取樣的最多 64 個候選影格、凍結 visual encoder 的 frame-level CLS tokens、12 個 learnable temporal queries，以及 Generic Prompt、Object Tags (Text) 或 Object Tags (CLIP Embedding) 條件。&quot;,
+        &quot;output&quot;: &quot;每個 temporal query 對候選影格的 soft selection distribution，以及依分布加權後的 patch-level visual tokens。&quot;,
+        &quot;model&quot;: &quot;InternVL2-2B 的 Temporal Q-Former、semantic projection layer 與 LLM LoRA adapters。visual encoder、visual-token projector 和 base LLM 參數凍結。&quot;,
+        &quot;timing&quot;: &quot;訓練期透過 VAU generation loss 聯合最佳化。推論期在 LLM 生成回答之前逐影片選取證據。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1、§3.4–3.5、§4.1、表 2（L176–194、L292–329、L352–362、L378–387、L421–437）。式（8）至（11）說明 query 與 CLS 的配對及 visual-token 加權。三個條件各自訓練 checkpoint。表 2 全評測集的 BLEU／CIDEr 分別為 Generic Prompt 1.1227／0.9015、Object Tags (Text) 1.1274／0.9188、Object Tags (CLIP Embedding) 1.1482／0.9334。&quot;,
+        &quot;missing&quot;: &quot;作者明示未使用 frame-level evidence supervision。選取機制只有生成任務監督，缺少 G07 所要求的獨立合格讀數，亦未以讀數性質標籤訓練 probe。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;影片經稀疏取樣後由 RAM 產生的物件標籤，以及最終設定中由外部 CLIP text encoder 產生的逐標籤 embedding。&quot;,
+        &quot;output&quot;: &quot;經 semantic projection 映射並串接的語義條件序列，僅供 Temporal Q-Former 使用，LLM 保留原始 prompt。&quot;,
+        &quot;model&quot;: &quot;現成凍結的 RAM、CLIP text encoder 與可訓練的 semantic projection layer。&quot;,
+        &quot;timing&quot;: &quot;影片證據選取之前建立條件，訓練與推論皆使用。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2–3.3、附錄 A、D.1–D.3（L265–288、L695–702、L828–849、L853–855）確認模型來源、凍結範圍及語義條件用途。表 2（L432–434）顯示 CLIP 條件的四項全評測集點估計均高於 Generic Prompt 與文字標籤條件。表 4（L734–736）的 video-level CIDEr 則以文字標籤 1.6293 高於 Generic Prompt 1.5763 及 CLIP 條件 1.5247。&quot;,
+        &quot;missing&quot;: &quot;RAM 與 CLIP 均為現成外部模型。作者未為本方法訓練或微調這兩個模型，依 G05 不算同系統的合格讀數。附錄 A 另明示未評估標籤缺漏或含雜訊時的穩健性。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;同一影片各 temporal query 的選取分布，以及已由這些分布形成的視覺證據 tokens。&quot;,
+        &quot;output&quot;: &quot;以 normalized cosine similarity 超過 γ = 0.9 辨識的重複群組、群組平均後的證據 tokens 與選取分布，以及按代表時間位置排序的證據序列。&quot;,
+        &quot;model&quot;: &quot;Temporal Q-Former 選取輸出與 visual-token projector 之間的 temporal merging 元件，作用於 InternVL2-2B 接收的連續視覺表徵。&quot;,
+        &quot;timing&quot;: &quot;完成 soft temporal selection 後、visual-token projection 與 LLM 回答生成之前。原文描述迭代辨識重複群組。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.4–3.5 式（12）至（13）、§4.1（L330–357、L383–387）確認內部相似度實際決定分組及平均寫入，未分組的選取維持原值。完整模型在表 1、表 2 有生成品質結果。§3.4（L333–335）明載沿用文獻 [19] 的合併原則，文獻書目見 L626–628。&quot;,
+        &quot;missing&quot;: &quot;依 G11，沿用的既有合併機制缺少本文對核心讀數的改良或系統性分析。表 2 沒有關閉合併、替換相似度或更換合併決策的對照。原文亦未明確交代每次平均後是否重算相似度並改變下一次合併，不能僅由迭代分組推定 L2。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;HIVAU-70K 官方評測切分的 clip-level、event-level、video-level 影片問題、參考回答及各模型生成回答。&quot;,
+        &quot;output&quot;: &quot;各時間尺度及全評測集的 cumulative BLEU、CIDEr、METEOR、ROUGE，以及主要比較的 paired bootstrap 95% confidence intervals。&quot;,
+        &quot;model&quot;: &quot;InternVL2-2B 最終模型、Holmes-VAU、固定取樣的 Uniform Sampling、ATS、CAES，以及不同條件的 Temporal Q-Former。&quot;,
+        &quot;timing&quot;: &quot;模型完成訓練及回答生成後評測。固定取樣基線使用同一 checkpoint，各 Temporal Q-Former 條件分別訓練。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.1–4.3、表 1–2、附錄 B.1–B.3、表 3–5（L365–398、L402–440、L713–741、L749–789）。BLEU 為 BLEU-1 至 BLEU-4 的總和。表 1 的最終模型在 clip／event／video 三層級 BLEU 為 1.205／0.956／0.782，Holmes-VAU 為 0.913／0.804／0.566。表 2 全評測集依 BLEU、CIDEr、METEOR、ROUGE 順序，最終模型為 1.1482、0.9334、0.2028、0.3776，Uniform Sampling 為 0.9457、0.8396、0.2027、0.3744，ATS 為 0.9144、0.8537、0.2008、0.3738，CAES 為 0.9851、0.8582、0.1989、0.3690。表 5 最終模型相對 Generic Prompt 的 BLEU 差為 +0.0254，95% CI 為 [+0.0053, +0.0449]，CIDEr 差為 +0.0320，95% CI 為 [−0.0009, +0.0632]，後者包含零。相對 CAES 的四項差異之 95% CI 均高於零。&quot;,
+        &quot;missing&quot;: &quot;附錄 B.2 明定學習式取樣與 ATS 為整體系統比較。這些結果無法單獨歸因於合併讀數，亦不構成同一算子下替換該讀數的 causal validation。附錄 B.3 明示 confidence intervals 不包含 training-seed variance。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;HIVAU-70K 官方 task metadata 所提供的任務類型，以及最終模型的物件標籤條件序列。&quot;,
+        &quot;output&quot;: &quot;在物件標籤序列前加入 task-type embedding 的 Task+Object Tags 條件，以及對應的生成評測結果。&quot;,
+        &quot;model&quot;: &quot;使用相同凍結 CLIP text encoder 和 semantic projection layer 的 Temporal Q-Former 延伸設定。&quot;,
+        &quot;timing&quot;: &quot;在 Temporal Q-Former 選取視覺證據前加入任務條件，僅作附錄診斷比較。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 附錄 C、表 6、附錄 D.3（L802–820、L856–863）。Task+Object Tags 全評測集的 BLEU、CIDEr、METEOR、ROUGE 分別為 1.1413、0.9488、0.2020、0.3798，最終 Object Tags (CLIP Embedding) 為 1.1482、0.9334、0.2028、0.3776。前者的 CIDEr 與 ROUGE 較高，BLEU 與 METEOR 較低。&quot;,
+        &quot;missing&quot;: &quot;任務類型來自外部資料集 metadata，未提供獨立內部讀數。作者明示此設定為 diagnostic，未納入最終模型，依 T12 不另立正式列。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;主要選取機制缺少獨立的合格 interpretability readout。重複證據合併已有內部統計、門檻決策與實際寫入，但屬沿用的既有機制，未見本文改良其核心讀數或以該機制為主題的系統性評測。完整模型有生成成效，無法由現有對照單獨判定合併讀數的效果。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;scope&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;read.10&quot;,
+        &quot;relation&quot;: &quot;既有合併元件相符&quot;,
+        &quot;reason&quot;: &quot;§3.4 式（12）計算同一模型不同 temporal query 的選取分布之 normalized cosine similarity，以內部統計決定是否合併。作者明載沿用文獻 [19] 的 temporal merging 原則，依 G11 不單獨立正式列。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.10&quot;,
+        &quot;relation&quot;: &quot;主要選取分數不相符&quot;,
+        &quot;reason&quot;: &quot;式（8）至（10）的 scaled dot-product matching 以僅受生成任務監督的 Q-Former 所產生的 query 與 CLS 表徵計算。依 G07、T38，這是學得的選取機制，沒有獨立診斷統計或讀數目標監督。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.05&quot;,
+        &quot;relation&quot;: &quot;不相符&quot;,
+        &quot;reason&quot;: &quot;§3.1 與 §3.5 明示沒有 frame-level evidence labels，semantic projection 也只接受生成任務的訓練訊號，不能視為以性質標籤監督的 linear probe。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/threshold gate&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;式（12）以 normalized cosine similarity 超過 γ 判定重複選取，§4.1 記載所有實驗均採 γ = 0.9。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/scale / mask / reweight&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;式（11）使用 temporal selection weights 對 patch-level visual tokens 加權，式（13）再平均同組重複證據。此對照描述實際操作，主要選取權重仍受 G07 限制。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/forward activation&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;§3.4 在 visual-token space 形成加權及平均後的連續表徵，再送入 visual-token projector。原文明確說明不輸出供重新編碼的原始影格索引。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/drop input tokens&quot;,
+        &quot;relation&quot;: &quot;部分相近&quot;,
+        &quot;reason&quot;: &quot;重複證據合併後，送入 LLM 的證據單位數量可能減少，但式（13）保留同組表徵的平均資訊，不能直接等同於單純刪除輸入 token。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Learning Temporal Evidence Selection for Video&quot;
+      },
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;Anomaly Understanding&quot;
+      },
+      {
+        &quot;line_start&quot;: 46,
+        &quot;line_end&quot;: 46,
+        &quot;quote&quot;: &quot;arXiv:2610.16299v1  [cs.CV]  12 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 193,
+        &quot;line_end&quot;: 193,
+        &quot;quote&quot;: &quot;The temporal selector receives no frame-level evidence supervision; it is trained only through the&quot;
+      },
+      {
+        &quot;line_start&quot;: 194,
+        &quot;line_end&quot;: 194,
+        &quot;quote&quot;: &quot;downstream generation loss.&quot;
+      },
+      {
+        &quot;line_start&quot;: 278,
+        &quot;line_end&quot;: 278,
+        &quot;quote&quot;: &quot;In our final model, each object tag is encoded by an external CLIP [29] text encoder.&quot;
+      },
+      {
+        &quot;line_start&quot;: 299,
+        &quot;line_end&quot;: 299,
+        &quot;quote&quot;: &quot;The temporal Q-Former uses L learnable temporal queries.&quot;
+      },
+      {
+        &quot;line_start&quot;: 304,
+        &quot;line_end&quot;: 304,
+        &quot;quote&quot;: &quot;We then compute temporal selection logits using scaled dot-product matching:&quot;
+      },
+      {
+        &quot;line_start&quot;: 319,
+        &quot;line_end&quot;: 319,
+        &quot;quote&quot;: &quot;The selection weights are computed from frame-level CLS tokens but are applied to the patch-level&quot;
+      },
+      {
+        &quot;line_start&quot;: 327,
+        &quot;line_end&quot;: 327,
+        &quot;quote&quot;: &quot;it directly produces selected temporal evidence in visual-token space.&quot;
+      },
+      {
+        &quot;line_start&quot;: 333,
+        &quot;line_end&quot;: 333,
+        &quot;quote&quot;: &quot;Following the temporal merging&quot;
+      },
+      {
+        &quot;line_start&quot;: 334,
+        &quot;line_end&quot;: 334,
+        &quot;quote&quot;: &quot;principle of [19], we detect duplicated selections using normalized row-wise cosine similarity between&quot;
+      },
+      {
+        &quot;line_start&quot;: 337,
+        &quot;line_end&quot;: 337,
+        &quot;quote&quot;: &quot;where γ is the temporal merging threshold. We apply this duplicate detection iteratively over the&quot;
+      },
+      {
+        &quot;line_start&quot;: 340,
+        &quot;line_end&quot;: 340,
+        &quot;quote&quot;: &quot;For each group Gr , we merge the selected visual-token evidence by averaging the corresponding&quot;
+      },
+      {
+        &quot;line_start&quot;: 345,
+        &quot;line_end&quot;: 345,
+        &quot;quote&quot;: &quot;the selected evidence tokens and their selection distributions.&quot;
+      },
+      {
+        &quot;line_start&quot;: 353,
+        &quot;line_end&quot;: 353,
+        &quot;quote&quot;: &quot;The selected and merged visual evidence tokens are passed through a visual-token projector and then&quot;
+      },
+      {
+        &quot;line_start&quot;: 359,
+        &quot;line_end&quot;: 359,
+        &quot;quote&quot;: &quot;checkpoint. Therefore, the selector learns to retrieve temporal evidence only through downstream&quot;
+      },
+      {
+        &quot;line_start&quot;: 385,
+        &quot;line_end&quot;: 385,
+        &quot;quote&quot;: &quot;We set temporal merging threshold γ = 0.9 in all experiments.&quot;
+      },
+      {
+        &quot;line_start&quot;: 419,
+        &quot;line_end&quot;: 419,
+        &quot;quote&quot;: &quot;Holmes-VAU [11] (InternVL2) 2B 0.913 0.804 0.566 0.467 1.519 1.437 0.190 0.165 0.121 0.329 0.370 0.355&quot;
+      },
+      {
+        &quot;line_start&quot;: 420,
+        &quot;line_end&quot;: 420,
+        &quot;quote&quot;: &quot;Ours (InternVL2)† 2B 1.205 0.956 0.782 0.566 1.575 1.525 0.208 0.214 0.160 0.360 0.420 0.399&quot;
+      },
+      {
+        &quot;line_start&quot;: 429,
+        &quot;line_end&quot;: 429,
+        &quot;quote&quot;: &quot;Uniform Sampling – 0.9457 0.8396 0.2027 0.3744&quot;
+      },
+      {
+        &quot;line_start&quot;: 430,
+        &quot;line_end&quot;: 430,
+        &quot;quote&quot;: &quot;ATS [11] – 0.9144 0.8537 0.2008 0.3738&quot;
+      },
+      {
+        &quot;line_start&quot;: 431,
+        &quot;line_end&quot;: 431,
+        &quot;quote&quot;: &quot;CAES [12] – 0.9851 0.8582 0.1989 0.3690&quot;
+      },
+      {
+        &quot;line_start&quot;: 432,
+        &quot;line_end&quot;: 432,
+        &quot;quote&quot;: &quot;Temporal Q-Former Generic Prompt 1.1227 0.9015 0.1996 0.3729&quot;
+      },
+      {
+        &quot;line_start&quot;: 433,
+        &quot;line_end&quot;: 433,
+        &quot;quote&quot;: &quot;Temporal Q-Former Object Tags (Text) 1.1274 0.9188 0.1996 0.3759&quot;
+      },
+      {
+        &quot;line_start&quot;: 434,
+        &quot;line_end&quot;: 434,
+        &quot;quote&quot;: &quot;Temporal Q-Former Object Tags (CLIP Embedding) 1.1482 0.9334 0.2028 0.3776&quot;
+      },
+      {
+        &quot;line_start&quot;: 697,
+        &quot;line_end&quot;: 697,
+        &quot;quote&quot;: &quot;proposed conditioning depends on off-the-shelf RAM and CLIP text encoders, which may miss&quot;
+      },
+      {
+        &quot;line_start&quot;: 760,
+        &quot;line_end&quot;: 760,
+        &quot;quote&quot;: &quot;should be interpreted as a full-system comparison, because the Temporal Q-Former is trained end-to-&quot;
+      },
+      {
+        &quot;line_start&quot;: 772,
+        &quot;line_end&quot;: 772,
+        &quot;quote&quot;: &quot;evaluation-set sampling variability and do not capture training-seed variance.&quot;
+      },
+      {
+        &quot;line_start&quot;: 779,
+        &quot;line_end&quot;: 779,
+        &quot;quote&quot;: &quot;Object Tags − Prompt +0.0254 [+0.0053, +0.0449]∗ +0.0320 [−0.0009, +0.0632]&quot;
+      },
+      {
+        &quot;line_start&quot;: 780,
+        &quot;line_end&quot;: 780,
+        &quot;quote&quot;: &quot;Object Tags − CAES +0.1630 [+0.1130, +0.2135]∗ +0.0753 [+0.0287, +0.1255]∗&quot;
+      },
+      {
+        &quot;line_start&quot;: 814,
+        &quot;line_end&quot;: 814,
+        &quot;quote&quot;: &quot;This extension is diagnostic and is not used as our final model.&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。arXiv:2610.16299v1 首次公開於 2026-10-12，符合年份門檻。首頁標示 Preprint，所附資料未確認正式出版資訊。§3.1、§3.4–3.5 明載 Temporal Q-Former 僅以 VAU generation loss 訓練，沒有 frame-level evidence supervision。Generic Prompt、Object Tags (Text) 與 Object Tags (CLIP Embedding) 三種設定均以學得的 query 和原始 CLS 表徵計算選取權重，依 G07、T38 屬任務目標訓練的 learned controller。最終設定另使用現成 RAM 與外部凍結 CLIP，依 G05 不構成合格讀數。§3.4 式（12）另有可對照 read.10 的選取分布相似度，實際決定重複證據合併，但作者明載沿用 B-VLLM 的 temporal merging 原則，全文主要貢獻及實驗集中於學習式取樣與語義條件，未改良或系統性評測該合併讀數，依 G11 保留為候選元件。附錄 C 的 Task+Object Tags 明列為診斷延伸。依排除代號優先規則，主設定記 criterion-1，另記其端到端控制器亦受 criterion-4 限制。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.16299v1&quot;,
+    &quot;source_sha256&quot;: &quot;d7a0dd749f888f63ecb9940bd630cf428e7fb582287370338056bdaae6fb8b14&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2610.16299v1&quot;,
+    &quot;research_purpose&quot;: &quot;改善長影片的 Video Anomaly Understanding，使模型能選出有助於事件描述、異常判斷與原因解釋的時間序列視覺證據，並比較固定取樣、學習式取樣及不同語義條件對生成品質的影響。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.10.html">查有 read.10 · 模型內部統計量 的正式 loop</a></p><p><a href="../class-read.10.html">查有 read.10 · 模型內部統計量 的正式 loop</a></p><p><a href="../class-read.05.html">查有 read.05 · 用標籤判讀模型表徵 的正式 loop</a></p></main></html>

@@ -2,8 +2,414 @@
   &quot;id&quot;: &quot;2610.13992&quot;,
   &quot;title&quot;: &quot;How Vision Transformers Represent Position: A Mechanistic Comparison of Absolute and Rotary Positional Encodings&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.13992&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.13992&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;以 SSDC、位置 probe、SAE 特徵選擇性與逐 head 因果效應分析 ViT 的位置表徵，搭配特徵移除、交換、旋轉遮罩及 activation patching，驗證位置資訊與 ImageNet 分類能力的關係。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;各 block 第一個 LayerNorm 後的 patch 隱藏表徵、patch 的 grid coordinates，以及 RPI 打亂影像內容後的對照表徵。&quot;,
+        &quot;output&quot;: &quot;逐 block SSDC、位置分類 probe 準確率及座標 ridge regression 的 R²，並據以選擇 APE 的 SAE 訓練位置與 RoPE 的觀測位置。&quot;,
+        &quot;model&quot;: &quot;四個 APE ViT-B、四個 RoPE ViT-B／ViT-S，另含 DeiT-III 與 hybrid ViT-B，使用 ImageNet-1k validation split。&quot;,
+        &quot;timing&quot;: &quot;離線分析預訓練模型的完整前向計算，於後續介入前建立跨層位置表徵分布。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2、§4.1、圖 2、附錄 A.3 與 I（L153–176、L181–190、L225–229、L808–824、L1771–1789）。supervised ViT-B 在 block 2 達到 SSDC 峰值的 93%，四個 RoPE 模型在 block 4 達到各自峰值的 68–100%。SSDC 直接影響後續實驗位置的選定。位置分類為 196 類，隨機基準約 0.5%，row 與 column 各為 14 類，隨機基準約 7.1%。&quot;,
+        &quot;missing&quot;: &quot;定位後的主要實驗用於分析位置表徵的形成與必要性，缺少以此定位改善任務表現或實現雙向輸出控制的結果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;APE 模型進入 block 2、LayerNorm 前的 residual stream，以及各 SAE latent 在 196 個 grid positions 的平均激活分布。&quot;,
+        &quot;output&quot;: &quot;具有 row 或 column 選擇性的 SAE 特徵集合，分別供整組移除、分軸移除、逐量移除及特徵交換使用。&quot;,
+        &quot;model&quot;: &quot;supervised、DINO、AugReg、SAM ViT-B，各自訓練一個 TopK SAE，3,840 個 latents，k = 64。&quot;,
+        &quot;timing&quot;: &quot;先離線訓練 SAE 及篩選特徵，再於推論時編輯 block 2 的特徵並解碼回 residual stream。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.2、圖 3、附錄 D.1–D.4、表 4–6（L230–259、L1026–1042、L1067–1079、L1087–1108、L1118–1144）。四個模型依序選出 20、18、20、24 個特徵。表 5 的完整集合歸零後，exact-position probe 準確率依序為 22.9%、4.3%、29.3%、11.3%，等量隨機特徵歸零則為 99.1%、83.4%、99.8%、100%。supervised 的無 SAE 基準為 99.99%，SAE reconstruction 為 99.7%。§4.2 將後者稱為 intact，數值採表 5 的明確分組。表 8 的 supervised row、column 自身特徵移除後 R² 分別為 0.515、0.705，後者超過附錄 D.6 概述所稱的 0.56 上限，採表中逐項數字。&quot;,
+        &quot;missing&quot;: &quot;已驗證 SAE 特徵對位置可解碼性與空間結構的影響。這些量測屬內部表徵診斷，未展示任務改善。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;經空間選擇性篩選的 APE SAE 特徵、其他 patch 或其他影像同一位置的特徵，以及 firing rate 和 activation size 配對的隨機特徵。&quot;,
+        &quot;output&quot;: &quot;歸零、平均值替換或交換特徵後的 residual stream，並加回 SAE reconstruction error 隔離編輯效果，最後取得 ImageNet 分類預測。&quot;,
+        &quot;model&quot;: &quot;supervised、AugReg、SAM ViT-B。DINO 無 classification head，未列入分類比較。&quot;,
+        &quot;timing&quot;: &quot;推論時在 block 2 執行一次特徵編輯，接續原模型前向計算。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.5、圖 5a、附錄 D.5、H.1、表 17、圖 15（L490–504、L563–566、L1150–1165、L1613–1645、L1677–1691）。supervised 使用 5,000 張影像，AugReg 與 SAM 各使用 1,000 張。三者 intact top-1 依序為 81.16%、78.6%、81.0%。加回 SAE error 後，跨影像同位置交換為 80.84%、77.9%、80.7%，同影像跨位置交換為 56.04%、53.7%、49.3%，相差 24.8、24.2、31.4 個百分點。位置特徵歸零為 61.52%、56.6%、65.2%，單次 matched random 歸零為 76.60%、75.3%、79.1%。圖 15 另在前 64 張影像中原先正確的 54 張上，記錄同位置交換保留 54 張正確、跨位置交換保留 35 張、歸零保留 39 張。&quot;,
+        &quot;missing&quot;: &quot;已量測實際分類與離散預測變化，但跨位置交換及歸零均用於破壞位置資訊。同位置交換是保留位置的對照，未展示反向修復或指定類別的雙向控制。依 G10 屬單向破壞性診斷。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;RoPE 模型的 rotation frequency table、query／key rotation planes、不同 block 區間與座標軸的遮罩條件。&quot;,
+        &quot;output&quot;: &quot;按 row、column 或 block 區間停用與恢復旋轉後的 SSDC、位置 probe 準確率及重建比例。&quot;,
+        &quot;model&quot;: &quot;naver ViT-B、reg1-gap ViT-B、DINOv3 ViT-B、naver ViT-S。&quot;,
+        &quot;timing&quot;: &quot;推論時按預定位置與區間改變旋轉運算，後續在指定 block 觀測位置表徵。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.3、圖 4a–c、附錄 E.1、E.3、表 9、11–13（L343–365、L419–438、L1311–1329、L1403–1412、L1473–1504）。表 9 的 naver ViT-B 在 block 4 的 intact row／column probe 為 65.5%／62.6%，停用 row 旋轉後為 7.8%／63.4%，停用 column 旋轉後為 71.7%／7.8%。隨機停用 16 個 planes 後為 40.5%／42.0%。表 11 停用 blocks 0–5 後恢復旋轉，naver ViT-B 與 DINOv3 在 block 11 的 normalised SSDC 分別為 0.71、0.50，停用 blocks 6–11 則為 0.48、0.85。表 12 與表 13 的 probe retention 使用不同 block 的 floor，不能直接混用。&quot;,
+        &quot;missing&quot;: &quot;旋轉恢復依預定 block 區間執行，未由介入後即時讀取的 SSDC 或 probe 決定。主要恢復結果只量測內部空間結構及位置可解碼性。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;早期旋轉停用後，各 head 在後續 blocks 的旋轉移除所造成的 SSDC 重建損失，以及分軸 probe 的恢復損失。&quot;,
+        &quot;output&quot;: &quot;各模型的重建 head 排名、主要重建 head 身分與座標軸偏好，再以該排名預先指定分類驗證對象。&quot;,
+        &quot;model&quot;: &quot;四個 RoPE checkpoint 使用 SSDC 定位。ImageNet 分類驗證使用 naver ViT-B、reg1-gap ViT-B、naver ViT-S。DINOv3 無 classification head。&quot;,
+        &quot;timing&quot;: &quot;先離線執行逐 head 因果定位，再於獨立分類比較中測試各 head 的旋轉移除效果。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.3、§4.5、圖 4d、圖 5b、附錄 F.1–F.2、H.2、表 14、15、18（L441–453、L505–520、L1513–1530、L1542–1549、L1693–1723）。每個 head 指 blocks 6–11 的同一 head index。表 18 使用 5,000 張 224×224 影像，三個分類模型依序為 naver ViT-B、reg1-gap ViT-B、naver ViT-S。intact top-1 為 84.64%、83.88%、81.32%，僅停用 blocks 0–5 的基準為 70.52%、56.28%、48.68%。再停用 SSDC 預選的 h6、h7、h2，分別額外下降 4.30、5.74、7.62 個百分點，其他 head 中最大降幅分別為 3.38、4.90、6.48 個百分點。早期旋轉完整時，同一組 head 的降幅為 0.50、0.42、1.18 個百分點。reg1-gap 缺逐影像結果，無配對標準誤。&quot;,
+        &quot;missing&quot;: &quot;SSDC 排名確實用於選定介入對象，也有其他 head 與完整模型對照，但分類驗證僅衡量額外破壞造成的退化。未展示依排名選擇性修復後的任務改善或雙向控制。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;正常 patch 順序與 RPI 前向計算的 attention／MLP 輸出，以及同影像、其他影像、位置打亂與資料集平均等 donor 條件。&quot;,
+        &quot;output&quot;: &quot;activation patching 或 zero-ablation 後的 SSDC 恢復比例與 ImageNet top-1，並區分位置資訊與影像內容的貢獻。&quot;,
+        &quot;model&quot;: &quot;supervised ViT-B 與 naver ViT-B，使用 512 張 ImageNet validation 影像及兩個 seeds。&quot;,
+        &quot;timing&quot;: &quot;附錄的離線元件定位實驗，在 RPI 前向計算中覆寫單一 attention 或 MLP 輸出，讀取各 block 的輸出。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 附錄 C、圖 7（L920–939、L998–1015）。APE 的 block-0 MLP patching 恢復最末 block 所失 SSDC 的 80–83%，block-11 attention patching 恢復所失分類準確率的 97–100%，此數值是損失恢復比例。RoPE 的 block-5 attention patching 恢復該 block 所失 SSDC 的 45%。APE 的其他影像同位置 donor 使恢復後的 SSDC 從 0.715 變為 0.732，top-1 則從 48.3% 降至 0.6%。&quot;,
+        &quot;missing&quot;: &quot;分類恢復證據位於附錄的逐元件定位實驗，未形成正文主要比較中的讀數驅動修復方法。依 G11、T12 保留為候選元件。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;各 checkpoint 的位置表徵、SAE reconstruction、隨機特徵、prefix token attention、混合位置編碼與不同影像解析度。&quot;,
+        &quot;output&quot;: &quot;讀數可靠性、跨模型轉用限制、配對對照及負結果。&quot;,
+        &quot;model&quot;: &quot;APE 與 RoPE ViT-B／ViT-S、DeiT-III ViT-B 及 hybrid ViT-B。&quot;,
+        &quot;timing&quot;: &quot;主分析與附錄中的讀數驗證、控制實驗及額外解析度測試。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.4、§5、附錄 D.7、E.2、G、H.3、I（L477–485、L581–592、L1284–1296、L1394–1401、L1571–1593、L1731–1743、L1796–1806）。naver ViT-B 單做 SAE reconstruction 即可使 SSDC 增加最多 0.214。DINOv3 歸零 22 個特徵後 SSDC 從 0.948 降至 0.863，未達作者預設的 30% 降幅。hybrid ViT-B 停用旋轉後，block 4 的 exact-position probe 從 85.1% 升至 88.6%，分類 top-1 卻從 80.5% 降至 37.4%。作者明示未對 hybrid 執行完整的逐 head 測試。320×320 的 naver ViT-B 測試中，主要重建 head 與對照 head 的 top-1 損失分別為 6.95、3.13 個百分點，SSDC 損失僅為 0.005、0.003。&quot;,
+        &quot;missing&quot;: &quot;這些結果揭示內部讀數與分類能力可能分離，以及 SAE、SSDC 的適用限制。未提供以這些診斷結果驅動後續任務改善的主要設定。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;正文已建立讀數驅動的元件選擇及介入，亦有資料集層級的分類退化證據，但缺少符合 G10 的任務改善或雙向輸出控制。RoPE 的位置重建主要以內部表徵指標驗證。附錄 C 的分類恢復結果未構成正文主要比較，也未建立由定位讀數選定修復介入後的獨立任務改善設定。&quot;,
+    &quot;missing&quot;: [
+      &quot;E&quot;,
+      &quot;scope&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;相符&quot;,
+        &quot;reason&quot;: &quot;§3.2、§4.1 的 SSDC 計算 patch 隱藏表徵 cosine similarity 與負 Manhattan distance 的 Spearman rank correlation，並依跨層統計決定 APE 的 SAE 位置及 RoPE 的觀測位置。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.07&quot;,
+        &quot;relation&quot;: &quot;相符&quot;,
+        &quot;reason&quot;: &quot;§4.2、附錄 D.2 從 SAE latent 的空間激活分布辨識具有 row 或 column 選擇性的特徵，並據以決定移除與交換的對象。依被打分對象優先規則，主讀數為 sparse dictionary。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.04&quot;,
+        &quot;relation&quot;: &quot;次要讀數相符&quot;,
+        &quot;reason&quot;: &quot;附錄 D.2 以指定 grid position 與其他位置的平均激活差建立 SAE 特徵候選集合，屬位置條件界定的群組對比，作為 SAE 特徵篩選的次要訊號。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.05&quot;,
+        &quot;relation&quot;: &quot;讀數工具相符&quot;,
+        &quot;reason&quot;: &quot;§3.2 與附錄 I 使用有位置標籤的 linear classifier 及 ridge regression 量測 patch 的位置、row 與 column 可解碼程度。主要用途為介入效果驗證，未以 probe 預測直接控制分類輸出。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.08&quot;,
+        &quot;relation&quot;: &quot;相符&quot;,
+        &quot;reason&quot;: &quot;§4.3、§4.5 依逐 head 移除旋轉造成的 SSDC 重建損失排序，預先辨識主要重建 head，再以獨立的 ImageNet top-1 驗證其功能。附錄 C 另透過 activation patching 定位內部元件。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;相符&quot;,
+        &quot;reason&quot;: &quot;APE 依空間選擇性選取 SAE 特徵，RoPE 依 SSDC 重建損失排序 head。兩者均有明確的數值選擇依據。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/ablate&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§4.2、§4.3 與 §4.5 分別將選定的 SAE 特徵歸零，或停用指定 head 的位置旋轉，用以量測元件的必要性。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/clamp / overwrite&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;APE 的跨 patch 特徵交換、以平均值取代特徵，以及附錄 C 的 activation patching，均直接替換前向計算中的選定激活。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/attention&quot;,
+        &quot;relation&quot;: &quot;相符&quot;,
+        &quot;reason&quot;: &quot;RoPE 實驗在推論時改動 attention 內 query 與 key 的位置旋轉，附錄 E.2 另直接遮罩 patch 對 prefix tokens 的 attention。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;mech.05&quot;,
+        &quot;relation&quot;: &quot;寫入位置相符&quot;,
+        &quot;reason&quot;: &quot;APE 的 SAE 特徵編輯及 RoPE 的旋轉介入均作用於推論期前向計算。實驗目的與結果屬因果診斷，因此僅保留機制對照。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;HOW VISION TRANSFORMERS REPRESENT POSITION:&quot;
+      },
+      {
+        &quot;line_start&quot;: 5,
+        &quot;line_end&quot;: 5,
+        &quot;quote&quot;: &quot;A MECHANISTIC COMPARISON OF ABSOLUTE AND&quot;
+      },
+      {
+        &quot;line_start&quot;: 6,
+        &quot;line_end&quot;: 6,
+        &quot;quote&quot;: &quot;ROTARY POSITIONAL ENCODINGS&quot;
+      },
+      {
+        &quot;line_start&quot;: 53,
+        &quot;line_end&quot;: 53,
+        &quot;quote&quot;: &quot;arXiv:2610.13992v1  [cs.CV]  26 Sep 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 156,
+        &quot;line_end&quot;: 156,
+        &quot;quote&quot;: &quot;for every pair of patch tokens we take the cosine similarity of their hidden states&quot;
+      },
+      {
+        &quot;line_start&quot;: 157,
+        &quot;line_end&quot;: 157,
+        &quot;quote&quot;: &quot;and compute its Spearman rank correlation with how close the two patches are on the grid&quot;
+      },
+      {
+        &quot;line_start&quot;: 161,
+        &quot;line_end&quot;: 161,
+        &quot;quote&quot;: &quot;On the same hidden states we train linear probes to predict each patch’s exact position&quot;
+      },
+      {
+        &quot;line_start&quot;: 182,
+        &quot;line_end&quot;: 182,
+        &quot;quote&quot;: &quot;and this sets where&quot;
+      },
+      {
+        &quot;line_start&quot;: 186,
+        &quot;line_end&quot;: 186,
+        &quot;quote&quot;: &quot;therefore train the APE SAEs on the residual stream entering block 2&quot;
+      },
+      {
+        &quot;line_start&quot;: 232,
+        &quot;line_end&quot;: 232,
+        &quot;quote&quot;: &quot;each of the 196 grid positions, keep the most row-selective and the most column-selective feature.&quot;
+      },
+      {
+        &quot;line_start&quot;: 235,
+        &quot;line_end&quot;: 235,
+        &quot;quote&quot;: &quot;We then zero these features and compare against the SAE reconstruction and a&quot;
+      },
+      {
+        &quot;line_start&quot;: 236,
+        &quot;line_end&quot;: 236,
+        &quot;quote&quot;: &quot;random set of the same size.&quot;
+      },
+      {
+        &quot;line_start&quot;: 242,
+        &quot;line_end&quot;: 242,
+        &quot;quote&quot;: &quot;Zeroing the full set drives SSDC to 0.23 or below from&quot;
+      },
+      {
+        &quot;line_start&quot;: 348,
+        &quot;line_end&quot;: 348,
+        &quot;quote&quot;: &quot;setting a plane’s rotation to the identity removes it reversibly&quot;
+      },
+      {
+        &quot;line_start&quot;: 365,
+        &quot;line_end&quot;: 365,
+        &quot;quote&quot;: &quot;normalised SSDC at block 11 recovers to 0.50–0.71 on all four models&quot;
+      },
+      {
+        &quot;line_start&quot;: 444,
+        &quot;line_end&quot;: 444,
+        &quot;quote&quot;: &quot;rank heads by the SSDC this costs at block 11&quot;
+      },
+      {
+        &quot;line_start&quot;: 487,
+        &quot;line_end&quot;: 487,
+        &quot;quote&quot;: &quot;We test whether removing APE’s positional features, or RoPE’s main rebuilding head, costs more&quot;
+      },
+      {
+        &quot;line_start&quot;: 493,
+        &quot;line_end&quot;: 493,
+        &quot;quote&quot;: &quot;the SAE’s reconstruction error added back, so that only the edited features change.&quot;
+      },
+      {
+        &quot;line_start&quot;: 494,
+        &quot;line_end&quot;: 494,
+        &quot;quote&quot;: &quot;costs 13.9–18.7 top-1 points more than zeroing random features matched on firing rate and activation&quot;
+      },
+      {
+        &quot;line_start&quot;: 499,
+        &quot;line_end&quot;: 499,
+        &quot;quote&quot;: &quot;their position, and costs 24.8, 24.2 and 31.4 points more on supervised, AugReg and SAM ViT-B&quot;
+      },
+      {
+        &quot;line_start&quot;: 502,
+        &quot;line_end&quot;: 502,
+        &quot;quote&quot;: &quot;Since we chose these features only by where on the grid they fire, never by their effect on the output,&quot;
+      },
+      {
+        &quot;line_start&quot;: 508,
+        &quot;line_end&quot;: 508,
+        &quot;quote&quot;: &quot;was fixed beforehand by its SSDC score (Section 4.3), so accuracy is an independent check of that&quot;
+      },
+      {
+        &quot;line_start&quot;: 513,
+        &quot;line_end&quot;: 513,
+        &quot;quote&quot;: &quot;On all three RoPE classifiers it is the costliest head: 4.3, 7.6 and 5.7 points on naver ViT-&quot;
+      },
+      {
+        &quot;line_start&quot;: 514,
+        &quot;line_end&quot;: 514,
+        &quot;quote&quot;: &quot;B, naver ViT-S and reg1-gap, against 3.4, 6.5 and 4.9 for the next head&quot;
+      },
+      {
+        &quot;line_start&quot;: 588,
+        &quot;line_end&quot;: 588,
+        &quot;quote&quot;: &quot;each head in our RoPE experiments is one head index spanning six blocks&quot;
+      },
+      {
+        &quot;line_start&quot;: 924,
+        &quot;line_end&quot;: 924,
+        &quot;quote&quot;: &quot;We run each image twice, once in normal patch order and once under RPI, copy one attention or&quot;
+      },
+      {
+        &quot;line_start&quot;: 935,
+        &quot;line_end&quot;: 935,
+        &quot;quote&quot;: &quot;later components restores accuracy but little structure: block-11 attention restores 97–100% of the&quot;
+      },
+      {
+        &quot;line_start&quot;: 936,
+        &quot;line_end&quot;: 936,
+        &quot;quote&quot;: &quot;lost accuracy.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1013,
+        &quot;line_end&quot;: 1013,
+        &quot;quote&quot;: &quot;In APE the different-image donor also drops top-1 from 48.3% to 0.6%&quot;
+      },
+      {
+        &quot;line_start&quot;: 1068,
+        &quot;line_end&quot;: 1068,
+        &quot;quote&quot;: &quot;activation at that position minus their mean activation elsewhere&quot;
+      },
+      {
+        &quot;line_start&quot;: 1076,
+        &quot;line_end&quot;: 1076,
+        &quot;quote&quot;: &quot;screen keeps 20 features in supervised ViT-B, 18 in DINO, 20 in AugReg and 24 in SAM.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1099,
+        &quot;line_end&quot;: 1099,
+        &quot;quote&quot;: &quot;Intact (no SAE) 99.99 95.9 99.94 100&quot;
+      },
+      {
+        &quot;line_start&quot;: 1100,
+        &quot;line_end&quot;: 1100,
+        &quot;quote&quot;: &quot;SAE reconstruction 99.7 82.1∗ 99.96 100&quot;
+      },
+      {
+        &quot;line_start&quot;: 1101,
+        &quot;line_end&quot;: 1101,
+        &quot;quote&quot;: &quot;Random features zeroed 99.1 83.4 99.8 100&quot;
+      },
+      {
+        &quot;line_start&quot;: 1106,
+        &quot;line_end&quot;: 1106,
+        &quot;quote&quot;: &quot;Full set (20 / 18 / 20 / 24) 22.9 4.3 29.3 11.3&quot;
+      },
+      {
+        &quot;line_start&quot;: 1287,
+        &quot;line_end&quot;: 1287,
+        &quot;quote&quot;: &quot;SSDC by up to 0.214 before any feature is removed&quot;
+      },
+      {
+        &quot;line_start&quot;: 1316,
+        &quot;line_end&quot;: 1316,
+        &quot;quote&quot;: &quot;naver ViT-B 0.469 0.159 0.234 65.5 7.8 71.7 62.6 63.4 7.8&quot;
+      },
+      {
+        &quot;line_start&quot;: 1480,
+        &quot;line_end&quot;: 1480,
+        &quot;quote&quot;: &quot;0–5 0.71 0.50 8–11 0.94 0.89&quot;
+      },
+      {
+        &quot;line_start&quot;: 1481,
+        &quot;line_end&quot;: 1481,
+        &quot;quote&quot;: &quot;6–11 0.48 0.85&quot;
+      },
+      {
+        &quot;line_start&quot;: 1589,
+        &quot;line_end&quot;: 1589,
+        &quot;quote&quot;: &quot;Top-1 is 80.5% intact and 37.4% with the&quot;
+      },
+      {
+        &quot;line_start&quot;: 1591,
+        &quot;line_end&quot;: 1591,
+        &quot;quote&quot;: &quot;we did not run the all-heads test on it.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1624,
+        &quot;line_end&quot;: 1624,
+        &quot;quote&quot;: &quot;Intact 81.16 78.6 81.0 84.58&quot;
+      },
+      {
+        &quot;line_start&quot;: 1630,
+        &quot;line_end&quot;: 1630,
+        &quot;quote&quot;: &quot;Positional zeroed 61.52 56.6 65.2 —&quot;
+      },
+      {
+        &quot;line_start&quot;: 1632,
+        &quot;line_end&quot;: 1632,
+        &quot;quote&quot;: &quot;Swapped, same patch of another image 80.84 77.9 80.7 —&quot;
+      },
+      {
+        &quot;line_start&quot;: 1633,
+        &quot;line_end&quot;: 1633,
+        &quot;quote&quot;: &quot;Swapped, other patch of the same image 56.04 53.7 49.3 —&quot;
+      },
+      {
+        &quot;line_start&quot;: 1634,
+        &quot;line_end&quot;: 1634,
+        &quot;quote&quot;: &quot;Matched random zeroed (one draw) 76.60 75.3 79.1 —&quot;
+      },
+      {
+        &quot;line_start&quot;: 1645,
+        &quot;line_end&quot;: 1645,
+        &quot;quote&quot;: &quot;the same-patch swap keeps all 54, the other-patch swap 35 and zeroing 39.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1693,
+        &quot;line_end&quot;: 1693,
+        &quot;quote&quot;: &quot;Table 18: Top-1 cost (points) of removing one head’s rotations in blocks 6–11.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1700,
+        &quot;line_end&quot;: 1700,
+        &quot;quote&quot;: &quot;2 1.64 0.30 3.94 0.22 7.62 1.18&quot;
+      },
+      {
+        &quot;line_start&quot;: 1704,
+        &quot;line_end&quot;: 1704,
+        &quot;quote&quot;: &quot;6 4.30 0.50 1.52 0.24&quot;
+      },
+      {
+        &quot;line_start&quot;: 1705,
+        &quot;line_end&quot;: 1705,
+        &quot;quote&quot;: &quot;7 −0.10 0.12 5.74 0.42&quot;
+      },
+      {
+        &quot;line_start&quot;: 1712,
+        &quot;line_end&quot;: 1712,
+        &quot;quote&quot;: &quot;Intact 84.64 83.88 81.32&quot;
+      },
+      {
+        &quot;line_start&quot;: 1713,
+        &quot;line_end&quot;: 1713,
+        &quot;quote&quot;: &quot;Window (0–5 off) 70.52 56.28 48.68&quot;
+      },
+      {
+        &quot;line_start&quot;: 1741,
+        &quot;line_end&quot;: 1741,
+        &quot;quote&quot;: &quot;SSDC does not separate them; accuracy does.&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與原文首頁一致。原文標示 arXiv:2610.13992v1，日期為 2026-09-26，符合年份門檻。所附版本標為 Preprint，未確認正式出版資訊。§4.1–4.5 確實以 SSDC 定位分析位置、以 SAE 特徵選擇性決定 APE 介入對象，並以移除旋轉造成的 SSDC 損失預先選定 RoPE 的主要重建 head。圖 5、表 17 與表 18 亦提供獨立的 ImageNet 分類結果與配對對照。然而，主要實驗均以破壞位置資訊後的分類退化驗證元件功能，符合 G10、B01 的單向破壞性因果診斷。恢復 RoPE 旋轉的主要實驗量測 SSDC 與位置 probe 的恢復，未展示讀數驅動的任務改善或雙向輸出控制。附錄 C 的 activation patching 雖報告分類準確率恢復，但屬附錄定位實驗，依 G11、T12 不另立正式列。本文具有可重用的讀數、因果定位、介入與驗證設計，因此依 criterion-2 列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.13992v1&quot;,
+    &quot;source_sha256&quot;: &quot;8f0714a358c5b640b142386d312222733a652b1da84670be8b5bb9030c9c90d2&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2610.13992v1&quot;,
+    &quot;research_purpose&quot;: &quot;比較 Vision Transformer 中 APE 與 RoPE 建立、保存及重建空間位置資訊的機制，辨識具有座標選擇性的 SAE 特徵與重建位置資訊的 attention heads，並檢驗這些元件對 ImageNet 分類的因果重要性。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

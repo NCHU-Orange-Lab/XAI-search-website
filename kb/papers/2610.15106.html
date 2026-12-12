@@ -2,8 +2,329 @@
   &quot;id&quot;: &quot;2610.15106&quot;,
   &quot;title&quot;: &quot;RELAGRAM: Recursive Latent Graph Model for the Capacitated Vehicle Routing Problem&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.15106&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.15106&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;RELAGRAM 的雙狀態 latent recursion、edge heatmap 可行路線解碼、REINFORCE 與 self-imitation 混合訓練目標，以及搜尋規模、遞迴深度和 single-pass 對照評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;稀疏有向 edge tokens、固定隨機初始化的 answer state y 與 workspace z，以及前一遞迴深度的兩個狀態。&quot;,
+        &quot;output&quot;: &quot;更新後的 y、z，以及由線性輸出頭將 y 映射所得的 edge heatmap。&quot;,
+        &quot;model&quot;: &quot;RELAGRAM，使用共享的兩個 block transformer，主要實驗約 0.53M 個參數，處理 CVRP 圖資料。&quot;,
+        &quot;timing&quot;: &quot;訓練與推論的每個遞迴深度先更新 z，再更新 y。訓練採四個深度，推論另測超過訓練深度的設定。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 圖 1、§3 式（1）、§4 表 2（L41–44、L52–55、L90–101、L162–168）。兩個內部狀態跨深度傳遞，已解碼的路線不會回饋模型。160,000 次更新後，CVRP-1000 的 greedy gap 從深度 1 的 33.21% 降至深度 4 的 29.91%。&quot;,
+        &quot;missing&quot;: &quot;未以獨立的內部統計、probe、歸因或其他解釋讀數決定遞迴更新。固定的狀態傳遞依 G06 屬原生模型運算。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;每個訓練深度從同一 instance 取樣的 16 條完整路線、各路線成本、平均 reward 及最短 sampled route。&quot;,
+        &quot;output&quot;: &quot;REINFORCE 目標與 self-imitation cross-entropy 的加權和。主要設定的 λSI 為 0.3，每個深度執行一次 optimizer update，之後將 latent states 與計算圖分離。&quot;,
+        &quot;model&quot;: &quot;RELAGRAM 的 edge heatmap 與 routing policy。主實驗使用 RL4CO CVRPEnv 產生 CVRP-100，附錄 C 使用另一個 1.707M 參數的 CVRP-32 設定。&quot;,
+        &quot;timing&quot;: &quot;訓練期間每個遞迴深度計算路線成本與訓練目標，再更新參數。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3 式（2）、§4、附錄 C 表 3（L105–128、L274–282）。CVRP-32 在 20k batches 下，λSI 從 0 改為 0.3 時，greedy gap 從 12.124% 降至 7.577%，Aug8 gap 從 7.237% 降至 4.351%。Aug8 的最低 gap 為 λSI = 0.5 時的 4.282%。各值皆相對於 PyVRP，越低越好。&quot;,
+        &quot;missing&quot;: &quot;reward、baseline 與 self-imitation 目標均由完整路線的任務成本產生。依 G04 缺合格內部讀數。附錄的權重掃描只比較超參數，不能補足此連結。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;固定 edge heatmap、已拜訪顧客、剩餘車輛容量及預設解碼設定。&quot;,
+        &quot;output&quot;: &quot;符合容量限制的路線。greedy 取可行動作中最高的 logit，Aug8 使用八重對稱增強，Combined256 結合對稱、latent noise 與不同起點。&quot;,
+        &quot;model&quot;: &quot;RELAGRAM 的 autoregressive decoder，評估 CVRP-100、CVRP-500、CVRP-1000。&quot;,
+        &quot;timing&quot;: &quot;推論期完成指定深度的 latent recursion 後，逐節點解碼。解碼期間 heatmap 保持固定。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3–4、表 1（L100–104、L135–145、L149–161）。以 160,000 次更新的 RELAGRAM 為準，greedy、Aug8、Combined256 相對 PyVRP 的 gap 依序為 CVRP-100 的 13.40%、9.77%、8.30%，CVRP-500 的 22.55%、17.61%、15.64%，CVRP-1000 的 29.91%、24.36%、21.65%。&quot;,
+        &quot;missing&quot;: &quot;解碼使用輸出頭的 edge logits 與問題本身的可行性限制。原文未顯示有合格讀數決定遮罩、增強、latent noise、起點或候選選擇。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;以 CVRP-100 訓練至四個遞迴深度、完成 160,000 次 optimizer updates 的模型，以及不同規模的固定測試 instance。&quot;,
+        &quot;output&quot;: &quot;不同遞迴深度的 greedy gap、最佳觀察深度，以及相對深度 4 的雙尾 paired t-test 結果。&quot;,
+        &quot;model&quot;: &quot;RELAGRAM，分別評估 CVRP-100、CVRP-500 與 CVRP-1000。&quot;,
+        &quot;timing&quot;: &quot;推論期以不同預設深度進行評測，事後比較路線品質。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4 表 2、附錄 B（L162–168、L178–183、L266–273）。相對深度 4，CVRP-100 從 13.40% 降至深度 6 的 13.35%（p = 0.822），CVRP-500 從 22.55% 降至深度 11 的 21.81%（p = 0.015），CVRP-1000 從 29.91% 降至深度 10 的 28.45%（p &lt; 0.001）。各規模的 Aug8 gap 均低於最佳觀察深度的 greedy gap，但兩種設定未匹配 latency。&quot;,
+        &quot;missing&quot;: &quot;深度由實驗預設，最佳深度依最終任務結果事後辨識。依 T22，這類掃描不構成 read.08。未實作逐 instance 的內部讀數驅動停止決策。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;每種圖規模共用的 256 個固定測試 instance、RELAGRAM 與 DeepACO 的候選路線，以及 PyVRP 0.13.4 參考解。&quot;,
+        &quot;output&quot;: &quot;各圖規模和解碼設定的相對 gap，以及不同訓練預算下的模型比較。&quot;,
+        &quot;model&quot;: &quot;約 0.53M 參數的 RELAGRAM 與約 0.52M 參數的 DeepACO，兩者均以 40,000 次 optimizer updates 比較。另列 RELAGRAM 的 160,000 次更新結果。&quot;,
+        &quot;timing&quot;: &quot;訓練完成後評測，PyVRP 在 CVRP-100、CVRP-500、CVRP-1000 的每筆時限分別為 5、20、40 秒。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4 表 1、附錄 A（L126–139、L149–174、L249–257）。40,000 次更新下，DeepACO 在九種規模與解碼組合中有八種 gap 較低。Combined256 的 RELAGRAM／DeepACO gap 分別為 CVRP-100 的 9.57%／6.08%、CVRP-500 的 17.11%／17.38%、CVRP-1000 的 24.32%／23.31%。DeepACO 使用 16 隻 ants、16 次迭代。兩者未匹配實際運算成本，DeepACO 接觸兩倍數量的基礎圖，訓練耗時為 RELAGRAM 的 1.87 倍。&quot;,
+        &quot;missing&quot;: &quot;此對照可評估整體求解品質，未隔離或替換任何合格 interpretability readout。DeepACO 的 pheromone 更新屬基線搜尋流程，不能補足 RELAGRAM 的讀數缺口。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;相同 transformer 參數規模、optimizer updates、不同訓練 instance 數量與 sampled routes 數量下的遞迴模型及 single-pass 對照。&quot;,
+        &quot;output&quot;: &quot;兩個模型的 greedy gap 與雙尾 paired t-test 結果。&quot;,
+        &quot;model&quot;: &quot;同為 0.526M 參數的 RELAGRAM 和直接由輸入生成單一 heatmap 的 transformer。&quot;,
+        &quot;timing&quot;: &quot;於 10k 與 20k 次 optimizer updates 的 checkpoint，在 256 個共用評測 instance 上進行比較。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4、§5、附錄 A（L175–177、L185–191、L258–265）。10k 時遞迴／直接模型的 greedy gap 為 18.886%／18.467%（p = 0.226），20k 時為 17.857%／17.596%（p = 0.406）。兩次比較均未達 α = 0.05 的顯著水準，原文認為沒有證據支持遞迴模型在這兩個 checkpoint 優於對照。&quot;,
+        &quot;missing&quot;: &quot;此負結果檢驗遞迴架構的效果，沒有合格讀數參與介入決定，因此不符合 G10 所指完整讀數迴路的 negative / null 正式收錄條件。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;原文已證實模型能更新內部狀態、產生路線並改善部分路線品質指標，但未以獨立的內部診斷或歸因讀數決定訓練、遞迴更新、停止深度或解碼介入。訓練訊號來自完整路線成本，推論決策依輸出分數與外部可行性條件，深度則以事後任務指標比較。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;作用位置相近，未符合讀數定義&quot;,
+        &quot;reason&quot;: &quot;§3 式（1）中的 answer state 與 workspace 是模型內部表徵，但僅依預設遞迴公式送入共享 transformer。未由其統計量或獨立診斷決定介入，依 G06 不構成合格讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/forward activation&quot;,
+        &quot;relation&quot;: &quot;作用位置相近&quot;,
+        &quot;reason&quot;: &quot;遞迴運算會更新 edge token 的內部狀態，Combined256 另使用 latent noise。兩者均未呈現合格讀數決定的激活介入。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3 的 self-imitation 依路線成本選出最短的 sampled route 作為訓練目標。成本是完整任務解的評分，並非模型內部讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/becomes objective&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;式（2）將路線 reward 相對於同一 instance 平均 reward 的差值及最短 sampled route 的監督訊號納入訓練目標。依 G04，這些外部任務結果不構成合格讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/reward / preference signal&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;REINFORCE 使用負路線成本作為 reward，並以同一 instance 的 sampled routes 平均 reward 作為 baseline。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/loss term&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;self-imitation 使用最短 sampled route 的邊作為 cross-entropy 監督目標。附錄 C 確實比較不同權重的路線品質，但選擇監督目標的依據仍是路線成本。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/select candidate&quot;,
+        &quot;relation&quot;: &quot;用途相近&quot;,
+        &quot;reason&quot;: &quot;§4 比較單一路線、八重對稱增強與 256 個候選的搜尋結果。原文未交代由合格內部讀數選出交付路線的規則。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/stop / exit&quot;,
+        &quot;relation&quot;: &quot;僅供對照&quot;,
+        &quot;reason&quot;: &quot;表 2 比較不同遞迴深度的路線品質，各規模的最佳觀察深度來自事後比較，未實作依當下內部讀數決定停止的機制。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;RELAGRAM: Recursive Latent Graph Model for the&quot;
+      },
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;Capacitated Vehicle Routing Problem&quot;
+      },
+      {
+        &quot;line_start&quot;: 48,
+        &quot;line_end&quot;: 48,
+        &quot;quote&quot;: &quot;40th Conference on Neural Information Processing Systems (NeurIPS 2026). Workshop: Second Workshop on ML×OR.&quot;
+      },
+      {
+        &quot;line_start&quot;: 49,
+        &quot;line_end&quot;: 49,
+        &quot;quote&quot;: &quot;arXiv:2610.15106v1  [cs.LG]  10 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 42,
+        &quot;line_end&quot;: 42,
+        &quot;quote&quot;: &quot;A solution can be decoded at any stage but is not fed back into the model&quot;
+      },
+      {
+        &quot;line_start&quot;: 99,
+        &quot;line_end&quot;: 99,
+        &quot;quote&quot;: &quot;zt = Fθ (zt−1 + yt−1 + x), yt = Fθ (yt−1 + zt). (1)&quot;
+      },
+      {
+        &quot;line_start&quot;: 100,
+        &quot;line_end&quot;: 100,
+        &quot;quote&quot;: &quot;A bias-free linear head maps yt,e to Ht,ij , the score of moving from i to j.&quot;
+      },
+      {
+        &quot;line_start&quot;: 103,
+        &quot;line_end&quot;: 103,
+        &quot;quote&quot;: &quot;Ht scores each move after masking visited and capacity-infeasible customers.&quot;
+      },
+      {
+        &quot;line_start&quot;: 104,
+        &quot;line_end&quot;: 104,
+        &quot;quote&quot;: &quot;samples the remaining logits; greedy takes the largest. The heatmap remains fixed.&quot;
+      },
+      {
+        &quot;line_start&quot;: 105,
+        &quot;line_end&quot;: 105,
+        &quot;quote&quot;: &quot;At each training depth t, RELAGRAM draws S = 16&quot;
+      },
+      {
+        &quot;line_start&quot;: 106,
+        &quot;line_end&quot;: 106,
+        &quot;quote&quot;: &quot;Route τt,s receives reward Rt,s = −C(τt,s)&quot;
+      },
+      {
+        &quot;line_start&quot;: 117,
+        &quot;line_end&quot;: 117,
+        &quot;quote&quot;: &quot;REINFORCE favours routes shorter than the same-instance mean.&quot;
+      },
+      {
+        &quot;line_start&quot;: 118,
+        &quot;line_end&quot;: 118,
+        &quot;quote&quot;: &quot;heatmap toward the shortest sampled route τ elite t using cross-entropy loss.&quot;
+      },
+      {
+        &quot;line_start&quot;: 119,
+        &quot;line_end&quot;: 119,
+        &quot;quote&quot;: &quot;Every recursion depth receives one optimizer update&quot;
+      },
+      {
+        &quot;line_start&quot;: 120,
+        &quot;line_end&quot;: 120,
+        &quot;quote&quot;: &quot;latent states are detached, so gradients never propagate down the recursive chain.&quot;
+      },
+      {
+        &quot;line_start&quot;: 134,
+        &quot;line_end&quot;: 134,
+        &quot;quote&quot;: &quot;the comparison is not compute-matched&quot;
+      },
+      {
+        &quot;line_start&quot;: 136,
+        &quot;line_end&quot;: 136,
+        &quot;quote&quot;: &quot;fixed instances per size. References are PyVRP 0.13.4&quot;
+      },
+      {
+        &quot;line_start&quot;: 138,
+        &quot;line_end&quot;: 138,
+        &quot;quote&quot;: &quot;eightfold symmetry augmentation, and the 256-candidate combination of symmetry,&quot;
+      },
+      {
+        &quot;line_start&quot;: 139,
+        &quot;line_end&quot;: 139,
+        &quot;quote&quot;: &quot;per-step latent noise [14], and forced different starts.&quot;
+      },
+      {
+        &quot;line_start&quot;: 149,
+        &quot;line_end&quot;: 149,
+        &quot;quote&quot;: &quot;Table 1: Gap to the PyVRP reference (%; lower is better).&quot;
+      },
+      {
+        &quot;line_start&quot;: 152,
+        &quot;line_end&quot;: 152,
+        &quot;quote&quot;: &quot;decoder 160k 40k 40k&quot;
+      },
+      {
+        &quot;line_start&quot;: 153,
+        &quot;line_end&quot;: 153,
+        &quot;quote&quot;: &quot;CVRP-100 greedy 13.40 15.55 11.61&quot;
+      },
+      {
+        &quot;line_start&quot;: 154,
+        &quot;line_end&quot;: 154,
+        &quot;quote&quot;: &quot;aug8 9.77 11.30 9.16&quot;
+      },
+      {
+        &quot;line_start&quot;: 155,
+        &quot;line_end&quot;: 155,
+        &quot;quote&quot;: &quot;combined256 8.30 9.57 6.08&quot;
+      },
+      {
+        &quot;line_start&quot;: 158,
+        &quot;line_end&quot;: 158,
+        &quot;quote&quot;: &quot;combined256 15.64 17.11 17.38&quot;
+      },
+      {
+        &quot;line_start&quot;: 159,
+        &quot;line_end&quot;: 159,
+        &quot;quote&quot;: &quot;CVRP-1000 greedy 29.91 33.24 23.91&quot;
+      },
+      {
+        &quot;line_start&quot;: 161,
+        &quot;line_end&quot;: 161,
+        &quot;quote&quot;: &quot;combined256 21.65 24.32 23.31&quot;
+      },
+      {
+        &quot;line_start&quot;: 163,
+        &quot;line_end&quot;: 163,
+        &quot;quote&quot;: &quot;four, 160,000 optimizer updates. p: two-sided paired t-test against depth four (α = 0.05).&quot;
+      },
+      {
+        &quot;line_start&quot;: 166,
+        &quot;line_end&quot;: 166,
+        &quot;quote&quot;: &quot;CVRP-100 15.29 13.69 13.40 13.35 13.75 14.69 15.49 13.35 @ 6 0.822&quot;
+      },
+      {
+        &quot;line_start&quot;: 167,
+        &quot;line_end&quot;: 167,
+        &quot;quote&quot;: &quot;CVRP-500 25.46 23.74 22.55 22.36 22.44 21.96 22.80 21.81 @ 11 0.015&quot;
+      },
+      {
+        &quot;line_start&quot;: 168,
+        &quot;line_end&quot;: 168,
+        &quot;quote&quot;: &quot;CVRP-1000 33.21 31.58 29.91 28.80 28.75 28.68 29.12 28.45 @ 10 &lt; 0.001&quot;
+      },
+      {
+        &quot;line_start&quot;: 170,
+        &quot;line_end&quot;: 170,
+        &quot;quote&quot;: &quot;DeepACO is stronger in eight of nine size–decoder regimes&quot;
+      },
+      {
+        &quot;line_start&quot;: 191,
+        &quot;line_end&quot;: 191,
+        &quot;quote&quot;: &quot;y and z receive only indirect RL signal&quot;
+      },
+      {
+        &quot;line_start&quot;: 259,
+        &quot;line_end&quot;: 259,
+        &quot;quote&quot;: &quot;use the same 0.526M-parameter transformer and are matched in optimizer updates, unique training&quot;
+      },
+      {
+        &quot;line_start&quot;: 261,
+        &quot;line_end&quot;: 261,
+        &quot;quote&quot;: &quot;The recursive/direct greedy gaps are 18.886/18.467% at 10k updates&quot;
+      },
+      {
+        &quot;line_start&quot;: 262,
+        &quot;line_end&quot;: 262,
+        &quot;quote&quot;: &quot;0.226) and 17.857/17.596% at 20k (p = 0.406). Neither difference is statistically significant&quot;
+      },
+      {
+        &quot;line_start&quot;: 271,
+        &quot;line_end&quot;: 271,
+        &quot;quote&quot;: &quot;These settings are not latency-matched&quot;
+      },
+      {
+        &quot;line_start&quot;: 277,
+        &quot;line_end&quot;: 277,
+        &quot;quote&quot;: &quot;Table 3: CVRP-32 gap to the PyVRP reference (%; lower is better).&quot;
+      },
+      {
+        &quot;line_start&quot;: 278,
+        &quot;line_end&quot;: 278,
+        &quot;quote&quot;: &quot;λSI 0 0.3 0.5 0.75 1&quot;
+      },
+      {
+        &quot;line_start&quot;: 279,
+        &quot;line_end&quot;: 279,
+        &quot;quote&quot;: &quot;Greedy 12.124 7.577 8.150 8.359 8.661&quot;
+      },
+      {
+        &quot;line_start&quot;: 280,
+        &quot;line_end&quot;: 280,
+        &quot;quote&quot;: &quot;Aug8 7.237 4.351 4.282 4.761 4.968&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。原文標示 arXiv:2610.15106v1，首次公開日為 2026-10-10，符合年份門檻。首頁另列 NeurIPS 2026 Second Workshop on ML×OR，所附資料未確認正式出版紀錄。§3 的 latent recursion 依固定公式反覆更新 answer state 與 workspace，屬模型內建運算，未另行計算可解釋性讀數來決定更新。訓練期的 REINFORCE 與 self-imitation 依完整路線成本及其平均值決定訓練訊號。推論期的 greedy、Aug8 和 Combined256 使用 edge logits、可行性限制及預設搜尋策略。表 2 的深度比較以最終路線品質指出最佳觀察深度，未提供內部讀數驅動的深度控制。依 G04、G06、G11 與 T22，各設定均缺合格 interpretability readout，記 criterion-1。模型架構、訓練目標、搜尋策略、跨規模評測與無顯著優勢的對照結果具重用價值，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.15106v1&quot;,
+    &quot;source_sha256&quot;: &quot;e8a43a4f5175d1adf08e1f70675308cbae62d15e093e4a0ce0e10e80564032f6&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2610.15106v1&quot;,
+    &quot;research_purpose&quot;: &quot;研究 latent recursion 能否應用於以强化學習訓練的圖組合最佳化模型，評估其在 CVRP 的路線品質、跨規模 zero-shot 泛化、推論期搜尋與深度擴展效果，並與 DeepACO 及 single-pass transformer 比較。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

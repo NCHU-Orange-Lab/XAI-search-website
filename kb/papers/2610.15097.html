@@ -2,8 +2,332 @@
   &quot;id&quot;: &quot;2610.15097&quot;,
   &quot;title&quot;: &quot;Anchors Enhance Controllability and Reasoning of Diffusion Language Models&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.15097&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.15097&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;AnchorDLM 的逐查詢 anchor 內容與位置預測、凍結 DLM 初始序列介入、Query-Anchor Augmentation、離線 WPO 偏好訓練，以及跨模型的 controllability、reasoning 和位置敏感度評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;訓練集查詢、參考答案、目標風格及 anchor 功能類別。&quot;,
+        &quot;output&quot;: &quot;包含位置與文字片段的監督目標，以及經類別平衡的 query-anchor 訓練資料。&quot;,
+        &quot;model&quot;: &quot;外部 Claude Opus 4.6 建立監督標註，Qwen3-1.7B-Base 搭配含 50M 可訓練參數的 LoRA adapter 學習產生 anchor。&quot;,
+        &quot;timing&quot;: &quot;部署前的資料建構及兩階段 SFT。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2、附錄 7.1–7.2（L168–177、L674–682、L695–734）說明標註與資料平衡流程。數學資料四類各平衡至 889 筆，程式資料四類平衡至最大類別的數量。表 3（L502–508）顯示移除 Query-Anchor Augmentation 後，LLaDA-8B-Base 的 GSM8K Formal G-mean 從完整方法的 69.33 降至 22.97，accuracy 從 67.17% 降至 58.98%，MBPP Commented G-mean 從 40.05 降至 31.73，pass@1 從 43.60% 降至 28.00%。後兩項任務正確性指標分別低於無 anchor 基線的 66.03% 與 39.80%。&quot;,
+        &quot;missing&quot;: &quot;標註源自外部模型對參考答案的改寫與擷取，類別平衡依訓練資料分布決定，缺少來自受控模型或同系統模型內部的合格讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;每個訓練查詢的候選 anchor，以及凍結 DLM 使用各候選後生成的完整答案及其任務評分。&quot;,
+        &quot;output&quot;: &quot;固定偏好資料集與經 WPO 更新的 anchor generator。80% 的偏好配對來自同時有成功與失敗輸出的查詢，其餘 20% 來自所有候選皆失敗的查詢。&quot;,
+        &quot;model&quot;: &quot;Qwen3-1.7B-Base 的 LoRA anchor generator、SFT reference 與凍結 DLM。&quot;,
+        &quot;timing&quot;: &quot;完成 SFT 後收集偏好資料並執行離線 RL。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.3 式（5）–（6）、附錄 7.1（L178–217、L683–686）記載每題 8 次 rollout 與固定偏好資料。表 3（L502–508）中，完整方法、以 DPO 替換 WPO、僅 SFT 的 GSM8K Formal G-mean 依序為 69.33、60.42、47.16，accuracy 為 67.17%、66.79%、65.96%。MBPP Commented G-mean 依序為 40.05、38.06、36.88，pass@1 為 43.60%、40.20%、40.00%。&quot;,
+        &quot;missing&quot;: &quot;偏好依據為完整輸出的任務正確性與約束滿足程度。WPO 權重亦取自生成機率，沒有合格內部讀數進入偏好決定。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;當下查詢及針對 controllability 訓練的 anchor generator。&quot;,
+        &quot;output&quot;: &quot;逐查詢預測的文字片段及其位置，寫入凍結 DLM 的初始序列，產生符合 Formal math、Backward reasoning、Commented code 或 Structured code 要求的輸出。&quot;,
+        &quot;model&quot;: &quot;文字模態。Qwen3-1.7B-Base 搭配 LoRA，受控模型包括 LLaDA-8B-Base、LLaDA-8B-Ins、LLaDA 1.5-8B、Dream-7B-Base 與 Dream-7B-Ins。&quot;,
+        &quot;timing&quot;: &quot;推論時，在凍結 DLM 開始標準 denoising 前決定並放置 anchor。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1、§4.1–4.2、表 1（L140–167、L254–297、L301–338）顯示五個 backbone 的 30 個 controllability 設定均取得最高 G-mean，較各自最強同 backbone 基線平均提升 11.30 點。LLaDA-8B-Base 在 GSM8K Formal、Backward 的 G-mean 分別為 69.33、71.08，最強基線 Ti 為 38.58、35.19。HumanEval Commented、Structured 分別為 43.89、50.41，最強基線分別為 Prompt 23.29、Ti 45.43。MBPP Commented、Structured 分別為 40.05、49.27，最強基線 Prompt 為 31.16、47.27。&quot;,
+        &quot;missing&quot;: &quot;§3.1 明確將 anchor 定義為 gθ(q) 的輸出。未讀取凍結 DLM 的內部狀態來決定放置內容或位置，也未在 denoising 過程中依介入後的內部讀數修正 anchor。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;當下查詢及另行針對 reasoning 訓練的 anchor generator。&quot;,
+        &quot;output&quot;: &quot;用於引導數學推理或程式生成的 anchor，及凍結 DLM 完成的答案。&quot;,
+        &quot;model&quot;: &quot;文字模態。與 controllability 設定使用相同的五個 DLM backbone，anchor generator 依 reasoning 目標另行訓練。&quot;,
+        &quot;timing&quot;: &quot;推論時，在初始序列預填 anchor，隨後執行標準 denoising。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.2、表 1（L294–296、L301–338、L344–347）與附錄 7.2（L776–793）顯示，20 個 reasoning 設定均達到或超過最強同 backbone 基線，平均提升 0.91 個百分點。LLaDA-8B-Base 的 GSM8K、MATH500 accuracy 分別為 67.17%、33.40%，最強基線分別為 Prompt 66.57%、S3 32.20%。HumanEval、MBPP pass@1 分別為 37.20%、43.60%，最強基線 Prompt 為 35.37%、40.20%。LLaDA 1.5-8B 的 HumanEval pass@1 為 40.24%，與 Prompt 持平。&quot;,
+        &quot;missing&quot;: &quot;另行訓練的 reasoning generator 同樣直接預測控制動作。使用參考解答中的推理片段作為監督目標，未建立由受控模型內部推理狀態取得的獨立讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;不同尺寸語言模型的完整生成結果，以及固定內容、不同位置的 anchor。&quot;,
+        &quot;output&quot;: &quot;anchor 來源模型尺寸、位置偏移、位置分布與內容占比對下游結果的比較。&quot;,
+        &quot;model&quot;: &quot;表 2 包含 Qwen3 0.6B、1.7B、4B、8B、32B 及 Llama 3.3 70B。圖 3 使用凍結 LLaDA-8B-Base。&quot;,
+        &quot;timing&quot;: &quot;模型容量比較與推論期介入後的敏感度分析。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.3–4.4、表 2、圖 3–4、附錄表 4（L339–353、L361–453、L853–856）。表 2 以相同 heuristic 從完整輸出擷取 anchor，Qwen3 0.6B 與 1.7B 的 HumanEval pass@1 分別為 24.39%、33.54%，MBPP 為 28.60%、37.80%。圖 3 固定內容並將位置偏移 −40 至 +40 tokens，HumanEval 與 MBPP 的 G-mean 變動範圍分別為 5.3、2.4 點，提前放置使程式生成 pass@1 最多下降 30.5 個百分點。表 4 的 HumanEval、MBPP、GSM8K、MATH500 平均 anchor 內容占比分別為 4.33%、4.47%、10.88%、10.86%。&quot;,
+        &quot;missing&quot;: &quot;尺寸比較使用完整輸出與固定 heuristic。位置偏移為事後敏感度實驗，未以其結果產生逐查詢的內部元件歸因或正式控制讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;完整生成答案、參考答案或程式測試結果，以及四種控制目標對應的評測條件。&quot;,
+        &quot;output&quot;: &quot;控制分數、任務 accuracy 或 pass@1，以及兩者的幾何平均 G-mean。&quot;,
+        &quot;model&quot;: &quot;GSM8K、MATH500、HumanEval、MBPP。Backward reasoning 評測另使用 Qwen3-14B judge 與三個 seed 的多數決。&quot;,
+        &quot;timing&quot;: &quot;完成生成後評估任務品質與約束滿足程度。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.1、表 1、附錄 7.3（L255–292、L301–338、L797–846）。Formal math 計算形式化數學行的比例，Backward reasoning 同時要求關鍵字與 LLM 語義檢查通過，Commented code 計算註解與程式碼的交錯程度，Structured code 使用 AST 檢查結構。表 1 分開報告 controllability 與 reasoning 訓練設定的結果。&quot;,
+        &quot;missing&quot;: &quot;評測能驗證最終生成品質，但未證實 judge 對生成中的中間推理進行診斷並回寫控制決策。表 1 的兩組數字來自不同訓練目標，不能直接將右側 reasoning 數值視為左側各 controllability 設定的任務正確率。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;以 LLaDA-8B-Base 輸出訓練的 anchor generator，以及 LLaDA-8B-Instruct 的評測查詢。&quot;,
+        &quot;output&quot;: &quot;無須重新訓練 generator 的跨 backbone 控制與推理結果。&quot;,
+        &quot;model&quot;: &quot;來源模型 LLaDA-8B-Base，目標模型 LLaDA-8B-Instruct。&quot;,
+        &quot;timing&quot;: &quot;推論期直接移植既有 generator。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.5、附錄 7.5、表 5（L454–458、L857–865）。目標模型的 GSM8K Formal、Backward G-mean 從 Vanilla 的 17.08、30.94 提升至 59.51、62.34，accuracy 從 56.10% 提升至 58.23%。HumanEval Commented G-mean 從 29.83 提升至 45.02，pass@1 從 39.02% 提升至 39.63%。MBPP Commented G-mean 從 28.25 提升至 47.80，pass@1 從 40.80% 提升至 41.00%。&quot;,
+        &quot;missing&quot;: &quot;移植結果驗證既有控制器的泛化能力，未額外引入合格讀數。此設定屬移植比較，數值位於附錄。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;兩種主要設定均已實作介入並量測生成結果，但 anchor generator 的決定來自查詢及任務監督，沒有讀取受控 DLM 或同系統模型的合格內部訊號。DFM 的理論分析與事後位置分析均未提供實際決定 anchor 的讀數。Backward reasoning 的 LLM judge 評估完成答案中的推理形式，未證實其評讀生成中的中間狀態並據此調整後續介入。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;M2/input / context&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.1 在凍結 DLM 開始 denoising 前，將離散文字片段放入初始序列的指定位置，其餘位置保留 mask token。直接作用位置符合推論期 input / context。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/re-prompt&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;依 B17，將生成的文字片段預填至離散序列，可對照 mech.07 的文字預填操作。本文在初始序列中容許任意位置的預填。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/augment data&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.2 與附錄 7.2 透過改寫參考答案、擷取 anchor 及改述查詢補充訓練資料。資料增補依外部標註與類別分布決定，缺少 B20 所要求的合格讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/select / filter data&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;附錄 7.2 對數學訓練資料的 SETUP 與 TRANSFORM 類別進行 downsampling，依據為資料類別數量。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/reward / preference signal&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.3 以完整生成答案的正確性與約束滿足程度建立 anchor 偏好配對，用於 WPO 訓練。偏好來源屬任務結果。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/becomes objective&quot;,
+        &quot;relation&quot;: &quot;部分相符&quot;,
+        &quot;reason&quot;: &quot;式（5）與式（6）將偏好配對和生成機率權重納入 WPO objective。未見合格內部讀數參與該 objective。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.09&quot;,
+        &quot;relation&quot;: &quot;不符合&quot;,
+        &quot;reason&quot;: &quot;anchor 的位置索引與文字是獨立 anchor generator 依查詢交付的控制動作。原文未將其定義為受控 DLM 的中間表徵解碼，也未呈現 G08 所指模型自行生成的中介定位或感官描述讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.12&quot;,
+        &quot;relation&quot;: &quot;用途相近&quot;,
+        &quot;reason&quot;: &quot;附錄 7.3 的 Qwen3-14B judge 檢查已生成答案是否具有 backward reasoning 的語義結構，與關鍵字檢查共同構成評測指標。原文未證實以生成中的中間推理診斷決定後續介入。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.08&quot;,
+        &quot;relation&quot;: &quot;僅驗證設計相近&quot;,
+        &quot;reason&quot;: &quot;圖 3 固定 anchor 內容並改變其位置，量測不同位置的生成效果。這項比較未被用來建立模型內部元件的因果歸因或決定正式寫入位置。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;ANCHORS ENHANCE CONTROLLABILITY AND REA-&quot;
+      },
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;SONING OF DIFFUSION LANGUAGE MODELS&quot;
+      },
+      {
+        &quot;line_start&quot;: 55,
+        &quot;line_end&quot;: 55,
+        &quot;quote&quot;: &quot;arXiv:2610.15097v1  [cs.LG]  10 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 161,
+        &quot;line_end&quot;: 161,
+        &quot;quote&quot;: &quot;given the query q, the anchor generator produces an anchor a = (p, c) =&quot;
+      },
+      {
+        &quot;line_start&quot;: 162,
+        &quot;line_end&quot;: 162,
+        &quot;quote&quot;: &quot;We place c at position p of the DLM’s initial state, keeping all remaining positions as the&quot;
+      },
+      {
+        &quot;line_start&quot;: 163,
+        &quot;line_end&quot;: 163,
+        &quot;quote&quot;: &quot;The frozen DLM performs standard&quot;
+      },
+      {
+        &quot;line_start&quot;: 170,
+        &quot;line_end&quot;: 170,
+        &quot;quote&quot;: &quot;we first use Claude Opus 4.6 to rewrite each ground truth answer&quot;
+      },
+      {
+        &quot;line_start&quot;: 173,
+        &quot;line_end&quot;: 173,
+        &quot;quote&quot;: &quot;anchors by functional role and rebalance the categories by paraphrasing queries associated with&quot;
+      },
+      {
+        &quot;line_start&quot;: 180,
+        &quot;line_end&quot;: 180,
+        &quot;quote&quot;: &quot;answer correctness and constraint satisfaction in the frozen DLM’s outputs.&quot;
+      },
+      {
+        &quot;line_start&quot;: 181,
+        &quot;line_end&quot;: 181,
+        &quot;quote&quot;: &quot;we use offline RL with a fixed preference dataset.&quot;
+      },
+      {
+        &quot;line_start&quot;: 192,
+        &quot;line_end&quot;: 192,
+        &quot;quote&quot;: &quot;Weighted Preference Optimization (WPO)&quot;
+      },
+      {
+        &quot;line_start&quot;: 219,
+        &quot;line_end&quot;: 219,
+        &quot;quote&quot;: &quot;We analyze AnchorDLM through the standard absorbing DFM with independent masking, exact&quot;
+      },
+      {
+        &quot;line_start&quot;: 243,
+        &quot;line_end&quot;: 243,
+        &quot;quote&quot;: &quot;from the preferences constructed using downstream outcomes in Section 3.3.&quot;
+      },
+      {
+        &quot;line_start&quot;: 294,
+        &quot;line_end&quot;: 294,
+        &quot;quote&quot;: &quot;Table 1 reports results with anchor generators trained separately for controllability and reasoning.&quot;
+      },
+      {
+        &quot;line_start&quot;: 295,
+        &quot;line_end&quot;: 295,
+        &quot;quote&quot;: &quot;AnchorDLM achieves the highest G-mean in all 30 controllability settings across five DLM back-&quot;
+      },
+      {
+        &quot;line_start&quot;: 296,
+        &quot;line_end&quot;: 296,
+        &quot;quote&quot;: &quot;exceeding the strongest baseline for the same backbone in each setting by 11.30 points on&quot;
+      },
+      {
+        &quot;line_start&quot;: 302,
+        &quot;line_end&quot;: 302,
+        &quot;quote&quot;: &quot;Controllability is measured by G-mean, and reasoning by accuracy or pass@1.&quot;
+      },
+      {
+        &quot;line_start&quot;: 310,
+        &quot;line_end&quot;: 310,
+        &quot;quote&quot;: &quot;Vanilla 5.01 5.01 14.59 42.32 29.77 43.16 66.03 30.20 34.15 39.80&quot;
+      },
+      {
+        &quot;line_start&quot;: 311,
+        &quot;line_end&quot;: 311,
+        &quot;quote&quot;: &quot;Prompt 7.99 7.40 23.29 45.04 31.16 47.27 66.57 31.80 35.37 40.20&quot;
+      },
+      {
+        &quot;line_start&quot;: 312,
+        &quot;line_end&quot;: 312,
+        &quot;quote&quot;: &quot;S3 36.49 34.55 17.70 35.20 30.30 42.00 52.16 32.20 21.34 16.80&quot;
+      },
+      {
+        &quot;line_start&quot;: 313,
+        &quot;line_end&quot;: 313,
+        &quot;quote&quot;: &quot;Ti 38.58 35.19 16.86 45.43 30.11 46.81 49.89 31.60 28.05 17.80&quot;
+      },
+      {
+        &quot;line_start&quot;: 314,
+        &quot;line_end&quot;: 314,
+        &quot;quote&quot;: &quot;Ours† 69.33 71.08 43.89 50.41 40.05 49.27 67.17 33.40 37.20 43.60&quot;
+      },
+      {
+        &quot;line_start&quot;: 345,
+        &quot;line_end&quot;: 345,
+        &quot;quote&quot;: &quot;or exceeds the strongest baseline for the same backbone in all 20 settings, with an average gain of&quot;
+      },
+      {
+        &quot;line_start&quot;: 346,
+        &quot;line_end&quot;: 346,
+        &quot;quote&quot;: &quot;0.91 percentage points.&quot;
+      },
+      {
+        &quot;line_start&quot;: 350,
+        &quot;line_end&quot;: 350,
+        &quot;quote&quot;: &quot;We use the same heuristic to extract anchors from each model’s complete&quot;
+      },
+      {
+        &quot;line_start&quot;: 406,
+        &quot;line_end&quot;: 406,
+        &quot;quote&quot;: &quot;Figure 3: Effect of anchor placement with content held fixed: G-mean (left) and performance (right).&quot;
+      },
+      {
+        &quot;line_start&quot;: 440,
+        &quot;line_end&quot;: 440,
+        &quot;quote&quot;: &quot;content fixed, and shift its position by offsets ranging from −40 to +40 tokens.&quot;
+      },
+      {
+        &quot;line_start&quot;: 441,
+        &quot;line_end&quot;: 441,
+        &quot;quote&quot;: &quot;G-mean varies by 5.3 points on HumanEval and 2.4 points on MBPP (Figure 3).&quot;
+      },
+      {
+        &quot;line_start&quot;: 442,
+        &quot;line_end&quot;: 442,
+        &quot;quote&quot;: &quot;earlier reduces code generation pass@1 by up to 30.5 percentage points&quot;
+      },
+      {
+        &quot;line_start&quot;: 504,
+        &quot;line_end&quot;: 504,
+        &quot;quote&quot;: &quot;LLaDA-8B-Base (no anchor) 5.01 66.03 29.77 39.80 –&quot;
+      },
+      {
+        &quot;line_start&quot;: 505,
+        &quot;line_end&quot;: 505,
+        &quot;quote&quot;: &quot;Full AnchorDLM 69.33 ↑64.32 67.17 ↑1.14 40.05 ↑10.28 43.60 ↑3.80 +19.89&quot;
+      },
+      {
+        &quot;line_start&quot;: 506,
+        &quot;line_end&quot;: 506,
+        &quot;quote&quot;: &quot;w/o WPO (replace with DPO) 60.42 ↑55.41 66.79 ↑0.76 38.06 ↑8.29 40.20 ↑0.40 +16.22&quot;
+      },
+      {
+        &quot;line_start&quot;: 507,
+        &quot;line_end&quot;: 507,
+        &quot;quote&quot;: &quot;w/o RL (SFT only) 47.16 ↑42.15 65.96 ↓0.07 36.88 ↑7.11 40.00 ↑0.20 +12.35&quot;
+      },
+      {
+        &quot;line_start&quot;: 508,
+        &quot;line_end&quot;: 508,
+        &quot;quote&quot;: &quot;w/o query-anchor augmentation 22.97 ↑17.96 58.98 ↓7.05 31.73 ↑1.96 28.00 ↓11.80 +0.27&quot;
+      },
+      {
+        &quot;line_start&quot;: 531,
+        &quot;line_end&quot;: 531,
+        &quot;quote&quot;: &quot;anchor end-to-end with feedback from the downstream DLM.&quot;
+      },
+      {
+        &quot;line_start&quot;: 729,
+        &quot;line_end&quot;: 729,
+        &quot;quote&quot;: &quot;obtained by prompting an external LLM (Claude Opus 4.6) to (i) rewrite each reference answer in&quot;
+      },
+      {
+        &quot;line_start&quot;: 831,
+        &quot;line_end&quot;: 831,
+        &quot;quote&quot;: &quot;an LLM judge (Qwen3-14B with 3-seed majority vote) that verifies&quot;
+      },
+      {
+        &quot;line_start&quot;: 856,
+        &quot;line_end&quot;: 856,
+        &quot;quote&quot;: &quot;Anchor content ratio (%) 4.33 4.47 10.88 10.86&quot;
+      },
+      {
+        &quot;line_start&quot;: 862,
+        &quot;line_end&quot;: 862,
+        &quot;quote&quot;: &quot;AnchorDLM (transferred) 59.51 (+42.43) 62.34 (+31.40) 58.23 (+2.13) 45.02 (+15.19) 39.63 (+0.61) 47.80 (+19.55) 41.00 (+0.20)&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。arXiv:2610.15097v1 首次公開於 2026-10-10，符合年份門檻，所附原文未載正式出版資訊。AnchorDLM 分別訓練用於 controllability 與 reasoning 的 anchor generator，兩種設定均直接從查詢預測 anchor 內容與位置，再寫入凍結 DLM 的初始序列。§3.2 的 SFT 使用外部模型改寫參考答案產生的標註，§3.3 的 WPO 使用下游完整輸出的正確性與約束滿足程度建立偏好。依 G04、G05、G07 及 G08，這些訊號不足以構成合格的 interpretability readout。§3.4 的 DFM 分析提供理論解釋，未以實測的內部 velocity field 決定介入。表 1 已驗證兩種設定的實際生成效果，圖 3 另驗證位置對效果的影響。因缺少合格讀數，依 criterion-1 優先於 criterion-4 的規則列為候選，保留可重用的控制器、介入方式、訓練流程與評測。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.15097v1&quot;,
+    &quot;source_sha256&quot;: &quot;47a6acc1557a8f3bc6caaae2523c86a990cc2354d82bf00f5fe02d2708886c02&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2610.15097v1&quot;,
+    &quot;research_purpose&quot;: &quot;研究如何以逐查詢學得的 anchor 引導凍結 diffusion language model 的文字生成，使數學解答與程式碼符合指定形式及推理要求，同時維持任務正確性，並檢驗另行訓練的 reasoning 設定能否提升數學與程式生成表現。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.09.html">查有 read.09 · 中間表徵解碼 的正式 loop</a></p><p><a href="../class-read.12.html">查有 read.12 · 評讀模型推理或內部輸出 的正式 loop</a></p><p><a href="../class-read.08.html">查有 read.08 · 元件的因果定位 的正式 loop</a></p></main></html>

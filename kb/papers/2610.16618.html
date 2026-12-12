@@ -2,8 +2,287 @@
   &quot;id&quot;: &quot;2610.16618&quot;,
   &quot;title&quot;: &quot;DR-APO: Decoupled-Representation Advantage-Guided Policy Optimization from Continuous Control to Embodied Navigation&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.16618&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.16618&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;DR-APO 的 advantage-guided action refinement、rollout advantage weighting、三種 policy representation 的 direct action fitting，以及 MuJoCo-v5 與 NavDP 的任務評測和消融對照。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;每輪 rollout 的狀態、已執行動作及 advantage 估計值。&quot;,
+        &quot;output&quot;: &quot;由 advantage estimator 對動作求得的局部改善方向，以及受位移範圍限制的動作訓練目標。&quot;,
+        &quot;model&quot;: &quot;DR-APO 共用的 differentiable advantage estimator，適用於 Gaussian、diffusion 與 flow policy。&quot;,
+        &quot;timing&quot;: &quot;訓練期間，每輪收集 rollout 後、更新 policy 前。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §III-B 式（16）–（17）（L504–526）與 §IV-C 表 III(a)（L855–871、L881–888）。HalfCheetah 的 Gaussian Final Return 為 Full 5155±317、w/o Ref. 1531±263，diffusion 為 4573±391、1784±227，flow 為 4300±409、1947±331。數值均為五個 random seeds 的平均值±標準差。移除 refinement 後仍保留 advantage weighting。&quot;,
+        &quot;missing&quot;: &quot;action gradient 直接用於最佳化動作目標，未提供對模型內部元件或輸入元素的獨立歸因讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;各已執行動作的標準化 rollout advantage。&quot;,
+        &quot;output&quot;: &quot;非二值的逐樣本擬合權重，與改善後的動作共同構成訓練目標集合。&quot;,
+        &quot;model&quot;: &quot;三種 policy 共用的 advantage weighting 與加權訓練目標。&quot;,
+        &quot;timing&quot;: &quot;每輪建立動作目標時決定權重，於後續 policy fitting 使用。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §III-B 式（18）、§III-C 式（32）（L527–544、L630–642），以及 §IV-C 表 III(a)（L859–871、L881–888）。Hopper 的 Gaussian Final Return 為 Full 3289±263、w/o Weight. 2361±216，diffusion 為 2632±337、1945±359，flow 為 3016±357、2413±281。w/o Weight. 將權重固定為 1 並保留 action refinement，三種 policy 的五項任務平均 Final Return 均下降。&quot;,
+        &quot;missing&quot;: &quot;權重由 rollout advantage 決定，未使用合格的模型內部 interpretability readout。均勻權重對照支持加權操作的效果，無法補足讀數來源。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Gaussian policy 的狀態、改善後的動作目標及樣本權重。&quot;,
+        &quot;output&quot;: &quot;透過 weighted mean regression 更新的 Gaussian policy。&quot;,
+        &quot;model&quot;: &quot;Gaussian policy，以輸出分布的 mean 作為 action readout。&quot;,
+        &quot;timing&quot;: &quot;訓練時直接擬合動作目標，評測時直接執行 policy。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §III-C 式（20）、（32）（L551–557、L630–643、L666–667），§IV-A–B 與表 I（L754–766、L774–782、L815–822）。五項 MuJoCo-v5 任務的 Final Return／AUC@1M 平均排名依序為 DR-APO 1.60／1.40、SAC 1.40／1.80、PPO 3.00／2.80，排名越低越好。HalfCheetah 的 Final Return 為 DR-APO 5154.5、SAC 6538.1、PPO 3250.1。&quot;,
+        &quot;missing&quot;: &quot;policy mean 是最終動作分布的輸出。該設定未以內部表徵診斷決定訓練介入。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;已執行動作、輔助雜訊、diffusion noise prediction、改善後的動作目標及樣本權重。&quot;,
+        &quot;output&quot;: &quot;由 noise prediction 換算並平均的 clean-action estimates，以及結合 direct action fitting 和 native auxiliary loss 更新的 diffusion policy。&quot;,
+        &quot;model&quot;: &quot;Diffusion policy，包含 MuJoCo-v5 的連續控制設定。&quot;,
+        &quot;timing&quot;: &quot;訓練時在 behavior-anchored inputs 上計算動作估計，同一次 policy update 固定這些輸入。推論時直接執行 policy。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §III-C 式（28）–（35）（L606–667）、§IV-B–C 表 I、表 III(b)（L774–812、L823–828、L872–876）。DR-APO 的 Final Return／AUC@1M 平均排名為 1.20／1.00，QVPO 為 2.40／2.80，LSEVPO 為 2.80／2.60，AWR 為 3.60／3.60，FPO 為 5.00／5.00。DR-APO 在十組任務與指標比較中有九組第一，Walker2d Final Return 為 3853.6，低於 QVPO 的 3913.3。HalfCheetah 的表 III(b) Final Return 為 Full 4573±391、Direct Only 2961±357、Native Only 1132±121。&quot;,
+        &quot;missing&quot;: &quot;式（29）的估計取自單次 denoiser 的 noise prediction，式（31）平均多個估計。這些輸入由已執行動作另行建構，未讀取 rollout 生成路徑的內部狀態。Native Only 與 Direct Only 是訓練設計消融，均未補足合格讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;已執行動作、輔助雜訊、flow velocity prediction、改善後的動作目標及樣本權重。&quot;,
+        &quot;output&quot;: &quot;由 velocity prediction 換算並平均的 clean-action estimates，以及結合 direct action fitting 和 native auxiliary loss 更新的 flow policy。&quot;,
+        &quot;model&quot;: &quot;Flow-matching policy。&quot;,
+        &quot;timing&quot;: &quot;訓練時以 behavior-anchored inputs 計算動作估計，評測時直接執行 policy。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §III-C 式（28）、（30）–（35）（L606–667）、§IV-B–C 表 I、表 III(b)（L774–812、L829–834、L877–880）。五項 MuJoCo-v5 任務的 Final Return／AUC@1M 平均排名依序為 DR-APO 1.00／1.00、FPO 3.20／2.60、Flow-SDE 3.00／3.20、ReinFlow 4.20／4.40、RFM 3.60／3.80。HalfCheetah 的表 III(b) Final Return 為 Full 4300±409、Direct Only 2878±367、Native Only 973±431。完整方法在五項任務的兩項主指標均排名第一。&quot;,
+        &quot;missing&quot;: &quot;式（30）利用 flow predictor 的任務輸出換算動作，未透過獨立內部讀數挑選介入位置、方向或強度。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;五項 MuJoCo-v5 任務上各 policy 的直接執行結果，以及使用額外 critic selection 的基線結果。&quot;,
+        &quot;output&quot;: &quot;Final Return、normalized AUC@1M、各 policy 家族內的平均排名，以及直接執行與 Best-of-N 的比較。&quot;,
+        &quot;model&quot;: &quot;Gaussian、diffusion、flow policy，涵蓋 HalfCheetah、Hopper、Walker2d、Swimmer 與 Humanoid。&quot;,
+        &quot;timing&quot;: &quot;從頭訓練 1M steps，每 20k steps 評估，使用五個 random seeds。Final Return 統計區間為 820k–1M steps，normalized AUC@1M 為 20k–1M steps。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §IV-A–C、圖 3、表 I–II（L738–766、L793–802、L815–854）。表 II 的 HalfCheetah Final Return 中，diffusion DR-APO 為 4572.7，QVPO 直接執行與 Best-of-64 分別為 2981.3、8047.0，LSEVPO 分別為 1924.6、8591.7。flow DR-APO 為 4299.2，RFM 直接執行與 Best-of-32 分別為 46.0、9862.7。表 I 的直接執行排名排除額外 critic selection。表 III 的平均值與標準差依該表原值保存，未以表 I 數值替換。&quot;,
+        &quot;missing&quot;: &quot;Best-of-N 為其他方法的比較基線。DR-APO 明示未在推論時使用多候選 critic selection，這些比較無法建立其自身的讀數驅動推論介入。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;預訓練 diffusion-based NavDP、InternScenes 輪式機器人互動資料及 DR-APO 訓練目標。&quot;,
+        &quot;output&quot;: &quot;經 post-training 的 NavDP，以及模擬導航 SR、SPL 和實體導航 SR。&quot;,
+        &quot;model&quot;: &quot;視覺導航 NavDP。模擬訓練與評測使用輪式機器人，實體評測使用 DEEP Robotics M20 四足機器人。&quot;,
+        &quot;timing&quot;: &quot;先在 InternScenes 進行 post-training，再於模擬與實體環境評估導航。模擬執行控制器維持不變。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §IV-A、§IV-D、表 IV–V、圖 4（L767–773、L889–937、L954–957）。表 IV 的整體 SR／SPL 為預訓練 NavDP 70.33／66.85、DR-APO 89.55／74.55、X-NavDP 88.63／77.67。DR-APO 的 SR 較預訓練 NavDP 提高 19.22 個百分點，較 X-NavDP 提高 0.92 個百分點，但 SPL 低於 X-NavDP。表 V 的 20 個實體情境中，SR 由預訓練 NavDP 的 25% 提高至 65%，增加 40 個百分點。&quot;,
+        &quot;missing&quot;: &quot;導航結果已驗證 policy 改善。原文未描述額外的內部診斷讀數如何驅動訓練或當步導航決策，環境重觀測本身不足以符合 G03。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;已驗證動作目標調整、樣本加權及 policy 訓練對實際任務表現的影響。尚缺來自模型內部、具獨立診斷或歸因意義且實際決定介入的 interpretability readout。論文所稱的 action readout 是訓練時的動作預測，局部 action gradient 則直接用作最佳化方向。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;read.01&quot;,
+        &quot;relation&quot;: &quot;計算形式相近，未符合定義&quot;,
+        &quot;reason&quot;: &quot;§III-B 式（16）–（17）對 advantage estimator 的動作輸入求梯度，直接沿梯度方向調整訓練目標。未將梯度轉為個別輸入元素或模型元件的貢獻分數，屬最佳化方向。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.06&quot;,
+        &quot;relation&quot;: &quot;用途相近，未符合定義&quot;,
+        &quot;reason&quot;: &quot;advantage estimator 擬合 rollout advantage，監督訊號來自 RL 任務回饋。原文未以內部性質、錯誤或概念標籤訓練 probe，亦未提供足以確認估計器架構的細節。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/becomes objective&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§III-C 式（32）將調整後的動作目標及樣本權重直接納入 policy 的加權訓練目標。其控制流程可重用，但決定目標與權重的訊號未通過讀數條件。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/reward / preference signal&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;§III-B 式（18）以標準化 rollout advantage 決定 policy 自行產生之樣本的非二值權重，符合 B19 對 RL 樣本加權的作用位置定義。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/loss term&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;§III-C 式（32）、（35）以調整後的動作作為 direct regression 目標，生成式 policy 另結合 native auxiliary loss。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/gradient update&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§III-C 式（33）–（34）說明 action-space residual 如何形成 policy 參數梯度，表 III 比較不同訓練目標下的 Final Return。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;DR-APO: Decoupled-Representation&quot;
+      },
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;Advantage-Guided Policy Optimization&quot;
+      },
+      {
+        &quot;line_start&quot;: 73,
+        &quot;line_end&quot;: 73,
+        &quot;quote&quot;: &quot;arXiv:2610.16618v1  [cs.LG]  12 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 505,
+        &quot;line_end&quot;: 505,
+        &quot;quote&quot;: &quot;we fit a differentiable advantage estimator&quot;
+      },
+      {
+        &quot;line_start&quot;: 506,
+        &quot;line_end&quot;: 506,
+        &quot;quote&quot;: &quot;to the rollout advantage estimates&quot;
+      },
+      {
+        &quot;line_start&quot;: 507,
+        &quot;line_end&quot;: 507,
+        &quot;quote&quot;: &quot;action gradient at each executed action:&quot;
+      },
+      {
+        &quot;line_start&quot;: 516,
+        &quot;line_end&quot;: 516,
+        &quot;quote&quot;: &quot;local action directions, while rollout advantages determine&quot;
+      },
+      {
+        &quot;line_start&quot;: 517,
+        &quot;line_end&quot;: 517,
+        &quot;quote&quot;: &quot;sample weights. We then construct a bounded refinement:&quot;
+      },
+      {
+        &quot;line_start&quot;: 556,
+        &quot;line_end&quot;: 556,
+        &quot;quote&quot;: &quot;This readout is the distribution mean, rather than a sampled&quot;
+      },
+      {
+        &quot;line_start&quot;: 607,
+        &quot;line_end&quot;: 607,
+        &quot;quote&quot;: &quot;we construct differentiable clean-action estimates at&quot;
+      },
+      {
+        &quot;line_start&quot;: 627,
+        &quot;line_end&quot;: 627,
+        &quot;quote&quot;: &quot;not states from its rollout sampling path.&quot;
+      },
+      {
+        &quot;line_start&quot;: 631,
+        &quot;line_end&quot;: 631,
+        &quot;quote&quot;: &quot;weighted action-space objective&quot;
+      },
+      {
+        &quot;line_start&quot;: 662,
+        &quot;line_end&quot;: 662,
+        &quot;quote&quot;: &quot;we retain native training as an auxiliary regularizer:&quot;
+      },
+      {
+        &quot;line_start&quot;: 770,
+        &quot;line_end&quot;: 770,
+        &quot;quote&quot;: &quot;use this wheeled platform, with an unchanged execution&quot;
+      },
+      {
+        &quot;line_start&quot;: 788,
+        &quot;line_end&quot;: 788,
+        &quot;quote&quot;: &quot;without inference-time multi-candidate&quot;
+      },
+      {
+        &quot;line_start&quot;: 821,
+        &quot;line_end&quot;: 821,
+        &quot;quote&quot;: &quot;SAC 6538.1 5621.8 3158.3 2420.7 4343.8 3181.8 69.8 58.0 5137.5 3951.5 1.40 1.80&quot;
+      },
+      {
+        &quot;line_start&quot;: 822,
+        &quot;line_end&quot;: 822,
+        &quot;quote&quot;: &quot;DR-APO 5154.5 4574.1 3288.9 2692.3 4243.2 3202.6 128.7 106.5 2363.9 1945.0 1.60 1.40&quot;
+      },
+      {
+        &quot;line_start&quot;: 826,
+        &quot;line_end&quot;: 826,
+        &quot;quote&quot;: &quot;QVPO 2981.3 2350.8 324.4 291.4 3913.3 2519.4 88.9 54.7 292.1 340.5 2.40 2.80&quot;
+      },
+      {
+        &quot;line_start&quot;: 828,
+        &quot;line_end&quot;: 828,
+        &quot;quote&quot;: &quot;DR-APO 4572.7 3840.5 2631.5 1955.6 3853.6 2902.6 124.9 93.7 1462.0 1185.0 1.20 1.00&quot;
+      },
+      {
+        &quot;line_start&quot;: 834,
+        &quot;line_end&quot;: 834,
+        &quot;quote&quot;: &quot;DR-APO 4299.2 3824.2 3016.4 2212.7 3650.0 2624.2 124.2 98.6 1535.4 1037.6 1.00 1.00&quot;
+      },
+      {
+        &quot;line_start&quot;: 849,
+        &quot;line_end&quot;: 849,
+        &quot;quote&quot;: &quot;HC 2981.3→8047.0 1924.6→8591.7 4572.7 46.0→9862.7 4299.2&quot;
+      },
+      {
+        &quot;line_start&quot;: 857,
+        &quot;line_end&quot;: 857,
+        &quot;quote&quot;: &quot;FITTING. FINAL RETURN IS REPORTED AS MEAN ± SD OVER FIVE SEEDS.&quot;
+      },
+      {
+        &quot;line_start&quot;: 865,
+        &quot;line_end&quot;: 865,
+        &quot;quote&quot;: &quot;Full 4573±391 2632±337 3854±431 124.9±9.8 1462±263&quot;
+      },
+      {
+        &quot;line_start&quot;: 866,
+        &quot;line_end&quot;: 866,
+        &quot;quote&quot;: &quot;w/o Ref. 1784±227 1289±301 1930±349 52.1±7.7 673±91&quot;
+      },
+      {
+        &quot;line_start&quot;: 867,
+        &quot;line_end&quot;: 867,
+        &quot;quote&quot;: &quot;w/o Weight. 3178±267 1945±359 2579±393 87.4±8.1 1086±169&quot;
+      },
+      {
+        &quot;line_start&quot;: 879,
+        &quot;line_end&quot;: 879,
+        &quot;quote&quot;: &quot;Native Only 973±431 826±339 871±91 29.9±10.8 376±219&quot;
+      },
+      {
+        &quot;line_start&quot;: 880,
+        &quot;line_end&quot;: 880,
+        &quot;quote&quot;: &quot;Direct Only 2878±367 2044±292 2599±414 89.8±7.2 1108±231&quot;
+      },
+      {
+        &quot;line_start&quot;: 908,
+        &quot;line_end&quot;: 908,
+        &quot;quote&quot;: &quot;NavDP 70.33 66.85 72.55 69.74 68.10 63.96&quot;
+      },
+      {
+        &quot;line_start&quot;: 912,
+        &quot;line_end&quot;: 912,
+        &quot;quote&quot;: &quot;X-NavDP 88.63 77.67 88.55 78.96 88.70 76.37&quot;
+      },
+      {
+        &quot;line_start&quot;: 913,
+        &quot;line_end&quot;: 913,
+        &quot;quote&quot;: &quot;DR-APO 89.55 74.55 89.30 76.72 89.80 72.38&quot;
+      },
+      {
+        &quot;line_start&quot;: 955,
+        &quot;line_end&quot;: 955,
+        &quot;quote&quot;: &quot;REAL-WORLD NAVIGATION SUCCESS RATE (SR) ACROSS 20 SCENARIOS.&quot;
+      },
+      {
+        &quot;line_start&quot;: 956,
+        &quot;line_end&quot;: 956,
+        &quot;quote&quot;: &quot;Method NavDP (pretrained) DR-APO&quot;
+      },
+      {
+        &quot;line_start&quot;: 957,
+        &quot;line_end&quot;: 957,
+        &quot;quote&quot;: &quot;SR (%) 25 65&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目與正文的 arXiv 編號、方法名稱及研究內容一致。正文首頁題名為 DR-APO: Decoupled-Representation Advantage-Guided Policy Optimization，書目另有副標題 from Continuous Control to Embodied Navigation。首頁確認 arXiv v1 首次公開於 2026-10-12，符合年份門檻，正式出版資訊未獲確認。§III-B 式（16）–（18）以 rollout advantage 訓練 advantage estimator，對已執行動作求梯度以決定局部最佳化方向，並以 rollout advantage 決定樣本權重。梯度只用於改善動作目標，沒有對輸入元素或模型元件進行歸因，依讀數界線不屬 read.01。估計器的監督來自 RL 任務回饋，依 G04、G07 亦不構成合格 probe。§III-C 的 Gaussian、diffusion、flow 三種 action readout 分別源自 policy mean、noise prediction、velocity prediction，均為任務輸出或由其換算的動作估計，未提供獨立的內部診斷讀數。NavDP 沿用相同訓練方法，執行控制器維持不變，實體與模擬環境的閉環評測亦未建立 G03 所要求的內部讀數控制。各設定均缺合格 interpretability readout，依 criterion-1 不正式收錄。其目標改善、加權訓練、跨模型評測及消融結果具體可重用，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.16618v1&quot;,
+    &quot;source_sha256&quot;: &quot;20fbdaabe0e118feb20fb319ea61a599b851d73ad481e785a8243ce1fc18893d&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2610.16618v1&quot;,
+    &quot;research_purpose&quot;: &quot;建立可跨 Gaussian、diffusion 與 flow-matching policy 使用的 RL 訓練方法，改善 policy 直接執行時的連續控制與具身視覺導航表現，降低對推論時多候選 critic selection 的依賴。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.01.html">查有 read.01 · 梯度或擾動歸因 的正式 loop</a></p><p><a href="../class-read.06.html">查有 read.06 · 非線性探測 的正式 loop</a></p></main></html>
