@@ -2,39 +2,80 @@
   &quot;id&quot;: &quot;2505.08630&quot;,
   &quot;title&quot;: &quot;Credit Assignment and Efficient Exploration based on Influence Scope in Multi-agent Reinforcement Learning&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2505.08630&quot;,
-  &quot;status&quot;: &quot;待規則裁定&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
   &quot;source_note&quot;: &quot;&quot;,
   &quot;review&quot;: {
     &quot;id&quot;: &quot;2505.08630&quot;,
-    &quot;status&quot;: &quot;rule_pending&quot;,
-    &quot;component&quot;: &quot;ISA 在策略訓練前，以隨機互動取得的轉移資料估計個別動作與逐維狀態變化的條件互資訊，並以門檻建立影響範圍。§5.1 式 (4) 依當前動作的影響範圍分配共同目標區段的內在獎勵，也將投影後的個別目標提供給策略與價值函數。§5.2 式 (5) 只在影響範圍內計算訪問次數，並以此形成探索獎勵。兩者訓練不同的策略，演算法 1 的後續訓練沿用先前估得的影響範圍。&quot;,
-    &quot;gap&quot;: &quot;§6 圖 3 採五個亂數種子，陰影為表現上下界，總環境步數包含讀數估計與探索。第 590–591 行報告 ISA 在 2s_vs_1sc 走過 160 萬環境步後，較最強基準提升 56%。前句指出同設定的 HMASD，正文未列可重算該百分比的兩個原始值。圖 5c 的消融中，改回全狀態計數的版本未能學成；移除式 (4) 的動作條件後，策略學習較不穩定；移除式 (5) 的動作條件後，找到成功狀態的樣本效率下降。圖 5a–b 比較有無條件化的互資訊熱圖，圖 5d 提供單步獎勵歸屬示例。表 2 以各情境執行 20 萬步的 ISA 總時間為分母，影響範圍計算與信用分配合計在 3m、2s_vs_1sc、8m 分別占 6.41%、6.36%、6.50%，未提供跨方法的絕對耗時。轉移樣本數以表 7 為準，8m、8m_vs_9m、10m_vs_11m 均列 10,000，其餘五項列 2,000。正文第 574 行只將 8m 列為例外，與表 7 不一致。&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;ISA 在策略訓練前，以隨機互動取得的環境轉移資料估計個別動作與逐維狀態變化的 CMI，並以門檻建立 influence scope。§5.1 式 (4) 依當前動作的 influence scope 分配共同目標區段的內在獎勵，並將投影後的個別目標提供給策略與價值函數。§5.2 式 (5) 只在 influence scope 內計算訪問次數，據此形成探索獎勵。兩者分別訓練不同的策略，演算法 1 的後續訓練沿用事先估得的 influence scope。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;隨機環境互動取得的轉移 (s, a, s′)、個別代理的動作、其他代理的動作及各環境狀態維度的變化量。&quot;,
+        &quot;output&quot;: &quot;逐動作、逐狀態維度的 CMI，以及依門檻建立的動作 influence scope、各代理 influence scope、共同區段與個別區段。&quot;,
+        &quot;model&quot;: &quot;ISA 的 Dec-POMDP 環境互動統計估計器。統計來源為外部環境轉移，未讀取策略或價值網路的內部狀態。&quot;,
+        &quot;timing&quot;: &quot;策略訓練前，透過隨機環境互動收集轉移並估計，後續訓練沿用估得的範圍。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §4 式 (1)、Definitions 1–4、演算法 1（L201–253、L264–276、L319–330、L481–496）交代估計與門檻規則。§6 圖 5a–b（L597–611）比較是否以其他代理動作為條件，作者報告加入條件後較能區分動作影響。所有任務使用 δ = 0.3。附錄 B.3 表 7（L990–995）列出 8m、8m_vs_9m、10m_vs_11m 各使用 10,000 筆轉移，其餘五項各使用 2,000 筆。正文 L574 僅將 8m 列為例外，與表 7 不一致，逐任務數值採表 7。2s_vs_1sc 因動作效果延遲，估計時納入後續兩步的狀態變化（L582–587）。&quot;,
+        &quot;missing&quot;: &quot;CMI 衡量動作與環境狀態變化的相依性。依 G04 不屬模型內部統計讀數，缺合格 interpretability readout。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;已發現的成功終止狀態、各代理的 influence scope、共同與個別區段、當前動作及環境轉移。&quot;,
+        &quot;output&quot;: &quot;由全域目標投影出的個別目標，以及依當前動作是否影響共同區段而分配的 goal-conditioned intrinsic reward。&quot;,
+        &quot;model&quot;: &quot;ISA 的 goal-conditioned policy 與 value function，以擴充個別目標輸入的 IPPO 訓練。&quot;,
+        &quot;timing&quot;: &quot;探索取得足夠的成功狀態後，逐 episode 抽取全域目標，逐次環境轉移計算式 (4) 的獎勵並更新策略。所有任務的 goal buffer 門檻 L = 1。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §5、§5.1 式 (2)–(4)、式 (6)–(8) 與演算法 1（L356–373、L374–410、L442–476、L506–516）確認個別目標進入策略及價值函數，式 (4) 的獎勵進入 IPPO 更新。§6 圖 5c（L620–633）顯示取消個別目標分段後，樣本效率下降且學習較不穩定。移除式 (4) 的動作條件判斷後，策略學習亦較不穩定。圖 5d（L638–645）以 8m 的單步案例說明共同獎勵歸屬。附錄 B.3 表 7（L990–996）確認各任務的係數與 L。&quot;,
+        &quot;missing&quot;: &quot;已驗證獎勵分配與策略更新，但決策只依環境 CMI、狀態投影及目標距離，缺由策略或價值網路內部讀數驅動的介入。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;預先估得的 influence scope、當前動作、後繼環境狀態及其共同與個別區段的歷次訪問次數。&quot;,
+        &quot;output&quot;: &quot;限制於 influence scope 的 count-based exploration bonus，以及探索取得並存入 goal buffer 的成功終止狀態。&quot;,
+        &quot;model&quot;: &quot;ISA 的 exploration policy，使用 IPPO 獨立於 goal-conditioned policy 進行訓練。&quot;,
+        &quot;timing&quot;: &quot;完成 influence scope 估計後，在 goal buffer 尚未達門檻時逐次互動更新計數、計算式 (5) 的獎勵及訓練探索策略。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §5.2 式 (5) 與演算法 1（L414–443、L497–505、L515–517）確認依區段計數及動作條件產生探索獎勵。§6 圖 5c 的 2s_vs_1sc 消融（L608–620、L634–637）顯示改用全狀態計數的 ISA w/o influence scope 未能學成，移除式 (5) 的動作條件後，找到成功狀態的樣本效率下降。&quot;,
+        &quot;missing&quot;: &quot;探索獎勵與策略更新均已實作，但 influence scope 與訪問次數來自環境交互資料，缺模型內部讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;SMAC 的 3m、2s_vs_1sc、8m、8m_vs_9m、10m_vs_11m，以及 MPE 的 Navigation、Shooting、Unlock 共八個環境。對照包括 IPPO、QMIX、COMA、MASER、CMAE、FoX、HMASD 與 ISA 消融版本。&quot;,
+        &quot;output&quot;: &quot;跨環境學習曲線、樣本效率比較、獎勵分配與探索消融，以及 ISA 各計算程序占總執行時間的比例。&quot;,
+        &quot;model&quot;: &quot;合作式 MADRL 的 ISA 與比較方法，涵蓋 SMAC 和 MPE。&quot;,
+        &quot;timing&quot;: &quot;完整訓練期間追蹤學習表現，另於三個 SMAC 情境各執行 200,000 步分析時間占比。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §6 圖 3（L548–567、L577–591）使用五個不同亂數種子，陰影表示表現上下界，總環境步數包含 influence scope 估計與探索。作者報告 ISA 在 2s_vs_1sc 經 1,600,000 個環境步後，較最強基準提升 56%，前句指出同設定的 HMASD，正文未列可重算該百分比的兩個原始值。附錄 B.2（L963–967）說明 CMAE 採其原論文報告的表現資料。§6 表 2（L662–688）以各情境 ISA 總執行時間為分母，influence scope 計算與 credit assignment 合計在 3m、2s_vs_1sc、8m 分別占 6.41%、6.36%、6.50%，各由表中兩項百分比相加得出。圖 5c（L612–637）另提供四種消融的學習結果。&quot;,
+        &quot;missing&quot;: &quot;實驗已支持完整方法及其環境統計元件的效果，但沒有以合格模型內部讀數驅動同一介入的設定。表 2 未提供跨方法的絕對耗時比較。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;兩種訓練獎勵均已有明確的決策規則、實際策略更新及基準比較，但決策所依據的 CMI、環境狀態距離與訪問次數均來自外部環境。缺少由受控模型內部計算取得、實際驅動獎勵分配或探索決定的合格 interpretability readout。圖 5 的熱圖與消融支持環境統計的用途，無法補足模型內部讀數。&quot;,
     &quot;missing&quot;: [
-      &quot;scope&quot;
+      &quot;R&quot;
     ],
     &quot;mapping&quot;: [
       {
-        &quot;target&quot;: &quot;read.10&quot;,
-        &quot;relation&quot;: &quot;待裁定&quot;,
-        &quot;reason&quot;: &quot;條件互資訊以逐動作、逐狀態維度的統計量呈現影響範圍，且直接驅動獎勵規則。輸入來自隨機環境互動的動作與狀態變化，原文未讀取策略或價值模型的表徵、參數或輸出。&quot;
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;不符合&quot;,
+        &quot;reason&quot;: &quot;§4 式 (1) 與演算法 1 使用隨機互動收集的動作及逐維環境狀態變化估計 CMI。依個案裁定 #058 與 G04，這項統計未取自模型內部計算，不屬 read.10。&quot;
       },
       {
         &quot;target&quot;: &quot;pi1/threshold gate&quot;,
         &quot;relation&quot;: &quot;操作相符&quot;,
-        &quot;reason&quot;: &quot;互資訊超過固定門檻的維度才進入影響範圍。後續依當前動作的範圍與共同區段是否相交，決定是否計入共同獎勵。&quot;
+        &quot;reason&quot;: &quot;§4 Definition 1 將 CMI 超過門檻 δ 的狀態維度納入 influence scope。§5.1、§5.2 再依當前動作的影響範圍是否與共同區段相交，決定是否計入共同區段的獎勵。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/becomes objective&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;演算法 1 分別將式 (4) 與式 (5) 所得的內在獎勵用於兩種策略的 IPPO 更新。驅動獎勵的統計來源仍不符合正式讀數條件。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/reward / preference signal&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;式 (4) 直接改變 goal-conditioned policy 的個別獎勵，式 (5) 直接改變 exploration policy 的計數獎勵。兩者皆作用於訓練時的 reward signal。&quot;
       },
       {
         &quot;target&quot;: &quot;mech.02&quot;,
-        &quot;label_zh&quot;: &quot;訓練目標介入&quot;,
-        &quot;description_zh&quot;: &quot;讀數或由讀數決定的項目進入被最佳化的訓練損失或獎勵。&quot;,
-        &quot;relation&quot;: &quot;讀數資格成立時相符&quot;,
-        &quot;reason&quot;: &quot;式 (4) 改變目標條件策略的內在獎勵，式 (5) 改變探索策略的計數獎勵。演算法 1 分別以兩種獎勵執行 IPPO 更新。&quot;
+        &quot;relation&quot;: &quot;訓練介入形式相符&quot;,
+        &quot;reason&quot;: &quot;§5 與演算法 1 確認兩種獎勵分別進入 IPPO 訓練，符合 train-objective 的寫入形式。依 G04，缺少合格模型讀數，無法成立正式 loop。&quot;
       }
     ],
     &quot;roles&quot;: [
-      &quot;R&quot;,
       &quot;π&quot;,
       &quot;U&quot;,
       &quot;M&quot;,
@@ -43,9 +84,19 @@
     ],
     &quot;evidence&quot;: [
       {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Reinforcement Learning Journal 2026&quot;
+      },
+      {
         &quot;line_start&quot;: 7,
         &quot;line_end&quot;: 7,
         &quot;quote&quot;: &quot;Credit Assignment and Focused Exploration for&quot;
+      },
+      {
+        &quot;line_start&quot;: 8,
+        &quot;line_end&quot;: 8,
+        &quot;quote&quot;: &quot;Sparse-reward Multi-agent Deep Reinforcement&quot;
       },
       {
         &quot;line_start&quot;: 50,
@@ -53,9 +104,34 @@
         &quot;quote&quot;: &quot;arXiv:2505.08630v2  [cs.LG]  1 Aug 2026&quot;
       },
       {
-        &quot;line_start&quot;: 206,
-        &quot;line_end&quot;: 206,
-        &quot;quote&quot;: &quot;use the value of this mutual information to quantify the influence&quot;
+        &quot;line_start&quot;: 202,
+        &quot;line_end&quot;: 202,
+        &quot;quote&quot;: &quot;we measure the mutual dependence between the execution of action ai and the state change&quot;
+      },
+      {
+        &quot;line_start&quot;: 203,
+        &quot;line_end&quot;: 203,
+        &quot;quote&quot;: &quot;∆sk on dimension k (∆sk = s′k − sk where sk and s′k represent the k dimension of current and&quot;
+      },
+      {
+        &quot;line_start&quot;: 210,
+        &quot;line_end&quot;: 210,
+        &quot;quote&quot;: &quot;I(∆sk; ai|a−i) = E˜a−i [I(∆sk; ai|a−i = ˜a−i)] (1)&quot;
+      },
+      {
+        &quot;line_start&quot;: 246,
+        &quot;line_end&quot;: 246,
+        &quot;quote&quot;: &quot;D(ai) = {k|I(∆sk; ai|a−i) &gt; δ, s, s′ ∈ S}&quot;
+      },
+      {
+        &quot;line_start&quot;: 283,
+        &quot;line_end&quot;: 283,
+        &quot;quote&quot;: &quot;the environment that have mutual dependence with (and influenced by) the actions of agent i.&quot;
+      },
+      {
+        &quot;line_start&quot;: 371,
+        &quot;line_end&quot;: 371,
+        &quot;quote&quot;: &quot;The individual goal is input to the policy πi and for computing the goal-conditioned reward to&quot;
       },
       {
         &quot;line_start&quot;: 408,
@@ -63,9 +139,14 @@
         &quot;quote&quot;: &quot;Equ. (4) distributes rewards&quot;
       },
       {
+        &quot;line_start&quot;: 409,
+        &quot;line_end&quot;: 409,
+        &quot;quote&quot;: &quot;based on the influence of actions.&quot;
+      },
+      {
         &quot;line_start&quot;: 419,
         &quot;line_end&quot;: 419,
-        &quot;quote&quot;: &quot;ISA counts only the segments of the state&quot;
+        &quot;quote&quot;: &quot;ISA counts only the segments of the state that individual agents can influence&quot;
       },
       {
         &quot;line_start&quot;: 438,
@@ -73,9 +154,54 @@
         &quot;quote&quot;: &quot;scope will be computed in Lines 2∼14 before training.&quot;
       },
       {
+        &quot;line_start&quot;: 443,
+        &quot;line_end&quot;: 443,
+        &quot;quote&quot;: &quot;to train {πe i }i∈I and {πi}i∈I separately with their corresponding rewards.&quot;
+      },
+      {
+        &quot;line_start&quot;: 486,
+        &quot;line_end&quot;: 486,
+        &quot;quote&quot;: &quot;Collect transitions with random ai and fixed a−i&quot;
+      },
+      {
+        &quot;line_start&quot;: 492,
+        &quot;line_end&quot;: 492,
+        &quot;quote&quot;: &quot;Estimate I(∆sk ; a|a−i) by Equation (1) with N collected transitions&quot;
+      },
+      {
+        &quot;line_start&quot;: 504,
+        &quot;line_end&quot;: 504,
+        &quot;quote&quot;: &quot;Update πe i , ∀i ∈ I with IPPO loss and Ri+(s, ai, s′) + β2r&quot;
+      },
+      {
+        &quot;line_start&quot;: 512,
+        &quot;line_end&quot;: 512,
+        &quot;quote&quot;: &quot;Update πi, ∀i ∈ I with IPPO loss and Ri(s, ai, s′|gi) + α2r&quot;
+      },
+      {
+        &quot;line_start&quot;: 571,
+        &quot;line_end&quot;: 571,
+        &quot;quote&quot;: &quot;We set δ = 0.3 in all tasks&quot;
+      },
+      {
+        &quot;line_start&quot;: 574,
+        &quot;line_end&quot;: 574,
+        &quot;quote&quot;: &quot;number of transitions to calculate influence scopes is 10,000 in 8m and 2,000 in other environments.&quot;
+      },
+      {
+        &quot;line_start&quot;: 579,
+        &quot;line_end&quot;: 579,
+        &quot;quote&quot;: &quot;the upper and lower bounds of the performance with 5 runs using different random&quot;
+      },
+      {
         &quot;line_start&quot;: 580,
         &quot;line_end&quot;: 580,
-        &quot;quote&quot;: &quot;all environment interactions of ISA are counted&quot;
+        &quot;quote&quot;: &quot;all environment interactions of ISA are counted in the total training&quot;
+      },
+      {
+        &quot;line_start&quot;: 590,
+        &quot;line_end&quot;: 590,
+        &quot;quote&quot;: &quot;outperforms the state-of-the-art method HMASD under same settings. In particular, on 2s_vs_1sc,&quot;
       },
       {
         &quot;line_start&quot;: 591,
@@ -83,9 +209,44 @@
         &quot;quote&quot;: &quot;ISA achieves a 56% improvement over the strongest baseline after 1.6M environment steps.&quot;
       },
       {
+        &quot;line_start&quot;: 603,
+        &quot;line_end&quot;: 603,
+        &quot;quote&quot;: &quot;distinguished more clear when conditioned on a−i.&quot;
+      },
+      {
+        &quot;line_start&quot;: 619,
+        &quot;line_end&quot;: 619,
+        &quot;quote&quot;: &quot;which fails to learn due&quot;
+      },
+      {
+        &quot;line_start&quot;: 632,
+        &quot;line_end&quot;: 632,
+        &quot;quote&quot;: &quot;which shows instability of pol-&quot;
+      },
+      {
         &quot;line_start&quot;: 636,
         &quot;line_end&quot;: 636,
         &quot;quote&quot;: &quot;lower sample efficiency to find the success states&quot;
+      },
+      {
+        &quot;line_start&quot;: 663,
+        &quot;line_end&quot;: 663,
+        &quot;quote&quot;: &quot;Influence scope 3.71% 3.67% 3.74%&quot;
+      },
+      {
+        &quot;line_start&quot;: 665,
+        &quot;line_end&quot;: 665,
+        &quot;quote&quot;: &quot;Credit assignment 2.70% 2.69% 2.76%&quot;
+      },
+      {
+        &quot;line_start&quot;: 668,
+        &quot;line_end&quot;: 668,
+        &quot;quote&quot;: &quot;running 0.2M steps for ISA in three sce-&quot;
+      },
+      {
+        &quot;line_start&quot;: 990,
+        &quot;line_end&quot;: 990,
+        &quot;quote&quot;: &quot;3m 2s_vs_1sc 8m 8m_vs_9m 10m_vs_11m Navigation Shooting Unlock&quot;
       },
       {
         &quot;line_start&quot;: 995,
@@ -93,11 +254,11 @@
         &quot;quote&quot;: &quot;N 2,000 2,000 10,000 10,000 10,000 2,000 2,000 2,000&quot;
       }
     ],
-    &quot;reason&quot;: &quot;書目與正文的 arXiv 識別碼同為 2505.08630。所附 v2 正文題名為《Credit Assignment and Focused Exploration for Sparse-reward Multi-agent Deep Reinforcement Learning》，與輸入書目的 2025 年題名不同。第 50 行確認 v2 於 2026-08-01 公開，首頁標示 Reinforcement Learning Journal 2026。所附資料未確認 v1 的確切公開日期或期刊正式出版紀錄。正文已交代條件互資訊如何決定兩種訓練獎勵，並分別提供消融。正式資格取決於 v6 是否涵蓋直接從環境轉移資料取得的影響讀數。&quot;,
+    &quot;reason&quot;: &quot;書目與正文的 arXiv 識別碼均為 2505.08630。輸入書目題名為《Credit Assignment and Efficient Exploration based on Influence Scope in Multi-agent Reinforcement Learning》，所附 v2 正文題名為《Credit Assignment and Focused Exploration for Sparse-reward Multi-agent Deep Reinforcement Learning》。書目所載首次公開年為 2025，符合年份門檻。正文首頁確認 arXiv v2 日期為 2026-08-01，並標示 Reinforcement Learning Journal 2026，所附資料未確認 v1 確切公開日期或期刊正式出版紀錄。依個案裁定 #058 與 G04，ISA 直接由隨機環境互動的狀態轉移及動作估計 conditional mutual information（CMI），屬環境動力學統計，未讀取策略網路或價值網路的內部表徵、參數或其他合格模型訊號。§5.1 的 credit assignment 與 §5.2 的 focused exploration 均使用此環境統計決定訓練獎勵，兩者均缺合格 interpretability readout，故記 criterion-1。保留可重用的影響範圍估計、獎勵分配、探索策略及實驗對照元件，列為 candidate。&quot;,
     &quot;source_url&quot;: &quot;https://arxiv.org/abs/2505.08630v2&quot;,
     &quot;source_sha256&quot;: &quot;0103b6e7fad3eaa4a7ccf83398447d7e278675f4f6d0acbc660144e3aa6ba5c2&quot;,
     &quot;source_version&quot;: &quot;https://arxiv.org/abs/2505.08630v2&quot;,
-    &quot;research_purpose&quot;: &quot;在稀疏獎勵的合作式多代理強化學習中，依動作對狀態維度的影響分配個別獎勵，並縮小各代理的探索範圍，提高發現成功狀態與學習合作策略的樣本效率。&quot;,
+    &quot;research_purpose&quot;: &quot;在稀疏獎勵的合作式 multi-agent reinforcement learning 中，依動作對環境狀態維度的影響分配個別獎勵，並縮小各代理的探索範圍，提高發現成功狀態與學習合作策略的樣本效率。&quot;,
     &quot;proposals&quot;: []
   }
-}</pre><p><a href="../class-read.10.html">查有 read.10 · 模型內部統計量 的正式 loop</a></p></main></html>
+}</pre></main></html>

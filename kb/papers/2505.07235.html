@@ -2,40 +2,93 @@
   &quot;id&quot;: &quot;2505.07235&quot;,
   &quot;title&quot;: &quot;Multi-band Frequency Reconstruction for Neural Psychoacoustic Coding&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2505.07235&quot;,
-  &quot;status&quot;: &quot;待規則裁定&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
   &quot;source_note&quot;: &quot;&quot;,
   &quot;review&quot;: {
     &quot;id&quot;: &quot;2505.07235&quot;,
-    &quot;status&quot;: &quot;rule_pending&quot;,
-    &quot;component&quot;: &quot;§3.1 圖 1 的潛在頻帶分解、最近碼本向量選擇及跨階段殘差傳遞。§3.4 的 commitment loss 與鑑別器 L1 特徵匹配損失提供可定位的訓練寫入。§4.2 與附錄 E 另提供語音內容、說話者特徵及碼本重建的診斷比較。&quot;,
-    &quot;gap&quot;: &quot;心理聲學研究用於事先指定相對頻帶，原文未描述由單筆音訊的感知熵動態分配位元。圖 1 已顯示量化後的殘差傳給下一階段，閉合度須在讀數資格裁定後判定。§3.4 明列鑑別器與 L1 特徵匹配損失，未列比較哪些中間層。附錄 C 表 7 比較完整多頻帶量化與 vanilla RVQ，未單獨替換讀數選出的對象，也未單獨驗證特徵匹配。LibriTTS test-clean 的預設 PESQ 為 2.996 對 2.856，12.5 Hz 為 2.360 對 2.260。IEMOCAP 的 12.5 Hz MUFFIN 在正文表 2 的 UTMOS／ViSQOL 為 2.019／3.376，附錄表 7 則為 2.026／3.612。表 6 比較採用不同 codec 的 VALL-E 系統，附錄 F.2 另報 12.5 Hz 設定與公開 VALL-E 設定整合不佳。&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;MUFFIN 的 MBS-RVQ、固定頻帶分解、最近碼本向量選擇、跨階段殘差傳遞、commitment loss、GAN feature matching loss，以及逐碼本語音內容與說話者特徵診斷、音訊重建和 zero-shot TTS 評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;24 kHz 音訊經全卷積 encoder 產生的 latent representation、預設相對頻帶及各階段碼本。&quot;,
+        &quot;output&quot;: &quot;經 FFT 分頻、inverse FFT、最近碼本向量量化後的離散聲學代碼，以及傳給後續量化階段的殘差。&quot;,
+        &quot;model&quot;: &quot;MUFFIN 全卷積 autoencoder 的 MBS-RVQ。預設 75 Hz、25 Hz 與 12.5 Hz 設定的降採樣倍率分別為 320、960、1920，分別產生每秒 300、150、100 個 token。&quot;,
+        &quot;timing&quot;: &quot;訓練與推論的 encoder 前向計算期間，依固定頻帶順序量化。訓練期間使用 EMA 更新碼本。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1 圖 1、§3.4、§4 與附錄 G（L221–250、L420–431、L458–483、L1431–1444）。預設頻帶為 0–18.75 Hz、18.75–37.5 Hz、37.5–75 Hz。兩種高壓縮設定維持相對頻帶比例 4:2:1，分別使用六層與八層 vector quantization。附錄 C 表 7（L1275–1282）在 LibriTTS test-clean 上，預設 MUFFIN 與 Vanilla-RVQ 的 PESQ 分別為 2.996、2.856，12.5 Hz 時分別為 2.360、2.260。&quot;,
+        &quot;missing&quot;: &quot;依 G06 與個案 #054，最近鄰距離、碼本選擇及殘差傳遞屬 T18 原生量化運算。未見獨立解釋讀數決定頻帶、碼本或量化預算。表 7 未提供 25 Hz 的 Vanilla-RVQ 配對結果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;原始與重建音訊的 mel-spectrogram、GAN discriminator 特徵，以及各頻帶的 encoder 輸出與量化向量。&quot;,
+        &quot;output&quot;: &quot;多尺度 mel-spectrogram reconstruction loss、HingeGAN adversarial loss、L1 feature matching loss 與 MBS-RVQ commitment loss。&quot;,
+        &quot;model&quot;: &quot;MUFFIN encoder、decoder、碼本及 MS-STFT、MPD、MSD 三種 discriminator。&quot;,
+        &quot;timing&quot;: &quot;訓練期間計算損失並進行反向傳播。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.4（L397–431）明列三種 discriminator、L1 feature matching loss 與分頻帶 commitment loss。§4.1 表 1（L568–578）報告完整訓練方法在 LibriTTS test-clean 上的結果，預設 MUFFIN 的 PESQ 為 2.996，使用相同資料重新訓練的 HiFi-Codec 為 2.712。&quot;,
+        &quot;missing&quot;: &quot;依 G06 與個案 #053，常規 GAN feature matching loss 未提供獨立解釋定位或選擇決策。原文未列出實際配對的 discriminator 中間層，也未報告單獨移除或替換 feature matching loss 的效果。commitment loss 直接約束量化誤差，同樣缺合格讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;LibriSpeech test-clean 的 2,620 筆語音、個別碼本及不同碼本組合重建的音訊。&quot;,
+        &quot;output&quot;: &quot;各碼本與完整碼本的 WER、STOI，以及逐步加入碼本的 WER 變化。&quot;,
+        &quot;model&quot;: &quot;MUFFIN、vanilla RVQ、HiFi-Codec、DAC、Encodec，採用預訓練 Whisper-large V3 評估語音辨識結果。&quot;,
+        &quot;timing&quot;: &quot;模型訓練完成後，逐碼本解碼並進行離線診斷。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.2 表 5、附錄 E 圖 7（L675–720、L1358–1374）。MUFFIN 完整碼本的 WER 為 2.67、STOI 為 0.940，vanilla RVQ 分別為 2.72、0.930。MUFFIN 單用 Codebook 1 時為 70.3、0.644，合用 Codebooks 1 和 2 時為 19.2、0.729。&quot;,
+        &quot;missing&quot;: &quot;固定碼本組合的比較用於辨識語音內容分布。依 G10，這些診斷結果未被用來決定後續介入，亦未驗證依診斷選擇碼本的交付效果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;VoxCeleb 六位說話者的 600 個語音檔及各碼本的 latent features，另包含 LibriSpeech 語音的重建範例。&quot;,
+        &quot;output&quot;: &quot;經 average pooling 的逐語音向量、t-SNE 群集、逐碼本頻譜圖，以及省略 Codebook 3 後的音高觀察。&quot;,
+        &quot;model&quot;: &quot;MUFFIN 各頻帶碼本及其重建 decoder。&quot;,
+        &quot;timing&quot;: &quot;模型訓練完成後的表徵分析及定性重建實驗。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.2、附錄 E 圖 5–6（L724–759、L1317–1357）。作者觀察到 Codebook 3 的說話者群集區隔較清楚，省略該碼本的重建範例呈現較平坦的音高。附錄 E（L1380–1393）另指出純樂器資訊在 Codebooks 2 和 3 之間的分離較不明顯。&quot;,
+        &quot;missing&quot;: &quot;t-SNE 與表徵統計僅供事後診斷。省略 Codebook 3 的音高效果只有定性展示，缺少資料集層級的說話者屬性控制指標。附錄 F.2 所提的碼本弱監督屬未來研究構想。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;LibriTTS test-clean、test-other、IEMOCAP、GTZAN 與 BBC 音訊及各 codec 的重建結果。&quot;,
+        &quot;output&quot;: &quot;STFT、MEL、PESQ、STOI、UTMOS、ViSQOL、F0CORR 等適用於不同資料集的重建品質指標，以及編碼成本比較。&quot;,
+        &quot;model&quot;: &quot;MUFFIN 預設 75 Hz、25 Hz、12.5 Hz 三種設定，對照 OPUS、Encodec、DAC、HiFi-Codec，語音評測另含 Mimi。&quot;,
+        &quot;timing&quot;: &quot;模型訓練完成後的跨資料集重建評測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.1 表 1–4、附錄 C 表 7、附錄 G（L522–658、L1275–1292、L1431–1447）。原文以 kB/s 標記三種 MUFFIN 設定的 bandwidth，依序為 2.7、1.35、0.9。LibriTTS test-clean 的 PESQ 依序為 2.996、2.525、2.360，UTMOS 依序為 4.017、4.035、4.074。HiFi-Codec 的 PESQ 與 UTMOS 為 2.712、3.831，Mimi 為 1.715、2.966。GTZAN 上預設 MUFFIN 的 F0CORR 為 0.896，低於 HiFi-Codec 的 0.899。BBC 上預設 MUFFIN 的 ViSQOL 為 4.065，HiFi-Codec 為 4.009。&quot;,
+        &quot;missing&quot;: &quot;已驗證完整 codec 的品質與壓縮成本，缺少由合格讀數驅動介入的比較。IEMOCAP 的 12.5 Hz MUFFIN 在正文表 2 的 UTMOS／ViSQOL 為 2.019／3.376，附錄表 7 則為 2.026／3.612，兩處數值不一致，分別保留。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;LibriTTS 訓練資料、test-clean 的文字與同一說話者另取的語音 prompt，以及不同 codec 產生的聲學代碼。&quot;,
+        &quot;output&quot;: &quot;zero-shot TTS 合成語音及 WER、MOS、S-MOS、SECS 評測結果。&quot;,
+        &quot;model&quot;: &quot;分別搭配 MUFFIN、Encodec、HiFi-Codec 的 VALL-E 系統。&quot;,
+        &quot;timing&quot;: &quot;使用各 codec 表徵訓練 VALL-E，於推論後評估合成語音。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.3 表 6、附錄 F（L760–802、L1394–1414）。VALL-E 搭配 MUFFIN、Encodec、HiFi-Codec 的 WER 分別為 12.20%、21.05%、32.35%。MUFFIN 的 MOS 為 4.18 ± 0.278，S-MOS 為 4.19 ± 0.288，兩者均採 95% 信賴區間，SECS 為 0.6099。附錄 F.2 另報 12.5 Hz MUFFIN 與公開 VALL-E 設定整合不佳，輸出雜訊降低語音清晰度。&quot;,
+        &quot;missing&quot;: &quot;表 6 比較不同 codec 的完整 VALL-E 系統，未由碼本診斷讀數決定介入，也未標明該表 MUFFIN 的 frame rate。附錄 F.2 的 12.5 Hz 整合問題未提供獨立量化結果，不能將表 6 的數據歸給該設定。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;主要設定缺少獨立於量化器原生運算及常規特徵對齊的合格讀數。心理聲學研究用於事先指定相對頻帶，原文未描述依單筆音訊的 perceptual entropy 動態分配位元。逐碼本 WER、STOI 與 t-SNE 分析未進一步驅動模型介入。附錄 C 表 7 比較完整 MBS-RVQ 與 vanilla RVQ，未隔離合格讀數所驅動的決策效果，也未單獨驗證 feature matching loss。&quot;,
     &quot;missing&quot;: [
       &quot;R&quot;,
+      &quot;pi&quot;,
+      &quot;U&quot;,
       &quot;E&quot;
     ],
     &quot;mapping&quot;: [
       {
         &quot;target&quot;: &quot;read.10&quot;,
-        &quot;relation&quot;: &quot;待裁定&quot;,
-        &quot;label_zh&quot;: &quot;模型內部統計量&quot;,
-        &quot;description_zh&quot;: &quot;由模型內部表徵計算的數值，例如距離或其他彙總統計。&quot;,
-        &quot;reason&quot;: &quot;最近碼本距離由頻帶內的模型表徵計算且決定量化向量。鑑別器特徵匹配也以內部表徵差異形成損失。兩者各自涉及 §3 T11 的適用界線。&quot;
+        &quot;relation&quot;: &quot;僅診斷元件相符&quot;,
+        &quot;reason&quot;: &quot;§4.2 與附錄 E 對各碼本的 latent features 進行 average pooling 和 t-SNE 分析，可對照內部表徵統計。這些分析未驅動後續介入。依 G06，RVQ 最近鄰距離及 GAN 常規 feature matching loss 均不列為 read.10。&quot;
       },
       {
         &quot;target&quot;: &quot;U2/quantize&quot;,
         &quot;relation&quot;: &quot;操作相符&quot;,
         &quot;label_zh&quot;: &quot;量化&quot;,
-        &quot;description_zh&quot;: &quot;把連續表徵映射至離散碼本中的向量。&quot;,
-        &quot;reason&quot;: &quot;§3.1 與 §3.4 明示以最近碼本向量量化各頻帶。若獨立讀數資格成立，推論時直接作用的位置為編碼器的中間表徵。&quot;
+        &quot;description_zh&quot;: &quot;將連續數值或向量映射至有限的離散表示。本篇將各頻帶的連續表徵映射至最近的碼本向量。&quot;,
+        &quot;reason&quot;: &quot;§3.1 與 §3.4 明示各頻帶的 encoder 表徵映射至最近碼本向量。量化操作可重用，但向量選擇屬量化器原生運算，缺少獨立讀數驅動的介入決策。&quot;
       },
       {
         &quot;target&quot;: &quot;M2/loss term&quot;,
-        &quot;relation&quot;: &quot;條件式對照&quot;,
-        &quot;label_zh&quot;: &quot;損失項&quot;,
-        &quot;description_zh&quot;: &quot;讀數或由讀數決定的量直接進入以梯度最小化的輔助損失。&quot;,
-        &quot;reason&quot;: &quot;若特徵匹配差異或碼本距離符合讀數定義，§3.4 所述的直接寫入面為相應的訓練損失項。&quot;
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;§3.4 的 L1 feature matching loss 與 commitment loss 均作用於訓練目標。依個案裁定，這些常規對齊及量化損失未包含合格解釋讀數，不能據此建立正式訓練迴路。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/ablate&quot;,
+        &quot;relation&quot;: &quot;診斷操作相符&quot;,
+        &quot;reason&quot;: &quot;§4.2 表 5 與附錄 E 比較個別碼本、碼本組合及完整碼本的重建結果，用以分析各碼本承載的語音資訊。依 G10，這類保真度與功能診斷未形成讀數驅動的改善或控制迴路。&quot;
       }
     ],
     &quot;roles&quot;: [
@@ -47,6 +100,11 @@
       &quot;V&quot;
     ],
     &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Multi-band Frequency Reconstruction for Neural Psychoacoustic Coding&quot;
+      },
       {
         &quot;line_start&quot;: 45,
         &quot;line_end&quot;: 45,
@@ -68,6 +126,16 @@
         &quot;quote&quot;: &quot;latent space using its latent features&quot;
       },
       {
+        &quot;line_start&quot;: 236,
+        &quot;line_end&quot;: 236,
+        &quot;quote&quot;: &quot;0 to 18.75 Hz, 18.75 to 37.5 Hz, and 37.5&quot;
+      },
+      {
+        &quot;line_start&quot;: 413,
+        &quot;line_end&quot;: 413,
+        &quot;quote&quot;: &quot;We use three discriminators&quot;
+      },
+      {
         &quot;line_start&quot;: 419,
         &quot;line_end&quot;: 419,
         &quot;quote&quot;: &quot;L1 feature matching loss&quot;
@@ -76,6 +144,81 @@
         &quot;line_start&quot;: 427,
         &quot;line_end&quot;: 427,
         &quot;quote&quot;: &quot;mapped to the nearest codebook&quot;
+      },
+      {
+        &quot;line_start&quot;: 430,
+        &quot;line_end&quot;: 430,
+        &quot;quote&quot;: &quot;Lcommit = PK i=1 βi∥z(Bi ) e − z(Bi ) q ∥2&quot;
+      },
+      {
+        &quot;line_start&quot;: 472,
+        &quot;line_end&quot;: 472,
+        &quot;quote&quot;: &quot;maintaining a 4;2;1 frequency ratio relative to&quot;
+      },
+      {
+        &quot;line_start&quot;: 574,
+        &quot;line_end&quot;: 574,
+        &quot;quote&quot;: &quot;HiFi-Codec 1.618 0.765 2.712 0.943 3.831 4.410&quot;
+      },
+      {
+        &quot;line_start&quot;: 576,
+        &quot;line_end&quot;: 576,
+        &quot;quote&quot;: &quot;MUFFIN 1.555 0.692 2.996 0.954 4.017 4.516&quot;
+      },
+      {
+        &quot;line_start&quot;: 577,
+        &quot;line_end&quot;: 577,
+        &quot;quote&quot;: &quot;MUFFIN ▽ 1.626 0.755 2.525 0.937 4.035 4.345&quot;
+      },
+      {
+        &quot;line_start&quot;: 578,
+        &quot;line_end&quot;: 578,
+        &quot;quote&quot;: &quot;MUFFIN ▲ 1.663 0.807 2.360 0.932 4.074 4.225&quot;
+      },
+      {
+        &quot;line_start&quot;: 617,
+        &quot;line_end&quot;: 617,
+        &quot;quote&quot;: &quot;MUFFIN ▲ 1.429 0.754 1.726 0.723 2.019 3.376&quot;
+      },
+      {
+        &quot;line_start&quot;: 700,
+        &quot;line_end&quot;: 700,
+        &quot;quote&quot;: &quot;All 2.67 0.940 2.72 0.930 3.00 0.919 3.53 0.901 3.15 0.900&quot;
+      },
+      {
+        &quot;line_start&quot;: 701,
+        &quot;line_end&quot;: 701,
+        &quot;quote&quot;: &quot;Code 1 70.3 0.644 75.6 0.702&quot;
+      },
+      {
+        &quot;line_start&quot;: 720,
+        &quot;line_end&quot;: 720,
+        &quot;quote&quot;: &quot;2 together achieve an STOI of 0.729 and WER of 19.2.&quot;
+      },
+      {
+        &quot;line_start&quot;: 732,
+        &quot;line_end&quot;: 732,
+        &quot;quote&quot;: &quot;from each codebook and then average-pooled&quot;
+      },
+      {
+        &quot;line_start&quot;: 744,
+        &quot;line_end&quot;: 744,
+        &quot;quote&quot;: &quot;Codebook 3, in contrast, shows well-separated&quot;
+      },
+      {
+        &quot;line_start&quot;: 774,
+        &quot;line_end&quot;: 774,
+        &quot;quote&quot;: &quot;VALL-E w/ Encodec 21.05 3.91 ± 0.287 3.70 ± 0.368 0.5914&quot;
+      },
+      {
+        &quot;line_start&quot;: 775,
+        &quot;line_end&quot;: 775,
+        &quot;quote&quot;: &quot;VALL-E w/ HiFi-Codec 32.35 4.00 ± 0.532 4.04 ± 0.333 0.5874&quot;
+      },
+      {
+        &quot;line_start&quot;: 776,
+        &quot;line_end&quot;: 776,
+        &quot;quote&quot;: &quot;VALL-E w/ MUFFIN 12.20 4.18 ± 0.278 4.19 ± 0.288 0.6099&quot;
       },
       {
         &quot;line_start&quot;: 1279,
@@ -88,16 +231,46 @@
         &quot;quote&quot;: &quot;Vanilla-RVQ 1.627 0.768 2.856 0.940 3.875 4.328&quot;
       },
       {
+        &quot;line_start&quot;: 1281,
+        &quot;line_end&quot;: 1281,
+        &quot;quote&quot;: &quot;MUFFIN (12.5 Hz) 1.663 0.807 2.360 0.932 4.074 4.225&quot;
+      },
+      {
+        &quot;line_start&quot;: 1282,
+        &quot;line_end&quot;: 1282,
+        &quot;quote&quot;: &quot;Vanilla-RVQ (12.5 Hz) 1.755 0.879 2.260 0.924 3.785 4.017&quot;
+      },
+      {
+        &quot;line_start&quot;: 1291,
+        &quot;line_end&quot;: 1291,
+        &quot;quote&quot;: &quot;MUFFIN (12.5 Hz) 1.429 0.754 1.726 0.723 2.026 3.612&quot;
+      },
+      {
+        &quot;line_start&quot;: 1320,
+        &quot;line_end&quot;: 1320,
+        &quot;quote&quot;: &quot;band split follows the relative logarithmic scale of the latent sampling rate&quot;
+      },
+      {
+        &quot;line_start&quot;: 1345,
+        &quot;line_end&quot;: 1345,
+        &quot;quote&quot;: &quot;excluding Codebook 3, is bound to a uniformly flat pitch&quot;
+      },
+      {
         &quot;line_start&quot;: 1403,
         &quot;line_end&quot;: 1403,
-        &quot;quote&quot;: &quot;did not integrate effectively with&quot;
+        &quot;quote&quot;: &quot;the open-sourced VALL-E configuration did not integrate effectively with&quot;
+      },
+      {
+        &quot;line_start&quot;: 1404,
+        &quot;line_end&quot;: 1404,
+        &quot;quote&quot;: &quot;MUFFIN operating at a 12.5 Hz sampling rate.&quot;
       }
     ],
-    &quot;reason&quot;: &quot;書目題名與正文相符。arXiv v1 於 2025 年 5 月 12 日首次公開，符合年份條件。首頁列有 ICML 與 PMLR 267（2025）的出版資訊，所附材料未提供獨立出版來源供核對，也未見撤稿註記。預設、25 Hz 與 12.5 Hz 設定共用多頻帶殘差向量量化流程，原文所列差異為降採樣率、量化層數及訓練設定。正式判定仍涉及兩項規則分界，分別是量化器的距離與殘差是否為獨立讀數，以及共同訓練的鑑別器特徵匹配是否構成讀數寫入。&quot;,
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。arXiv v1 於 2025 年 5 月 12 日首次公開，符合年份條件。首頁列有 ICML 與 PMLR 267（2025）的出版資訊，所附材料未提供獨立出版來源供核對，未見撤稿註記。預設 75 Hz、25 Hz 與 12.5 Hz 設定共用固定相對頻帶的 MBS-RVQ 流程。依 G06 與個案 #054，最近碼本向量選擇及跨階段殘差傳遞屬 RVQ 原生運算，適用 T18。依 G06 與個案 #053，§3.4 的 GAN L1 feature matching loss 屬常規特徵對齊，未以獨立解釋讀數定位或選擇介入對象。commitment loss 同樣直接約束量化誤差。三種設定均缺合格 interpretability readout，記 criterion-1。§4.2 與附錄 E 的碼本分析屬事後診斷，未據此改變主要模型的控制決策。多頻帶量化、碼本診斷及跨任務評測具有具體可重用價值，因此列為候選。&quot;,
     &quot;source_url&quot;: &quot;https://arxiv.org/abs/2505.07235v1&quot;,
     &quot;source_sha256&quot;: &quot;950f6adb88e51fc6f7cfb0ae90ac630eb062ecc544a69b9a25b7db276641812a&quot;,
     &quot;source_version&quot;: &quot;https://arxiv.org/abs/2505.07235v1&quot;,
-    &quot;research_purpose&quot;: &quot;降低語音、音樂與環境音的編碼傳輸成本，同時維持重建保真度與感知品質，並評估聲學代碼用於零樣本文字轉語音的表現。&quot;,
+    &quot;research_purpose&quot;: &quot;降低語音、音樂與環境音的編碼傳輸成本，同時維持重建保真度與感知品質，分析不同碼本承載的語音內容與說話者特徵，並評估聲學代碼用於 zero-shot TTS 的表現。&quot;,
     &quot;proposals&quot;: []
   }
 }</pre><p><a href="../class-read.10.html">查有 read.10 · 模型內部統計量 的正式 loop</a></p></main></html>
