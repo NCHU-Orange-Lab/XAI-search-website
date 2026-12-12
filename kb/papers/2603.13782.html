@@ -2,7 +2,7 @@
   &quot;id&quot;: &quot;2603.13782&quot;,
   &quot;title&quot;: &quot;Your Vision-Language-Action Model Already Has Attention Heads For Path Deviation Detection&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2603.13782&quot;,
-  &quot;status&quot;: &quot;待規則裁定&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;excluded&quot;,
   &quot;history&quot;: [
     {
@@ -14,27 +14,43 @@
   &quot;source_note&quot;: &quot;Navigation-head attention entropy (Sec. 3.3-3.4, Eq. 5) triggers an RL rollback, but only detection is quantified (Tables 2, 4) and the RL policy standalone (Fig. 8); recovery is shown only qualitatively (Fig. 9, 18), no navigation-success comparison.&quot;,
   &quot;review&quot;: {
     &quot;id&quot;: &quot;2603.13782&quot;,
-    &quot;status&quot;: &quot;rule_pending&quot;,
-    &quot;component&quot;: &quot;Navigation Heads 的 attention entropy 偵測訊號（式 5）、門檻加 patience 的異常判定、safe checkpoint 保存與 RL rollback 流程，以及 R2R／RxR 上的 path deviation 偵測評測。&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;Navigation Heads 篩選、相對 attention entropy 偵測訊號、門檻與 patience 判定、safe checkpoint 保存、RL rollback，以及 R2R／RxR 偵測評測與獨立 RL 避障評測。&quot;,
     &quot;components&quot;: [
       {
-        &quot;input&quot;: &quot;NaVILA 在 Navigation Heads 上對歷史影像與指令的 attention 分布&quot;,
-        &quot;output&quot;: &quot;相對 entropy 分數 R_t 與 N→A 異常判定&quot;,
-        &quot;model&quot;: &quot;NaVILA（8B VLA），VLN-CE R2R／RxR 與實機&quot;,
-        &quot;timing&quot;: &quot;推論期逐步&quot;,
-        &quot;verified&quot;: &quot;偵測表現（表 2、表 4）&quot;,
-        &quot;missing&quot;: &quot;rollback 後的量化改善&quot;
+        &quot;input&quot;: &quot;NaVILA 的歷史影像與指令之間的 attention 分布，以及依參考路徑進度建立的正常與異常階段標籤。&quot;,
+        &quot;output&quot;: &quot;依時空對齊分數初選、再依 Cohen’s d 排序的 Navigation Heads，以及逐步計算的相對 entropy 分數 R_t。&quot;,
+        &quot;model&quot;: &quot;凍結的 NaVILA 8B VLA，使用 VLN-CE R2R／RxR 導航資料。&quot;,
+        &quot;timing&quot;: &quot;於各資料集的訓練集離線選定 heads 與偵測參數，推論時逐步讀取 attention。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2–3.4、式 1–5、§4.2、圖 6–7、表 2、附錄 A 表 4（L81–133、L201–282、L758–795）。R2R Val-Seen 的 EDR、FER、step-level F1 分別為 44.6%、11.7%、78.3%，Val-Unseen 分別為 41.9%、9.6%、76.4%。Val-Unseen 的 Stagnation 基線分別為 29.6%、5.9%、55.1%，Act.Failure 分別為 1.5%、6.3%、10.4%。RxR Val-Unseen 的 EDR、FER、step-level F1 分別為 32.7%、9.7%、50.3%。&quot;,
+        &quot;missing&quot;: &quot;偵測指標已量化，缺少這些讀數觸發恢復動作後的整合導航成效。&quot;
       },
       {
-        &quot;input&quot;: &quot;異常判定與 safe checkpoint 位姿&quot;,
-        &quot;output&quot;: &quot;RL policy 的速度指令，回到最後正常位置&quot;,
-        &quot;model&quot;: &quot;4.89M 參數 PPO actor-critic&quot;,
-        &quot;timing&quot;: &quot;偵測到異常後&quot;,
-        &quot;verified&quot;: &quot;RL 避障單獨評測（圖 8、表 9）；rollback 僅定性（圖 9、圖 18）&quot;,
-        &quot;missing&quot;: &quot;整合系統的量化成效&quot;
+        &quot;input&quot;: &quot;相對 attention entropy、近期歷史分數與持續超過門檻的步數。&quot;,
+        &quot;output&quot;: &quot;正常或異常狀態判定、持續更新的 safe checkpoint，以及異常時的 rollback 觸發訊號。&quot;,
+        &quot;model&quot;: &quot;NaVILA 內部 attention 監測器及固定規則控制器。&quot;,
+        &quot;timing&quot;: &quot;推論期逐步監測，正常期間保存 checkpoint，連續符合異常條件時觸發恢復。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.4 式 5、§4.2 圖 6–7、附錄 C.1 表 10（L127–133、L270–281、L1121–1129）。R2R 訓練集選定 K=3、W=10、P=9、τ=0.95，訓練集 EDR 為 43.9%、FER 為 9.6%。表 10 確認實機採用相同的時間窗、patience 與門檻。&quot;,
+        &quot;missing&quot;: &quot;未量化門檻觸發後對整體任務成功率的影響，也未比較誤觸發造成的導航損失。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;局部 LiDAR costmap 與相對目標位置。&quot;,
+        &quot;output&quot;: &quot;低階避障及目標追蹤所需的連續速度指令。&quot;,
+        &quot;model&quot;: &quot;以 PPO 訓練的 CNN + MLP actor-critic，約 4.89M 參數。&quot;,
+        &quot;timing&quot;: &quot;於 IsaacLab 訓練及獨立測試，部署時執行低階控制。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.5、§4.3 圖 8、附錄 B.4–B.6 表 8–9（L134–143、L283–318、L943–1065）。圖 8 的 2,048 個獨立 episodes 中，RL policy 平均 SR、CR、TR 為 87.3%、10.6%、2.0%，APF 為 57.4%、7.8%、34.5%，TEB 為 55.4%、37.5%、6.9%。表 9 的 20 m 設定中，RL policy 的 SR 為 83.9%，APF 為 39.3%。附錄 B.6 明示實機獨立避障展示未使用 VLA guidance。&quot;,
+        &quot;missing&quot;: &quot;獨立 RL policy 評測沒有以 Navigation Heads 的異常判定作為實驗條件，無法據此推定整合 rollback 的控制效果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Navigation Heads 的異常判定、最後正常狀態的 safe checkpoint，以及 RL policy 接收的局部環境觀測。&quot;,
+        &quot;output&quot;: &quot;中止錯誤的 VLA 導航軌跡，由 RL policy 引導機器人返回最後正常位置。&quot;,
+        &quot;model&quot;: &quot;NaVILA 8B 與低階 RL policy 整合的導航系統，涵蓋 VLN-CE 模擬與 AgileX Scout 2.0 實機。&quot;,
+        &quot;timing&quot;: &quot;導航推論期間偵測到路徑偏離後，切換至恢復流程。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3 圖 2–3、§4.4 圖 9、附錄 C.3 表 13、附錄 D 圖 18（L68–80、L319–324、L1230–1264、L1324–1330）。圖 9 與圖 18 顯示實際觸發 rollback 並返回正常位置的軌跡案例。表 13 在 Jetson AGX Orin 上各測試 100 次，整合系統平均 VLA 推論時間為 4.022 秒，單獨 NaVILA 為 3.488 秒，NaVILA + Fast-LIVO2 + RL 為 3.971 秒。該表驗證運算成本。&quot;,
+        &quot;missing&quot;: &quot;整合閉環僅有定性恢復案例，未報啟用與停用讀數驅動 rollback 的導航成功率、恢復成功率或碰撞率對照。§5（L327–328）亦將同步 VLA 內部 context 的 active replanning 或 re-prompting 列為後續研究。&quot;
       }
     ],
-    &quot;gap&quot;: &quot;缺整合系統在讀數驅動 rollback 後的量化成效（例如有無 rollback 的導航成功率比較）；作者在限制節亦指出只修正物理軌跡、未同步 VLA 內部 context。&quot;,
+    &quot;gap&quot;: &quot;缺少由 attention entropy 實際觸發 rollback 後，整合系統在相同導航任務下的量化控制結果，例如啟用與停用 rollback 的導航成功率、恢復成功率或碰撞率比較。作者亦指出，僅修正實體軌跡而未同步 VLA 內部 context，可能導致重複錯誤。&quot;,
     &quot;missing&quot;: [
       &quot;E&quot;
     ],
@@ -42,12 +58,22 @@
       {
         &quot;target&quot;: &quot;R1/read.10&quot;,
         &quot;relation&quot;: &quot;操作相符&quot;,
-        &quot;reason&quot;: &quot;§3.4 式 5 對所選 attention heads 的注意力分布取 normalized Shannon entropy，再除以滾動平均，屬模型內部統計量。&quot;
+        &quot;reason&quot;: &quot;§3.4 式 5 對選定的 attention heads 計算 normalized Shannon entropy，再除以先前時間窗的平均值，量測 attention 相對於近期歷史的分散程度，屬模型內部統計量。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.04&quot;,
+        &quot;relation&quot;: &quot;離線篩選元件相符&quot;,
+        &quot;reason&quot;: &quot;§3.3 式 4 以正常與異常階段的 focus sharpness 分布計算各 head 的 Cohen’s d，依群組差異排序選出 Navigation Heads。推論期直接使用所選 heads 的 attention entropy。&quot;
       },
       {
         &quot;target&quot;: &quot;pi1/threshold gate&quot;,
         &quot;relation&quot;: &quot;操作相符&quot;,
-        &quot;reason&quot;: &quot;R_t 超過門檻 τ 連續 P 步才登記異常狀態，屬固定門檻決定。&quot;
+        &quot;reason&quot;: &quot;§3.4 規定相對 entropy 分數連續 P 步超過門檻 τ 才判定異常，據此觸發恢復流程。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/select candidate&quot;,
+        &quot;relation&quot;: &quot;作用方式相近&quot;,
+        &quot;reason&quot;: &quot;偵測到偏離後，系統中止原有 VLA 導航軌跡，改由 RL policy 執行恢復動作，對應推論期切換動作產生者的 output selection。整合控制效果僅有定性展示。&quot;
       }
     ],
     &quot;roles&quot;: [
@@ -60,19 +86,39 @@
     ],
     &quot;evidence&quot;: [
       {
+        &quot;line_start&quot;: 2,
+        &quot;line_end&quot;: 2,
+        &quot;quote&quot;: &quot;Your Vision-Language-Action Model Already Has Attention Heads For Path Deviation Detection&quot;
+      },
+      {
         &quot;line_start&quot;: 11,
         &quot;line_end&quot;: 11,
         &quot;quote&quot;: &quot;arXiv:2603.13782v1 [cs.RO] 14 Mar 2026&quot;
       },
       {
+        &quot;line_start&quot;: 119,
+        &quot;line_end&quot;: 119,
+        &quot;quote&quot;: &quot;This degree of separation for each head $h$ is quantified using Cohen’s $d$&quot;
+      },
+      {
+        &quot;line_start&quot;: 125,
+        &quot;line_end&quot;: 125,
+        &quot;quote&quot;: &quot;we rank the candidate heads by $d(h)$ to form&quot;
+      },
+      {
         &quot;line_start&quot;: 127,
         &quot;line_end&quot;: 127,
-        &quot;quote&quot;: &quot;we compute the mean attention entropy&quot;
+        &quot;quote&quot;: &quot;we compute the mean attention entropy $E_{t}$ at each time step $t$&quot;
       },
       {
         &quot;line_start&quot;: 133,
         &quot;line_end&quot;: 133,
-        &quot;quote&quot;: &quot;consecutive steps. Throughout the normal phase&quot;
+        &quot;quote&quot;: &quot;exceeds a natural threshold $\\tau$ for $P$ consecutive steps.&quot;
+      },
+      {
+        &quot;line_start&quot;: 133,
+        &quot;line_end&quot;: 133,
+        &quot;quote&quot;: &quot;we continuously update a safe checkpoint&quot;
       },
       {
         &quot;line_start&quot;: 207,
@@ -80,9 +126,69 @@
         &quot;quote&quot;: &quot;Performance comparison of training-free anomaly detection on R2R validation splits.&quot;
       },
       {
+        &quot;line_start&quot;: 282,
+        &quot;line_end&quot;: 282,
+        &quot;quote&quot;: &quot;our detector achieves a Gap of 32.2 % and a step-level F1 score of 76.4 %, driven by a substantial improvement in recall (65.1 %).&quot;
+      },
+      {
+        &quot;line_start&quot;: 282,
+        &quot;line_end&quot;: 282,
+        &quot;quote&quot;: &quot;yielding a maximum Gap of only 23.7 % on Val-Unseen.&quot;
+      },
+      {
+        &quot;line_start&quot;: 311,
+        &quot;line_end&quot;: 311,
+        &quot;quote&quot;: &quot;Evaluation of the low-level RL obstacle avoidance policy.&quot;
+      },
+      {
+        &quot;line_start&quot;: 317,
+        &quot;line_end&quot;: 317,
+        &quot;quote&quot;: &quot;attains a relatively high SR (57.4 %) but suffers a severe TR (34.5 %)&quot;
+      },
+      {
+        &quot;line_start&quot;: 317,
+        &quot;line_end&quot;: 317,
+        &quot;quote&quot;: &quot;our RL policy achieves the highest SR (87.3 %)&quot;
+      },
+      {
+        &quot;line_start&quot;: 320,
+        &quot;line_end&quot;: 320,
+        &quot;quote&quot;: &quot;Hallucination-induced path deviation and recovery in VLN-CE simulation.&quot;
+      },
+      {
+        &quot;line_start&quot;: 321,
+        &quot;line_end&quot;: 321,
+        &quot;quote&quot;: &quot;Real-robot visualization of RL-driven recovery from path deviations during VLA navigation.&quot;
+      },
+      {
         &quot;line_start&quot;: 324,
         &quot;line_end&quot;: 324,
         &quot;quote&quot;: &quot;Upon detecting deviations, an RL policy safely executes a trajectory rollback.&quot;
+      },
+      {
+        &quot;line_start&quot;: 328,
+        &quot;line_end&quot;: 328,
+        &quot;quote&quot;: &quot;merely correcting the physical trajectory without synchronizing the VLA model’s internal context can trigger repetitive cognitive errors&quot;
+      },
+      {
+        &quot;line_start&quot;: 760,
+        &quot;line_end&quot;: 760,
+        &quot;quote&quot;: &quot;the proposed module yielded an episode-level EDR of 32.7 % and an FER of 9.7 %&quot;
+      },
+      {
+        &quot;line_start&quot;: 1061,
+        &quot;line_end&quot;: 1061,
+        &quot;quote&quot;: &quot;our policy maintains a Success Rate (SR) of 83.9 % even at the maximum distance&quot;
+      },
+      {
+        &quot;line_start&quot;: 1063,
+        &quot;line_end&quot;: 1063,
+        &quot;quote&quot;: &quot;the standalone RL policy without VLA guidance&quot;
+      },
+      {
+        &quot;line_start&quot;: 1232,
+        &quot;line_end&quot;: 1232,
+        &quot;quote&quot;: &quot;VLA Inference Time Comparison. Evaluated over 100 runs each on the NVIDIA Jetson AGX Orin.&quot;
       },
       {
         &quot;line_start&quot;: 1330,
@@ -90,16 +196,16 @@
         &quot;quote&quot;: &quot;When a path deviation caused by VLA hallucination is detected during navigation, the system aborts the erroneous trajectory.&quot;
       },
       {
-        &quot;line_start&quot;: 328,
-        &quot;line_end&quot;: 328,
-        &quot;quote&quot;: &quot;merely correcting the physical trajectory without synchronizing the VLA model’s internal context can trigger repetitive cognitive errors&quot;
+        &quot;line_start&quot;: 1330,
+        &quot;line_end&quot;: 1330,
+        &quot;quote&quot;: &quot;the robot automatically returns to that point via the shortest path, guided by the obstacle avoidance actions of the RL policy&quot;
       }
     ],
-    &quot;reason&quot;: &quot;書目題名與正文首頁一致，首頁標示 arXiv:2603.13782v1（2026-03-14），符合年份門檻。§3.3–3.4 在凍結的 NaVILA VLA 中選出 Navigation Heads，以其 attention entropy 對滾動平均的比值 R_t 超過門檻 τ 連續 P 步判定 path deviation，並據此觸發 RL policy 執行回到 safe checkpoint 的 rollback。讀數（attention entropy）、決定（門檻）、介入（中止 VLA 軌跡並 rollback）與受影響的輸出（機器人動作）在原文均可定位。量化結果只有偵測表現（表 2、表 4）與 RL policy 單獨避障（圖 8、表 9）；整合後的 rollback 只在模擬與實機以圖 9、圖 18 定性展示，未報導航成功率等改善數字。現行規則要求「可觀察的控制或改善」，且 V2 允許 qualitative only，但 criterion-2 的 S03 句排除只評估讀數離線表現的設定；定性展示實際交付的 rollback 是否足以構成正式 loop，規則未明，交使用者裁定。&quot;,
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致，arXiv:2603.13782v1 首次公開於 2026-03-14，符合年份門檻。所附原文未確認正式出版資訊。§3.3–3.4 從凍結的 NaVILA 選出 Navigation Heads，逐步計算相對 attention entropy，並以門檻及 patience 判定路徑偏離。系統確實依判定中止錯誤軌跡，交由 RL policy 執行 rollback。表 2、表 4 量化偏離偵測，圖 8、表 9 量化獨立 RL policy 的避障能力。圖 9、圖 18 僅定性展示整合後的軌跡恢復，表 13 則只比較推論時間。依個案 #170 與 G10，整合閉環缺少資料集層級的量化控制結果，記 criterion-2，列為候選。&quot;,
     &quot;source_url&quot;: &quot;https://arxiv.org/abs/2603.13782v1&quot;,
     &quot;source_sha256&quot;: &quot;74f3fcff6082311b66967c2c5f2281a49a4335355d9445f2a26c1dc6e8991c4b&quot;,
     &quot;source_version&quot;: &quot;https://arxiv.org/abs/2603.13782v1&quot;,
-    &quot;research_purpose&quot;: &quot;在不訓練額外模組的情況下，即時偵測 VLA 導航模型因視覺推理 hallucination 造成的路徑偏離，並觸發低階 RL policy 回到最後正常位置。&quot;,
+    &quot;research_purpose&quot;: &quot;利用凍結 VLA 內部的 Navigation Heads 即時偵測視覺推理 hallucination 引起的路徑偏離，無須額外訓練偵測器，並透過低階 RL policy 執行避障與軌跡恢復。&quot;,
     &quot;proposals&quot;: []
   }
 }</pre></main></html>
