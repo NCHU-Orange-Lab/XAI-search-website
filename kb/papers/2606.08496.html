@@ -2,7 +2,7 @@
   &quot;id&quot;: &quot;2606.08496&quot;,
   &quot;title&quot;: &quot;SAEExplainer: Interpreting SAE Features with Activation-Guided Preference Optimization&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2606.08496&quot;,
-  &quot;status&quot;: &quot;待規則裁定&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;excluded&quot;,
   &quot;history&quot;: [
     {
@@ -14,27 +14,104 @@
   &quot;source_note&quot;: &quot;Target-LLM SAE activations (Eq. 7) score candidate explanations to build DPO pairs (Sec. 3.3–3.4) for a separate explainer model; the target model is never changed and the goal is explanation quality, not model improvement.&quot;,
   &quot;review&quot;: {
     &quot;id&quot;: &quot;2606.08496&quot;,
-    &quot;status&quot;: &quot;rule_pending&quot;,
-    &quot;component&quot;: &quot;以 target LLM 的 SAE 激活分數為 reward，篩選 explainer 候選解釋並建 DPO 偏好對的閉環訓練流程，以及 Generative Accuracy、Input/Output Score、ΔA 評測。&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;SAE feature 激活讀數、候選解釋評分與偏好對篩選、兩輪 DPO 解釋器訓練、residual stream 特徵向量注入，以及 Generative Accuracy、Input Score、Output Score、ΔA、FSSR 與人工辨識評測。&quot;,
     &quot;components&quot;: [
       {
-        &quot;input&quot;: &quot;explainer 對每個 SAE feature 以高溫產生的 M 個候選解釋；依解釋生成的文字送入 target LLM 取 SAE feature 激活。&quot;,
-        &quot;output&quot;: &quot;每個候選的分數 s(e)（序列上最大激活），經門檻篩選後的正負偏好對。&quot;,
-        &quot;model&quot;: &quot;Target：Gemma-2-9B／Llama-3.1-8B／Gemma-2-27B 與 Gemma Scope／Llama Scope SAE；explainer：對應 -it／-Instruct 版本。&quot;,
-        &quot;timing&quot;: &quot;SFT 後與第一輪 DPO 後，各建一次偏好資料（訓練資料階段）。&quot;,
-        &quot;verified&quot;: &quot;§3.3–3.4（L95–L135）；表 1（L368）報告各 target 上優於基線，9B/27B 與 Llama 皆有；§消融（L433）比較 SFT、DPO1、DPO2。&quot;,
-        &quot;missing&quot;: &quot;規則待裁定：讀數模型與被改動模型是否屬同一系統。&quot;
+        &quot;input&quot;: &quot;SAE decoder 的 feature 向量、含指定 placeholder 的固定指令，以及 Neuronpedia 提供的初始解釋標籤。&quot;,
+        &quot;output&quot;: &quot;經範數匹配的 feature 向量注入 explainer 的 residual stream，產生對應的自然語言特徵解釋。SFT 建立初始解釋能力。&quot;,
+        &quot;model&quot;: &quot;Gemma-2-9B、Gemma-2-27B、Llama-3.1-8B 分別搭配 gemmascope-res-16k、gemmascope-res-131k、llamascope-res-32k。explainer 分別由 gemma-2-9b-it、gemma-2-27b-it、llama-3.1-8b-instruct 初始化。&quot;,
+        &quot;timing&quot;: &quot;SFT 初始化及後續解釋生成的前向計算，在 explainer 第二個 Transformer layer 後注入向量。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §3.1–3.2 式（5）至（6）、§4.1、Limitations（L79–93、L355、L361、L478）確認注入位置、SFT 標籤與同家族模型的維度匹配理由。§4.6 圖 2(a)（L433–434）以 SFT 作為後續兩輪 DPO 的對照。&quot;,
+        &quot;missing&quot;: &quot;介入直接服務於解釋器的特徵解碼。依個案裁定及 G02，缺少對底層任務模型交付行為的控制。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;每個未見 SAE feature 的 6 個候選解釋，以及 Generator LLM 依每個候選解釋合成的 4 筆文字。&quot;,
+        &quot;output&quot;: &quot;對每個候選取其合成文字所引發的最大 SAE 激活分數。依最低激活門檻與相對分數差距篩選有效特徵，再選出最高分正樣本及符合相對差距條件的最高分負樣本。若負樣本集合為空，則選最低分候選。&quot;,
+        &quot;model&quot;: &quot;三組 target LLM 與對應 SAE 提供讀數。各自的 instruction-tuned explainer 產生候選解釋，Generator LLM 合成評分文字。&quot;,
+        &quot;timing&quot;: &quot;SFT 後及第一輪 DPO 後各建構一次偏好資料。第二輪通常重用第一輪的 feature 集合，Gemma-2-27B 第 10 層例外，另抽取 10,000 個新特徵。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §3.3–3.4 式（7）至（10）、附錄 B 表 6（L95–121、L134–135、L746–802）。相對分數差距門檻為 0.1，負樣本相對差距門檻為 0.15。Gemma-2-9B 第 20、31 層的激活門檻分別為 10、15，Llama-3.1-8B 第 15、25 層為 1、5，Gemma-2-27B 第 10、22 層為 50、100。附錄 C.1（L812）比較 2、6、10 個候選，6 個候選時 ΔA 為 29.94。候選數增加時 Generative Accuracy 上升，Output Score 下降。&quot;,
+        &quot;missing&quot;: &quot;讀數與篩選流程均已實作，但所建構的偏好資料僅用於訓練 explainer，沒有進入底層任務模型的訓練或部署決策。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;由激活分數選出的正負解釋偏好對、SFT 初始化的 explainer，以及各輪的 reference model。&quot;,
+        &quot;output&quot;: &quot;第一輪 DPO 更新 explainer，再由更新後的 explainer 重新生成候選並建立第二輪偏好資料，得到最終解釋器。&quot;,
+        &quot;model&quot;: &quot;Gemma-2-9B-it、Gemma-2-27B-it、Llama-3.1-8B-Instruct。兩輪更新均作用於 explainer。&quot;,
+        &quot;timing&quot;: &quot;SFT 完成後依序進行 DPO1 與 DPO2。第一輪以 SFT model 為 reference，第二輪以 DPO1 model 為 reference。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §3.4 式（11）、§4.6 圖 2(a) 與表 5（L123–135、L432–465）。Llama-3.1-8B 第 15 層的 SFT-only 在三項解釋指標均最低。原文報告 DPO1 相較 SFT 的 Generative Accuracy 增幅為 26%，Input Score 與 Output Score 的絕對增幅分別為 20.33 與 5 個百分點。DPO2 的三項指標均進一步提高。表 5 的 1.0 是兩個特徵個例在 DPO2 的 Generative Accuracy，並非資料集整體結果。&quot;,
+        &quot;missing&quot;: &quot;DPO 的回饋與改善完整發生於解釋器工具。依 G02、R14 與 T15，同家族初始化不改變其工具角色，缺少合格的任務模型介入與任務效果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;各 target LLM 每個主要評測層的 300 個未見 feature、不同方法產生的解釋、依解釋合成的文字，以及特徵激活值。&quot;,
+        &quot;output&quot;: &quot;Generative Accuracy、Input Score、Output Score、高低激活平均值及其差距 ΔA。Generative Accuracy 衡量合成句子的最大 token 激活超過該特徵 Neuronpedia 快取最大激活值 50% 的比例。&quot;,
+        &quot;model&quot;: &quot;Gemma-2-9B 第 20、31 層，Llama-3.1-8B 第 15、25 層，Gemma-2-27B 第 10、22 層。比較 Activation Oracles、Neuronpedia、N-pedia w/ Claude、N-pedia w/ GPT-5 與 SAEExplainer。&quot;,
+        &quot;timing&quot;: &quot;解釋器訓練完成後，在未見特徵上評估。Generative Accuracy 使用獨立於偏好資料建構的 prompt，每個解釋生成 10 個測試句子。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §4.1–4.2 表 1、附錄 A.1–A.3 與附錄 B 表 6（L139–368、L664–730、L746–802）。依表 1 的兩層順序，SAEExplainer 的 Generative Accuracy 在 Gemma-2-9B 為 46.13%、54.50%，Llama-3.1-8B 為 58.40%、52.33%，Gemma-2-27B 為 53.63%、26.63%。相同六組的最佳基線均為 N-pedia w/ Claude，分別為 40.00%、49.43%、55.67%、49.67%、44.37%、18.80%。Gemma-2-27B 第 10 層的差距為 9.26 個百分點，ΔA 為 163.56，Claude 對照為 140.32。第 22 層的 Output Score 為 38.33%，低於 GPT-5 的 40.00%。Gemma-2-9B 第 31 層的 Input Score 為 84.33%，低於 Claude 與 GPT-5 各自的 86.33%。&quot;,
+        &quot;missing&quot;: &quot;各項指標量測特徵解釋的忠實度、觸發能力與區辨性，沒有提供 target LLM 任務品質因讀數介入而改善的證據。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;待評估的特徵解釋、放大目標特徵後生成的文字，以及分別放大兩個隨機對照特徵後生成的文字。&quot;,
+        &quot;output&quot;: &quot;由 evaluator LLM 從三組隨機排列的生成文字中辨識匹配解釋的組別，據此計算 Output Score。&quot;,
+        &quot;model&quot;: &quot;target LLM 與對應 SAE，另以 evaluator LLM 執行解釋匹配。&quot;,
+        &quot;timing&quot;: &quot;附錄 A.2 所述的解釋忠實度評測階段。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 附錄 A.2（L695–707）確認以目標特徵和兩個隨機特徵進行對照，並以評審辨識正確與否評估解釋。表 1（L220–285）中，Llama-3.1-8B 第 15 層的 SAEExplainer Output Score 為 76.00%，Neuronpedia 為 69.33%，N-pedia w/ GPT-5 為 70.00%。附錄 E.2 表 9（L885–932）對 GPT-5 的 Output Score 差距為 6.0 個百分點，p = 0.0584，未達 0.05 顯著水準。&quot;,
+        &quot;missing&quot;: &quot;實驗確有暫時改動 target LLM 激活，但僅用於驗證解釋能否辨識特徵對生成的影響。依 G10 與 B01，未驗證以改善交付任務輸出為目的的讀數驅動控制。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Llama-3.1-8B 第 15 層的 2,000 個保留特徵、SAE decoder 向量、解釋 embedding，以及人工評測使用的匿名解釋和成對候選文字。&quot;,
+        &quot;output&quot;: &quot;FSSR、Distant Text Similarity，以及人工辨識真正激活文字的平均答對題數。&quot;,
+        &quot;model&quot;: &quot;Llama-3.1-8B 與 LlamaScope-32K 用於語義區辨分析，Qwen3-Embedding-4B 編碼解釋文字。人工評測比較五種解釋方法。&quot;,
+        &quot;timing&quot;: &quot;解釋生成完成後進行語義區辨分析及人工評測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §4.3 表 3、附錄 A.4–A.5 與附錄 F 表 10（L374–389、L731–744、L933–950）。FSSR 由 Neuronpedia 的 15.92% 降至 SAEExplainer 的 3.74%，Claude 對照為 6.66%。Distant Text Similarity 分別為 0.475、0.383、0.406。三位人工評測者各判斷 50 個特徵，SAEExplainer 平均答對 43.67/50，Claude 為 40.67/50，GPT 為 37.33/50，Activation Oracles 為 31.67/50，Neuronpedia 為 31.00/50。&quot;,
+        &quot;missing&quot;: &quot;人工判斷僅用於衡量解釋的辨識效用，未回寫模型或改變系統處置。語義區辨評測也未驅動後續任務介入。&quot;
       }
     ],
-    &quot;gap&quot;: &quot;R（SAE 激活）、π（依分數選正負樣本）、U（DPO 訓練）與 E（表 1、消融）皆具備；待裁定的是讀數模型（target base）與被改動模型（explainer，由 -it 版本初始化）是否算同一系統，以及以解釋品質為目標的 explainer 訓練是否屬收錄範圍。&quot;,
+    &quot;gap&quot;: &quot;讀數已實際驅動偏好資料建構與 explainer 更新，也有量化的解釋品質改善。欠缺由該讀數驅動、作用於底層任務模型或其交付輸出的介入及相應任務效果。附錄的 steering 僅驗證解釋與特徵行為的一致性，未形成以改善任務行為為目的的控制迴路。&quot;,
     &quot;missing&quot;: [
-      &quot;scope&quot;
+      &quot;scope&quot;,
+      &quot;U&quot;,
+      &quot;E&quot;
     ],
     &quot;mapping&quot;: [
       {
+        &quot;target&quot;: &quot;R1/read.07&quot;,
+        &quot;relation&quot;: &quot;讀數元件相符&quot;,
+        &quot;reason&quot;: &quot;§2.1–2.2 與 §3.3 式（7）直接使用 SAE 稀疏特徵的激活值，對每個候選解釋所引導生成的文字取最大激活值。此讀數符合 sparse dictionary 定義。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/threshold gate&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.3 式（8）以最高候選分數及相對分數差距的門檻判定哪些特徵可納入偏好資料。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.3 式（9）至（10）依激活分數排序，選出最高分候選及符合相對差距條件的負樣本，組成偏好對。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/select / filter data&quot;,
+        &quot;relation&quot;: &quot;操作相符，限工具訓練&quot;,
+        &quot;reason&quot;: &quot;激活讀數決定哪些特徵及候選解釋進入 DPO 偏好資料。依 G02 與 T15，受訓對象僅為解釋工具。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/training data&quot;,
+        &quot;relation&quot;: &quot;作用位置相符，限工具訓練&quot;,
+        &quot;reason&quot;: &quot;§3.3 將讀數轉成 explainer 的偏好資料，§3.4 式（11）使用選出的正負樣本進行 DPO。原始激活分數未直接作為該式的連續權重。&quot;
+      },
+      {
         &quot;target&quot;: &quot;U2/select candidate&quot;,
         &quot;relation&quot;: &quot;用途相近&quot;,
-        &quot;reason&quot;: &quot;§3.3 依激活分數從 M 個候選中選出正負樣本，但用途是建 DPO 訓練資料，而非選出這一次的輸出。&quot;
+        &quot;reason&quot;: &quot;§3.3 從候選解釋中選出正負樣本，供後續 DPO 訓練使用。此處沒有依分數選出當次交付的任務答案。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/add / subtract vector&quot;,
+        &quot;relation&quot;: &quot;操作相符，限解釋器&quot;,
+        &quot;reason&quot;: &quot;§3.1 式（6）將經範數匹配的 SAE feature 向量加入 explainer 的 residual stream，以產生自然語言解釋。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/clamp / overwrite&quot;,
+        &quot;relation&quot;: &quot;操作相符，限忠實度評測&quot;,
+        &quot;reason&quot;: &quot;附錄 A.2 在 Output Score 評測中固定特徵激活值，比較目標特徵與隨機對照特徵的生成文字。依 G10，此操作僅提供解釋忠實度驗證。&quot;
       }
     ],
     &quot;roles&quot;: [
@@ -47,9 +124,29 @@
     ],
     &quot;evidence&quot;: [
       {
+        &quot;line_start&quot;: 2,
+        &quot;line_end&quot;: 2,
+        &quot;quote&quot;: &quot;SAEExplainer: Interpreting SAE Features with Activation-Guided Preference Optimization&quot;
+      },
+      {
         &quot;line_start&quot;: 9,
         &quot;line_end&quot;: 9,
         &quot;quote&quot;: &quot;arXiv:2606.08496v2 [cs.CL] 11 Sep 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 68,
+        &quot;line_end&quot;: 68,
+        &quot;quote&quot;: &quot;directly maps SAE feature vectors to natural-language explanations through an explainer language model&quot;
+      },
+      {
+        &quot;line_start&quot;: 85,
+        &quot;line_end&quot;: 85,
+        &quot;quote&quot;: &quot;We then modify the residual stream activation at this specific position by adding a norm-matched steering vector&quot;
+      },
+      {
+        &quot;line_start&quot;: 93,
+        &quot;line_end&quot;: 93,
+        &quot;quote&quot;: &quot;We utilize their corresponding Neuronpedia explanations (Lin, 2023) as ground-truth labels&quot;
       },
       {
         &quot;line_start&quot;: 95,
@@ -57,9 +154,24 @@
         &quot;quote&quot;: &quot;evaluate them using the target LLM’s mechanistic activation scores as the objective reward&quot;
       },
       {
-        &quot;line_start&quot;: 101,
-        &quot;line_end&quot;: 101,
-        &quot;quote&quot;: &quot;is the activation value of feature $v_{j}$ on text $t$&quot;
+        &quot;line_start&quot;: 96,
+        &quot;line_end&quot;: 96,
+        &quot;quote&quot;: &quot;as the maximum SAE activation elicited&quot;
+      },
+      {
+        &quot;line_start&quot;: 102,
+        &quot;line_end&quot;: 102,
+        &quot;quote&quot;: &quot;the maximum candidate score must exceed an activation threshold&quot;
+      },
+      {
+        &quot;line_start&quot;: 113,
+        &quot;line_end&quot;: 113,
+        &quot;quote&quot;: &quot;To construct a challenging negative example, we select the highest-scoring candidate within this subset&quot;
+      },
+      {
+        &quot;line_start&quot;: 119,
+        &quot;line_end&quot;: 119,
+        &quot;quote&quot;: &quot;Aggregating these pairs yields our preference dataset for DPO training&quot;
       },
       {
         &quot;line_start&quot;: 123,
@@ -67,21 +179,91 @@
         &quot;quote&quot;: &quot;we employ Direct Preference Optimization (DPO) to train the explainer&quot;
       },
       {
+        &quot;line_start&quot;: 123,
+        &quot;line_end&quot;: 123,
+        &quot;quote&quot;: &quot;we conduct two sequential rounds of DPO&quot;
+      },
+      {
+        &quot;line_start&quot;: 135,
+        &quot;line_end&quot;: 135,
+        &quot;quote&quot;: &quot;to construct a stronger, on-policy preference dataset&quot;
+      },
+      {
+        &quot;line_start&quot;: 352,
+        &quot;line_end&quot;: 352,
+        &quot;quote&quot;: &quot;Table 1: Quantitative comparison of feature explanation generation methods.&quot;
+      },
+      {
         &quot;line_start&quot;: 355,
         &quot;line_end&quot;: 355,
         &quot;quote&quot;: &quot;we initialize the backbone networks using the instruction-tuned variants of these target models&quot;
       },
       {
+        &quot;line_start&quot;: 355,
+        &quot;line_end&quot;: 355,
+        &quot;quote&quot;: &quot;their identical hidden dimensions ensure alignment with the SAE feature vectors&quot;
+      },
+      {
+        &quot;line_start&quot;: 357,
+        &quot;line_end&quot;: 357,
+        &quot;quote&quot;: &quot;we conduct comparisons against the following baselines: (1) Activation Oracles&quot;
+      },
+      {
         &quot;line_start&quot;: 368,
         &quot;line_end&quot;: 368,
         &quot;quote&quot;: &quot;on Layer 1 of Gemma-2-27b, it outperforms the strongest baseline by a significant margin of 9.26%&quot;
+      },
+      {
+        &quot;line_start&quot;: 376,
+        &quot;line_end&quot;: 376,
+        &quot;quote&quot;: &quot;FSSR decreases from 15.92% for Neuronpedia to 3.74%, a 76.5% relative reduction&quot;
+      },
+      {
+        &quot;line_start&quot;: 433,
+        &quot;line_end&quot;: 433,
+        &quot;quote&quot;: &quot;across three training stages: SFT, the first round of DPO (DPO1), and the second round (DPO2)&quot;
+      },
+      {
+        &quot;line_start&quot;: 434,
+        &quot;line_end&quot;: 434,
+        &quot;quote&quot;: &quot;Following DPO2, all metrics sustain further improvements.&quot;
+      },
+      {
+        &quot;line_start&quot;: 478,
+        &quot;line_end&quot;: 478,
+        &quot;quote&quot;: &quot;we currently restrict our explainer to the instruction-tuned variant of the target model’s architecture&quot;
+      },
+      {
+        &quot;line_start&quot;: 696,
+        &quot;line_end&quot;: 696,
+        &quot;quote&quot;: &quot;against those generated when steering random control features&quot;
+      },
+      {
+        &quot;line_start&quot;: 707,
+        &quot;line_end&quot;: 707,
+        &quot;quote&quot;: &quot;explicitly measuring how accurately the description captures the feature’s causal impact on the model’s output generation&quot;
+      },
+      {
+        &quot;line_start&quot;: 802,
+        &quot;line_end&quot;: 802,
+        &quot;quote&quot;: &quot;we uniformly selected a hold-out set of 300 unseen features per layer for all assessments&quot;
+      },
+      {
+        &quot;line_start&quot;: 932,
+        &quot;line_end&quot;: 932,
+        &quot;quote&quot;: &quot;For output score, SAEExplainer achieves an improvement of 6.0 points, with $p=0.0584$&quot;
+      },
+      {
+        &quot;line_start&quot;: 937,
+        &quot;line_end&quot;: 937,
+        &quot;quote&quot;: &quot;SAEExplainer achieves the highest average human evaluation score of 43.67/50, outperforming all baselines.&quot;
       }
     ],
-    &quot;reason&quot;: &quot;書目題名與正文一致，首頁標示 arXiv:2606.08496v2（2026），符合年份門檻。§3.3 以 target LLM（Gemma-2-9B、Llama-3.1-8B、Gemma-2-27B）上 SAE feature 的激活值，替 explainer 產生的候選解釋評分（Eq. 7），依分數選正負樣本建 DPO 偏好資料（Eq. 8–10），§3.4 以兩輪 DPO 訓練 explainer。被改動的是 explainer（由 target 的 instruction-tuned 版本初始化），target 本身不變。讀數是否屬同一系統（target base 是 explainer 起點的前身／同 backbone checkpoint，依 T13/R37 可收錄），或屬 R14 所述『系統內另行擬合、只用來解釋的模型』的情形而不收，規則未明確涵蓋；舊紀錄判 excluded。依規定標為待裁定。&quot;,
+    &quot;reason&quot;: &quot;書目與正文題名一致。書目所載首次公開年為 2026，正文首頁確認 arXiv:2606.08496v2，版本日期為 2026-09-11，符合年份門檻。所附原文未確認正式出版資訊。依個案裁定 #267、G02、R14 與 T15，SAEExplainer 屬解釋器工具訓練。§3.3–3.4 使用 target LLM 的 SAE feature 激活建立偏好對，經兩輪 DPO 更新 explainer。§4.1 確認 explainer 採用同家族 instruction-tuned 版本初始化，目的是確保向量維度相容。訓練未改動 target LLM 的參數或交付任務行為。附錄 A.2 的 target feature steering 僅供檢驗解釋忠實度，依 G10 與 B01 屬診斷性介入。全文驗證的是解釋品質改善，缺少對底層任務模型或其交付輸出的合格介入，因此記 criterion-2，保留可重用元件並列為 candidate，不立正式主列。&quot;,
     &quot;source_url&quot;: &quot;https://arxiv.org/abs/2606.08496v2&quot;,
     &quot;source_sha256&quot;: &quot;a4af548e6e9d763d8e91942058ee8c27a340ad2d2fded9cdf7015f5997af6fc4&quot;,
     &quot;source_version&quot;: &quot;https://arxiv.org/abs/2606.08496v2&quot;,
-    &quot;research_purpose&quot;: &quot;自動為 SAE feature 生成忠實的自然語言解釋，減少解釋幻覺並提升因果觸發與區辨能力。&quot;,
+    &quot;research_purpose&quot;: &quot;自動為 SAE feature 產生忠實的自然語言解釋，利用 target LLM 的激活回饋改善 explainer，減少解釋幻覺與語義過度概括，並提升特徵觸發條件和輸出影響的辨識能力。&quot;,
     &quot;proposals&quot;: []
   }
 }</pre></main></html>
