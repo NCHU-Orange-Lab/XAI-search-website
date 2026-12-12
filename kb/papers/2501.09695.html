@@ -2,35 +2,87 @@
   &quot;id&quot;: &quot;2501.09695&quot;,
   &quot;title&quot;: &quot;Mitigating Hallucinations in Large Vision-Language Models via DPO: On-Policy Data Hold the Key&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2501.09695&quot;,
-  &quot;status&quot;: &quot;待規則裁定&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
   &quot;source_note&quot;: &quot;&quot;,
   &quot;review&quot;: {
     &quot;id&quot;: &quot;2501.09695&quot;,
-    &quot;status&quot;: &quot;rule_pending&quot;,
-    &quot;component&quot;: &quot;GPT-4V 依圖像、問題與參考回答逐句評定 LLaVA 回答的幻覺程度及錯誤類型，並修訂錯句。OPA 將修訂回答用於 LoRA-SFT。OPA-DPO 以預先產生的逐句評分與錯誤類型決定 token 權重，將語言修正、影像聚焦與偏好錨定合入同一訓練目標。&quot;,
-    &quot;gap&quot;: &quot;附錄 A.2 列出的評讀輸入為 LLaVA 的任務最終回答、圖像、問題與參考回答。GPT-4V 的理由欄解釋它自己的評分與改寫。影像聚焦比較原圖與一次遮蔽多個像素後的輸出機率，未對個別輸入元素給分，依 T29 不構成 read.01。偏好錨定依最終輸出機率，§5.2 的機率與 KL 用於分析。若 GPT-4V 的離線評讀歸為外部標註，兩個主要設定都缺合格讀數。&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;GPT-4V 依圖像、問題與參考回答逐句評定 LLaVA 回答的幻覺程度及錯誤類型，並修訂錯句。OPA 將修訂回答與參考回答用於 LoRA-SFT。OPA-DPO 以預先產生的逐句評分與錯誤類型決定 token 權重，將 Language Corrections、Image Focus 與 Anchored Preference 合入同一訓練目標。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;LLaVA 已生成的完整回答 yGen、原始問題 x、圖像 m，以及取自 RLAIF-V 偏好回答的參考回答 yGT。&quot;,
+        &quot;output&quot;: &quot;逐句幻覺嚴重程度 Shal、錯誤類型 Simg、修訂回答 yRev，以及 GPT-4V 對自身評分與修訂的理由。&quot;,
+        &quot;model&quot;: &quot;多模態 GPT-4V 外部標註模型，評估 LLaVA-v1.5-7B 與 LLaVA-v1.5-13B 的完成回答。&quot;,
+        &quot;timing&quot;: &quot;初始模型完成回答生成後、兩階段訓練開始前，離線收集標註及修訂資料。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §4.1（L335–351）、附錄 A.1（L1077–1085、L1114–1126）、附錄 A.2（L1175–1236）明列輸入、逐句評分、錯誤分類及修訂格式。圖 7（L1148–1149）及附錄 A.2（L1183–1185）指出 GPT-4V 回饋本身也可能產生幻覺。&quot;,
+        &quot;missing&quot;: &quot;依個案裁定及 G08，完整任務回答的離線逐句評估屬外部監督標註，缺少對 LLaVA 中間推理過程或內部狀態的合格讀取。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;從 RLAIF-V 隨機選出的 4.8k 筆樣本，包含問題、圖像、參考回答及 GPT-4V 修訂回答。&quot;,
+        &quot;output&quot;: &quot;整合參考回答與修訂回答的 instruction-following dataset，以及經 LoRA-SFT 更新的 OPA policy，供後續 DPO 作為初始及 reference policy。&quot;,
+        &quot;model&quot;: &quot;LLaVA-v1.5-7B、LLaVA-v1.5-13B，包含視覺編碼器、模態連接層及語言模型的 LoRA 模組。&quot;,
+        &quot;timing&quot;: &quot;離線建構訓練資料後，第一階段執行兩個 epochs 的 LoRA-SFT。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §4.1（L352–358）、§5.1（L439–447、L477–482）、Algorithm 1（L1090–1099）、附錄 A.1（L1140–1144、L1159–1166）。表 2（L552、L559、L561、L566）中，7B 基礎模型與 OPA 的 AMBER HalRate 分別為 34.7%、23.2%，Object HalBench CHAIRs 為 55.67%、28.00%。13B 對應的 AMBER HalRate 為 31.8%、21.4%，CHAIRs 為 51.00%、31.33%。表 3（L589–597）在 7B、4.8k 的後續 DPO 比較中，有無 OPA 的 AMBER HalRate 分別為 11.6%、22.6%，CHAIRs 分別為 13.00%、23.00%。&quot;,
+        &quot;missing&quot;: &quot;資料改寫及後續模型改善均已量測，改寫依據來自外部標註，缺合格 interpretability readout。表 3 驗證完整 OPA 階段的效果，未單獨分離修訂回答與參考回答的貢獻。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;OPA policy、原始回答、參考回答、修訂回答、預先取得的 Shal 與 Simg，以及原圖和隨機遮蔽 30% 像素的影像。&quot;,
+        &quot;output&quot;: &quot;逐句標註映射而成的 Whal 與 Wimg，同一句內的 token 共用權重。Language Corrections、Image Focus、Anchored Preference 合併為單一 OPA-DPO objective，更新同一組 LoRA 參數。&quot;,
+        &quot;model&quot;: &quot;以 OPA 更新後的 LLaVA-v1.5-7B 與 LLaVA-v1.5-13B 為起點，沿用第一階段的 LoRA 模組。&quot;,
+        &quot;timing&quot;: &quot;第二階段執行四個 epochs 的偏好最佳化，訓練期間使用預先取得的逐句標註。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §4.2 Eqs. (7)–(10)（L359–436）、§5.1（L481–487）、Algorithm 1（L1100–1113）、附錄 A.1 表 6、表 7（L1127–1139、L1150–1158）。表 6 將 Shal 4、3、2、1 分別映射為 2.5、2.0、1.5、1.0。表 7 將正確、語言理解錯誤、影像辨識錯誤分別映射為 1.0、1.0、3.0。表 4（L607–625）中，7B 完整方法與同時移除 hw、iw 的 AMBER HalRate 分別為 11.6%、12.6%，Object HalBench CHAIRs 為 13.00%、17.00%。13B 對應的 HalRate 為 12.8%、14.6%，CHAIRs 為 16.33%、18.33%。&quot;,
+        &quot;missing&quot;: &quot;兩種權重均由外部逐句標註決定。影像擾動未產生個別元素的歸因，偏好錨定只使用最終輸出機率，均無法補足合格讀數。表 4 同時移除 hw 與 iw，無法單獨估計兩者各自的效果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;不同訓練階段的模型回答、200 筆大幅修訂的回答，以及 AMBER、MMHal-Bench、Object HalBench、POPE Adversarial 與 LLaVA-Bench 評測資料。&quot;,
+        &quot;output&quot;: &quot;模型間的回答平均 log probability 與 KL-divergence 分析、幻覺率、物件涵蓋度、回答及物件層級 CHAIR、重複生成率、問答準確率及 helpfulness 評測。&quot;,
+        &quot;model&quot;: &quot;LLaVA-Instruct-1.5-7B、LLaVA-Instruct-1.5-13B、OPA、OPA-DPO 與其他 RLHF／RLAIF 基線。&quot;,
+        &quot;timing&quot;: &quot;訓練後的模型比較、消融實驗及附錄補充評測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §5.1–5.4、圖 4、表 1–4（L455–531、L537–567、L584–625）及附錄 B.1 表 8（L1241–1266）。表 2 在 1,004 張 AMBER 影像與 300 筆 Object HalBench 樣本中，7B OPA-DPO 的 HalRate 為 11.6%、CHAIRs 為 13.00%，16k 訓練樣本的 RLAIF-V 基線分別為 16.2%、16.00%。7B 的 AMBER Cover 由基礎模型 51.6 降至 47.9，POPE Adversarial 準確率由 84.93% 降至 82.60%，precision 由 89.10% 升至 95.61%。表 4 中，7B 完整方法的重複生成率為 0.6%，移除 Image Focus 後為 15.7%，移除 Anchored Preference 後為 6.7%。表 8 的 7B LLaVA-Bench All 分數由基礎模型 83.0 變為 83.2。&quot;,
+        &quot;missing&quot;: &quot;主結果與消融支持訓練方法的效果及其取捨。§5.2 的輸出分布分析未被用來決定後續介入，不能作為合格讀數。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;OPA 與 OPA-DPO 的共同缺口為合格的 interpretability readout。附錄 A.2 確認 GPT-4V 評讀的是最終任務回答，其理由欄說明 GPT-4V 自己的評分與改寫，未讀取 LLaVA 的 CoT 或內部狀態。Image Focus 的整體影像擾動未產生個別輸入元素的歸因分數，依 T29 不符合 read.01。Anchored Preference 依最終輸出機率計算，§5.2 的 log probability 與 KL-divergence 僅用於分析。資料改寫、偏好加權、參數更新及任務效果均有原文支持。&quot;,
     &quot;missing&quot;: [
       &quot;R&quot;
     ],
     &quot;mapping&quot;: [
       {
         &quot;target&quot;: &quot;read.12&quot;,
-        &quot;relation&quot;: &quot;待裁定&quot;,
-        &quot;reason&quot;: &quot;設計檔 §3 明列另一模型可由模型輸出給判斷，對應 GPT-4V 的逐句評讀。§1 第 1 條排除只用外部標籤或任務輸出分數的設定，codebook 簡述則將讀取對象寫為思維鏈或模型內部輸出。這項界線會改變兩個設定的收錄結果。&quot;
+        &quot;relation&quot;: &quot;評讀形式相近，讀取對象不符&quot;,
+        &quot;reason&quot;: &quot;§4.1 與附錄 A.2 顯示 GPT-4V 評估已完成的多模態任務回答，依圖像與參考回答逐句標註。依個案裁定及 G08，此為外部監督標註，未評讀受訓模型的中間推理過程或內部狀態。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.01&quot;,
+        &quot;relation&quot;: &quot;擾動形式相近，歸因條件不符&quot;,
+        &quot;reason&quot;: &quot;§4.2 Eq. (8) 與 §5.1 使用原圖及隨機遮蔽 30% 像素的影像形成偏好對。未對個別像素、區域或完整模態分別計算貢獻，依 T29 不構成輸入元素歸因。&quot;
       },
       {
         &quot;target&quot;: &quot;U2/augment data&quot;,
-        &quot;relation&quot;: &quot;操作相符，正式資格待裁定&quot;,
-        &quot;reason&quot;: &quot;§4.1 與 Algorithm 1 第一階段以逐句修訂後的回答補充監督微調資料，對應改寫訓練樣本。&quot;
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§4.1 與 Algorithm 1 第一階段將 GPT-4V 修訂回答加入監督微調資料，對應改寫及補充訓練樣本。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/training data&quot;,
+        &quot;relation&quot;: &quot;寫入面相符&quot;,
+        &quot;reason&quot;: &quot;OPA 直接使用參考回答與修訂回答建構 instruction-following dataset，再以該資料執行 LoRA-SFT。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/becomes objective&quot;,
+        &quot;relation&quot;: &quot;決策形式相符&quot;,
+        &quot;reason&quot;: &quot;§4.2 將逐句幻覺評分及錯誤類型映射為 token 權重，直接納入 OPA-DPO 的偏好目標。決策訊號來自外部標註。&quot;
       },
       {
         &quot;target&quot;: &quot;M2/reward / preference signal&quot;,
-        &quot;label_zh&quot;: &quot;獎勵或偏好訊號&quot;,
-        &quot;description_zh&quot;: &quot;介入直接改變獎勵、優勢值、偏好分數或偏好目標中的權重。本篇將逐句評分與錯誤類型映射為偏好目標中的 token 權重。&quot;,
-        &quot;relation&quot;: &quot;寫入面相符，正式資格待裁定&quot;,
+        &quot;relation&quot;: &quot;寫入面相符&quot;,
         &quot;reason&quot;: &quot;§4.2 Eqs. (7)–(10) 與 Algorithm 1 第二階段使用預先取得的評分及錯誤類型調整偏好目標中的 token 權重。兩種權重進入同一目標並共同更新 LoRA，依 T08 合併判定。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/scale / mask / reweight&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;附錄 A.1 表 6、表 7 將兩類外部標註轉換為更新權重，同一句內的 token 使用相同權重。&quot;
       }
     ],
     &quot;roles&quot;: [
@@ -48,14 +100,119 @@
         &quot;quote&quot;: &quot;Mitigating Hallucinations in Large Vision-Language Models via DPO:&quot;
       },
       {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;On-Policy Data Hold the Key&quot;
+      },
+      {
         &quot;line_start&quot;: 71,
         &quot;line_end&quot;: 71,
         &quot;quote&quot;: &quot;arXiv:2501.09695v2  [cs.CV]  3 Mar 2025&quot;
       },
       {
-        &quot;line_start&quot;: 1180,
-        &quot;line_end&quot;: 1180,
-        &quot;quote&quot;: &quot;copy the generated sentence before proceeding with assess-&quot;
+        &quot;line_start&quot;: 340,
+        &quot;line_end&quot;: 340,
+        &quot;quote&quot;: &quot;responses yGen, the original prompts x, the images m, and&quot;
+      },
+      {
+        &quot;line_start&quot;: 341,
+        &quot;line_end&quot;: 341,
+        &quot;quote&quot;: &quot;the GT responses yGT. GPT-4V is tasked with identifying&quot;
+      },
+      {
+        &quot;line_start&quot;: 351,
+        &quot;line_end&quot;: 351,
+        &quot;quote&quot;: &quot;denoted as yRev (refer to Appendix for further details).&quot;
+      },
+      {
+        &quot;line_start&quot;: 355,
+        &quot;line_end&quot;: 355,
+        &quot;quote&quot;: &quot;then perform LoRA-SFT on this dataset, utilizing the loss&quot;
+      },
+      {
+        &quot;line_start&quot;: 371,
+        &quot;line_end&quot;: 371,
+        &quot;quote&quot;: &quot;cination scores to establish the update weight Whal(Shal).&quot;
+      },
+      {
+        &quot;line_start&quot;: 400,
+        &quot;line_end&quot;: 400,
+        &quot;quote&quot;: &quot;from the GPT-4V marked categorization results Simg to&quot;
+      },
+      {
+        &quot;line_start&quot;: 434,
+        &quot;line_end&quot;: 434,
+        &quot;quote&quot;: &quot;LOPA−DPO = LLC + γ1LIF + γ2LAnc. (10)&quot;
+      },
+      {
+        &quot;line_start&quot;: 446,
+        &quot;line_end&quot;: 446,
+        &quot;quote&quot;: &quot;randomly selected 4.8K samples from the RLAIF-V [20]&quot;
+      },
+      {
+        &quot;line_start&quot;: 486,
+        &quot;line_end&quot;: 486,
+        &quot;quote&quot;: &quot;m′ in Eq. (8), we randomly mask 30% of pixels.&quot;
+      },
+      {
+        &quot;line_start&quot;: 501,
+        &quot;line_end&quot;: 501,
+        &quot;quote&quot;: &quot;response-averaged log probabilities of tokens, denoted as&quot;
+      },
+      {
+        &quot;line_start&quot;: 549,
+        &quot;line_end&quot;: 549,
+        &quot;quote&quot;: &quot;CHAIR↓ Cover↑ HalRate↓ Cog↓ Score↑ HalRate↓ CHAIRs↓ CHAIRi↓ Acc.↑ Pre.↑&quot;
+      },
+      {
+        &quot;line_start&quot;: 552,
+        &quot;line_end&quot;: 552,
+        &quot;quote&quot;: &quot;LLaVA-Instruct-1.5-7B [5, 6]§ 7.7 51.6 34.7 4.2 2.01 0.61 55.67 15.96 84.93% 89.10%&quot;
+      },
+      {
+        &quot;line_start&quot;: 559,
+        &quot;line_end&quot;: 559,
+        &quot;quote&quot;: &quot;+OPA (ours) 4.8k GPT-4V 5.6 52.8 23.2 2.3 2.41 0.52 28.00 9.48 82.53% 95.36%&quot;
+      },
+      {
+        &quot;line_start&quot;: 560,
+        &quot;line_end&quot;: 560,
+        &quot;quote&quot;: &quot;+OPA-DPO (ours) 4.8k GPT-4V 2.2 47.9 11.6 0.9 2.83 0.45 13.00 4.25 82.60% 95.61%&quot;
+      },
+      {
+        &quot;line_start&quot;: 561,
+        &quot;line_end&quot;: 561,
+        &quot;quote&quot;: &quot;LLaVA-Instruct-1.5-13B [5, 6]§ 6.8 51.9 31.8 3.3 2.48 0.52 51.00 13.71 85.50% 90.31%&quot;
+      },
+      {
+        &quot;line_start&quot;: 566,
+        &quot;line_end&quot;: 566,
+        &quot;quote&quot;: &quot;+OPA (ours) 4.8k GPT-4V 5.2 54.1 21.4 2.2 2.75 0.45 31.33 8.88 83.60% 96.24%&quot;
+      },
+      {
+        &quot;line_start&quot;: 567,
+        &quot;line_end&quot;: 567,
+        &quot;quote&quot;: &quot;+OPA-DPO (ours) 4.8k GPT4V 2.4 48.3 12.8 0.9 3.07 0.39 16.33 5.48 82.63% 96.31%&quot;
+      },
+      {
+        &quot;line_start&quot;: 594,
+        &quot;line_end&quot;: 594,
+        &quot;quote&quot;: &quot;w/o OPA 3.8 48.0 22.6 2.2 23.00 7.64&quot;
+      },
+      {
+        &quot;line_start&quot;: 614,
+        &quot;line_end&quot;: 614,
+        &quot;quote&quot;: &quot;OPA-DPO 2.2 47.9 11.6 0.9 0.6% 13.00 4.25&quot;
+      },
+      {
+        &quot;line_start&quot;: 619,
+        &quot;line_end&quot;: 619,
+        &quot;quote&quot;: &quot;w/o hw&amp;iw 2.4 46.2 12.6 0.9 0.4% 17.00 4.68&quot;
+      },
+      {
+        &quot;line_start&quot;: 625,
+        &quot;line_end&quot;: 625,
+        &quot;quote&quot;: &quot;w/o hw&amp;iw 2.8 48.8 14.6 1.1 0.9% 18.33 6.02&quot;
       },
       {
         &quot;line_start&quot;: 1095,
@@ -63,26 +220,46 @@
         &quot;quote&quot;: &quot;Calculate loss in Eq. (4) for πθ (yGT |x, m) and πθ (yRev |x, m)&quot;
       },
       {
+        &quot;line_start&quot;: 1102,
+        &quot;line_end&quot;: 1102,
+        &quot;quote&quot;: &quot;D = {x, m, yGen , yGT , yRev , Shal , Simg }N&quot;
+      },
+      {
         &quot;line_start&quot;: 1109,
         &quot;line_end&quot;: 1109,
         &quot;quote&quot;: &quot;Combine the losses as in Eq. (10)&quot;
       },
       {
-        &quot;line_start&quot;: 560,
-        &quot;line_end&quot;: 560,
-        &quot;quote&quot;: &quot;+OPA-DPO (ours) 4.8k GPT-4V 2.2 47.9 11.6 0.9 2.83 0.45 13.00 4.25&quot;
+        &quot;line_start&quot;: 1120,
+        &quot;line_end&quot;: 1120,
+        &quot;quote&quot;: &quot;the same value for each token within a sentence.&quot;
       },
       {
-        &quot;line_start&quot;: 619,
-        &quot;line_end&quot;: 619,
-        &quot;quote&quot;: &quot;w/o hw&amp;iw 2.4 46.2 12.6 0.9 0.4% 17.00 4.68&quot;
+        &quot;line_start&quot;: 1149,
+        &quot;line_end&quot;: 1149,
+        &quot;quote&quot;: &quot;Note that the feedback from GPT-4V also contain hallucinations, as highlighted in green.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1182,
+        &quot;line_end&quot;: 1182,
+        &quot;quote&quot;: &quot;provide the rationale behind its assigned score or revision.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1197,
+        &quot;line_end&quot;: 1197,
+        &quot;quote&quot;: &quot;consulting the image, which serves as the primary reference.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1203,
+        &quot;line_end&quot;: 1203,
+        &quot;quote&quot;: &quot;Evaluate each sentence within the generated response.&quot;
       }
     ],
-    &quot;reason&quot;: &quot;書目題名與正文首頁相符（第 3–4 行），第 71 行確認來源為 arXiv:2501.09695v2。所附書目記首次公開年為 2025，符合年份門檻。v2 日期屬預印本更新，所附資料未證實正式出版年份。OPA 的訓練資料改寫與 OPA-DPO 的偏好目標加權都有原文及主結果支持。待裁定的是 GPT-4V 評讀完整任務回答所產生的離線標註，是否符合 read.12。&quot;,
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。書目所載首次公開年為 2025，符合年份門檻。原文首頁確認為 arXiv:2501.09695v2，日期為 2025 年 3 月 3 日，屬預印本更新，所附資料未確認正式出版年份。依個案裁定與 G08，GPT-4V 依圖像、問題及參考回答，離線逐句評定 LLaVA 已完成的任務回答，屬細粒度外部監督標註，未評讀受訓模型的中間推理過程或內部狀態，不符合 read.12。OPA 的資料改寫與 OPA-DPO 的偏好目標加權均有實際訓練及量化結果，但兩者皆缺合格 interpretability readout。Image Focus 同時隨機遮蔽多個像素，未對個別輸入元素歸因。Anchored Preference 僅使用最終輸出機率，亦無其他合格讀數。兩個主要設定均依 criterion-1 排除正式收錄，保留可重用的資料建構、偏好加權及評測元件。&quot;,
     &quot;source_url&quot;: &quot;https://arxiv.org/abs/2501.09695v2&quot;,
     &quot;source_sha256&quot;: &quot;e493c15cbaff300352000b991aa2927325ba7610f61712b2e261ec4a677766d5&quot;,
     &quot;source_version&quot;: &quot;https://arxiv.org/abs/2501.09695v2&quot;,
-    &quot;research_purpose&quot;: &quot;降低視覺語言模型的回答幻覺，並檢驗先用參考回答與修訂回答做監督微調，能否改善後續偏好最佳化。Table 2 中，OPA 與 OPA-DPO 各使用 4.8k 筆訓練樣本。LLaVA-Instruct-1.5-7B 基礎模型、OPA、OPA-DPO 在 1,004 張影像的 AMBER 生成評測中，幻覺率分別為 34.7%、23.2%、11.6%。在 300 筆 Object HalBench 評測中，回答層級 CHAIRs 分別為 55.67%、28.00%、13.00%。同表 AMBER Cover 從基礎模型的 51.6 降至完整方法的 47.9。Table 4 同時移除兩種權重，7B 的 AMBER 幻覺率由 11.6% 升至 12.6%，該對照只支持聯合效果。附錄 A.2 Fig. 7 記錄 GPT-4V 回饋本身也可能產生幻覺。&quot;,
+    &quot;research_purpose&quot;: &quot;降低大型視覺語言模型的回答幻覺，研究偏好資料相對於 reference policy 的 on-policy 性質如何影響 DPO，並檢驗先以參考回答與修訂回答進行 LoRA-SFT，能否改善後續偏好最佳化。表 2 中，OPA 與 OPA-DPO 各使用 4.8k 筆訓練樣本。LLaVA-Instruct-1.5-7B 基礎模型、OPA、OPA-DPO 在 1,004 張影像的 AMBER 生成評測中，HalRate 分別為 34.7%、23.2%、11.6%。在 300 筆 Object HalBench 評測中，回答層級 CHAIRs 分別為 55.67%、28.00%、13.00%。同表 AMBER Cover 從基礎模型的 51.6 降至完整方法的 47.9。表 4 同時移除兩種權重後，7B 的 AMBER HalRate 由 11.6% 升至 12.6%，該對照只支持聯合效果。附錄 A.2 圖 7 記錄 GPT-4V 回饋本身也可能產生幻覺。&quot;,
     &quot;proposals&quot;: []
   }
-}</pre><p><a href="../class-read.12.html">查有 read.12 · 評讀模型推理或內部輸出 的正式 loop</a></p></main></html>
+}</pre><p><a href="../class-read.12.html">查有 read.12 · 評讀模型推理或內部輸出 的正式 loop</a></p><p><a href="../class-read.01.html">查有 read.01 · 梯度或擾動歸因 的正式 loop</a></p></main></html>
