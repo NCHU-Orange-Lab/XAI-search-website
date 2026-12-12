@@ -2,7 +2,7 @@
   &quot;id&quot;: &quot;2607.00158&quot;,
   &quot;title&quot;: &quot;Readable but Not Controllable: Neuron-Level Evidence for Medical LLM Hallucination&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2607.00158&quot;,
-  &quot;status&quot;: &quot;待規則裁定&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;excluded&quot;,
   &quot;history&quot;: [
     {
@@ -14,19 +14,51 @@
   &quot;source_note&quot;: &quot;criterion-2（loop x2607.00158）：§5.2 Table 5：對選中與隨機神經元施作的輸出 swing 分別為 0.012 與 0.008；作者報兩者差值 +0.0042，其 95% CI [−0.0002, 0.0096]。放大效果與正確回答機率的 slope 也未顯示可靠的目標方向控制。保留測到的輸出擾動與診斷結果；依 T01／U06，本設定未證實讀數驅動的輸出控制。&quot;,
   &quot;review&quot;: {
     &quot;id&quot;: &quot;2607.00158&quot;,
-    &quot;status&quot;: &quot;rule_pending&quot;,
-    &quot;component&quot;: &quot;以 CETT 與逐神經元 AUROC 選出的 hallucination 相關 MLP 神經元、Gen0 位置的 linear probe、PC1 與 difference-of-means steering 方向，以及含 random neuron、無關方向與 α=0 對照的 activation steering 評測（4 個醫療 LLM × 醫療 QA 資料集，共 16 組）。&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;醫療 LLM 的 CETT 神經元貢獻統計、逐神經元 AUROC 排序、Gen0 linear probe、PC1 與 difference-of-means steering 方向，以及包含隨機神經元、無關方向與零強度對照的 activation steering 評測。&quot;,
     &quot;components&quot;: [
       {
-        &quot;input&quot;: &quot;Gen0 位置的 MLP SwiGLU post-activation&quot;,
-        &quot;output&quot;: &quot;CETT／AUROC 排序選出的神經元、PC1 與 difference-of-means 方向&quot;,
-        &quot;model&quot;: &quot;BioMistral-7B、Meditron-7B、PMC-LLaMA-7B、Llama-3.1-8B-Instruct&quot;,
-        &quot;timing&quot;: &quot;inference&quot;,
-        &quot;verified&quot;: &quot;讀數偵測 hallucination（AUROC 0.77–0.86）；steering 改變輸出（swing 0.012）&quot;,
-        &quot;missing&quot;: &quot;相對 random 對照的輸出控制或正確率改善&quot;
+        &quot;input&quot;: &quot;醫療問答的 correct 與 hallucinated 標籤、各層 MLP 的 SwiGLU post-activation、up-projection 激活、down-projection 權重及 MLP 輸出範數。&quot;,
+        &quot;output&quot;: &quot;raw 與 exact_cett 特徵、逐神經元 folded AUROC 排序、top-k 神經元集合及 L1-regularized logistic regression 選出的稀疏子集。&quot;,
+        &quot;model&quot;: &quot;BioMistral-7B、Meditron-7B、PMC-LLaMA-7B、Llama-3.1-8B-Instruct 的 MLP 神經元。&quot;,
+        &quot;timing&quot;: &quot;離線分析模型激活，依標籤比較神經元的鑑別能力，並選取偵測特徵。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1–3.2、圖 1、附錄 A.6–A.7 表 15–16（L38–50、L66–69、L129、L675–737）。選中神經元主要在 k 小於約 50 時具有偵測優勢，至 k 約 300 時隨機子集已接近其表現。表 15 的 L1 probe 依上述模型順序保留 3806、1619、1767、3046 個非零係數，AUROC 分別為 0.8039、0.7997、0.7660、0.8543。&quot;,
+        &quot;missing&quot;: &quot;這些比較驗證神經元的偵測能力與訊號冗餘程度，未證實選出的神經元能提供優於隨機介入的定向控制。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;各 transformer 層的 Gen0 MLP 激活及回答是否為 hallucination 的二元標籤。&quot;,
+        &quot;output&quot;: &quot;L2-regularized logistic regression 產生的 P(hallucinated)、各層偵測 AUROC 及最佳偵測層。&quot;,
+        &quot;model&quot;: &quot;BioMistral-7B、Meditron-7B、PMC-LLaMA-7B、Llama-3.1-8B-Instruct，表 1 的最佳 Gen0 層依序為 L17、L14、L10、L15。&quot;,
+        &quot;timing&quot;: &quot;逐層擬合 linear probe，使用五折 stratified cross-validation 評估偵測能力。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1、§4、§5 表 1–3、附錄 A.4 表 13（L51–63、L75–80、L82–124、L131–168、L610–644）。表 2 的 selected probe AUROC 依上述模型順序為 0.808、0.796、0.767、0.863，full-layer 為 0.769、0.782、0.739、0.815，random k=500 為 0.807、0.789、0.763、0.859。表 13 另列不同激活與位置設定，PMC-LLaMA-7B 的 exact_cett／Gen0 在 L8 達 0.7684，與主表採用的 raw／Gen0 L10 設定分開記錄。&quot;,
+        &quot;missing&quot;: &quot;未報告由逐筆 probe 機率觸發回答修正、拒答或重新生成的實驗。§3.1 將 Gen0 描述為最後一個 prompt token，附錄 A.4 則稱為第一個生成 token，精確取樣位置有出入。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;不同 token 位置的神經元排名、選中神經元的激活矩陣，以及 hallucination 相關表徵。&quot;,
+        &quot;output&quot;: &quot;跨位置 Jaccard、Spearman、CKA、PCA 的 PC1 方向及其偵測能力。&quot;,
+        &quot;model&quot;: &quot;上述四個文字模型的內部激活。&quot;,
+        &quot;timing&quot;: &quot;離線分析訊號分布、跨位置穩定性與低維結構。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2、§5.1 表 4、附錄 A.10 表 18（L65–69、L169–198、L775–818）。四個模型的 Jaccard top-50 為 0.0096、0.0320、0.0180、0.0041，CKA top-500 為 0.9514、0.8962、0.8620、0.9239。PC1-only AUROC 分別為 0.7725、0.7744、0.7625、0.7908，支持訊號分散於多個神經元且具有低維結構。&quot;,
+        &quot;missing&quot;: &quot;表徵相似度與 PC1 偵測結果未證實介入後的回答控制。原文亦未完整交代 steering 所用 PC1 的 PCA 輸入是否經標籤對比處理。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;訓練切分取得的最高 CETT 神經元集合、PC1 方向、hallucinated 與 correct 平均激活差方向，以及介入強度 α。&quot;,
+        &quot;output&quot;: &quot;三種 activation steering 設定下的模型輸出、selected-set 與 random-set swing、amplification effect 及回答正確率對 α 的 logit slope。&quot;,
+        &quot;model&quot;: &quot;BioMistral-7B、Meditron-7B、PMC-LLaMA-7B、Llama-3.1-8B-Instruct，主要介入各模型偵測訊號最強的單層內部激活。&quot;,
+        &quot;timing&quot;: &quot;先在訓練切分取得方向，再於保留的 20% 測試切分進行推論期介入，以隨機神經元、無關方向及 α=0 作為對照。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.3、§5.2 表 5、Limitations and Future Work（L70–71、L199–223、L226–227）。Selected-set swing 為 0.012，95% CI [0.007, 0.019]，random-set swing 為 0.008，95% CI [0.005, 0.010]。作者報告差值 +0.0042，95% CI [−0.0002, 0.0096]。Amplification effect 為 +0.0037，95% CI [−0.0032, 0.012]。P(correct) 對 α 的 logit slope 為 −0.0045，95% CI [−0.033, 0.020]。&quot;,
+        &quot;missing&quot;: &quot;三種介入均缺乏可靠定向控制的證據。表 5 未分別列出 PC1 與 difference-of-means 的獨立效果估計，亦未具體定義 swing 的計算公式與單位。觀察到的非零擾動無法證實選中神經元優於隨機神經元。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;MedMCQA、MedQA-USMLE、PubMedQA-labeled、PubMedQA-artificial 上四個模型的回答、hallucination 標籤，以及同一案例的目標介入與對照結果。&quot;,
+        &quot;output&quot;: &quot;16 組模型與資料集配對的介入比較、Holm 校正 McNemar 檢定及統計檢定力限制。&quot;,
+        &quot;model&quot;: &quot;三個醫療專用 LLM 與一個通用 instruction-tuned LLM，共四個模型。&quot;,
+        &quot;timing&quot;: &quot;在保留測試切分完成介入後，對同一批案例進行配對比較及跨模型、跨資料集的多重比較校正。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4、§5.2、附錄 A.1 表 6–7（L76–78、L222–223、L346–465）。Holm 校正後，16 組比較均未達統計顯著。部分 PubMedQA-artificial 設定的保留測試集少於 50 筆 hallucination 正例，檢定力有限。作者指出較高基準發生率的資料集仍未顯示目標介入具有優勢。&quot;,
+        &quot;missing&quot;: &quot;現有結果支持保留這項因果診斷的負結果，尚未建立讀數驅動介入相對對照組的可靠行為控制或改善。結論限於受測的單層 steering 方法與生成長度。&quot;
       }
     ],
-    &quot;gap&quot;: &quot;讀數、控制（選神經元或方向）與介入（activation steering）皆有；缺的是可歸因於讀數的輸出控制或改善證據：選中與隨機神經元的 swing 差值 CI 跨零，正確率不隨 α 改變。&quot;,
+    &quot;gap&quot;: &quot;缺少可歸因於讀數的定向輸出控制或回答正確率改善證據。選中神經元與隨機神經元的 swing 差值未達顯著，正確率對介入強度的反應亦未達顯著。原文僅概述 swing 衡量輸出變化，未提供精確計算公式及單位。&quot;,
     &quot;missing&quot;: [
       &quot;E&quot;
     ],
@@ -34,17 +66,32 @@
       {
         &quot;target&quot;: &quot;R1/read.10&quot;,
         &quot;relation&quot;: &quot;元件相符&quot;,
-        &quot;reason&quot;: &quot;§3.1 以 MLP 神經元的 CETT 貢獻比與逐神經元 AUROC 排序，屬模型內部統計量；另有 linear probe。&quot;
+        &quot;reason&quot;: &quot;§3.1 的 exact_cett 結合神經元激活、down-projection 權重範數與整層 MLP 輸出範數，形成逐神經元的內部貢獻統計。§3.3 明載依最高 CETT 分數選擇介入神經元。&quot;
       },
       {
-        &quot;target&quot;: &quot;U2/add / subtract vector&quot;,
+        &quot;target&quot;: &quot;R1/read.04&quot;,
+        &quot;relation&quot;: &quot;元件相符&quot;,
+        &quot;reason&quot;: &quot;§3.1 以 hallucinated 與 correct 兩組標籤計算逐神經元的 discriminative AUROC，屬有標籤群組的鑑別統計。§3.3 的 difference-of-means 方向同樣由兩組平均激活差取得。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.05&quot;,
+        &quot;relation&quot;: &quot;偵測元件相符&quot;,
+        &quot;reason&quot;: &quot;§3.1 使用 L2-regularized logistic regression 判讀 MLP 激活，另以 L1-regularized logistic regression 選取稀疏神經元。原文未顯示逐筆 probe 分數直接觸發回答修正。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
         &quot;relation&quot;: &quot;操作相符&quot;,
-        &quot;reason&quot;: &quot;§3.3 在推論時對選中神經元或 PC1、difference-of-means 方向做 activation steering，強度由 α 控制。&quot;
+        &quot;reason&quot;: &quot;§3.1 依逐神經元 AUROC 排序選取偵測子集，§3.3 則明載以 CETT 最高的神經元作為介入目標。兩種排序的用途分別保留。&quot;
       },
       {
         &quot;target&quot;: &quot;M2/forward activation&quot;,
-        &quot;relation&quot;: &quot;操作相符&quot;,
-        &quot;reason&quot;: &quot;介入作用於最佳偵測層的 MLP 激活。&quot;
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;§3.3 與 §5.2 描述在推論時改變模型內部激活，主要於偵測訊號最強的單層進行 neuron-level steering，對應 mech.05。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/add / subtract vector&quot;,
+        &quot;relation&quot;: &quot;方向式介入相近&quot;,
+        &quot;reason&quot;: &quot;§3.3 使用 PC1 與 difference-of-means 方向進行 activation steering，並調整介入強度。原文未列出實際激活更新公式，無法確認各設定均採向量加減。&quot;
       }
     ],
     &quot;roles&quot;: [
@@ -57,14 +104,29 @@
     ],
     &quot;evidence&quot;: [
       {
+        &quot;line_start&quot;: 9,
+        &quot;line_end&quot;: 9,
+        &quot;quote&quot;: &quot;arXiv:2607.00158v1 [cs.CL] 30 Jun 2026&quot;
+      },
+      {
         &quot;line_start&quot;: 10,
         &quot;line_end&quot;: 10,
         &quot;quote&quot;: &quot;Readable but Not Controllable: Neuron-Level Evidence for Medical LLM Hallucination&quot;
       },
       {
-        &quot;line_start&quot;: 9,
-        &quot;line_end&quot;: 9,
-        &quot;quote&quot;: &quot;arXiv:2607.00158v1 [cs.CL] 30 Jun 2026&quot;
+        &quot;line_start&quot;: 38,
+        &quot;line_end&quot;: 38,
+        &quot;quote&quot;: &quot;We also use exact_cett, the true neuron contribution to the residual stream&quot;
+      },
+      {
+        &quot;line_start&quot;: 46,
+        &quot;line_end&quot;: 46,
+        &quot;quote&quot;: &quot;we rank neurons by their individual discriminative AUROC&quot;
+      },
+      {
+        &quot;line_start&quot;: 52,
+        &quot;line_end&quot;: 52,
+        &quot;quote&quot;: &quot;It is a plain L2-regularized logistic regression (not a neural network).&quot;
       },
       {
         &quot;line_start&quot;: 71,
@@ -74,12 +136,92 @@
       {
         &quot;line_start&quot;: 71,
         &quot;line_end&quot;: 71,
+        &quot;quote&quot;: &quot;Directions are derived on the train split and evaluated on held-out examples.&quot;
+      },
+      {
+        &quot;line_start&quot;: 71,
+        &quot;line_end&quot;: 71,
         &quot;quote&quot;: &quot;First, it uses the neurons with the highest CETT scores.&quot;
       },
       {
+        &quot;line_start&quot;: 71,
+        &quot;line_end&quot;: 71,
+        &quot;quote&quot;: &quot;Second, it uses the PC1 direction&quot;
+      },
+      {
+        &quot;line_start&quot;: 71,
+        &quot;line_end&quot;: 71,
+        &quot;quote&quot;: &quot;Third, it uses the difference-of-means direction&quot;
+      },
+      {
+        &quot;line_start&quot;: 71,
+        &quot;line_end&quot;: 71,
+        &quot;quote&quot;: &quot;including random neurons, unrelated directions, and a null setting in which the intervention strength is set to zero&quot;
+      },
+      {
+        &quot;line_start&quot;: 124,
+        &quot;line_end&quot;: 124,
+        &quot;quote&quot;: &quot;The best-layer probe AUROC ranges from 0.767 to 0.863&quot;
+      },
+      {
+        &quot;line_start&quot;: 129,
+        &quot;line_end&quot;: 129,
+        &quot;quote&quot;: &quot;Selected neurons lead only at very small $k$ ; random subsets catch up by $k\\sim 300$&quot;
+      },
+      {
         &quot;line_start&quot;: 204,
+        &quot;line_end&quot;: 204,
+        &quot;quote&quot;: &quot;Selected-set swing&quot;
+      },
+      {
+        &quot;line_start&quot;: 205,
+        &quot;line_end&quot;: 205,
+        &quot;quote&quot;: &quot;0.012&quot;
+      },
+      {
+        &quot;line_start&quot;: 206,
         &quot;line_end&quot;: 206,
         &quot;quote&quot;: &quot;[0.007, 0.019]&quot;
+      },
+      {
+        &quot;line_start&quot;: 207,
+        &quot;line_end&quot;: 207,
+        &quot;quote&quot;: &quot;Random-set swing&quot;
+      },
+      {
+        &quot;line_start&quot;: 208,
+        &quot;line_end&quot;: 208,
+        &quot;quote&quot;: &quot;0.008&quot;
+      },
+      {
+        &quot;line_start&quot;: 209,
+        &quot;line_end&quot;: 209,
+        &quot;quote&quot;: &quot;[0.005, 0.010]&quot;
+      },
+      {
+        &quot;line_start&quot;: 211,
+        &quot;line_end&quot;: 211,
+        &quot;quote&quot;: &quot;+0.0042&quot;
+      },
+      {
+        &quot;line_start&quot;: 212,
+        &quot;line_end&quot;: 212,
+        &quot;quote&quot;: &quot;[-0.0002, 0.0096]&quot;
+      },
+      {
+        &quot;line_start&quot;: 214,
+        &quot;line_end&quot;: 214,
+        &quot;quote&quot;: &quot;+0.0037&quot;
+      },
+      {
+        &quot;line_start&quot;: 215,
+        &quot;line_end&quot;: 215,
+        &quot;quote&quot;: &quot;[-0.0032, 0.012]&quot;
+      },
+      {
+        &quot;line_start&quot;: 220,
+        &quot;line_end&quot;: 220,
+        &quot;quote&quot;: &quot;Selected-set swing measures how much the model’s output changes when intervening on selected hallucination-associated neurons.&quot;
       },
       {
         &quot;line_start&quot;: 221,
@@ -95,13 +237,18 @@
         &quot;line_start&quot;: 222,
         &quot;line_end&quot;: 222,
         &quot;quote&quot;: &quot;After correction, none of the 16 model–dataset comparisons were significant.&quot;
+      },
+      {
+        &quot;line_start&quot;: 223,
+        &quot;line_end&quot;: 223,
+        &quot;quote&quot;: &quot;Across the intervention variants we tested, detection strength did not predict causal effect.&quot;
       }
     ],
-    &quot;reason&quot;: &quot;書目題名與正文首頁一致，首頁標示 arXiv:2607.00158v1，日期 2026-06-30，符合年份門檻。§3.1 以 CETT 與逐神經元 AUROC 排序選出 hallucination 相關神經元，並以 linear probe 偵測 hallucination（AUROC 0.77–0.86）。§3.3 依 CETT 最高的神經元、PC1 方向與 difference-of-means 方向，在 held-out split 上做 activation steering，以 random neurons、無關方向與 α=0 為對照。§5.2 表 5：選中神經元的 swing 為 0.012（95% CI [0.007, 0.019]），random 為 0.008；兩者差值 +0.0042，CI [−0.0002, 0.0096] 跨零；正確率對 α 的 logit slope 為 −0.0045，CI 跨零；Holm 校正 McNemar 檢定 16 組皆不顯著。讀數驅動的介入確實改變輸出（swing CI 不含零），但未優於 random 對照，也未改善正確率，且 swing 的單位與量測指標正文未明確定義。此情形是否屬 T01／U06 的「讀數驅動介入造成的輸出控制」為規則歧義，交使用者裁定；舊紀錄依 T01／U06 排除。&quot;,
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。arXiv:2607.00158v1 標示首次公開日為 2026-06-30，符合年份門檻，所附原文未確認正式出版資訊。§3.1 與表 2 顯示 linear probe 的 hallucination 偵測 AUROC 為 0.767–0.863。§3.3 以 CETT 選出的神經元、PC1 與 difference-of-means 方向進行 activation steering。§5.2 表 5 顯示選中神經元的 swing 為 0.012，隨機神經元為 0.008，兩者差值為 +0.0042，95% CI [−0.0002, 0.0096] 跨零。提高介入強度亦未可靠改變回答正確率，Holm 校正後的 16 組 McNemar 檢定均未達顯著。原文未明確交代 swing 的計算公式與單位。依個案 #310 裁定及 G10，這項因果診斷雖觀察到輸出擾動，仍未證實讀數提供定向控制能力，故列為 candidate，exclude 記 criterion-2。&quot;,
     &quot;source_url&quot;: &quot;https://arxiv.org/abs/2607.00158v1&quot;,
     &quot;source_sha256&quot;: &quot;38fcf876e5d8a42bf70046432a146225d83d0adae7f217986330fe226d70e97b&quot;,
     &quot;source_version&quot;: &quot;https://arxiv.org/abs/2607.00158v1&quot;,
-    &quot;research_purpose&quot;: &quot;檢驗醫療 LLM 中可偵測 hallucination 的神經元訊號是否也能作為以 activation steering 降低 hallucination 的控制目標。&quot;,
+    &quot;research_purpose&quot;: &quot;研究醫療問答模型的內部激活能否可靠辨識 hallucination，分析相關訊號的分布與冗餘程度，並透過受控介入檢驗具偵測能力的神經元或表徵方向能否降低 hallucination、提高回答正確率。&quot;,
     &quot;proposals&quot;: []
   }
 }</pre></main></html>
