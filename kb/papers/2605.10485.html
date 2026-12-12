@@ -2,33 +2,57 @@
   &quot;id&quot;: &quot;2605.10485&quot;,
   &quot;title&quot;: &quot;VEGA: Visual Encoder Grounding Alignment for Spatially-Aware Vision-Language-Action Models&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2605.10485&quot;,
-  &quot;status&quot;: &quot;待規則裁定&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
   &quot;source_note&quot;: &quot;&quot;,
   &quot;review&quot;: {
     &quot;id&quot;: &quot;2605.10485&quot;,
-    &quot;status&quot;: &quot;rule_pending&quot;,
-    &quot;component&quot;: &quot;VEGA：在 VLA 視覺 encoder 輸出層對齊 3D-aware 教師特徵的 cosine alignment loss、訓練後丟棄的 projector，以及 RoboTwin 2.0 與真實 ALOHA 雙臂操作評測。&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;VEGA 的視覺 encoder 特徵對齊 auxiliary loss、訓練後移除的 projector、PCA 與 ARI 表徵分析，以及 RoboTwin 2.0 和真實雙臂機器人操作評測。&quot;,
     &quot;components&quot;: [
       {
-        &quot;input&quot;: &quot;同一影像在 VLA 的 DINOv2 分支倒數第二個 block 的 patch token，以及凍結 DINOv2-FiT3D 最後一個 block 的 patch 特徵（d=1024）。&quot;,
-        &quot;output&quot;: &quot;經 LayerNorm＋兩層 MLP projector 後的逐 patch cosine distance 平均值 Lalign。&quot;,
-        &quot;model&quot;: &quot;OpenVLA-OFT（DINOv2＋SigLIP 視覺骨幹，LLM 以 LoRA rank 32 微調）；教師為 DINOv2-FiT3D。&quot;,
-        &quot;timing&quot;: &quot;訓練期每步計算；推論時丟棄 projector 與教師。&quot;,
-        &quot;verified&quot;: &quot;arXiv v1 §3.3、§4.1（L284–319、L340–349）交代特徵層、projector、式 (6)(7) 與 λ=0.1。&quot;,
-        &quot;missing&quot;: &quot;教師是現成外部 encoder，是否屬同系統讀數待裁定；loss 為固定形式，無依讀數的選擇或門檻。&quot;
+        &quot;input&quot;: &quot;同一影像在 VLA 的 DINOv2 分支倒數第二個 transformer block 的 patch token，以及凍結 DINOv2-FiT3D 最後一個 transformer block 的 patch 特徵。兩者特徵維度均為 1024。&quot;,
+        &quot;output&quot;: &quot;經 LayerNorm 與兩層 MLP projector 轉換後，對全部 patch 計算平均 cosine distance，得到 Lalign，再以 λ=0.1 加入 Laction。&quot;,
+        &quot;model&quot;: &quot;OpenVLA-OFT，視覺 backbone 包含 DINOv2 與 SigLIP，LLM 採 LoRA rank 32 微調。外部教師為凍結的 DINOv2-FiT3D。&quot;,
+        &quot;timing&quot;: &quot;訓練期間計算特徵對齊項，推論時移除 projector 與教師 encoder。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.3、圖 3、§4.1、附錄 A.3（L265–269、L284–319、L340–349、L754–766）確認特徵層、projector、式 (4)–(7) 與固定係數。表 1、表 3 驗證完整方法的任務成功率。&quot;,
+        &quot;missing&quot;: &quot;依 G05，現成外部 encoder 的特徵監督缺合格讀數。依 G06，固定全特徵 cosine alignment 缺獨立讀數驅動的篩選、steering 或介入強度決定。&quot;
       },
       {
-        &quot;input&quot;: &quot;RoboTwin 2.0 六個雙臂任務（Easy／Hard，各 100 次試驗）與真實 AgileX ALOHA 四個任務（各 20 次試驗）。&quot;,
-        &quot;output&quot;: &quot;任務成功率。&quot;,
-        &quot;model&quot;: &quot;VEGA 對照 DP、RDT、π0、π0+SF、π0+ROCKET、OpenVLA-OFT、OFT+SF。&quot;,
-        &quot;timing&quot;: &quot;訓練後評測。&quot;,
-        &quot;verified&quot;: &quot;表 1（L353–376）：VEGA 平均成功率 Easy 0.675、Hard 0.307，OpenVLA-OFT 為 0.560、0.227，OFT+SF 為 0.642、0.278。表 3（L529–542）真實平均 0.60，OpenVLA-OFT 0.48、OFT+SF 0.55。表 2（L485–491）Move Playingcard Away 上 w/o teacher 0.70／0.34、VGGT 教師 0.76／0.04、FiT3D 教師 0.77／0.43。&quot;,
-        &quot;missing&quot;: &quot;結果可重用；正式收錄取決於上列讀數資格裁定。&quot;
+        &quot;input&quot;: &quot;RoboTwin 2.0 與 Bridge Dataset v2 的影像，以及 DINOv2、DINOv2-FiT3D、DINOv2-OpenVLA-7B 的 patch 表徵。&quot;,
+        &quot;output&quot;: &quot;PCA 視覺化、KMeans 分群與成對 ARI，用於比較空間結構和物件邊界的一致性。&quot;,
+        &quot;model&quot;: &quot;DINOv2、DINOv2-FiT3D，以及經 VLA 訓練的 OpenVLA-7B 視覺分支。&quot;,
+        &quot;timing&quot;: &quot;方法設計前的動機分析及附錄補充表徵分析。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2、圖 2、附錄 B.1、圖 7（L191–195、L233–238、L270–273、L797–812、L818–822）。作者報告 FiT3D 與 DINOv2-OpenVLA-7B 的相互 ARI 高於兩者分別與原始 DINOv2 的 ARI。所附文字未列出各矩陣的精確數值。&quot;,
+        &quot;missing&quot;: &quot;PCA 與 ARI 僅支持選用教師的研究動機，未以這些統計值決定實際寫入位置、特徵集合或對齊強度，缺讀數至控制決策及介入的連結。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;RoboTwin 2.0 六個操作任務，使用 Easy 示範資料訓練，於 Easy、Hard 評測，每項任務 100 次試驗。真實 AgileX ALOHA 四個任務各收集 100 條示範軌跡，並各評測 20 次。&quot;,
+        &quot;output&quot;: &quot;模擬及真實環境的任務成功率，另比較訓練步數與示範資料比例對成功率的影響。&quot;,
+        &quot;model&quot;: &quot;VEGA 對照 DP、RDT、π0、π0+SF、π0+ROCKET、OpenVLA-OFT、OFT+SF。真實環境對照 OpenVLA-OFT 與 OFT+SF。&quot;,
+        &quot;timing&quot;: &quot;訓練期間比較學習曲線，訓練後評測模擬及真實機器人操作。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.1–4.2、表 1、圖 4、§4.4、表 3（L326–349、L353–401、L415–418、L506–517、L529–542）。表 1 的 Easy／Hard 平均成功率，VEGA 為 0.675／0.307，OpenVLA-OFT 為 0.560／0.227，OFT+SF 為 0.642／0.278。VEGA 相較 OFT+SF 分別提高 3.3 與 2.9 個百分點。圖 4 的 Move Playingcard Away Easy 設定中，VEGA 訓練 10k steps 的成功率與 OpenVLA-OFT 訓練 60k steps 相近。表 3 的真實任務平均成功率，VEGA 為 0.60，OpenVLA-OFT 為 0.48，OFT+SF 為 0.55。Pick Dual Carrots 任務中 VEGA 與 OFT+SF 同為 0.60。&quot;,
+        &quot;missing&quot;: &quot;已量測實際任務效果。完整方法的成功率與效率比較無法補足訓練方法缺少合格讀數及讀數驅動決策的問題。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;三種 alignment loss 係數 λ∈{0.05, 0.1, 0.2}，以及無教師、VGGT 教師與 FiT3D 教師三種設定。&quot;,
+        &quot;output&quot;: &quot;不同蒸餾監督強度與教師選擇下的任務成功率，以及替換教師後的負結果。&quot;,
+        &quot;model&quot;: &quot;OpenVLA-OFT 與 VEGA 的訓練設計變體。&quot;,
+        &quot;timing&quot;: &quot;§4.3 設計消融，訓練後比較 RoboTwin 2.0 的 Easy 與 Hard 成功率。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.3、圖 5、表 2（L402–410、L480–505）。預設 λ=0.1 的六項任務平均成功率為 Easy 67.5%、Hard 30.7%。λ=0.2 時 Easy 降至 61.3%，λ=0.05 時 Hard 降至 21.7%。表 2 僅評測 Move Playingcard Away，無教師的 Easy／Hard 成功率為 0.70／0.34，VGGT 教師為 0.76／0.04，FiT3D 教師為 0.77／0.43。&quot;,
+        &quot;missing&quot;: &quot;固定係數掃描與外部教師替換屬設計消融，未建立獨立 interpretability readout 及其控制作用。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Bridge Dataset v2 預訓練資料，以及原始 DINOv2 或 FiT3D checkpoint 各自凍結與可訓練的設定，另以 OXE 預訓練模型作對照。&quot;,
+        &quot;output&quot;: &quot;不同視覺 encoder 初始化與凍結設定的下游操作成功率、預訓練 loss 與 action token accuracy 曲線。&quot;,
+        &quot;model&quot;: &quot;OpenVLA 系列的五種預訓練比較設定。&quot;,
+        &quot;timing&quot;: &quot;§3.2 的前導實驗，先預訓練再微調，於 RoboTwin 2.0 評測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2、圖 2、附錄 A.1、B.2、C.1、圖 8、表 4（L274–283、L714–722、L823–836、L863–866、L883–903）。表 4 的 Bridge 預訓練設定中，Frozen FiT3D 在 Move Playingcard Away 的 Easy／Hard 成功率為 0.62／0.13，Frozen DINOv2 為 0.04／0.08。在 Click Bell 上分別為 0.35／0.22 與 0.18／0.12。可訓練 FiT3D 在 Click Bell Hard 為 0.04，低於可訓練 DINOv2 的 0.10。&quot;,
+        &quot;missing&quot;: &quot;encoder 替換與凍結由實驗設定預先指定，沒有依合格內部讀數決定初始化或凍結範圍。此比較屬方法動機與補充實驗。&quot;
       }
     ],
-    &quot;gap&quot;: &quot;loss 中的對齊目標來自現成外部 encoder，是否算同系統教師讀數待裁定；方法本身也沒有依內部讀數作出離散決定或強度計算，若教師特徵只視為固定監督目標則缺合格讀數。&quot;,
+    &quot;gap&quot;: &quot;訓練對齊目標來自現成外部 encoder，且全部 patch 一律接受固定形式的特徵蒸餾監督。缺少合格的 interpretability readout，以及依該讀數決定介入對象、條件或強度的 controller。已有任務成功率改善證據，但無法歸為合格讀數驅動的改善。&quot;,
     &quot;missing&quot;: [
       &quot;R&quot;,
       &quot;pi&quot;
@@ -37,30 +61,36 @@
       {
         &quot;target&quot;: &quot;M2/loss term&quot;,
         &quot;relation&quot;: &quot;位置相符&quot;,
-        &quot;reason&quot;: &quot;式 (7) 將 alignment loss 以 λ 加在 action prediction loss 旁，若對齊項被認定為讀數進 loss，寫入面對應 loss term。&quot;
+        &quot;reason&quot;: &quot;§3.3 式 (7) 將 alignment loss 以固定係數加入 action prediction loss，直接作用位置符合 loss term。由於缺合格讀數，不成立正式 mech.02 loop。&quot;
       },
       {
         &quot;target&quot;: &quot;read.10&quot;,
-        &quot;relation&quot;: &quot;待裁定&quot;,
-        &quot;reason&quot;: &quot;式 (6) 計算被訓練模型 DINOv2 分支 patch 特徵與另一模型原始激活的 cosine distance；read.10 涵蓋相似度與另一模型原始激活，但另一模型是現成外部 encoder，是否屬同系統教師待裁定。&quot;
+        &quot;relation&quot;: &quot;診斷元件相符，主方法不符合&quot;,
+        &quot;reason&quot;: &quot;§3.2 與附錄 B.1 的 PCA、KMeans 與 ARI 可對照內部表徵統計，但只用於分析與設計動機。式 (6) 的 cosine distance 雖涉及模型自身激活，依 G05、G06 與個案 #228，外部 encoder 提供的固定全特徵蒸餾目標不構成合格 read.10。&quot;
       },
       {
-        &quot;target&quot;: &quot;criterion-1&quot;,
-        &quot;relation&quot;: &quot;可能適用&quot;,
-        &quot;reason&quot;: &quot;收錄條件第 1 條 R16 句：資料或訓練階段把現成外部 encoder 輸出當訓練目標屬外部標註，不收。&quot;
+        &quot;target&quot;: &quot;pi1/becomes objective&quot;,
+        &quot;relation&quot;: &quot;形式相近&quot;,
+        &quot;reason&quot;: &quot;式 (7) 確實將特徵對齊項納入訓練目標，但該項屬常規 feature distillation，沒有合格讀數參與決定，因此不成立正式的讀數驅動控制決策。&quot;
       }
     ],
     &quot;roles&quot;: [
       &quot;R&quot;,
       &quot;U&quot;,
       &quot;M&quot;,
-      &quot;E&quot;
+      &quot;E&quot;,
+      &quot;V&quot;
     ],
     &quot;evidence&quot;: [
       {
         &quot;line_start&quot;: 3,
-        &quot;line_end&quot;: 4,
+        &quot;line_end&quot;: 3,
         &quot;quote&quot;: &quot;VEGA: Visual Encoder Grounding Alignment for&quot;
+      },
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;Spatially-Aware Vision-Language-Action Models&quot;
       },
       {
         &quot;line_start&quot;: 46,
@@ -68,9 +98,39 @@
         &quot;quote&quot;: &quot;arXiv:2605.10485v1  [cs.RO]  11 May 2026&quot;
       },
       {
-        &quot;line_start&quot;: 287,
-        &quot;line_end&quot;: 288,
-        &quot;quote&quot;: &quot;A frozen DINOv2-FiT3D&quot;
+        &quot;line_start&quot;: 113,
+        &quot;line_end&quot;: 113,
+        &quot;quote&quot;: &quot;backbone with features extracted from FiT3D [44], a DINOv2 model fine-tuned with 3D-aware&quot;
+      },
+      {
+        &quot;line_start&quot;: 235,
+        &quot;line_end&quot;: 235,
+        &quot;quote&quot;: &quot;exclusively on indoor scene datasets [42] without any robotic data&quot;
+      },
+      {
+        &quot;line_start&quot;: 265,
+        &quot;line_end&quot;: 265,
+        &quot;quote&quot;: &quot;The frozen DINOv2-FiT3D encoder serves&quot;
+      },
+      {
+        &quot;line_start&quot;: 269,
+        &quot;line_end&quot;: 269,
+        &quot;quote&quot;: &quot;time, the projector and teacher encoder are discarded, introducing no additional overhead.&quot;
+      },
+      {
+        &quot;line_start&quot;: 286,
+        &quot;line_end&quot;: 286,
+        &quot;quote&quot;: &quot;VEGA performs spatial alignment exclusively on the DINOv2 branch&quot;
+      },
+      {
+        &quot;line_start&quot;: 289,
+        &quot;line_end&quot;: 289,
+        &quot;quote&quot;: &quot;level visual tokens from the second-to-last transformer block&quot;
+      },
+      {
+        &quot;line_start&quot;: 294,
+        &quot;line_end&quot;: 294,
+        &quot;quote&quot;: &quot;For the teacher, we extract features from the final transformer block&quot;
       },
       {
         &quot;line_start&quot;: 296,
@@ -93,9 +153,29 @@
         &quot;quote&quot;: &quot;The DINOv2-FiT3D encoder is kept frozen throughout training.&quot;
       },
       {
+        &quot;line_start&quot;: 347,
+        &quot;line_end&quot;: 347,
+        &quot;quote&quot;: &quot;is set to λ = 0.1.&quot;
+      },
+      {
+        &quot;line_start&quot;: 333,
+        &quot;line_end&quot;: 333,
+        &quot;quote&quot;: &quot;over 100 trials. We report task success rate as the evaluation metric.&quot;
+      },
+      {
+        &quot;line_start&quot;: 338,
+        &quot;line_end&quot;: 338,
+        &quot;quote&quot;: &quot;Each task is evaluated over 20 trials&quot;
+      },
+      {
         &quot;line_start&quot;: 374,
         &quot;line_end&quot;: 374,
         &quot;quote&quot;: &quot;OpenVLA-OFT [20] 0.70 0.34 0.20 0.08 0.95 0.46 0.02 0.06 0.98 0.33 0.51 0.09 0.560 0.227&quot;
+      },
+      {
+        &quot;line_start&quot;: 375,
+        &quot;line_end&quot;: 375,
+        &quot;quote&quot;: &quot;OFT + SF [25] 0.76 0.32 0.39 0.20 0.97 0.48 0.36 0.10 0.91 0.44 0.46 0.13 0.642 0.278&quot;
       },
       {
         &quot;line_start&quot;: 376,
@@ -103,21 +183,66 @@
         &quot;quote&quot;: &quot;Ours 0.77 0.43 0.39 0.24 0.97 0.53 0.38 0.11 0.98 0.28 0.56 0.25 0.675 0.307&quot;
       },
       {
+        &quot;line_start&quot;: 390,
+        &quot;line_end&quot;: 390,
+        &quot;quote&quot;: &quot;achieves at 10k steps a success rate comparable to that of OpenVLA-OFT at 60k steps&quot;
+      },
+      {
+        &quot;line_start&quot;: 405,
+        &quot;line_end&quot;: 405,
+        &quot;quote&quot;: &quot;λ = 0.1 achieves the best overall performance, with an average success rate of 67.5% on Easy&quot;
+      },
+      {
         &quot;line_start&quot;: 489,
-        &quot;line_end&quot;: 491,
+        &quot;line_end&quot;: 489,
         &quot;quote&quot;: &quot;w/o teacher 0.70 0.34&quot;
+      },
+      {
+        &quot;line_start&quot;: 490,
+        &quot;line_end&quot;: 490,
+        &quot;quote&quot;: &quot;VGGT as teacher 0.76 0.04&quot;
+      },
+      {
+        &quot;line_start&quot;: 491,
+        &quot;line_end&quot;: 491,
+        &quot;quote&quot;: &quot;FiT3D as teacher (ours) 0.77 0.43&quot;
+      },
+      {
+        &quot;line_start&quot;: 540,
+        &quot;line_end&quot;: 540,
+        &quot;quote&quot;: &quot;OpenVLA-OFT [20] 0.65 0.60 0.50 0.15 0.48&quot;
+      },
+      {
+        &quot;line_start&quot;: 541,
+        &quot;line_end&quot;: 541,
+        &quot;quote&quot;: &quot;OFT + SF [25] 0.70 0.70 0.60 0.20 0.55&quot;
       },
       {
         &quot;line_start&quot;: 542,
         &quot;line_end&quot;: 542,
         &quot;quote&quot;: &quot;Ours 0.80 0.75 0.60 0.25 0.60&quot;
+      },
+      {
+        &quot;line_start&quot;: 821,
+        &quot;line_end&quot;: 821,
+        &quot;quote&quot;: &quot;ARI matrix computed from KMeans clustering of patch features, measuring the consistency of spatial&quot;
+      },
+      {
+        &quot;line_start&quot;: 892,
+        &quot;line_end&quot;: 892,
+        &quot;quote&quot;: &quot;OpenVLA-OFT + Frozen DINOv2 (Bridge) 0.04 0.08 0.18 0.12&quot;
+      },
+      {
+        &quot;line_start&quot;: 894,
+        &quot;line_end&quot;: 894,
+        &quot;quote&quot;: &quot;OpenVLA-OFT + Frozen FiT3D (Bridge) 0.62 0.13 0.35 0.22&quot;
       }
     ],
-    &quot;reason&quot;: &quot;書目題名與正文首頁一致，首頁標示 arXiv:2605.10485v1，首次公開日為 2026-05-11，符合年份門檻；正式出版資訊未獲確認。§3.3 的方法在 OpenVLA-OFT 的 DINOv2 分支取倒數第二個 block 的 patch token，經 projector 後與凍結的 DINOv2-FiT3D 最後一層特徵計算 cosine distance，以 λ=0.1 加入 action loss 共同訓練。這是固定形式的 auxiliary loss，沒有依讀數挑選、門檻或排序的決定。判定的分界在於：DINOv2-FiT3D 是直接取用的現成 3D-aware encoder，依收錄條件第 1 條 R16 句，資料或訓練階段把現成外部 encoder 輸出當訓練目標屬外部標註，記 criterion-1；但論文自稱它是 spatial teacher，同條 X01 句規定教師或參考變體即使是現成模型仍收錄，而被訓練 VLA 自身的 encoder 激活亦出現在 loss 中（可對照 read.10 的相似度）。兩句在特徵蒸餾式 representation alignment 上的適用順序原文規則未明，送使用者裁定。&quot;,
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2605.10485v1，首次公開日為 2026-05-11，符合年份門檻。所附版本為預印本，正式出版資訊未獲確認。依個案 #228 與 G05、G06，VEGA 有兩項排除理由。第一，§3.3 與 §4.1 確認 DINOv2-FiT3D 是直接取用且全程凍結的外部 encoder，其特徵作為 VLA 的訓練對齊目標，適用 R16。第二，即使將其視為教師，式 (6) 對全部 patch 計算平均 cosine distance，式 (7) 以固定 λ=0.1 加入 action loss，未經獨立讀數篩選或 steering，屬 G06 排除的一般 feature distillation。§3.2 的 PCA、附錄 B.1 的 ARI 僅提供設計動機與表徵分析，未以數值決定介入。§4.3 的係數與教師比較屬設計消融，推論時亦已移除教師與 projector。全文無合格 loop，保留可重用的特徵對齊方法、表徵分析與機器人操作評測，列為候選。&quot;,
     &quot;source_url&quot;: &quot;https://arxiv.org/abs/2605.10485v1&quot;,
     &quot;source_sha256&quot;: &quot;8ae15cb63163d7021201f0f22d74cdfec58b04b20f9157dba0d1aa40a86328b1&quot;,
     &quot;source_version&quot;: &quot;https://arxiv.org/abs/2605.10485v1&quot;,
-    &quot;research_purpose&quot;: &quot;以 3D-aware 視覺特徵監督 VLA 視覺 encoder，提升機器人操作中的空間推理與在場景擾動下的成功率，且推論時不增加計算。&quot;,
+    &quot;research_purpose&quot;: &quot;以 3D-aware 視覺特徵監督 VLA 視覺 encoder，提升機器人操作中的空間推理、場景擾動下的任務成功率及訓練與資料效率，並避免增加推論時的計算負擔。&quot;,
     &quot;proposals&quot;: []
   }
 }</pre><p><a href="../class-read.10.html">查有 read.10 · 模型內部統計量 的正式 loop</a></p></main></html>
