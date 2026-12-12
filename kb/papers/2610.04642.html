@@ -2,8 +2,356 @@
   &quot;id&quot;: &quot;2610.04642&quot;,
   &quot;title&quot;: &quot;Grounding Probes: Generator-Independent Hallucination Detection from Observer Model Hidden States&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.04642&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.04642&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;Grounding Probe 的中間層線性讀數器、與 LettuceDetect 的分數融合、confidence routing、讀數設計消融、跨生成器及跨資料集驗證。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;已完成的 retrieved context、question、response 三元組，以及 RAGTruth 訓練集的人工 span-level 標註。任何一個 span 缺乏支持即將整筆回答標為正類。&quot;,
+        &quot;output&quot;: &quot;逐回答的 P(hallucinated)。將 response token 的中間層 hidden states 做 mean pooling、Z-score 與 PCA-512，再以 logistic regression 輸出偵測機率。&quot;,
+        &quot;model&quot;: &quot;凍結的 Qwen2.5 3B、7B、14B 與 Llama 3.1 8B，讀取層依序為 −15、−12、−20、−16。各 observer 分別擬合線性 probe，訓練及推論使用 fp16。&quot;,
+        &quot;timing&quot;: &quot;先以 15,090 筆已標註回答擬合 probe。推論時在原回答完成後執行一次 observer forward pass，observer 不生成 token。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1，圖 1、§3.1–3.4、§4、§5.1、表 1（L95–109、L208–303、L318–351、L397–426、L438–502）。RAGTruth 測試集 2,700 筆，依 Qwen2.5 3B、7B、14B、Llama 3.1 8B 順序，AUROC 為 0.879、0.884、0.894、0.888，F1@0.5 為 0.738、0.752、0.763、0.755。相同四個 observer 使用 prompted judge 時 AUROC 為 0.418–0.728，probe 的配對增益為 0.166–0.470。14B probe 的 F1@0.5 仍低於 LettuceDetect-large 的 0.792。作者明示未評估量化後的已發布 probe，亦未在同一流程直接比較生成器自身 hidden states 的 probe（L235–239、L977–992）。&quot;,
+        &quot;missing&quot;: &quot;此元件能讀取 observer 的內部表徵，但 observer 是獨立現成模型，生成器只提供已完成文字。缺少符合 G05 的受控模型關係，以及偵測後改變實際回答的決定與介入。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Grounding Probe 的回答層級分數，以及 LettuceDetect 將 token-level span 分數以 max pooling 彙總後的回答層級分數。&quot;,
+        &quot;output&quot;: &quot;每筆樣本的融合偵測分數。LettuceDetect 權重為 0.45，Grounding Probe 權重為 0.55。&quot;,
+        &quot;model&quot;: &quot;LettuceDetect-base（150M）或 LettuceDetect-large（396M）搭配 Qwen2.5 3B 或 14B Grounding Probe，處理文字回答。&quot;,
+        &quot;timing&quot;: &quot;回答生成完成後，對每筆樣本計算兩個偵測器的分數並融合。融合係數由評估切分上的 21 點搜尋選定。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1，§3.5、§4、§5.2、表 1、附錄 A 表 4（L304–316、L352–384、L397–426、L503–544、L1224–1238）。RAGTruth 測試集上，base 搭配 3B、14B 的 AUROC 分別由 0.840 提升至 0.899、0.910，融合後 F1@0.5 分別為 0.776、0.791。large 搭配 3B、14B 的 AUROC 分別由 0.864 提升至 0.915、0.924，融合後 F1@0.5 分別為 0.809、0.820，large 單獨為 0.792。large 搭配 14B 的 AUROC 增益為 0.060，配對 bootstrap 區間為 [0.050, 0.070]。未調整的等權重設定為 0.9236 AUROC、0.804 F1@0.5，選定權重為 0.9240、0.820。作者另指出 product rule 的搜尋結果 0.925 無法由保存分數重現，重算為 0.868（L1218–1220、L1239–1242）。&quot;,
+        &quot;missing&quot;: &quot;融合直接改變偵測分數，未驗證依該分數改變 RAG 回答或交付決策。融合係數與 PCA 寬度使用評估資料選定，主結果亦受設定選擇影響。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;由 token-level detector、lexical overlap 與 static embedding 特徵組成的第一階段複合分數。&quot;,
+        &quot;output&quot;: &quot;依信心門檻保留第一階段偵測分數，或將不確定樣本轉交 Grounding Probe 並以其分數取代原分數。&quot;,
+        &quot;model&quot;: &quot;LettuceDetect 與 Grounding Probe 組成的階段式文字偵測系統。&quot;,
+        &quot;timing&quot;: &quot;完成回答的偵測階段。以同一測試切分抽出的 500 筆樣本校準門檻，低門檻為 0.09，高門檻為 0.79。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1，§6.3、附錄 A、表 4 圖說（L311–316、L842–853、L882–888、L1199–1211、L1234–1254）。相較 LettuceDetect-large 單獨偵測，routing 的 AUROC 增加 0.019–0.029，但最佳門檻下的 OptF1 降低 0.026–0.042。72 組門檻設定的 AUROC 變動小於 0.004。完整 12,700 筆 benchmark 中，第一階段約能直接處理 54% 的樣本。該比例涵蓋完整 benchmark，不能當作 2,700 筆 RAGTruth 測試集的比例。作者指出分流後分數呈雙峰分布，且 routing 與 blending 的輸入特徵不同。&quot;,
+        &quot;missing&quot;: &quot;分流僅決定由哪個偵測器產生分數。未量測實際回答的改寫、拒答、放行或其他下游處置。第一階段分數亦未證實為受控生成器的合格內部讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;四個 observer 的不同 hidden state 擷取層、token aggregation、PCA 寬度、L2 regularization 強度及訓練監督資料。&quot;,
+        &quot;output&quot;: &quot;讀數器設計與容量控制的比較結果，以及固定部署的擷取層與 PCA-512 設定。&quot;,
+        &quot;model&quot;: &quot;Qwen2.5 3B、7B、14B 與 Llama 3.1 8B 的線性 Grounding Probe。&quot;,
+        &quot;timing&quot;: &quot;probe 開發與離線驗證階段。擷取層使用 5,000 筆訓練樣本進行五折 cross-validation，PCA 寬度以測試 AUROC 選定，另在訓練切分選擇 L2 regularization 強度。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1，§4、§6.1、表 3、圖 2（L385–393、L640–666、L670–758、L813–819）。依 Qwen2.5 3B、7B、14B、Llama 3.1 8B 順序，訓練資料五折 cross-validation 中選定層 mean pooling 的 AUROC 為 0.733、0.778、0.803、0.785，最終層 mean pooling 為 0.668、0.700、0.736、0.732。RAGTruth 測試集上，預設 C = 1.0 的全維度 probe 為 0.851、0.810、0.801、0.786，PCA-512 為 0.879、0.884、0.894、0.888。調整 C 的全維度 probe 達 0.886–0.900，較部署設定高 0.006–0.010，未超過作者預設的 0.015 切換門檻。無 context 的 QA 監督比較同時改變維度、讀取層與精度，不能解讀為單一因素效果。&quot;,
+        &quot;missing&quot;: &quot;各項調整均作用於偵測工具的擷取或擬合方式，未用於改變底層生成模型或其任務輸出。相關消融只能驗證 probe 設計。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;RAGTruth 六個生成器的回答、各任務與生成器分組、移除特定生成器或 context 的訓練切分，以及 HaluEval 的 30,000 筆跨資料集樣本。&quot;,
+        &quot;output&quot;: &quot;逐生成器及整體 AUROC、跨生成器 hold-out 差異、跨資料集 AUROC 與泛化限制。&quot;,
+        &quot;model&quot;: &quot;四種 observer 的 Grounding Probe，以及用於主要分組比較的 LettuceDetect-large 與 Qwen2.5 14B 融合偵測器。生成器包括 GPT-4、GPT-3.5-turbo、Mistral-7B-Instruct 和三種尺寸的 Llama-2-chat。&quot;,
+        &quot;timing&quot;: &quot;離線評估。主要測試使用六個生成器各 450 筆回答，另重新擬合排除特定生成器的 probe，並以未使用 HaluEval 訓練資料的 probe 評估遷移。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1，§4、§5.3、表 2、§6.2、圖 3、Limitations（L318–328、L545–639、L759–771、L836–841、L937–968、L1002–1025）。六個生成器的 macro-average AUROC 依 LettuceDetect-large、Grounding Probe、Blend 分別為 0.826、0.857、0.896，合併 2,700 筆後為 0.864、0.894、0.924。Llama-2-70B-chat 上 probe 為 0.865，低於 detector 的 0.873。依 context 排除訓練與評估提示重疊的控制，五個 seeds 平均差為 −0.003，區間 [−0.018, +0.013]。HaluEval 的 QA、dialogue、summarization AUROC 分別為 0.837–0.943、0.682–0.804、0.643–0.704。作者明示生成器 hold-out 控制僅驗證 probe，未驗證融合設定，亦未測試跨 observer 遷移。&quot;,
+        &quot;missing&quot;: &quot;這些比較量測偵測器的泛化能力，未驗證介入後的生成任務成效。合併評估受到不同生成器及任務的 hallucination 基準率差異影響。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;RAGTruth 測試集的逐樣本 detector 與 observer 執行時間，以及另一次雙 A100 並行執行實驗。&quot;,
+        &quot;output&quot;: &quot;各偵測階段的平均延遲、融合延遲下限與並行額外成本。&quot;,
+        &quot;model&quot;: &quot;LettuceDetect-base、LettuceDetect-large、四個 observer 及其融合偵測系統。&quot;,
+        &quot;timing&quot;: &quot;離線效能評估。主表取 2,700 筆 RAGTruth 評估樣本，另以不同機器上的 300 筆樣本量測並行執行成本。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1，表 1、§6.4、圖 4、Limitations（L397–436、L872–881、L889–916、L969–976）。A100 上每筆平均延遲，LettuceDetect-base 為 53 ms、large 為 81 ms，Qwen2.5 3B、7B、14B 與 Llama 3.1 8B observer 分別為 60、119、198、120 ms。表 1 的 large 搭配 3B 或 14B 融合延遲分別為 81、198 ms，採逐樣本兩階段耗時的最大值推導。另一次雙 A100 實測並行耗時為該推導值的 1.33 倍。MiniCheck 與 prompted judge 使用不同硬體或獨立執行環境，原文不支持直接比較其延遲。&quot;,
+        &quot;missing&quot;: &quot;只有偵測成本與偵測準確性的比較，未量測包含讀數驅動回答介入的完整服務流程及其任務效果。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;缺少由合格同系統讀數決定的任務介入，以及介入後實際交付回答的品質或行為指標。現有融合與分流結果只驗證偵測工具的輸出，沒有證據顯示偵測分數曾用於修正、重新生成、拒答或其他實際回答處置。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;pi&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.05&quot;,
+        &quot;relation&quot;: &quot;讀數器定義相符&quot;,
+        &quot;reason&quot;: &quot;§3.2–3.4 使用人工 hallucination 標籤，在 observer 的中間層 hidden states 上擬合 logistic regression。Z-score、PCA 與線性分類器可合成單一 affine 映射後接 sigmoid，符合 trained probe 定義。此對照限於讀數器本身，依 G05 無法據此建立受控生成器的同系統讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M1/residual stream&quot;,
+        &quot;label_zh&quot;: &quot;殘差流&quot;,
+        &quot;description_zh&quot;: &quot;讀取 transformer 各層傳遞的 token 表徵，包括指定中間層的 hidden states，供後續讀數器分析。&quot;,
+        &quot;relation&quot;: &quot;讀取位置相符&quot;,
+        &quot;reason&quot;: &quot;§3.2 從 observer 的指定中間層取出 response token 表徵並進行 mean pooling。讀取位置屬 observer，未讀取生成原回答的模型內部狀態。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/continuous proportional&quot;,
+        &quot;relation&quot;: &quot;運算形式相近&quot;,
+        &quot;reason&quot;: &quot;§3.5 以固定係數融合兩個偵測分數，每筆樣本的融合結果隨兩個分數連續變化。其作用限於形成新的偵測分數，未控制生成或回答交付。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/conditional routing&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§6.3 與附錄 A 的 confidence routing 依第一階段複合分數決定是否轉交 Grounding Probe，符合條件式分流的操作形式。分流對象為偵測器，未驗證下游回答處置。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/clamp / overwrite&quot;,
+        &quot;relation&quot;: &quot;僅偵測工具內部操作相近&quot;,
+        &quot;reason&quot;: &quot;Confidence routing 對轉交的樣本以 probe 分數取代第一階段分數。這項替換只改變偵測器的評分，未構成對受評估生成模型或其交付回答的正式寫入。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Grounding Probes: Generator-Independent Hallucination Detection&quot;
+      },
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;from Observer Model Hidden States&quot;
+      },
+      {
+        &quot;line_start&quot;: 92,
+        &quot;line_end&quot;: 92,
+        &quot;quote&quot;: &quot;arXiv:2610.04642v1  [cs.CL]  3 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 84,
+        &quot;line_end&quot;: 84,
+        &quot;quote&quot;: &quot;The generator enters only through the text&quot;
+      },
+      {
+        &quot;line_start&quot;: 97,
+        &quot;line_end&quot;: 97,
+        &quot;quote&quot;: &quot;Observer LLM (frozen)&quot;
+      },
+      {
+        &quot;line_start&quot;: 100,
+        &quot;line_end&quot;: 100,
+        &quot;quote&quot;: &quot;z-score → PCA-512 → logistic regression&quot;
+      },
+      {
+        &quot;line_start&quot;: 241,
+        &quot;line_end&quot;: 241,
+        &quot;quote&quot;: &quot;We read the hidden states at one layer ℓ, keep only&quot;
+      },
+      {
+        &quot;line_start&quot;: 242,
+        &quot;line_end&quot;: 242,
+        &quot;quote&quot;: &quot;response-token positions, and mean-pool them into&quot;
+      },
+      {
+        &quot;line_start&quot;: 265,
+        &quot;line_end&quot;: 265,
+        &quot;quote&quot;: &quot;P (hallucinated | x) = σ(w⊤x + b) (3)&quot;
+      },
+      {
+        &quot;line_start&quot;: 295,
+        &quot;line_end&quot;: 295,
+        &quot;quote&quot;: &quot;15,090 responses with human span-level annota-&quot;
+      },
+      {
+        &quot;line_start&quot;: 297,
+        &quot;line_end&quot;: 297,
+        &quot;quote&quot;: &quot;bel per response: y = 1 if any span is unsupported.&quot;
+      },
+      {
+        &quot;line_start&quot;: 310,
+        &quot;line_end&quot;: 310,
+        &quot;quote&quot;: &quot;s = αs1 + (1 − α)s3 (4)&quot;
+      },
+      {
+        &quot;line_start&quot;: 311,
+        &quot;line_end&quot;: 311,
+        &quot;quote&quot;: &quot;with α = 0.45 throughout, applied to every sample.&quot;
+      },
+      {
+        &quot;line_start&quot;: 354,
+        &quot;line_end&quot;: 354,
+        &quot;quote&quot;: &quot;weight α was selected over a 21-point grid com-&quot;
+      },
+      {
+        &quot;line_start&quot;: 355,
+        &quot;line_end&quot;: 355,
+        &quot;quote&quot;: &quot;puted on the evaluation split, not on held-out data,&quot;
+      },
+      {
+        &quot;line_start&quot;: 404,
+        &quot;line_end&quot;: 404,
+        &quot;quote&quot;: &quot;Measured here on the same 2700 rows (mixed-generator protocol)&quot;
+      },
+      {
+        &quot;line_start&quot;: 406,
+        &quot;line_end&quot;: 406,
+        &quot;quote&quot;: &quot;Prompted judge (Qwen2.5 3B) 0.661 [0.640, 0.682] 0.239 41‡&quot;
+      },
+      {
+        &quot;line_start&quot;: 408,
+        &quot;line_end&quot;: 408,
+        &quot;quote&quot;: &quot;LettuceDetect-large (Kovács and Recski, 2025) 0.864 – 0.792 81&quot;
+      },
+      {
+        &quot;line_start&quot;: 409,
+        &quot;line_end&quot;: 409,
+        &quot;quote&quot;: &quot;Grounding Probe (Qwen2.5 3B) 0.879 [0.865, 0.892] 0.738 60&quot;
+      },
+      {
+        &quot;line_start&quot;: 410,
+        &quot;line_end&quot;: 410,
+        &quot;quote&quot;: &quot;Grounding Probe (Qwen2.5 7B) 0.884 [0.871, 0.898] 0.752 119&quot;
+      },
+      {
+        &quot;line_start&quot;: 411,
+        &quot;line_end&quot;: 411,
+        &quot;quote&quot;: &quot;Grounding Probe (Llama 3.1 8B) 0.888 [0.874, 0.901] 0.755 120&quot;
+      },
+      {
+        &quot;line_start&quot;: 412,
+        &quot;line_end&quot;: 412,
+        &quot;quote&quot;: &quot;Grounding Probe (Qwen2.5 14B) 0.894 [0.881, 0.907] 0.763 198&quot;
+      },
+      {
+        &quot;line_start&quot;: 413,
+        &quot;line_end&quot;: 413,
+        &quot;quote&quot;: &quot;+ LettuceDetect-large (Qwen2.5 3B) 0.915 – 0.809 81&quot;
+      },
+      {
+        &quot;line_start&quot;: 414,
+        &quot;line_end&quot;: 414,
+        &quot;quote&quot;: &quot;+ LettuceDetect-large (Qwen2.5 14B) 0.924 [0.913, 0.935] 0.820 198&quot;
+      },
+      {
+        &quot;line_start&quot;: 415,
+        &quot;line_end&quot;: 415,
+        &quot;quote&quot;: &quot;Table 1: Response-level detection on the RAGTruth test split (n = 2700), with all six generators pooled for the rows&quot;
+      },
+      {
+        &quot;line_start&quot;: 510,
+        &quot;line_end&quot;: 510,
+        &quot;quote&quot;: &quot;itself: [0.050, 0.070]. The F1 gain is the more&quot;
+      },
+      {
+        &quot;line_start&quot;: 589,
+        &quot;line_end&quot;: 589,
+        &quot;quote&quot;: &quot;Macro-average 450 34.9 0.826 0.857 0.896 –&quot;
+      },
+      {
+        &quot;line_start&quot;: 590,
+        &quot;line_end&quot;: 590,
+        &quot;quote&quot;: &quot;Pooled (mixed-generator) 2700 34.9 0.864 0.894 0.924 [0.913, 0.935]&quot;
+      },
+      {
+        &quot;line_start&quot;: 673,
+        &quot;line_end&quot;: 673,
+        &quot;quote&quot;: &quot;Mean pool, selected layer 0.733 0.778 0.803 0.785&quot;
+      },
+      {
+        &quot;line_start&quot;: 674,
+        &quot;line_end&quot;: 674,
+        &quot;quote&quot;: &quot;Mean pool, final layer 0.668 0.700 0.736 0.732&quot;
+      },
+      {
+        &quot;line_start&quot;: 678,
+        &quot;line_end&quot;: 678,
+        &quot;quote&quot;: &quot;Full (d = 2048–5120) 0.851 0.810 0.801 0.786&quot;
+      },
+      {
+        &quot;line_start&quot;: 680,
+        &quot;line_end&quot;: 680,
+        &quot;quote&quot;: &quot;PCA-512 0.879 0.884 0.894 0.888&quot;
+      },
+      {
+        &quot;line_start&quot;: 714,
+        &quot;line_end&quot;: 714,
+        &quot;quote&quot;: &quot;0.886–0.900 against 0.879–0.894 for the deployed&quot;
+      },
+      {
+        &quot;line_start&quot;: 763,
+        &quot;line_end&quot;: 763,
+        &quot;quote&quot;: &quot;up at 0.837–0.943, above the in-domain figure for&quot;
+      },
+      {
+        &quot;line_start&quot;: 765,
+        &quot;line_end&quot;: 765,
+        &quot;quote&quot;: &quot;0.682–0.804 and summarization to 0.643–0.704.&quot;
+      },
+      {
+        &quot;line_start&quot;: 853,
+        &quot;line_end&quot;: 853,
+        &quot;quote&quot;: &quot;tain samples to the probe, replacing the token-level&quot;
+      },
+      {
+        &quot;line_start&quot;: 883,
+        &quot;line_end&quot;: 883,
+        &quot;quote&quot;: &quot;0.019–0.029 while costing 0.026–0.042 in F1 at the&quot;
+      },
+      {
+        &quot;line_start&quot;: 884,
+        &quot;line_end&quot;: 884,
+        &quot;quote&quot;: &quot;best threshold (OptF1), because no single cut suits&quot;
+      },
+      {
+        &quot;line_start&quot;: 907,
+        &quot;line_end&quot;: 907,
+        &quot;quote&quot;: &quot;1.33× the derived maximum, 33% above what the&quot;
+      },
+      {
+        &quot;line_start&quot;: 959,
+        &quot;line_end&quot;: 959,
+        &quot;quote&quot;: &quot;showing the cost is zero, they measure the probe&quot;
+      },
+      {
+        &quot;line_start&quot;: 1208,
+        &quot;line_end&quot;: 1208,
+        &quot;quote&quot;: &quot;routing scores on a composite that adds lexical over-&quot;
+      },
+      {
+        &quot;line_start&quot;: 1210,
+        &quot;line_end&quot;: 1210,
+        &quot;quote&quot;: &quot;detector, so routing and blending do not consume&quot;
+      },
+      {
+        &quot;line_start&quot;: 1225,
+        &quot;line_end&quot;: 1225,
+        &quot;quote&quot;: &quot;LD-base + Qwen 3B 0.840 0.899 0.776&quot;
+      },
+      {
+        &quot;line_start&quot;: 1226,
+        &quot;line_end&quot;: 1226,
+        &quot;quote&quot;: &quot;LD-base + Qwen 14B 0.840 0.910 0.791&quot;
+      },
+      {
+        &quot;line_start&quot;: 1227,
+        &quot;line_end&quot;: 1227,
+        &quot;quote&quot;: &quot;LD-large + Qwen 3B 0.864 0.915 0.809&quot;
+      },
+      {
+        &quot;line_start&quot;: 1228,
+        &quot;line_end&quot;: 1228,
+        &quot;quote&quot;: &quot;LD-large + Qwen 14B 0.864 0.924 0.820&quot;
+      },
+      {
+        &quot;line_start&quot;: 1245,
+        &quot;line_end&quot;: 1245,
+        &quot;quote&quot;: &quot;drawn from the same test split. At those values the&quot;
+      },
+      {
+        &quot;line_start&quot;: 1246,
+        &quot;line_end&quot;: 1246,
+        &quot;quote&quot;: &quot;first stage resolves about 54% of samples without&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁確認 arXiv:2610.04642v1 首次公開於 2026-10-03，符合年份門檻，所附原文未確認正式出版資訊。§3–5 的 Grounding Probe 使用獨立且凍結的 observer 中間層表徵，訓練線性 probe 偵測已完成回答中的 hallucination。Score blending 與 confidence routing 均改變偵測分數的計算方式，實驗僅評估偵測準確性、校準及延遲，未驗證依偵測結果改變生成器、回答內容或實際交付處置。依 G02、T15、T21 與 S03，屬偵測工具建構及驗證，記 criterion-2。另依 G05，獨立現成 observer 的內部表徵亦不能直接視為受控生成器的同系統讀數。線性 probe、分數融合、條件式分流、跨生成器驗證與負結果具有可重用價值，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.04642v1&quot;,
+    &quot;source_sha256&quot;: &quot;250c6c85b883a663270c5b5caba26e00c0e9d3b5d4dfc07cac99ed48c0f204ac&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2610.04642v1&quot;,
+    &quot;research_purpose&quot;: &quot;研究能否利用獨立 observer 的中間層表徵，在不存取生成器權重的情況下偵測 RAG 回答中缺乏上下文支持的內容，並比較不同讀數方式、容量控制、偵測器融合與分流對偵測品質、跨生成器泛化及延遲的影響。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

@@ -2,8 +2,297 @@
   &quot;id&quot;: &quot;2610.04795&quot;,
   &quot;title&quot;: &quot;TIMBRE: Teaching Time Series Forecasters to Read, Remember, and Reconcile&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.04795&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.04795&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;TIMBRE 的歷史反應轉換、reliability-guided fusion、future patch states 更新、保留中位數的預測區間修正，以及固定 checkpoint 的模組移除與輸入遮罩評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;數值歷史、固定文字特徵 E、score S、檢索取得的歷史反應 M，以及來源、參考預測、支援範圍與可用時間資訊。&quot;,
+        &quot;output&quot;: &quot;依來源關係整理的證據表示，包含重複資料合併、來源關係辨識與缺失資料遮罩。&quot;,
+        &quot;model&quot;: &quot;TIMBRE Module A，搭配 frozen Chronos-2 與固定事件證據。&quot;,
+        &quot;timing&quot;: &quot;訓練及推論的證據整理階段，先於反應轉換與融合。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1、§4.1、§5.2、表 4（L152–163、L225–234、L291–306、L336–345）。停用 A 後，BTC MAE 從 649.24 降至 483.14 USD，AULF MAE 從 268.80 降至 263.62 MW，分別降低 25.58% 與 1.93%。&quot;,
+        &quot;missing&quot;: &quot;來源關係與資料合併條件來自外部證據及固定規則。未建立由模型內部診斷讀數決定證據整理的程序。停用 A 同時移除兩項操作，無法分離其個別效果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;數值狀態、整理後的事件證據、預測時間距離與固定歷史反應曲線。&quot;,
+        &quot;output&quot;: &quot;經受限振幅與時間轉換的歷史反應曲線，供後續融合使用。&quot;,
+        &quot;model&quot;: &quot;TIMBRE Module B，歷史記憶庫及 retrieval 固定。&quot;,
+        &quot;timing&quot;: &quot;訓練及推論的前向計算，在融合前執行。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2 式（2）、§5.2、表 4（L164–175、L291–306、L336–345）。將反應轉換改為 identity 後，BTC MAE 為 343.86 USD，AULF MAE 為 250.51 MW，相較完整模型分別降低 47.04% 與 6.81%。兩者仍高於 native Chronos-2 的 322.75 USD 與 245.52 MW。&quot;,
+        &quot;missing&quot;: &quot;振幅及時間轉換由任務訓練的映射直接預測，未有獨立 interpretability readout 決定轉換。作者明示未重新訓練移除 B 的架構。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;數值與證據特徵、參考預測、支援資訊、兩個 advice heads 的預測殘差差異、provenance 與 memory statistics。&quot;,
+        &quot;output&quot;: &quot;各證據來源的 masked-softmax 權重及 interval state，再由融合結果產生 ΔH，更新 frozen head 前的 future patch states。&quot;,
+        &quot;model&quot;: &quot;TIMBRE Module C 與 horizon-aware fusion，作用於 Chronos-2 encoder 產生的 future patch states。&quot;,
+        &quot;timing&quot;: &quot;新模組聯合訓練，推論時依當次輸入計算融合權重及 ΔH。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 圖 2、§3.1、§3.3–3.4、§5.2、表 4（L138–140、L153–158、L176–194、L196–197、L210–214、L291–301、L336–345）。停用 C 將融合權重改為可用來源等權並停用區間修正。BTC MAE 從 649.24 增至 731.43 USD，AULF MAE 從 268.80 增至 272.68 MW，分別增加 12.66% 與 1.44%。&quot;,
+        &quot;missing&quot;: &quot;advice heads 的監督來自預測任務目標。原文僅說明 discrepancy 與其他特徵共同作為控制條件，未交代其直接加進控制分數的算式，也未單獨替換或移除 discrepancy。整體停用 C 無法符合 G07 的獨立決策驗證要求。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;排序後的分位數預測、中位數與 Module C 產生的 interval state。&quot;,
+        &quot;output&quot;: &quot;分別調整中位數上下兩側的預測區間寬度，保持中位數不變。&quot;,
+        &quot;model&quot;: &quot;TIMBRE 的 adaptive interval readout，直接作用於 Chronos-2 的連續預測輸出。&quot;,
+        &quot;timing&quot;: &quot;共享後處理與分位數排序完成後，於推論輸出階段執行。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.3 式（4）、§4.3、§5.1、表 3（L188–194、L263–273、L284–289、L328–335）。BTC 的 TIMBRE、ordinary fusion、native Chronos-2 之 mean pinball loss 分別為 239.18、168.10、118.27，名目 90% 區間的實際 coverage 分別為 84.24%、97.27%、91.02%。AULF 的 mean pinball loss 分別為 96.14、88.78、87.05，coverage 分別為 81.67%、87.09%、83.53%。&quot;,
+        &quot;missing&quot;: &quot;區間縮放由學得的 interval state 控制，缺少合格的獨立不確定性讀數。表 4 未單獨停用區間修正，因此無法將機率預測差異單獨歸因於此操作。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;FIT 的有效預測目標、預測中位數、分位數與具有支援資料的 advice 預測。&quot;,
+        &quot;output&quot;: &quot;以 median MAE、mean quantile pinball loss 及權重 0.1 的 advice MAE 聯合更新新增模組。&quot;,
+        &quot;model&quot;: &quot;TIMBRE 新增的 462,278 個可訓練參數。Chronos-2 encoder、head 與上游證據維持固定。&quot;,
+        &quot;timing&quot;: &quot;訓練階段，seed 17、單一 epoch、432 次 AdamW 更新，batch size 為 32。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.4 式（5）、表 1、§4.2（L195–197、L200–214、L235–247、L255–262）。FIT 共 13,793 個視窗，TUNE 共 2,239 個視窗。TIMBRE 與 ordinary fusion 共用初始化、訓練順序及 native predictions，使用最後一個 checkpoint 評測。&quot;,
+        &quot;missing&quot;: &quot;聯合目標是預測任務的誤差監督，未有獨立合格讀數決定 loss、參數更新範圍或訓練資料。作者明示預測結果不回饋至上游證據。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;BTC、AULF、NHC 與十個 Time-MMD 領域的共同 TUNE 資料，及六種方法的預測結果。&quot;,
+        &quot;output&quot;: &quot;逐任務 MAE、mean pinball loss、WIS 與名目 90% 區間 coverage 的比較。&quot;,
+        &quot;model&quot;: &quot;TIMBRE、ordinary fusion、native Chronos-2、history mean、persistence 與 seasonal naive。&quot;,
+        &quot;timing&quot;: &quot;訓練完成後的開發集評測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.1–4.3、§5.1、表 1–3（L200–209、L215–273、L274–289、L309–335）。TIMBRE 的 MAE 在 13 項任務中有 8 項優於 ordinary fusion，僅 Health_AFR 與 Security 優於 native Chronos-2，改善幅度分別為 0.11% 與 4.55%。BTC 的 TIMBRE、ordinary fusion、native Chronos-2 MAE 分別為 649.24、428.72、322.75 USD，AULF 分別為 268.80、250.31、245.52 MW。相較 ordinary fusion，兩項主要任務的 MAE 分別增加 51.44% 與 7.39%，等權平均增加 29.41%。&quot;,
+        &quot;missing&quot;: &quot;完整方法的負結果已量測，但未能連結至合格讀數。TUNE 沒有可用 score，FINAL_TEST 尚未開啟。作者明示只有單一 seed，未進行跨 seed 變異估計或顯著性推論。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;相同 TIMBRE checkpoint、833 個 BTC/AULF TUNE 視窗、預先指定的模組移除、輸出混合與輸入遮罩條件。&quot;,
+        &quot;output&quot;: &quot;各診斷條件的 MAE、pinball loss、相對誤差變化及輸出混合敏感度。&quot;,
+        &quot;model&quot;: &quot;固定權重的 TIMBRE 與 native Chronos-2 參考預測。&quot;,
+        &quot;timing&quot;: &quot;訓練完成後的推論期診斷，不執行 optimizer 更新。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5.2、表 4、圖 3（L290–306、L336–356、L378–382）。遮罩 memory 使 BTC 與 AULF MAE 相對完整模型分別增加 51.90% 與 8.24%。遮罩文字使誤差下降，遮罩 score 不改變預測。輸出混合採用從零至一的 11 個預設值，作者明示未選取設定。&quot;,
+        &quot;missing&quot;: &quot;診斷結果未用來選擇後續介入對象或強度。依 G10 與 G11，這些比較可保留為敏感度與負結果證據，無法獨立構成正式 loop。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;已確認模型內部狀態與輸出受到介入，也有資料集層級的預測結果。欠缺的是獨立合格的 interpretability readout 與控制決定之間的連結。尤其 Module C 未交代 discrepancy 在最終控制分數中的獨立作用，整體移除 Module C 也同時改變融合權重與區間修正。TUNE 沒有可用的 score，無法驗證該來源在推論時的效益。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;pi&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;部分相符&quot;,
+        &quot;reason&quot;: &quot;§3.3 的兩個 advice heads 之間具有可辨識的 discrepancy，形式接近內部統計量。但它與其他條件共同輸入學得控制器，未滿足 G07 對混合輸入的獨立決策證據要求。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.11&quot;,
+        &quot;relation&quot;: &quot;用途相近&quot;,
+        &quot;reason&quot;: &quot;Module C 估計來源可靠度並調整預測區間，但原文未建立由合格內部讀數獨立估計當次輸出不確定性的程序。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi2/learned controller&quot;,
+        &quot;label_zh&quot;: &quot;學得的控制器&quot;,
+        &quot;description_zh&quot;: &quot;透過訓練取得控制策略或映射的元件，依輸入訊號決定介入內容、強度或執行方式。控制器是否使用合格的 interpretability readout 須另行判定。&quot;,
+        &quot;relation&quot;: &quot;相符&quot;,
+        &quot;reason&quot;: &quot;§3.2–3.4 的反應轉換、融合與區間調整由新訓練的模組決定，訓練目標包含 median MAE、pinball loss 與 advice MAE。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/forward activation&quot;,
+        &quot;label_zh&quot;: &quot;前向激活&quot;,
+        &quot;description_zh&quot;: &quot;推論期間直接改動模型前向計算中的內部激活或既有位置的連續表示。&quot;,
+        &quot;relation&quot;: &quot;操作位置相符&quot;,
+        &quot;reason&quot;: &quot;§3.1 式（1）在 frozen Chronos-2 head 前更新 future patch states，對應 mech.05 的直接寫入位置。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/add / subtract vector&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;式（1）將融合模組產生的 ΔH 加至 H。寫入操作明確，但 ΔH 缺少符合收錄條件的獨立讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/output selection&quot;,
+        &quot;label_zh&quot;: &quot;輸出選擇與修正&quot;,
+        &quot;description_zh&quot;: &quot;推論時直接決定交付的輸出，包括挑選候選、停止生成、拒答及修正連續輸出值。依 B17，直接改寫連續動作或回歸值亦歸入此寫入面。&quot;,
+        &quot;relation&quot;: &quot;操作位置相符&quot;,
+        &quot;reason&quot;: &quot;§3.3 式（4）直接修改連續分位數預測，依 B17 對應 mech.06 的連續輸出修正。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/continuous output correction&quot;,
+        &quot;label_zh&quot;: &quot;連續輸出修正&quot;,
+        &quot;description_zh&quot;: &quot;在推論階段直接調整模型產生的連續動作或回歸預測值，包括修正分位數預測及預測區間。&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;式（4）分別縮放中位數上下兩側的分位數差距，保持中位數不變。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/ablate&quot;,
+        &quot;relation&quot;: &quot;診斷操作相符&quot;,
+        &quot;reason&quot;: &quot;§5.2 與表 4 在相同已訓練權重下分別停用 A、B、C，量測預測誤差。停用對象由實驗設計指定，沒有依診斷結果決定後續寫入。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;TIMBRE: TEACHING TIME SERIES FORECASTERS&quot;
+      },
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;TO READ, REMEMBER, AND RECONCILE&quot;
+      },
+      {
+        &quot;line_start&quot;: 83,
+        &quot;line_end&quot;: 83,
+        &quot;quote&quot;: &quot;arXiv:2610.04795v1  [cs.LG]  3 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 158,
+        &quot;line_end&quot;: 158,
+        &quot;quote&quot;: &quot;H+ = H + ∆H, bQraw = gfrozen(H+). (1)&quot;
+      },
+      {
+        &quot;line_start&quot;: 165,
+        &quot;line_end&quot;: 165,
+        &quot;quote&quot;: &quot;Module B predicts bounded amplitude and timing changes from nu-&quot;
+      },
+      {
+        &quot;line_start&quot;: 174,
+        &quot;line_end&quot;: 174,
+        &quot;quote&quot;: &quot;Retrieval and bank contents stay fixed.&quot;
+      },
+      {
+        &quot;line_start&quot;: 180,
+        &quot;line_end&quot;: 180,
+        &quot;quote&quot;: &quot;predict normalized residuals from numerical and evidence features,&quot;
+      },
+      {
+        &quot;line_start&quot;: 182,
+        &quot;line_end&quot;: 182,
+        &quot;quote&quot;: &quot;are not independent experts. Their discrepancy, provenance, and&quot;
+      },
+      {
+        &quot;line_start&quot;: 183,
+        &quot;line_end&quot;: 183,
+        &quot;quote&quot;: &quot;memory statistics condition masked-softmax weights rE , rS , rM&quot;
+      },
+      {
+        &quot;line_start&quot;: 190,
+        &quot;line_end&quot;: 190,
+        &quot;quote&quot;: &quot;Qτ = m + cτ (bτ − m), c0.5 = 1, (4)&quot;
+      },
+      {
+        &quot;line_start&quot;: 211,
+        &quot;line_end&quot;: 211,
+        &quot;quote&quot;: &quot;L = Lmedian + Lpinball + 0.1Ladvice. (5)&quot;
+      },
+      {
+        &quot;line_start&quot;: 214,
+        &quot;line_end&quot;: 214,
+        &quot;quote&quot;: &quot;enter losses and evaluation only, with no forecast feedback upstream.&quot;
+      },
+      {
+        &quot;line_start&quot;: 230,
+        &quot;line_end&quot;: 230,
+        &quot;quote&quot;: &quot;TUNE has no supported scores, precluding an inference-time&quot;
+      },
+      {
+        &quot;line_start&quot;: 234,
+        &quot;line_end&quot;: 234,
+        &quot;quote&quot;: &quot;comes are development results; FINAL_TEST remains unopened.&quot;
+      },
+      {
+        &quot;line_start&quot;: 245,
+        &quot;line_end&quot;: 245,
+        &quot;quote&quot;: &quot;dinary fusion uses identical evidence and the same insertion point,&quot;
+      },
+      {
+        &quot;line_start&quot;: 278,
+        &quot;line_end&quot;: 278,
+        &quot;quote&quot;: &quot;dinary fusion on 8/13. However, it improves on native Chronos-2&quot;
+      },
+      {
+        &quot;line_start&quot;: 279,
+        &quot;line_end&quot;: 279,
+        &quot;quote&quot;: &quot;only for Health_AFR and Security, by 0.11% and 4.55%.&quot;
+      },
+      {
+        &quot;line_start&quot;: 309,
+        &quot;line_end&quot;: 309,
+        &quot;quote&quot;: &quot;Table 2. MAE on the common TUNE panel; lower is better. BTC is in USD, AULF in MW, and NHC in knots.&quot;
+      },
+      {
+        &quot;line_start&quot;: 313,
+        &quot;line_end&quot;: 313,
+        &quot;quote&quot;: &quot;Task n History mean Persistence Seasonal Chronos-2 Ordinary TIMBRE&quot;
+      },
+      {
+        &quot;line_start&quot;: 314,
+        &quot;line_end&quot;: 314,
+        &quot;quote&quot;: &quot;AULF 705 473.04 469.12 270.08 245.52 250.31 268.80&quot;
+      },
+      {
+        &quot;line_start&quot;: 315,
+        &quot;line_end&quot;: 315,
+        &quot;quote&quot;: &quot;BTC 128 1682.16 311.43 443.23 322.75 428.72 649.24&quot;
+      },
+      {
+        &quot;line_start&quot;: 333,
+        &quot;line_end&quot;: 333,
+        &quot;quote&quot;: &quot;Native Chronos-2 118.27 91.02 87.05 83.53&quot;
+      },
+      {
+        &quot;line_start&quot;: 334,
+        &quot;line_end&quot;: 334,
+        &quot;quote&quot;: &quot;Ordinary fusion 168.10 97.27 88.78 87.09&quot;
+      },
+      {
+        &quot;line_start&quot;: 335,
+        &quot;line_end&quot;: 335,
+        &quot;quote&quot;: &quot;TIMBRE 239.18 84.24 96.14 81.67&quot;
+      },
+      {
+        &quot;line_start&quot;: 338,
+        &quot;line_end&quot;: 338,
+        &quot;quote&quot;: &quot;tained; zero training updates. These are fixed-weight diagnostics,&quot;
+      },
+      {
+        &quot;line_start&quot;: 342,
+        &quot;line_end&quot;: 342,
+        &quot;quote&quot;: &quot;TIMBRE 649.24 239.18 268.80 96.14&quot;
+      },
+      {
+        &quot;line_start&quot;: 343,
+        &quot;line_end&quot;: 343,
+        &quot;quote&quot;: &quot;w/o A: source 483.14 178.66 263.62 94.04&quot;
+      },
+      {
+        &quot;line_start&quot;: 344,
+        &quot;line_end&quot;: 344,
+        &quot;quote&quot;: &quot;w/o B: transfer 343.86 126.60 250.51 88.79&quot;
+      },
+      {
+        &quot;line_start&quot;: 345,
+        &quot;line_end&quot;: 345,
+        &quot;quote&quot;: &quot;w/o C: reliability 731.43 268.70 272.68 97.65&quot;
+      },
+      {
+        &quot;line_start&quot;: 349,
+        &quot;line_end&quot;: 349,
+        &quot;quote&quot;: &quot;predeclared values from zero to one, without selecting a setting.&quot;
+      },
+      {
+        &quot;line_start&quot;: 351,
+        &quot;line_end&quot;: 351,
+        &quot;quote&quot;: &quot;Masking memory increases BTC/AULF MAE by 51.90%/8.24%,&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2610.04795v1，首次公開日為 2026-10-03，符合年份門檻。所附原文未確認正式出版資訊。§3.1–3.4 的 TIMBRE 以端到端訓練的模組調整歷史反應曲線、融合多來源證據並修正預測區間。Module A 使用來源關係與固定資料整理規則，Module B 由數值狀態及證據直接學習轉換，均未建立獨立的 interpretability readout。Module C 的 advice heads 以預測目標監督，所預測的是任務殘差。兩者的 discrepancy 與 provenance、memory statistics 共同作為學得控制器的條件，原文未證明該統計直接加進最終控制分數，也沒有獨立消融驗證其決策作用。依 G07、T38 與 Q02，主要設定歸入 criterion-4。表 4 的整體模組移除與圖 3 的輸入遮罩、輸出混合均為固定 checkpoint 診斷，未將量測結果用於後續介入。主結果包含可重用的預測修正操作、跨資料集比較及負結果，故列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.04795v1&quot;,
+    &quot;source_sha256&quot;: &quot;53d737f89b2cfc2bf1d284724eaccba784c08ec1aae22eb938e0ba65858593a0&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2610.04795v1&quot;,
+    &quot;research_purpose&quot;: &quot;研究固定事件報告、歷史反應與 LLM advice 如何結合數值時間序列預測，評估狀態相依的反應轉換、來源可靠度融合及區間修正能否改善點預測與機率預測，並分析各模組對預測誤差的影響。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

@@ -2,8 +2,243 @@
   &quot;id&quot;: &quot;2610.05488&quot;,
   &quot;title&quot;: &quot;Underscoring the Problem: Why Softpick Fails at Initialization&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.05488&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.05488&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;Softpick 分母分解、zero-support 診斷、依各層 D+ 分布設定的 floored 算子、stop-gradient 訓練變體，以及 passkey retrieval、kurtosis、RTN quantization 與 dead-head 評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;各 query row 的 attention scores、D+、D−、Jacobian 與 gradient norm。&quot;,
+        &quot;output&quot;: &quot;zero-support row 的判定、初始化時各層退化狀態，以及接近零支撐邊界時的 gradient amplification 分析。&quot;,
+        &quot;model&quot;: &quot;LLaMA-style TransformerForCausalLM，主要初始化診斷使用 130M、12 層模型。&quot;,
+        &quot;timing&quot;: &quot;隨機初始化及訓練初期。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3、§4.1、附錄 D–E（L127–140、L155–158、L371–416、L442–475）。五個抽樣 batch 涵蓋的 12 層均發現 D+ = 0 的 row，且不限於第一個 token。130M rectified-forward 的 loss 停在 10.39，aggregate gradient norm 達 2.9 × 10¹² 至 5.0 × 10¹⁴。原文區分完全零支撐 row 的零 Jacobian 與鄰近 row 的梯度放大。&quot;,
+        &quot;missing&quot;: &quot;主要設定未使用這些診斷結果逐層選擇算子、觸發修正或調整訓練流程。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;各層健康 D+ row 的分布及其低百分位數。&quot;,
+        &quot;output&quot;: &quot;逐層下限 δ，將訓練前向分母改為 max(D+, δ)，backward 保留完整 D+ + D−。&quot;,
+        &quot;model&quot;: &quot;130M 與 230M 的 floored attention 訓練設定，使用 FineWeb-Edu。&quot;,
+        &quot;timing&quot;: &quot;取得逐層統計後於訓練前向套用。原文未交代百分位數的確切值、校準樣本來源或是否隨訓練重新估計。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 表 1、§4.3、附錄 B、J、表 8、圖 2（L117、L181–189、L323–325、L590–598、L609、L613–616）。230M 的 floored loss 約在 4–4.5 nats 間震盪，穩定算子約為 2.75 nats。Floored 的 loss 峰值超過 8 nats，約第 19,000 步的 gradient norm 接近 6 × 10⁹。130M 在第 18,000 步因累積 NaN 而停止。這是已實作的讀數驅動介入及負結果。&quot;,
+        &quot;missing&quot;: &quot;正文僅以單段失敗分析報告此設定，完整表圖比較在附錄。依 G10、G11、T12，探索性負結果未達正式主列門檻。未提供此設定的 retrieval 或 RTN 評測，也無法確認是否存在寫入後重讀。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;attention scores 的正、負分母成分，以及各實驗預先指定的 forward 與 backward 組合。&quot;,
+        &quot;output&quot;: &quot;Softpick、stop-gradient、rectified-forward 與 partial 算子的訓練結果。Stop-gradient 保留完整 forward denominator，取消 D− 對 backward gradient 的貢獻。&quot;,
+        &quot;model&quot;: &quot;FineWeb-Edu 上從頭訓練的 130M、230M LLaMA-style 語言模型。&quot;,
+        &quot;timing&quot;: &quot;訓練期間以固定算子執行 forward 與 backward。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3–4、表 1、附錄 B、I–J、表 5、表 8（L111–126、L162–180、L318–339、L560–569、L602–610）。Softpick 與 stop-gradient 可穩定訓練。Rectified-forward 的 loss 約為 10.39。Partial 在 λ = 0.11 與 0.3 時均於 1,000 步前產生 NaN。230M 的 stop-gradient 與 Softpick 分別有 23/238 與 29/238 個 dead heads。&quot;,
+        &quot;missing&quot;: &quot;算子由實驗設計預先決定。D+ 與 D− 是 normalization 的原生運算，未另有合格讀數決定使用哪一種算子。附錄 J（L626–636）明示未執行 Df = Db = D+ 的 matched-rectified，故無法完全區分 forward 退化與 forward/backward mismatch。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;已訓練的 Softpick 340M checkpoint、預設分母替換條件、固定係數及 context length。&quot;,
+        &quot;output&quot;: &quot;不同推論期 attention normalization 下的 passkey retrieval exact match 與 attention surface。&quot;,
+        &quot;model&quot;: &quot;公開的 Softpick 340M checkpoint，24 層、384 個 attention heads。&quot;,
+        &quot;timing&quot;: &quot;推論期間直接替換 forward denominator，不進行訓練。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.1、圖 1(a)、附錄 G–H、表 3（L145–148、L197–198、L503–540）。各格 n = 30，依約 1024、2048、3200 tokens 排列，Softpick 基線為 96.7%、93.3%、86.7%。D+ only 及其 rescaled 版本均為 0%、0%、0%。c = 0.30 時為 100%、86.7%、66.7%，c = 0.50 時為 100%、96.7%、66.7%。&quot;,
+        &quot;missing&quot;: &quot;固定係數掃描與 context length 調整未使用獨立內部讀數。移除 D− 的退化結果屬診斷，原文未據此建立逐輸入或逐元件的控制決策。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;340M Softpick checkpoint、訓練步數及預先定義的 annealing schedule。&quot;,
+        &quot;output&quot;: &quot;逐步降低 D− 係數的 checkpoint 序列與各階段的 loss、gradient norm、retrieval 和 dead-head 統計。&quot;,
+        &quot;model&quot;: &quot;Softpick 340M，在 FineWeb-Edu 上延續訓練。&quot;,
+        &quot;timing&quot;: &quot;1,000 步延續訓練，每 100 步依解析公式調整係數。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.1、附錄 H、表 4、圖 4、附錄 N（L148–154、L541–551、L678–679、L711–729）。約 1024、2048、3200 tokens 下，基線為 96.7%、93.3%、86.7%。第 700 步 c = 0.111 時為 96.7%、90.0%、63.3%，第 900 步 c = 0.012 時為 83.3%、80.0%、30.0%，第 1,000 步 c = 0 時皆為 0%。第 700 步的 dead-head 數在 τ = 10⁻⁶ 和 10⁻² 下分別為 61/384 與 91/384。&quot;,
+        &quot;missing&quot;: &quot;係數只取決於預定步數。loss、gradient norm、D+ 百分位數及 dead-head 統計皆用於觀察，未回寫以控制後續 annealing。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Softpick 與 stop-gradient 各規模的訓練 checkpoint、passkey retrieval 測試輸入、hidden states、attention weights 及量化權重。&quot;,
+        &quot;output&quot;: &quot;Exact match、digit-level 指標、Fisher kurtosis、2-bit 與 4-bit RTN loss delta，以及 dead-head 數量。&quot;,
+        &quot;model&quot;: &quot;130M 與 230M 文字生成模型，另以 340M checkpoint 進行推論及 annealing 比較。&quot;,
+        &quot;timing&quot;: &quot;訓練後評測及指定 checkpoint 診斷。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.2、附錄 F、I、M、O、表 2、表 5–7（L166–180、L476–499、L555–586、L687–710、L732–747）。表 6 在 230M、seed offset 0、每格 500 筆下，stop-gradient 於約 1024、2048、3200 tokens 的 exact match 為 100.0%、77.6%、0.0%，Softpick 均為 0.0%。Softpick 改用 seed offset 100,000 後，約 2048 tokens 為 0.2%。表 7 的 130M 在約 1024、2048 tokens 下，Softpick 為 99.8%、65.8%，stop-gradient 為 85.6%、55.2%。表 5 的 230M 平均 hidden-state kurtosis 依 Softpick、stop-gradient 順序為 700、695，layer 3 的 peak attention-weight kurtosis 為 7,894,308、30,128,298，4-bit RTN 相對 fp32 的 cross-entropy loss delta 為 +6.29、+6.13。&quot;,
+        &quot;missing&quot;: &quot;這些指標可驗證算子差異，未建立由評測讀數決定後續介入的連結。每個訓練規模與算子僅有一個 checkpoint，沒有多個訓練 seed 或誤差棒。130M 的 attention-weight kurtosis 採層平均，230M 採單層峰值，不能直接跨規模比較。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;主要有效設定缺少由合格內部讀數決定介入的連結。Floored 雖有讀數決定的逐層下限及訓練負結果，但欠缺符合正式主結果門檻的獨立比較，也未報告該設定的 passkey retrieval 或 quantization 結果。作者明示未執行 matched-rectified 設定。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;pi&quot;,
+      &quot;E&quot;,
+      &quot;scope&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;部分設定相符&quot;,
+        &quot;reason&quot;: &quot;附錄 J 的 floored 算子從各層健康 D+ 分布取得低百分位數，實際用來設定逐層 δ，符合內部統計讀數。其他設定的 D+、D− 原生 normalization 計算依 G06 不構成獨立讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/training-time activation operator&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;Floored 在訓練前向計算中改變 attention normalization 分母，直接影響 attention activation，對應 mech.03 的訓練前向算子。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/clamp / overwrite&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;Floored 使用 max(D+, δ) 將 forward denominator 限制在逐層下限以上。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/attention&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;340M 的 inference-time denominator swaps 直接改變 attention weights，作用位置對應推論期 attention，但沒有合格讀數驅動的選擇。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/scale / mask / reweight&quot;,
+        &quot;relation&quot;: &quot;操作相近&quot;,
+        &quot;reason&quot;: &quot;推論實驗調整 D− 的係數或依 context length 重新縮放，改變 attention weights。係數來自預設實驗條件，無法建立讀數驅動的正式迴路。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.08&quot;,
+        &quot;relation&quot;: &quot;僅診斷用途相近&quot;,
+        &quot;reason&quot;: &quot;推論期移除 D− 並比較 retrieval 與 attention surface，可用於檢驗分母成分的作用。原文未將量測所得的逐元件因果分數用於後續選擇或寫入，依 G09、G10 不構成正式 causal localization。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Underscoring the Problem: Why Softpick Fails at&quot;
+      },
+      {
+        &quot;line_start&quot;: 48,
+        &quot;line_end&quot;: 48,
+        &quot;quote&quot;: &quot;arXiv:2610.05488v1  [cs.LG]  4 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 111,
+        &quot;line_end&quot;: 111,
+        &quot;quote&quot;: &quot;Table 1: The operator family. Each row sets a forward and a backward denominator independently.&quot;
+      },
+      {
+        &quot;line_start&quot;: 114,
+        &quot;line_end&quot;: 114,
+        &quot;quote&quot;: &quot;Stop-gradient D+ + D− D+ (stop-grad on D−) The survivor&quot;
+      },
+      {
+        &quot;line_start&quot;: 117,
+        &quot;line_end&quot;: 117,
+        &quot;quote&quot;: &quot;Floored max(D+, δ) D+ + D− Hard forward floor&quot;
+      },
+      {
+        &quot;line_start&quot;: 157,
+        &quot;line_end&quot;: 157,
+        &quot;quote&quot;: &quot;every one of 12 layers has a D+ = 0 row beyond the first token&quot;
+      },
+      {
+        &quot;line_start&quot;: 167,
+        &quot;line_end&quot;: 167,
+        &quot;quote&quot;: &quot;Softpick and the stop-gradient operator share a forward pass and differ only in whether the backward&quot;
+      },
+      {
+        &quot;line_start&quot;: 184,
+        &quot;line_end&quot;: 184,
+        &quot;quote&quot;: &quot;never stabilizes: its 230M loss oscillates around 4 nats against the stable operators’ 2.75, and its&quot;
+      },
+      {
+        &quot;line_start&quot;: 185,
+        &quot;line_end&quot;: 185,
+        &quot;quote&quot;: &quot;gradient norm spikes to 6 × 109. No tested floor preserving rectification escapes this amplification.&quot;
+      },
+      {
+        &quot;line_start&quot;: 523,
+        &quot;line_end&quot;: 523,
+        &quot;quote&quot;: &quot;abs (softpick baseline) 96.7% 93.3% 86.7%&quot;
+      },
+      {
+        &quot;line_start&quot;: 524,
+        &quot;line_end&quot;: 524,
+        &quot;quote&quot;: &quot;relu (D+ only) 0% 0% 0%&quot;
+      },
+      {
+        &quot;line_start&quot;: 541,
+        &quot;line_end&quot;: 541,
+        &quot;quote&quot;: &quot;The schedule is analytic, not read off&quot;
+      },
+      {
+        &quot;line_start&quot;: 549,
+        &quot;line_end&quot;: 549,
+        &quot;quote&quot;: &quot;step-700 0.111 96.7% 90.0% 63.3%&quot;
+      },
+      {
+        &quot;line_start&quot;: 551,
+        &quot;line_end&quot;: 551,
+        &quot;quote&quot;: &quot;step-1000 0.000 0% 0% 0%&quot;
+      },
+      {
+        &quot;line_start&quot;: 568,
+        &quot;line_end&quot;: 568,
+        &quot;quote&quot;: &quot;4-bit RTN loss delta +2.42 +4.62 +6.29 +6.13&quot;
+      },
+      {
+        &quot;line_start&quot;: 569,
+        &quot;line_end&quot;: 569,
+        &quot;quote&quot;: &quot;Dead heads at end of run (eps=10−6) 2 0 29/238 23/238&quot;
+      },
+      {
+        &quot;line_start&quot;: 575,
+        &quot;line_end&quot;: 575,
+        &quot;quote&quot;: &quot;Softpick, seed offset 0 0.0% (0/500) 0.0% (0/500) 0.0% (0/500)&quot;
+      },
+      {
+        &quot;line_start&quot;: 577,
+        &quot;line_end&quot;: 577,
+        &quot;quote&quot;: &quot;Stop-gradient, seed offset 0 100.0% (500/500) 77.6% (388/500) 0.0% (0/500)&quot;
+      },
+      {
+        &quot;line_start&quot;: 585,
+        &quot;line_end&quot;: 585,
+        &quot;quote&quot;: &quot;∼1024 99.8% (499/500) 85.6% (428/500)&quot;
+      },
+      {
+        &quot;line_start&quot;: 586,
+        &quot;line_end&quot;: 586,
+        &quot;quote&quot;: &quot;∼2048 65.8% (329/500) 55.2% (276/500)&quot;
+      },
+      {
+        &quot;line_start&quot;: 591,
+        &quot;line_end&quot;: 591,
+        &quot;quote&quot;: &quot;denominator with max(D+, δ), a small per-layer floor sampled from the low percentile of healthy D+&quot;
+      },
+      {
+        &quot;line_start&quot;: 594,
+        &quot;line_end&quot;: 594,
+        &quot;quote&quot;: &quot;loss oscillates around 4 to 4.5 nats against the stable operators’ 2.75, with spikes past 8,&quot;
+      },
+      {
+        &quot;line_start&quot;: 608,
+        &quot;line_end&quot;: 608,
+        &quot;quote&quot;: &quot;Partial (0.11, 0.3) D+ + λD− matched NaN before 1000 steps&quot;
+      },
+      {
+        &quot;line_start&quot;: 610,
+        &quot;line_end&quot;: 610,
+        &quot;quote&quot;: &quot;Matched-rectified D+ D+ Not run (Section J)&quot;
+      },
+      {
+        &quot;line_start&quot;: 733,
+        &quot;line_end&quot;: 733,
+        &quot;quote&quot;: &quot;Every comparison in this paper rests on a single checkpoint per operator at 130M and 230M, with&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文一致。首頁確認 arXiv:2610.05488v1 首次公開於 2026-10-04，符合年份門檻。原文自稱 Preprint，未確認正式出版資訊。§3–4 的 stop-gradient、rectified-forward 與 partial 使用預先指定的 attention normalization 算子，未依獨立診斷讀數決定介入。340M 推論實驗採固定係數或 context length 調整，延續訓練採預定 annealing schedule。依 G06、G11，這些設定均缺合格讀數。Floored 例外地使用各層健康 D+ 的低百分位數設定 δ，但此設定用於診斷初始化失敗，正文 §4.3 僅有單段負結果，完整量化比較位於附錄 J，依 G10、G11 與 T12 保留為候選。論文提供可重用的內部統計、訓練介入、失敗分析及實際生成評測。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.05488v1&quot;,
+    &quot;source_sha256&quot;: &quot;4c2c0cbc2ce4f97c3d281226630ef6125100b0630a8e34757f00f545af59bd14&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2610.05488v1&quot;,
+    &quot;research_purpose&quot;: &quot;分析 Softpick 在初始化與模型規模增加時的失敗原因，區分 forward normalization 與 backward gradient 的作用，檢驗不同 attention 算子的訓練穩定性、長上下文檢索能力、activation outliers 與低位元量化表現。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

@@ -2,8 +2,290 @@
   &quot;id&quot;: &quot;2610.06285&quot;,
   &quot;title&quot;: &quot;When Are Concept Bottleneck Model Explanations Faithful and Compact?&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.06285&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.06285&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;CBM 內建概念讀數、TopK 概念排序、EA+ 精確解釋搜尋、以 linear programming 檢驗反例的 ORACLE，以及衡量解釋忠實度、大小與 subset-minimality 的評測方法。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;影像、CBM 預測類別、bottleneck 的概念 activation，以及該類別對應的線性分類權重。&quot;,
+        &quot;output&quot;: &quot;TopK-Act、TopK-Wei、TopK-Prod 分別依 activation、權重絕對值、activation 與權重乘積的絕對值產生概念排序及候選解釋。&quot;,
+        &quot;model&quot;: &quot;一般 CBM 使用凍結的 OpenCLIP ViT-L-14-quickgelu、線性 concept probe 與 logistic regressor。VLM-CBM 採 LF-CBM、VLG-CBM、LaBo 的概念詞彙及 CLIP cosine similarity。&quot;,
+        &quot;timing&quot;: &quot;模型完成分類後，針對個別預測讀取概念及分類權重。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2–3、式（2）、§5、附錄 A.2（L100–105、L138–145、L298–308、L772–793）。附錄表 12 的 dense CUB 中，三種 TopK 方法產生 subset-minimal 解釋的比例依序為 5%、1%、5%，EA+ 為 100%。評測用的 TopK 會增加 k 直至取得 weak AXp，與預先固定 k 的一般用法有別。&quot;,
+        &quot;missing&quot;: &quot;概念排序只決定解釋呈現哪些項目，未用於覆寫 concept values、調整分類器或改變交付類別。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;原始概念向量、預測類別、候選解釋集合、模型宣告的 activation 空間，以及線性 inference layer 的權重和偏置。&quot;,
+        &quot;output&quot;: &quot;ORACLE 判定是否存在與解釋內各概念值一致、但能導致其他類別勝出的反例，據此驗證 weak AXp 的充分性。&quot;,
+        &quot;model&quot;: &quot;具有線性 inference layer 的 CBM，涵蓋 logits、ReLU、cosine similarity 及受 simplex 約束的 probabilistic concepts。&quot;,
+        &quot;timing&quot;: &quot;事後解釋搜尋與忠實度檢驗期間。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3 Definition 1、§4 Proposition 1、附錄 A.1、B.1–B.2、C.1（L158–170、L193–200、L745–771、L941–957、L1067–1078、L1187–1206）。ORACLE 對 m−1 個替代類別求解 linear programs。檢驗涵蓋模型宣告空間內的 OOD 反例，範圍可超出 backbone 自然產生的概念向量。&quot;,
+        &quot;missing&quot;: &quot;反例用於檢查解釋是否充分。未將反例檢驗結果轉為實際分類介入，也未評估由此改變的交付預測。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;三種概念排序、模型 activation 空間與 ORACLE 的逐次檢驗結果。&quot;,
+        &quot;output&quot;: &quot;EA+ 以 binary search 尋找各排序中充分的最短前綴，再以 SHRINK 去除非必要項目，最後選出三個 AXp 中最小者。保證 subset-minimal，未保證全域 size-minimal。&quot;,
+        &quot;model&quot;: &quot;一般 CBM 與 VLM-CBM 的事後 explainer。&quot;,
+        &quot;timing&quot;: &quot;逐筆預測完成後，反覆搜尋及精簡候選解釋。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3、§5.3、附錄 A.3–A.4、D.1.1、D.1.4，表 6、12（L179–185、L481–496、L798–849、L1227–1247、L1341–1365）。固定抽取的 100 筆 CUB 測試案例中，dense 模型的 EA 與 EA+ 平均解釋大小分別為 169.5 ± 28.5、46.3 ± 18.6 個 activation，平均 ORACLE 呼叫次數為 312、221。glasso 模型分別為 47.0 ± 9.9、23.5 ± 3.6 個 activation，呼叫次數為 312、134。表 12 中 EA+ 在所有列出的模型及資料集均達 100% subset-minimality。&quot;,
+        &quot;missing&quot;: &quot;搜尋過程更新的是候選解釋集合。EA+ 沒有將選出的概念集合回寫至受評估模型，缺讀數驅動的模型介入及其任務效果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;CelebA、Derm7pt、WBCAtt、CUB 的概念與類別標籤，以及 concept probe 產生的 activation。&quot;,
+        &quot;output&quot;: &quot;比較 logits、ReLU 與 probabilistic concepts 對忠實解釋大小和分類 F1 的影響。二元概念採 sigmoid，類別概念採 softmax。&quot;,
+        &quot;model&quot;: &quot;採 sequential training 的一般影像 CBM，使用 dense logistic regression inference layer。&quot;,
+        &quot;timing&quot;: &quot;模型設計與訓練階段固定 activation 函數，測試階段計算分類表現及解釋指標。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.2、§5.1、表 2–3、圖 2、附錄 D.2 圖 3（L250–258、L279–284、L298–315、L316–339、L418–426、L1524–1532）。使用 EA+ 時，約 80% 的案例在 Derm7pt、WBCAtt、CUB 分別可取得大小不超過 9、10、60 的忠實解釋，dense logits 則分別需要完整的 28、31、312 個 activation。表 3 的 CUB 概念 F1 在 probability／logit 設定為 0.796／0.781，類別 F1 為 0.817／0.832。附錄圖 3 顯示 ReLU 的解釋大小表現介於兩者之間。&quot;,
+        &quot;missing&quot;: &quot;activation 函數由研究者預先指定。原文沒有依逐筆概念診斷或離線量化讀數選定介入位置、對象或強度的流程。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;一般 CBM 或 VLM-CBM 的分類權重、預先指定的正則形式，以及驗證集類別 F1。&quot;,
+        &quot;output&quot;: &quot;以 group lasso 或 elastic net 訓練稀疏 inference layer，並比較解釋大小與預測表現。&quot;,
+        &quot;model&quot;: &quot;Derm7pt、WBCAtt、CUB 的 probabilistic CBM，以及使用 LF-CBM、VLG-CBM、LaBo 詞彙的 CUB VLM-CBM。稀疏分類器以 FISTA 擬合。&quot;,
+        &quot;timing&quot;: &quot;訓練 inference layer 時施加權重正則，依驗證集類別 F1 相對 dense 基準最多下降 10% 的限制選取最大 λ。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.2、§5.2、表 4–5、附錄 C、D.3–D.4（L259–268、L427–461、L466–480、L1179–1182、L1537–1541、L1770–1779）。表 5 的 EA+ 平均解釋大小以 bottleneck 大小百分比表示，依 dense／enet／glasso 排列，Derm7pt 為 29.6%／9.5%／7.3%，WBCAtt 為 26.3%／7.3%／8.1%，CUB 為 15.4%／10.2%／7.7%。LF-CBM 為 99.5%／82.9%／17.5%，VLG-CBM 為 99.4%／68.7%／15.9%，LaBo 為 99.6%／46.9%／6.5%。表 4 的 CUB 類別 F1 依同一順序為 0.817／0.759／0.756，LaBo 為 0.835／0.753／0.766。WBCAtt 的 EA+ 解釋大小以 enet 較小。&quot;,
+        &quot;missing&quot;: &quot;group lasso 對預定權重群組施加一般正則，λ 由驗證集任務表現選定。依 G06 與讀數界線，缺合格的獨立診斷訊號。原文未將 EA+ 的解釋或 ORACLE 的檢驗結果納入訓練決策。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;各模型的測試預測、概念與類別標籤、解釋集合、大小預算 k、ORACLE 呼叫次數與執行時間。&quot;,
+        &quot;output&quot;: &quot;faithfulness-compactness curves、平均解釋大小、subset-minimality 比例、概念與類別 F1，以及計算成本比較。&quot;,
+        &quot;model&quot;: &quot;一般 CBM、VLM-CBM、既有 Selective CBM，以及 TopK、EA、EA+ 解釋演算法。&quot;,
+        &quot;timing&quot;: &quot;模型訓練完成後進行測試集評估。主要解釋評測通常抽取 1,000 筆，Derm7pt 使用全部 395 筆，LaBo 使用 100 筆。附錄 D.1 另使用固定的 100 筆測試案例。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5、附錄 D.1.2、D.5，表 8–9、圖 6（L309–319、L1218–1226、L1274–1301、L1788–1795、L1868–1880）。表 8 的 dense CUB 中，使用 binary search 的 TopK 控制組與 EA+ 平均耗時分別為 0.704、16.607 秒，glasso CUB 分別為 0.704、10.667 秒。L1299 正文所稱 dense CUB 最差約 11 秒與表 8 不符，採表列數值。圖 6 顯示 Selective CBM 在 CelebA 與 WBCAtt 的 AXp 大小表現接近 ReLU CBM，落後於相應的稀疏 CBM。&quot;,
+        &quot;missing&quot;: &quot;評測涵蓋解釋品質、計算成本及不同模型的分類表現，缺少同一設定下由解釋讀數決定實際介入後的分類結果對照。Selective CBM 僅為附錄中的既有方法比較。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;EA+ 已驗證概念讀數如何決定解釋子集，尚缺將該決定用於實際模型介入及量測介入後任務輸出的環節。另有改變模型訓練與架構的實驗，但其設定由固定設計、一般權重正則及驗證集表現決定，未由 EA+ 或其他合格診斷讀數驅動。&quot;,
+    &quot;missing&quot;: [
+      &quot;U&quot;,
+      &quot;E&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.13&quot;,
+        &quot;relation&quot;: &quot;讀數相符&quot;,
+        &quot;reason&quot;: &quot;§2、§3 的概念由 CBM 自身的 bottleneck 提供，EA+ 直接利用這些既有概念及其分數形成解釋。符合架構內建概念讀數的定義。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;輔助統計相符&quot;,
+        &quot;reason&quot;: &quot;式（2）以概念 activation、預測類別權重絕對值及兩者乘積的絕對值排序。這些內部統計用於既有概念的評分，沒有獨立驅動分類模型介入。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;TopK-Act、TopK-Wei、TopK-Prod 根據不同分數選取概念。EA+ 亦從三個候選 AXp 中選出最小者。決策對象限於解釋集合。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/iterative search / optimization&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;附錄 A.4 的 EA+ 依 ORACLE 檢驗結果反覆調整候選前綴，再以 SHRINK 移除非必要概念。迭代只更新解釋集合。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/loss term&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;§4.2 的 group lasso 直接作用於 inference layer 的訓練目標。依 G06，固定分組的權重正則本身不足以構成合格讀數。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 52,
+        &quot;line_end&quot;: 52,
+        &quot;quote&quot;: &quot;arXiv:2610.06285v1  [cs.LG]  5 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 55,
+        &quot;line_end&quot;: 55,
+        &quot;quote&quot;: &quot;When Are Concept Bottleneck Model Explanations Faithful and Compact? A PREPRINT&quot;
+      },
+      {
+        &quot;line_start&quot;: 101,
+        &quot;line_end&quot;: 101,
+        &quot;quote&quot;: &quot;mapping inputs (e.g., images) x ∈ X to a bottleneck of b concept activations s ∈ S&quot;
+      },
+      {
+        &quot;line_start&quot;: 142,
+        &quot;line_end&quot;: 142,
+        &quot;quote&quot;: &quot;E = argtopk{si}, E = argtopk{|wˆy,i|}, E = argtopk{|si · wˆy,i|}. (2)&quot;
+      },
+      {
+        &quot;line_start&quot;: 167,
+        &quot;line_end&quot;: 167,
+        &quot;quote&quot;: &quot;A weak AXp that is also subset-minimal (s.t. no proper subset E ′ ⊂ E is a weak AXp), is an AXp.&quot;
+      },
+      {
+        &quot;line_start&quot;: 179,
+        &quot;line_end&quot;: 179,
+        &quot;quote&quot;: &quot;We propose a variant of EA biased toward more compact explanations.&quot;
+      },
+      {
+        &quot;line_start&quot;: 182,
+        &quot;line_end&quot;: 182,
+        &quot;quote&quot;: &quot;each heuristic in Eq. (2) – and picks the smallest, and ii) employs binary search during the growth stage&quot;
+      },
+      {
+        &quot;line_start&quot;: 252,
+        &quot;line_end&quot;: 252,
+        &quot;quote&quot;: &quot;by passing activations of binary (resp. categorical) concepts through sigmoid (resp. softmax) activations.&quot;
+      },
+      {
+        &quot;line_start&quot;: 259,
+        &quot;line_end&quot;: 259,
+        &quot;quote&quot;: &quot;We suggest to constrain the weights W via group lasso [Yuan and Lin, 2006]&quot;
+      },
+      {
+        &quot;line_start&quot;: 260,
+        &quot;line_end&quot;: 260,
+        &quot;quote&quot;: &quot;each activation as a separate group.&quot;
+      },
+      {
+        &quot;line_start&quot;: 298,
+        &quot;line_end&quot;: 298,
+        &quot;quote&quot;: &quot;For all models, the backbone is a frozen pre-trained image encoder – OpenCLIP’s ViT-L-14-quickgelu&quot;
+      },
+      {
+        &quot;line_start&quot;: 306,
+        &quot;line_end&quot;: 306,
+        &quot;quote&quot;: &quot;compute concept activations as cosine similarities in CLIP’s embedding space&quot;
+      },
+      {
+        &quot;line_start&quot;: 313,
+        &quot;line_end&quot;: 313,
+        &quot;quote&quot;: &quot;test faithfulness following Definition 1 using the model’s declared activation space S&quot;
+      },
+      {
+        &quot;line_start&quot;: 329,
+        &quot;line_end&quot;: 329,
+        &quot;quote&quot;: &quot;CUB 0.796 0.781 0.817 0.832&quot;
+      },
+      {
+        &quot;line_start&quot;: 334,
+        &quot;line_end&quot;: 334,
+        &quot;quote&quot;: &quot;since the inference layer is dense – no (weak) AXp smaller than&quot;
+      },
+      {
+        &quot;line_start&quot;: 420,
+        &quot;line_end&quot;: 420,
+        &quot;quote&quot;: &quot;explanation of size ≤ 9 in Derm7pt (down from 28 for logits), ≤ 10 in WBCAtt (31 for logits), and ≤ 60 in CUB (312&quot;
+      },
+      {
+        &quot;line_start&quot;: 432,
+        &quot;line_end&quot;: 432,
+        &quot;quote&quot;: &quot;under the constraint that its F Y 1 is at most 10% worse than the dense CBM’s on the validation split&quot;
+      },
+      {
+        &quot;line_start&quot;: 439,
+        &quot;line_end&quot;: 439,
+        &quot;quote&quot;: &quot;CUB 0.796 0.817 0.759 0.756&quot;
+      },
+      {
+        &quot;line_start&quot;: 444,
+        &quot;line_end&quot;: 444,
+        &quot;quote&quot;: &quot;LaBo – 0.835 0.753 0.766&quot;
+      },
+      {
+        &quot;line_start&quot;: 467,
+        &quot;line_end&quot;: 467,
+        &quot;quote&quot;: &quot;percentage (i.e., normalized by bottleneck size b) for concision.&quot;
+      },
+      {
+        &quot;line_start&quot;: 471,
+        &quot;line_end&quot;: 471,
+        &quot;quote&quot;: &quot;dense 34.1 47.3 35.1 29.6 34.0 57.6 35.6 26.3 16.6 28.6 18.5 15.4&quot;
+      },
+      {
+        &quot;line_start&quot;: 472,
+        &quot;line_end&quot;: 472,
+        &quot;quote&quot;: &quot;enet 27.7 36.9 36.9 9.5 29.9 31.0 30.9 7.3 13.1 87.0 87.0 10.2&quot;
+      },
+      {
+        &quot;line_start&quot;: 473,
+        &quot;line_end&quot;: 473,
+        &quot;quote&quot;: &quot;glasso 27.4 8.1 7.8 7.3 28.1 11.7 13.6 8.1 14.3 9.8 9.4 7.7&quot;
+      },
+      {
+        &quot;line_start&quot;: 476,
+        &quot;line_end&quot;: 476,
+        &quot;quote&quot;: &quot;dense 100.0 99.9 99.9 99.5 99.9 99.8 99.8 99.4 99.8 99.6 99.6 99.6&quot;
+      },
+      {
+        &quot;line_start&quot;: 477,
+        &quot;line_end&quot;: 477,
+        &quot;quote&quot;: &quot;enet 100.0 99.9 99.9 82.9 100.0 99.9 99.9 68.7 99.9 99.1 99.1 46.9&quot;
+      },
+      {
+        &quot;line_start&quot;: 478,
+        &quot;line_end&quot;: 478,
+        &quot;quote&quot;: &quot;glasso 99.7 19.3 19.4 17.5 99.8 17.1 17.1 15.9 99.9 6.6 6.7 6.5&quot;
+      },
+      {
+        &quot;line_start&quot;: 769,
+        &quot;line_end&quot;: 769,
+        &quot;quote&quot;: &quot;In short: the oracle is a collection of m − 1 LPs.&quot;
+      },
+      {
+        &quot;line_start&quot;: 792,
+        &quot;line_end&quot;: 792,
+        &quot;quote&quot;: &quot;prefixes of increasing size k until it finds a (weak) AXp.&quot;
+      },
+      {
+        &quot;line_start&quot;: 838,
+        &quot;line_end&quot;: 838,
+        &quot;quote&quot;: &quot;resulting AXps, it returns the smallest.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1196,
+        &quot;line_end&quot;: 1196,
+        &quot;quote&quot;: &quot;“out-of-distribution” (OOD) counterexamples that the bottleneck does not naturally output.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1234,
+        &quot;line_end&quot;: 1234,
+        &quot;quote&quot;: &quot;CUB 312 169.5 ± 28.5 312 46.3 ± 18.6 221 47.0 ± 9.9 312 23.5 ± 3.6 134&quot;
+      },
+      {
+        &quot;line_start&quot;: 1246,
+        &quot;line_end&quot;: 1246,
+        &quot;quote&quot;: &quot;AXps, but neither ensures these are size-minimal.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1287,
+        &quot;line_end&quot;: 1287,
+        &quot;quote&quot;: &quot;CUB 312 9 0.704 221 16.607 9 0.704 134 10.667&quot;
+      },
+      {
+        &quot;line_start&quot;: 1350,
+        &quot;line_end&quot;: 1350,
+        &quot;quote&quot;: &quot;CUB 5% 1% 5% 100%&quot;
+      },
+      {
+        &quot;line_start&quot;: 1357,
+        &quot;line_end&quot;: 1357,
+        &quot;quote&quot;: &quot;CUB 0% 1% 1% 100%&quot;
+      },
+      {
+        &quot;line_start&quot;: 1868,
+        &quot;line_end&quot;: 1868,
+        &quot;quote&quot;: &quot;Selective CBMs behave like ReLU CBMs and worse than sparsified CBMs in terms of AXp size&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文一致。首頁標示 arXiv:2610.06285v1，首次公開日為 2026-10-05，符合年份門檻。稿件日期為 2026-10-06，未見正式出版資訊。§3 與附錄 A 的 EA+ 使用 CBM 內建概念、分類權重及反例檢驗選取解釋子集，但只改變解釋內容，未將選取結果寫回分類模型或改變交付預測。依 G02、G10 與 B01，屬解釋工具建構及忠實度評測，記 criterion-2。§4.2 的 probabilistic concepts 是固定架構設計，group lasso 是與輸入無關的權重正則，稀疏強度依驗證集 F1 選定，依 G06、G11 均缺獨立合格讀數，對應 criterion-1。附錄 D.5 的 Selective CBM 是既有方法的補充比較。全文未形成合格 loop，但 EA+、反例檢驗及跨架構評測具有可重用價值。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.06285v1&quot;,
+    &quot;source_sha256&quot;: &quot;b34a4dead16c22e4a8635dcf7cbdcadc57cce0f37fdbad2447ae1468f8f619be&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2610.06285v1&quot;,
+    &quot;research_purpose&quot;: &quot;研究一般 CBM 與 VLM-CBM 在哪些概念 activation 空間及分類權重條件下能提供精簡且忠實的解釋，評估 probabilistic concepts、group lasso 與 EA+ 對解釋大小、忠實度、分類 F1 及計算成本的影響。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

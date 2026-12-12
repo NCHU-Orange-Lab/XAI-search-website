@@ -2,8 +2,363 @@
   &quot;id&quot;: &quot;2610.05095&quot;,
   &quot;title&quot;: &quot;vMF Sentence LDA: A Spherical Topic Model over Sentence Embeddings&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.05095&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.05095&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;vSLDA 的 sentence-topic posterior、topic concentration κk、posterior-weighted topic-word counts、代表詞排序、document-topic 結構診斷、跨模型 topic matching，以及 GSLDA covariance collapse 的診斷與對照實驗。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;固定外部 sentence encoder 產生的 L2-normalized sentence embeddings、文件內句子分組及預設 topic 數量 K。&quot;,
+        &quot;output&quot;: &quot;每句的 latent topic assignment、每份文件的 topic proportions、每個 topic 的 mean direction µk 與 concentration κk。&quot;,
+        &quot;model&quot;: &quot;文字模態的 vMF Sentence LDA。主要使用 all-MiniLM-L6-v2，另測試 all-mpnet-base-v2 與 bge-base-en-v1.5。&quot;,
+        &quot;timing&quot;: &quot;訓練時以 SAEM、collapsed Gibbs sampling 與跨 iteration 的 sufficient statistics averaging 估計參數。訓練後固定參數，以 fold-in sampling 取得文件表徵。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §3.1–3.4、§4.4、附錄 C Algorithm 1、附錄 D 式 (D.1)（L214–374、L487–501、L1322–1347、L1520–1543）。主要設定有 10 次 outer iterations、5 次 burn-in，每次 E-step 執行 20 次 Gibbs sweeps，保留最後 8 次。表 K.1（L2691–2727）顯示三種 encoder 下，vSLDA 在 20 Newsgroups 的平均分類準確率依序為 72.61%、73.38%、72.29%，NYT 為 84.94%、84.88%、85.07%。&quot;,
+        &quot;missing&quot;: &quot;固定外部 encoder 產生模型觀察值。SAEM 與 Gibbs sampling 執行原生機率推論和參數估計，缺少獨立解釋診斷驅動的介入決策。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;各 topic 的 sentence count、最後一次 Gibbs sweep 的 assignments、concentration 估計及 Dirichlet parameter。&quot;,
+        &quot;output&quot;: &quot;樣本過少時指定 fallback concentration κ0，空 topic 則重新配置一個句子，另對 concentration 與 Dirichlet parameter 設數值界限。&quot;,
+        &quot;model&quot;: &quot;vSLDA 訓練中的 topic assignments、concentration parameters 與 Dirichlet parameters。&quot;,
+        &quot;timing&quot;: &quot;E-step 結束至 M-step 更新期間。α 的更新只在 burn-in 執行。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §3.3、附錄 C、D、L（L327–334、L1341–1347、L1426–1434、L1520–1531、L2740–2748、L2767–2771、L2814–2821）。主要實驗明示 fallback 與 reseeding 均未發生。表 L.1 在 K=20、MiniLM、每條件 3 次訓練下測試 κ0=1、10、100、1000，所有設定的平均 empty topic 數均為 0.0。作者明示此組沒有觸發 fallback，因此準確率微小差異源自重複訓練。K≥100 的部分實驗未通過收斂條件的有限次檢查，另有 α 下限被觸及的紀錄。&quot;,
+        &quot;missing&quot;: &quot;主要實驗已確認相關異常處置未觸發。大 K 設定未記錄實際受影響的完整 averaged counts，缺少各分支觸發紀錄及其模型控制效果，不能將整體 topic-count sweep 的結果歸因於異常處置。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;固定 topic model 的 sentence-topic posterior、各句詞頻及評測詞彙表。&quot;,
+        &quot;output&quot;: &quot;Expected topic-word counts、依 NPMI 排序的代表詞、CV、CNPMI、topic diversity 與 topic quality。&quot;,
+        &quot;model&quot;: &quot;vSLDA、GSLDA、SentLDA、LDA、GLDA、vLDA，以及採各自 posterior 計算的 ETM、ConTM、SAM。&quot;,
+        &quot;timing&quot;: &quot;模型擬合完成後，以固定參數重新估計 posterior，進行代表詞擷取與離線評測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §3.5、§4.3、§5.2、附錄 D、F、J（L375–403、L477–486、L527–546、L598–610、L665–673、L1693–1754、L1926–2074、L2490–2535）。CV 使用前 10 個代表詞，topic diversity 使用前 25 個。表 2(b)(c) 在 MiniLM、K=20 下，20 Newsgroups 的 vSLDA／ETM 平均 CV 為 0.460／0.511，topic quality 為 0.458／0.479。NYT 的平均 CV 為 0.556／0.486，topic quality 為 0.553／0.412。附錄 J 換用 CNPMI 後，vSLDA 在十個實驗單位均高於 SentLDA 與 GSLDA，平均差分別為 0.063、0.146。&quot;,
+        &quot;missing&quot;: &quot;代表詞與品質分數用於解釋及評測，未據此修改 topic assignments、模型參數、訓練資料或下游交付預測。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;各 topic model 的 document-topic distributions、20 Newsgroups 與 NYT 的 fine-category labels。&quot;,
+        &quot;output&quot;: &quot;細分類別預測、測試準確率、平均排名、有限標籤與不同 topic 數量下的表現。&quot;,
+        &quot;model&quot;: &quot;九種文字 topic models，主要下游分類器為 logistic regression，附錄另用 RBF-kernel SVM。&quot;,
+        &quot;timing&quot;: &quot;先以完整訓練語料進行無監督 topic modeling，再以固定文件表徵訓練下游分類器。有限標籤設定只改變分類器可用的標記資料比例。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §4.1–4.4、§5.1、§5.3、表 2(a)、圖 2、附錄 F–I（L405–476、L506–526、L561–597、L658–700、L1876–1922、L2078–2099、L2265–2275、L2475–2489）。兩個語料分別有 17,153 與 11,642 份文件，採分層 6:4 訓練與測試切分。十個 coarse categories 搭配 K=10、20、30，共 30 個條件，每條件 5 次訓練。vSLDA 在 27 個條件的分類準確率最高，平均排名 1.20，SentLDA 為 2.13。相對 SentLDA，十個單位中有九個領先，平均高 4.96 個百分點，Holm 校正後 p=0.012。NYT sports 為例外，K=10 時 LDA 為 89.43±3.28%，vSLDA 為 82.09±1.47%。有限標籤比較中 vSLDA 在 210 個組合中的 175 個領先。換用 SVM 後仍在 27 個條件領先。&quot;,
+        &quot;missing&quot;: &quot;分類器使用完整文件表徵直接預測 fine categories，沒有根據解釋診斷決定修改預測或模型的介入。標籤比例與 K 的變化均屬實驗設定。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;測試文件的 document-topic distributions、每個 topic 的跨文件分布與 rank-1 document fraction。&quot;,
+        &quot;output&quot;: &quot;Diffuse topic、dead topic、各文件的 normalized topic entropy，以及不同判定門檻下的結構診斷結果。&quot;,
+        &quot;model&quot;: &quot;vSLDA 與八個 topic model 對照組。&quot;,
+        &quot;timing&quot;: &quot;訓練及 fold-in 完成後，對測試文件進行離線診斷。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 附錄 M、表 M.1–M.2、圖 M.1（L2847–2970、L3035–3043）。normalized document entropy 大於 0.95 判為 diffuse，rank-1 document fraction 小於 0.01 判為 dead。表 M.1 顯示 vSLDA 與 SentLDA 在主要設定的 diffuse topic 比例均為 0%。K=30 時，20 Newsgroups 的 dead topic 比例分別為 6.8±5.1% 與 41.3±5.1%，NYT 為 11.8±5.6% 與 39.0±17.7%。表 M.2 彙總 150 次訓練，主要門檻下 vSLDA 的 diffuse／dead 比例為 0.0%／4.2%，ETM 為 82.7%／90.6%。&quot;,
+        &quot;missing&quot;: &quot;門檻只用於標記與比較 topic usage，沒有依標記執行刪除、合併、重新訓練或重新分配。這些測試集診斷與訓練期空 topic 的處置分屬不同流程。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;GSLDA 最後一次 Gibbs sweep 中非空 topic 的觀察數中位數 n、embedding dimension M、topic assignments 與分類結果。&quot;,
+        &quot;output&quot;: &quot;n/M、空 topic 比例、最大 topic 的句子占比、分類準確率差，以及不同 covariance structure、prior scale 和 normalization 設定的比較。&quot;,
+        &quot;model&quot;: &quot;Full-covariance GSLDA、diagonal GSLDA、isotropic GSLDA、vSLDA 與既有 SentenceLDA 實作。&quot;,
+        &quot;timing&quot;: &quot;完成訓練後分析 collapse，另在預先指定的 covariance、prior scale 與 normalization 條件下重新擬合模型。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §6.3、附錄 N–P、圖 N.1、表 N.1–N.3、表 P.1（L765–837、L3044–3088、L3108–3215、L3321–3333、L3357–3402、L3412–3424）。三種 encoder 共 450 次訓練中，n/M 與 vSLDA 減 GSLDA 的準確率差呈 Spearman ρ=−0.55，BGE 單獨為 0.14。表 N.3 在 MiniLM、30 個條件、每條件 5 次訓練下，以 vSLDA 平均準確率 77.5% 為基準，full、diagonal、isotropic GSLDA 的平均差依序為 −22.4、−0.8、0.0 個百分點，empty topic 比例為 4.0%、30.2%、0.0%，最大 topic 的句子占比為 51.0%、16.2%、11.1%。未正規化輸入下三者準確率差為 −30.1、−3.0、−3.7 個百分點。表 P.1 在 20 Newsgroups/sports、K=20、MPNet 下，既有實作原樣執行與改用完整 forward substitution 的準確率分別為 89.1±0.9%、56.1±1.2%。作者只重現此單一實驗單位，且無法確認先前論文使用的程式版本。&quot;,
+        &quot;missing&quot;: &quot;依 G11，n/M 與 collapse 統計用於事後分析，未提供根據讀數選定 covariance structure 的部署規則。各 refit 與 prior-scale sweep 均為固定設計對照，沒有讀數決定介入的連結。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;vSLDA 的 fitted concentration κk、posterior sentence mass、fine-category labels，以及 vSLDA、SentLDA、GSLDA 的 sentence-topic posterior。&quot;,
+        &quot;output&quot;: &quot;κk 與 normalized fine-category entropy H 的 Spearman correlation、控制 topic size 後的相關性、topic centroid cosine、assignment confusion、Jensen–Shannon divergence 及跨模型 topic matching。&quot;,
+        &quot;model&quot;: &quot;vSLDA、SentLDA 與 GSLDA 的文字 topic representations。&quot;,
+        &quot;timing&quot;: &quot;模型擬合完成後分析全部主要設定，另挑選兩個實驗單位的個別訓練結果展示代表詞。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §6.4、表 3、附錄 Q、表 Q.1–Q.6（L841–906、L3428–3514、L3518–3593、L3597–3697）。表 Q.2 顯示 κk 與 H 在全部 150 次訓練均呈負相關，各資料集與 K 組合的平均 ρ 介於 −0.69 至 −0.60。排除 log topic size 的排名影響後，146 次呈負相關，平均介於 −0.65 至 −0.57。表 Q.1(a) 的 K=20 設定中，vSLDA 與 SentLDA 的平均 centroid cosine 在 20 Newsgroups 為 0.401±0.063、0.572±0.083，在 NYT 為 0.481±0.046、0.589±0.057。作者明示代表詞展示屬未經檢定的定性觀察。&quot;,
+        &quot;missing&quot;: &quot;κk 的語義關聯已獲量化驗證，但未據此介入模型。Topic matching 與群組排序只決定展示案例，未改變實際分類或模型狀態。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;20 Newsgroups/computer 的 2,836 份訓練文件、24,508 個句子，K=20，搭配 MiniLM 或 MPNet embeddings。&quot;,
+        &quot;output&quot;: &quot;單次 Gibbs sweep 時間、完整訓練時間與 training log-likelihood 收斂曲線。&quot;,
+        &quot;model&quot;: &quot;vSLDA 與 full-covariance GSLDA 的單執行緒 CPU 實作。&quot;,
+        &quot;timing&quot;: &quot;訓練期間計時與記錄收斂軌跡，每個條件執行 3 次。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §3.4、附錄 E、表 E.1、圖 E.1（L350–374、L1772–1854）。MiniLM 的 embedding dimension 為 384，vSLDA 與 GSLDA 完整訓練時間分別為 7.74±0.03 秒與 622.7±82.9 秒。MPNet 的 embedding dimension 為 768，分別為 11.0±0.1 秒與 2,880±8 秒。vSLDA 計入 200 次 sweeps，GSLDA 計入 10 次 sweeps，作者報告完整訓練時間比約為 80 倍及 262 倍。比較限於本文兩套實作，未計一次性 sentence encoding 成本。&quot;,
+        &quot;missing&quot;: &quot;運算成本差異源自 likelihood 與模型結構。收斂軌跡用來檢視預設訓練長度，未依該讀數動態調整運算或觸發提前停止。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;缺少由模型內部診斷實際決定介入的流程，以及同一設定下介入改變模型狀態或交付輸出的量化結果。主要實驗明示未觸發 fallback 與 reseeding。大 K 實驗只記錄部分收斂條件檢查未通過及 α 下限曾觸及，無法確認各異常處置分支的實際觸發與成效。分類準確率、topic quality 與訓練時間比較可驗證模型設計的效果，無法單獨證明診斷驅動的介入效果。&quot;,
+    &quot;missing&quot;: [
+      &quot;pi&quot;,
+      &quot;U&quot;,
+      &quot;E&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;讀數元件相符&quot;,
+        &quot;reason&quot;: &quot;§3.3、§6.4、附錄 M 與 Q 的無監督 latent topic posterior、topic concentration、assignment counts、centroid cosine、entropy 及跨文件使用頻率，符合模型內部統計量的定義。主要用途為參數估計後的結構診斷與解釋。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.13&quot;,
+        &quot;relation&quot;: &quot;部分相近&quot;,
+        &quot;reason&quot;: &quot;vSLDA 的模型結構直接提供可解讀的 latent topics 與 document-topic proportions，但其實際計算屬無監督機率模型的 latent posterior，依 read.10 的明文定義較為相符。原文沒有以概念修正介面改寫 topic values 的實驗。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;操作相符，限評測與展示&quot;,
+        &quot;reason&quot;: &quot;§3.5 依 NPMI 排列代表詞，附錄 Q 依 centroid cosine 選取最接近的 5% topic pairs，另依 expected co-assignment 選取展示群組。這些排序只決定分析與展示內容。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/threshold gate&quot;,
+        &quot;relation&quot;: &quot;條件判斷元件相符&quot;,
+        &quot;reason&quot;: &quot;附錄 M 以 normalized document entropy 大於 0.95 及 rank-1 document fraction 小於 0.01 辨識 diffuse 與 dead topics。附錄 D 另以 topic sentence count 判定是否採用 fallback 或 reseeding。前者只作診斷，後者在主要實驗未觸發。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/parameter / optimizer reset&quot;,
+        &quot;relation&quot;: &quot;操作相近，未驗證正式介入&quot;,
+        &quot;reason&quot;: &quot;附錄 D 描述空 topic 的 reseeding，以及樣本過少時指定固定 concentration 的處置。這些處置涉及 topic assignments 或參數的重新設定，原文未證實其在主要設定產生可觀察的控制效果。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;vMF Sentence LDA: A Spherical Topic Model over Sentence&quot;
+      },
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;Embeddings∗&quot;
+      },
+      {
+        &quot;line_start&quot;: 48,
+        &quot;line_end&quot;: 48,
+        &quot;quote&quot;: &quot;arXiv:2610.05095v2  [cs.CL]  26 Nov 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 224,
+        &quot;line_end&quot;: 224,
+        &quot;quote&quot;: &quot;The encoder fϕ is fixed throughout and is not part of the model.&quot;
+      },
+      {
+        &quot;line_start&quot;: 243,
+        &quot;line_end&quot;: 243,
+        &quot;quote&quot;: &quot;The vMF likelihood depends on a sentence embedding only through its cosine similarity to the mean direction&quot;
+      },
+      {
+        &quot;line_start&quot;: 292,
+        &quot;line_end&quot;: 292,
+        &quot;quote&quot;: &quot;a stochastic approximation step averages the resulting sufficient statistics with those of the previous&quot;
+      },
+      {
+        &quot;line_start&quot;: 293,
+        &quot;line_end&quot;: 293,
+        &quot;quote&quot;: &quot;iterations, and the M-step maximizes the resulting estimate of the expected complete-data log-likelihood&quot;
+      },
+      {
+        &quot;line_start&quot;: 295,
+        &quot;line_end&quot;: 295,
+        &quot;quote&quot;: &quot;the assignments are updated by collapsed Gibbs sampling&quot;
+      },
+      {
+        &quot;line_start&quot;: 328,
+        &quot;line_end&quot;: 328,
+        &quot;quote&quot;: &quot;fallback concentration κ0, and a topic left without sentences after an E-step is reseeded with one sentence.&quot;
+      },
+      {
+        &quot;line_start&quot;: 329,
+        &quot;line_end&quot;: 329,
+        &quot;quote&quot;: &quot;Neither occurred in the runs of the main experiments.&quot;
+      },
+      {
+        &quot;line_start&quot;: 387,
+        &quot;line_end&quot;: 387,
+        &quot;quote&quot;: &quot;The expected counts weight the word frequencies of each unit by its topic posterior:&quot;
+      },
+      {
+        &quot;line_start&quot;: 399,
+        &quot;line_end&quot;: 399,
+        &quot;quote&quot;: &quot;words by the normalized pointwise mutual information (NPMI) between word and topic&quot;
+      },
+      {
+        &quot;line_start&quot;: 401,
+        &quot;line_end&quot;: 401,
+        &quot;quote&quot;: &quot;collapsed fold-in sampling with the fitted topic parameters frozen&quot;
+      },
+      {
+        &quot;line_start&quot;: 469,
+        &quot;line_end&quot;: 469,
+        &quot;quote&quot;: &quot;features for a logistic regression classifier trained on the training data to predict the fine-category labels&quot;
+      },
+      {
+        &quot;line_start&quot;: 519,
+        &quot;line_end&quot;: 519,
+        &quot;quote&quot;: &quot;SentLDA (Balikas, 2016) 66.14 (2.17) 67.79 (2.17) 67.45 (2.33) 75.80 (2.00) 83.56 (2.00) 82.94 (2.00)&quot;
+      },
+      {
+        &quot;line_start&quot;: 526,
+        &quot;line_end&quot;: 526,
+        &quot;quote&quot;: &quot;vSLDA (proposed) 71.25 (1.00) 72.96 (1.00) 73.62 (1.00) 80.95 (1.50) 86.42 (1.50) 87.46 (1.50)&quot;
+      },
+      {
+        &quot;line_start&quot;: 536,
+        &quot;line_end&quot;: 536,
+        &quot;quote&quot;: &quot;vSLDA (proposed) 0.520 (1.83) 0.460 (2.17) 0.434 (2.50) 0.608 (1.25) 0.556 (1.00) 0.516 (1.25)&quot;
+      },
+      {
+        &quot;line_start&quot;: 546,
+        &quot;line_end&quot;: 546,
+        &quot;quote&quot;: &quot;vSLDA (proposed) 0.520 (1.50) 0.458 (1.50) 0.430 (1.50) 0.608 (1.25) 0.553 (1.00) 0.509 (1.25)&quot;
+      },
+      {
+        &quot;line_start&quot;: 562,
+        &quot;line_end&quot;: 562,
+        &quot;quote&quot;: &quot;vSLDA attains the best mean rank across the 30 conditions and the best accuracy in 27 of them.&quot;
+      },
+      {
+        &quot;line_start&quot;: 569,
+        &quot;line_end&quot;: 569,
+        &quot;quote&quot;: &quot;vSLDA is ahead on 9 of the 10 units, by 4.96 points&quot;
+      },
+      {
+        &quot;line_start&quot;: 571,
+        &quot;line_end&quot;: 571,
+        &quot;quote&quot;: &quot;test gives p = 0.004 (p = 0.012 after the Holm correction).&quot;
+      },
+      {
+        &quot;line_start&quot;: 1432,
+        &quot;line_end&quot;: 1432,
+        &quot;quote&quot;: &quot;From K = 100 upwards this&quot;
+      },
+      {
+        &quot;line_start&quot;: 1433,
+        &quot;line_end&quot;: 1433,
+        &quot;quote&quot;: &quot;failed in some runs, and the statement does not cover those runs.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1434,
+        &quot;line_end&quot;: 1434,
+        &quot;quote&quot;: &quot;sweep, not the averaged counts nk ofst that (iv) constrains, which were not recorded.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1524,
+        &quot;line_end&quot;: 1524,
+        &quot;quote&quot;: &quot;A topic to which the final sweep of an E-step assigns no sentence is reseeded&quot;
+      },
+      {
+        &quot;line_start&quot;: 1531,
+        &quot;line_end&quot;: 1531,
+        &quot;quote&quot;: &quot;floor reached only at K≥ 100 of the topic-count sweep.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1802,
+        &quot;line_end&quot;: 1802,
+        &quot;quote&quot;: &quot;vSLDA MiniLM (384) 0.038± 0.000 200 7.74± 0.03&quot;
+      },
+      {
+        &quot;line_start&quot;: 1803,
+        &quot;line_end&quot;: 1803,
+        &quot;quote&quot;: &quot;vSLDA MPNet (768) 0.055± 0.000 200 11.0± 0.1&quot;
+      },
+      {
+        &quot;line_start&quot;: 1804,
+        &quot;line_end&quot;: 1804,
+        &quot;quote&quot;: &quot;GSLDA MiniLM (384) 60.2± 11.2 10 622.7± 82.9&quot;
+      },
+      {
+        &quot;line_start&quot;: 1805,
+        &quot;line_end&quot;: 1805,
+        &quot;quote&quot;: &quot;GSLDA MPNet (768) 288.0± 0.8 10 2,880± 8&quot;
+      },
+      {
+        &quot;line_start&quot;: 2092,
+        &quot;line_end&quot;: 2092,
+        &quot;quote&quot;: &quot;figures measure how effectively a linear classifier trained on few labeled documents can exploit each fixed&quot;
+      },
+      {
+        &quot;line_start&quot;: 2817,
+        &quot;line_end&quot;: 2817,
+        &quot;quote&quot;: &quot;The κ0 block is flat because the fallback never applied: no run of these experiments contained a&quot;
+      },
+      {
+        &quot;line_start&quot;: 2853,
+        &quot;line_end&quot;: 2853,
+        &quot;quote&quot;: &quot;three diagnostics of the document-topic distributions of the D test documents of a unit are added&quot;
+      },
+      {
+        &quot;line_start&quot;: 2868,
+        &quot;line_end&quot;: 2868,
+        &quot;quote&quot;: &quot;the percentage of the K topics whose normalized document entropy H(P (d|k))/ lnD exceeds 0.95&quot;
+      },
+      {
+        &quot;line_start&quot;: 2869,
+        &quot;line_end&quot;: 2869,
+        &quot;quote&quot;: &quot;topics), panel (b) the percentage whose rank-1 document fraction is below 0.01 (dead topics)&quot;
+      },
+      {
+        &quot;line_start&quot;: 2892,
+        &quot;line_end&quot;: 2892,
+        &quot;quote&quot;: &quot;SentLDA (Balikas, 2016) 7.7 ±6.2 25.5 ±9.0 41.3 ±5.1 4.5 ±8.0 17.5±16.8 39.0±17.7&quot;
+      },
+      {
+        &quot;line_start&quot;: 2899,
+        &quot;line_end&quot;: 2899,
+        &quot;quote&quot;: &quot;vSLDA (proposed) 0.3 ±1.8 4.3 ±4.0 6.8 ±5.1 0.0 ±0.0 2.2 ±3.7 11.8 ±5.6&quot;
+      },
+      {
+        &quot;line_start&quot;: 3070,
+        &quot;line_end&quot;: 3070,
+        &quot;quote&quot;: &quot;The gap widens as n/M falls, with a Spearman correlation of ρ = −0.55 between n/M and the&quot;
+      },
+      {
+        &quot;line_start&quot;: 3127,
+        &quot;line_end&quot;: 3127,
+        &quot;quote&quot;: &quot;To isolate the covariance structure itself, GSLDA is refit with a diagonal and with&quot;
+      },
+      {
+        &quot;line_start&quot;: 3183,
+        &quot;line_end&quot;: 3183,
+        &quot;quote&quot;: &quot;GSLDA, full −22.4 0 4.0 51.0&quot;
+      },
+      {
+        &quot;line_start&quot;: 3184,
+        &quot;line_end&quot;: 3184,
+        &quot;quote&quot;: &quot;GSLDA, diagonal −0.8 9 30.2 16.2&quot;
+      },
+      {
+        &quot;line_start&quot;: 3185,
+        &quot;line_end&quot;: 3185,
+        &quot;quote&quot;: &quot;GSLDA, isotropic 0.0 10 0.0 11.1&quot;
+      },
+      {
+        &quot;line_start&quot;: 3454,
+        &quot;line_end&quot;: 3454,
+        &quot;quote&quot;: &quot;are the top 5% of its K(K− 1)/2 pairs by sjk, rounded up&quot;
+      },
+      {
+        &quot;line_start&quot;: 3492,
+        &quot;line_end&quot;: 3492,
+        &quot;quote&quot;: &quot;Table Q.2: Rank correlation, within a run, between the concentration of a topic and the breadth of its&quot;
+      },
+      {
+        &quot;line_start&quot;: 3530,
+        &quot;line_end&quot;: 3530,
+        &quot;quote&quot;: &quot;are read from the representative words of one run per dataset and are not tested.&quot;
+      },
+      {
+        &quot;line_start&quot;: 3589,
+        &quot;line_end&quot;: 3589,
+        &quot;quote&quot;: &quot;of the 150 runs, with a mean between −0.69 and −0.60 per dataset and topic count, and with the topic size&quot;
+      },
+      {
+        &quot;line_start&quot;: 3590,
+        &quot;line_end&quot;: 3590,
+        &quot;quote&quot;: &quot;partialled out it is negative in 146 of the 150 runs, with a mean between −0.65 and −0.57&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文一致。書目所載首次公開年為 2026，首頁確認所讀版本為 2026 年 11 月 26 日的 arXiv v2，符合年份門檻，未確認正式出版資訊。vSLDA 提供可解釋的 latent topic distributions、concentration parameters 及多種結構診斷。依 G01，機率模型本身具備合格的模型狀態。依 G05、G06，固定外部 sentence encoder 的輸出、L2 normalization、Gibbs sampling 與 SAEM 的常規參數估計不構成獨立的解釋讀數介入。正文與附錄確實驗證 topic posterior、κk、entropy、topic usage 及 covariance collapse 等診斷，但未將這些診斷轉為改變被評估模型或交付預測的控制決策。下游分類器直接使用 document-topic distributions 作為一般預測特徵。GSLDA 的 covariance refits 是預設結構的對照實驗，未依逐次診斷結果選擇結構。特殊 fallback 與 reseeding 在主要實驗均未觸發，大 K 實驗亦未提供可辨識其實際控制效果的證據。因此依 criterion-2 保留為具可重用讀數與評測元件的候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.05095v2&quot;,
+    &quot;source_sha256&quot;: &quot;db251824733dca76cf68ed61226261d97171dfd5bb29dfc935673cee60c391a1&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2610.05095v2&quot;,
+    &quot;research_purpose&quot;: &quot;提出以 L2-normalized sentence embeddings 為觀察單位、以 von Mises–Fisher distribution 表示 topic 的機率模型，改善詞彙高度重疊時的細分類別辨識與 topic quality，降低 full-covariance Gaussian 模型的估計及計算成本，並建立可跨 word-level 與 sentence-level topic models 使用的評測方法。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

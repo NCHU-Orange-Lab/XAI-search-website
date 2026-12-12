@@ -2,8 +2,289 @@
   &quot;id&quot;: &quot;2610.06318&quot;,
   &quot;title&quot;: &quot;Wiring Matters: Injection Topology and Initialization of Affordance Heads in Vision-Language-Action Policies&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.06318&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.06318&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;具接觸位置監督的多尺度 affordance head、stop-gradient、將中間特徵注入 action expert 的 learned bridge，以及 LIBERO 上的 wiring 對照與 inference-time zeroing 診斷。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;LIBERO 示範重播中的模擬器接觸資訊、攝影機校準參數及各影格後續首次相關接觸位置。&quot;,
+        &quot;output&quot;: &quot;各攝影機視角的逐像素 Gaussian contact heatmap，作為 affordance head 的監督標籤。&quot;,
+        &quot;model&quot;: &quot;MuJoCo、robosuite 與 LIBERO 示範資料，供 QwenPI 的 affordance head 訓練。&quot;,
+        &quot;timing&quot;: &quot;訓練資料準備階段，逐影格建立監督目標。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §III-B，式（2）（L291–319）。作者使用模擬器特權狀態產生接觸位置標籤，並說明標籤隨任務階段改變。&quot;,
+        &quot;missing&quot;: &quot;此訊號來自外部模擬器，未由模型內部讀數決定資料選擇或生成，不能單獨構成正式讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Qwen3-VL-2B 多個均勻間隔層的 hidden states、pooling 後的指令 embedding，以及接觸位置監督標籤。&quot;,
+        &quot;output&quot;: &quot;經多尺度 fusion 和 FiLM 調節的逐視角接觸位置預測 heatmap。&quot;,
+        &quot;model&quot;: &quot;StarVLA 的 QwenPI，搭配 DPT-style affordance head。&quot;,
+        &quot;timing&quot;: &quot;訓練時使用 BCE 監督，推論時可產生接觸位置預測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §III-C，式（3）、圖 1（L221–225、L320–390），以及 §IV-G、圖 2（L499–501、L669–677）。作者報告保留影格上的預測峰值接近真值，並展示四個成功 episode 的接觸區域變化。未提供完整的定位誤差統計表。&quot;,
+        &quot;missing&quot;: &quot;§III-D（L409–416）明示最終 heatmap 未送入 bridge。缺少以此 probe 預測值決定動作或改寫模型狀態的實驗。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;action loss、affordance BCE 及預設的 stop-gradient 設計。&quot;,
+        &quot;output&quot;: &quot;限制 auxiliary loss 的梯度更新範圍，backbone 與 action expert 仍透過 action loss 進行完整微調。&quot;,
+        &quot;model&quot;: &quot;QwenPI 的 Qwen3-VL-2B backbone、flow-matching action expert 與 affordance head。&quot;,
+        &quot;timing&quot;: &quot;單階段聯合訓練。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §III-C，式（3）–（4）（L375–400），表 I、圖 4、§IV-C（L446–457、L558–565、L589–602、L610–619）。無 stop-gradient 的前導設定平均成功率為 85.5%，Goal 為 62.0%。無 head 基線分別為 93.1%、90.6%，RES-ACTIVE 分別為 96.2%、96.2%。表 I 以 † 標示無 stop-gradient 結果來自前導設定。&quot;,
+        &quot;missing&quot;: &quot;stop-gradient 為事先指定的訓練結構。沒有依模型內部讀數調整梯度阻斷位置、範圍或 loss 權重。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;與 visual-token grid 對齊的中間 fusion feature r，以及各 conditioning layer 的 visual tokens。&quot;,
+        &quot;output&quot;: &quot;RES-ACTIVE 將 learned projection 產生的向量加入 visual tokens，再由 action expert 產生連續 action chunks。&quot;,
+        &quot;model&quot;: &quot;QwenPI、Qwen3-VL-2B 與 layerwise flow-matching action expert，使用隨機初始化的 residual bridge。&quot;,
+        &quot;timing&quot;: &quot;訓練與推論前向均執行特徵注入。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §III-D，式（5）（L401–427、L433–445），§IV-A–B、表 I、圖 3（L446–457、L481–496、L531–535）。LIBERO 每項任務 50 次、每個 suite 500 次。RES-ACTIVE 對無 head 基線的平均成功率為 96.2% 對 93.1%，Goal 為 96.2% 對 90.6%，Long 為 91.4% 對 85.2%，Object 為 98.8% 對 98.0%，Spatial 為 98.4% 對 98.6%。表 II（L603–609）另列先前文獻的完整 AffordanceVLA，平均為 95.8%。&quot;,
+        &quot;missing&quot;: &quot;bridge 以原始中間激活作為學得映射的輸入。原文沒有以接觸位置預測、獨立統計或歸因值決定實際注入的證據，依 G07、T38 缺合格讀數驅動的控制決策。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;相同的中間特徵 r 與 visual tokens，交叉比較 concatenation、residual 兩種 topology，以及 zero、random 兩種 initialization。&quot;,
+        &quot;output&quot;: &quot;四種 wiring 的 LIBERO 成功率及初始化、拓撲的比較結果。&quot;,
+        &quot;model&quot;: &quot;相同 Qwen3-VL-2B 初始化的 QwenPI，包含 CAT-LAZY、RES-LAZY、CAT-ACTIVE、RES-ACTIVE。&quot;,
+        &quot;timing&quot;: &quot;各設定獨立微調後進行模擬環境評測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §III-D、§IV-A–B，式（5）–（6）、表 I、圖 3（L423–457、L465–489、L566–588）。全域 batch 為 128，訓練 20k steps。四種設定的平均成功率依序為 93.8%、93.6%、95.8%、96.2%，Long 分別為 82.6%、85.2%、89.4%、91.4%。正文將 residual 初始化增益寫為 2.7 個百分點、active topology 增益寫為 0.5 個百分點，表中顯示值相減分別為 2.6、0.4 個百分點，故保留表列原值。作者明列前三種設定為消融。&quot;,
+        &quot;missing&quot;: &quot;四種設定都使用共同的原始中間特徵來源。初始化與 topology 為預設實驗條件，沒有合格讀數決定兩者的選擇。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;外部 oracle 產生的 ground-truth affordance heatmap。&quot;,
+        &quot;output&quot;: &quot;將 heatmap 作為第三張輸入影像後的任務成功率。&quot;,
+        &quot;model&quot;: &quot;前導設定的 VLA policy，搭配該設定自己的無額外影像基線。&quot;,
+        &quot;timing&quot;: &quot;訓練時提供額外影像，評測時由 oracle 線上產生。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §IV-E（L637–651）。平均成功率為 88.3%，配對基線為 94.0%。作者報告下降 5.6 個百分點，兩個顯示值相減為 5.7 個百分點。另報 Goal 下降 5.5 個百分點、Long 下降 19 個百分點。&quot;,
+        &quot;missing&quot;: &quot;額外輸入直接來自外部真值，缺模型自身的 interpretability readout。此為前導診斷設定，不能與表 I 的 93.1% 基線混用。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;已訓練模型的 bridge 注入特徵與將其歸零的對照條件。&quot;,
+        &quot;output&quot;: &quot;停用特徵路徑前後的 Goal、Long 成功率變化，用以辨識執行期依賴性。&quot;,
+        &quot;model&quot;: &quot;CAT-LAZY 與另一次採用 active initialization 的前導 VLA 設定。&quot;,
+        &quot;timing&quot;: &quot;推論階段進行診斷性消融。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §IV-F（L652–668）。CAT-LAZY 歸零後，Goal 從 94.8% 變為 95.6%，Long 從 82.6% 變為 83.2%，作者判為噪音範圍。另一次 active bridge 前導實驗的 Goal 成功率下降 28 個百分點，未列出該次實驗的起迄值。§V（L678–683）指出研究限於單一模擬 benchmark、單一 backbone 規模及每個設定一個 seed。&quot;,
+        &quot;missing&quot;: &quot;僅量測路徑消融造成的變化，未使用量測結果決定後續介入。active bridge 的退化結果也未提供足以對應表 I 特定設定的資訊，依 G10 與 B01 保留為診斷證據。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;已驗證完整模型的動作控制成效，也有明確監督的接觸位置預測，但兩者之間缺少由合格讀數驅動的介入決策。原文明示實際傳遞的是 head 的中間特徵，沒有使用預測 heatmap 或其衍生統計決定注入位置、強度或動作。zeroing 實驗只檢驗特徵路徑的依賴性。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;pi&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.06&quot;,
+        &quot;relation&quot;: &quot;讀數元件相符&quot;,
+        &quot;reason&quot;: &quot;§III-B–C 的多尺度非線性 head 從 backbone hidden states 與指令 embedding 預測接觸區域，以模擬器產生的明確空間標籤監督，符合 G07 的 probe 定義。其預測 heatmap 未用於主要介入。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/loss term&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;式（3）與式（4）將接觸位置預測的 BCE 納入聯合訓練目標。stop-gradient 限制此項只更新 head，原文未顯示由另一項合格讀數決定該 loss 的權重或作用位置。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/training-time activation operator&quot;,
+        &quot;relation&quot;: &quot;操作位置相符&quot;,
+        &quot;reason&quot;: &quot;訓練前向中，learned bridge 將中間特徵寫入 action expert 所用的 visual tokens。實際傳入的是未獨立評分的中間激活。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/add / subtract vector&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§III-D 式（5）的 RES-ACTIVE 將投影後的 r 加入原有 visual tokens。該加法的來源缺少獨立 interpretability readout。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/affine map / adapter / flow&quot;,
+        &quot;relation&quot;: &quot;消融操作相符&quot;,
+        &quot;reason&quot;: &quot;式（6）的 CAT-LAZY 與 CAT-ACTIVE 將 visual tokens 和 r 串接後共同線性投影，屬作者的 topology 消融。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.08&quot;,
+        &quot;relation&quot;: &quot;診斷方法相近&quot;,
+        &quot;reason&quot;: &quot;§IV-F 在推論時將注入特徵歸零，量測任務成功率變化以辨識路徑依賴。量測結果未再用於選擇元件或決定後續寫入，依 G10 與 B01 保留為診斷證據。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/ablate&quot;,
+        &quot;relation&quot;: &quot;診斷操作相符&quot;,
+        &quot;reason&quot;: &quot;zeroing 保持 head 運作並停用 bridge 的特徵貢獻，用於比較不同初始化下的執行期依賴性。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Wiring Matters: Injection Topology and Initialization&quot;
+      },
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;of Affordance Heads in Vision-Language-Action Policies&quot;
+      },
+      {
+        &quot;line_start&quot;: 106,
+        &quot;line_end&quot;: 106,
+        &quot;quote&quot;: &quot;arXiv:2610.06318v1  [cs.CV]  5 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 301,
+        &quot;line_end&quot;: 301,
+        &quot;quote&quot;: &quot;gripper contacts defines the frame’s interaction target.&quot;
+      },
+      {
+        &quot;line_start&quot;: 361,
+        &quot;line_end&quot;: 361,
+        &quot;quote&quot;: &quot;view contact heatmap, trained with binary cross-entropy Laff .&quot;
+      },
+      {
+        &quot;line_start&quot;: 382,
+        &quot;line_end&quot;: 382,
+        &quot;quote&quot;: &quot;gradient operator: Laff updates only head parameters ϕ, never&quot;
+      },
+      {
+        &quot;line_start&quot;: 399,
+        &quot;line_end&quot;: 399,
+        &quot;quote&quot;: &quot;L = Lact + λ Laff , (4)&quot;
+      },
+      {
+        &quot;line_start&quot;: 409,
+        &quot;line_end&quot;: 409,
+        &quot;quote&quot;: &quot;The carried feature is not the final heatmap.&quot;
+      },
+      {
+        &quot;line_start&quot;: 412,
+        &quot;line_end&quot;: 412,
+        &quot;quote&quot;: &quot;instead take the feature r of an intermediate fusion stage Fk,&quot;
+      },
+      {
+        &quot;line_start&quot;: 419,
+        &quot;line_end&quot;: 419,
+        &quot;quote&quot;: &quot;tokens at every conditioning layer of the action expert, so&quot;
+      },
+      {
+        &quot;line_start&quot;: 423,
+        &quot;line_end&quot;: 423,
+        &quot;quote&quot;: &quot;v′ l = vl + Waff r (residual), (5)&quot;
+      },
+      {
+        &quot;line_start&quot;: 429,
+        &quot;line_end&quot;: 429,
+        &quot;quote&quot;: &quot;v′ l = Waff [ vl ∥ r ] (concatenation), (6)&quot;
+      },
+      {
+        &quot;line_start&quot;: 447,
+        &quot;line_end&quot;: 447,
+        &quot;quote&quot;: &quot;LIBERO SUCCESS RATES (%), 50 TRIALS/TASK. ALL RUNS SHARE&quot;
+      },
+      {
+        &quot;line_start&quot;: 451,
+        &quot;line_end&quot;: 451,
+        &quot;quote&quot;: &quot;Model Object Spatial Goal Long Avg&quot;
+      },
+      {
+        &quot;line_start&quot;: 452,
+        &quot;line_end&quot;: 452,
+        &quot;quote&quot;: &quot;Base (no head) 98.0 98.6 90.6 85.2 93.1&quot;
+      },
+      {
+        &quot;line_start&quot;: 453,
+        &quot;line_end&quot;: 453,
+        &quot;quote&quot;: &quot;Head w/o stop-grad† 100.0 92.0 62.0 88.0 85.5&quot;
+      },
+      {
+        &quot;line_start&quot;: 454,
+        &quot;line_end&quot;: 454,
+        &quot;quote&quot;: &quot;CAT-LAZY 99.4 98.2 94.8 82.6 93.8&quot;
+      },
+      {
+        &quot;line_start&quot;: 455,
+        &quot;line_end&quot;: 455,
+        &quot;quote&quot;: &quot;RES-LAZY 98.8 96.8 93.4 85.2 93.6&quot;
+      },
+      {
+        &quot;line_start&quot;: 456,
+        &quot;line_end&quot;: 456,
+        &quot;quote&quot;: &quot;CAT-ACTIVE 98.0 99.6 96.0 89.4 95.8&quot;
+      },
+      {
+        &quot;line_start&quot;: 457,
+        &quot;line_end&quot;: 457,
+        &quot;quote&quot;: &quot;RES-ACTIVE 98.8 98.4 96.2 91.4 96.2&quot;
+      },
+      {
+        &quot;line_start&quot;: 468,
+        &quot;line_end&quot;: 468,
+        &quot;quote&quot;: &quot;which RES-ACTIVE is our method and the other three are&quot;
+      },
+      {
+        &quot;line_start&quot;: 469,
+        &quot;line_end&quot;: 469,
+        &quot;quote&quot;: &quot;ablations.&quot;
+      },
+      {
+        &quot;line_start&quot;: 608,
+        &quot;line_end&quot;: 608,
+        &quot;quote&quot;: &quot;AffordanceVLA (full) 98.4 98.6 96.2 89.8 95.8&quot;
+      },
+      {
+        &quot;line_start&quot;: 609,
+        &quot;line_end&quot;: 609,
+        &quot;quote&quot;: &quot;RES-ACTIVE (ours) 98.8 98.4 96.2 91.4 96.2&quot;
+      },
+      {
+        &quot;line_start&quot;: 644,
+        &quot;line_end&quot;: 644,
+        &quot;quote&quot;: &quot;pipeline, against its own matched base at 94.0% average).&quot;
+      },
+      {
+        &quot;line_start&quot;: 646,
+        &quot;line_end&quot;: 646,
+        &quot;quote&quot;: &quot;88.3%, a net −5.6.&quot;
+      },
+      {
+        &quot;line_start&quot;: 653,
+        &quot;line_end&quot;: 653,
+        &quot;quote&quot;: &quot;We replace the injected feature with zeros at inference;&quot;
+      },
+      {
+        &quot;line_start&quot;: 655,
+        &quot;line_end&quot;: 655,
+        &quot;quote&quot;: &quot;LAZY, nothing changes (Goal 94.8→95.6, Long 82.6→83.2,&quot;
+      },
+      {
+        &quot;line_start&quot;: 664,
+        &quot;line_end&quot;: 664,
+        &quot;quote&quot;: &quot;preliminary experiments with an actively initialized bridge,&quot;
+      },
+      {
+        &quot;line_start&quot;: 665,
+        &quot;line_end&quot;: 665,
+        &quot;quote&quot;: &quot;the same ablation collapsed Goal success by 28 points: an&quot;
+      },
+      {
+        &quot;line_start&quot;: 679,
+        &quot;line_end&quot;: 679,
+        &quot;quote&quot;: &quot;Our study is limited to one simulated benchmark, one&quot;
+      },
+      {
+        &quot;line_start&quot;: 680,
+        &quot;line_end&quot;: 680,
+        &quot;quote&quot;: &quot;backbone scale, and one seed per cell, partially mitigated&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文一致。首頁標示 arXiv:2610.06318v1，首次公開日為 2026-10-05，符合年份門檻。所附原文未確認正式出版資訊。§III-C 的 affordance head 以接觸位置標籤監督，具備 G07 所述非線性 probe 的性質。但 §III-D 明確指出，RES-ACTIVE 實際注入的是中間 fusion stage 的原始特徵 r，最終預測 heatmap 未參與介入決策。r 經 learned bridge 投影後加入各層 visual tokens，沒有獨立的概念預測值、歸因分數或固定統計量決定寫入。訓練時 auxiliary loss 僅更新 head，stop-gradient 與 bridge 初始化均為預設設計。依 G07、T38 與 Q02，主要設定屬端到端學得的介入，記 criterion-4。其餘三種 wiring 為作者明示的消融，採用相同的特徵來源。§IV-E 的 oracle 輸入來自外部真值，§IV-F 的 zeroing 僅用於診斷，均未形成另一個合格 loop。保留具重用價值的 affordance probe、特徵注入機制、對照實驗及負結果。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.06318&quot;,
+    &quot;source_sha256&quot;: &quot;8a657fe028b32225579c70b751b3e06b464750a9d9efd05d835ecf2e6fafeca2&quot;,
+    &quot;source_version&quot;: &quot;sha256:8a657fe028b32225579c70b751b3e06b464750a9d9efd05d835ecf2e6fafeca2&quot;,
+    &quot;research_purpose&quot;: &quot;研究如何將具有空間語義的 affordance supervision 整合至 vision-language-action policy，改善指令辨識與長時程操作成功率，並區分 gradient isolation、bridge topology 和 initialization 對訓練及推論的影響。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

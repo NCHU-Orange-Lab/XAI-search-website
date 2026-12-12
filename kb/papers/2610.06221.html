@@ -2,8 +2,285 @@
   &quot;id&quot;: &quot;2610.06221&quot;,
   &quot;title&quot;: &quot;Frequency-Decoupled Diffusion Guidance for Non-Blind Image Deblurring&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.06221&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.06221&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;Frequency-decoupled posterior guidance 的頻帶排程、kernel-derived attenuation weighting、local trajectory stabilization、CGJ 修正、雙分支輸出融合，以及非盲影像去模糊的配對評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;已知 blur kernel 的 Fourier response、預設 reverse progress、頻帶截止值及量測資料。&quot;,
+        &quot;output&quot;: &quot;逐步擴大的 active-band mask Gt，以及由未啟用頻帶與 kernel attenuation weight Wκ 組合的 spectral prior mask Mt。&quot;,
+        &quot;model&quot;: &quot;FFHQ 的 pretrained unconditional diffusion model，以及 ImageNet 的 pretrained class-conditional diffusion model。兩者均採固定 backbone。&quot;,
+        &quot;timing&quot;: &quot;推論前設定 kernel 權重及排程，在各 reverse step 依進度產生遮罩。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.1 式（9）至（15）、附錄 B.2–B.3 表 4、附錄 F.5 圖 9–12（L267–341、L1308–1367、L1631–1638、L1652–1663）。附錄表 6 在固定 50 張 FFHQ motion 影像以單一 DDPM 分支比較，完整設定的 PSNR 為 29.133 dB，改用 uniform weighting 為 29.138 dB，固定 Gt 為 29.133 dB，移除 spectral prior 為 29.084 dB。衰減加權與固定頻帶對照未顯示完整設定有 PSNR 優勢。&quot;,
+        &quot;missing&quot;: &quot;遮罩由外部退化算子與固定時間排程決定，缺少模型內部讀數對頻帶或權重的決策作用。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;每一步的 sampled state、Tweedie clean-image estimate、觀測殘差、頻域遮罩及固定排程係數。&quot;,
+        &quot;output&quot;: &quot;由 measurement consistency、spectral prior 與 anisotropic TV trajectory regularizer 合成的目標，以及用於修正 reverse proposal 的 normalized gradient。&quot;,
+        &quot;model&quot;: &quot;固定的 DDPM／DDIM diffusion sampling 系統，直接修改 denoising steps 之間的生成狀態。&quot;,
+        &quot;timing&quot;: &quot;推論時每個 reverse step 計算並更新，各分支執行 1,000 步。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2.2 式（5）、§4.3 式（27）至（38）、Algorithm 1、§5.3 表 2、附錄表 6（L175–179、L449–506、L560–578、L664–671、L1460–1468）。固定 50 張 FFHQ motion 影像的單一 DDPM 分支中，完整設定 PSNR／SSIM／LPIPS 為 29.133 dB／0.8368／0.1322，移除 trajectory regularizer 後為 24.446 dB／0.5659／0.3243，PSNR 降低 4.687 dB。移除 spectral prior 後為 29.084 dB／0.8366／0.1342。&quot;,
+        &quot;missing&quot;: &quot;Tweedie estimate 由 diffusion state 與 score model 輸出形成。TV 與頻域目標均未讀取 denoiser 中間層，梯度只作為當步修正方向，未形成獨立歸因讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Uniform deblurring 的 truncated forward operator、觀測殘差、Tweedie estimate 與基本 guidance direction。&quot;,
+        &quot;output&quot;: &quot;CGJ 修正方向，與基本 guidance direction 合成後取代當步的 normalized gradient。&quot;,
+        &quot;model&quot;: &quot;FFHQ 與 ImageNet 的 uniform deblurring 設定，僅第一個 CGJ-DDPM 分支使用，第二個 DDIM 分支維持基本 guidance。&quot;,
+        &quot;timing&quot;: &quot;推論期 reverse progress 達 0.25 後每五步啟用一次，每次進行五次 conjugate-gradient iteration。每張影像共啟用 150 次。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.3 式（39）至（42）、附錄 B.3、附錄 C.2 表 8、附錄 G.1（L510–546、L1385–1387、L1469–1471、L1500–1504、L1675–1681）。FFHQ uniform 的 1,000 張影像中，Base two-branch 的 PSNR／SSIM／LPIPS 為 29.108 dB／0.8252／0.1836，CGJ two-branch 為 29.160 dB／0.8268／0.1757，PSNR 增加 0.052 dB，其中 919 張的 PSNR 提高。&quot;,
+        &quot;missing&quot;: &quot;CGJ 的觸發依固定時間進度，vector–Jacobian product 用於傳遞最佳化方向，未提供模型內部元件的歸因分數。附錄表 8 的獨立 CGJ 對照僅涵蓋 FFHQ uniform。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;兩個獨立完成的 sampling trajectories 所產生的 8-bit RGB 重建影像，以及各任務預設的融合權重。&quot;,
+        &quot;output&quot;: &quot;加權融合後的最終重建影像。&quot;,
+        &quot;model&quot;: &quot;Gaussian 與 motion 使用 DDPM／DDIM，uniform 使用 CGJ-DDPM／DDIM。FFHQ 三項任務皆採 0.50／0.50，ImageNet 的 Gaussian、motion、uniform 依序採 0.70／0.30、0.50／0.50、0.55／0.45。&quot;,
+        &quot;timing&quot;: &quot;推論時兩個分支均完成後，於輸出空間執行一次融合。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.3、§5.1、附錄 B.3 表 4、附錄 C.3 表 9（L547–554、L634–640、L1335–1348、L1368–1371、L1472–1481、L1505–1514）。表 9 顯示六項設定的融合結果均提高 PSNR 與 SSIM。FFHQ motion 的 DDPM、DDIM、融合結果分別為 28.954、28.799、29.447 dB，SSIM 分別為 0.8319、0.8168、0.8392，LPIPS 分別為 0.1378、0.1893、0.1534。融合結果的 LPIPS 仍高於 DDPM。&quot;,
+        &quot;missing&quot;: &quot;融合比例由任務預先指定，未由當下模型內部讀數、分支診斷或信心估計決定。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;FFHQ 與 ILSVRC2012 validation set 的 256 × 256 RGB 影像，每個資料集與任務組合固定 1,000 張。三種退化為 Gaussian、motion、uniform，預設 Gaussian measurement noise 的 σy 為 0.05，另於 FFHQ 評估 σy 為 0.10。&quot;,
+        &quot;output&quot;: &quot;PSNR、SSIM、LPIPS、FID、配對統計與每張重建影像的 UNet evaluations 數量。&quot;,
+        &quot;model&quot;: &quot;FFHQ 使用 DPS 發布的 unconditional checkpoint，ImageNet 使用 Guided Diffusion 的 class-conditional checkpoint 並提供真實類別標籤。比較 DPS、DSG、FGPS、DPS-MAP、DMPS。&quot;,
+        &quot;timing&quot;: &quot;完整重建後以參考影像評估。相同任務各方法使用相同退化量測及資料集專屬 backbone。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5.1–5.3 表 1、表 3，附錄 B.1、C.1 表 5、D 表 10、G.1 表 11（L579–607、L616–633、L698–710、L1286–1307、L1442–1459、L1515–1538、L1642–1651、L1666–1686）。表 1 按 Gaussian、motion、uniform 排列，FFHQ 的 PSNR／SSIM 為 29.528 dB／0.842、29.447 dB／0.839、29.160 dB／0.827，DMPS 為 29.379 dB／0.839、29.225 dB／0.835、28.929 dB／0.819。FFHQ motion 的最高基線 PSNR 為 DPS-MAP 的 29.260 dB。ImageNet 的結果為 25.500 dB／0.725、26.415 dB／0.763、25.869 dB／0.724，DPS-MAP 為 25.431 dB／0.722、26.658 dB／0.768、25.885 dB／0.722。表 3 在 σy = 0.10 時，FFHQ 三項 PSNR／SSIM 為 28.720 dB／0.8198、27.536 dB／0.7907、27.797 dB／0.7918，均優於各基線。表 5 顯示 FGPS 在六項設定的 FID 均最佳。表 10 的 ImageNet uniform 相對 DPS-MAP 配對 PSNR 差為 −0.016 dB，95% 信賴區間為 [−0.042, +0.011] dB。表 11 的 Gaussian、motion 每張各需 2,000 次 UNet evaluations，uniform 需 2,150 次。表 10 的 FFHQ motion 相對 DPS-MAP 與 FFHQ uniform 相對 DMPS 的平均 PSNR 差分別為 +0.182、+0.224 dB，與表 1 所列平均值直接相減的 +0.187、+0.231 dB 有出入，兩表數值分開保留。&quot;,
+        &quot;missing&quot;: &quot;評測完整支持重建效果與計算成本比較，未驗證合格 interpretability readout 對介入決策的貢獻。各方法的 sampling budget 不相同，亦不能將主表改善全部歸因於頻帶選擇。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;已驗證逐步介入與最終重建效果，但缺少來自 denoiser 內部計算、實際決定介入的合格 interpretability readout。原文的梯度僅用於最佳化，頻域遮罩與融合權重亦未依模型內部診斷調整。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.01&quot;,
+        &quot;relation&quot;: &quot;計算形式相近，未符合定義&quot;,
+        &quot;reason&quot;: &quot;§4.3 式（35）至（36）及式（39）至（42）使用 gradient 與 vector–Jacobian product 直接形成當步最佳化方向，未以梯度對個別輸入元素或內部元件進行歸因、排序或選擇。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;統計形式相近，訊號來源不符&quot;,
+        &quot;reason&quot;: &quot;§4.1 的頻譜衰減權重來自已知退化算子，§4.3 的頻域殘差與空間差異來自觀測資料、sampled state 和 denoiser 輸出所形成的 Tweedie estimate。依 S02、R27，未取得合格模型內部統計。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/iterative search / optimization&quot;,
+        &quot;relation&quot;: &quot;操作相近&quot;,
+        &quot;reason&quot;: &quot;Algorithm 1 在每個 reverse step 重新計算目標與修正方向，更新後的 diffusion state 供後續步驟使用。此流程可作為迭代介入元件，但缺少合格讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/decoding distribution&quot;,
+        &quot;label_zh&quot;: &quot;解碼分布&quot;,
+        &quot;description_zh&quot;: &quot;推論時直接改變生成模型的解碼分布，包含 diffusion model 各去噪步的 noise prediction、guidance 或相鄰去噪步之間的 latent。&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;§4.3 式（36）直接修正相鄰 denoising steps 之間的 sampled state，依 B17 對應 mech.06 的 diffusion 輸出寫入位置。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/reweight decoding&quot;,
+        &quot;relation&quot;: &quot;操作相近&quot;,
+        &quot;reason&quot;: &quot;基本 guidance 與 CGJ 均透過調整 reverse sampling proposal 改變生成軌跡，可對照 diffusion guidance 的輸出介入。原文未實作合格內部讀數驅動的調整。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/continuous output correction&quot;,
+        &quot;label_zh&quot;: &quot;連續輸出修正&quot;,
+        &quot;description_zh&quot;: &quot;推論時直接修正模型產生的連續輸出值，例如連續動作或回歸值，作用位置依 B17 對應 output selection。&quot;,
+        &quot;relation&quot;: &quot;操作相近&quot;,
+        &quot;reason&quot;: &quot;§4.3 與附錄 B.3 將兩個完整重建結果按固定權重合成最終 RGB 影像。此操作直接改變連續輸出，但融合比例不依當下模型讀數決定。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 89,
+        &quot;line_end&quot;: 89,
+        &quot;quote&quot;: &quot;Frequency-Decoupled Diffusion Guidance for Non-Blind Image Deblurring&quot;
+      },
+      {
+        &quot;line_start&quot;: 86,
+        &quot;line_end&quot;: 86,
+        &quot;quote&quot;: &quot;arXiv:2610.06221v1  [cs.CV]  5 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 177,
+        &quot;line_end&quot;: 177,
+        &quot;quote&quot;: &quot;bx0,t = xt + (1 − ¯αt)sΘ(t, xt)√¯αt , (5)&quot;
+      },
+      {
+        &quot;line_start&quot;: 300,
+        &quot;line_end&quot;: 300,
+        &quot;quote&quot;: &quot;The weight Wκ(ω) measures attenuation induced by&quot;
+      },
+      {
+        &quot;line_start&quot;: 308,
+        &quot;line_end&quot;: 308,
+        &quot;quote&quot;: &quot;Bt = {ω : ∥ω∥2 &lt; τt} , (11)&quot;
+      },
+      {
+        &quot;line_start&quot;: 461,
+        &quot;line_end&quot;: 461,
+        &quot;quote&quot;: &quot;Llp,t = ∥Gt ⊙ Ry(bx0,t)∥2 2,avg . (28)&quot;
+      },
+      {
+        &quot;line_start&quot;: 463,
+        &quot;line_end&quot;: 463,
+        &quot;quote&quot;: &quot;Pt = ∥Mt ⊙ F (bx0,t)∥1,avg . (29)&quot;
+      },
+      {
+        &quot;line_start&quot;: 470,
+        &quot;line_end&quot;: 470,
+        &quot;quote&quot;: &quot;Rt = TVani (xt − sg(bx0,t)) , (31)&quot;
+      },
+      {
+        &quot;line_start&quot;: 480,
+        &quot;line_end&quot;: 480,
+        &quot;quote&quot;: &quot;The coefficients λj,t, j ∈ {lp, prior, reg}, use fixed sig-&quot;
+      },
+      {
+        &quot;line_start&quot;: 491,
+        &quot;line_end&quot;: 491,
+        &quot;quote&quot;: &quot;Let gt = ∇xt Lt denote the guidance gradient. For each&quot;
+      },
+      {
+        &quot;line_start&quot;: 496,
+        &quot;line_end&quot;: 496,
+        &quot;quote&quot;: &quot;xt−1 = ext−1 − stNε (gt) , (36)&quot;
+      },
+      {
+        &quot;line_start&quot;: 532,
+        &quot;line_end&quot;: 532,
+        &quot;quote&quot;: &quot;we compute the vector–Jacobian product&quot;
+      },
+      {
+        &quot;line_start&quot;: 542,
+        &quot;line_end&quot;: 542,
+        &quot;quote&quot;: &quot;gCGJ t replaces Nε(gt) in Eq. (36). Since the combined&quot;
+      },
+      {
+        &quot;line_start&quot;: 554,
+        &quot;line_end&quot;: 554,
+        &quot;quote&quot;: &quot;trajectories using a task-fixed output-space weight.&quot;
+      },
+      {
+        &quot;line_start&quot;: 576,
+        &quot;line_end&quot;: 576,
+        &quot;quote&quot;: &quot;13: xt−1 ← ext−1 − stgt&quot;
+      },
+      {
+        &quot;line_start&quot;: 625,
+        &quot;line_end&quot;: 625,
+        &quot;quote&quot;: &quot;DMPS (Meng and Kabashima, 2025) 29.379 0.839 29.225 0.835 28.929 0.819&quot;
+      },
+      {
+        &quot;line_start&quot;: 626,
+        &quot;line_end&quot;: 626,
+        &quot;quote&quot;: &quot;Ours 29.528 0.842 29.447 0.839 29.160 0.827&quot;
+      },
+      {
+        &quot;line_start&quot;: 631,
+        &quot;line_end&quot;: 631,
+        &quot;quote&quot;: &quot;DPS-MAP (Li and Wang, 2025) 25.431 0.722 26.658 0.768 25.885 0.722&quot;
+      },
+      {
+        &quot;line_start&quot;: 633,
+        &quot;line_end&quot;: 633,
+        &quot;quote&quot;: &quot;Ours 25.500 0.725 26.415 0.763 25.869 0.724&quot;
+      },
+      {
+        &quot;line_start&quot;: 668,
+        &quot;line_end&quot;: 668,
+        &quot;quote&quot;: &quot;Full 29.133 0.8368 0.1322&quot;
+      },
+      {
+        &quot;line_start&quot;: 671,
+        &quot;line_end&quot;: 671,
+        &quot;quote&quot;: &quot;Full −Rt 24.446 0.5659 0.3243&quot;
+      },
+      {
+        &quot;line_start&quot;: 709,
+        &quot;line_end&quot;: 709,
+        &quot;quote&quot;: &quot;DMPS 28.444 0.8120 27.367 0.7842 27.483 0.7792&quot;
+      },
+      {
+        &quot;line_start&quot;: 710,
+        &quot;line_end&quot;: 710,
+        &quot;quote&quot;: &quot;Ours 28.720 0.8198 27.536 0.7907 27.797 0.7918&quot;
+      },
+      {
+        &quot;line_start&quot;: 1289,
+        &quot;line_end&quot;: 1289,
+        &quot;quote&quot;: &quot;1,000 evaluation images. Within each task, all methods receive the same degraded measurement of each image.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1295,
+        &quot;line_end&quot;: 1295,
+        &quot;quote&quot;: &quot;backbone is fixed across methods within each dataset, without task-specific fine-tuning.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1368,
+        &quot;line_end&quot;: 1368,
+        &quot;quote&quot;: &quot;The two branches are run to completion independently and their final saved 8-bit RGB images are fused using&quot;
+      },
+      {
+        &quot;line_start&quot;: 1385,
+        &quot;line_end&quot;: 1385,
+        &quot;quote&quot;: &quot;CGJ correction. CGJ is applied only to the DDPM branch of uniform deblurring on both datasets. We set&quot;
+      },
+      {
+        &quot;line_start&quot;: 1464,
+        &quot;line_end&quot;: 1464,
+        &quot;quote&quot;: &quot;w/o attenuation weighting 29.138 +0.005 0.8367 0.1318&quot;
+      },
+      {
+        &quot;line_start&quot;: 1465,
+        &quot;line_end&quot;: 1465,
+        &quot;quote&quot;: &quot;Fixed Gt 29.133 +0.000 0.8368 0.1325&quot;
+      },
+      {
+        &quot;line_start&quot;: 1503,
+        &quot;line_end&quot;: 1503,
+        &quot;quote&quot;: &quot;Base two-branch 29.108 0.8252 0.1836&quot;
+      },
+      {
+        &quot;line_start&quot;: 1504,
+        &quot;line_end&quot;: 1504,
+        &quot;quote&quot;: &quot;CGJ two-branch 29.160 0.8268 0.1757&quot;
+      },
+      {
+        &quot;line_start&quot;: 1510,
+        &quot;line_end&quot;: 1510,
+        &quot;quote&quot;: &quot;FFHQ Motion 28.954 / 0.8319 / 0.1378 28.799 / 0.8168 / 0.1893 29.447 / 0.8392 / 0.1534 0.50 / 0.50&quot;
+      },
+      {
+        &quot;line_start&quot;: 1530,
+        &quot;line_end&quot;: 1530,
+        &quot;quote&quot;: &quot;ImageNet Uniform DPS-MAP −0.016 [−0.042, +0.011] +0.0018 [+0.0006, +0.0030] −0.0039 [−0.0060, −0.0017]&quot;
+      },
+      {
+        &quot;line_start&quot;: 1634,
+        &quot;line_end&quot;: 1634,
+        &quot;quote&quot;: &quot;directly from the frozen kernels and sampling configurations used in the experiments.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1651,
+        &quot;line_end&quot;: 1651,
+        &quot;quote&quot;: &quot;Ours 2000 2000 2150 2000 2000 2150&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文一致。首頁確認 arXiv:2610.06221v1 首次公開於 2026-10-05，符合年份門檻。所附原文未確認正式出版資訊。Gaussian、motion 與 uniform deblurring 的主要設定均實際修正 diffusion sampling trajectory 並量測重建品質，但頻帶選擇依預設時間排程，衰減權重來自外部已知 blur kernel，頻域目標與 trajectory regularizer 使用 sampled state、Tweedie estimate 及觀測殘差。依 S02、R27，這些 diffusion 輸出層級訊號不構成合格內部讀數。基本 guidance gradient 與 uniform 設定的 CGJ vector–Jacobian product 均直接提供最佳化修正方向，未對模型元件或輸入元素進行歸因評分。最後的雙分支融合亦使用任務固定權重。因此各主要設定均依 criterion-1 排除正式收錄。其頻域控制、逐步修正、輸出融合與完整對照實驗具有可重用價值，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.06221v1&quot;,
+    &quot;source_sha256&quot;: &quot;fd933b8da36f33016de8383ad01dc34d1677379d571724f0137646a9ed9ea775&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2610.06221v1&quot;,
+    &quot;research_purpose&quot;: &quot;研究如何在不重新訓練 pretrained diffusion model 的條件下，分離量測頻帶的啟用時機與退化算子造成的頻率衰減，穩定 reverse sampling trajectory，改善非盲影像去模糊的重建保真度及對較強量測雜訊的穩健性。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

@@ -2,8 +2,259 @@
   &quot;id&quot;: &quot;2610.05961&quot;,
   &quot;title&quot;: &quot;Strategic Multi-Agent Learning for Interpretable Action Valuation of All Players in Football&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.05961&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.05961&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;具戰術語義的 successor-feature value basis、線性 Q-value 分解、固定 value basis 下的 reward-weight 敏感度分析，以及足球動作排名與 TD consistency 評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;實際比賽的球員與球的位置、速度、事件、球權及球員角色。PVS 使用 92 維物理狀態，EDMS 使用 74 維戰術狀態。&quot;,
+        &quot;output&quot;: &quot;逐球員的狀態表示及依角色限制的可行動作集合，共 15 類動作，包含 5 類持球進攻、1 類合併守備及 9 類無球動作。&quot;,
+        &quot;model&quot;: &quot;足球時空追蹤與事件資料，供 Independent RL 的 GRU 及 MPE-inspired 的線性 TD 與 MLP 使用。&quot;,
+        &quot;timing&quot;: &quot;訓練及推論前依比賽觀察資料建構狀態，依當下球員角色限制可行動作。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §3.1 表 1–3（L239–276）、附錄 A 表 5（L1059–1094、L1213–1237）列出兩種表示與角色限制。§5.3.1 表 4 在兩種學習方法內均觀察到 EDMS 的 TD MSE 低於 PVS。&quot;,
+        &quot;missing&quot;: &quot;PVS、EDMS 及角色限制來自外部比賽狀態與既定規則，缺少由模型內部讀數決定這些輸入或限制的環節。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;每個球員位置的狀態、可行動作、實際觀察到的狀態轉移，以及 shot value、possession termination adjustment、attacking-third ball occupancy 三個 reward features。&quot;,
+        &quot;output&quot;: &quot;三維 successor-feature value basis，分別估計各戰術 reward feature 的未來累積值，透過與預設 θ 的內積取得 Q-value。&quot;,
+        &quot;model&quot;: &quot;MPE-inspired+PVS 與 MPE-inspired+EDMS。22 個球員位置分別建立線性表示，再以所有位置的觀察資料訓練共用 MLP，隱藏層大小為 64、32。&quot;,
+        &quot;timing&quot;: &quot;先執行線性 semi-gradient TD，再以其預測值監督隨機初始化的 MLP，最後執行 AVI。訓練完成後逐可行動作讀取 value basis。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §3.3 式（4）–（9）（L338–445）、§4.1–4.3 式（10）–（20）（L447–582）、§5.1（L613–630）。表 4（L658–671）列出三維 successor-feature 空間的 TD MSE，PVS 為 1.1229 × 10⁻²，EDMS 為 1.0876 × 10⁻²。Independent RL 的 scalar Q-value 空間中，PVS 為 6.6947 × 10⁻⁴，EDMS 為 4.5057 × 10⁻⁴。兩種學習方法的 TD MSE 定義不同，絕對值不可跨方法比較。&quot;,
+        &quot;missing&quot;: &quot;線性 TD 預測用於一般預訓練，AVI 依既定 Bellman-style 公式與觀察到的下一個動作更新。缺少獨立的戰術讀數診斷及其驅動的選擇或介入。原文明示未進行 policy optimization。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;訓練後的三維 successor features、各角色可行動作及預設 reward weights θ = (1.0, −0.5, 0.2)⊤。&quot;,
+        &quot;output&quot;: &quot;各可行動作的 Q-value、最高排名動作及無球動作排名分布。&quot;,
+        &quot;model&quot;: &quot;MPE-inspired+EDMS 的 MLP，對照 Independent+EDMS 的 GRU。&quot;,
+        &quot;timing&quot;: &quot;訓練後推論與離線排名分析。greedy actions 未回饋至 AVI。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §4.3 式（20）（L574–582）、§5.2–5.3.2 圖 1（L643–646、L674–697）。固定 EDMS 時，Independent RL 在 99.21% 的受評無球狀態中將向前移動排為最高，MPE-inspired 最常居首的方向占 17.63%。判定最高排名時納入 idle，圖中省略 idle。作者明示兩個完整系統的架構、reward 表示、學習目標與訓練程序均有差異。&quot;,
+        &quot;missing&quot;: &quot;依最終 Q-value 排名僅供診斷。未驗證由內部讀數另行觸發的動作介入，也未量測實際執行動作後的任務改善。排名較分散無法單獨證明戰術最佳性。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;同一比賽情境的固定 successor-feature value basis，以及兩組人工設定的戰術 reward weights。&quot;,
+        &quot;output&quot;: &quot;重新計算的局部 Q-value 排名。將 attacking-third ball occupancy 的權重由 0.2 提高至 1.0，最高排名動作由右後方改為右前方。&quot;,
+        &quot;model&quot;: &quot;MPE-inspired successor-feature 估值模型的線性 reward-weight 組合。&quot;,
+        &quot;timing&quot;: &quot;訓練後進行敏感度分析，保持 value basis 固定，不重新計算 TD targets。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §3.3（L404–407、L437–445）、§5.4.3 圖 7–8（L804–830）、§6（L871–872）。圖 7 的預設 θ = (1.0, −0.5, 0.2)⊤，圖 8 的替代 θ = (1.0, −0.5, 1.0)⊤。圖說明確記載最高排名動作的離散改變。&quot;,
+        &quot;missing&quot;: &quot;權重由人工指定，未交代依模型讀數選定替代權重的規則。僅有單一案例，缺少跨資料集樣本的動作翻轉率、任務結果或控制效果量化。依 G10 保留為定性候選元件。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;95 場 2023–2024 年 J1 League 比賽的追蹤與事件資料，以及 20 支球隊的 2024 全季 xG。&quot;,
+        &quot;output&quot;: &quot;四種模型與狀態表示組合的 TD MSE、無球動作排名分布、球隊平均 Q-value 與全季 xG 的 Spearman 相關係數，以及攻守情境案例。&quot;,
+        &quot;model&quot;: &quot;Independent+PVS、Independent+EDMS、MPE-inspired+PVS、MPE-inspired+EDMS。&quot;,
+        &quot;timing&quot;: &quot;依比賽切分為 50 場訓練、5 場驗證及 40 場測試，於訓練完成後分析測試資料。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §5.1（L585–617）記載資料由 25 fps 重採樣至 10 fps，共 10,308 段球權序列、1,561,255 個時間步。§5.3.3 圖 2（L698–725）顯示 20 支球隊中，Independent RL 的 Spearman ρ = −0.37，MPE-inspired 為 ρ = 0.29。§5.4.1–5.4.2 圖 3–6（L734–803）提供情境案例及守備估值限制。&quot;,
+        &quot;missing&quot;: &quot;球隊 Q-value 使用 40 場測試資料，xG 使用全季統計，時間涵蓋範圍不同，作者將相關性定位為探索性結果。守備狀態缺少足夠的專用變數，亦缺同一讀數驅動介入下的結果比較。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;缺少從 successor features 的實際讀數決定是否或如何調整模型、權重或交付動作的控制規則，以及同一介入設定下的資料集層級量化對照。原文明示未執行 policy optimization，亦未將推論所得的 greedy actions 回饋至 AVI。圖 7–8 僅展示人工改變戰術偏好的單一案例。&quot;,
+    &quot;missing&quot;: [
+      &quot;pi&quot;,
+      &quot;U&quot;,
+      &quot;E&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.13&quot;,
+        &quot;relation&quot;: &quot;讀數元件相符&quot;,
+        &quot;reason&quot;: &quot;§3.3 式（8）–（9）與 §4.3 式（20）將三個具明確戰術語義的預期累積 reward features 作為模型內建的中介表示，再線性組合為 Q-value。EDMS 本身由觀察資料建構，與模型學得的 successor features 分開判定。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.02&quot;,
+        &quot;relation&quot;: &quot;分解形式相近&quot;,
+        &quot;reason&quot;: &quot;Q-value 可分解為各 successor feature 與對應 reward weight 的乘積貢獻。本文主要提供架構內建的語義分量，未以分解後的個別貢獻決定介入，因此以 read.13 作為較直接的元件對照。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§4.3 與 §5.3.2 在訓練後依可行動作的最終 Q-value 排名。該排序用於分析，未形成由獨立內部讀數驅動的控制決策。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/select candidate&quot;,
+        &quot;relation&quot;: &quot;操作部分相符&quot;,
+        &quot;reason&quot;: &quot;圖 1、圖 7–8 辨識可行動作中的最高排名者。原文未驗證由該選擇實際交付的控制動作或其環境後果，故僅保留候選操作對照。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/reward / preference signal&quot;,
+        &quot;relation&quot;: &quot;用途相近&quot;,
+        &quot;reason&quot;: &quot;§5.4.3 改變戰術 reward weights 以重新計算局部動作排名。權重由人工設定，沒有依模型讀數改寫訓練 reward、重算 TD targets 或重新訓練模型，故不直接編為正式訓練寫入面。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Strategic Multi-Agent Learning for Interpretable&quot;
+      },
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;Action Valuation of All Players in Football&quot;
+      },
+      {
+        &quot;line_start&quot;: 36,
+        &quot;line_end&quot;: 36,
+        &quot;quote&quot;: &quot;arXiv:2610.05961v2  [cs.LG]  27 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 339,
+        &quot;line_end&quot;: 339,
+        &quot;quote&quot;: &quot;To obtain an interpretable action-value representation, we decompose each Q-value&quot;
+      },
+      {
+        &quot;line_start&quot;: 354,
+        &quot;line_end&quot;: 354,
+        &quot;quote&quot;: &quot;In this study, we introduce d = 3 features corresponding to shot value, possession&quot;
+      },
+      {
+        &quot;line_start&quot;: 404,
+        &quot;line_end&quot;: 404,
+        &quot;quote&quot;: &quot;The weight parameters are predefined as θ = [1.0, −0.5, 0.2]⊤.&quot;
+      },
+      {
+        &quot;line_start&quot;: 407,
+        &quot;line_end&quot;: 407,
+        &quot;quote&quot;: &quot;They were not estimated from data in this study.&quot;
+      },
+      {
+        &quot;line_start&quot;: 416,
+        &quot;line_end&quot;: 416,
+        &quot;quote&quot;: &quot;Qπ i,t(st, ai,t) = hπ i,t(st, ai,t)⊤θ.&quot;
+      },
+      {
+        &quot;line_start&quot;: 442,
+        &quot;line_end&quot;: 442,
+        &quot;quote&quot;: &quot;local action rankings. Because the learned value basis is held fixed and the TD targets&quot;
+      },
+      {
+        &quot;line_start&quot;: 443,
+        &quot;line_end&quot;: 443,
+        &quot;quote&quot;: &quot;are not recomputed under the alternative reward weights, this reweighting should be&quot;
+      },
+      {
+        &quot;line_start&quot;: 466,
+        &quot;line_end&quot;: 466,
+        &quot;quote&quot;: &quot;equilibrium strategy profile or perform policy optimization; it estimates continuation&quot;
+      },
+      {
+        &quot;line_start&quot;: 549,
+        &quot;line_end&quot;: 549,
+        &quot;quote&quot;: &quot;to reproduce the linear TD predictions obtained in the first stage by minimizing&quot;
+      },
+      {
+        &quot;line_start&quot;: 555,
+        &quot;line_end&quot;: 555,
+        &quot;quote&quot;: &quot;y(k) i,t = zi(st, at) + γhi(st+1, aobs i,t+1; ψk), (17)&quot;
+      },
+      {
+        &quot;line_start&quot;: 577,
+        &quot;line_end&quot;: 577,
+        &quot;quote&quot;: &quot;Importantly, greedy actions are derived only at the post-training inference stage&quot;
+      },
+      {
+        &quot;line_start&quot;: 578,
+        &quot;line_end&quot;: 578,
+        &quot;quote&quot;: &quot;for action-ranking analysis. They are not used in the AVI targets and therefore do&quot;
+      },
+      {
+        &quot;line_start&quot;: 612,
+        &quot;line_end&quot;: 612,
+        &quot;quote&quot;: &quot;Independent+EDMS [9], MPE-inspired+PVS, and MPE-inspired+EDMS.&quot;
+      },
+      {
+        &quot;line_start&quot;: 642,
+        &quot;line_end&quot;: 642,
+        &quot;quote&quot;: &quot;values are not directly comparable across the two formulations.&quot;
+      },
+      {
+        &quot;line_start&quot;: 662,
+        &quot;line_end&quot;: 662,
+        &quot;quote&quot;: &quot;Independent RL [6] Scalar Q-value PVS 6.6947 × 10−4&quot;
+      },
+      {
+        &quot;line_start&quot;: 663,
+        &quot;line_end&quot;: 663,
+        &quot;quote&quot;: &quot;Independent RL [9] Scalar Q-value EDMS 4.5057 × 10−4&quot;
+      },
+      {
+        &quot;line_start&quot;: 664,
+        &quot;line_end&quot;: 664,
+        &quot;quote&quot;: &quot;MPE-inspired RL Successor features (d = 3) PVS 1.1229 × 10−2&quot;
+      },
+      {
+        &quot;line_start&quot;: 665,
+        &quot;line_end&quot;: 665,
+        &quot;quote&quot;: &quot;MPE-inspired RL Successor features (d = 3) EDMS 1.0876 × 10−2&quot;
+      },
+      {
+        &quot;line_start&quot;: 679,
+        &quot;line_end&quot;: 679,
+        &quot;quote&quot;: &quot;dent RL baseline assigns the highest Q-value to forward movement in 99.21% of the&quot;
+      },
+      {
+        &quot;line_start&quot;: 685,
+        &quot;line_end&quot;: 685,
+        &quot;quote&quot;: &quot;directions, with the most frequent direction accounting for 17.63% of the evaluated&quot;
+      },
+      {
+        &quot;line_start&quot;: 691,
+        &quot;line_end&quot;: 691,
+        &quot;quote&quot;: &quot;a whole rather than as an isolated effect of the MPE-inspired component.&quot;
+      },
+      {
+        &quot;line_start&quot;: 709,
+        &quot;line_end&quot;: 709,
+        &quot;quote&quot;: &quot;negative correlation (ρ = −0.37), whereas the proposed MPE-inspired model shows a&quot;
+      },
+      {
+        &quot;line_start&quot;: 710,
+        &quot;line_end&quot;: 710,
+        &quot;quote&quot;: &quot;weakly positive association (ρ = 0.29).&quot;
+      },
+      {
+        &quot;line_start&quot;: 809,
+        &quot;line_end&quot;: 809,
+        &quot;quote&quot;: &quot;fixed. This should be interpreted as a post-hoc sensitivity analysis rather than as&quot;
+      },
+      {
+        &quot;line_start&quot;: 827,
+        &quot;line_end&quot;: 827,
+        &quot;quote&quot;: &quot;weights, θ = (1.0, −0.5, 0.2)⊤, the highest-valued action is backward-right.&quot;
+      },
+      {
+        &quot;line_start&quot;: 829,
+        &quot;line_end&quot;: 829,
+        &quot;quote&quot;: &quot;Fig. 7. After changing the reward weights to θ = (1.0, −0.5, 1.0)⊤, the highest-valued action changes&quot;
+      },
+      {
+        &quot;line_start&quot;: 830,
+        &quot;line_end&quot;: 830,
+        &quot;quote&quot;: &quot;from backward-right to forward-right.&quot;
+      },
+      {
+        &quot;line_start&quot;: 872,
+        &quot;line_end&quot;: 872,
+        &quot;quote&quot;: &quot;specified, and their influence should be examined more systematically.&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。書目所載首次公開年為 2026，正文確認版本為 2026 年 10 月 27 日的 arXiv v2，符合年份門檻。所附資料未確認 v1 的確切日期或正式出版資訊。MPE-inspired+PVS 與 MPE-inspired+EDMS 均以具戰術語義的三維 successor features 分解 Q-value，提供可重用的內部概念讀數。§4 的線性 TD 預訓練與 AVI 使用實際觀察到的下一個動作建立訓練目標，未依戰術讀數另行決定介入。§5.3 的量化結果比較完整模型及狀態表示，greedy action 僅用於訓練後的排名診斷。§5.4.3 雖實際改變 reward weights 並觀察到最高排名動作改變，但權重由人工指定，未證實調整決定來自模型讀數，且僅有單一情境的定性比較。依 G06、G10 與 B01，缺乏合格的讀數驅動介入及其資料集層級效果，故列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.05961v2&quot;,
+    &quot;source_sha256&quot;: &quot;e38760d26aa75d1dd13e7005b12c092953ea91f717afd39ff0f96a80fcf274cb&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2610.05961v2&quot;,
+    &quot;research_purpose&quot;: &quot;利用真實足球追蹤與事件資料，建立涵蓋 22 名球員的 MPE-inspired 動作估值模型，分解戰術 reward 的預期累積貢獻，分析無球動作排名、守備位置估值限制，以及不同戰術偏好對局部動作排名的影響。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>
