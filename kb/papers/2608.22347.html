@@ -2,51 +2,134 @@
   &quot;id&quot;: &quot;2608.22347&quot;,
   &quot;title&quot;: &quot;Where Cognition Lives: Dissecting Emergent from Computed Function in a Minimal Complete Cognitive Architecture&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2608.22347&quot;,
-  &quot;status&quot;: &quot;待規則裁定&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
   &quot;source_note&quot;: &quot;&quot;,
   &quot;review&quot;: {
     &quot;id&quot;: &quot;2608.22347&quot;,
-    &quot;status&quot;: &quot;rule_pending&quot;,
-    &quot;component&quot;: &quot;explicit allocator（stake head ŝ＋成功率表 p̂ 決定每個實例的 forced depth）、readout audit（equalized readout 與 yoked control）、information hierarchy 評估（uniform／difficulty／ex-ante value／posterior 四級與 class-stake oracle），以及 kill-gate、positive control 等負結果審核流程。&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;explicit allocator、PonderNet-style adaptive halting、equalized readout 與 yoked control、posterior-stream probe、stake probe、state-swap 診斷、information hierarchy，以及凍結 LLM 的計算分配 benchmark 與負結果驗證方法。&quot;,
     &quot;components&quot;: [
       {
-        &quot;input&quot;: &quot;slot token embeddings（stake head ŝ）與難度類別 K 的 isotonic 成功率表 p̂&quot;,
-        &quot;output&quot;: &quot;每個實例的 forced depth n*&quot;,
-        &quot;model&quot;: &quot;4–6M 參數 decoder-only transformer recurrent reasoner（S5 組合任務），凍結評估&quot;,
-        &quot;timing&quot;: &quot;評估時（frozen solvers）&quot;,
-        &quot;verified&quot;: &quot;相對 difficulty-only baseline +0.151、routing correlation +0.79，達 class-stake oracle&quot;,
-        &quot;missing&quot;: &quot;stake head 是否屬合格讀數待裁定；結構未說明&quot;
+        &quot;input&quot;: &quot;原始 slot token embeddings 所預測的 stake、依難度類別 K 擬合的 isotonic 成功率表，以及共享計算預算。&quot;,
+        &quot;output&quot;: &quot;逐實例選定的 forced depth n*，以及該深度產生的任務預測。&quot;,
+        &quot;model&quot;: &quot;4–6M 參數的 decoder-only transformer 與 recurrent reasoner，使用 S5 組合任務，評估時凍結 solver。&quot;,
+        &quot;timing&quot;: &quot;在 probe split 擬合成功率表，評估時於 recurrent 推理開始前決定深度。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4–5、圖 2、附錄 A–B（L111–119、L240–257、L263–267、L554–577）。共同評估集有 16k 個實例，12 個 solver 來自六個 seed 各兩次訓練。ex-ante 各組平均預算均為 5 ticks。stake-weighted accuracy 分別為 uniform 0.467、difficulty 0.546、explicit allocator 0.698，後者與 class-stake oracle 相同至小數第三位。§4 另報相對 difficulty-only baseline 的配對 payoff 增益 +0.151、routing correlation +0.79，六個 seed 的平均增益皆為正。移除成功率模型的 hand rule 少取得 +0.06 的收益。&quot;,
+        &quot;missing&quot;: &quot;依個案裁定，stake head 只辨識輸入 metadata，成功率表來自行為統計。缺少決定執行深度的合格內部讀數。&quot;
       },
       {
-        &quot;input&quot;: &quot;PonderNet 式 halting head 讀取演進中的 state&quot;,
-        &quot;output&quot;: &quot;halting 分布與加權混合 readout&quot;,
-        &quot;model&quot;: &quot;同上&quot;,
-        &quot;timing&quot;: &quot;訓練與推論&quot;,
-        &quot;verified&quot;: &quot;readout audit 顯示固定 readout 與預算下僅 +0.0011&quot;,
-        &quot;missing&quot;: &quot;端到端任務 loss 訓練的 learned controller，無合格讀數&quot;
+        &quot;input&quot;: &quot;recurrent reasoner 演進中的 hidden states、PonderNet-style halting distribution，以及對照實驗使用的已記錄 native trajectory。&quot;,
+        &quot;output&quot;: &quot;halting-weighted mixture、forced-depth 單一狀態預測，以及控制 readout 和預算後的 payoff 差異。&quot;,
+        &quot;model&quot;: &quot;S5 任務的 recurrent reasoner、adaptive halting head 與以 mixture 訓練的 language head。&quot;,
+        &quot;timing&quot;: &quot;訓練與推論時執行原生 halting，評估後重建相同 trajectory 上的各種 readout，另以 yoked control 重新執行。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5、圖 2、表 1、附錄 B（L240–247、L263–270、L275–305、L387–392、L573–577）。native payoff 為 0.921，平均 5.47 ticks，ex-ante 組為 5 ticks，兩者的 readout 亦不同。相對 uniform forced allocation 的 +0.430 中，移植深度解釋 +0.047 [+0.029, +0.065]，readout 解釋 +0.383 [+0.341, +0.424]，執行方式的殘餘效果為 +0.000 [0.000, 0.000]。固定 mixture readout 與平均預算後，跨實例置換 halting distribution 的損失為 +0.0011 [+0.0003, +0.0019]，第二次置換為 +0.0006 [−0.0004, +0.0016]。&quot;,
+        &quot;missing&quot;: &quot;原生 halting head 是端到端學得的控制器，未提供獨立的合格讀數。置換與重建用於分解效果，未依診斷結果建立新的控制決策。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;輸入 stake metadata、原始 embeddings、訓練後的模型狀態、stake predictor，以及不同 stake 權重的訓練樣本。&quot;,
+        &quot;output&quot;: &quot;stake 可辨識度、value-coupled halting 的 routing correlation、stake-weighted loss 與 halting bias 的效果。&quot;,
+        &quot;model&quot;: &quot;S5 recurrent reasoner 的 value channel、halting mechanism 與訓練 loss。&quot;,
+        &quot;timing&quot;: &quot;訓練時測試端到端 coupling 與 stake 加權，訓練後進行 probe 診斷及 matched-compute 評估。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4–5、表 1、附錄 B（L224–236、L268–271、L384–386、L573–574）。stake predictor 的 AUC 為 0.95，原始 embeddings 為 1.00。另以 probe 從原始 embeddings 與 trained state 恢復 stake，分別為 1.00 與 0.79。各組 routing correlation 為 −0.01，value-coupled 與 uncoupled halting 的預先指定主要差異為 +0.0000。探索性 stake 加權使高 stake 實例的表現為 0.786，stake-blind control 為 0.931，後者整體高 +0.147。在相近預算下對 native stopping 加入 value bias 的增益為 +0.0002±0.0004，誤差為 12 個 solver 間的標準差。&quot;,
+        &quot;missing&quot;: &quot;輸入 metadata、直接依 stake 加權的 loss 與端到端 coupling 均缺合格讀數。trained-state probe 僅用於分析資訊保留程度，未用其診斷結果驅動新的介入。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;兩個不同實例在推理途中產生的 recurrent states，以及各自的任務答案。&quot;,
+        &quot;output&quot;: &quot;移植狀態後預測跟隨 donor 的比例、回復 recipient 答案的比例及 readout fidelity。&quot;,
+        &quot;model&quot;: &quot;S5 cycle generator 任務的 recurrent reasoner。&quot;,
+        &quot;timing&quot;: &quot;模型認證階段，在 recurrent trajectory 中途進行 state-swap。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2（L137–152）。state-swap 後預測跟隨 donor state 的比例為 0.83–0.92，自行回復 recipient 答案的比例為 0.00。readout fidelity 從 0.5 增至 0.85–0.89。cycle family 有三個 seed 中的兩個通過 seriality gate，adjacent family 未通過。&quot;,
+        &quot;missing&quot;: &quot;作者以移植實驗驗證 recurrent state 是否承載計算內容，沒有依量測所得的元件效應決定後續介入。依 B01 屬診斷用途。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;recurrent reasoner 的逐 tick posterior stream、最後一個 tick 的資訊，以及植入的分散式訊號。&quot;,
+        &quot;output&quot;: &quot;歷史 posterior 相對最後一個 tick 對成功預測的額外辨識能力，以及 positive control 的偵測結果。&quot;,
+        &quot;model&quot;: &quot;12 個凍結 solver、posterior-stream probe 與 homeostatic field 的 evidence-accumulator 假設。&quot;,
+        &quot;timing&quot;: &quot;凍結模型後進行 kill-gate 與 positive control 評估。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3、表 1、§8（L195–205、L395、L420–423）。主要設定的 ∆AUC 為 +0.0007 [−0.0065, +0.0079]，次要設定介於 −0.0012 與 +0.0073，均未達 0.03 門檻。positive control 可偵測門檻規模的植入訊號。&quot;,
+        &quot;missing&quot;: &quot;實驗驗證歷史 posterior 是否提供額外資訊，未依 probe 讀數實施並評估後續模型控制。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;模型模組圖上的 homeostatic field、不同動態方程及相同介面的 learned GRU governor。&quot;,
+        &quot;output&quot;: &quot;不同 governor 對 OOD 計算分配與任務表現的比較。&quot;,
+        &quot;model&quot;: &quot;S5 adjacent 與 cycle_transp 任務的 recurrent reasoner，搭配 homeostatic governor 或 GRU governor。&quot;,
+        &quot;timing&quot;: &quot;訓練與評估期間調節計算，另以容量及介面匹配的實驗比較。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3（L160–194）。容量匹配後，二階動態在 adjacent 的效果為 +0.087 [+0.042, +0.132]，在 cycle_transp 為 +0.014 [−0.013, +0.040]。與 matched-interface GRU 比較，adjacent 的差異為 +0.006 [−0.051, +0.062]，cycle_transp 為 −0.035 [−0.067, −0.002]。作者未確認跨任務家族的二階動態優勢。&quot;,
+        &quot;missing&quot;: &quot;本文概述 companion paper 的架構調節及對照結果，未建立由獨立 interpretability readout 決定 governor 介入的實驗鏈結。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;具有隨機難度轉換的任務序列、歷史觀測、stake、共享預算及不同 oracle 提供的環境資訊。&quot;,
+        &quot;output&quot;: &quot;預期未來難度所能取得的 payoff 上限。&quot;,
+        &quot;model&quot;: &quot;S5 session environment 的 reactive stationary policy 與包含 perfect Bayes filter 的 oracle ladder。&quot;,
+        &quot;timing&quot;: &quot;正式模型確認實驗前，離線掃描 31 種環境與預算設定。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4、表 1（L216–223、L382–383）。全部設定中，reactive stationary policy 與 perfect-Bayes ceiling 的 payoff 差距均不超過 +0.001。作者明示未進行後續 GPU 確認實驗。&quot;,
+        &quot;missing&quot;: &quot;決策資訊來自環境及歷史統計，未讀取受控模型的內部表徵。作者未實作後續確認實驗。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;凍結 LLM 對同一題生成的多個完成答案、modal count、外部 stake metadata 與取樣預算。&quot;,
+        &quot;output&quot;: &quot;self-consistency vote curve、stake-aware allocation 的收益上限，以及 agreement stopping 相對 ex-ante allocation 的效果。&quot;,
+        &quot;model&quot;: &quot;Qwen2.5-14B-Instruct，涵蓋文字化演算法任務及 GSM8K。&quot;,
+        &quot;timing&quot;: &quot;生成後在共同 cached sample pool 上離線評估。agreement stopping 以分離的資料切分擬合與評估。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §6、表 1、附錄 C（L309–356、L396–397、L578–588）。T=1.3 時，相同平均取樣數下，stake-aware allocation 相對 uniform 的最大 payoff 增益為 +0.0236 [+0.0150, +0.0326]，低於預先指定的 0.04 門檻。平均約 3、5、7 個樣本時，agreement stopping 相對 ex-ante allocation 的增益依序為 +0.007 [−0.008, +0.015]、+0.015 [+0.001, +0.021]、+0.017 [+0.005, +0.025]。GSM8K 的 256 題評估中，單次取樣準確率為 0.905，投票準確率峰值為 0.941。&quot;,
+        &quot;missing&quot;: &quot;策略只使用已完成答案的一致度、投票統計及外部 metadata，未讀取模型中間狀態，也未對中間推理內容進行語義診斷。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;cycle walking 與 arithmetic 任務的可見難度類別、stake、單次已記錄的 greedy generation、token 預算及 oracle 成本資訊。&quot;,
+        &quot;output&quot;: &quot;各種 token cap 分配策略的 stake-weighted payoff、可達收益範圍及其跨任務比較。&quot;,
+        &quot;model&quot;: &quot;凍結 Qwen2.5-14B-Instruct，另以小型 recurrent reasoner 測試 cliff 任務的可學習性。&quot;,
+        &quot;timing&quot;: &quot;逐實例記錄一次生成後，離線截斷並重新解析 token prefix，以相同實際消耗的 token 數比較分配策略。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §9、圖 3、附錄 D（L437–484、L488–494、L589–601）。cliff family 的 payoff 依序為 uniform 0.674、difficulty 0.754、ex-ante value 0.885、arrival oracle 0.885、exact-cost oracle 0.952。value 相對 difficulty 的增益為 +0.1312 [+0.1124, +0.1502]，smooth family 為 +0.019。兩者可達收益範圍的比值為 5.1× [3.4, 8.2]。小型模型三次未通過 learnability gate。作者將重新設計的 mid-flight comparator 留作未來研究。&quot;,
+        &quot;missing&quot;: &quot;各組使用外部可見條件、離線生成紀錄或 oracle 資訊分配預算，缺少合格的內部讀數。作者未實作重新設計的 mid-flight comparator，strict muteness 的 positive control 亦未通過。&quot;
       }
     ],
-    &quot;gap&quot;: &quot;需裁定讀取原始輸入 token embedding、以輸入 metadata 標籤監督的 stake head 是否算合格 interpretability readout；另缺 stake head 結構描述（read.05 或 read.06）。&quot;,
+    &quot;gap&quot;: &quot;explicit allocator 已驗證決策、執行深度介入與任務效果，但決策依據只有輸入 metadata 與行為成功率統計。其他內部 probe 僅用於診斷，未形成由合格讀數驅動且量測介入效果的同一實驗設定。&quot;,
     &quot;missing&quot;: [
       &quot;R&quot;
     ],
     &quot;mapping&quot;: [
       {
         &quot;target&quot;: &quot;R1/read.05&quot;,
-        &quot;relation&quot;: &quot;待裁定&quot;,
-        &quot;reason&quot;: &quot;附錄 B：ŝ 為從 slot embeddings 讀出的 stake head，以 stake 標籤監督；原文未說明結構，且讀取面為輸入 embedding、標籤為輸入 metadata，是否屬讀數待裁定。&quot;
+        &quot;relation&quot;: &quot;不符合&quot;,
+        &quot;reason&quot;: &quot;附錄 A、B 顯示 explicit allocator 的 stake head 從原始 slot embeddings 預測由兩個輸入 token 是否相等所決定的 metadata。依個案裁定，這類輸入特徵分類器未探測模型內部推理狀態，不歸入 trained probe。&quot;
       },
       {
-        &quot;target&quot;: &quot;pi1/iterative search / optimization&quot;,
-        &quot;relation&quot;: &quot;操作相近&quot;,
-        &quot;reason&quot;: &quot;控制器在評估時對候選深度 n 取 argmax ŝ·p̂(success|n)−λn，λ 依預算設定。&quot;
+        &quot;target&quot;: &quot;R1/read.06&quot;,
+        &quot;relation&quot;: &quot;不符合&quot;,
+        &quot;reason&quot;: &quot;即使 stake head 採用非線性映射，其訊號來源及預測目標仍屬輸入 metadata。原文未交代其網路結構，排除判定不依賴線性或非線性的區別。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§4 與附錄 B 的 explicit allocator 比較候選深度的預期 stake-weighted 成功收益與計算成本，取目標值最大的深度。&quot;
       },
       {
         &quot;target&quot;: &quot;U2/stop / exit&quot;,
         &quot;relation&quot;: &quot;操作相符&quot;,
-        &quot;reason&quot;: &quot;以 forced depth 執行 recurrent reasoner，依 S18 讀數決定執行深度屬 output selection 的 stop / exit。&quot;
+        &quot;reason&quot;: &quot;附錄 B 的 ex-ante allocation 逐實例指定 forced depth，recurrent reasoner 執行至指定深度後輸出，符合 S18 的計算深度控制操作。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/output selection&quot;,
+        &quot;label_zh&quot;: &quot;輸出選擇&quot;,
+        &quot;description_zh&quot;: &quot;推論時直接決定交付哪個候選輸出、是否停止計算或在哪個深度結束並交付預測，對應 mech.06。&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;forced depth 決定 recurrent reasoner 在哪個深度結束並交付預測，對應 mech.06 的 output selection。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.08&quot;,
+        &quot;relation&quot;: &quot;診斷元件相近&quot;,
+        &quot;reason&quot;: &quot;§2 以 state-swap 檢驗 recurrent state 對答案的因果作用。該實驗用於認證狀態是否承載計算內容，未依量測結果挑選後續介入對象，未形成正式讀數迴路。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/clamp / overwrite&quot;,
+        &quot;relation&quot;: &quot;診斷操作相符&quot;,
+        &quot;reason&quot;: &quot;§2 在推理過程中跨實例移植 recurrent state，直接替換受測狀態，量測預測是否跟隨 donor。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/scale / mask / reweight&quot;,
+        &quot;relation&quot;: &quot;對照操作相符&quot;,
+        &quot;reason&quot;: &quot;§5 在相同的已記錄 hidden states 上替換 halting distribution 或使用 uniform mixture，藉此分離逐實例分配資訊與整體 mixture 權重形狀的效果。&quot;
       }
     ],
     &quot;roles&quot;: [
@@ -64,39 +147,109 @@
         &quot;quote&quot;: &quot;Where Cognition Lives:&quot;
       },
       {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;Dissecting Emergent from Computed Function&quot;
+      },
+      {
+        &quot;line_start&quot;: 5,
+        &quot;line_end&quot;: 5,
+        &quot;quote&quot;: &quot;in a Minimal Complete Cognitive Architecture&quot;
+      },
+      {
         &quot;line_start&quot;: 48,
         &quot;line_end&quot;: 48,
         &quot;quote&quot;: &quot;arXiv:2608.22347v1  [cs.AI]  23 Aug 2026&quot;
       },
       {
+        &quot;line_start&quot;: 116,
+        &quot;line_end&quot;: 116,
+        &quot;quote&quot;: &quot;assigned independently of content and visible only as metadata&quot;
+      },
+      {
+        &quot;line_start&quot;: 143,
+        &quot;line_end&quot;: 143,
+        &quot;quote&quot;: &quot;in state-swap interventions the prediction follows&quot;
+      },
+      {
+        &quot;line_start&quot;: 144,
+        &quot;line_end&quot;: 144,
+        &quot;quote&quot;: &quot;the donor state in 0.83–0.92 of cases&quot;
+      },
+      {
+        &quot;line_start&quot;: 202,
+        &quot;line_end&quot;: 202,
+        &quot;quote&quot;: &quot;∆AUC = +0.0007 [−0.0065, +0.0079]&quot;
+      },
+      {
+        &quot;line_start&quot;: 226,
+        &quot;line_end&quot;: 226,
+        &quot;quote&quot;: &quot;0.95; 1.00 from raw embeddings) wired into the halting mechanism&quot;
+      },
+      {
+        &quot;line_start&quot;: 227,
+        &quot;line_end&quot;: 227,
+        &quot;quote&quot;: &quot;routing correlation−0.01 in every arm&quot;
+      },
+      {
+        &quot;line_start&quot;: 229,
+        &quot;line_end&quot;: 229,
+        &quot;quote&quot;: &quot;a probe recovers stake from raw embeddings at 1.00&quot;
+      },
+      {
+        &quot;line_start&quot;: 230,
+        &quot;line_end&quot;: 230,
+        &quot;quote&quot;: &quot;but from the trained state at only 0.79&quot;
+      },
+      {
+        &quot;line_start&quot;: 236,
+        &quot;line_end&quot;: 236,
+        &quot;quote&quot;: &quot;coupled versus uncoupled halting—was an exact null, ∆ = +0.0000.&quot;
+      },
+      {
         &quot;line_start&quot;: 249,
-        &quot;line_end&quot;: 251,
-        &quot;quote&quot;: &quot;where ˆs and ˆp are self-models fitted from the system’s own probes, and the argmax runs at evaluation time on&quot;
+        &quot;line_end&quot;: 249,
+        &quot;quote&quot;: &quot;n∗ = arg maxn ˆs· ˆp(success|n)−λn&quot;
+      },
+      {
+        &quot;line_start&quot;: 250,
+        &quot;line_end&quot;: 250,
+        &quot;quote&quot;: &quot;the argmax runs at evaluation time on&quot;
       },
       {
         &quot;line_start&quot;: 251,
         &quot;line_end&quot;: 251,
-        &quot;quote&quot;: &quot;Against a difficulty-only baseline the allocator gains +0.151&quot;
+        &quot;quote&quot;: &quot;frozen solvers. Against a difficulty-only baseline the allocator gains +0.151&quot;
       },
       {
-        &quot;line_start&quot;: 571,
-        &quot;line_end&quot;: 572,
-        &quot;quote&quot;: &quot;with ˆs a&quot;
-      },
-      {
-        &quot;line_start&quot;: 572,
-        &quot;line_end&quot;: 572,
-        &quot;quote&quot;: &quot;stake head read from slot embeddings andλ set by the budget&quot;
+        &quot;line_start&quot;: 253,
+        &quot;line_end&quot;: 253,
+        &quot;quote&quot;: &quot;with routing correlation +0.79&quot;
       },
       {
         &quot;line_start&quot;: 256,
         &quot;line_end&quot;: 256,
-        &quot;quote&quot;: &quot;so ˆs coincides with the stake&quot;
+        &quot;quote&quot;: &quot;sensor is perfect here, so ˆs coincides with the stake&quot;
       },
       {
-        &quot;line_start&quot;: 561,
-        &quot;line_end&quot;: 561,
-        &quot;quote&quot;: &quot;with stake high (s=8) iff the tokens are equal&quot;
+        &quot;line_start&quot;: 257,
+        &quot;line_end&quot;: 257,
+        &quot;quote&quot;: &quot;a hand rule without the learned self-model—leaves +0.06 on the table&quot;
+      },
+      {
+        &quot;line_start&quot;: 265,
+        &quot;line_end&quot;: 265,
+        &quot;quote&quot;: &quot;earns 0.467. Knowing task difficulty earns 0.546.&quot;
+      },
+      {
+        &quot;line_start&quot;: 266,
+        &quot;line_end&quot;: 266,
+        &quot;quote&quot;: &quot;earns 0.698, which equals the class-oracle ceiling.&quot;
+      },
+      {
+        &quot;line_start&quot;: 267,
+        &quot;line_end&quot;: 267,
+        &quot;quote&quot;: &quot;adaptive halting reading the evolving state and stopping on its own learned schedule—appears to earn 0.921&quot;
       },
       {
         &quot;line_start&quot;: 280,
@@ -104,16 +257,81 @@
         &quot;quote&quot;: &quot;AdaptiveHalting returns ∑ n pnxn, a halting-weighted mixture of hidden states&quot;
       },
       {
-        &quot;line_start&quot;: 229,
-        &quot;line_end&quot;: 230,
-        &quot;quote&quot;: &quot;a probe recovers stake from raw embeddings at 1.00&quot;
+        &quot;line_start&quot;: 281,
+        &quot;line_end&quot;: 281,
+        &quot;quote&quot;: &quot;the forced path returns the single state reached after the quota&quot;
+      },
+      {
+        &quot;line_start&quot;: 286,
+        &quot;line_end&quot;: 286,
+        &quot;quote&quot;: &quot;accounts for +0.383 [+0.341, +0.424], the residual execution regime for +0.000 [0.000, 0.000]&quot;
+      },
+      {
+        &quot;line_start&quot;: 294,
+        &quot;line_end&quot;: 294,
+        &quot;quote&quot;: &quot;instance—a derangement, which preserves the mean budget by construction to four decimals—costs +0.0011&quot;
+      },
+      {
+        &quot;line_start&quot;: 295,
+        &quot;line_end&quot;: 295,
+        &quot;quote&quot;: &quot;[+0.0003, +0.0019] (a second, independent derangement: +0.0006, [−0.0004, +0.0016], straddling zero)&quot;
+      },
+      {
+        &quot;line_start&quot;: 314,
+        &quot;line_end&quot;: 314,
+        &quot;quote&quot;: &quot;every allocation policy evaluated offline over a single cached sample pool&quot;
+      },
+      {
+        &quot;line_start&quot;: 332,
+        &quot;line_end&quot;: 332,
+        &quot;quote&quot;: &quot;0.04 (+0.0236 [+0.0150, +0.0326], unbiased vote estimator, paired bootstrap)&quot;
+      },
+      {
+        &quot;line_start&quot;: 348,
+        &quot;line_end&quot;: 348,
+        &quot;quote&quot;: &quot;buys +0.017 at most in point estimate (upper confidence limit +0.025) over ex-ante allocation&quot;
+      },
+      {
+        &quot;line_start&quot;: 457,
+        &quot;line_end&quot;: 457,
+        &quot;quote&quot;: &quot;truncation of a single recorded greedy generation per instance, re-parsed token-prefix by token-prefix&quot;
+      },
+      {
+        &quot;line_start&quot;: 462,
+        &quot;line_end&quot;: 462,
+        &quot;quote&quot;: &quot;minus difficulty is +0.1312 [+0.1124, +0.1502], 3.4× its threshold, against +0.019 in the smooth family&quot;
+      },
+      {
+        &quot;line_start&quot;: 560,
+        &quot;line_end&quot;: 560,
+        &quot;quote&quot;: &quot;Stakes are metadata: two slot tokens prepended&quot;
+      },
+      {
+        &quot;line_start&quot;: 561,
+        &quot;line_end&quot;: 561,
+        &quot;quote&quot;: &quot;with stake high (s=8) iff the tokens are equal&quot;
+      },
+      {
+        &quot;line_start&quot;: 569,
+        &quot;line_end&quot;: 569,
+        &quot;quote&quot;: &quot;Ex-ante arms execute via per-instance forced depth with exact matching ate=5 mean ticks&quot;
+      },
+      {
+        &quot;line_start&quot;: 570,
+        &quot;line_end&quot;: 570,
+        &quot;quote&quot;: &quot;difficulty (depth by class K from an isotonic success table ˆp(·|K) fitted on a probe split)&quot;
+      },
+      {
+        &quot;line_start&quot;: 572,
+        &quot;line_end&quot;: 572,
+        &quot;quote&quot;: &quot;stake head read from slot embeddings andλ set by the budget&quot;
       }
     ],
-    &quot;reason&quot;: &quot;書目題名與正文首頁一致，首頁標示 arXiv:2608.22347v1，首次公開於 2026-08-23，符合年份門檻。全文以 S5 組合任務上的小型 recurrent reasoner（adaptive halting、homeostatic field、value module）及凍結 Qwen2.5-14B-Instruct 為對象，逐一檢驗各功能是否由梯度下降自然產生。唯一可能構成 loop 的設定是 §4 與附錄 B 的 explicit allocator：以「從 slot embeddings 讀出的 stake head」ŝ 與成功率模型 p̂ 在評估時對凍結 solver 計算 n* = argmax ŝ·p̂(success|n)−λn，再以 forced depth 執行，相對 difficulty-only baseline 增益 +0.151。若 stake head 依學得打分器規則屬 probe（read.05／read.06），則 R 為輸入 embedding 上的讀數、U 為決定 recurrent 計算深度（S18 的 stop / exit），可成正式列；但 stake 是外加於輸入的 metadata（兩個 slot token 是否相等），stake head 讀的是原始輸入 token embedding 而非模型處理後的中間狀態，作者也明說 sensor 為 perfect、ŝ 與真實 stake 一致，現行條文未明定此類「僅讀輸入 embedding、預測輸入 metadata」的分類器是否算合格 interpretability readout，且原文未說明 stake head 的結構（線性或含隱藏層）。p̂ 是依難度類別 K 擬合的 isotonic 成功率表，屬行為統計。PonderNet 式 halting head 為端到端以任務 loss 訓練的 learned controller，無讀數目標標籤；§3 的 posterior-stream probe 與 §4 的 stake probe（從 trained state 0.79）只作分析，未驅動介入；LLM 部分的 self-consistency voting 與樣本間一致度只用輸出。故列待裁定。&quot;,
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2608.22347v1，首次公開於 2026-08-23，符合年份門檻。所附原文未確認正式出版資訊。依個案裁定及 G04、G07，explicit allocator 的 stake head 僅從尚未經過推理或上下文混合的原始 slot token embeddings 預測外加的 stake metadata，屬 input-feature difficulty router。另一項訊號是依難度類別 K 擬合的 isotonic 成功率表。兩者均未提供合格的模型內部 interpretability readout，故記 criterion-1，兼涉 criterion-4。該方法確實控制 recurrent reasoner 的執行深度，並量得相對 difficulty-only baseline 的 payoff 增益 +0.151。原生 adaptive halting 屬端到端學得的控制器。posterior-stream probe、trained-state stake probe 與 state-swap 實驗用於診斷，未據其讀數決定後續介入。凍結 LLM 的 voting、agreement stopping 與 cliff allocation 分別依賴完成答案統計、外部 metadata 或離線生成紀錄。全篇無合格 loop，但計算分配方法、readout audit 與對照實驗具有可重用價值，列為候選。&quot;,
     &quot;source_url&quot;: &quot;https://arxiv.org/abs/2608.22347v1&quot;,
     &quot;source_sha256&quot;: &quot;67f34478eac630539e49dbc5b4788a0696d6b593c0ff00a368c5add440fbb1d8&quot;,
     &quot;source_version&quot;: &quot;https://arxiv.org/abs/2608.22347v1&quot;,
-    &quot;research_purpose&quot;: &quot;在最小完整認知架構中區分哪些功能（推理能力、停止、價值導向的計算分配、預期）由梯度下降自然產生、哪些需以顯式機制計算，並以 readout audit 檢驗 adaptive halting 的表面優勢，延伸到凍結 LLM 的 self-consistency 與停止訊號。&quot;,
+    &quot;research_purpose&quot;: &quot;在最小完整認知架構中辨別推理能力、停止、價值導向的計算分配及預期能力能否由梯度下降自然形成，並以控制 readout 與計算預算的實驗檢驗 adaptive halting 的實際效益。另以凍結 LLM 評估 self-consistency、樣本間一致度及不同成本結構下的計算分配效益。&quot;,
     &quot;proposals&quot;: []
   }
 }</pre></main></html>
