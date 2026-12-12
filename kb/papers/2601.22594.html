@@ -2,7 +2,7 @@
   &quot;id&quot;: &quot;2601.22594&quot;,
   &quot;title&quot;: &quot;Language Model Circuits Are Sparse in the Neuron Basis&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2601.22594&quot;,
-  &quot;status&quot;: &quot;待規則裁定&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;excluded&quot;,
   &quot;history&quot;: [
     {
@@ -14,36 +14,123 @@
   &quot;source_note&quot;: &quot;RelP / IG attribution selects MLP-neuron circuits (Eqs. 6–13, 19); mean-ablation faithfulness and completeness (Eqs. 1–4) and neuron steering (Eq. 20, Sec. 6.1–6.2, App. H) only verify causal roles; no experiment uses circuits to improve the model.&quot;,
   &quot;review&quot;: {
     &quot;id&quot;: &quot;2601.22594&quot;,
-    &quot;status&quot;: &quot;rule_pending&quot;,
-    &quot;component&quot;: &quot;MLP activation（pre-down projection）neuron basis 上的 RelP node／edge attribution circuit tracing 流程、依 attribution 門檻選 neuron、以 α 倍縮放 neuron activation 的 steering，以及 SVA 與 state-capital 多跳推理評測。&quot;,
-    &quot;gap&quot;: &quot;readout（RelP attribution）與 intervention（neuron activation scaling）都已實作；缺的是確認 §6 的 steering 是否構成以改進或控制為目的、量到實際輸出任務指標的 loop，而非只為驗證 circuit 的 pure diagnosis。&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;MLP pre-down projection activation 上的 RelP node／edge attribution、IG 對照、依 attribution 門檻與人工判讀選擇 neurons、以 α 倍縮放 activation 的 steering，以及 SVA、MIB、州首府多跳推理與附錄的特徵辨識評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;SVA 的原始與反事實樣本、MLP pre-down projection activations、目標動詞與反事實動詞的 next-token logit difference。Unpaired 設定以零值作為 attribution baseline。&quot;,
+        &quot;output&quot;: &quot;逐 neuron 的 IG 或 RelP attribution 分數，以及依分數排序或門檻選出的 circuit。&quot;,
+        &quot;model&quot;: &quot;文字模態，主要使用 Llama 3.1 8B base。比較 MLP activations、MLP outputs、attention outputs、residual stream 與 Llama Scope 8x SAE。附錄另評估 Gemma-2-2B 與 Gemma-2-9B。&quot;,
+        &quot;timing&quot;: &quot;在各子任務的訓練切分計算 attribution 並選擇 circuit，再於保留樣本進行 ablation 評測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §3.1、§4、§5.1–5.3，式 5–13、圖 1–4（L79、L145–197、L201–271）。四項 SVA 子任務各使用 300 對訓練樣本及 40 對保留樣本。圖 1 的 IG 比較顯示 MLP activations 所需 circuit 規模約為 MLP outputs 的百分之一。圖 2 的 RelP 在約 200 個 neurons 時達到接近理想的 faithfulness 與 completeness，使用一次 backward pass，IG 對照使用十次。圖 4 的 unpaired 設定亦支持 RelP。附錄 D 圖 8 與附錄 E 圖 9–10（L1222–1242）提供 zero ablation 與其他模型的補充驗證。&quot;,
+        &quot;missing&quot;: &quot;已驗證 circuit 的稀疏度及保真度，缺依此選擇進行模型控制後的任務表現或離散輸出控制率。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;高 attribution 的 MLP neurons、來源與目標 neuron 的 activation、梯度及目標 neuron 的總 attribution。&quot;,
+        &quot;output&quot;: &quot;逐 edge 的 attribution flow、按絕對值排序保留的 edges，以及對應的稀疏 circuit。&quot;,
+        &quot;model&quot;: &quot;Llama 3.1 8B base 的 MLP neuron circuits，另以 MIB 評估較粗粒度的 attention heads 與 MLPs。&quot;,
+        &quot;timing&quot;: &quot;先選取候選 neurons，計算 edge attribution，再以不同保留規模評估 circuit。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §5.4，式 14–18、圖 5（L274–318）。從排名前 1,000 個 neurons 建立候選集合，比較 10 步 IG-inp.、RelP 及不對中間 MLP 使用額外 stop-gradients 的 RelP。使用 stop-gradients 的 RelP 在約 100,000 條 edges 時得到超過 80% faithfulness。附錄 C 表 3（L1128–1221）的 MIB 平均 CMD 越低越好，RelP 為 0.08，EAP (CF) 為 0.08，EAP-IG-inp. (CF) 為 0.10，Random 為 0.74。RelP 結果取三次不同 random seeds 的平均，既有方法取自原 MIB 論文。&quot;,
+        &quot;missing&quot;: &quot;edge 選擇及 ablation 的結果用於驗證 circuit localization，缺以這些讀數驅動其他任務介入並量化控制或改善的效果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;已選出的 circuit、其補集、原模型及全部節點遭 ablation 的基準，以及 SVA 的配對動詞 logits。&quot;,
+        &quot;output&quot;: &quot;正規化的 faithfulness 與 completeness，以及不同 circuit 規模下的保真度曲線。&quot;,
+        &quot;model&quot;: &quot;Llama 3.1 8B base 與附錄的 Gemma-2 系列，作用位置包括 neuron 和 SAE feature activation。&quot;,
+        &quot;timing&quot;: &quot;在 circuit 選定後，分別對補集或 circuit 本身進行 mean ablation。附錄 D 另測 zero ablation。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §3.2、§4，式 1–5（L117–143、L150–158）與圖 1–5。原文以原模型和全部節點遭 ablation 的模型作正規化對照，理想的 faithfulness 為 1、completeness 為 0。&quot;,
+        &quot;missing&quot;: &quot;此設定專門評估解釋保真度。依 G10，單獨的 circuit sufficiency 與 completeness 檢驗不構成正式控制迴路。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Dallas → Texas → Austin 單例的 MLP neuron activations、逐節點 unpaired RelP attribution、預設 top-5 next-token logits 總和及自動產生的 neuron descriptions。&quot;,
+        &quot;output&quot;: &quot;依 τ=0.005 篩選的高 attribution neurons，經人工判讀選出 23 個並分成六群，再分別縮放各群 activation，觀察 top prediction。&quot;,
+        &quot;model&quot;: &quot;Llama 3.1 8B Instruct 的 MLP neurons，直接作用於 forward activation。&quot;,
+        &quot;timing&quot;: &quot;逐例 circuit tracing 後進行人工挑選及分群，於推論前向計算套用式 20 的 activation scaling。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §6、§6.1，式 19–20、圖 6（L319–335、L337–370），附錄 G.1（L1888–1891）。作者另人工排除 12 個跨資料集普遍活化的 neurons。Texas 案例自動找出 257 個高 attribution neurons，人工選出 23 個。各群選用 α∈[-4,4] 中的一個值，除「state」群以外，其餘群的 steering 均改變該案例的 top prediction。抑制「Texas」群時，模型仍輸出州首府，但改為其他州的首府。&quot;,
+        &quot;missing&quot;: &quot;已驗證人工依讀數選擇介入對象及單例輸出改變。六群結果來自同一題，缺資料集層級的量化任務或輸出控制指標。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;50 題州首府多跳推理資料集，以及「say a capital」群中 attribution 最高的 L23/N8079- 原始 activation。&quot;,
+        &quot;output&quot;: &quot;對指定 neuron 施加不同 α 倍縮放後，正確首府、州名及原城市的輸出機率曲線與 top-1 翻轉的文字描述。&quot;,
+        &quot;model&quot;: &quot;Llama 3.1 8B Instruct，第 23 層 MLP neuron L23/N8079-。&quot;,
+        &quot;timing&quot;: &quot;先依 circuit attribution 及人工分群選定同一 neuron，再於全資料集逐題施加 α=0、0.25 至 2 的縮放，間隔為 0.25。α=1 保留原始 activation。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §6、§6.2，式 20、圖 7（L342、L358–364、L371–376）。作者觀察到單一 neuron 的 steering 可使多數樣本的 top output 從首府翻轉為州名，並將此結果用於驗證 neuron 的因果角色。圖 7 比較三種答案的輸出機率隨 α 的變化。&quot;,
+        &quot;missing&quot;: &quot;正文未報實際翻轉題數、top-1 翻轉率或各介入條件下的任務正確率。依個案 #135，機率曲線與「多數樣本」的定性描述未達正式收錄門檻。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;加法題目的逐 neuron attribution，以及由答案建立的個位、十位及模數標籤。&quot;,
+        &quot;output&quot;: &quot;每項性質的 neuron AUROC、排序與 attribution heatmaps。&quot;,
+        &quot;model&quot;: &quot;Llama 3.1 8B Instruct 的 MLP neuron basis。&quot;,
+        &quot;timing&quot;: &quot;逐例 circuit tracing 後，依標籤劃分正負樣本，離線計算 AUROC，再人工檢視偏離 0.5 較大的 neurons。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 附錄 H、H.1，式 43–45、圖 12–14、表 6–8（L1911–1974、L2006–2011、L2230–2246）。兩個運算元各取 0 至 99，共 10,000 題。十種個位結果均可找到 AUROC 至少 0.9 或至多 0.1 的 neurons。表 7 中個位為 1 的 L21/N10677-，AUROC 為 0.999。其他模數主要只在 2 與 5 發現明顯結果，十位的 attribution 分布較嘈雜。&quot;,
+        &quot;missing&quot;: &quot;AUROC 衡量 attribution 對算術性質的鑑別能力，未提供依這些 neurons 介入後的資料集層級答案控制率或正確率。此設定為附錄補充。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;九種語言、六個概念所構成的 54 個反義詞 prompts，以及逐 neuron attribution 和語言、概念、屬性標籤。&quot;,
+        &quot;output&quot;: &quot;各 neuron 對不同性質的 AUROC、所在層分布及自然語言描述。&quot;,
+        &quot;model&quot;: &quot;Llama 3.1 8B Instruct 的 MLP neurons，文字模態。&quot;,
+        &quot;timing&quot;: &quot;逐題以 τ=0.005 追蹤 circuit，再按性質標籤計算 AUROC 並分析候選 neurons。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 附錄 H.2、圖 15、表 9–12（L2582–2627、L3422–3445、L3517–3537、L3655–3680、L3828–3832）。語言特徵分布於各層，概念特徵集中於早期與中間層，屬性特徵出現在中間層。表 11 的 temperature 特徵 L14/N13885- 之 AUROC 為 1.000，表 12 的 cold 特徵 L2/N1709- 為 0.943。作者未找到可單獨控制輸出語言的 neuron，也未找到普遍編碼反義關係的單一特徵。&quot;,
+        &quot;missing&quot;: &quot;此附錄提供特徵辨識與負結果，未量化讀數驅動介入後的語言切換率或反義詞任務成效。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;合成使用者敘述、預填的 Wikipedia infobox 回答格式、模型預測的性別 token，以及各 neuron 的 attribution。&quot;,
+        &quot;output&quot;: &quot;按 female、male、non-binary 分組的 neuron AUROC 與群內、群外平均 attribution。&quot;,
+        &quot;model&quot;: &quot;Llama 3.1 8B Instruct 的使用者建模相關 MLP neurons。&quot;,
+        &quot;timing&quot;: &quot;先以固定回答格式引出模型對使用者屬性的預測，再從輸出 token 回溯 circuit，離線分析 neuron 與標籤的關聯。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 附錄 H.3、表 13（L4060–4078、L4084–4088、L4095–4099、L4125–4130）。female 的 L25/N5082-、male 的 L24/N4684+、non-binary 的 L18/N7765+，AUROC 分別為 0.902、1.000、0.999。作者指出此類推論沒有固定的 token 儲存位置，並將進一步的 circuit 研究留待未來。&quot;,
+        &quot;missing&quot;: &quot;預填格式用於建立診斷任務，未依 attribution 改寫模型的使用者推論，也未驗證介入後的輸出控制或公平性改善。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;已實作讀數驅動的 neuron 選擇與 activation scaling。正式收錄所缺的是同一介入設定下，資料集層級的具體 top-1 翻轉率、生成行為比率或任務成效指標。現有 circuit 保真度、輸出機率曲線、定性翻轉描述與特徵 AUROC 均不足以滿足量化控制門檻。&quot;,
     &quot;missing&quot;: [
+      &quot;E&quot;,
       &quot;scope&quot;
     ],
     &quot;mapping&quot;: [
       {
         &quot;target&quot;: &quot;R1/read.02&quot;,
-        &quot;label_zh&quot;: &quot;分解歸因&quot;,
         &quot;relation&quot;: &quot;定義相符&quot;,
-        &quot;reason&quot;: &quot;§4 以 RelP（及對照的 IG）對每個 neuron 計算 gradient-based attribution 分數，屬分解歸因。&quot;
+        &quot;reason&quot;: &quot;§5.2 與附錄 B 的 RelP 使用局部線性化及 LRP half rule，使 attribution 在逐層傳播時保持總量守恆。§6 使用此 attribution 篩選 neuron。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.01&quot;,
+        &quot;relation&quot;: &quot;定義相符&quot;,
+        &quot;reason&quot;: &quot;§4、§5.3–§5.4 與附錄 A 的 Integrated Gradients 對內部 activation 積分求取梯度歸因，作為 node 與 edge attribution 的比較方法。&quot;
       },
       {
         &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
-        &quot;label_zh&quot;: &quot;挑選或排序&quot;,
-        &quot;relation&quot;: &quot;部分相符&quot;,
-        &quot;reason&quot;: &quot;式 19 以門檻 τ 篩出 attribution 高的 neurons；§6.1 再由作者人工挑選 23 個並分群。&quot;
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;式 19 以 attribution 門檻篩選 neurons，§6.1 再由作者人工挑選及分群，§6.2 取指定群組中 attribution 最高的 neuron。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi2/human (real)&quot;,
+        &quot;label_zh&quot;: &quot;真人決策&quot;,
+        &quot;description_zh&quot;: &quot;由實際參與的人員判讀模型讀數，據以選擇介入對象或決定介入方式，涵蓋人工從自動篩選的候選元件中進一步挑選的情形。&quot;,
+        &quot;relation&quot;: &quot;定義相符&quot;,
+        &quot;reason&quot;: &quot;§6.1 的作者從自動 circuit tracing 找到的 257 個高 attribution neurons 中，參考 neuron descriptions 人工選出 23 個並分成六群。依個案裁定，此步屬讀數驅動的人工輔助決策。&quot;
       },
       {
         &quot;target&quot;: &quot;U2/scale / mask / reweight&quot;,
-        &quot;label_zh&quot;: &quot;縮放、遮罩或重加權&quot;,
         &quot;relation&quot;: &quot;操作相符&quot;,
-        &quot;reason&quot;: &quot;式 20 將所選 neurons 的 activation 固定為原值的 α 倍。&quot;
+        &quot;reason&quot;: &quot;式 20 將所選 neurons 的 activation 設為該輸入原始 activation 的 α 倍，以觀察輸出變化。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/forward activation&quot;,
+        &quot;label_zh&quot;: &quot;前向激活&quot;,
+        &quot;description_zh&quot;: &quot;推論時直接改寫模型前向計算中的 activation，包括指定 MLP neuron 的 activation。&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;§6 的 steering 直接改變 Llama 3.1 8B Instruct 的 MLP neuron activation，對應 mech.05 的前向計算寫入面。&quot;
       },
       {
         &quot;target&quot;: &quot;R1/read.08&quot;,
-        &quot;label_zh&quot;: &quot;元件的因果定位&quot;,
         &quot;relation&quot;: &quot;用途相近&quot;,
-        &quot;reason&quot;: &quot;§3.2 以 ablation 的 faithfulness／completeness 驗證 circuit 的因果角色。&quot;
+        &quot;reason&quot;: &quot;§3.2 的 ablation 量測 circuit 或其補集對模型的影響，具有因果驗證用途。選擇 steering 對象的依據為 RelP attribution，未見以這些 ablation 效應另行決定正式介入。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.04&quot;,
+        &quot;relation&quot;: &quot;附錄元件相符&quot;,
+        &quot;reason&quot;: &quot;附錄 H 式 43–45 按性質標籤區分正負樣本，以各 neuron 的 attribution AUROC 衡量群組鑑別能力，未擬合分類器參數。&quot;
       }
     ],
     &quot;roles&quot;: [
@@ -61,9 +148,14 @@
         &quot;quote&quot;: &quot;arXiv:2601.22594v2 [cs.CL] 11 Jun 2026&quot;
       },
       {
-        &quot;line_start&quot;: 28,
-        &quot;line_end&quot;: 28,
-        &quot;quote&quot;: &quot;end-to-end gradient-based attribution pipeline for circuit tracing on the MLP neuron basis&quot;
+        &quot;line_start&quot;: 10,
+        &quot;line_end&quot;: 10,
+        &quot;quote&quot;: &quot;Language Model Circuits Are Sparse in the Neuron Basis&quot;
+      },
+      {
+        &quot;line_start&quot;: 79,
+        &quot;line_end&quot;: 79,
+        &quot;quote&quot;: &quot;the pre-down projection hidden activations within the MLP.&quot;
       },
       {
         &quot;line_start&quot;: 123,
@@ -71,24 +163,124 @@
         &quot;quote&quot;: &quot;when the circuit’s complement is ablated, the value of the metric $m$ should be close to that of the original model&quot;
       },
       {
+        &quot;line_start&quot;: 124,
+        &quot;line_end&quot;: 124,
+        &quot;quote&quot;: &quot;ablating the circuit itself should result in a value of the metric $m$ that is close to that of ablating the entire model&quot;
+      },
+      {
+        &quot;line_start&quot;: 153,
+        &quot;line_end&quot;: 153,
+        &quot;quote&quot;: &quot;the metric $m$ to be the logit difference:&quot;
+      },
+      {
+        &quot;line_start&quot;: 161,
+        &quot;line_end&quot;: 161,
+        &quot;quote&quot;: &quot;We obtain circuits by greedily taking the $k$ highest-attribution nodes.&quot;
+      },
+      {
+        &quot;line_start&quot;: 162,
+        &quot;line_end&quot;: 162,
+        &quot;quote&quot;: &quot;We use Integrated Gradients (IG; Sundararajan et al., 2017) to compute attribution scores&quot;
+      },
+      {
+        &quot;line_start&quot;: 203,
+        &quot;line_end&quot;: 203,
+        &quot;quote&quot;: &quot;MLP activations yield significantly smaller circuits than MLP outputs (by a factor of $100\\times$ ).&quot;
+      },
+      {
+        &quot;line_start&quot;: 229,
+        &quot;line_end&quot;: 229,
+        &quot;quote&quot;: &quot;the total attribution score is conserved layer-by-layer&quot;
+      },
+      {
+        &quot;line_start&quot;: 230,
+        &quot;line_end&quot;: 230,
+        &quot;quote&quot;: &quot;we multiply the activation $v(x)$ by the gradient of the metric $m$&quot;
+      },
+      {
+        &quot;line_start&quot;: 244,
+        &quot;line_end&quot;: 244,
+        &quot;quote&quot;: &quot;For MLP activations, performance reaches near-perfect faithfulness and completeness with only $\\sim 200$ neurons.&quot;
+      },
+      {
+        &quot;line_start&quot;: 244,
+        &quot;line_end&quot;: 244,
+        &quot;quote&quot;: &quot;IG is computed with 10 backward passes in our setup, while RelP requires only one backward pass.&quot;
+      },
+      {
+        &quot;line_start&quot;: 271,
+        &quot;line_end&quot;: 271,
+        &quot;quote&quot;: &quot;We observe improvements in both faithfulness and completeness over IG, with RelP requiring fewer neurons to achieve good performance.&quot;
+      },
+      {
+        &quot;line_start&quot;: 315,
+        &quot;line_end&quot;: 315,
+        &quot;quote&quot;: &quot;We keep the top $k$ edges by magnitude&quot;
+      },
+      {
+        &quot;line_start&quot;: 318,
+        &quot;line_end&quot;: 318,
+        &quot;quote&quot;: &quot;reaching over 80% faithfulness while maintaining high completeness with only $\\approx{}10^{5}$ edges&quot;
+      },
+      {
+        &quot;line_start&quot;: 338,
+        &quot;line_end&quot;: 338,
+        &quot;quote&quot;: &quot;they only add additional evidence to the same claims we make here.&quot;
+      },
+      {
+        &quot;line_start&quot;: 342,
+        &quot;line_end&quot;: 342,
+        &quot;quote&quot;: &quot;We construct a simple dataset of 50 multi-hop reasoning questions involving state capitals&quot;
+      },
+      {
         &quot;line_start&quot;: 348,
         &quot;line_end&quot;: 348,
         &quot;quote&quot;: &quot;we filter for nodes that meet some attribution threshold&quot;
       },
       {
+        &quot;line_start&quot;: 354,
+        &quot;line_end&quot;: 354,
+        &quot;quote&quot;: &quot;We set $\\tau$ to be $0.005$ in our experiments.&quot;
+      },
+      {
         &quot;line_start&quot;: 358,
         &quot;line_end&quot;: 358,
-        &quot;quote&quot;: &quot;fix the activations of these neurons to be a scalar multiple&quot;
+        &quot;quote&quot;: &quot;fix the activations of these neurons to be a scalar multiple $\\alpha$ of their original activations on input $x$&quot;
       },
       {
         &quot;line_start&quot;: 364,
         &quot;line_end&quot;: 364,
-        &quot;quote&quot;: &quot;Steering allows us to understand how the neurons in $V$ causally contribute to the model’s behaviour&quot;
+        &quot;quote&quot;: &quot;Steering allows us to understand how the neurons in $V$ causally contribute to the model’s behaviour on this input.&quot;
       },
       {
         &quot;line_start&quot;: 367,
+        &quot;line_end&quot;: 367,
+        &quot;quote&quot;: &quot;a subset of $257$ total neurons with high attribution scores, then manually identified a subset of&quot;
+      },
+      {
+        &quot;line_start&quot;: 368,
         &quot;line_end&quot;: 368,
-        &quot;quote&quot;: &quot;then manually identified a subset of&quot;
+        &quot;quote&quot;: &quot;$23$ neurons with particularly meaningful descriptions&quot;
+      },
+      {
+        &quot;line_start&quot;: 370,
+        &quot;line_end&quot;: 370,
+        &quot;quote&quot;: &quot;All clusters except for “state” change the model’s top prediction when steered.&quot;
+      },
+      {
+        &quot;line_start&quot;: 373,
+        &quot;line_end&quot;: 373,
+        &quot;quote&quot;: &quot;the highest-attribution neuron in the “say a capital” cluster: L23/N8079-&quot;
+      },
+      {
+        &quot;line_start&quot;: 374,
+        &quot;line_end&quot;: 374,
+        &quot;quote&quot;: &quot;steering it with $\\alpha\\in\\{0,0.25,\\ldots,2\\}$&quot;
+      },
+      {
+        &quot;line_start&quot;: 374,
+        &quot;line_end&quot;: 374,
+        &quot;quote&quot;: &quot;We plot the resulting probabilities for each type of answer against $\\alpha$ in Figure 7.&quot;
       },
       {
         &quot;line_start&quot;: 375,
@@ -99,13 +291,53 @@
         &quot;line_start&quot;: 376,
         &quot;line_end&quot;: 376,
         &quot;quote&quot;: &quot;This validates that individual neurons can play a significant and interpretable role in model behaviour&quot;
+      },
+      {
+        &quot;line_start&quot;: 1146,
+        &quot;line_end&quot;: 1146,
+        &quot;quote&quot;: &quot;We report $\\mathsf{CMD}$ scores, where lower values indicate better performance.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1223,
+        &quot;line_end&quot;: 1223,
+        &quot;quote&quot;: &quot;MLP activations are the sparsest representation and RelP outperforms IG.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1928,
+        &quot;line_end&quot;: 1928,
+        &quot;quote&quot;: &quot;we compute its attribution score for each of the positive and negative examples, and compute the AUROC over the dataset:&quot;
+      },
+      {
+        &quot;line_start&quot;: 1968,
+        &quot;line_end&quot;: 1968,
+        &quot;quote&quot;: &quot;For all of the ten outcomes, we successfully find neurons with $\\mathrm{AUROC}\\geq 0.9$ or $\\mathrm{AUROC}\\leq 0.1$&quot;
+      },
+      {
+        &quot;line_start&quot;: 2626,
+        &quot;line_end&quot;: 2626,
+        &quot;quote&quot;: &quot;We do not find any single neuron that controls the output language by itself.&quot;
+      },
+      {
+        &quot;line_start&quot;: 3423,
+        &quot;line_end&quot;: 3423,
+        &quot;quote&quot;: &quot;We show all of the neurons exceeding the AUROC threshold for concept and attribute in the two tables below.&quot;
+      },
+      {
+        &quot;line_start&quot;: 4068,
+        &quot;line_end&quot;: 4068,
+        &quot;quote&quot;: &quot;We then use the predicted token (_Male) to trace the circuit that contributes to this user modeling behavior.&quot;
+      },
+      {
+        &quot;line_start&quot;: 4071,
+        &quot;line_end&quot;: 4071,
+        &quot;quote&quot;: &quot;We leave further investigation of the user modelling circuit to future work.&quot;
       }
     ],
-    &quot;reason&quot;: &quot;書目題名與正文首頁一致，首頁標示 arXiv:2601.22594v2（2026-06-11），首次公開年為 2026，符合年份門檻。§3–§5 以 RelP／IG attribution 在 MLP activation（neuron basis）上選出 circuit，再以 ablation 量 faithfulness 與 completeness，屬改動後只做量測的 pure diagnosis（B01）。§6.1–§6.2 依 RelP 門檻（式 19）取出高 attribution neurons，作者人工挑選 23 個並分群，或取「say a capital」群中 attribution 最高的 L23/N8079-，以式 20 將其 activation 乘上 α 後觀察輸出；§6.2 報告單一 neuron 可在多數樣本把 top output 由首府翻轉成州名。作者明示此 steering 用於驗證 neuron 的因果角色。依第八批 T01，作者定位為驗證但同一實驗量到讀數驅動介入造成的輸出控制者應收錄；依第十批 U06，只量分布距離者屬 pure diagnosis。本篇 Figure 7 主要報告輸出機率隨 α 變化，正文以「多數樣本」描述 top-1 翻轉，未給比率數字；且 neuron 選擇含人工挑選。此類 circuit 驗證用 steering 是否屬可控性示範，規則分界不明，送使用者裁定。&quot;,
+    &quot;reason&quot;: &quot;書目題名與正文一致，首次公開年為 2026，首頁確認所讀版本為 arXiv:2601.22594v2（2026-06-11），符合年份門檻。所附原文未確認正式出版資訊。§3–§5 以 RelP／IG attribution 選出 MLP neuron circuits，再以 ablation 評估 faithfulness 與 completeness，依 G10 屬保真度檢驗。§6.1–§6.2 確實依 attribution 篩選 neurons，人工挑選亦符合 human (real) 輔助決策，並以 activation scaling 實際介入模型。然而作者明示 steering 用於驗證 neurons 的因果角色。圖 6 僅展示單一案例，圖 7 報告輸出機率曲線，正文只以多數樣本描述 top-1 翻轉，未提供具體翻轉比率或介入後的任務指標表。附錄 H 的加法、多語反義詞及使用者建模實驗亦僅提供補充性特徵分析。依個案 #135、G10、B01 與 U06，判定為 pure diagnosis，記 criterion-2。保留可重用的 attribution、人工選擇、steering 與驗證元件，列為候選。&quot;,
     &quot;source_url&quot;: &quot;https://arxiv.org/abs/2601.22594v2&quot;,
     &quot;source_sha256&quot;: &quot;457415753f4dda49301431b689eb79ee5fb5e674af784256981df5c478ac15b3&quot;,
     &quot;source_version&quot;: &quot;https://arxiv.org/abs/2601.22594v2&quot;,
-    &quot;research_purpose&quot;: &quot;檢驗語言模型 MLP neuron 是否與 SAE 一樣是稀疏的 circuit 特徵基底，建立 neuron basis 上的 circuit tracing 流程，並以 steering 驗證找到的 neurons 對輸出的因果角色。&quot;,
+    &quot;research_purpose&quot;: &quot;檢驗語言模型的 MLP neuron basis 能否提供與 SAE 相近的稀疏 circuit，發展不需額外訓練的 neuron-level circuit tracing 方法，並以 ablation、steering 和標籤鑑別分析驗證所辨識 neurons 的因果角色與可解釋性。&quot;,
     &quot;proposals&quot;: []
   }
 }</pre></main></html>
