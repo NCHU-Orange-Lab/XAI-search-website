@@ -2,47 +2,88 @@
   &quot;id&quot;: &quot;2609.08189&quot;,
   &quot;title&quot;: &quot;Do Dynamic Routers Need Memory? HeRo: History-Aware Routing for Efficient LLM Inference&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2609.08189&quot;,
-  &quot;status&quot;: &quot;待規則裁定&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
   &quot;source_note&quot;: &quot;&quot;,
   &quot;review&quot;: {
     &quot;id&quot;: &quot;2609.08189&quot;,
-    &quot;status&quot;: &quot;rule_pending&quot;,
-    &quot;component&quot;: &quot;History-aware router：以 linear attention depth memory 累積前序 routing score 與 residual transition 特徵，結合 local logit 門檻化選擇 FFN 或 adapter；含 token-wise FFN routing 的評測與元件消融。&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;HeRo 的 residual transition 統計、linear attention depth memory、token-wise FFN routing、gate utilization penalty，以及不同參數跳過預算下的效能評測與元件消融。&quot;,
     &quot;components&quot;: [
       {
-        &quot;input&quot;: &quot;post-attention 激活 h̄ 的學得編碼、routing progress、residual transition 範數與 cosine、前序 history score。&quot;,
-        &quot;output&quot;: &quot;execution gate g∈(0,1)，與 τexec 比較選擇 FFN 或 adapter。&quot;,
-        &quot;model&quot;: &quot;Llama 3.1-8B、Llama 2-7B、Llama 2-13B（backbone 凍結）。&quot;,
-        &quot;timing&quot;: &quot;訓練與推論皆在每個 token 的每個 routed block 執行。&quot;,
-        &quot;verified&quot;: &quot;arXiv v1 Method（L268–L380）、Table 1（L398–L410）。Llama 3.1-8B 上 Param skip 26.87±0.80%、Retain 100.24±0.59%。&quot;,
-        &quot;missing&quot;: &quot;讀數資格待規則裁定。&quot;
+        &quot;input&quot;: &quot;當前與前序 routed block 的 post-attention 激活、routing progress、剩餘深度比例及前序 history scores。&quot;,
+        &quot;output&quot;: &quot;residual transition 的 L2 範數、相鄰 transition 的 cosine，以及包含上述統計的六維 path feature。經 path encoder 產生 16 維編碼，再與當前激活的 48 維學得編碼拼接為 64 維 router state。&quot;,
+        &quot;model&quot;: &quot;Llama 3.1-8B、Llama 2-7B、Llama 2-13B 的凍結 backbone 與 HeRo state encoder。&quot;,
+        &quot;timing&quot;: &quot;訓練與推論期間，每個 token 到達 routed block 時計算。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1，Method，式（4）至（9）（L279–310）及 Experimental Setup（L492–495）確認統計的計算、編碼與拼接方式。表 3（L605–612、L631–639）提供包含這些特徵的整組消融。&quot;,
+        &quot;missing&quot;: &quot;固定統計未直接加進最終控制分數。原文未報告保留 routing progress 與其他特徵、僅移除 residual transition 範數及 cosine 的消融。依 G07，無法將其認定為獨立驅動決策的正式讀數。&quot;
       },
       {
-        &quot;input&quot;: &quot;移除 Pos State、Aux State、History、MemRead 的元件消融。&quot;,
-        &quot;output&quot;: &quot;Param skip 與相對完整 HeRo 的 Retain。&quot;,
+        &quot;input&quot;: &quot;當前 router state、由先前 routed blocks 累積的 memory matrix 與 normalizer，以及當前 post-attention 激活。&quot;,
+        &quot;output&quot;: &quot;透過 kernelized linear attention 取得 history context，將 history logit 與 local logit 相加後產生 execution gate。依 τexec = 0.5 選擇原始 FFN 或 adapter，並縮放所選分支的輸出。&quot;,
+        &quot;model&quot;: &quot;凍結的 Llama backbone、HeRo depth memory、history head、local head 與 bottleneck adapter。&quot;,
+        &quot;timing&quot;: &quot;每次 forward pass 開始時將記憶初始化為零。每個 token 在各 routed block 先讀取先前記憶，再更新記憶，供後續 routed blocks 使用。訓練與推論採相同分支決策。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1，圖 2、式（3）及式（10）至（16）（L197–199、L268–277、L311–354），訓練設定（L516–522）。表 1（L398–410）中，Llama 3.1-8B 在 25% 目標預算下的 Param skip 為 26.87±0.80%，Retain 為 100.24±0.59%。&quot;,
+        &quot;missing&quot;: &quot;分支選擇與實際執行已有量化結果。控制分數由端到端學得的兩個 head 產生，缺符合 G07 的獨立讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Tulu-3 SFT 的 939,344 筆訓練樣本、language modeling loss，以及每個 token 跨 routed blocks 的 execution gate。&quot;,
+        &quot;output&quot;: &quot;以 language modeling loss 加上 gate utilization penalty 更新 state encoder、depth memory、router heads 與 adapters，backbone 保持凍結。&quot;,
+        &quot;model&quot;: &quot;HeRo 與凍結的 Llama backbone。主要分析使用 Meta-Llama-3.1-8B-Instruct。&quot;,
+        &quot;timing&quot;: &quot;訓練一個 epoch。主設定使用 αt = 10⁻³，另比較不同 penalty 權重。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1，式（17）至（18）（L355–380）、Training configuration（L502–522）、表 2（L480–486）。αt 由 1e−4 增至 1e−3 時，Param skip 由 13.19% 墓至 26.87%，Retain 由 101.66% 降至 100.00%。表 2 的基準為同一掃描中的 αt = 10⁻³ 設定。&quot;,
+        &quot;missing&quot;: &quot;訓練目標只提供語言建模與 FFN 使用量的監督。未提供獨立的性質標籤或固定統計對決策的獨立增益證據。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;三個 Llama backbone、25% 與 40% 目標參數跳過預算，以及 OpenBookQA、PIQA、BoolQ、ARC-Easy、ARC-Challenge、WinoGrande、HellaSwag 七項 benchmark。&quot;,
+        &quot;output&quot;: &quot;Param skip 衡量逐 token 平均未參與計算的參數占模型總參數的比例。Retain 衡量七項任務各自相對對應 Dense 分數的比值平均，以百分比表示。&quot;,
+        &quot;model&quot;: &quot;Llama 3.1-8B、Llama 2-7B、Llama 2-13B，並與 Dense、LoRA、靜態剪枝與動態 routing 方法比較。&quot;,
+        &quot;timing&quot;: &quot;訓練完成後進行推論評測。25% 目標預算使用各 backbone 後半部的 MLP，40% 目標預算使用 Llama 3.1-8B 第 9 至 32 層的 MLP。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1，表 1（L383–440）、Experimental Setup（L453–462、L523–563）。25% 目標預算下，HeRo 的 Param skip／Retain 分別為 Llama 3.1-8B 的 26.87±0.80%／100.24±0.59%、Llama 2-7B 的 27.87±0.82%／94.38±0.54%、Llama 2-13B 的 28.38±0.76%／94.49±0.59%。相應 SkipGPT-RT 為 25.5%／94.14%、25.50%／90.33%、25.40%／92.43%。40% 目標預算下，Llama 3.1-8B 的 HeRo 為 38.82±0.84%／97.01±0.70%，SkipGPT-RT 為 40.20%／81.15%。HeRo 報告 random seeds 42、43、44 的平均值與標準差。&quot;,
+        &quot;missing&quot;: &quot;完整方法的效能與參數跳過比例已有比較，但各預算設定均缺合格的獨立讀數。Param skip 亦未直接量測實際推論延遲。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;完整 HeRo 與 w/o Pos State、w/o Aux State、w/o History、w/o MemRead 四種元件消融，另測試不同 memory dimension。&quot;,
+        &quot;output&quot;: &quot;各設定的 Param skip、相對完整 HeRo 的 Retain，以及各任務分數。表 3 在七項主要 benchmark 外加入 GSM8K exact match 與 HumanEval pass@1。&quot;,
         &quot;model&quot;: &quot;Meta-Llama-3.1-8B-Instruct。&quot;,
-        &quot;timing&quot;: &quot;推論評測。&quot;,
-        &quot;verified&quot;: &quot;Table 3（L605–L612）：w/o Pos State Retain 97.57%，完整 HeRo 100.00%（以完整 HeRo 為基準）。&quot;,
-        &quot;missing&quot;: &quot;消融移除的是整組 path 特徵，未單獨隔離 ‖δ‖₂ 與 cosine 統計。&quot;
+        &quot;timing&quot;: &quot;訓練後進行元件消融與 memory dimension 敏感度評測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1，表 3（L584–612）、Path state components（L631–658）、表 4（L659–673）。表 3 的 Param skip／Retain 分別為完整 HeRo 26.87%／100.00%、w/o Pos State 26.35%／97.57%、w/o Aux State 27.02%／97.32%、w/o History 26.41%／97.35%、w/o MemRead 26.28%／98.02%。Retain 以完整 HeRo 的九項任務分數為基準。表 4 的 memory dimension 從 32 至 256，Retain 的最大差距為 0.12 個百分點。&quot;,
+        &quot;missing&quot;: &quot;w/o Pos State 同時移除 routing progress 與 residual transition 特徵，w/o Aux State 移除整個 auxiliary path encoder，其餘兩種消融分別移除 history branch 或 memory read。這些結果支持整體設計的效用，無法單獨歸因於固定轉移統計。&quot;
       }
     ],
-    &quot;gap&quot;: &quot;合格讀數是否成立取決於規則裁定：router 主要輸入為原始激活的學得編碼（T38 不算讀數），另含 ‖δ‖₂ 與 cosine γ 等固定統計（R87／X16 可算 read.10）。&quot;,
+    &quot;gap&quot;: &quot;固定的 residual transition 範數與 cosine 僅經學得的 path encoder 參與混合輸入。原文未將這些統計直接加進最終控制分數，也未提供單獨移除這些統計的消融以證明其獨立決策增益。缺少符合 G07 的獨立 interpretability readout。&quot;,
     &quot;missing&quot;: [
       &quot;R&quot;
     ],
     &quot;mapping&quot;: [
       {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;特徵計算相符，未符合正式讀數條件&quot;,
+        &quot;reason&quot;: &quot;式（7）與（8）由相鄰 routed block 的 post-attention 表徵計算 residual transition 範數與相鄰 transition 的 cosine，屬固定內部統計。式（9）將其與其他 path 特徵共同編碼，再與學得的激活編碼拼接。表 3 未獨立驗證這兩項統計的決策增益，依 G07 不採為正式 R1。&quot;
+      },
+      {
         &quot;target&quot;: &quot;pi1:conditional routing&quot;,
         &quot;label_zh&quot;: &quot;條件式分流&quot;,
         &quot;relation&quot;: &quot;操作相符&quot;,
-        &quot;reason&quot;: &quot;gate g 與門檻 τexec 比較，選擇執行凍結 FFN 或 adapter 分支（Eq. 3）。&quot;
+        &quot;reason&quot;: &quot;式（3）依 execution gate 與 τexec 的比較，在凍結的 FFN 與輕量 adapter 之間選擇單一執行分支。&quot;
       },
       {
-        &quot;target&quot;: &quot;read.10&quot;,
-        &quot;relation&quot;: &quot;部分輸入相符，待裁定&quot;,
-        &quot;reason&quot;: &quot;path feature 中的 residual transition 範數與 cosine 為另外算出的固定激活統計，對應 R87／X16 句；但 router 同時以原始激活的學得編碼為輸入。&quot;
+        &quot;target&quot;: &quot;pi2/learned controller&quot;,
+        &quot;label_zh&quot;: &quot;學得的控制器&quot;,
+        &quot;description_zh&quot;: &quot;透過訓練學得控制決策的映射，依輸入訊號產生介入分數或動作。控制器本身的訓練目標與其使用的 interpretability readout 須分別判定。&quot;,
+        &quot;relation&quot;: &quot;相符&quot;,
+        &quot;reason&quot;: &quot;式（14）至（18）以學得的 history head 和 local head 產生 gate，訓練目標為 language modeling loss 與 gate utilization penalty，未使用獨立的性質標籤監督。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/delete / prune&quot;,
+        &quot;relation&quot;: &quot;操作部分相符&quot;,
+        &quot;reason&quot;: &quot;推論時逐 token 跳過選定的原始 FFN，後續層繼續計算。HeRo 另以輕量 adapter 提供替代分支，所有 attention sublayer 維持完整計算。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/loss term&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;式（17）與（18）將每個 token 跨 routed blocks 的 gate 總和平方納入訓練目標，限制 FFN 使用量。此項為 router 的使用量懲罰，未建立獨立 interpretability readout。&quot;
       }
     ],
     &quot;roles&quot;: [
@@ -55,29 +96,94 @@
     ],
     &quot;evidence&quot;: [
       {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Do Dynamic Routers Need Memory?&quot;
+      },
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;HeRo: History-Aware Routing for Efficient LLM Inference&quot;
+      },
+      {
         &quot;line_start&quot;: 76,
         &quot;line_end&quot;: 76,
         &quot;quote&quot;: &quot;arXiv:2609.08189v1  [cs.AI]  8 Sep 2026&quot;
       },
       {
-        &quot;line_start&quot;: 273,
+        &quot;line_start&quot;: 199,
+        &quot;line_end&quot;: 199,
+        &quot;quote&quot;: &quot;combines the resulting history logit with a local logit, and thresholds the gate to select the pretrained FFN or adapter.&quot;
+      },
+      {
+        &quot;line_start&quot;: 274,
         &quot;line_end&quot;: 274,
         &quot;quote&quot;: &quot;Training and inference use the same thresholded single&quot;
       },
       {
-        &quot;line_start&quot;: 286,
+        &quot;line_start&quot;: 287,
         &quot;line_end&quot;: 287,
-        &quot;quote&quot;: &quot;The current representation is encoded as&quot;
+        &quot;quote&quot;: &quot;zh lj = WhuSiLU&quot;
       },
       {
-        &quot;line_start&quot;: 292,
+        &quot;line_start&quot;: 295,
         &quot;line_end&quot;: 295,
-        &quot;quote&quot;: &quot;tween consecutive routed decision points and its magnitude&quot;
+        &quot;quote&quot;: &quot;δlj = ¯hlj − ¯hlj−1 , δl1 = 0 dlj = ∥δlj ∥2 (7)&quot;
+      },
+      {
+        &quot;line_start&quot;: 296,
+        &quot;line_end&quot;: 296,
+        &quot;quote&quot;: &quot;and its cosine similarity with the preceding transition is&quot;
+      },
+      {
+        &quot;line_start&quot;: 306,
+        &quot;line_end&quot;: 306,
+        &quot;quote&quot;: &quot;The path encoder embeds the six scalar features, anditsoutputisconcatenatedwiththecurrentrepresentation&quot;
+      },
+      {
+        &quot;line_start&quot;: 309,
+        &quot;line_end&quot;: 309,
+        &quot;quote&quot;: &quot;slj = [zh lj ; za lj ] ∈ Rds&quot;
+      },
+      {
+        &quot;line_start&quot;: 312,
+        &quot;line_end&quot;: 312,
+        &quot;quote&quot;: &quot;memory mechanism with kernelized linear attention&quot;
+      },
+      {
+        &quot;line_start&quot;: 347,
+        &quot;line_end&quot;: 347,
+        &quot;quote&quot;: &quot;alj = fθ ([slj ; clj ; νlj ]), phist lj = σ(alj /Thist) (14)&quot;
+      },
+      {
+        &quot;line_start&quot;: 354,
+        &quot;line_end&quot;: 354,
+        &quot;quote&quot;: &quot;blj = fψ (¯hlj ), glj = σ(alj + blj ) (16)&quot;
       },
       {
         &quot;line_start&quot;: 356,
-        &quot;line_end&quot;: 358,
+        &quot;line_end&quot;: 356,
         &quot;quote&quot;: &quot;The backbone is frozen, while the adapters, state encoders,&quot;
+      },
+      {
+        &quot;line_start&quot;: 358,
+        &quot;line_end&quot;: 358,
+        &quot;quote&quot;: &quot;language modeling loss and a gate utilization penalty&quot;
+      },
+      {
+        &quot;line_start&quot;: 378,
+        &quot;line_end&quot;: 378,
+        &quot;quote&quot;: &quot;and the square penalizes large total FFN use for each token.&quot;
+      },
+      {
+        &quot;line_start&quot;: 398,
+        &quot;line_end&quot;: 398,
+        &quot;quote&quot;: &quot;Llama-3.1-8B / Dense 0% 100.00%&quot;
+      },
+      {
+        &quot;line_start&quot;: 409,
+        &quot;line_end&quot;: 409,
+        &quot;quote&quot;: &quot;SkipGPT-RT 25.5% 94.14%&quot;
       },
       {
         &quot;line_start&quot;: 410,
@@ -85,16 +191,76 @@
         &quot;quote&quot;: &quot;HeRo, (αt = 10−3) 26.87±0.80% 100.24±0.59%&quot;
       },
       {
+        &quot;line_start&quot;: 418,
+        &quot;line_end&quot;: 418,
+        &quot;quote&quot;: &quot;HeRo, (αt = 10−3) 27.87±0.82% 94.38±0.54%&quot;
+      },
+      {
+        &quot;line_start&quot;: 426,
+        &quot;line_end&quot;: 426,
+        &quot;quote&quot;: &quot;HeRo, (αt = 10−3) 28.38±0.76% 94.49±0.59%&quot;
+      },
+      {
+        &quot;line_start&quot;: 432,
+        &quot;line_end&quot;: 432,
+        &quot;quote&quot;: &quot;SkipGPT-RT 40.20% 81.15%&quot;
+      },
+      {
+        &quot;line_start&quot;: 433,
+        &quot;line_end&quot;: 433,
+        &quot;quote&quot;: &quot;HeRo, (αt = 10−3) 38.82±0.84% 97.01±0.70%&quot;
+      },
+      {
+        &quot;line_start&quot;: 439,
+        &quot;line_end&quot;: 439,
+        &quot;quote&quot;: &quot;HeRo results are means with standard deviations over random seeds 42, 43, and 44.&quot;
+      },
+      {
         &quot;line_start&quot;: 605,
         &quot;line_end&quot;: 605,
         &quot;quote&quot;: &quot;w/o Pos State 26.35% 97.57%&quot;
+      },
+      {
+        &quot;line_start&quot;: 606,
+        &quot;line_end&quot;: 606,
+        &quot;quote&quot;: &quot;w/o Aux State 27.02% 97.32%&quot;
+      },
+      {
+        &quot;line_start&quot;: 607,
+        &quot;line_end&quot;: 607,
+        &quot;quote&quot;: &quot;w/o History 26.41% 97.35%&quot;
+      },
+      {
+        &quot;line_start&quot;: 608,
+        &quot;line_end&quot;: 608,
+        &quot;quote&quot;: &quot;w/o MemRead 26.28% 98.02%&quot;
+      },
+      {
+        &quot;line_start&quot;: 609,
+        &quot;line_end&quot;: 609,
+        &quot;quote&quot;: &quot;HeRo 26.87% 100.00%&quot;
+      },
+      {
+        &quot;line_start&quot;: 612,
+        &quot;line_end&quot;: 612,
+        &quot;quote&quot;: &quot;nine task score ratios relative to the full HeRo configuration, expressed as a percentage.&quot;
+      },
+      {
+        &quot;line_start&quot;: 637,
+        &quot;line_end&quot;: 637,
+        &quot;quote&quot;: &quot;path encoder or the routing progress and residual transition&quot;
+      },
+      {
+        &quot;line_start&quot;: 638,
+        &quot;line_end&quot;: 638,
+        &quot;quote&quot;: &quot;featuressuppliedtoit.Allothertrainingandroutingsettings&quot;
       }
     ],
-    &quot;reason&quot;: &quot;書目題名與正文首頁一致，首頁標示 arXiv:2609.08189v1（2026-09-08），符合年份門檻；正式出版資訊未獲確認。HeRo 在凍結的 Llama backbone 上，於每個 routed block 由 router 計算 gate，門檻化後選擇執行原 FFN 或 adapter（Eq. 3），router、memory 與 adapter 只以 language modeling loss 加 gate utilization penalty 訓練（Eq. 17–18），屬任務／行為目標訓練的 learned controller。router 輸入同時包含原始 post-attention 激活的學得編碼（Eq. 5），以及另外算出的固定激活統計：residual transition 範數 d=‖δ‖₂（Eq. 7）與前後 transition 的 cosine γ（Eq. 8）。依第 22 條 (2) T38，原始激活只作為學得映射輸入時記 exclude = criterion-4；依 R87／X16，以任務 loss 訓練的打分 head 若以另外算出的固定激活統計量為輸入，R1 取該統計量（read.10）並收錄。本篇兩種輸入並存，現行條文未說明混合輸入時何者優先，故列待裁定。若依 X16 收錄，為 efficiency 設定，Table 3 的 w/o Pos State 消融可能涉及 V1 判定。&quot;,
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。arXiv:2609.08189v1 首次公開於 2026-09-08，符合年份門檻。首頁標示 Preprint，未確認正式出版資訊。依個案 #376、G07 及 T38／Q02，HeRo 屬以 language modeling loss 與 gate utilization penalty 端到端訓練的 learned controller，記 exclude = criterion-4。式（4）至（9）顯示 residual transition 的範數與 cosine 經 path encoder 編碼後，與原始激活的學得編碼拼接。式（13）至（16）顯示最終相加的是兩個學得的 logits，固定統計未直接加進控制分數。表 3 的 w/o Pos State 同時移除 routing progress 與 residual transition 特徵，其他消融亦未單獨隔離固定轉移統計的決策增益，因此不符合 X16 的收錄條件。三個 backbone 與兩種目標預算均採相同的 routing 機制。保留具重用價值的特徵計算、跨層記憶、分支控制及評測元件，列為 candidate。&quot;,
     &quot;source_url&quot;: &quot;https://arxiv.org/abs/2609.08189v1&quot;,
     &quot;source_sha256&quot;: &quot;86ae85a2737ecaa8686fd421adfd11646ea3fa7231c31d5c6ebf7e08efe8dd96&quot;,
     &quot;source_version&quot;: &quot;https://arxiv.org/abs/2609.08189v1&quot;,
-    &quot;research_purpose&quot;: &quot;以 token-wise 動態 FFN routing 降低 LLM 推論成本，並檢驗 router 加入跨深度的 routing 歷史記憶能否提升效能保留率。&quot;,
+    &quot;research_purpose&quot;: &quot;以 token-wise 動態 FFN routing 降低 LLM 推論成本，檢驗跨深度累積 routing 歷史與 residual transition 資訊，能否在不同參數跳過預算下維持任務效能。&quot;,
     &quot;proposals&quot;: []
   }
-}</pre><p><a href="../class-read.10.html">查有 read.10 · 模型內部統計量 的正式 loop</a></p></main></html>
+}</pre></main></html>
