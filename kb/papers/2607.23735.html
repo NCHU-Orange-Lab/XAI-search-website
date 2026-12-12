@@ -2,44 +2,117 @@
   &quot;id&quot;: &quot;2607.23735&quot;,
   &quot;title&quot;: &quot;Source-Free Controlled Adaptation of Teachers for Continual Test-Time Adaptation&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2607.23735&quot;,
-  &quot;status&quot;: &quot;待規則裁定&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
   &quot;source_note&quot;: &quot;&quot;,
   &quot;review&quot;: {
     &quot;id&quot;: &quot;2607.23735&quot;,
-    &quot;status&quot;: &quot;rule_pending&quot;,
-    &quot;component&quot;: &quot;DMSE：依 batch 預測 entropy 動態設定 teacher EMA momentum 與重設；以特徵—prototype cosine distance 與門檻 γ 篩選樣本重校準類別 prototype，並用於 contrastive loss；CTTA benchmark 評測（ImageNet-C、CIFAR10-C、CIFAR100-C、DomainNet-126）。&quot;,
-    &quot;gap&quot;: &quot;動態 momentum 設定只用最後輸出 entropy。prototype 重校準設定的讀數是否合格待使用者裁定；若合格則具備 R、π、U、M、E。&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;DMSE 的動態 teacher EMA momentum、低 entropy 觸發的 teacher 參數重設、分類器權重初始化的 class prototype、依 cosine distance 篩選樣本的 prototype 重校準、contrastive loss，以及 CTTA 的跨資料集評測與消融設計。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;student 對當前無標籤測試 batch 的最終預測分布、平均 prediction entropy，以及 teacher 與更新後的 student 參數。&quot;,
+        &quot;output&quot;: &quot;由式 (2) 決定的動態 momentum α，以及經 EMA 更新的 teacher 參數。平均 entropy 越高，teacher 保留既有參數的比例越高。&quot;,
+        &quot;model&quot;: &quot;影像分類 teacher-student 系統。ImageNet-C 與 DomainNet-126 使用 ResNet-50，CIFAR10-C 使用 WideResNet-28，CIFAR100-C 使用 ResNeXt-29。&quot;,
+        &quot;timing&quot;: &quot;CTTA 線上適應期間，逐 batch 計算 prediction entropy 並更新 teacher。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 圖 2、§3.1 式 (1)–(2)、§4.2 表 5（L162–166、L182–189、L214–226、L474–488）。固定 prototype 時，固定 α = 0.999 改為動態 α 後，ImageNet-C、CIFAR100-C、CIFAR10-C 的平均分類錯誤率分別由 59.9%、30.7%、17.8% 降至 58.5%、30.4%、16.5%。重校準 prototype 時，三者分別由 59.6%、30.4%、17.5% 變為 58.1%、30.4%、16.4%。附錄 A.4（L797–804）另報 ImageNet-C-50k 固定與動態 momentum 的錯誤率分別為 70.2% 與 57.5%。&quot;,
+        &quot;missing&quot;: &quot;決定 α 的訊號完全來自 student 最終預測分布。依 G04，缺合格的 interpretability readout。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;student 的 batch 平均 prediction entropy、重設門檻及原始預訓練權重。&quot;,
+        &quot;output&quot;: &quot;當 entropy 低於門檻時，將 teacher 參數重設為原始預訓練權重。&quot;,
+        &quot;model&quot;: &quot;DMSE 的 mean teacher，與 student 採相同架構。重設直接作用於 teacher 參數。&quot;,
+        &quot;timing&quot;: &quot;CTTA 線上適應期間，依 student 預測的低 entropy 條件觸發。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1、§4.2 與附錄 A.3（L222–226、L545–548、L562–568、L793–796）。原文設定 emin = 0.2。ImageNet-C-5k 未啟用重設時的平均分類錯誤率為 59.9%，啟用重設的 DMSE 為 58.1%。&quot;,
+        &quot;missing&quot;: &quot;觸發重設的 entropy 取自最終分類輸出，依 G04 不構成合格讀數。附錄對照已驗證重設效果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;預訓練線性分類器的各類別權重列、目前 CNN feature extractor 產生的測試樣本特徵、初始或前一步 class prototype，以及 cosine distance 門檻 γ。&quot;,
+        &quot;output&quot;: &quot;最近 class prototype 對應的 pseudo-label、通過距離門檻的樣本集合，以及按類別計算的特徵平均值。重校準的 prototype 供 contrastive loss 使用。&quot;,
+        &quot;model&quot;: &quot;影像分類 CNN 的 feature extractor 與線性分類器。初始 prototype 來自分類器權重列，後續 prototype 由通過篩選的無標籤測試樣本估計。&quot;,
+        &quot;timing&quot;: &quot;適應開始前初始化 prototype，線上適應時逐 batch 指派 pseudo-label 並重校準。式 (3) 分別比較以初始中心及前一步中心為參考的設定。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2 式 (3)、§4.2 表 5、圖 3(b) 與表 9（L233–277、L474–479、L489–494、L542–544、L569–576）。γ = 0.3。表 5 在未啟用 CTA 時，固定改為重校準 prototype 後，ImageNet-C、CIFAR100-C、CIFAR10-C 平均分類錯誤率分別由 59.9%、30.7%、17.8% 降至 59.6%、30.4%、17.5%。啟用 CTA 時分別由 58.5%、30.4%、16.5% 變為 58.1%、30.4%、16.4%。表 9 的 ImageNet-C-5k 平均錯誤率，以初始中心為參考為 58.1%，以前一步中心為參考為 59.1%。表 9 的 Static 指參考中心固定，仍會重校準供 loss 使用的 prototype，與表 5 的 Fixed 設定有別。&quot;,
+        &quot;missing&quot;: &quot;依個案裁定及 G04、G06，初始 cosine 分數視同正規化分類頭輸出，後續類別中心的最近鄰指派與門檻篩選屬標準 prototype-based pseudo-labeling。兩種參考中心設定均缺獨立的 interpretability readout。式 (3) 明列的是篩選後的類別特徵平均，未另列 prototype 的 EMA 更新係數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;teacher 與 student 的預測分布、測試影像、其 augmented view，以及最近的 class prototype。&quot;,
+        &quot;output&quot;: &quot;由 symmetric cross-entropy self-training loss 與 contrastive loss 組成的訓練目標，經梯度更新 student 參數。&quot;,
+        &quot;model&quot;: &quot;DMSE 的 student、mean teacher 與可訓練 projection layer。ImageNet-C 和 DomainNet-126 使用 SGD，CIFAR10-C 和 CIFAR100-C 使用 Adam。&quot;,
+        &quot;timing&quot;: &quot;CTTA 線上訓練期間，將更新後的模型用於後續測試資料。分類時使用 student 與 teacher 的平均預測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.3 式 (4)–(7)、§4 實作細節、附錄 A.2、A.5、A.7（L278–322、L423–434、L783–792、L805–812、L837–850）。附錄表 10 在 ImageNet-C-5k、τ = 0.1 時，λCL = 0 的平均錯誤率為 60.97%，λCL = 0.5 為 58.1%。附錄 A.5 未使用 projection layer 時錯誤率為 60.6%，使用時為 58.1%。表 11 將 CE 改為 SCE 後，ImageNet-C-5k、CIFAR100-C、CIFAR10-C 的錯誤率分別由 62.9%、33.4%、23.6% 降至 58.1%、30.4%、16.4%。&quot;,
+        &quot;missing&quot;: &quot;訓練目標與參數更新已實作。其監督訊號來自 teacher 最終預測與標準 prototype 分類機制，缺合格讀數驅動的獨立介入。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;DomainNet-126 的連續目標 domain，以及 ImageNet-C、CIFAR10-C、CIFAR100-C 的連續 corruption 測試序列。&quot;,
+        &quot;output&quot;: &quot;逐 domain 或 corruption 的分類錯誤率，以及跨條件平均錯誤率、不同資料量與回到乾淨 source domain 後的表現。&quot;,
+        &quot;model&quot;: &quot;ResNet-50、WideResNet-28、ResNeXt-29。對照包含 Source only、CoTTA、RDumb、RMT、SANTA，以及使用分類器權重估計 prototype 的 RMT*、SANTA*。&quot;,
+        &quot;timing&quot;: &quot;連續線上適應與分類評測期間，另於完成 CIFAR100-C 適應後評估乾淨 CIFAR100 測試集。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4–4.2 表 1–3、表 6、§5（L331–402、L410–434、L453–460、L480–483、L535–541、L577–583）。表 1 DomainNet-126 平均分類錯誤率為 DMSE 37.4%、RMT 37.6%。表 2 在 severity 5 下，DMSE 與 RMT* 的平均錯誤率分別為 ImageNet-C-5k 58.1% 與 59.8%、CIFAR10-C 16.4% 與 16.7%、CIFAR100-C 30.4% 與 30.6%、ImageNet-C-50k 57.5% 與 69.9%。使用原始 source data 估計 prototype 的 DMSEs 在四組依序為 58.0%、16.1%、30.1%、57.6%。表 3 顯示每種 corruption 有 50k 張影像時，RDumb 為 53.2%，優於 DMSE 的 57.5%。表 6 在乾淨 CIFAR100 上不繼續適應時，DMSE 為 24.4%，原始 source 模型為 23.7%，SANTA 為 23.6%。允許繼續適應時，DMSE 為 23.5%。&quot;,
+        &quot;missing&quot;: &quot;具備完整任務評測與正負結果，但各主要設定均缺合格的 interpretability readout，無法據此建立正式迴路。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;CIFAR10-C 適應過程隨機抽取的 500 個 test-time prototype、WideResNet-28 分類器權重估計的 source prototype，以及由原始 CIFAR10 資料計算的類別特徵平均。&quot;,
+        &quot;output&quot;: &quot;三類 prototype 的 t-SNE 視覺化與類別對齊觀察。&quot;,
+        &quot;model&quot;: &quot;WideResNet-28，CIFAR10 至 CIFAR10-C 的 continual test-time adaptation。&quot;,
+        &quot;timing&quot;: &quot;附錄中的事後驗證，使用適應過程取得的 prototype。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 附錄 A.6、圖 5（L813–829、L834–836、L843–844）。作者報告 10 個類別群集，分類器權重估計的 prototype 與由 source data 計算的 prototype 大致對齊，test-time prototype 亦保持接近。&quot;,
+        &quot;missing&quot;: &quot;t-SNE 僅提供事後定性驗證，未據此決定後續模型更新或輸出，也不能使 prototype 分類信心成為合格讀數。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;兩項主要機制均已實作控制決策、模型更新及分類效果評測，但驅動決策的訊號限於最終預測 entropy 與 prototype 分類信心，缺少獨立且合格的 interpretability readout。&quot;,
     &quot;missing&quot;: [
       &quot;R&quot;
     ],
     &quot;mapping&quot;: [
       {
-        &quot;target&quot;: &quot;read.10&quot;,
-        &quot;relation&quot;: &quot;待裁定&quot;,
-        &quot;reason&quot;: &quot;式 3 以 feature extractor 輸出 g(x) 與 prototype 的 cosine distance 決定 pseudo-label 與是否納入 prototype 更新；prototype 初值為分類器權重列（§3.2）。&quot;
+        &quot;target&quot;: &quot;read.11&quot;,
+        &quot;relation&quot;: &quot;用途相近，讀數不符合&quot;,
+        &quot;reason&quot;: &quot;§3.1 式 (2) 以 student 最終預測的平均 entropy 估計 batch 可靠性，未由中間層狀態或其他合格內部訊號估計不確定性。&quot;
       },
       {
-        &quot;target&quot;: &quot;U2&quot;,
-        &quot;label_zh&quot;: &quot;訓練訊號介入&quot;,
-        &quot;description_zh&quot;: &quot;改變模型訓練所用的損失、樣本或標籤&quot;,
-        &quot;relation&quot;: &quot;操作相近&quot;,
-        &quot;reason&quot;: &quot;重校準後的 prototype 作為 contrastive loss 的 view，改變 test-time 參數更新；momentum 設定改變 teacher 權重更新。&quot;
+        &quot;target&quot;: &quot;read.10&quot;,
+        &quot;relation&quot;: &quot;計算形式相近，讀數不符合&quot;,
+        &quot;reason&quot;: &quot;§3.2 式 (3) 計算特徵與 class prototype 的 cosine distance。依個案裁定，分類器權重初始化及後續類別中心所提供的分數均屬 prototype 分類信心，用於標準 pseudo-labeling 與樣本篩選，不記為合格內部統計讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/threshold gate&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.1 以 entropy 門檻決定是否重設 teacher，§3.2 以距離門檻 γ 決定樣本是否參與 prototype 重校準。兩者均有明確門檻決策。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/parameter / optimizer reset&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;§3.1 在 student 預測 entropy 低於門檻時，將 teacher 參數重設為原始預訓練權重。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/loss term&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;§3.3 式 (6)–(7) 將最近的 class prototype 作為 contrastive loss 的正樣本之一，與 self-training loss 共同更新 student 參數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/gradient update&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.3 與 §4 的實作細節確認 student 在 CTTA 期間透過 SGD 或 Adam 更新參數。依 G12，此類線上梯度更新對應 training 階段。&quot;
       }
     ],
     &quot;roles&quot;: [
-      &quot;R&quot;,
       &quot;π&quot;,
       &quot;U&quot;,
       &quot;M&quot;,
-      &quot;E&quot;
+      &quot;E&quot;,
+      &quot;V&quot;
     ],
     &quot;evidence&quot;: [
       {
         &quot;line_start&quot;: 3,
-        &quot;line_end&quot;: 4,
+        &quot;line_end&quot;: 3,
         &quot;quote&quot;: &quot;SOURCE-FREE CONTROLLED ADAPTATION OF TEACHERS FOR&quot;
+      },
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;CONTINUAL TEST-TIME ADAPTATION&quot;
       },
       {
         &quot;line_start&quot;: 53,
@@ -47,9 +120,19 @@
         &quot;quote&quot;: &quot;arXiv:2607.23735v1  [cs.LG]  26 Jul 2026&quot;
       },
       {
+        &quot;line_start&quot;: 163,
+        &quot;line_end&quot;: 163,
+        &quot;quote&quot;: &quot;updated using EMA from the student with a dynamically determined α based on the student’s prediction entropy.&quot;
+      },
+      {
         &quot;line_start&quot;: 220,
         &quot;line_end&quot;: 220,
         &quot;quote&quot;: &quot;for the average prediction entropy e of a batch by the student model, we calculate α as follows:&quot;
+      },
+      {
+        &quot;line_start&quot;: 221,
+        &quot;line_end&quot;: 221,
+        &quot;quote&quot;: &quot;α = min(αmin + e · β, 1) (2)&quot;
       },
       {
         &quot;line_start&quot;: 225,
@@ -57,19 +140,99 @@
         &quot;quote&quot;: &quot;The resetting is triggered when the prediction entropy of the student model drops below a specified entropy&quot;
       },
       {
-        &quot;line_start&quot;: 245,
+        &quot;line_start&quot;: 242,
+        &quot;line_end&quot;: 242,
+        &quot;quote&quot;: &quot;Each element in ˆy is a result of the dot product between a row (vector) of the weight matrix Wh and the feature vector&quot;
+      },
+      {
+        &quot;line_start&quot;: 246,
         &quot;line_end&quot;: 246,
         &quot;quote&quot;: &quot;from Wh act as the initial class prototypes pc 0&quot;
       },
       {
-        &quot;line_start&quot;: 265,
-        &quot;line_end&quot;: 265,
-        &quot;quote&quot;: &quot;we consider only those samples that are close&quot;
+        &quot;line_start&quot;: 253,
+        &quot;line_end&quot;: 253,
+        &quot;quote&quot;: &quot;We compute the cosine distance dist(gt−1(xi), pc t′ ) between the test samples&quot;
+      },
+      {
+        &quot;line_start&quot;: 260,
+        &quot;line_end&quot;: 260,
+        &quot;quote&quot;: &quot;we find the closest class prototype to the sample as, ˆci = argmin&quot;
+      },
+      {
+        &quot;line_start&quot;: 263,
+        &quot;line_end&quot;: 263,
+        &quot;quote&quot;: &quot;assigned a pseudo-label ˆci.&quot;
+      },
+      {
+        &quot;line_start&quot;: 264,
+        &quot;line_end&quot;: 264,
+        &quot;quote&quot;: &quot;The average feature of all the samples having the same pseudo-label provides the updated prototype of that class&quot;
+      },
+      {
+        &quot;line_start&quot;: 274,
+        &quot;line_end&quot;: 274,
+        &quot;quote&quot;: &quot;γ is the threshold to filter out the samples as described above.&quot;
+      },
+      {
+        &quot;line_start&quot;: 277,
+        &quot;line_end&quot;: 277,
+        &quot;quote&quot;: &quot;initial class prototypes (i.e., using t′ = 0) helps more.&quot;
       },
       {
         &quot;line_start&quot;: 294,
         &quot;line_end&quot;: 294,
         &quot;quote&quot;: &quot;The contrastive loss brings a test example closer to its nearest class prototype&quot;
+      },
+      {
+        &quot;line_start&quot;: 318,
+        &quot;line_end&quot;: 318,
+        &quot;quote&quot;: &quot;Ltotal = LST + λCLLCL (7)&quot;
+      },
+      {
+        &quot;line_start&quot;: 320,
+        &quot;line_end&quot;: 320,
+        &quot;quote&quot;: &quot;student model θ, while the teacher model is updated by ema of the existing teacher and the student models.&quot;
+      },
+      {
+        &quot;line_start&quot;: 336,
+        &quot;line_end&quot;: 336,
+        &quot;quote&quot;: &quot;RMT 37.8 32.4 42.6 37.6&quot;
+      },
+      {
+        &quot;line_start&quot;: 337,
+        &quot;line_end&quot;: 337,
+        &quot;quote&quot;: &quot;DMSE 38.3 32.1 41.9 37.4&quot;
+      },
+      {
+        &quot;line_start&quot;: 356,
+        &quot;line_end&quot;: 356,
+        &quot;quote&quot;: &quot;DMSE 79.0 72.4 70.7 72.2 70.6 63.5 55.6 54.3 57.3 45.4 35.3 64.2 46.1 41.0 44.5 58.1&quot;
+      },
+      {
+        &quot;line_start&quot;: 396,
+        &quot;line_end&quot;: 396,
+        &quot;quote&quot;: &quot;Table 2: Classification error rate (%) on CIFAR10-to-CIFAR10-C, ImageNet-to-ImageNet-C, and CIFAR100-to-CIFAR100-C:&quot;
+      },
+      {
+        &quot;line_start&quot;: 410,
+        &quot;line_end&quot;: 410,
+        &quot;quote&quot;: &quot;#Samples 2.5k 5k 7.5k 10k 15k 25k 50k&quot;
+      },
+      {
+        &quot;line_start&quot;: 411,
+        &quot;line_end&quot;: 411,
+        &quot;quote&quot;: &quot;DMSE 59.5 58.1 57.9 57.8 57.7 57.6 57.5&quot;
+      },
+      {
+        &quot;line_start&quot;: 412,
+        &quot;line_end&quot;: 412,
+        &quot;quote&quot;: &quot;RDumb 62.7 60.2 58.7 57.0 55.9 54.3 53.2&quot;
+      },
+      {
+        &quot;line_start&quot;: 474,
+        &quot;line_end&quot;: 474,
+        &quot;quote&quot;: &quot;Class Prototype CTA ImageNet-C Cifar100-C Cifar10-C&quot;
       },
       {
         &quot;line_start&quot;: 475,
@@ -82,16 +245,61 @@
         &quot;quote&quot;: &quot;Re-calibrated – 59.6 30.4 17.5&quot;
       },
       {
+        &quot;line_start&quot;: 477,
+        &quot;line_end&quot;: 477,
+        &quot;quote&quot;: &quot;Fixed ✓ 58.5 30.4 16.5&quot;
+      },
+      {
         &quot;line_start&quot;: 478,
         &quot;line_end&quot;: 478,
         &quot;quote&quot;: &quot;Re-calibrated ✓ 58.1 30.4 16.4&quot;
+      },
+      {
+        &quot;line_start&quot;: 479,
+        &quot;line_end&quot;: 479,
+        &quot;quote&quot;: &quot;Table 5: Component-wise contributions: Mean error obtained over 15 corruptions. ✓ in CTA denotes α is dynamically updated.&quot;
+      },
+      {
+        &quot;line_start&quot;: 485,
+        &quot;line_end&quot;: 485,
+        &quot;quote&quot;: &quot;we use a fixed value of α = 0.999&quot;
+      },
+      {
+        &quot;line_start&quot;: 574,
+        &quot;line_end&quot;: 574,
+        &quot;quote&quot;: &quot;Static h0 58.1&quot;
+      },
+      {
+        &quot;line_start&quot;: 575,
+        &quot;line_end&quot;: 575,
+        &quot;quote&quot;: &quot;Dynamic h0 59.1&quot;
+      },
+      {
+        &quot;line_start&quot;: 576,
+        &quot;line_end&quot;: 576,
+        &quot;quote&quot;: &quot;Table 9: Dynamic vs Static prototype center updation: Mean error obtained over 15 corruptions on ImageNet-C 5k dataset.&quot;
+      },
+      {
+        &quot;line_start&quot;: 795,
+        &quot;line_end&quot;: 795,
+        &quot;quote&quot;: &quot;Performing continual adaptation without resetting gives a poorer average error rate of 59.9% on the ImageNet-C-5k&quot;
+      },
+      {
+        &quot;line_start&quot;: 796,
+        &quot;line_end&quot;: 796,
+        &quot;quote&quot;: &quot;dataset as compared to the result of 58.1% obtained via DMSE with the resetting technique active.&quot;
+      },
+      {
+        &quot;line_start&quot;: 834,
+        &quot;line_end&quot;: 834,
+        &quot;quote&quot;: &quot;Figure 5: Validation of Prototype Alignment: t-SNE plot showing 500 test-time prototypes (blue), source prototypes from classifier&quot;
       }
     ],
-    &quot;reason&quot;: &quot;書目題名與正文首頁一致，首頁標示 arXiv:2607.23735v1（2026-07-26），符合年份門檻；正式出版資訊未獲確認。DMSE 有兩個設定。(1) 動態 momentum：以 student 預測的 batch 平均 entropy 依式 (2) 設定 teacher EMA 的 α，entropy 低於門檻時重設 teacher；訊號只來自最後輸出分布，依 RULEPACK 排除規則屬 criterion-1。(2) 類別 prototype 重校準：以倒數第二層特徵與 prototype 的 cosine distance 指派 pseudo-label，並以門檻 γ 篩選樣本更新 prototype（式 3），prototype 再作為 contrastive loss 的正樣本，改變 test-time 訓練；表 5 顯示 Fixed 改 Re-calibrated 後 ImageNet-C 平均錯誤率 59.9→59.6（無 CTA）、58.5→58.1（有 CTA）。此設定可能對應 read.10，但 prototype 初值是分類器權重列，特徵與其 cosine 等同正規化 logit；現行條文未明定此類特徵空間 pseudo-label 是否屬合格 interpretability readout 或視同最後輸出，因此標待裁定。&quot;,
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2607.23735v1，首次公開日為 2026-07-26，符合年份門檻。所附版本為預印本，正式出版資訊未獲確認。DMSE 的兩項主要機制均缺合格的 interpretability readout。第一，§3.1 式 (2) 以 student 最終預測的 batch 平均 entropy 調整 teacher EMA momentum，並依同一訊號觸發參數重設，依 G04 排除。第二，§3.2–3.3 的 class prototype 初值取自分類器權重列，以 cosine distance 指派 pseudo-label、篩選樣本並重校準 prototype，供 contrastive loss 使用。依個案裁定及 G04、G06，初始分數視同正規化分類頭輸出，後續 prototype-based pseudo-labeling 與信心篩選亦屬分類器自身的預測機制。原文式 (3) 以通過門檻的同類樣本特徵平均更新 prototype，表 9 比較初始與前一步 prototype 作為參考中心，兩者均適用本案裁定。兩項機制均有實際參數更新與分類錯誤率對照，具可重用價值，故列為 candidate，排除代號為 criterion-1。&quot;,
     &quot;source_url&quot;: &quot;https://arxiv.org/abs/2607.23735v1&quot;,
     &quot;source_sha256&quot;: &quot;baa985f694c08f34b609bfdd650c6726621fe53bdc89d490d728296de5761653&quot;,
     &quot;source_version&quot;: &quot;https://arxiv.org/abs/2607.23735v1&quot;,
-    &quot;research_purpose&quot;: &quot;在不需 source data 的 continual test-time adaptation 中，降低 teacher-student 自訓練的 pseudo-label 誤差累積與模型漂移，改善連續分布偏移下的分類錯誤率。&quot;,
+    &quot;research_purpose&quot;: &quot;在無須取得 source data 的 continual test-time adaptation 中，透過動態調整 teacher 的更新幅度及重校準 class prototype，降低 teacher-student 自訓練的 pseudo-label 誤差累積與模型漂移，改善連續分布偏移下的影像分類表現。&quot;,
     &quot;proposals&quot;: []
   }
-}</pre><p><a href="../class-read.10.html">查有 read.10 · 模型內部統計量 的正式 loop</a></p></main></html>
+}</pre><p><a href="../class-read.11.html">查有 read.11 · 由內部訊號估計不確定性 的正式 loop</a></p><p><a href="../class-read.10.html">查有 read.10 · 模型內部統計量 的正式 loop</a></p></main></html>
