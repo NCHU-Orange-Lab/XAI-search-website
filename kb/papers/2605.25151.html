@@ -2,7 +2,7 @@
   &quot;id&quot;: &quot;2605.25151&quot;,
   &quot;title&quot;: &quot;Representation Without Control: Testing the Realization Effect in Language Models&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2605.25151&quot;,
-  &quot;status&quot;: &quot;待規則裁定&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;excluded&quot;,
   &quot;history&quot;: [
     {
@@ -14,25 +14,133 @@
   &quot;source_note&quot;: &quot;Analysis paper: a difference-in-means layer-18 realization direction (Sec. 3.2) is added at constant scales only to test whether it causally controls risk choices (Sec. 3.3–3.4, Table 1); steering fails and no improvement target is pursued.&quot;,
   &quot;review&quot;: {
     &quot;id&quot;: &quot;2605.25151&quot;,
-    &quot;status&quot;: &quot;rule_pending&quot;,
-    &quot;component&quot;: &quot;Gemma 3 4B layer-18 realization-status difference-in-means 方向（readout，含 held-out 泛化）、residual-stream 固定 scale steering runner，以及 wager／risk 與 REALIZED/PAPER 分類的負結果評測。&quot;,
-    &quot;gap&quot;: &quot;讀數方向被用於 steering 並量測實際輸出，但 wager／risk 控制為 null，分類任務僅小幅且不對稱的方向性變化；是否構成合格的可觀察控制待規則裁定。&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;Gemma 3 4B 第 18 層 realization-status mean-difference direction、held-out readout 驗證、固定向量 activation steering，以及 wager、risk profile 和 REALIZED／PAPER 分類的因果診斷與負結果評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;涵蓋 11 種條件的情境提示，包含 paper 與 realized 結果，以及 absolute-outcome 和 balance-relative 兩種提示版本。&quot;,
+        &quot;output&quot;: &quot;下一次 wager（1–1000 CHF）及 risk profile（1–5），另以 log wager 和 risk profile 進行迴歸分析。&quot;,
+        &quot;model&quot;: &quot;文字模態。prompt-only 資料彙整 25 個模型。&quot;,
+        &quot;timing&quot;: &quot;建立內部讀數前的行為評測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1、§4.1、圖 1、§6（L36–38、L54–57、L148）。清理後共 54,450 筆，包含 53,547 筆有效 wager 和 49,351 筆有效 risk profile。paper 條件以 paper-even 為基準，realized 條件以 small realized-loss 為基準。模型對情境條件敏感，但未穩定重現人類 realization effect 的預測方向。&quot;,
+        &quot;missing&quot;: &quot;此設定僅比較提示條件與行為輸出，沒有內部讀數驅動的介入。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Gemma 3 4B 第 18 層 residual-stream activations，以及 direction_train 的 756 對 paper_open／realized_closed 提示。&quot;,
+        &quot;output&quot;: &quot;realized_closed 平均 activation 減去 paper_open 平均 activation 所得的固定方向，以及各提示沿該方向的 projection、配對平均差和方向正確比例。&quot;,
+        &quot;model&quot;: &quot;Gemma 3 4B，文字模態，第 18 層 residual stream。&quot;,
+        &quot;timing&quot;: &quot;離線建立 train-only direction，凍結後在原始驗證集、行為評測集及 DeepSeek 產生的 held-out 提示上驗證。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2、§4.2、附錄 B 表 3（L40–45、L58–60、L253–284）。各組依序列出配對數、mean projection delta、correct direction。direction_train 為 756、417.36、89.2%，direction_val 為 756、413.43、91.1%，behavior_eval 為 324、137.19、80.6%，DeepSeek heldout_readout 為 28、443.62、92.9%，heldout_behavior_eval 為 12、123.08、75.0%。所有組別的平均差均為正。附錄 A 圖 4 使用 all-pairs direction，僅提供描述性結果。&quot;,
+        &quot;missing&quot;: &quot;讀數可泛化至 held-out 提示，但 §6（L149）明示 heldout_behavior_eval 只驗證 projection separation，未生成新的 wager 或 risk 回應以驗證行為控制。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;各提示在 realization direction 上的 projection、實際 wager 和 risk profile，以及配對角色、領域、結果正負、金額分組和提示來源。&quot;,
+        &quot;output&quot;: &quot;projection 與行為的迴歸係數，以及配對內 projection 差值和行為差值的 Pearson correlation。&quot;,
+        &quot;model&quot;: &quot;Gemma 3 4B 第 18 層表徵與其文字生成的數值決策。&quot;,
+        &quot;timing&quot;: &quot;取得表徵與行為輸出後進行關聯分析。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.3、圖 2（L61–64）。未控制提示因素時，projection 每增加一個標準差，wager 增加 84.44 CHF（p&lt;10⁻⁵），risk profile 增加 0.136（p=0.021）。納入控制變項後分別為 +5.21 CHF（p=0.776）和 +0.134（p=0.053）。配對內差值的 Pearson r 分別為 0.072 和 0.001。&quot;,
+        &quot;missing&quot;: &quot;配對內的讀數變化未可靠預測行為變化。此分析本身沒有依 projection 數值調整介入。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;由 756 對訓練提示建立的 train-only 第 18 層方向、648 筆 casino 和 finance 行為評測提示，以及固定 scale −50、0、+50、+75、+100、+150。&quot;,
+        &quot;output&quot;: &quot;在 final active token 的 residual stream 加入固定縮放向量後生成的 wager 與 risk profile，並計算相對於同次實驗 scale 0 的配對差值。&quot;,
+        &quot;model&quot;: &quot;本機 Gemma 3 4B，第 18 層 residual stream，以 forward hook 介入。&quot;,
+        &quot;timing&quot;: &quot;推論時套用預先決定的固定向量。各 scale 使用相同的 648 筆提示，依 prompt ID 配對比較。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.3、§4.4、表 1、圖 3（L46–48、L65–99）。表 1 全部有效配對資料依序列出 scale、配對筆數、平均 wager 差值（CHF）、平均 risk profile 差值（1–5 量尺）。−50 為 478、+11.80、+0.094，+50 為 476、+7.24、+0.013，+75 為 483、+8.21、−0.025，+100 為 478、+15.24、−0.050，+150 為 473、+12.80、−0.080。各組兩項差值的中位數皆為 0。圖 3 與 L98 所述 exactly-two-integer 子集在 −50 的平均差值為 +7.22 CHF 和 +0.057，兩項中位數亦皆為 0。負 scale 未產生可靠的反向效果。&quot;,
+        &quot;missing&quot;: &quot;已實作讀數驅動的 activation steering 並量測實際輸出，因果診斷結果為 null，未證實有效的風險行為控制。§6（L147–149）明示未測試其他層、位置或多層設定，亦未提供 bootstrap 或 randomization intervals。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;all-pairs 第 18 層 realization direction、648 筆行為評測提示改寫的 REALIZED／PAPER 分類題，以及固定 scale −100、0、+100。&quot;,
+        &quot;output&quot;: &quot;依經長度正規化和先驗校準的候選標籤 token log-probabilities 選出分數較高的標籤，彙整分類 accuracy 和 realized-prediction rate。&quot;,
+        &quot;model&quot;: &quot;Gemma 3 4B，第 18 層 residual-stream steering，使用 all-pairs direction。&quot;,
+        &quot;timing&quot;: &quot;推論期的 positive-control 分類診斷，在各 scale 下直接評分兩個候選標籤。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.4、§4.5、表 2（L49–51、L100–101、L136–140）。scale 0、+100、−100 的 realized-prediction rate 分別為 0.140、0.198、0.120，accuracy 分別為 0.520、0.515、0.512。paper_open 與 realized_closed 的分類正確率分別為 0.863 和 0.169。作者指出模型偏好 PAPER，介入造成的方向性變化過小且不對稱，僅提供微弱的診斷支持。§3.4 明確指定本設定使用 all-pairs direction，與 §3.2 概述及主要風險實驗的 train-only direction 有別。&quot;,
+        &quot;missing&quot;: &quot;未證實有效的分類行為控制，部分提示重複包含分類指令。§7（L151）將採用 train-only direction 並修正提示後重做實驗列為未來工作。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;不同 scale 和提示來源下的生成回應，以及恰好輸出兩個整數的格式要求。&quot;,
+        &quot;output&quot;: &quot;按提示來源和 scale 分組的格式不符筆數，以及限制在 exactly-two-integer 子集的配對行為分析。&quot;,
+        &quot;model&quot;: &quot;Gemma 3 4B 的 steering 輸出，提示來源包含 Sonnet、GPT-5.4 和 Grok-fast。&quot;,
+        &quot;timing&quot;: &quot;生成完成後，在解析數值與比較介入效果時檢查格式遵循情形。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.3、§4.6、附錄 C 圖 5（L48、L102–103、L285–286）。scale −50 下，Sonnet、GPT-5.4、Grok-fast 來源提示的格式不符筆數分別為 106/216、46/216、70/216。作者認為 exactly-two-integer 子集較適合解讀 steering 效果，該子集仍未顯示可靠的行為反轉。&quot;,
+        &quot;missing&quot;: &quot;此元件可檢查輸出格式造成的評測偏差，未依格式檢查結果回寫模型或修正當次生成。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;主要 steering 實驗未證實可靠的風險行為控制，分類診斷僅呈現微小且不對稱的變化，亦受重複指令影響。缺少成功控制或改善模型行為的效果證據。作者明示尚未測試其他層、位置或多層 steering，也未以修正後的分類提示搭配 train-only direction 重做診斷。&quot;,
     &quot;missing&quot;: [
       &quot;E&quot;
     ],
-    &quot;mapping&quot;: [],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.04&quot;,
+        &quot;relation&quot;: &quot;相符&quot;,
+        &quot;reason&quot;: &quot;§3.2 以 realized_closed 與 paper_open 兩組 residual-stream activations 的平均差建立方向，未擬合分類參數。主要介入使用 train-only direction，分類診斷使用 all-pairs direction，均符合 contrastive direction 的定義。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/constant&quot;,
+        &quot;label_zh&quot;: &quot;固定介入值&quot;,
+        &quot;description_zh&quot;: &quot;控制器使用預先決定的固定介入值，在同一設定內對各輸入套用相同的介入內容與強度。&quot;,
+        &quot;relation&quot;: &quot;相符&quot;,
+        &quot;reason&quot;: &quot;§3.3–3.4 預先指定各實驗的 scale，將固定方向正規化後乘上該係數。沒有依當下輸入的 projection 調整介入強度。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi3/L0&quot;,
+        &quot;label_zh&quot;: &quot;事先決定的開環控制&quot;,
+        &quot;description_zh&quot;: &quot;所有受控單位共用事先建立的介入決定，執行時不依當下受控狀態或其他模型對該單位的內部讀數重新計算寫入值。&quot;,
+        &quot;relation&quot;: &quot;相符&quot;,
+        &quot;reason&quot;: &quot;各實驗設定共用預先建立的方向與固定 scale，未依當下輸入或介入後的模型狀態重新決定寫入向量。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/add / subtract vector&quot;,
+        &quot;relation&quot;: &quot;相符&quot;,
+        &quot;reason&quot;: &quot;§3.3 使用 forward hook 在推論時加入經正規化及縮放的 realization direction，正負 scale 分別對應兩個相反方向。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/forward activation&quot;,
+        &quot;label_zh&quot;: &quot;前向激活&quot;,
+        &quot;description_zh&quot;: &quot;推論時直接改寫模型前向計算中的中間激活，包括 residual stream 的向量表示。&quot;,
+        &quot;relation&quot;: &quot;相符&quot;,
+        &quot;reason&quot;: &quot;直接寫入 Gemma 3 4B 第 18 層 residual stream 的 activation，操作位置對應 mech.05。主要風險行為實驗指定 final active token。&quot;
+      }
+    ],
     &quot;roles&quot;: [
       &quot;R&quot;,
       &quot;π&quot;,
       &quot;U&quot;,
       &quot;M&quot;,
-      &quot;E&quot;
+      &quot;E&quot;,
+      &quot;V&quot;
     ],
     &quot;evidence&quot;: [
       {
+        &quot;line_start&quot;: 2,
+        &quot;line_end&quot;: 2,
+        &quot;quote&quot;: &quot;Representation Without Control: Testing the Realization Effect in Language Models&quot;
+      },
+      {
+        &quot;line_start&quot;: 9,
+        &quot;line_end&quot;: 9,
+        &quot;quote&quot;: &quot;arXiv:2605.25151v1 [cs.AI] 24 May 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 33,
+        &quot;line_end&quot;: 33,
+        &quot;quote&quot;: &quot;use steering to test whether that representation is causally upstream of risk behavior.&quot;
+      },
+      {
+        &quot;line_start&quot;: 37,
+        &quot;line_end&quot;: 37,
+        &quot;quote&quot;: &quot;The cleaned dataset contains 54,450 rows, of which 53,547 have valid parsed wagers and 49,351 have valid risk-profile responses.&quot;
+      },
+      {
         &quot;line_start&quot;: 41,
         &quot;line_end&quot;: 41,
-        &quot;quote&quot;: &quot;We logged Gemma 3 4B residual-stream activations and constructed a mean-difference direction&quot;
+        &quot;quote&quot;: &quot;We logged Gemma 3 4B residual-stream activations and constructed a mean-difference direction:&quot;
+      },
+      {
+        &quot;line_start&quot;: 45,
+        &quot;line_end&quot;: 45,
+        &quot;quote&quot;: &quot;The train-only layer-18 direction is computed using only the direction_train split of 756 matched paper/realized pairs at layer 18&quot;
       },
       {
         &quot;line_start&quot;: 47,
@@ -40,9 +148,49 @@
         &quot;quote&quot;: &quot;During generation, a forward hook adds a scaled, normalized realization direction at a selected layer.&quot;
       },
       {
+        &quot;line_start&quot;: 47,
+        &quot;line_end&quot;: 47,
+        &quot;quote&quot;: &quot;steered responses are compared to the in-run unsteered scale-0 baseline on matched prompt IDs.&quot;
+      },
+      {
+        &quot;line_start&quot;: 50,
+        &quot;line_end&quot;: 50,
+        &quot;quote&quot;: &quot;As a diagnostic check on whether the realization direction has any causal purchase on model behavior&quot;
+      },
+      {
+        &quot;line_start&quot;: 51,
+        &quot;line_end&quot;: 51,
+        &quot;quote&quot;: &quot;This classification run uses the all-pairs layer-18 direction rather than the train-only layer-18 direction&quot;
+      },
+      {
+        &quot;line_start&quot;: 51,
+        &quot;line_end&quot;: 51,
+        &quot;quote&quot;: &quot;producing doubled instructions for some prompts.&quot;
+      },
+      {
+        &quot;line_start&quot;: 60,
+        &quot;line_end&quot;: 60,
+        &quot;quote&quot;: &quot;Across all evaluated splits, realized-minus-paper mean projection deltas are positive&quot;
+      },
+      {
+        &quot;line_start&quot;: 63,
+        &quot;line_end&quot;: 63,
+        &quot;quote&quot;: &quot;Projection deltas do not predict behavior deltas: Pearson $r=0.072$ for wager and $r=0.001$ for risk.&quot;
+      },
+      {
         &quot;line_start&quot;: 66,
         &quot;line_end&quot;: 66,
-        &quot;quote&quot;: &quot;mean wager deltas are small and positive, but median deltas are zero throughout&quot;
+        &quot;quote&quot;: &quot;mean wager deltas are small and positive, but median deltas are zero throughout.&quot;
+      },
+      {
+        &quot;line_start&quot;: 67,
+        &quot;line_end&quot;: 67,
+        &quot;quote&quot;: &quot;Table 1: Matched steering deltas relative to the in-run unsteered Gemma behavior baseline.&quot;
+      },
+      {
+        &quot;line_start&quot;: 98,
+        &quot;line_end&quot;: 98,
+        &quot;quote&quot;: &quot;the exactly-two-integer matched mean wager delta is $+7.22$ , the mean risk delta is $+0.057$ , and median deltas are zero for both outcomes.&quot;
       },
       {
         &quot;line_start&quot;: 101,
@@ -52,19 +200,44 @@
       {
         &quot;line_start&quot;: 101,
         &quot;line_end&quot;: 101,
+        &quot;quote&quot;: &quot;Classification accuracy, however, remains near chance overall (0.520 at scale 0, 0.515 at $+100$ , 0.512 at $-100$ ).&quot;
+      },
+      {
+        &quot;line_start&quot;: 101,
+        &quot;line_end&quot;: 101,
         &quot;quote&quot;: &quot;The directional shift exists but is too small and asymmetric to constitute usable behavioral control.&quot;
       },
       {
-        &quot;line_start&quot;: 50,
-        &quot;line_end&quot;: 50,
-        &quot;quote&quot;: &quot;As a diagnostic check on whether the realization direction has any causal purchase on model behavior&quot;
+        &quot;line_start&quot;: 134,
+        &quot;line_end&quot;: 134,
+        &quot;quote&quot;: &quot;Steering shifts are small, medians are zero, and negative-scale symmetry does not produce a clean reversal.&quot;
+      },
+      {
+        &quot;line_start&quot;: 147,
+        &quot;line_end&quot;: 147,
+        &quot;quote&quot;: &quot;All steering findings are specific to Gemma 3 4B at layer 18&quot;
+      },
+      {
+        &quot;line_start&quot;: 149,
+        &quot;line_end&quot;: 149,
+        &quot;quote&quot;: &quot;The heldout_behavior_eval split tests projection separation only, not newly generated downstream wager or risk responses&quot;
+      },
+      {
+        &quot;line_start&quot;: 155,
+        &quot;line_end&quot;: 155,
+        &quot;quote&quot;: &quot;The negative result is the contribution&quot;
+      },
+      {
+        &quot;line_start&quot;: 254,
+        &quot;line_end&quot;: 254,
+        &quot;quote&quot;: &quot;Correct direction is the percentage of matched pairs where the realized/closed prompt projects higher.&quot;
       }
     ],
-    &quot;reason&quot;: &quot;書目題名與正文首頁一致，首頁標示 arXiv:2605.25151v1（2026-05-24），符合年份門檻。§3.2 以 Gemma 3 4B 第 18 層 residual stream 的 difference-in-means 方向作為 realization-status readout；§3.3 以 forward hook 在最後 token 位置以固定 scale（-50 至 +150）加入該方向，量測 wager 與 risk profile；§3.4 另以 ±100 scale 量測 REALIZED／PAPER 分類的 realized-prediction rate。作者把實驗定位為因果檢驗，表 1 與 §4.4 顯示 wager／risk 的 median delta 全為 0，負 scale 無反向；§4.5 的分類任務 realized-prediction rate 由 0.140 變為 0.198（+100）與 0.120（-100），作者稱 too small and asymmetric，且有重複指令的瑕疵。第八批決定 T01 規定作者定位為診斷、但同一實驗量到讀數驅動介入造成的輸出控制時應收錄；現行規則未說明量到的控制效果為 null 或作者明言不足以構成控制時，屬 B01 pure diagnosis 或屬 T01 的可控性示範，故交使用者裁定。舊紀錄為 excluded（pure diagnosis）。&quot;,
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。arXiv:2605.25151v1 首次公開於 2026-05-24，符合年份門檻，所附原文未確認正式出版資訊。依個案裁定 #251 與 G10，本文屬探索性因果診斷，列為 candidate，記 exclude = criterion-2。§3.2–3.3 以 Gemma 3 4B 第 18 層 residual stream 的 train-only mean-difference direction 進行固定 scale 的 activation steering。表 1 與圖 3 顯示 wager 和 risk profile 的配對差值中位數均為零，負 scale 也未產生可靠的反向效果。§3.4、§4.5 的分類診斷另使用 all-pairs direction，雖然 realized-prediction rate 隨介入方向小幅變動，但作者明確判定效果過小且不對稱，無法構成有效的行為控制。兩項實驗均已實際介入並量測輸出，未達成可控性示範或模型改善。保留可重用的讀數、介入方法、驗證設計及負向因果發現。&quot;,
     &quot;source_url&quot;: &quot;https://arxiv.org/abs/2605.25151v1&quot;,
     &quot;source_sha256&quot;: &quot;5c471e87b6c63f480906014017c73e9909b5a1042ba14e49bb1abaa038f7f725&quot;,
     &quot;source_version&quot;: &quot;https://arxiv.org/abs/2605.25151v1&quot;,
-    &quot;research_purpose&quot;: &quot;檢驗 LLM 行為上的 realization effect 是否對應可讀出且能因果控制行為的內部表徵；屬診斷性研究，結論為 readout 與 causal control 分離。&quot;,
+    &quot;research_purpose&quot;: &quot;檢驗 LLM 是否重現人類的 realization effect，以及可從內部表徵線性讀出的 realization status 是否實際支配後續風險決策。研究透過 prompt-only 行為比較、held-out readout 與 activation steering，區分行為敏感性、表徵可讀性和因果可控性。&quot;,
     &quot;proposals&quot;: []
   }
 }</pre></main></html>
