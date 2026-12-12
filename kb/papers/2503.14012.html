@@ -2,38 +2,81 @@
   &quot;id&quot;: &quot;2503.14012&quot;,
   &quot;title&quot;: &quot;LEGNet: A Lightweight Edge-Gaussian Network for Low-Quality Remote Sensing Image Object Detection&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2503.14012&quot;,
-  &quot;status&quot;: &quot;待規則裁定&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
   &quot;source_note&quot;: &quot;&quot;,
   &quot;review&quot;: {
     &quot;id&quot;: &quot;2503.14012&quot;,
-    &quot;status&quot;: &quot;rule_pending&quot;,
-    &quot;component&quot;: &quot;LEG 的 ECA 通道重加權、EGA 的邊緣與高斯特徵融合、LoG-Stem，以及偵測基準、模組消融和中間特徵圖。&quot;,
-    &quot;gap&quot;: &quot;ECA 的逐輸入讀取、權重計算與特徵縮放均可定位。表 8 替換的是 EGA 的固定濾波核與 LoG-Stem，未單獨替換 ECA 通道讀數或重加權。附錄圖 4 是 LEGNet-S 與 PKINet-S 的跨骨幹定性比較，未分離 ECA 的效果。EGA 的 Scharr／高斯分支由架構階段指定。附錄 §C.2 說明高斯核是依初步實驗選定，作者明示未做完整的超參數消融。&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;LEG 的 ECA 通道重加權、EGA 的邊緣與 Gaussian 特徵融合、LoG-Stem，以及偵測基準、模組消融和中間特徵圖。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;EGA 輸出的特徵圖 Fega，以及 LEG 模組輸入 Fin。&quot;,
+        &quot;output&quot;: &quot;以 global average pooling 取得逐通道平均值，經 1D convolution 與 Sigmoid 產生通道權重，逐元素乘上 Fega，再與 Fin 相加並執行 normalization。&quot;,
+        &quot;model&quot;: &quot;視覺模態。LEGNet-T 與 LEGNet-S 的 LEG block 內建 ECA 模組。&quot;,
+        &quot;timing&quot;: &quot;各 LEG block 的前向計算期間，取得當次 EGA 輸出後執行。&quot;,
+        &quot;verified&quot;: &quot;arXiv v3 §3.3.3、圖 2(c)（L406–416）明列通道平均值、權重計算與特徵重加權公式。附錄 B 表 10（L1074–1093）確認 Tiny 與 Small 均使用四階段 LEG blocks。表 3（L600–611）報告含此模組的完整骨幹偵測結果。&quot;,
+        &quot;missing&quot;: &quot;依個案 #042 與 G06，逐通道平均值只供常規架構內建的通道縮放使用，缺合格的獨立解釋讀數及控制決策。表 8 未單獨替換 ECA 的讀數或縮放操作。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;各階段的輸入特徵 Fin 與預設架構階段編號。&quot;,
+        &quot;output&quot;: &quot;Stage 1 採固定 Scharr 算子取得邊緣特徵，Stages 2–4 採固定 5 × 5 Gaussian kernel 處理特徵。經加法、Conv Block、逐元素乘法及卷積產出 Fega。&quot;,
+        &quot;model&quot;: &quot;LEGNet-T 與 LEGNet-S 的 Edge-Gaussian Aggregation（EGA）模組。&quot;,
+        &quot;timing&quot;: &quot;前向計算時依架構階段執行預定分支。&quot;,
+        &quot;verified&quot;: &quot;arXiv v3 §3.3.1–3.3.2、§3.3.4、§3.4（L361–405、L417–454）交代固定算子與階段分工。§4.4 表 8（L730–737、L757–777）中，僅 EGA 的 DOTA-v1.0 驗證集 mAP 為 71.5%，兩個元件均移除的基線為 70.8%。僅 EGA 的 HC AP 為 61.4%，完整 LEGNet-T 為 58.3%。&quot;,
+        &quot;missing&quot;: &quot;分支由架構階段決定，缺由獨立內部讀數驅動的條件式選擇。附錄 §C.2（L1153–1174）明示未進行完整 Gaussian 超參數消融，kernel size 來自初步實驗。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;低品質遙測影像與初始卷積特徵。&quot;,
+        &quot;output&quot;: &quot;以 LoG、Gaussian filters、卷積與 DRFD 形成空間解析度為原影像四分之一的特徵圖，供 Stage 1 使用。&quot;,
+        &quot;model&quot;: &quot;LEGNet-T 與 LEGNet-S 的 LoG-Stem。&quot;,
+        &quot;timing&quot;: &quot;骨幹前向計算的初始特徵擷取及下採樣階段。&quot;,
+        &quot;verified&quot;: &quot;arXiv v3 §3.1–3.2（L267–292、L293–345）描述 LoG-Stem 的固定濾波與下採樣。§4.4 表 8（L730–737、L757–777）以可學習的 4 × 4 stride-4 convolution 作替代。僅 LoG-Stem 的驗證集 mAP 為 71.2%，兩個元件均移除的基線為 70.8%，完整 LEGNet-T 為 72.2%。&quot;,
+        &quot;missing&quot;: &quot;LoG-Stem 是固定的前向特徵處理流程，缺少依解釋讀數決定是否執行或改變算子設定的環節。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;DOTA-v1.0、DOTA-v1.5、DIOR-R、FAIR1M-v1.0 與 VisDrone2019 的偵測資料，以及各比較模型的偵測結果。&quot;,
+        &quot;output&quot;: &quot;偵測 mAP、AP、AP50、AP75、各類別與尺寸的 AP，以及參數量、FLOPs 和 FPS 比較。&quot;,
+        &quot;model&quot;: &quot;LEGNet-T、LEGNet-S 與 ResNet-50、ARC-R50、LSKNet-S、DecoupleNet-D2、PKINet-S 等骨幹。主要偵測器為 O-RCNN，另有其他偵測器相容性比較，VisDrone2019 使用 BAFNet。&quot;,
+        &quot;timing&quot;: &quot;模型訓練後的測試集評估。主要實驗使用 ImageNet-1K 預訓練 300 epochs 的骨幹。&quot;,
+        &quot;verified&quot;: &quot;arXiv v3 §4.1–4.2、表 1–7（L476–500、L540–611、L629–643、L647–716）。表 3 的 DOTA-v1.0 測試集上，LEGNet-T、DecoupleNet-D2、LEGNet-S 依序為 78.96%、78.04%、80.03% mAP，28.3、26.9、20.9 FPS，骨幹參數量為 3.6M、6.2M、12.7M，骨幹 FLOPs 為 30.2G、23.1G、65.4G。FPS 包含偵測器，使用單張 RTX 3090。表 1 的參數量包含骨幹及偵測器，同三組依序為 20.6M、23.3M、29.8M。表 4 的 DOTA-v1.5，LEGNet-S 與 PKINet-S 分別為 72.89% 與 71.47% mAP。表 5 的 FAIR1M-v1.0，LEGNet-S 與 LSKNet-S 分別為 48.35% 與 47.87% mAP。表 6 的 DIOR-R，LEGNet-S 與 PKINet-S 分別為 68.40% 與 67.03% mAP，兩者均為 118.1G FLOPs，計入骨幹及偵測器。表 7 的 VisDrone2019，LEGNet-S 與 BAFNet 分別為 32.2% 與 30.8% AP、55.0% 與 52.6% AP50。&quot;,
+        &quot;missing&quot;: &quot;完整模型具有量化任務結果，但各骨幹與偵測器的比較無法建立合格解釋讀數驅動介入的證據。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;DOTA-v1.0 驗證集上四種 LoG-Stem／EGA 組合，以及 LEGNet-S 與 PKINet-S 的中間特徵圖。&quot;,
+        &quot;output&quot;: &quot;模組消融的 mAP 與分類別 AP，以及 stem、Stage 1、Stage 2 的特徵圖定性比較。&quot;,
+        &quot;model&quot;: &quot;LEGNet-T 的模組消融，以及 LEGNet-S、PKINet-S 的跨骨幹視覺化。&quot;,
+        &quot;timing&quot;: &quot;消融模型使用 ImageNet-1K 預訓練 100 epochs 後進行驗證集評估。特徵圖於前向計算取得，供事後分析。&quot;,
+        &quot;verified&quot;: &quot;arXiv v3 §4.4 表 8（L730–737、L757–777）中，無兩個元件、僅 LoG-Stem、僅 EGA、完整 LEGNet-T 的 mAP 依序為 70.8%、71.2%、71.5%、72.2%。EGA 消融將固定濾波核換成可學習卷積。附錄 D 圖 4（L1175–1194）比較兩個骨幹的早期邊緣細節及 Stage 2 的前景特徵集中程度。&quot;,
+        &quot;missing&quot;: &quot;表 8 屬架構設計消融，未以量得的差異決定後續介入。圖 4 僅提供跨骨幹定性證據，沒有將中間特徵判讀結果回寫模型，也未隔離 ECA 的作用。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;ECA 的逐輸入讀取、權重計算與特徵縮放均可定位，但屬 G06 排除的常規架構內建運算，缺少合格的獨立解釋讀數及其驅動的控制決策。表 8 替換 EGA 的固定濾波核與 LoG-Stem，未單獨替換 ECA 通道讀數或重加權。附錄圖 4 是 LEGNet-S 與 PKINet-S 的跨骨幹定性比較，未分離 ECA 的效果。EGA 的 Scharr／Gaussian 分支由架構階段指定。附錄 §C.2 說明 Gaussian kernel size 依初步實驗選定，作者明示未做完整的超參數消融。&quot;,
     &quot;missing&quot;: [
-      &quot;scope&quot;
+      &quot;R&quot;,
+      &quot;pi&quot;
     ],
     &quot;mapping&quot;: [
       {
-        &quot;target&quot;: &quot;read.10&quot;,
-        &quot;relation&quot;: &quot;統計形式相符，收錄範圍待裁定&quot;,
-        &quot;reason&quot;: &quot;ECA 以全域平均池化取得 EGA 輸出特徵的逐通道激活平均值。該統計量直接進入模型內建的注意力計算，原文未另建通道重要性標註或驗證。&quot;
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;統計形式相近，依 G06 不符合正式讀數定義&quot;,
+        &quot;reason&quot;: &quot;§3.3.3 的 ECA 以 global average pooling 取得 EGA 輸出特徵的逐通道平均值，直接進入架構內建的 1D convolution 與 Sigmoid。依個案 #042，這項常規通道注意力運算缺少獨立診斷或選擇決策。&quot;
       },
       {
         &quot;target&quot;: &quot;U2/scale / mask / reweight&quot;,
-        &quot;relation&quot;: &quot;操作相符&quot;,
-        &quot;reason&quot;: &quot;ECA 以逐輸入通道權重乘上 EGA 特徵，再加回 LEG 模組輸入。寫入作用於前向激活。&quot;
+        &quot;relation&quot;: &quot;操作形式相符&quot;,
+        &quot;reason&quot;: &quot;ECA 以逐輸入通道權重乘上 EGA 特徵，再加回 LEG 模組輸入。操作直接作用於前向激活，但缺合格讀數驅動的介入決策，無法成立正式 mech.05 設定。&quot;
       },
       {
         &quot;target&quot;: &quot;pi1:conditional routing&quot;,
         &quot;relation&quot;: &quot;階段分支不符合讀數驅動條件&quot;,
-        &quot;reason&quot;: &quot;EGA 依預先指定的架構階段決定用 Scharr 或高斯算子，未依影像品質或中間特徵的判讀結果切換分支。&quot;
+        &quot;reason&quot;: &quot;§3.3.4 的 EGA 依預先指定的架構階段決定使用 Scharr 或 Gaussian 算子，未依影像品質或中間特徵的判讀結果切換分支。&quot;
       },
       {
-        &quot;target&quot;: &quot;read.08&quot;,
+        &quot;target&quot;: &quot;R1/read.08&quot;,
         &quot;relation&quot;: &quot;僅作元件驗證&quot;,
-        &quot;reason&quot;: &quot;表 8 比較 LoG-Stem 與 EGA 的固定算子設計。各條件的績效差異用於評估元件，原文未報告以差異作讀數來決定另一項介入。&quot;
+        &quot;reason&quot;: &quot;表 8 比較 LoG-Stem 與 EGA 的固定算子設計。各條件的績效差異用於評估元件，原文未報告以這些差異作為讀數來決定另一項介入。&quot;
       }
     ],
     &quot;roles&quot;: [
@@ -46,9 +89,39 @@
     ],
     &quot;evidence&quot;: [
       {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;LEGNet: A Lightweight Edge-Gaussian Network for Low-Quality Remote&quot;
+      },
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;Sensing Image Object Detection&quot;
+      },
+      {
         &quot;line_start&quot;: 79,
         &quot;line_end&quot;: 79,
         &quot;quote&quot;: &quot;arXiv:2503.14012v3  [cs.CV]  24 Oct 2025&quot;
+      },
+      {
+        &quot;line_start&quot;: 307,
+        &quot;line_end&quot;: 307,
+        &quot;quote&quot;: &quot;filter with kernel size 7 × 7 and σ = 1.0&quot;
+      },
+      {
+        &quot;line_start&quot;: 382,
+        &quot;line_end&quot;: 382,
+        &quot;quote&quot;: &quot;We fix these weights in two convolu-&quot;
+      },
+      {
+        &quot;line_start&quot;: 402,
+        &quot;line_end&quot;: 402,
+        &quot;quote&quot;: &quot;We apply a fixed 5 × 5 Gaussian kernel&quot;
+      },
+      {
+        &quot;line_start&quot;: 410,
+        &quot;line_end&quot;: 410,
+        &quot;quote&quot;: &quot;ECA strategy [34]. The ECA is represented as:&quot;
       },
       {
         &quot;line_start&quot;: 411,
@@ -61,9 +134,49 @@
         &quot;quote&quot;: &quot;Fo = Norm((Ftemp ⊗ Fega) + Fin)&quot;
       },
       {
+        &quot;line_start&quot;: 415,
+        &quot;line_end&quot;: 415,
+        &quot;quote&quot;: &quot;is channel-wise global average pooling&quot;
+      },
+      {
         &quot;line_start&quot;: 420,
         &quot;line_end&quot;: 420,
         &quot;quote&quot;: &quot;extraction or Gaussian modeling depending on the stage:&quot;
+      },
+      {
+        &quot;line_start&quot;: 423,
+        &quot;line_end&quot;: 423,
+        &quot;quote&quot;: &quot;Aedge(Fin), if Stage = 1,&quot;
+      },
+      {
+        &quot;line_start&quot;: 424,
+        &quot;line_end&quot;: 424,
+        &quot;quote&quot;: &quot;Agauss(Fin), otherwise.&quot;
+      },
+      {
+        &quot;line_start&quot;: 579,
+        &quot;line_end&quot;: 579,
+        &quot;quote&quot;: &quot;O-RCNN [37] 75.87 78.39 80.03&quot;
+      },
+      {
+        &quot;line_start&quot;: 604,
+        &quot;line_end&quot;: 604,
+        &quot;quote&quot;: &quot;DecoupleNet-D2 [25] 6.2M 23.1G 26.9 78.04&quot;
+      },
+      {
+        &quot;line_start&quot;: 606,
+        &quot;line_end&quot;: 606,
+        &quot;quote&quot;: &quot;LEGNet-T 3.6M 30.2G 28.3 78.96&quot;
+      },
+      {
+        &quot;line_start&quot;: 607,
+        &quot;line_end&quot;: 607,
+        &quot;quote&quot;: &quot;LEGNet-S 12.7M 65.4G 20.9 80.03&quot;
+      },
+      {
+        &quot;line_start&quot;: 610,
+        &quot;line_end&quot;: 610,
+        &quot;quote&quot;: &quot;Inference speed, with detector, is measured on a single RTX 3090&quot;
       },
       {
         &quot;line_start&quot;: 611,
@@ -71,9 +184,74 @@
         &quot;quote&quot;: &quot;“#P” and FLOPs are calculated for backbones only.&quot;
       },
       {
+        &quot;line_start&quot;: 642,
+        &quot;line_end&quot;: 642,
+        &quot;quote&quot;: &quot;mAP(%) ↑ 29.92 30.67 31.18 32.12 35.29 45.60 47.87 48.35&quot;
+      },
+      {
+        &quot;line_start&quot;: 650,
+        &quot;line_end&quot;: 650,
+        &quot;quote&quot;: &quot;training and testing. It achieves a top mAP of 72.89%&quot;
+      },
+      {
+        &quot;line_start&quot;: 651,
+        &quot;line_end&quot;: 651,
+        &quot;quote&quot;: &quot;passing PKINet-S (71.47% mAP) and SOOD [35] (70.39%&quot;
+      },
+      {
+        &quot;line_start&quot;: 687,
+        &quot;line_end&quot;: 687,
+        &quot;quote&quot;: &quot;PKINet-S [1] 30.8 118.1 67.03&quot;
+      },
+      {
+        &quot;line_start&quot;: 688,
+        &quot;line_end&quot;: 688,
+        &quot;quote&quot;: &quot;LEGNet-S 29.9 118.1 68.40&quot;
+      },
+      {
+        &quot;line_start&quot;: 697,
+        &quot;line_end&quot;: 697,
+        &quot;quote&quot;: &quot;BAFNet [30] 30.8 52.6 30.9 22.4 41.0 43.2&quot;
+      },
+      {
+        &quot;line_start&quot;: 698,
+        &quot;line_end&quot;: 698,
+        &quot;quote&quot;: &quot;LEGNet-S 32.2 55.0 32.8 24.5 42.5 45.0&quot;
+      },
+      {
+        &quot;line_start&quot;: 732,
+        &quot;line_end&quot;: 732,
+        &quot;quote&quot;: &quot;20.61 135.6 70.8 59.7 84.0 55.3 46.0&quot;
+      },
+      {
+        &quot;line_start&quot;: 733,
+        &quot;line_end&quot;: 733,
+        &quot;quote&quot;: &quot;✓ 20.65 148.5 71.2 61.5 84.8 61.3 52.7&quot;
+      },
+      {
+        &quot;line_start&quot;: 734,
+        &quot;line_end&quot;: 734,
+        &quot;quote&quot;: &quot;✓ 20.61 135.6 71.5 59.7 84.5 57.2 61.4&quot;
+      },
+      {
+        &quot;line_start&quot;: 735,
+        &quot;line_end&quot;: 735,
+        &quot;quote&quot;: &quot;LEGNet-T 20.65 148.5 72.2 63.2 85.0 59.6 58.3&quot;
+      },
+      {
         &quot;line_start&quot;: 736,
         &quot;line_end&quot;: 736,
         &quot;quote&quot;: &quot;Ablation study of LEGNet on DOTA-v1.0 validation set.&quot;
+      },
+      {
+        &quot;line_start&quot;: 761,
+        &quot;line_end&quot;: 761,
+        &quot;quote&quot;: &quot;We compare a baseline (no LoG-Stem or EGA)&quot;
+      },
+      {
+        &quot;line_start&quot;: 764,
+        &quot;line_end&quot;: 764,
+        &quot;quote&quot;: &quot;edge/Gaussian attention are replaced by learnable convo-&quot;
       },
       {
         &quot;line_start&quot;: 1155,
@@ -81,16 +259,26 @@
         &quot;quote&quot;: &quot;While a full ablation study was beyond the scope of our primary investigation&quot;
       },
       {
+        &quot;line_start&quot;: 1160,
+        &quot;line_end&quot;: 1160,
+        &quot;quote&quot;: &quot;selected kernel size was determined during preliminary experiments&quot;
+      },
+      {
         &quot;line_start&quot;: 1176,
         &quot;line_end&quot;: 1176,
         &quot;quote&quot;: &quot;we visualize the intermediate feature maps.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1192,
+        &quot;line_end&quot;: 1192,
+        &quot;quote&quot;: &quot;Visualization of intermediate feature maps from PKINet-S (top row) and our LEGNet-S (bottom row).&quot;
       }
     ],
-    &quot;reason&quot;: &quot;書目題名與正文首頁第 3–4 行一致。arXiv 識別碼指向 2025 年 3 月首次公開，第 79 行的 2025-10-24 是 v3 日期。所供版本未確認確切首次公開日或正式出版資訊。§3.3.3 明確記載，LEG 模組從當前特徵讀取通道平均值，計算權重並回寫至同一特徵圖。待裁定的是，這種端到端模型內建的通道注意力，配合整體骨幹結果及相鄰模組的消融，是否足以構成正式收錄的解釋讀數迴路。&quot;,
+    &quot;reason&quot;: &quot;書目題名與正文首頁第 3–4 行一致。書目及 arXiv 識別碼支持首次公開年為 2025，符合年份門檻。第 79 行確認所附版本為 2025-10-24 的 arXiv v3，未確認首次公開的確切日期或正式出版資訊。依個案 #042 與 G06，§3.3.3 的 ECA 對每次前向計算一律執行架構內建的通道重加權，雖然使用逐通道平均值，仍缺少獨立的解釋讀數與介入決策。EGA 依預設架構階段選用固定算子，LoG-Stem 亦依固定設計處理輸入。表 8 的元件消融及附錄圖 4 的特徵圖比較未用來驅動後續介入。全篇無合格 loop，依讀數資格優先判定為 criterion-1。架構元件、偵測基準與消融實驗具有可重用價值，保留為 candidate。&quot;,
     &quot;source_url&quot;: &quot;https://arxiv.org/abs/2503.14012v3&quot;,
     &quot;source_sha256&quot;: &quot;bbfcd61090b7b222d784676c5bf675a57b6ba566499171d76c8b673ed273e7a9&quot;,
     &quot;source_version&quot;: &quot;https://arxiv.org/abs/2503.14012v3&quot;,
-    &quot;research_purpose&quot;: &quot;在低品質遙測影像中改善物件偵測，並比較輕量骨幹的準確率、參數量、運算量及推論速度。DOTA-v1.0 表 3 中，LEGNet-T 與 DecoupleNet-D2 同用 O-RCNN，分別為 78.96% 與 78.04% mAP、28.3 與 26.9 FPS、3.6M 與 6.2M 骨幹參數、30.2G 與 23.1G 骨幹 FLOPs。表 8 的 DOTA-v1.0 驗證集比較中，無兩個元件、僅 LoG-Stem、僅 EGA及完整設定依序為 70.8%、71.2%、71.5%、72.2% mAP。&quot;,
+    &quot;research_purpose&quot;: &quot;改善低品質遙測影像的物件偵測，並比較輕量骨幹的準確率、參數量、運算量及推論速度。DOTA-v1.0 表 3 中，LEGNet-T 與 DecoupleNet-D2 同用 O-RCNN，分別為 78.96% 與 78.04% mAP、28.3 與 26.9 FPS、3.6M 與 6.2M 骨幹參數、30.2G 與 23.1G 骨幹 FLOPs。表 8 的 DOTA-v1.0 驗證集比較中，無兩個元件、僅 LoG-Stem、僅 EGA 及完整設定依序為 70.8%、71.2%、71.5%、72.2% mAP。&quot;,
     &quot;proposals&quot;: []
   }
-}</pre><p><a href="../class-read.10.html">查有 read.10 · 模型內部統計量 的正式 loop</a></p><p><a href="../class-read.08.html">查有 read.08 · 元件的因果定位 的正式 loop</a></p></main></html>
+}</pre></main></html>
