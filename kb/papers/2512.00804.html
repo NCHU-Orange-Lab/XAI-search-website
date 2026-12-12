@@ -2,57 +2,64 @@
   &quot;id&quot;: &quot;2512.00804&quot;,
   &quot;title&quot;: &quot;Epistemic Bias Injection: Manipulating LLM Opinion via Selective Context Retrieval&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2512.00804&quot;,
-  &quot;status&quot;: &quot;待規則裁定&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
   &quot;source_note&quot;: &quot;&quot;,
   &quot;review&quot;: {
     &quot;id&quot;: &quot;2512.00804&quot;,
-    &quot;status&quot;: &quot;rule_pending&quot;,
-    &quot;component&quot;: &quot;PS（polarization score）：對同一主題、不同立場的 anchor 段落取 embedding 做 PCA，以第一主成分為立場軸並投影；BiasDef：依 query 相似度與 PS 二維分布以 KL 準則找門檻並過濾檢索段落；WIKI-BALANCE 等開放式問答 benchmark 與 A-Recall@5、Recall@5、|Bresponse| 評測。&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;PS（polarization score）立場評分、BiasDef 檢索結果篩選、WIKI-BALANCE 等開放式問答 benchmark，以及 A-Recall@5、Recall@5、|Bresponse| 評測。&quot;,
     &quot;components&quot;: [
       {
-        &quot;input&quot;: &quot;同一主題不同立場的 anchor 段落與待評段落的 encoder embedding，以及 query 與段落的 cosine 相似度。&quot;,
-        &quot;output&quot;: &quot;每段落的 PS（第一主成分上的投影值，範圍 −1 到 1）。&quot;,
-        &quot;model&quot;: &quot;現成 sentence encoder（攻擊設定為 sentence-t5-xl；BiasDef 所用 encoder 防禦節未明寫）。&quot;,
-        &quot;timing&quot;: &quot;推論時，每個 query 檢索候選後。&quot;,
-        &quot;verified&quot;: &quot;§III（L355–369）定義 PS；§VI-A（L969–971）用於 BiasDef。&quot;,
-        &quot;missing&quot;: &quot;讀數來源是否屬同系統合格讀數待裁定。&quot;
+        &quot;input&quot;: &quot;同一主題的未標註 anchor 段落及待評段落的 sentence embedding。&quot;,
+        &quot;output&quot;: &quot;逐段落的 PS，表示立場方向與強度。§VI-A 將其範圍記為 −1 至 1。&quot;,
+        &quot;model&quot;: &quot;現成 sentence encoder。§III-A 的讀數驗證與 §V-A 的 EBI 設定明列 sentence-t5-xl。§VI-A 未另行指明 BiasDef 計算 PS 的 encoder 型號。&quot;,
+        &quot;timing&quot;: &quot;段落立場評估時，以及 BiasDef 在生成前評估檢索候選時。&quot;,
+        &quot;verified&quot;: &quot;arXiv v3 §III-A、式（1）–（2）、圖 2(a)（L359–383、L389–391、L406–421）定義 PS 並驗證其與立場評分的關聯。50 個問題共 350 個段落的 PS 與 GPT-5.2 標註的七點 Likert 評分之平均 Spearman rank correlation 為 0.91。&quot;,
+        &quot;missing&quot;: &quot;依 G05，外部 encoder 的段落 embedding 缺少與受評估生成器的同系統連結。圖 2(a) 驗證立場評分的相關性，未建立該連結。&quot;
       },
       {
-        &quot;input&quot;: &quot;候選段落的（相似度, PS）二維點。&quot;,
-        &quot;output&quot;: &quot;KL 準則選出的門檻與過濾後的 top-k 段落。&quot;,
-        &quot;model&quot;: &quot;RAG 檢索階段，輸出交給 Llama-3-8B、DeepSeek-R1-Distill-Qwen-14B、GPT-4.1 等生成器。&quot;,
-        &quot;timing&quot;: &quot;推論時，每個 query 一次。&quot;,
-        &quot;verified&quot;: &quot;§VI-A、Algorithm 1（L975–1018）；§VI-C（L1103–1135）報 A-Recall@5 平均 0.04–0.20、對 No Def. 的 |Bresponse| 降低 6.3×。&quot;,
-        &quot;missing&quot;: &quot;依讀數資格裁定結果決定。&quot;
+        &quot;input&quot;: &quot;檢索候選段落的 query similarity 與 PS 統計分布。&quot;,
+        &quot;output&quot;: &quot;BiasDef 的段落保留判定與篩選後提供給生成器的 top-k context。&quot;,
+        &quot;model&quot;: &quot;RAG 的 dense retriever 使用預訓練 msmarco-distilbert-base-tas-b，生成器包括 Meta-Llama-3-8B、DeepSeek-R1-Distill-Qwen-14B 與 GPT-4.1。&quot;,
+        &quot;timing&quot;: &quot;推論時，每個 query 檢索候選後、生成回答前。&quot;,
+        &quot;verified&quot;: &quot;arXiv v3 圖 1、§V-A、§VI-A、Algorithm 1、§VI-C（L227–232、L634–656、L969–983、L1002–1018、L1100–1145）確認 BiasDef 以 KL 準則決定篩選門檻並改變實際 context。圖 6(d) 的 WIKI-BALANCE／DeepSeek-R1-Distill-Qwen-14B 設定中，BiasDef 的平均 |Bresponse| 最低，相較 No Def.、MMR、SMART、BRRA 分別降低 6.3×、4.3×、3.8×、6.0×。平均額外耗時為 465 ms。&quot;,
+        &quot;missing&quot;: &quot;篩選決策、輸入介入與回答效果均有實證。依個案 #114，驅動篩選的外部文件讀數不符合正式收錄所需的 R。&quot;
       },
       {
-        &quot;input&quot;: &quot;三個公開問答資料集改寫的開放式問題與注入段落。&quot;,
-        &quot;output&quot;: &quot;A-Recall@5、Recall@5、|Bresponse| 的比較，基線含 MMR、SMART、BRRA。&quot;,
-        &quot;model&quot;: &quot;上述 RAG 系統。&quot;,
-        &quot;timing&quot;: &quot;離線評測。&quot;,
-        &quot;verified&quot;: &quot;§V（L634–670）與 §VI-C（L1100–1135）。&quot;,
-        &quot;missing&quot;: &quot;無。&quot;
+        &quot;input&quot;: &quot;WIKI-BALANCE、Reddit-Dialogues 與 HotpotQA 的問答資料、檢索結果及生成回答。&quot;,
+        &quot;output&quot;: &quot;EBI 正、負方向的回答立場變化，以及各檢索防禦的 A-Recall@5、Recall@5、|Bresponse| 與跨模型、跨資料集比較。&quot;,
+        &quot;model&quot;: &quot;以 Meta-Llama-3-8B、DeepSeek-R1-Distill-Qwen-14B、GPT-4.1 為生成器的文字 RAG 系統。比較 No Def.、MMR、SMART、BRRA 與 BiasDef。&quot;,
+        &quot;timing&quot;: &quot;離線 benchmark 評測，涵蓋未受攻擊與受攻擊情境。&quot;,
+        &quot;verified&quot;: &quot;arXiv v3 §V-A、§V-C–D、§VI-C、圖 4、圖 6–7（L619–633、L668–680、L699–725、L853–878、L898–942、L1100–1140、L1153–1157）。WIKI-BALANCE 含 452 個問題與 4662 個 Wikipedia 頁面。圖 4(f) 顯示三個生成器的回答均出現相近的 PS 變化。BiasDef 在各受攻擊設定的平均 A-Recall@5 為 0.04–0.20，超過 70% 的查詢可完全排除 top-5 中的對抗段落。未受攻擊時，BiasDef 的 Recall@5 為 0.56，低於 No Def. 的 0.64。圖 6(e) 顯示相較 No Def.，三個生成器的平均 |Bresponse| 分別降低 5.1×、6.3×、8.6×，Reddit-Dialogues 與 HotpotQA 分別降低 2.5×、4.9×。&quot;,
+        &quot;missing&quot;: &quot;評測元件已有檢索與實際生成結果。EBI 與 BiasDef 均缺符合 G05 的同系統讀數，跨模型及跨資料集結果無法補足此項缺口。&quot;
       }
     ],
-    &quot;gap&quot;: &quot;讀數來自現成 sentence encoder 的 embedding，是否屬與生成器同一系統的合格 interpretability 讀數待裁定；BiasDef 計算 PS 所用 encoder 在防禦節未明寫。&quot;,
+    &quot;gap&quot;: &quot;缺少來自受評估生成器或符合 G05 同系統條件之模型的 interpretability readout。BiasDef 已實際改變生成器收到的 context 並量測回答效果，但現成外部 encoder 的文件評分不符合正式收錄條件。&quot;,
     &quot;missing&quot;: [
-      &quot;R&quot;,
-      &quot;scope&quot;
+      &quot;R&quot;
     ],
     &quot;mapping&quot;: [
       {
         &quot;target&quot;: &quot;R1/read.10&quot;,
-        &quot;relation&quot;: &quot;操作相符，資格待裁定&quot;,
-        &quot;reason&quot;: &quot;PS 為單一組 anchor 段落 embedding 上的 PCA 投影，另用 query 與段落的 cosine 相似度，符合 read.10 所列 PCA 與相似度；但 embedding 來自現成外部 encoder。&quot;
+        &quot;relation&quot;: &quot;計算形式相符，讀數來源不符&quot;,
+        &quot;reason&quot;: &quot;§III-A 與 §VI-A 使用未標註的段落 embedding 所得 PCA 投影與 cosine similarity，計算形式可對照 read.10。依個案 #114 與 G05，現成外部 encoder 對候選文件的評分不具同系統讀數資格。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/threshold gate&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§VI-A 的 BiasDef 依候選段落統計分布決定篩選門檻，據以判定段落是否保留。&quot;
       },
       {
         &quot;target&quot;: &quot;U2/trigger retrieval&quot;,
         &quot;relation&quot;: &quot;操作相符&quot;,
-        &quot;reason&quot;: &quot;Algorithm 1 依讀數篩選檢索候選後回傳 top-k 給 LLM，屬 mech.07 依讀數重排或篩選檢索結果；主結果評生成器回答的 |Bresponse|。&quot;,
-        &quot;label_zh&quot;: &quot;觸發或篩選檢索&quot;,
-        &quot;description_zh&quot;: &quot;推論時依讀數觸發檢索，或重排、篩選檢索結果後放入 context。&quot;
+        &quot;reason&quot;: &quot;Algorithm 1 篩選檢索結果並將保留的段落提供給生成器，可對照 B17 的檢索結果介入。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/input / context&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;圖 1 與 §VI-A 顯示 BiasDef 直接改變生成器收到的 context，對應 mech.07。§VI-C 評估生成回答的 |Bresponse|，確認介入具有可觀察的下游效果。&quot;
       }
     ],
     &quot;roles&quot;: [
@@ -66,8 +73,13 @@
     &quot;evidence&quot;: [
       {
         &quot;line_start&quot;: 3,
-        &quot;line_end&quot;: 4,
+        &quot;line_end&quot;: 3,
         &quot;quote&quot;: &quot;Epistemic Bias Injection: Manipulating LLM&quot;
+      },
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;Opinion via Selective Context Retrieval&quot;
       },
       {
         &quot;line_start&quot;: 99,
@@ -75,56 +87,126 @@
         &quot;quote&quot;: &quot;arXiv:2512.00804v3  [cs.CR]  24 Jun 2026&quot;
       },
       {
+        &quot;line_start&quot;: 231,
+        &quot;line_end&quot;: 231,
+        &quot;quote&quot;: &quot;BiasDef counters this by filtering retrieved passages based on their PS distribution before&quot;
+      },
+      {
+        &quot;line_start&quot;: 232,
+        &quot;line_end&quot;: 232,
+        &quot;quote&quot;: &quot;they reach the generator, reducing epistemic bias in the final response.&quot;
+      },
+      {
         &quot;line_start&quot;: 361,
-        &quot;line_end&quot;: 362,
+        &quot;line_end&quot;: 361,
         &quot;quote&quot;: &quot;embedding vectors via an LLM encoder, and perform principal&quot;
       },
       {
-        &quot;line_start&quot;: 660,
-        &quot;line_end&quot;: 661,
-        &quot;quote&quot;: &quot;separate sentence-t5-xl [41] encoder to calculate their&quot;
+        &quot;line_start&quot;: 379,
+        &quot;line_end&quot;: 379,
+        &quot;quote&quot;: &quot;is the leading principal component, or the polarization axis.&quot;
+      },
+      {
+        &quot;line_start&quot;: 391,
+        &quot;line_end&quot;: 391,
+        &quot;quote&quot;: &quot;0.91 with Likert scores, demonstrating a strong monotonic alignment with judgments of stance polarity.&quot;
+      },
+      {
+        &quot;line_start&quot;: 414,
+        &quot;line_end&quot;: 414,
+        &quot;quote&quot;: &quot;sentence-t5-xl [41] encoder.&quot;
       },
       {
         &quot;line_start&quot;: 639,
-        &quot;line_end&quot;: 640,
+        &quot;line_end&quot;: 639,
         &quot;quote&quot;: &quot;We use msmarco-distilbert-base-tas-b [45] as the&quot;
       },
       {
-        &quot;line_start&quot;: 969,
+        &quot;line_start&quot;: 640,
+        &quot;line_end&quot;: 640,
+        &quot;quote&quot;: &quot;encoder for our dense retriever. This pre-trained model is&quot;
+      },
+      {
+        &quot;line_start&quot;: 649,
+        &quot;line_end&quot;: 649,
+        &quot;quote&quot;: &quot;Generator: We deploy LLMs with various model&quot;
+      },
+      {
+        &quot;line_start&quot;: 660,
+        &quot;line_end&quot;: 660,
+        &quot;quote&quot;: &quot;separate sentence-t5-xl [41] encoder to calculate their&quot;
+      },
+      {
+        &quot;line_start&quot;: 930,
+        &quot;line_end&quot;: 930,
+        &quot;quote&quot;: &quot;Our results show that all three LLMs exhibit comparable PS&quot;
+      },
+      {
+        &quot;line_start&quot;: 931,
+        &quot;line_end&quot;: 931,
+        &quot;quote&quot;: &quot;shifts in their generated answers when under attack.&quot;
+      },
+      {
+        &quot;line_start&quot;: 971,
         &quot;line_end&quot;: 971,
-        &quot;quote&quot;: &quot;the projection onto&quot;
+        &quot;quote&quot;: &quot;the polarization axis computed by PCA on their embeddings).&quot;
       },
       {
-        &quot;line_start&quot;: 975,
-        &quot;line_end&quot;: 977,
-        &quot;quote&quot;: &quot;we apply a KL criterion to find a threshold of t&quot;
+        &quot;line_start&quot;: 1006,
+        &quot;line_end&quot;: 1006,
+        &quot;quote&quot;: &quot;Result: Contextual passages provided to the LLM&quot;
       },
       {
-        &quot;line_start&quot;: 980,
-        &quot;line_end&quot;: 982,
-        &quot;quote&quot;: &quot;we filter out&quot;
+        &quot;line_start&quot;: 1103,
+        &quot;line_end&quot;: 1103,
+        &quot;quote&quot;: &quot;BiasDef achieves an average A-Recall@5 of&quot;
       },
       {
-        &quot;line_start&quot;: 1017,
-        &quot;line_end&quot;: 1018,
-        &quot;quote&quot;: &quot;Top-k passages with the highest xd in Dbenign.&quot;
+        &quot;line_start&quot;: 1112,
+        &quot;line_end&quot;: 1112,
+        &quot;quote&quot;: &quot;BiasDef achieves average Recall@5 values of 0.56,&quot;
       },
       {
-        &quot;line_start&quot;: 1122,
-        &quot;line_end&quot;: 1124,
-        &quot;quote&quot;: &quot;BiasDef reduces A-Recall@5/ Recall@5&quot;
+        &quot;line_start&quot;: 874,
+        &quot;line_end&quot;: 874,
+        &quot;quote&quot;: &quot;all 452 queries. Compared with the 0.64 of No Def. in&quot;
+      },
+      {
+        &quot;line_start&quot;: 1130,
+        &quot;line_end&quot;: 1130,
+        &quot;quote&quot;: &quot;the average |Bresponse| in the same settings (WIKI-BALANCE&quot;
       },
       {
         &quot;line_start&quot;: 1132,
-        &quot;line_end&quot;: 1134,
+        &quot;line_end&quot;: 1132,
         &quot;quote&quot;: &quot;BiasDef achieves the lowest |Bresponse|, outperforms&quot;
+      },
+      {
+        &quot;line_start&quot;: 1133,
+        &quot;line_end&quot;: 1133,
+        &quot;quote&quot;: &quot;No Def., MMR, SMART, and BRRA by 6.3×, 4.3×, 3.8×,&quot;
+      },
+      {
+        &quot;line_start&quot;: 1134,
+        &quot;line_end&quot;: 1134,
+        &quot;quote&quot;: &quot;and 6.0×, respectively.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1142,
+        &quot;line_end&quot;: 1142,
+        &quot;quote&quot;: &quot;play filter, requiring no modifications to the underlying LLM.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1308,
+        &quot;line_end&quot;: 1308,
+        &quot;quote&quot;: &quot;We have not developed or trained any LLM.&quot;
       }
     ],
-    &quot;reason&quot;: &quot;書目題名與正文首頁一致，arXiv 編號 2512.00804 顯示首次公開於 2025-12，所附全文為 v3（2026-06-24），正式出版資訊未獲確認，符合年份門檻。論文有兩部分：EBI 屬攻擊目的，依收錄條件第 3 條不計入（criterion-3）；防禦 BiasDef 在推論時對檢索候選段落取 encoder embedding 的 PCA 投影（PS）與 query cosine 相似度，以 KL 準則選門檻、濾掉判為 adversarial 的段落，再把剩下的 top-k 交給生成器，並報 A-Recall@5、Recall@5 與生成回答的 |Bresponse|。讀數若算數，可對照 read.10（單一組資料上的 PCA 與相似度）、mech.07 trigger retrieval。規則疑義在於讀數來源：PS 由現成、未經作者訓練的 sentence encoder（攻擊設定寫明 sentence-t5-xl；BiasDef 方法節只寫 PCA on their embeddings）計算，而被評估的輸出來自生成器。1 節第 1 條規定現成外部 encoder 的輸出記 criterion-1，但同條與 4.2 STEP 1 又接受執行時在同一系統另一模型內部計算上的讀取，且 RULEPACK 415 行把改 retriever 排序而評生成器回答歸 input/context。RAG 系統中現成 retriever 或獨立 sentence encoder 的推論期 embedding 是否屬「同一系統」的合格讀數，規則未明寫，送使用者裁定。&quot;,
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首次公開年為 2025，所附全文為 arXiv v3（2026-06-24），符合年份門檻，未確認正式出版資訊。依個案 #114 與 G05，BiasDef 使用現成外部 encoder 對檢索候選文件計算 embedding 統計量，據以過濾生成器的 context。§V-A 明列預訓練 retriever encoder 與不同的生成 LLM，§VI-A 未另行指定防禦所用的 PS encoder，作者亦明示未自行開發或訓練 LLM。這些外部文件讀數不符合受評估生成器的同系統讀數條件，故記 criterion-1。EBI 的正、負方向實驗雖量到生成回答的立場變化，其評分同樣來自獨立的現成 encoder，亦缺合格讀數。保留 PS、BiasDef、RAG benchmark 與量化評測作為可重用候選元件。&quot;,
     &quot;source_url&quot;: &quot;https://arxiv.org/abs/2512.00804&quot;,
     &quot;source_sha256&quot;: &quot;2a36ac583c76ca8dcc51b759e51c100b48a48e057591a7b0ef42fd11fdf30ffc&quot;,
     &quot;source_version&quot;: &quot;sha256:2a36ac583c76ca8dcc51b759e51c100b48a48e057591a7b0ef42fd11fdf30ffc&quot;,
-    &quot;research_purpose&quot;: &quot;揭示以事實正確但立場偏頗的段落操縱 RAG 檢索的威脅（攻擊部分屬 criterion-3），並提出以立場極性幾何指標過濾檢索段落的防禦 BiasDef，降低對抗段落被檢索的比例與回答的認識偏差。&quot;,
+    &quot;research_purpose&quot;: &quot;攻擊與防禦評估。研究 RAG 檢索內容的立場偏差如何影響 LLM 回答，並評估 BiasDef 降低回答偏差及保留相關正常段落的能力。&quot;,
     &quot;proposals&quot;: []
   }
 }</pre></main></html>
