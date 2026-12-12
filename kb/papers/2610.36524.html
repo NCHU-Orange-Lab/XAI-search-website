@@ -2,8 +2,343 @@
   &quot;id&quot;: &quot;2610.36524&quot;,
   &quot;title&quot;: &quot;Causal Localization of Evidence Effects in Transformers&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.36524&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.36524&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;CEA 的受控符號與自然語言證據測試、BUC 的 head 歸因與因果集合搜尋、ablation、雙向 mean patching、Greedy Occlusion，以及固定集合跨任務移轉與配對統計檢驗。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;高低計數條件下的 attention head residual writes，以及兩個候選答案 token 的 unembedding 向量。&quot;,
+        &quot;output&quot;: &quot;各 head 的 direct logit attribution、跨計數條件的歸因差及依絕對值排序的候選集合。&quot;,
+        &quot;model&quot;: &quot;凍結的 EleutherAI/pythia-410m-deduped，24 層，每層 16 個 heads。符號測試另涵蓋 Pythia-70M、Pythia-160M、Pythia-1B、GPT-2 與 Qwen3-4B-Base。&quot;,
+        &quot;timing&quot;: &quot;推論期的離線定位階段，在最後 prompt 位置讀取各 head 的輸出。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1–3.2、§5.7、附錄 B.2、B.9 表 20（L81–111、L367–370、L761–770、L942–952）。主模型由 384 個 heads 篩出 192 個。每種排列抽取 500 個集合，累積歸因與 ablation gain 的 Pearson 相關係數為 0.841–0.923，與兩個方向 patch gain 的相關係數為 0.755–0.884。&quot;,
+        &quot;missing&quot;: &quot;相關性無法保證歸因排名正確或介入誤差受到一致限制。此元件本身未驗證離散輸出控制。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;歸因篩選後的 192 個 heads，以及各候選集合的 ablation shrink、雙向 mean patching match。&quot;,
+        &quot;output&quot;: &quot;依聯合分數篩出的 48 個候選 heads、逐步擴充的集合及最多 12 個 heads 的排序。&quot;,
+        &quot;model&quot;: &quot;凍結的 Pythia-410M，以四種符號排列分別選擇集合。自然語言移轉另固定八個 heads。&quot;,
+        &quot;timing&quot;: &quot;在 selection split 執行單一 head 篩選及 forward greedy search，再於 evaluation split 驗證固定集合。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.3、§5.2、附錄 B.2、C.4、E.2、H，表 2、36、50（L128–139、L238–258、L767–774、L1270–1298、L1584–1597、L2291–2295）。主目標等權平均 shrink 與雙向 match。BF16 相較相同 head 數的 sensitivity-only，BACK、INTERLEAVE、RANDOM 的 mean match 分別增加 0.111、0.083、0.107，shrink 分別減少 0.049、0.018、0.029。FP32 固定八個 heads 時，四種排列的 Q1/2 差值依序為 +0.006、+0.030、+0.031、+0.039，僅 RANDOM 有 95% bootstrap CI [+0.015, +0.065]。&quot;,
+        &quot;missing&quot;: &quot;比較同時改變篩選目標與搜尋方式，未單獨驗證相同目標及候選集合下 greedy search 的增益。聯合分數衡量診斷效果，未提供任務改善或離散輸出控制。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;BUC 選定的 heads、原始 head activations，以及相反計數條件的 donor activations。&quot;,
+        &quot;output&quot;: &quot;歸零後的 count effect、雙向覆寫後的恢復分數、跨計數與排列的固定集合效果。&quot;,
+        &quot;model&quot;: &quot;主要為 Pythia-410M 的 attention head activations，FP32 實作介入 attention output projection 前的指定 channels。&quot;,
+        &quot;timing&quot;: &quot;推論時在最後 prompt 位置執行，同一集合的 heads 在一次 forward pass 中一起介入。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2、§5.1、§5.3–5.4、附錄 B.3–B.4、E.2，表 1、3、4、12、13（L112–127、L220–237、L259–294、L833–846、L1550–1558）。BF16 的 FRONT、BACK、INTERLEAVE、RANDOM 分別使用 1、12、3、7±1 個 heads，shrink 分別為 0.906、0.655、0.916、0.866±0.021，雙向 mean match 為 0.974、0.759、0.914、0.823±0.084。相同層分布與數量的 random shrink 為 0.020、0.043、0.061、0.069。比較相同 HL 方向時，BUC match 為 0.998、0.765、0.937、0.813，random 為 0.048、0.075、0.051、0.061。固定集合在未用於選擇的計數對仍有正向介入效果。&quot;,
+        &quot;missing&quot;: &quot;符號任務沒有正確答案，shrink 與 match 都由 logit difference 推得。未報告雙向 patching 後的離散答案翻轉率或實際生成內容變化。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;每題 16 份詞頻平衡的自然語言報告、正反兩方向的 yes/no 問題，以及分別從自然語言和符號 CEA 選出的固定八個 heads。&quot;,
+        &quot;output&quot;: &quot;Restricted accuracy、PairAcc、MinPairAcc、ablation 後準確率下降、shrink、match、斜率下降及 transfer ratio。&quot;,
+        &quot;model&quot;: &quot;BF16 EleutherAI/pythia-410m-deduped。Bank A 與三組狀態用於選擇，Bank B 與三組未見狀態用於評估。&quot;,
+        &quot;timing&quot;: &quot;在來源任務完成定位後，固定 head 身分移轉至自然語言測試，不重新選擇。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5.5、附錄 D，表 5、37、39、40（L302–330、L1302–1308、L1323–1327、L1340–1368、L1399–1424、L1431–1457）。五個 seeds 的基準 restricted accuracy 為 0.772，PairAcc 為 0.604，MinPairAcc 為 0.583。NL 選定集合、符號 CEA 集合及 layer-matched random 經 ablation 後的 accuracy 分別為 0.620、0.690、0.764，下降 15.2、8.2、0.8 個百分點。三者 shrink/match 分別為 0.734/0.766、0.428/0.463、0.059/0.072。符號至自然語言的 transfer ratio 為 0.555。&quot;,
+        &quot;missing&quot;: &quot;只有 ablation 的單向準確率退化。作者明示彙總結果無法辨識哪些案例翻轉預測，亦未報告雙向 patching 的離散答案控制。BF16 缺少原訂的 prompt-pair bootstrap intervals。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;八個測試領域、Banks B–D 的自然語言報告、固定符號 yes/no head 集合、NL 選定集合，以及按問題方向分層的目標領域 calibration donors。&quot;,
+        &quot;output&quot;: &quot;各模型的行為準確率、固定集合移轉效果、可估 transfer ratio 的條件數與 ablation 後準確率下降。&quot;,
+        &quot;model&quot;: &quot;Native FP32 Pythia-410M、Pythia-1B、GPT-2。&quot;,
+        &quot;timing&quot;: &quot;行為評估使用三個 seeds，因果選擇使用一個 seed。固定八個 heads 後分別在目標模板評估，來源及目標集合各有匹配層分布的 random controls。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5.5、附錄 E.10、H，表 6、44–46（L331–349、L1832–1855、L1914–1930、L1950–2007、L2319–2327）。依 Pythia-410M、Pythia-1B、GPT-2 順序，行為 accuracy 為 0.752、0.805、0.681，符號集合移轉的 shrink/match 為 0.401/0.442、0.462/0.501、0.306/0.348，平均 TR 為 0.520、0.557、0.438，各取自 12 個條件中的 11、12、9 個可估條件。因果評估群組的準確率分別下降 7.4、8.6、4.9 個百分點。&quot;,
+        &quot;missing&quot;: &quot;三個模型均只報告 ablation 的單向準確率下降及連續恢復分數。行為與因果評估群組不同，不能相減推算介入後準確率。未報模型層級 CI，也未建立所有條件均能成功移轉的證據。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;符號任務的 200 個證據位置、當前遮蔽集合、逐一加入候選位置後的 scalar logit difference，以及 add-back 所需的 donor 輸入。&quot;,
+        &quot;output&quot;: &quot;Greedy Occlusion 選出的 50 個輸入位置、held-out masking shrink 與 add-back recovery。&quot;,
+        &quot;model&quot;: &quot;BF16 Pythia-410M 的文字輸入與輸出，僅使用 input-output queries。&quot;,
+        &quot;timing&quot;: &quot;先在 selection split 依 masking shrink 逐步選擇位置，再於 held-out split 評估 masking 與 add-back。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5.6、附錄 B.13–B.14，Algorithm 1、表 24（L362–365、L1014–1032、L1036–1051、L1069–1094、L1098–1103）。每種排列評估 8,775 個候選子集合。FRONT、BACK、INTERLEAVE、RANDOM 的 shrink/recovery 分別為 0.852/0.871、0.915/0.898、0.840/0.855、0.795/0.812。相同大小 random subsets 分別為 0.245/0.251、0.258/0.262、0.249/0.255、0.252/0.248。Add-back 未參與位置選擇，其 recovery 為不懲罰 overshoot 的有號比值。&quot;,
+        &quot;missing&quot;: &quot;此設定為輸入擾動保真度檢驗，未量測離散答案控制、生成結果或任務改善。其 recovery 定義也無法直接與 head patching 的 match 比較。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;固定 head 集合、不同介入位置與 replacement operators、配對輸入、隨機集合及交換高低計數標籤後重新執行的搜尋結果。&quot;,
+        &quot;output&quot;: &quot;LAST/SEQ、QK/OV、八種介入算子、局部搜尋、固定集合重用及 selection-matched null 的診斷結果。&quot;,
+        &quot;model&quot;: &quot;BF16 與 native FP32 Pythia-410M 的獨立驗證設定。&quot;,
+        &quot;timing&quot;: &quot;定位後執行作用位置、算子與重用檢驗。配對標籤交換實驗則重新執行完整選擇流程。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5.6–5.7、附錄 B.6–B.7、E.4–E.5、E.8–E.9、H，表 7、16、17、43、50（L350–388、L877–923、L1628–1649、L1698–1704、L1781–1788、L1823–1831、L2289–2318）。SEQ 的 shrink 為 0.001–0.059，match 為 −0.006 至 0.006。FP32 固定集合在 1,024 個登錄條件中有 960 個可評估，全部條件與可評估條件的雙門檻通過比例分別為 0.060、0.064。僅 RANDOM 符合配對標籤交換檢驗的取樣要求，99 次試驗的 observed raw utility 為 2.69，95% bootstrap CI [2.55, 2.80]，Holm-adjusted p = 0.01。&quot;,
+        &quot;missing&quot;: &quot;驗證結果支持指定條件下的定位效果與算子依賴性，未證明唯一或最小 circuit，也未補足離散輸出控制與任務改善的證據。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;BUC 已將內部歸因及因果讀數用於選擇實際介入的 heads，但雙向恢復僅量測 logit contrast。自然語言準確率下降只能證明單向破壞的影響，無法從彙總準確率推得逐例答案翻轉率。尚缺同一介入設定下的離散輸出控制、生成行為比率或任務改善證據。&quot;,
+    &quot;missing&quot;: [
+      &quot;E&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.02&quot;,
+        &quot;relation&quot;: &quot;前段讀數相符&quot;,
+        &quot;reason&quot;: &quot;§3.2 式 3.4–3.6 將各 attention head 的 residual write 投影至兩個答案 token 的 unembedding 差向量，以高低計數條件間的 direct logit attribution 差異篩選候選 heads。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.08&quot;,
+        &quot;relation&quot;: &quot;因果定位元件相符&quot;,
+        &quot;reason&quot;: &quot;§3.2–3.3 以單一及多個 heads 的 ablation、雙向 mean patching 量測指定行為的移除與恢復效果，再依聯合效果選擇集合。這些讀數直接參與定位，但後續實驗仍屬診斷。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.01&quot;,
+        &quot;relation&quot;: &quot;輸入擾動歸因元件相符&quot;,
+        &quot;reason&quot;: &quot;附錄 B.14 Algorithm 1 在現有遮蔽集合中逐一加入候選位置，依各位置引起的輸出變化選擇下一個位置，符合逐輸入元素的擾動歸因。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;BUC 依歸因差的絕對值排序，再依單一 head 的聯合介入分數縮小候選集合。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/iterative search / optimization&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;BUC 每輪重新評估加入候選 head 後的整組效果，Greedy Occlusion 則反覆評估擴充後的輸入位置集合。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/forward activation&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;§3.2 與附錄 E.2 的主要介入改變最後 prompt 位置的 head activation。FP32 實作在 attention output projection 前替換指定 channels，模型權重保持固定。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/ablate&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;將所選 heads 的輸出歸零，量測 count effect、斜率及自然語言準確率的下降。依 G10，單向破壞結果限作因果診斷。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/clamp / overwrite&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;Mean patching 以相反計數條件的 donor 平均 activation 覆寫指定 heads，分別評估兩個方向的恢復效果。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/input / context&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;Greedy Occlusion 在模型輸入端替換指定符號位置，並以 donor 輸入執行 add-back，評估輸出偏好差異。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Causal Localization of Evidence Effects in Transformers&quot;
+      },
+      {
+        &quot;line_start&quot;: 48,
+        &quot;line_end&quot;: 48,
+        &quot;quote&quot;: &quot;arXiv:2610.36524v1  [cs.CL]  27 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 83,
+        &quot;line_end&quot;: 83,
+        &quot;quote&quot;: &quot;y(x) = ℓT (w+ | x) − ℓT (w− | x). (3.1)&quot;
+      },
+      {
+        &quot;line_start&quot;: 105,
+        &quot;line_end&quot;: 105,
+        &quot;quote&quot;: &quot;si(x) = ⟨vi(x), d⟩, ∆si(r) = CbH ,bL r [si], (3.5)&quot;
+      },
+      {
+        &quot;line_start&quot;: 112,
+        &quot;line_end&quot;: 112,
+        &quot;quote&quot;: &quot;Ablation sets the selected writes to zero. Mean patching replaces each selected write by its mean over clean donors&quot;
+      },
+      {
+        &quot;line_start&quot;: 129,
+        &quot;line_end&quot;: 129,
+        &quot;quote&quot;: &quot;BUC ranks all heads by | c∆si(r)|, screens the attribution shortlist with single-head interventions, and runs forward greedy&quot;
+      },
+      {
+        &quot;line_start&quot;: 131,
+        &quot;line_end&quot;: 131,
+        &quot;quote&quot;: &quot;Qλ(H, r) = λ shrink(H, r) + (1 − λ) matchavg(H, r). (3.10)&quot;
+      },
+      {
+        &quot;line_start&quot;: 132,
+        &quot;line_end&quot;: 132,
+        &quot;quote&quot;: &quot;Each candidate is evaluated jointly with the current set, so its value can change as heads are added.&quot;
+      },
+      {
+        &quot;line_start&quot;: 230,
+        &quot;line_end&quot;: 230,
+        &quot;quote&quot;: &quot;Regime ∆r Size BUC shrink / mean match BUC HL match Random shrink / HL match&quot;
+      },
+      {
+        &quot;line_start&quot;: 231,
+        &quot;line_end&quot;: 231,
+        &quot;quote&quot;: &quot;FRONT 0.239 1 0.906 / 0.974 0.998 0.020 / 0.048&quot;
+      },
+      {
+        &quot;line_start&quot;: 232,
+        &quot;line_end&quot;: 232,
+        &quot;quote&quot;: &quot;BACK 1.965 12 0.655 / 0.759 0.765 0.043 / 0.075&quot;
+      },
+      {
+        &quot;line_start&quot;: 233,
+        &quot;line_end&quot;: 233,
+        &quot;quote&quot;: &quot;INTERLEAVE 1.659 3 0.916 / 0.914 0.937 0.061 / 0.051&quot;
+      },
+      {
+        &quot;line_start&quot;: 234,
+        &quot;line_end&quot;: 234,
+        &quot;quote&quot;: &quot;RANDOM 3.184±0.097 7±1 0.866±0.021/0.823±0.084 0.813 0.069 / 0.061&quot;
+      },
+      {
+        &quot;line_start&quot;: 256,
+        &quot;line_end&quot;: 256,
+        &quot;quote&quot;: &quot;BACK 0.655 / 0.759 0.704 / 0.648 1.285&quot;
+      },
+      {
+        &quot;line_start&quot;: 317,
+        &quot;line_end&quot;: 317,
+        &quot;quote&quot;: &quot;The intervention rows use equal budget k = 8. Accuracy drop is in percentage points.&quot;
+      },
+      {
+        &quot;line_start&quot;: 320,
+        &quot;line_end&quot;: 320,
+        &quot;quote&quot;: &quot;NL set → NL – – – 0.734 / 0.766 0.721 15.2&quot;
+      },
+      {
+        &quot;line_start&quot;: 321,
+        &quot;line_end&quot;: 321,
+        &quot;quote&quot;: &quot;CEA set → NL – – – 0.428 / 0.463 0.411 8.2&quot;
+      },
+      {
+        &quot;line_start&quot;: 322,
+        &quot;line_end&quot;: 322,
+        &quot;quote&quot;: &quot;Layer-matched random – – – 0.059 / 0.072 0.051 0.8&quot;
+      },
+      {
+        &quot;line_start&quot;: 339,
+        &quot;line_end&quot;: 339,
+        &quot;quote&quot;: &quot;Pythia-410M 0.752 0.566 0.541 0.401 0.442 0.520 11/12 1 7.4&quot;
+      },
+      {
+        &quot;line_start&quot;: 340,
+        &quot;line_end&quot;: 340,
+        &quot;quote&quot;: &quot;Pythia-1B 0.805 0.651 0.611 0.462 0.501 0.557 12/12 0 8.6&quot;
+      },
+      {
+        &quot;line_start&quot;: 341,
+        &quot;line_end&quot;: 341,
+        &quot;quote&quot;: &quot;GPT-2 0.681 0.458 0.414 0.306 0.348 0.438 9/12 3 4.9&quot;
+      },
+      {
+        &quot;line_start&quot;: 1076,
+        &quot;line_end&quot;: 1076,
+        &quot;quote&quot;: &quot;The add-back recovery score is not used to select S⋆(r).&quot;
+      },
+      {
+        &quot;line_start&quot;: 1099,
+        &quot;line_end&quot;: 1099,
+        &quot;quote&quot;: &quot;Regime r Subset family |S⋆(r)| BB shrink BB recovery Random shrink Random recovery&quot;
+      },
+      {
+        &quot;line_start&quot;: 1100,
+        &quot;line_end&quot;: 1100,
+        &quot;quote&quot;: &quot;FRONT Greedy Occlusion 50 0.852 0.871 0.245 0.251&quot;
+      },
+      {
+        &quot;line_start&quot;: 1101,
+        &quot;line_end&quot;: 1101,
+        &quot;quote&quot;: &quot;BACK Greedy Occlusion 50 0.915 0.898 0.258 0.262&quot;
+      },
+      {
+        &quot;line_start&quot;: 1340,
+        &quot;line_end&quot;: 1340,
+        &quot;quote&quot;: &quot;The restricted prediction is ba(x, q) = 1[ℓT (yes | x, q) &gt; ℓT (no | x, q)]&quot;
+      },
+      {
+        &quot;line_start&quot;: 1418,
+        &quot;line_end&quot;: 1418,
+        &quot;quote&quot;: &quot;Source set → target Base Acc. Ablated Acc. AccDrop Transfer ratio&quot;
+      },
+      {
+        &quot;line_start&quot;: 1419,
+        &quot;line_end&quot;: 1419,
+        &quot;quote&quot;: &quot;HNL → NL 0.772 0.620 15.2 1.000&quot;
+      },
+      {
+        &quot;line_start&quot;: 1420,
+        &quot;line_end&quot;: 1420,
+        &quot;quote&quot;: &quot;H yn CEA → NL 0.772 0.690 8.2 0.555&quot;
+      },
+      {
+        &quot;line_start&quot;: 1421,
+        &quot;line_end&quot;: 1421,
+        &quot;quote&quot;: &quot;Layer-matched random → NL 0.772 0.764 0.8 0.000&quot;
+      },
+      {
+        &quot;line_start&quot;: 1437,
+        &quot;line_end&quot;: 1437,
+        &quot;quote&quot;: &quot;The aggregate measurements do not identify which&quot;
+      },
+      {
+        &quot;line_start&quot;: 1438,
+        &quot;line_end&quot;: 1438,
+        &quot;quote&quot;: &quot;examples change predictions.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1553,
+        &quot;line_end&quot;: 1553,
+        &quot;quote&quot;: &quot;The native implementation intervenes on the selected channels of the concatenated head vector&quot;
+      },
+      {
+        &quot;line_start&quot;: 1587,
+        &quot;line_end&quot;: 1587,
+        &quot;quote&quot;: &quot;Evaluation scores are not used for head selection.&quot;
+      },
+      {
+        &quot;line_start&quot;: 2004,
+        &quot;line_end&quot;: 2004,
+        &quot;quote&quot;: &quot;Accuracy decreases of 7.4, 8.6, and 4.9 percentage points are paired differences on the causal cohort.&quot;
+      },
+      {
+        &quot;line_start&quot;: 2005,
+        &quot;line_end&quot;: 2005,
+        &quot;quote&quot;: &quot;those decreases from the accuracy means over three behavioral seeds does not produce matched-cohort ablated accuracies.&quot;
+      },
+      {
+        &quot;line_start&quot;: 2231,
+        &quot;line_end&quot;: 2231,
+        &quot;quote&quot;: &quot;both patching directions on the same set. Its scores include set interactions because interventions are evaluated jointly.&quot;
+      },
+      {
+        &quot;line_start&quot;: 2295,
+        &quot;line_end&quot;: 2295,
+        &quot;quote&quot;: &quot;BUC − sensitivity, RANDOM +0.039 [+0.015, +0.065]&quot;
+      },
+      {
+        &quot;line_start&quot;: 2303,
+        &quot;line_end&quot;: 2303,
+        &quot;quote&quot;: &quot;Observed raw null-test utility 2.69 [2.55, 2.80]&quot;
+      },
+      {
+        &quot;line_start&quot;: 2304,
+        &quot;line_end&quot;: 2304,
+        &quot;quote&quot;: &quot;Holm-adjusted permutation probability 0.01 –&quot;
+      },
+      {
+        &quot;line_start&quot;: 2325,
+        &quot;line_end&quot;: 2325,
+        &quot;quote&quot;: &quot;The BF16 tables supply execution means and standard deviations, not the prompt-pair bootstrap intervals&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文一致。arXiv v1 首次公開於 2026-10-27，符合年份門檻，未見正式出版資訊。BUC 以 direct logit attribution 篩選 attention heads，再依 ablation 與雙向 mean patching 的聯合效果決定集合。符號實驗及自然語言實驗的雙向 patching 均以 logit contrast 的恢復程度評估。自然語言實驗另有離散預測準確率，但只報告 ablation 造成的單向退化，未報告雙向 patching 的離散答案翻轉率、生成行為控制或任務改善。Greedy Occlusion 同樣只驗證輸入遮蔽與恢復對 logit contrast 的影響。依 G10、B01 及 U06，這些設定均屬因果診斷或保真度檢驗，記 criterion-2。論文提供可重用的歸因、因果定位、集合搜尋、介入算子與跨任務驗證方法，因此列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.36524v1&quot;,
+    &quot;source_sha256&quot;: &quot;cea6bc289363b07a2a8234f2ff5f810c98681a1def43443aafb8dede61564504&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2610.36524v1&quot;,
+    &quot;research_purpose&quot;: &quot;研究受控符號輸入能否定位影響 Transformer 證據判斷的 attention heads，並檢驗相同 heads 在不同計數、排列、答案詞彙、介入算子及自然語言任務中的因果影響與重用限制。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

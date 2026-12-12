@@ -2,8 +2,292 @@
   &quot;id&quot;: &quot;2610.33658&quot;,
   &quot;title&quot;: &quot;Power-of-Two Leaky Integrate-and-Fire Neurons for Event-Driven Vision-Language-Action Inference&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.33658&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.33658&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;PoT-LIF 的 signed power-of-two 事件編碼與殘差保留、Standard mode 與 Heartbeat 的時序配置、STE 微調、投影事件統計、算術能耗估計及 LIBERO 配對閉環控制評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;投影輸入、前一內部時間步的膜電位殘差、固定放電門檻與事件預算 T。&quot;,
+        &quot;output&quot;: &quot;帶正負號的 power-of-two 事件、更新後的殘差及累積投影結果。&quot;,
+        &quot;model&quot;: &quot;π0.5 的 SigLIP vision encoder、PaliGemma vision–language backbone 與 flow-matching action expert，共 26 個投影位置。&quot;,
+        &quot;timing&quot;: &quot;Standard mode 在每筆影像與提示輸入開始時重設狀態，跨網路內部時間步保留殘差。T = 1 為兩種模式共用的單步設定，T = 2 使用跨層時序並平均 velocity-field readout。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1、§4.1、§5.2、圖 1–2、表 1、表 5（L201–263、L300–305、L371–414、L449–462、L708–723）。Standard mode 在 T = 1、2 的 LIBERO 整體成功率分別為 96.90%、96.35%，相對原始 continuous activation 的 96.70% 分別為 +0.20、−0.35 個百分點。相同微調預算的 continuous control 為 96.25%。&quot;,
+        &quot;missing&quot;: &quot;膜電位與殘差直接參與固定神經元 recurrence，未提供獨立診斷訊號以決定介入對象或強度。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;單次投影的激活向量、固定門檻 2⁻¹⁶、λ = 1 與事件預算 T。&quot;,
+        &quot;output&quot;: &quot;局部累積的離散事件表示及其加權投影。殘差歸零、無事件發出或預算耗盡時結束局部計算。&quot;,
+        &quot;model&quot;: &quot;π0.5 的 Heartbeat 投影算子，保留原有 token 排列、residual connections 與 KV cache 組織。&quot;,
+        &quot;timing&quot;: &quot;每次投影呼叫只注入一次輸入，在投影內進行最多 T 次事件擷取，呼叫結束後重設局部狀態。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2–3.3、§4.1、§5.2–5.3、圖 1–2、表 1（L264–305、L310–358、L383–414、L449–486）。Heartbeat 預設 T = 2 的整體成功率為 97.25%，T = 4 為 96.90%，相對原始 continuous activation 的 96.70% 分別為 +0.55、+0.20 個百分點。T = 2 的 Long-Horizon 成功率為 94.2%，原始對照為 92.4%。&quot;,
+        &quot;missing&quot;: &quot;局部停止條件屬固定數值編碼程序。原文未提出依獨立內部統計決定各投影是否執行、事件預算或門檻的控制器。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;預訓練 π0.5 checkpoint、訓練樣本、事件重建值及預設的 STE。&quot;,
+        &quot;output&quot;: &quot;經微調的事件式 π0.5 policies，以及不同 surrogate 的比較結果。&quot;,
+        &quot;model&quot;: &quot;主要設定使用 BF16 weights，Heartbeat 主要設定使用 FP32 membrane state。T = 1 與主要 Heartbeat 使用 magnitude STE，Standard mode T = 2 使用固定 0.5 的局部增益。&quot;,
+        &quot;timing&quot;: &quot;訓練期共 5,000 次 optimizer updates，有效 batch size 為 256，前 1,000 次更新逐步引入 PoT-LIF。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5、附錄 C、E、表 2、表 6（L432–437、L648–660、L702–707、L724–768）。Heartbeat T = 4 的 identity STE 與 magnitude STE 分別從相同初始 checkpoint 微調，兩者在各自的 2,000 次配對評測中成功率均為 96.90%。表 1 的相同微調預算 continuous control 為 96.25%。&quot;,
+        &quot;missing&quot;: &quot;STE 為不連續事件算子的替代導數，逐步引入係數由訓練進度決定。未見獨立 interpretability readout 參與訓練決策或 loss 配置。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;26 個投影位置的輸入元素數、非零事件數、輸出寬度及八筆固定觀測，其中一筆為環境觀測、七筆為 demonstration frames。&quot;,
+        &quot;output&quot;: &quot;依輸出寬度加權的事件比例、SAC 運算數量、不同 T 的算術能耗估計及預設事件預算選擇。&quot;,
+        &quot;model&quot;: &quot;π0.5 的投影活動統計與 operation-level energy model，另比較 FP32 MAC 和 FP8 E4M3 基準。&quot;,
+        &quot;timing&quot;: &quot;離線分析投影活動與任務成功率，據此選定 Heartbeat 的共用預設 T = 2。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5.3、§6、§7、附錄 F、表 7（L468–515、L538–560、L580–589、L769–795）。以 2.271 × 10¹² 次 FP32 MAC 為參考，估計算術能耗為 10.45 J。T = 1 以 60.01% firing rate 推估為 1.36 J，降低 86.95%。Heartbeat T = 2、4 的加權事件比例為 1.900、3.480，估計分別為 4.31 J、7.90 J，降低 58.7%、24.4%。另一組 FP8 基準採 k = 4，T = 1、2 的投影算術能耗分別降低 59.54%、28.77%。圖 3 圖內標示 T = 2、2.0 pJ、降低 56.5%，與圖說的 T = 1、0.6001 pJ、降低 86.95% 不一致。T = 1 的數值採 §6 正文與表 7。上述結果均為模型估計，未量測完整硬體系統能耗。&quot;,
+        &quot;missing&quot;: &quot;活動統計用於既定設定的成本核算及整體超參數比較，未驗證由該統計驅動的非均勻預算配置或動態控制。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;LIBERO 的 Spatial、Object、Goal、LIBERO-10 四個 suites，共用初始狀態及配對推論雜訊的各模型設定。&quot;,
+        &quot;output&quot;: &quot;各 suite 與整體任務成功率、成功率百分點差異、配對 McNemar 檢定及 Holm 校正結果。&quot;,
+        &quot;model&quot;: &quot;原始 continuous-activation π0.5、相同微調預算的 continuous control、Standard mode 與 Heartbeat。&quot;,
+        &quot;timing&quot;: &quot;每個設定評估 2,000 次閉環 episodes，每個 suite 500 次。policy 預測 10 步 action chunks，每五個環境步重新規劃。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5.1–5.2、附錄 G、表 1、表 8（L441–467、L796–809、L830–866）。四個主要事件設定與原始 continuous control 比較後，Holm 校正的 p 值均為 1.000。Heartbeat T = 2 相對相同微調預算的 continuous control 為 97.25% 對 96.25%，差 +1.00 個百分點，未校正 p = 0.047，校正後 p = 0.141。結果未達校正後的顯著水準，亦未建立統計等效性。&quot;,
+        &quot;missing&quot;: &quot;已驗證實際控制任務結果，但環境重新觀測與動作規劃流程未使用符合 G03 的獨立解釋讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;固定 checkpoint、不同膜電位精度、權重精度及預設放電門檻。&quot;,
+        &quot;output&quot;: &quot;不同數值格式與門檻下的 LIBERO 成功率及敏感度分析。&quot;,
+        &quot;model&quot;: &quot;Heartbeat 的 BF16 membrane 變體、Standard mode T = 1 的 FP8 E4M3FN weights 變體，以及補充的 Heartbeat FP8/A24 設定。&quot;,
+        &quot;timing&quot;: &quot;附錄 I 在既有 checkpoint 上執行門檻及精度掃描，不另行微調。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 附錄 E、G、I、表 8–10（L765–768、L842、L882–914）。表 9 的 Heartbeat BF16 membrane 在 T = 2、門檻 2⁻¹⁶ 與 2⁻⁸ 時分別為 97.15%、97.05%，相對同 T 的 FP32 membrane 主設定 97.25% 分別為 −0.10、−0.20 個百分點。T = 4 兩種門檻均為 97.20%，相對主設定 96.90% 均為 +0.30 個百分點。表 10 的 FP8 weights 在門檻 2⁻¹⁶、2⁻⁸、2⁻⁴ 下分別為 97.25%、96.35%、97.05%，對照為 BF16 weights 的 96.90%。表 8 的 Heartbeat T = 4 FP8/A24 為 97.50%，原始 continuous control 為 96.70%，Holm 校正後 p = 0.704。&quot;,
+        &quot;missing&quot;: &quot;FP8 scale 由各張量的最大絕對值決定，依 G06 屬一般數值範圍統計。門檻與精度比較屬補充性敏感度實驗，未形成讀數驅動的選擇機制。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;四個主要設定均缺少獨立於原生事件編碼算子的 interpretability readout。事件統計已量測，但未形成依該統計調整不同位置或當下輸入之介入決策。現有任務成功率與能耗估計可驗證架構設定的效果，無法驗證合格讀數驅動的控制效果。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;pi&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;統計元件相近&quot;,
+        &quot;reason&quot;: &quot;§5.3 彙總投影位置的非零事件數量並依輸出寬度加權，屬可重用的內部活動統計。本文將其用於運算成本分析及固定事件預算比較，未以該統計獨立決定逐位置或逐輸入介入。§3 的逐元素膜電位運算另依 G06、T18 排除。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/threshold gate&quot;,
+        &quot;relation&quot;: &quot;操作形式相近&quot;,
+        &quot;reason&quot;: &quot;§3.1–3.2 以固定門檻判斷是否發出事件，並依殘差及事件預算決定局部計算是否結束。這些判斷是 PoT-LIF 原生編碼程序的一部分，未建立合格讀數驅動的獨立控制決策。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/forward activation&quot;,
+        &quot;label_zh&quot;: &quot;前向激活&quot;,
+        &quot;description_zh&quot;: &quot;推論期間直接改變模型前向計算中的激活值或連續中間表徵，包括對既有激活進行量化。&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;§4.1 將連續投影輸入近似為離散事件表示，直接影響投影的前向激活。原有 attention-score computation、softmax、normalization 及 KV cache 組織維持不變。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/quantize&quot;,
+        &quot;label_zh&quot;: &quot;量化&quot;,
+        &quot;description_zh&quot;: &quot;將模型權重或前向激活轉換為受限精度或離散數值表示。依實際寫入位置與階段區分部署前的權重量化及推論期間的激活量化。&quot;,
+        &quot;relation&quot;: &quot;操作相近&quot;,
+        &quot;reason&quot;: &quot;PoT-LIF 將連續激活編碼為有限次 signed power-of-two 事件的總和，可對照激活量化。事件格式、門檻及預算由架構設定指定，缺少合格讀數決定的量化配置。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/training-time activation operator&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;§5 與附錄 E 在微調的前向計算中逐步引入事件表示，反向傳播採用 STE。此訓練算子可重用，但未由獨立解釋讀數決定。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;view.04&quot;,
+        &quot;label_zh&quot;: &quot;模型壓縮與運算效率&quot;,
+        &quot;description_zh&quot;: &quot;涵蓋以減少模型儲存空間、運算量、記憶體需求或能耗為目的的研究。&quot;,
+        &quot;relation&quot;: &quot;研究目的相符&quot;,
+        &quot;reason&quot;: &quot;研究以降低 VLA 投影的算術成本並維持機器人任務成功率為目標。正式資格缺口為讀數來源，與 B06 效率門檻無關。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Power-of-Two Leaky Integrate-and-Fire Neurons for Event-Driven&quot;
+      },
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;Vision–Language–Action Inference&quot;
+      },
+      {
+        &quot;line_start&quot;: 45,
+        &quot;line_end&quot;: 45,
+        &quot;quote&quot;: &quot;arXiv:2610.33658v1  [cs.AI]  24 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 206,
+        &quot;line_end&quot;: 206,
+        &quot;quote&quot;: &quot;ut = It + λrt−1, (5)&quot;
+      },
+      {
+        &quot;line_start&quot;: 214,
+        &quot;line_end&quot;: 214,
+        &quot;quote&quot;: &quot;sgn(ut)2⌊log2 |ut|⌋, |ut|≥ θ and ut ̸= 0,&quot;
+      },
+      {
+        &quot;line_start&quot;: 238,
+        &quot;line_end&quot;: 238,
+        &quot;quote&quot;: &quot;rt = ut − st. (10)&quot;
+      },
+      {
+        &quot;line_start&quot;: 282,
+        &quot;line_end&quot;: 282,
+        &quot;quote&quot;: &quot;Execution stops when the residual becomes zero, when the emission gate produces no&quot;
+      },
+      {
+        &quot;line_start&quot;: 284,
+        &quot;line_end&quot;: 284,
+        &quot;quote&quot;: &quot;For a vector input, the recurrence is applied elementwise&quot;
+      },
+      {
+        &quot;line_start&quot;: 376,
+        &quot;line_end&quot;: 376,
+        &quot;quote&quot;: &quot;We incorporate PoT-LIF into 26 speciﬁc projection sites across six functional classes&quot;
+      },
+      {
+        &quot;line_start&quot;: 382,
+        &quot;line_end&quot;: 382,
+        &quot;quote&quot;: &quot;the velocity-ﬁeld readout. State does not carry into the next image-and-prompt input.&quot;
+      },
+      {
+        &quot;line_start&quot;: 407,
+        &quot;line_end&quot;: 407,
+        &quot;quote&quot;: &quot;At T = 1, standard mode and Heartbeat are equivalent under the evaluated design&quot;
+      },
+      {
+        &quot;line_start&quot;: 434,
+        &quot;line_end&quot;: 434,
+        &quot;quote&quot;: &quot;threshold θ = 2−16 and λ = 1. The forward pass uses signed power-of-two events&quot;
+      },
+      {
+        &quot;line_start&quot;: 435,
+        &quot;line_end&quot;: 435,
+        &quot;quote&quot;: &quot;backward pass uses a straight-through estimator (STE)&quot;
+      },
+      {
+        &quot;line_start&quot;: 443,
+        &quot;line_end&quot;: 443,
+        &quot;quote&quot;: &quot;tasks and 500 closed-loop episodes per suite, giving 2,000 episodes per conﬁguration.&quot;
+      },
+      {
+        &quot;line_start&quot;: 457,
+        &quot;line_end&quot;: 457,
+        &quot;quote&quot;: &quot;Continuous activation 98.8 98.6 97.0 92.4 96.70 –&quot;
+      },
+      {
+        &quot;line_start&quot;: 458,
+        &quot;line_end&quot;: 458,
+        &quot;quote&quot;: &quot;Continuous, matched budget 98.0 97.6 97.8 91.6 96.25 −0.45&quot;
+      },
+      {
+        &quot;line_start&quot;: 459,
+        &quot;line_end&quot;: 459,
+        &quot;quote&quot;: &quot;Standard mode T = 1 99.2 98.4 97.6 92.4 96.90 +0.20&quot;
+      },
+      {
+        &quot;line_start&quot;: 460,
+        &quot;line_end&quot;: 460,
+        &quot;quote&quot;: &quot;Standard mode T = 2 98.2 97.8 97.4 92.0 96.35 −0.35&quot;
+      },
+      {
+        &quot;line_start&quot;: 461,
+        &quot;line_end&quot;: 461,
+        &quot;quote&quot;: &quot;Heartbeat T = 2 99.2 97.4 98.2 94.2 97.25 +0.55&quot;
+      },
+      {
+        &quot;line_start&quot;: 462,
+        &quot;line_end&quot;: 462,
+        &quot;quote&quot;: &quot;Heartbeat T = 4 99.2 98.0 97.8 92.6 96.90 +0.20&quot;
+      },
+      {
+        &quot;line_start&quot;: 472,
+        &quot;line_end&quot;: 472,
+        &quot;quote&quot;: &quot;For the sampled workload, µ2 = 1.900 and µ4 = 3.480.&quot;
+      },
+      {
+        &quot;line_start&quot;: 480,
+        &quot;line_end&quot;: 480,
+        &quot;quote&quot;: &quot;We use T = 2 as the default Heartbeat setting because it combines 97.25% success with fewer&quot;
+      },
+      {
+        &quot;line_start&quot;: 481,
+        &quot;line_end&quot;: 481,
+        &quot;quote&quot;: &quot;event–weight operations than T = 4. The latter requires approximately 1.83 times as many SAC&quot;
+      },
+      {
+        &quot;line_start&quot;: 506,
+        &quot;line_end&quot;: 506,
+        &quot;quote&quot;: &quot;SAC operations and 1.36 J, corresponding to an 86.95% reduction.&quot;
+      },
+      {
+        &quot;line_start&quot;: 507,
+        &quot;line_end&quot;: 507,
+        &quot;quote&quot;: &quot;4.314 trillion SAC operations gives 4.31 J, corresponding to a 58.7% reduction.&quot;
+      },
+      {
+        &quot;line_start&quot;: 508,
+        &quot;line_end&quot;: 508,
+        &quot;quote&quot;: &quot;trillion SAC operations give 7.90 J, corresponding to a 24.4% reduction.&quot;
+      },
+      {
+        &quot;line_start&quot;: 560,
+        &quot;line_end&quot;: 560,
+        &quot;quote&quot;: &quot;hardware measurements or complete system energy.&quot;
+      },
+      {
+        &quot;line_start&quot;: 651,
+        &quot;line_end&quot;: 651,
+        &quot;quote&quot;: &quot;Heartbeat T = 4, identity STE identity surrogate 96.90&quot;
+      },
+      {
+        &quot;line_start&quot;: 652,
+        &quot;line_end&quot;: 652,
+        &quot;quote&quot;: &quot;Heartbeat T = 4, magnitude STE magnitude surrogate 96.90&quot;
+      },
+      {
+        &quot;line_start&quot;: 766,
+        &quot;line_end&quot;: 766,
+        &quot;quote&quot;: &quot;power-of-two scale with exponent e = ⌈log2(max |W |/448)⌉ and round-to-nearest-even conversion.&quot;
+      },
+      {
+        &quot;line_start&quot;: 809,
+        &quot;line_end&quot;: 809,
+        &quot;quote&quot;: &quot;0.05 level; this does not establish statistical equivalence.&quot;
+      },
+      {
+        &quot;line_start&quot;: 844,
+        &quot;line_end&quot;: 844,
+        &quot;quote&quot;: &quot;F1 Heartbeat T = 2 main 96.70 97.25 +0.55 40 51 0.294 1.000&quot;
+      },
+      {
+        &quot;line_start&quot;: 865,
+        &quot;line_end&quot;: 865,
+        &quot;quote&quot;: &quot;F2 Heartbeat T = 2 main 96.25 97.25 +1.00 36 56 0.047 0.141&quot;
+      },
+      {
+        &quot;line_start&quot;: 913,
+        &quot;line_end&quot;: 913,
+        &quot;quote&quot;: &quot;checkpoint results describe sensitivity to the tested thresholds and numerical formats.&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致，arXiv:2610.33658v1 首次公開於 2026 年 10 月 24 日，符合年份門檻。所附原文未確認正式出版資訊。§3–5 的 Standard mode（T = 1、2）與 Heartbeat（T = 2、4）均以固定的 PoT-LIF recurrence 逐元素編碼激活值。膜電位、事件振幅、殘差更新及局部停止條件均屬架構內建的數值運算，依 G06、T18 不構成獨立 interpretability readout。§5.3 的事件統計與任務成功率用於比較預設事件預算，未據此對不同投影位置或輸入配置不同預算。訓練期的 STE 與附錄的精度、門檻設定亦未引入合格讀數。雖然 LIBERO 實驗實際量測閉環機器人控制成果，但缺少 G03 所要求的合格內部讀數。依 criterion-1 不立正式列。事件編碼、投影運算、事件統計與配對評測均具可重用價值，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.33658v1&quot;,
+    &quot;source_sha256&quot;: &quot;3f12a1f21b502762a8d891ec198c8e1f827fcb84d0971107c711590401f679c6&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2610.33658v1&quot;,
+    &quot;research_purpose&quot;: &quot;研究如何將 event-driven spiking computation 整合至預訓練 π0.5 的視覺、視覺語言及動作投影，在維持機器人閉環操作成功率的同時降低投影算術能耗，並比較不同事件預算、時序配置與數值精度的影響。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

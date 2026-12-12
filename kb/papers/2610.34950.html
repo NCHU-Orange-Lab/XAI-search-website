@@ -2,8 +2,233 @@
   &quot;id&quot;: &quot;2610.34950&quot;,
   &quot;title&quot;: &quot;MINT: Mitigating Structural Inconsistency via Attentive Message Passing for Financial Anomaly Detection&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.34950&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.34950&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;MINT 的雙向交易圖結構重加權、discrepancy-aware attentive message passing、PU learning，以及三個金融交易資料集的分類評測與 RealFT 元件消融。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;有向交易 multigraph 的帳戶總數、各方向鄰居數與帳戶配對的交易次數。&quot;,
+        &quot;output&quot;: &quot;分別對流入與流出關係計算 LIF、GTR 及其乘積，形成 structural edge signal。&quot;,
+        &quot;model&quot;: &quot;MINT 的金融交易圖 GNN，作用於鄰居訊息的 attention 計算。&quot;,
+        &quot;timing&quot;: &quot;依輸入交易圖計算結構統計，於各層 message passing 使用。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1／CIKM ’26 §3.1 式（1）–（3）、§3.2 式（5）（L154–186、L198–205）。§4.3 表 3（L326–333）顯示 RealFT 完整模型的 F1、AUPRC、AUROC 依序為 70.13、76.94、95.37，同時移除 LIF 與 GTR 後為 68.42、74.15、93.85。單獨移除 LIF 為 67.85、78.86、95.64，單獨移除 GTR 為 63.04、78.10、95.59。單項移除均降低 F1，但 AUPRC 與 AUROC 均高於完整模型，不能據此認定每項統計都改善所有指標。&quot;,
+        &quot;missing&quot;: &quot;LIF 與 GTR 直接由外部交易圖計算，缺少模型內部的合格讀數。消融驗證的是輸入結構特徵對分類的貢獻。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;各層目標節點與流入、流出鄰居的隱藏表徵，以及對應的 structural edge signal。&quot;,
+        &quot;output&quot;: &quot;節點表徵差異向量、學得的鄰居 attention 權重、方向別聚合特徵及下一層節點表徵。&quot;,
+        &quot;model&quot;: &quot;四層 MINT GNN，包含鄰居 attention 與自身、流入、流出三路表徵的 attention 聚合。&quot;,
+        &quot;timing&quot;: &quot;訓練與推論的逐層前向計算。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1／CIKM ’26 §3.2 式（4）–（8）（L187–225）、§4.1（L295–297）、§4.3 表 3（L326–329）。RealFT 完整模型 AUPRC 為 76.94，移除流出路徑後為 36.90，移除流入路徑後為 49.43。對應 F1 分別為 70.13、38.14、44.68，AUROC 分別為 95.37、88.02、87.56。&quot;,
+        &quot;missing&quot;: &quot;式（4）的差異向量經學得的權重映射產生 attention 分數。未提供獨立的固定內部診斷分數直接加入控制分數，亦未單獨驗證此差異讀數的決策作用。移除整條方向路徑同時改變聚合架構，無法分離讀數的效果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;已確認的異常節點、未標記節點、最終 MLP 分類機率及估計的異常類別先驗。&quot;,
+        &quot;output&quot;: &quot;以先驗加權未標記節點正負 cross-entropy 的 PU learning objective，以及訓練後的帳戶異常機率。&quot;,
+        &quot;model&quot;: &quot;MINT GNN 與最終 MLP 分類器。&quot;,
+        &quot;timing&quot;: &quot;訓練期間計算 loss，驗證階段調整分類門檻及 PU 先驗。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1／CIKM ’26 §3.3 式（9）（L226–240）、§4.1（L291–298）。RealFT 使用完整標註，AMLSim 與 Elliptic 保留 30% 已確認異常節點作為已知正例，另記載保留 10% 用於門檻及 PU 先驗調整。表 2 報告採用此目標的完整模型結果。&quot;,
+        &quot;missing&quot;: &quot;PU 先驗與最終分類機率未提供合格內部讀數。表 3 沒有獨立移除 PU learning 或替換先驗來源的對照，無法單獨估計此訓練目標的效果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;RealFT、AMLSim、Elliptic 的交易圖及節點標記，與七個基線和 MINT 的分類結果。&quot;,
+        &quot;output&quot;: &quot;F1、AUPRC、AUROC 的五次獨立試驗平均值與標準差，主要指標為 AUPRC。&quot;,
+        &quot;model&quot;: &quot;MINT、GCN、GAT、GraphSAGE、SEC-GFD、FRAUDRE、ConsisGAD、DIAM。&quot;,
+        &quot;timing&quot;: &quot;模型訓練完成後進行跨資料集分類與排序評測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1／CIKM ’26 §4.1–4.2、表 1–2（L241–273、L277–287、L299–316）。依表 2 的百分制，RealFT 的 MINT AUPRC 為 76.94±1.25，DIAM 為 61.76±6.74，相差 15.18 個百分點。Elliptic 的 MINT 為 55.30±4.39，DIAM 為 38.73±0.60，相差 16.57 個百分點。AMLSim 的 MINT 為 87.03±2.27，低於 GraphSAGE 的 87.82±0.55。三個資料集的異常率依序按表 1 的 RealFT、Elliptic、AMLSim 為 0.056%、0.520%、5.060%。&quot;,
+        &quot;missing&quot;: &quot;完整模型已有量化任務結果，但跨架構比較無法確認合格內部讀數驅動介入所產生的獨立效果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;RealFT 與 Elliptic 的初始節點特徵及 MINT 訓練後的節點 embedding。&quot;,
+        &quot;output&quot;: &quot;t-SNE 視覺化及異常節點與未標記節點分布的定性比較。&quot;,
+        &quot;model&quot;: &quot;MINT 的節點表徵與事後 t-SNE 分析。&quot;,
+        &quot;timing&quot;: &quot;訓練完成後的表徵分析。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1／CIKM ’26 圖 3、§4.4（L334–339、L345–353）。作者觀察到 MINT 的異常節點表徵較集中且較容易與其他節點區分。&quot;,
+        &quot;missing&quot;: &quot;未將 t-SNE 結果用於決定模型介入，也未量測依該分析回寫後的分類效果。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;主要設定已驗證分類效果，但缺少合格的 interpretability readout 及其獨立驅動的介入決策。交易圖統計來自輸入資料，節點差異向量則經任務端到端學得的 attention 函數處理。表 3 未獨立替換或移除內部表徵差異讀數以驗證其決策作用，圖 3 的分析結果亦未回寫模型。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;pi&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;部分相近，未達正式定義&quot;,
+        &quot;reason&quot;: &quot;§3.2 式（4）計算目標節點與鄰居的隱藏表徵差異，但式（5）將差異向量交由可學習的線性映射與 LeakyReLU 打分。直接加入 attention 分數的另一項是外部交易圖統計。依 G06、G07，這項內建運算不足以構成獨立的 read.10。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/attention&quot;,
+        &quot;relation&quot;: &quot;作用位置相近&quot;,
+        &quot;reason&quot;: &quot;§3.2 式（5）以節點差異與交易統計形成鄰居 attention 權重，式（7）再整合自身、流入及流出三類表徵。這些是原生前向計算，未建立合格讀數驅動的額外寫入。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/scale / mask / reweight&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.1–3.2 依交易結構訊號及學得的 attention 權重調整鄰居訊息的相對貢獻，可重用其重加權操作。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/loss term&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;§3.3 式（9）以類別先驗調整未標記節點的正負 cross-entropy 項。先驗來自驗證設定，沒有合格內部讀數決定 loss。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;MINT: Mitigating Structural Inconsistency via Attentive Message&quot;
+      },
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;Passing for Financial Anomaly Detection&quot;
+      },
+      {
+        &quot;line_start&quot;: 51,
+        &quot;line_end&quot;: 51,
+        &quot;quote&quot;: &quot;formation and Knowledge Management (CIKM ’26), November 07–11, 2026,&quot;
+      },
+      {
+        &quot;line_start&quot;: 60,
+        &quot;line_end&quot;: 60,
+        &quot;quote&quot;: &quot;https://doi.org/10.1145/3799682.3839912&quot;
+      },
+      {
+        &quot;line_start&quot;: 96,
+        &quot;line_end&quot;: 96,
+        &quot;quote&quot;: &quot;arXiv:2610.34950v1  [cs.LG]  26 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 160,
+        &quot;line_end&quot;: 160,
+        &quot;quote&quot;: &quot;tensity of each transaction by factoring in two topological statistics,&quot;
+      },
+      {
+        &quot;line_start&quot;: 181,
+        &quot;line_end&quot;: 181,
+        &quot;quote&quot;: &quot;denotes the transaction count from node 𝑢 to node 𝑣&quot;
+      },
+      {
+        &quot;line_start&quot;: 195,
+        &quot;line_end&quot;: 195,
+        &quot;quote&quot;: &quot;d(𝑙,𝑟) 𝑣,𝑢 = tanh(h(𝑙) 𝑣 − h(𝑙,𝑟) 𝑢 ), (4)&quot;
+      },
+      {
+        &quot;line_start&quot;: 202,
+        &quot;line_end&quot;: 202,
+        &quot;quote&quot;: &quot;LeakyReLU(a⊤d(𝑙,𝑟) 𝑣,𝑢 )+𝜆𝑒𝑤(𝑟) 𝑢,𝑣&quot;
+      },
+      {
+        &quot;line_start&quot;: 210,
+        &quot;line_end&quot;: 210,
+        &quot;quote&quot;: &quot;where a denotes a learnable weight vector, 𝜆𝑒 is a learnable scaling&quot;
+      },
+      {
+        &quot;line_start&quot;: 227,
+        &quot;line_end&quot;: 227,
+        &quot;quote&quot;: &quot;To derive the illicit probability 𝑠𝑣 , we project the final embedding&quot;
+      },
+      {
+        &quot;line_start&quot;: 232,
+        &quot;line_end&quot;: 232,
+        &quot;quote&quot;: &quot;false-negative bias by approximating the expected risk via a prior&quot;
+      },
+      {
+        &quot;line_start&quot;: 260,
+        &quot;line_end&quot;: 260,
+        &quot;quote&quot;: &quot;and F1-score [4, 9], with all reported metrics averaged over five&quot;
+      },
+      {
+        &quot;line_start&quot;: 277,
+        &quot;line_end&quot;: 277,
+        &quot;quote&quot;: &quot;Table 2: Performance comparison across three datasets. Results are reported as mean± standard deviation.&quot;
+      },
+      {
+        &quot;line_start&quot;: 278,
+        &quot;line_end&quot;: 278,
+        &quot;quote&quot;: &quot;RealFT AMLSim Elliptic&quot;
+      },
+      {
+        &quot;line_start&quot;: 279,
+        &quot;line_end&quot;: 279,
+        &quot;quote&quot;: &quot;Method F1 AUPRC AUROC F1 AUPRC AUROC F1 AUPRC AUROC&quot;
+      },
+      {
+        &quot;line_start&quot;: 282,
+        &quot;line_end&quot;: 282,
+        &quot;quote&quot;: &quot;GraphSAGE 49.41±2.04 51.03±1.25 86.10±0.78 80.81±1.62 87.82±0.55 93.68±0.29 35.76±1.76 30.69±1.21 91.84±0.15&quot;
+      },
+      {
+        &quot;line_start&quot;: 286,
+        &quot;line_end&quot;: 286,
+        &quot;quote&quot;: &quot;DIAM 58.15±5.61 61.76±6.74 92.14±1.48 79.60±0.67 84.25±2.32 92.34±0.86 40.65±1.17 38.73±0.60 92.14±0.80&quot;
+      },
+      {
+        &quot;line_start&quot;: 287,
+        &quot;line_end&quot;: 287,
+        &quot;quote&quot;: &quot;MINT 70.13±2.02 76.94±1.25 95.37±0.36 80.34±1.14 87.03±2.27 93.29±0.34 56.90±2.81 55.30±4.39 97.14±0.46&quot;
+      },
+      {
+        &quot;line_start&quot;: 294,
+        &quot;line_end&quot;: 294,
+        &quot;quote&quot;: &quot;out for threshold and PU-prior tuning.&quot;
+      },
+      {
+        &quot;line_start&quot;: 326,
+        &quot;line_end&quot;: 326,
+        &quot;quote&quot;: &quot;Table 3: Ablation study of MINT on the RealFT dataset.&quot;
+      },
+      {
+        &quot;line_start&quot;: 328,
+        &quot;line_end&quot;: 328,
+        &quot;quote&quot;: &quot;MINT – 70.13 76.94 95.37&quot;
+      },
+      {
+        &quot;line_start&quot;: 329,
+        &quot;line_end&quot;: 329,
+        &quot;quote&quot;: &quot;Direction w/o Outgoing 38.14 36.90 88.02 w/o Incoming 44.68 49.43 87.56&quot;
+      },
+      {
+        &quot;line_start&quot;: 331,
+        &quot;line_end&quot;: 331,
+        &quot;quote&quot;: &quot;w/o LIF 67.85 78.86 95.64&quot;
+      },
+      {
+        &quot;line_start&quot;: 332,
+        &quot;line_end&quot;: 332,
+        &quot;quote&quot;: &quot;w/o GTR 63.04 78.10 95.59&quot;
+      },
+      {
+        &quot;line_start&quot;: 333,
+        &quot;line_end&quot;: 333,
+        &quot;quote&quot;: &quot;w/o LIF+GTR 68.42 74.15 93.85&quot;
+      },
+      {
+        &quot;line_start&quot;: 346,
+        &quot;line_end&quot;: 346,
+        &quot;quote&quot;: &quot;Figure 3 compares initial features and MINT embeddings via t-SNE.&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文一致。首頁確認 arXiv:2610.34950v1 首次公開於 2026-10-26，正式發表於 CIKM ’26，DOI 為 10.1145/3799682.3839912，符合年份門檻。§3.1 的 LIF 與 GTR 取自輸入交易圖的交易次數及鄰居數。§3.2 將節點表徵差異向量送入可學習的 attention 打分函數，再與交易圖統計結合，屬架構內建的 message passing。依 G06、G07，沒有獨立的內部診斷或選擇決策，亦未驗證固定內部統計量對決策的獨立作用。§3.3 的 PU learning 使用最終分類機率與調整後的類別先驗，未引入合格內部讀數。圖 3 的 t-SNE 僅供事後分析。全篇依 criterion-1 不立正式列，保留可重用的圖結構重加權、表徵差異聚合、PU learning 與實驗對照元件。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.34950&quot;,
+    &quot;source_sha256&quot;: &quot;7ffcc8c1e2abe27bb4e0843384eaccc428f8c88c6d9995616173bf5018a36354&quot;,
+    &quot;source_version&quot;: &quot;sha256:7ffcc8c1e2abe27bb4e0843384eaccc428f8c88c6d9995616173bf5018a36354&quot;,
+    &quot;research_purpose&quot;: &quot;改善金融交易網路的異常帳戶偵測，降低交易樞紐與結構不一致對圖表徵學習的影響，並在已確認異常帳戶標籤稀少時提升分類與排序表現。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

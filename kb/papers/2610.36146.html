@@ -2,8 +2,369 @@
   &quot;id&quot;: &quot;2610.36146&quot;,
   &quot;title&quot;: &quot;From Structural Feedback to Prompt Policies: Learning Faithful Text-to-Image Prompt Editors&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.36146&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.36146&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;StruPO 的 scene graph 校準、結構條件式 prompt 編輯、image-grounded reward、environment-aware GRPO、DAAM attention 診斷，以及跨生成模型與人工偏好的評測方法。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;原始英文 prompt、由 language parser 建立的初始 scene graph，以及凍結 T2I generator 依原始 prompt 產生的一張校準影像。&quot;,
+        &quot;output&quot;: &quot;保留核心物件與核心關係，依 GLIP 偵測結果篩選輔助物件，依 BLIP 的 Yes 機率大於 0.5 篩選輔助關係。物件及關係參數保留帶有屬性的完整片語。&quot;,
+        &quot;model&quot;: &quot;DSE、GLIP-T、BLIP-base，預設生成模型為 Stable Diffusion v1.5。&quot;,
+        &quot;timing&quot;: &quot;訓練及推論時，在編輯策略執行前建立校準後的 scene graph。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1、§4.3、表 4、附錄 G.9 表 25（L245–267、L469–482、L1619–1631）。Lexica 的完整方法 SGR 為 80.74%，w/o DSE 為 73.69%，相差 7.05 個百分點。表 25 的乾淨校準圖、輕度雜訊、中度雜訊、純文字策略及未校準圖的 SGR 依序為 80.7%、79.8%、77.9%、75.3%、73.7%。&quot;,
+        &quot;missing&quot;: &quot;校準訊號來自外部模型對完成影像的判斷。scene graph 的語義結構源於輸入解析，缺少由受控生成模型內部狀態產生的合格讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;72K 筆 Lexica 最佳化 prompt，每筆衍生 semantic skeleton 與 GPT-4o 改寫版本，形成 144K 筆輸入與目標配對。&quot;,
+        &quot;output&quot;: &quot;依 greedy token alignment 建立刪除、重排及插入的監督目標，產生經 SFT 初始化的編輯策略。&quot;,
+        &quot;model&quot;: &quot;由 BART-base 初始化的文字編輯器及兩層 GCN，搭配凍結 CLIP ViT-L/14。&quot;,
+        &quot;timing&quot;: &quot;RL 前的資料建構與 SFT 階段，執行 56K 次更新，約 50 epochs。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2、§4.1、附錄 A.1–A.3、附錄 C.2 表 6（L306–309、L353–366、L788–811、L1073–1089）。表 4 的 w/o RL 設定在 Lexica 取得 AES∆ 0.57、OR 89.52%、RR 58.55%、SGR 74.04%。&quot;,
+        &quot;missing&quot;: &quot;監督目標由既有文字配對與 token alignment 建立，未以合格內部讀數決定資料內容或編輯標籤。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;校準後的物件及關係限制、每個 prompt 的四個編輯 rollout，以及每個 rollout 的三張生成影像。&quot;,
+        &quot;output&quot;: &quot;將 GLIP、BLIP 的 grounding confidence 經 clipped-log 轉換後組成結構 reward，與 aesthetic reward、CLIP reward 分別按 0.6、1、5 加權。每個 rollout 先平均三張影像的 reward，再進行群組正規化及 GRPO 更新。&quot;,
+        &quot;model&quot;: &quot;更新 GCN 與 BART-base 編輯策略。Stable Diffusion v1.5、GLIP-T、BLIP-base、CLIP ViT-L/14 及 aesthetic predictor 均凍結。&quot;,
+        &quot;timing&quot;: &quot;SFT 後的 on-policy RL 階段，使用 24K 筆 prompt、6K 次 optimizer 更新。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2、§4.1、§4.3、Algorithm 1、表 4、表 6–7（L310–350、L361–369、L473–487、L829–852、L1064–1096）。完整方法的 Lexica SGR 為 80.74%，w/o RL 為 74.04%，w/o rcon 為 75.14%。移除結構 reward 後 AES∆ 從 0.63 升至 0.68，SGR 降低 5.60 個百分點。附錄 G.5 表 21（L1537–1557）的 CLIP-free training 仍使用 GLIP／BLIP 結構評分，SGR 為 79.8±0.39%，完整方法為 80.74±0.21%，誤差為三個訓練 seeds 的標準差。&quot;,
+        &quot;missing&quot;: &quot;依 G05，現成外部模型對生成影像提供的 reward 不構成合格讀數。CLIP-free 變體仍保留外部 grounding 評分。原文另於 L1797–1800 明示未公開 clipped-log 的數值下限及截斷常數，限制完整重現。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;凍結 CLIP 產生的文字 token 特徵，以及由兩層 GCN 處理的校準 scene graph 特徵。&quot;,
+        &quot;output&quot;: &quot;MHE 串接文字與圖特徵，EAG 依序預測刪除、重排及插入動作，產生可重用的離散 prompt，提供給凍結 T2I generator。&quot;,
+        &quot;model&quot;: &quot;MHE、EAG、BART-base、GCN。生成模型包含 Stable Diffusion v1.5、v1.4、v2.1 與 FLUX.1-dev。&quot;,
+        &quot;timing&quot;: &quot;推論時先完成一次校準，再執行一次編輯策略。從原始 prompt 到最終影像共需兩次 T2I rendering。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1、§4.2–4.3、表 1–2、表 4、附錄 G.7 表 23（L268–301、L393–432、L469–487、L1592–1608）。Lexica 的完整方法 RR 為 69.64%，Rephrase (GPT-3.5) 為 61.68%，相差 7.96 個百分點。w/o MHE 與 w/o EAG 的 SGR 分別為 75.33% 與 73.68%，完整方法為 80.74%。未重新訓練即轉用 FLUX.1-dev 時，StruPO 的 RR 為 62.43%，Promptist 為 53.41%。表 23 的三組配對 seed 清單比較中，StruPO 的 SGR 為 80.67±0.19%，三輪 GPT-4o-SG-Iter 為 78.82±0.20%，誤差為標準差。&quot;,
+        &quot;missing&quot;: &quot;GCN 與編輯策略以任務監督及影像 reward 學習，原始特徵串接未形成獨立的 interpretability readout。依 G07，編輯動作本身屬 learned controller 的輸出。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;原始與編輯後 prompt 對應的 diffusion attention，以及 scene graph 中的物件文字。&quot;,
+        &quot;output&quot;: &quot;使用 DAAM 顯示 token-level attention 的空間分布，供比較編輯前後的物件定位。&quot;,
+        &quot;model&quot;: &quot;T2I diffusion 模型的內部 attention 與 DAAM 視覺化工具。&quot;,
+        &quot;timing&quot;: &quot;完成 prompt 編輯後的事後分析。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 附錄 E.2、圖 8（L1310–1314、L1326–1327）提供 Lexica 案例的定性 attention 對照，作者描述編輯後物件 attention 更集中。&quot;,
+        &quot;missing&quot;: &quot;未以 DAAM attention 選擇編輯動作或調整模型，也未量測由該 attention 驅動介入的資料集層級生成效果。依 G10、G11 僅保留診斷元件。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;可檢視的中間編輯紀錄，以及使用者可能指定的物件片語保留限制。&quot;,
+        &quot;output&quot;: &quot;呈現刪除、重排及插入紀錄的互動原型，支援描述物件保留限制的介面設計。&quot;,
+        &quot;model&quot;: &quot;StruPO 編輯器與使用者介面原型。&quot;,
+        &quot;timing&quot;: &quot;附錄展示的編輯檢視及解碼前限制設定。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 附錄 F.1–F.2、圖 9–10（L1333–1339、L1373–1376、L1383–1399）呈現互動原型及兩個編輯案例，並記錄語序與重複修飾詞問題。作者明示未另報 usability study。&quot;,
+        &quot;missing&quot;: &quot;缺少真人依模型讀數修改編輯策略或輸入後，實際改善生成結果的量化證據。主要人工偏好實驗屬結果評估，未回寫模型。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Lexica、DiffusionDB、COCO 各 2,000 筆互斥測試 prompt，搭配各方法的 matched-seed 生成影像及人工配對判斷。&quot;,
+        &quot;output&quot;: &quot;AES∆、OR、RR、SGR、Gemini-VQA、TIFA、VQAScore、ImageReward，以及人工美感與語義一致性的勝／平／負比例。&quot;,
+        &quot;model&quot;: &quot;四種凍結 T2I generator、外部自動評估模型及 15 位人工評分者。&quot;,
+        &quot;timing&quot;: &quot;訓練完成後進行生成、跨模型遷移、消融與人工評測。一般自動指標先平均每筆 prompt 的三張配對影像。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.1–4.3、表 1–3、附錄 D.2 表 9–10、附錄 E.1 表 13、附錄 G.2 表 17（L357–381、L393–438、L450–467、L1203–1231、L1282–1291、L1444–1481）。StruPO 在 Lexica、DiffusionDB、COCO 的 SGR 分別為 80.74%、79.22%、78.94%，AES∆ 分別為 0.63、0.91、1.02。COCO 的 VisualPrompter SGR 為 83.26%，AES∆ 為 −0.36。Lexica 對 Promptist 的人工一致性勝／平／負為 36%／37%／27%，COCO 對 VisualPrompter 則為 31%／33%／36%。Lexica 的 TIFA、VQAScore、ImageReward 分別為 0.789、0.763、0.804，Promptist 為 0.736、0.711、0.751。輸入長度至少 40 tokens 時，完整方法 SGR 為 69.28%，低於 SFT-only 的 70.64%。&quot;,
+        &quot;missing&quot;: &quot;已驗證完整方法對交付影像的效果及部分負結果。這些評測未證明有合格模型內部讀數驅動 StruPO 的決策。Gemini-VQA 與人工評分均未參與主方法控制。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;相同 Lexica 測試 prompt 下的 StruPO、DPOK 與 Attend-and-Excite 生成結果及運算成本。&quot;,
+        &quot;output&quot;: &quot;比較 prompt 編輯、diffusion 參數更新及 attention／latent 介入的生成品質與運算需求。&quot;,
+        &quot;model&quot;: &quot;Stable Diffusion v1.5、DPOK、Attend-and-Excite、StruPO。&quot;,
+        &quot;timing&quot;: &quot;附錄的跨方法比較，Attend-and-Excite 依既有方法的官方推論設定執行。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 附錄 D.1、附錄 G.6 表 22（L1181–1185、L1558–1584）。StruPO、DPOK、Attend-and-Excite 的 RR 分別為 69.64%、64.7%、66.3%，SGR 分別為 80.74%、77.6%、79.1%，TIFA 分別為 0.789、0.762、0.787。StruPO 與 DPOK 的 RL 預算均為 100 GPU-hours，StruPO 另需 80 GPU-hours 的 SFT。&quot;,
+        &quot;missing&quot;: &quot;Attend-and-Excite 的 attention 介入屬既有比較基線。依 G11 與 T12，該附錄對照無法替 StruPO 建立正式讀數迴路。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;主要方法已驗證 prompt 改寫及其生成效果，但決策依據為輸入文字解析結果、外部模型對完成影像的評分，以及端到端學得的編輯策略。缺少同系統模型內部的合格讀數實際驅動訓練或推論介入。具內部讀數性質的 DAAM attention 未參與編輯決策，互動原型亦缺資料集層級的介入結果。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;pi&quot;,
+      &quot;U&quot;,
+      &quot;E&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;read.13&quot;,
+        &quot;relation&quot;: &quot;表示形式相近，讀數來源不符&quot;,
+        &quot;reason&quot;: &quot;§3.1 的 scene graph 明確表示物件、屬性及關係，但由輸入文字解析及外部影像驗證建立，未由受控生成模型內建的 concept bottleneck 或 prototype 層讀出。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.11&quot;,
+        &quot;relation&quot;: &quot;用途相近，讀數來源不符&quot;,
+        &quot;reason&quot;: &quot;§3.2 保留 grounding confidence 並進行平滑轉換。該信心來自凍結的 GLIP 與 BLIP 對完成影像的評分，依 G05、G08 不屬由受控模型中間狀態估計的輸出不確定性。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;僅事後診斷元件相符&quot;,
+        &quot;reason&quot;: &quot;附錄 E.2、圖 8 顯示 diffusion 模型內部的 token-level attention。這些 attention 僅用於比較編輯前後的定性差異，未決定後續編輯。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/threshold gate&quot;,
+        &quot;relation&quot;: &quot;決策操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.1 的 DSE 對輔助關係使用 BLIP 的 Yes 機率門檻 0.5，核心關係另依保留規則處理。門檻控制可重用，但其輸入屬外部驗證分數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/becomes objective&quot;,
+        &quot;relation&quot;: &quot;決策操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.2 與 Algorithm 1 將結構一致性、影像美感及整體圖文一致性分數合成 reward，再用於 GRPO 更新。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/reward / preference signal&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;結構評分直接進入訓練 reward，經多張影像平均與群組正規化形成 advantage，對應訓練目標的作用位置。依 G05，現成外部評分器仍無法提供正式收錄所需的讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/input / context&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;§3.1 的 EAG 產生改寫後的離散 prompt，直接改變凍結 T2I generator 接收的文字輸入。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/re-prompt&quot;,
+        &quot;relation&quot;: &quot;介入操作相符&quot;,
+        &quot;reason&quot;: &quot;推論時在校準後執行一次編輯策略，依序刪除、重排及插入 token，再將新文字提供給生成模型。此操作可對照 mech.07，但缺少合格讀數。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;From Structural Feedback to Prompt Policies:&quot;
+      },
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;Learning Faithful Text-to-Image Prompt Editors&quot;
+      },
+      {
+        &quot;line_start&quot;: 44,
+        &quot;line_end&quot;: 44,
+        &quot;quote&quot;: &quot;40th Conference on Neural Information Processing Systems (NeurIPS 2026).&quot;
+      },
+      {
+        &quot;line_start&quot;: 45,
+        &quot;line_end&quot;: 45,
+        &quot;quote&quot;: &quot;arXiv:2610.36146v1  [cs.AI]  26 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 246,
+        &quot;line_end&quot;: 246,
+        &quot;quote&quot;: &quot;A language parser first produces a coarse graph&quot;
+      },
+      {
+        &quot;line_start&quot;: 250,
+        &quot;line_end&quot;: 250,
+        &quot;quote&quot;: &quot;DSE uses one image ix ∼ g(x) to help identify ambiguous parser outputs.&quot;
+      },
+      {
+        &quot;line_start&quot;: 257,
+        &quot;line_end&quot;: 257,
+        &quot;quote&quot;: &quot;Object grounding uses GLIP [26].&quot;
+      },
+      {
+        &quot;line_start&quot;: 262,
+        &quot;line_end&quot;: 262,
+        &quot;quote&quot;: &quot;PV (Yes | qv , γv ix ) &gt; 0.5&quot;
+      },
+      {
+        &quot;line_start&quot;: 273,
+        &quot;line_end&quot;: 273,
+        &quot;quote&quot;: &quot;concatenated representation f (x, Gx) = ftext(x) ⊕ fgraph(Gx).&quot;
+      },
+      {
+        &quot;line_start&quot;: 277,
+        &quot;line_end&quot;: 277,
+        &quot;quote&quot;: &quot;EAG predicts a compositional edit sequence from f (x, Gx).&quot;
+      },
+      {
+        &quot;line_start&quot;: 297,
+        &quot;line_end&quot;: 297,
+        &quot;quote&quot;: &quot;The complete action is a = (δ, ρ, τ ).&quot;
+      },
+      {
+        &quot;line_start&quot;: 306,
+        &quot;line_end&quot;: 306,
+        &quot;quote&quot;: &quot;token alignment yields a target edit&quot;
+      },
+      {
+        &quot;line_start&quot;: 330,
+        &quot;line_end&quot;: 330,
+        &quot;quote&quot;: &quot;GLIP supplies object-phrase confidence and BLIP verifies relation-specific crops&quot;
+      },
+      {
+        &quot;line_start&quot;: 333,
+        &quot;line_end&quot;: 333,
+        &quot;quote&quot;: &quot;The final reward is rx,y = α1rcon x,y + α2raes x,y + α3rCLIP x,y&quot;
+      },
+      {
+        &quot;line_start&quot;: 338,
+        &quot;line_end&quot;: 338,
+        &quot;quote&quot;: &quot;we average environment samples before group normalization.&quot;
+      },
+      {
+        &quot;line_start&quot;: 365,
+        &quot;line_end&quot;: 365,
+        &quot;quote&quot;: &quot;generator remain frozen, and only the GCN and editing policy are updated.&quot;
+      },
+      {
+        &quot;line_start&quot;: 374,
+        &quot;line_end&quot;: 374,
+        &quot;quote&quot;: &quot;reporting object recall (OR), relation recall (RR), and SGR = (OR + RR)/2.&quot;
+      },
+      {
+        &quot;line_start&quot;: 397,
+        &quot;line_end&quot;: 397,
+        &quot;quote&quot;: &quot;Lexica: In-domain DiffusionDB: In-domain COCO: Out-of-domain&quot;
+      },
+      {
+        &quot;line_start&quot;: 402,
+        &quot;line_end&quot;: 402,
+        &quot;quote&quot;: &quot;VisualPrompter 0.62 90.26 53.49 71.88 79.2 0.33 83.11 23.43 53.27 -0.36 90.50 76.01 83.26&quot;
+      },
+      {
+        &quot;line_start&quot;: 404,
+        &quot;line_end&quot;: 404,
+        &quot;quote&quot;: &quot;Rephrase (GPT-3.5) 0.43 89.82 61.68 75.74 78.4&quot;
+      },
+      {
+        &quot;line_start&quot;: 407,
+        &quot;line_end&quot;: 407,
+        &quot;quote&quot;: &quot;StruPO (Ours) 0.63 91.84 69.64 80.74 82.4 0.91 92.94 65.49 79.22 1.02 91.28 66.59 78.94&quot;
+      },
+      {
+        &quot;line_start&quot;: 421,
+        &quot;line_end&quot;: 421,
+        &quot;quote&quot;: &quot;Promptist .47 89.75 60.64 75.19 .34 87.75 59.57 73.66 .88 90.17 53.41 71.79&quot;
+      },
+      {
+        &quot;line_start&quot;: 427,
+        &quot;line_end&quot;: 427,
+        &quot;quote&quot;: &quot;StruPO (Ours) .68 89.18 61.82 75.50 .46 89.14 61.57 75.36 1.14 91.41 62.43 76.92&quot;
+      },
+      {
+        &quot;line_start&quot;: 473,
+        &quot;line_end&quot;: 473,
+        &quot;quote&quot;: &quot;StruPO ✓ ✓ ✓ .63 91.84 69.64 80.74&quot;
+      },
+      {
+        &quot;line_start&quot;: 474,
+        &quot;line_end&quot;: 474,
+        &quot;quote&quot;: &quot;w/o DSE ✗ ✓ ✓ .64 89.24 58.14 73.69&quot;
+      },
+      {
+        &quot;line_start&quot;: 475,
+        &quot;line_end&quot;: 475,
+        &quot;quote&quot;: &quot;w/o MHE ✓ ✗ ✓ .65 89.25 61.41 75.33&quot;
+      },
+      {
+        &quot;line_start&quot;: 476,
+        &quot;line_end&quot;: 476,
+        &quot;quote&quot;: &quot;w/o EAG ✓ ✓ ✗ .57 88.92 58.44 73.68&quot;
+      },
+      {
+        &quot;line_start&quot;: 477,
+        &quot;line_end&quot;: 477,
+        &quot;quote&quot;: &quot;w/o RL ✓ ✓ ✓ .57 89.52 58.55 74.04&quot;
+      },
+      {
+        &quot;line_start&quot;: 478,
+        &quot;line_end&quot;: 478,
+        &quot;quote&quot;: &quot;w/o rcon ✓ ✓ ✓ .68 89.19 61.08 75.14&quot;
+      },
+      {
+        &quot;line_start&quot;: 848,
+        &quot;line_end&quot;: 848,
+        &quot;quote&quot;: &quot;Update θ by ascending the minibatch-averaged clipped GRPO objective with KL and&quot;
+      },
+      {
+        &quot;line_start&quot;: 1065,
+        &quot;line_end&quot;: 1065,
+        &quot;quote&quot;: &quot;During training, the T2I generator, GLIP, BLIP, CLIP, and all reward models are frozen&quot;
+      },
+      {
+        &quot;line_start&quot;: 1211,
+        &quot;line_end&quot;: 1211,
+        &quot;quote&quot;: &quot;Lexica Promptist 54/22/24 36/37/27&quot;
+      },
+      {
+        &quot;line_start&quot;: 1218,
+        &quot;line_end&quot;: 1218,
+        &quot;quote&quot;: &quot;VisualPrompter 71/14/15 31/33/36&quot;
+      },
+      {
+        &quot;line_start&quot;: 1289,
+        &quot;line_end&quot;: 1289,
+        &quot;quote&quot;: &quot;0.27/71.43/70.64 versus 0.16/61.90/69.28&quot;
+      },
+      {
+        &quot;line_start&quot;: 1311,
+        &quot;line_end&quot;: 1311,
+        &quot;quote&quot;: &quot;we visualize token-level diffusion attention with DAAM6 before and after&quot;
+      },
+      {
+        &quot;line_start&quot;: 1313,
+        &quot;line_end&quot;: 1313,
+        &quot;quote&quot;: &quot;These qualitative maps illustrate token-level&quot;
+      },
+      {
+        &quot;line_start&quot;: 1338,
+        &quot;line_end&quot;: 1338,
+        &quot;quote&quot;: &quot;The prototype illustrates an interaction design; no separate usability study is&quot;
+      },
+      {
+        &quot;line_start&quot;: 1448,
+        &quot;line_end&quot;: 1448,
+        &quot;quote&quot;: &quot;Gemini is not used in training, model selection, or reward construction.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1468,
+        &quot;line_end&quot;: 1468,
+        &quot;quote&quot;: &quot;StruPO .789 .763 .804&quot;
+      },
+      {
+        &quot;line_start&quot;: 1552,
+        &quot;line_end&quot;: 1552,
+        &quot;quote&quot;: &quot;CLIP-free training .59 ± .033 91.4 ± .34 68.4 ± .62 79.8 ± .39 .781 ± .008 81.7 ± .41&quot;
+      },
+      {
+        &quot;line_start&quot;: 1580,
+        &quot;line_end&quot;: 1580,
+        &quot;quote&quot;: &quot;Attend-and-Excite .31 91.7 66.3 79.1 .787&quot;
+      },
+      {
+        &quot;line_start&quot;: 1595,
+        &quot;line_end&quot;: 1595,
+        &quot;quote&quot;: &quot;renders, one DSE calibration (one GLIP pass plus relation-wise BLIP verification), and one policy&quot;
+      },
+      {
+        &quot;line_start&quot;: 1603,
+        &quot;line_end&quot;: 1603,
+        &quot;quote&quot;: &quot;GPT-4o-SG-Iter .61 ± .02 91.08 ± .16 66.55 ± .32 78.82 ± .20 81.6 ± .2&quot;
+      },
+      {
+        &quot;line_start&quot;: 1604,
+        &quot;line_end&quot;: 1604,
+        &quot;quote&quot;: &quot;StruPO .63 ± .02 91.82 ± .15 69.51 ± .29 80.67 ± .19 82.3 ± .2&quot;
+      },
+      {
+        &quot;line_start&quot;: 1679,
+        &quot;line_end&quot;: 1679,
+        &quot;quote&quot;: &quot;StruPO Yes Yes Yes No Yes&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。arXiv:2610.36146v1 首次公開於 2026-10-26，首頁另標示 NeurIPS 2026，符合年份門檻。StruPO 的 DSE 以外部 GLIP-T 與 BLIP-base 評估生成完成的校準影像，據以篩選由輸入文字解析出的 scene graph。訓練時亦以這些現成模型對生成影像的評分、外部 aesthetic predictor 與 CLIP 分數構成 reward。依 G05、G08，這些訊號不構成合格的 interpretability readout。MHE 將文字與圖特徵串接後交由學得的 EAG 預測編輯動作，未另以合格內部讀數決定介入，亦符合 G07 的 learned controller 分界。附錄 E.2 的 DAAM attention 僅供事後視覺化，附錄 F.1 的互動介面未提供人工介入成效，附錄 G.6 的 Attend-and-Excite 僅為既有比較基線。依 G11 與排除優先順序，整篇記 criterion-1。研究提供可重用的結構回饋、prompt 編輯、reward 設計與完整生成評測，因此列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.36146v1&quot;,
+    &quot;source_sha256&quot;: &quot;02369c39b2cda03ce089059bccdfc60f52b3147d8b0d3bdf6f09307126b21458&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2610.36146v1&quot;,
+    &quot;research_purpose&quot;: &quot;訓練可重用的 text-to-image prompt editor，在改善影像美感的同時保留使用者指定的物件、屬性與關係，並評估結構回饋、跨生成模型遷移及一次編輯相對於反覆改寫的品質與成本。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.13.html">查有 read.13 · 模型架構內建的概念或原型 的正式 loop</a></p><p><a href="../class-read.11.html">查有 read.11 · 由內部訊號估計不確定性 的正式 loop</a></p></main></html>

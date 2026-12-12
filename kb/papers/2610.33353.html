@@ -2,8 +2,326 @@
   &quot;id&quot;: &quot;2610.33353&quot;,
   &quot;title&quot;: &quot;Detecting Temporal Concepts in Video Transformers via a No-False-Positives Test&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.33353&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.33353&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;以受控合成影片和 within-video covariance 辨識 temporal features 的 NFP test、依統計顯著性選取 SAE features、residual stream 的 span erasure、SAE feature amplification 與 clamping，以及合成表徵和 SSv2 分類對照評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;3000 部各含 16 個影格的合成球體運動影片、球心所在 token 的 post-MLP residual stream activation，以及 speed、vx、vy、|a|、direction 五種 temporal concept profiles。&quot;,
+        &quot;output&quot;: &quot;每個方向與各 temporal concept 的 within-video covariance、跨影片 one-sample t-test 結果，以及通過 Bonferroni 門檻 p &lt; 0.05/D 的非靜態方向集合。&quot;,
+        &quot;model&quot;: &quot;VideoMAE 預訓練版與 SSv2 微調版、V-JEPA2、TimeSformer，以及逐影格處理的 DINOv2 負對照。使用原始 representation axes 與各模型的 SAE features。&quot;,
+        &quot;timing&quot;: &quot;離線分析凍結模型的內部表徵。SAE 使用各模型在 4000 部 SSv2 訓練影片上的 activation 訓練，再於合成影片上執行 NFP test。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3–5、表 1、附錄 B.2、F–I（L141–152、L179–214、L218–236、L287–339、L932–938、L1327–1455）。表 1 的最終層 axes 與 SAE 入選數分別為 VideoMAE finetuned 707/768、109/6144，VideoMAE 540/768、172/6144，V-JEPA2 294/1024、62/8192，TimeSformer 426/768、13/6144，DINOv2 0/768、0/6144。對跨兩個影格的 tubelet，實驗以平均 concept profile 計算 8 個有效時間步。&quot;,
+        &quot;missing&quot;: &quot;原始 axes 的結果僅用於診斷，未據此介入並驗證任務改善。NFP 可以辨識非靜態性，但無法確認方向專門編碼哪一種 temporal concept，亦可能漏檢。未入選的特徵不能一概認定為靜態特徵。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;具有已知 temporal、static、position-dependent 子空間及雜訊的 768 維合成表徵、不同 temporal projection fraction 的測試方向，以及在合成表徵上訓練的 SAE。&quot;,
+        &quot;output&quot;: &quot;NFP 檢出率、被標記與未標記 SAE features 在已知子空間上的 ProjFrac，以及非正交 temporal directions 下的穩健性結果。&quot;,
+        &quot;model&quot;: &quot;合成 representation space 與包含 6144 個 dictionary elements 的 SAE。&quot;,
+        &quot;timing&quot;: &quot;離線讀數驗證，獨立於真實影片模型的 SSv2 介入。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §6、表 2–3、附錄 J、L、表 12–14（L374–384、L389–448、L1531–1570、L1716–1734）。表 2 在 β² = 0 時標記 0/200，在 β² = 10⁻⁵ 時為 2/20，在 β² = 6.3 × 10⁻⁵ 時為 20/20。表 3 的 8 個入選與 6136 個未入選 SAE features，其 temporal ProjFrac 平均值分別為 0.582、0.003，random baseline 為 0.007。表 14 在 c = 0.25、0.5 時分別標記 17、20 個特徵，兩組均無入選特徵的 ProjFrac 低於 0.05。&quot;,
+        &quot;missing&quot;: &quot;此設定驗證讀數能否辨識預先植入的 temporal content，沒有以該讀數改變被評估模型的任務輸出。合成表徵的檢出率亦不能直接當作真實模型的檢出率。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;各模型經 NFP 選出的 temporal SAE decoder columns，及 SSv2 驗證影片的當下 token activation。&quot;,
+        &quot;output&quot;: &quot;由入選方向建立正交投影矩陣，將每個 token 的 activation 改為 x − Px，並測量 SSv2 全類別分類準確率。&quot;,
+        &quot;model&quot;: &quot;VideoMAE finetuned 第 11 層、V-JEPA2 第 23 層、TimeSformer 第 10 層的 residual stream。TimeSformer 第 11 層僅 CLS token 參與下游分類，因此介入使用第 10 層的 16 個特徵，與表 1 第 11 層的 13 個特徵分開記錄。&quot;,
+        &quot;timing&quot;: &quot;離線選定特徵與子空間，推論時依各輸入當下的 activation 執行 projection removal。未報告介入後重新選取方向。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §7、表 4、附錄 G 表 8 及附錄 M（L449–480、L1372–1383、L1743–1750）。SSv2 每類 10 部影片，共 1740 部。依未介入、Identified、Intermediate、Low Static、Random 的順序，VideoMAE finetuned 移除 109 個特徵時的 all-class accuracy 為 0.629、0.572、0.595、0.602、0.602，V-JEPA2 移除 62 個時為 0.681、0.578、0.558、0.540、0.562，TimeSformer 移除 16 個時為 0.495、0.460、0.437、0.455、0.490。Random 從所有未入選特徵抽取並取 3 個 seeds 的平均。Low Static 要求全部 temporal concepts 的 |t| &lt; 2。&quot;,
+        &quot;missing&quot;: &quot;正文已實作讀數驅動的介入，且量到實際分類結果，但實驗目的為單向破壞以檢驗特徵重要性。依 G10、B01，缺正式收錄要求的改善或可控性證據。不同模型對 temporal 與非 temporal 特徵移除的反應亦不一致。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;NFP 選出的 temporal SAE features、同數量的 Low Static 或 Random features，以及 SSv2 影片的 SAE activation。&quot;,
+        &quot;output&quot;: &quot;放大指定 SAE features 的 activation，經 decoder 並加回 reconstruction error 後，取得全類別分類結果。&quot;,
+        &quot;model&quot;: &quot;VideoMAE finetuned、V-JEPA2、TimeSformer 第 10 層，分別使用 109、62、16 個選定特徵。&quot;,
+        &quot;timing&quot;: &quot;推論時執行 feature amplification，未介入時加回 reconstruction error 可恢復原始預測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 附錄 M、M.1、表 15（L1751–1759、L1769–1786）。α = 3，SSv2 每類隨機取 10 部影片，共 1740 部。依 Baseline、Identified、Low Static、Random 順序，VideoMAE finetuned 的 all-class accuracy 為 0.629、0.634、0.631、0.627，V-JEPA2 為 0.681、0.678、0.680、0.675，TimeSformer 為 0.495、0.494、0.489、0.495。VideoMAE finetuned 相較未介入基準增加 0.005，即 0.5 個百分點。作者認為這些變化可能落在雜訊範圍內。&quot;,
+        &quot;missing&quot;: &quot;此設定已有下游任務量測，但僅見於附錄，依 T12、G11 未達正文主要比較條件。原文未提供足以確認微幅改善超出雜訊的證據。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;NFP 選出的 temporal SAE decoder directions、等數量的隨機未入選方向，以及 SSv2 的 35 組 kinematic pairs。&quot;,
+        &quot;output&quot;: &quot;執行 span erasure 後的 binary accuracy 變化，以及 temporal 與 random 兩種移除條件的差值。&quot;,
+        &quot;model&quot;: &quot;VideoMAE finetuned、V-JEPA2、TimeSformer 第 10 層。每組類別只保留配對的兩個 pre-softmax logits 進行二分類。&quot;,
+        &quot;timing&quot;: &quot;推論時套用與正文 §7 相同的 projection removal，再進行配對分類評測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 附錄 M.2、表 16（L1790–1825）。每類 10 部驗證影片，每對 20 部。依 Baseline、Δtemporal、Δrnd、Excess 順序，VideoMAE finetuned 為 0.954、−0.021、−0.009、−0.012，V-JEPA2 為 0.951、−0.017、−0.022、+0.005，TimeSformer 為 0.914、−0.011、−0.001、−0.010。Δ 為介入後準確率減去基準準確率，Δrnd 取 3 個 seeds 的平均，Excess 為 Δtemporal − Δrnd。&quot;,
+        &quot;missing&quot;: &quot;此設定屬附錄的補充因果診斷。作者未觀察到明顯的分類退化或 temporal 相對 random 的額外影響，亦未驗證任務改善或定向輸出控制。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;逐一選取的 temporal SAE feature、等數量 Low Static 對照特徵，以及 10 組人工挑選與 10 組隨機抽取的 SSv2 類別配對。&quot;,
+        &quot;output&quot;: &quot;逐特徵 clamping 後的 174 類 top-1 翻轉率、rank-based rate，以及 top-1 flip rate 達 0.5 的 feature–pair 組合數。&quot;,
+        &quot;model&quot;: &quot;VideoMAE finetuned、V-JEPA2、TimeSformer 第 10 層的 SAE 與下游分類器。&quot;,
+        &quot;timing&quot;: &quot;推論時逐一將特徵 activation 固定為 ±150，經 decoder 並加回 reconstruction error 後讀取分類結果。每對使用 24 部影片，兩類各 12 部。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 附錄 M.3、M.5、表 17–21（L1826–1882、L1904–1934）。表 17 的 VideoMAE finetuned feat00250 在 spin continue/stop 配對的 top-1 flip rate 為 0.67，rank-based rate 為 1.00。表 19 依人工挑選 Identified、人工挑選 Low Static、隨機配對 Identified、隨機配對 Low Static 順序，達門檻的 feature–pair 組合數在 VideoMAE finetuned 為 4、0、2、0，V-JEPA2 為 3、3、2、1，TimeSformer 為 3、1、0、3。表 18 顯示 TimeSformer 的隨機配對 Identified 最高翻轉率為 0.46。&quot;,
+        &quot;missing&quot;: &quot;此設定已量到離散 top-1 預測翻轉，具 G10 所述可控性證據，但量化結果僅在附錄，依 T12、G11 不另立正式列。原文取兩種 clamp 正負號及兩個目標類別選擇中的最大翻轉率，未分別報告各方向的完整翻轉率。Low Static 對照同樣出現 flippers，限制了 temporal 特徵具有特殊控制能力的推論。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;正文主要介入僅檢驗移除特徵造成的能力退化，缺符合 G10 的任務改善或輸出可控性主實驗。附錄 M.1 有微幅改善但作者認為可能落在雜訊範圍內。附錄 M.3 有離散 top-1 翻轉率，但未成為正文主要比較，且報告的是跨 clamp 正負號及目標類別選擇的最大翻轉率，不能據此推定各方向均有相同控制效果。&quot;,
+    &quot;missing&quot;: [
+      &quot;E&quot;,
+      &quot;scope&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.07&quot;,
+        &quot;relation&quot;: &quot;相符&quot;,
+        &quot;reason&quot;: &quot;§4、§7 使用 SAE dictionary features 作為被檢驗及選取的對象，並以選中特徵的 decoder columns 定義移除子空間。依被打分對象優先規則，SAE 介入的讀數對應 read.07。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;相符&quot;,
+        &quot;reason&quot;: &quot;§3–5 對原始 representation axes 的 activation 計算 within-video covariance，再跨影片進行 one-sample t-test。此統計亦用於替 SAE features 打分，於 SAE 設定屬次要讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§4 依 Bonferroni 校正後的顯著性條件選出 temporal features，§7 以該集合決定移除的子空間。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/forward activation&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§7 直接修改各 token 的 residual stream activation，SAE 僅提供方向。附錄 M 的其他介入則經 SAE 轉換後回寫模型 activation，均對應 mech.05。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/projection removal&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§7 將當下 activation 在選定 SAE decoder columns 所張成子空間上的正交投影移除。正文將此操作用於因果診斷。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/scale / mask / reweight&quot;,
+        &quot;relation&quot;: &quot;僅附錄操作相符&quot;,
+        &quot;reason&quot;: &quot;附錄 M.1 放大選定 SAE features 的 activation，表 15 報告分類準確率及非 temporal 對照。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/clamp / overwrite&quot;,
+        &quot;relation&quot;: &quot;僅附錄操作相符&quot;,
+        &quot;reason&quot;: &quot;附錄 M.3 將單一 SAE feature 的 activation 固定為指定值，表 17–19 量測配對類別的 top-1 翻轉及其對照。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;DETECTING TEMPORAL CONCEPTS IN VIDEO&quot;
+      },
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;TRANSFORMERS VIA A NO-FALSE-POSITIVES TEST&quot;
+      },
+      {
+        &quot;line_start&quot;: 53,
+        &quot;line_end&quot;: 53,
+        &quot;quote&quot;: &quot;arXiv:2610.33353v1  [cs.CV]  23 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 271,
+        &quot;line_end&quot;: 271,
+        &quot;quote&quot;: &quot;The test detects non-static features, not specific temporal concepts.&quot;
+      },
+      {
+        &quot;line_start&quot;: 297,
+        &quot;line_end&quot;: 297,
+        &quot;quote&quot;: &quot;We render N = 3000 videos using Kubric/Blender&quot;
+      },
+      {
+        &quot;line_start&quot;: 309,
+        &quot;line_end&quot;: 309,
+        &quot;quote&quot;: &quot;within-video covariance with each temporal concept profile.&quot;
+      },
+      {
+        &quot;line_start&quot;: 312,
+        &quot;line_end&quot;: 312,
+        &quot;quote&quot;: &quot;Direction w is flagged as temporal for τk only if p &lt; α/D&quot;
+      },
+      {
+        &quot;line_start&quot;: 316,
+        &quot;line_end&quot;: 316,
+        &quot;quote&quot;: &quot;we train standard L1-penalized ReLU SAEs on the&quot;
+      },
+      {
+        &quot;line_start&quot;: 326,
+        &quot;line_end&quot;: 326,
+        &quot;quote&quot;: &quot;VideoMAE finetuned 768 axes 352 359 151 496 89 707 92.1 6144 SAE 66 39 33 19 4 109 1.77&quot;
+      },
+      {
+        &quot;line_start&quot;: 330,
+        &quot;line_end&quot;: 330,
+        &quot;quote&quot;: &quot;DINOv2 768 axes 0 0 0 0 0 0 0.0 6144 SAE 0 0 0 0 0 0 0.0&quot;
+      },
+      {
+        &quot;line_start&quot;: 433,
+        &quot;line_end&quot;: 433,
+        &quot;quote&quot;: &quot;temporal Wτ (5) 0.582 0.003 0.007&quot;
+      },
+      {
+        &quot;line_start&quot;: 452,
+        &quot;line_end&quot;: 452,
+        &quot;quote&quot;: &quot;erasure seeks to show that erasing the flagged span destroys a model’s ability to perform on tem-&quot;
+      },
+      {
+        &quot;line_start&quot;: 453,
+        &quot;line_end&quot;: 453,
+        &quot;quote&quot;: &quot;We build the orthogonal projector P = QQ⊤ onto the span of flagged&quot;
+      },
+      {
+        &quot;line_start&quot;: 455,
+        &quot;line_end&quot;: 455,
+        &quot;quote&quot;: &quot;ken’s layer activation x by x − P x on SSv2 validation videos.&quot;
+      },
+      {
+        &quot;line_start&quot;: 456,
+        &quot;line_end&quot;: 456,
+        &quot;quote&quot;: &quot;the SAE is used only to supply the erased directions.&quot;
+      },
+      {
+        &quot;line_start&quot;: 457,
+        &quot;line_end&quot;: 457,
+        &quot;quote&quot;: &quot;We test on 10 videos for each SSv2 class, for a total of n = 1740.&quot;
+      },
+      {
+        &quot;line_start&quot;: 458,
+        &quot;line_end&quot;: 458,
+        &quot;quote&quot;: &quot;Model Feature Count Baseline Identified Intermediate Low Static Random&quot;
+      },
+      {
+        &quot;line_start&quot;: 459,
+        &quot;line_end&quot;: 459,
+        &quot;quote&quot;: &quot;VideoMAE finetuned 109 0.629 0.572 0.595 0.602 0.602&quot;
+      },
+      {
+        &quot;line_start&quot;: 460,
+        &quot;line_end&quot;: 460,
+        &quot;quote&quot;: &quot;V-JEPA2 62 0.681 0.578 0.558 0.540 0.562&quot;
+      },
+      {
+        &quot;line_start&quot;: 461,
+        &quot;line_end&quot;: 461,
+        &quot;quote&quot;: &quot;TimeSformer 16 0.495 0.460 0.437 0.455 0.490&quot;
+      },
+      {
+        &quot;line_start&quot;: 462,
+        &quot;line_end&quot;: 462,
+        &quot;quote&quot;: &quot;Table 4: Columns show all-class accuracy. Baseline: no features erased.&quot;
+      },
+      {
+        &quot;line_start&quot;: 466,
+        &quot;line_end&quot;: 466,
+        &quot;quote&quot;: &quot;from all non-flagged features including non-valid features, performance averaged across 3 seeds.&quot;
+      },
+      {
+        &quot;line_start&quot;: 468,
+        &quot;line_end&quot;: 468,
+        &quot;quote&quot;: &quot;TimeSformer SAE features are drawn from layer 10, not layer 11&quot;
+      },
+      {
+        &quot;line_start&quot;: 486,
+        &quot;line_end&quot;: 486,
+        &quot;quote&quot;: &quot;video models as more important for temporally demanding tasks compared to non-temporal features.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1770,
+        &quot;line_end&quot;: 1770,
+        &quot;quote&quot;: &quot;We first perform amplification on the SAE feature activation value fi → αfi with α &gt; 1 for all&quot;
+      },
+      {
+        &quot;line_start&quot;: 1774,
+        &quot;line_end&quot;: 1774,
+        &quot;quote&quot;: &quot;VideoMAE finetuned 109 0.629 0.634 0.631 0.627&quot;
+      },
+      {
+        &quot;line_start&quot;: 1775,
+        &quot;line_end&quot;: 1775,
+        &quot;quote&quot;: &quot;V-JEPA2 62 0.681 0.678 0.680 0.675&quot;
+      },
+      {
+        &quot;line_start&quot;: 1776,
+        &quot;line_end&quot;: 1776,
+        &quot;quote&quot;: &quot;TimeSformer L10 16 0.495 0.494 0.489 0.495&quot;
+      },
+      {
+        &quot;line_start&quot;: 1777,
+        &quot;line_end&quot;: 1777,
+        &quot;quote&quot;: &quot;Table 15: Performance at amplification α = 3. Columns show all-class accuracy.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1785,
+        &quot;line_end&quot;: 1785,
+        &quot;quote&quot;: &quot;We acknowledge that these changes compared to the baseline are likely within noise&quot;
+      },
+      {
+        &quot;line_start&quot;: 1791,
+        &quot;line_end&quot;: 1791,
+        &quot;quote&quot;: &quot;VideoMAE finetuned 109 0.954 −0.021 −0.009 −0.012&quot;
+      },
+      {
+        &quot;line_start&quot;: 1815,
+        &quot;line_end&quot;: 1815,
+        &quot;quote&quot;: &quot;of identified features, and ∆rnd as the mean change over the three random seeds.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1830,
+        &quot;line_end&quot;: 1830,
+        &quot;quote&quot;: &quot;individually and set that feature’s activation to the constant s = ±150 on all tokens, then decode&quot;
+      },
+      {
+        &quot;line_start&quot;: 1835,
+        &quot;line_end&quot;: 1835,
+        &quot;quote&quot;: &quot;We count a video as flipped when, under the clamp, the model’s top-1 prediction over all 174 classes&quot;
+      },
+      {
+        &quot;line_start&quot;: 1837,
+        &quot;line_end&quot;: 1837,
+        &quot;quote&quot;: &quot;on a pair is the flipped fraction of the pair’s videos, taken as the largest rate over the two clamp signs&quot;
+      },
+      {
+        &quot;line_start&quot;: 1853,
+        &quot;line_end&quot;: 1853,
+        &quot;quote&quot;: &quot;feat00250 vx spin continue/stop 0.67 1.00&quot;
+      },
+      {
+        &quot;line_start&quot;: 1874,
+        &quot;line_end&quot;: 1874,
+        &quot;quote&quot;: &quot;Model Identified Low static Identified Low static&quot;
+      },
+      {
+        &quot;line_start&quot;: 1875,
+        &quot;line_end&quot;: 1875,
+        &quot;quote&quot;: &quot;VideoMAE finetuned 4 0 2 0&quot;
+      },
+      {
+        &quot;line_start&quot;: 1876,
+        &quot;line_end&quot;: 1876,
+        &quot;quote&quot;: &quot;V-JEPA2 3 3 2 1&quot;
+      },
+      {
+        &quot;line_start&quot;: 1877,
+        &quot;line_end&quot;: 1877,
+        &quot;quote&quot;: &quot;TimeSformer 3 1 0 3&quot;
+      },
+      {
+        &quot;line_start&quot;: 1878,
+        &quot;line_end&quot;: 1878,
+        &quot;quote&quot;: &quot;Table 19: Count of flippers (feature, pair entries with top-1 flip rate ≥ 0.5) that are temporal and&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。arXiv:2610.33353v1 首次公開於 2026-10-23，符合年份門檻，所附原文未確認正式出版資訊。§4–6 提出並驗證 No-False-Positives（NFP）test，能依模型內部表徵辨識非靜態方向及 SAE features。§7 確實依讀數選取 SAE decoder directions，於推論時執行 span erasure，並在表 4 量測 SSv2 分類準確率。然而原文明示此介入旨在檢驗移除特徵是否破壞分類能力，三個模型的準確率均低於未介入基準，屬 G10 所定的單向破壞性因果診斷，依 B01 記 criterion-2。附錄 M.1 的 amplification 有量化比較，附錄 M.3 的 flipper experiments 也量到實際 top-1 翻轉率，但兩者均僅在附錄報告，依 T12、G11 不另立正式列。NFP 讀數、特徵選取、介入算子與驗證設計均具重用價值，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.33353v1&quot;,
+    &quot;source_sha256&quot;: &quot;33abfa08101e44b790e4ba64e5f3b51aa8f0b0ed27652e2161afc25f3653644d&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2610.33353v1&quot;,
+    &quot;research_purpose&quot;: &quot;辨識 Video Transformers 是否在內部表徵中編碼需要跨影格資訊的 temporal concepts，排除球體位置與運動共同變化造成的混淆，並檢驗被辨識的 temporal SAE features 對 SSv2 動作分類是否具有較高的因果重要性。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

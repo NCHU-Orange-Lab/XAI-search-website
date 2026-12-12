@@ -2,8 +2,254 @@
   &quot;id&quot;: &quot;2610.33726&quot;,
   &quot;title&quot;: &quot;Human-Feedback-Guided Multi-Agent Inverse Reinforcement Learning for Interactive Driving Behavior Modeling&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.33726&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.33726&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;以駕駛情緒標籤建立 ordinal preference supervision 的 Bradley–Terry loss、具有六項明確駕駛特徵的 context-dependent reward model、多車 marginal-response inference，以及 AIDE 軌跡重建與元件消融評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;AIDE 示範軌跡、各車的歷史狀態、直接鄰車的相對狀態，以及周圍交通密度。&quot;,
+        &quot;output&quot;: &quot;共享 context encoder 產生六項隨情境改變的 reward-feature weights，分別對應效率、縱向舒適度、橫向舒適度、time headway、inverse TTC 與 anisotropic social distance。各權重與正規化軌跡特徵共同形成純量 reward。&quot;,
+        &quot;model&quot;: &quot;HFG-MAIRL 的兩層 MLP context encoder，hidden dimension 為 32。特徵由車輛軌跡及互動狀態計算。&quot;,
+        &quot;timing&quot;: &quot;訓練與決策推論時，依車輛及決策區間生成 reward weights。訓練完成後另按情緒標籤分析權重組成及 reward 分布。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §III-A 式（1）–（8）、§III-B 式（11）、§IV-B–C、圖 3–4（L319–406、L472–484、L933–940、L999–1027、L1038–1051）。圖 3 顯示不同情緒情境的權重組成有差異。圖 4 顯示 Happiness、Peace 整體具有較高的 reward，另外三類雖然沒有彼此排序的監督，分布仍有差異。&quot;,
+        &quot;missing&quot;: &quot;權重組成及 reward 分布的分組分析未用來決定後續介入。六項特徵及權重直接構成原生 reward model，缺少依解釋讀數另行調整模型或輸出的驗證。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;AIDE 提供的 ego driver 情緒標籤及相應示範決策。偏好順序為 Happiness 高於 Peace，Peace 高於同一等級的 Anxiety、Weariness、Anger。&quot;,
+        &quot;output&quot;: &quot;不同偏好等級的示範配對、由兩筆純量 reward 差計算的 Bradley–Terry preference loss，以及結合 MAIRL loss 和 regularization 的訓練目標。&quot;,
+        &quot;model&quot;: &quot;HFG-MAIRL 的共享 context encoder 與 reward model。偏好監督僅用於具有情緒標籤的 ego vehicle。&quot;,
+        &quot;timing&quot;: &quot;訓練時在每個 mini-batch 建立偏好配對，沒有配對時該車的 preference loss 為零。透過展開的 marginal-response inference 執行 back-propagation。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §III-C 式（20）–（25）、Algorithm 1、§IV-B、§IV-D、表 II（L693–769、L843–850、L941–957、L1116–1134、L1215–1221）。移除 Human Feedback 後，ADE 從 0.32 ± 0.03 m 增至 0.46 ± 0.04 m，FDE 從 0.95 ± 0.11 m 增至 1.36 ± 0.13 m，SDE 從 1.06 ± 0.11 m/s 增至 1.56 ± 0.15 m/s，AccDE 從 1.99 ± 0.19 m/s² 增至 2.81 ± 0.25 m/s²，HDE 從 0.10 ± 0.01 rad 增至 0.13 ± 0.01 rad。&quot;,
+        &quot;missing&quot;: &quot;偏好順序由外部標籤提供，配對分數來自 reward model 的純量輸出。未由人評讀模型中間推理或內部狀態後回寫模型。表 II 驗證偏好監督的整體貢獻，未驗證合格內部讀數的決策作用。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;局部互動圖、車輛與鄰車歷史、彙總交通密度、候選軌跡、其他車輛目前的 marginal policies，以及後續狀態的 continuation values。&quot;,
+        &quot;output&quot;: &quot;逐車候選動作的 Q 值、更新後的 marginal policies 與 soft values，最後依最高機率選出各車的候選軌跡。&quot;,
+        &quot;model&quot;: &quot;有限時間範圍的 localized Markov game 與 maximum-entropy MAIRL。預設每車 20 條候選軌跡，每個決策區間執行 3 次 marginal-response iterations。&quot;,
+        &quot;timing&quot;: &quot;訓練時展開迭代以估計示範動作的 likelihood，測試時依觀測歷史選擇候選軌跡。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §III-B 式（12）–（19）、Algorithm 1、§IV-B–D、表 II（L485–605、L630–660、L822–840、L917–940、L961–973、L1099–1115、L1215–1221）。移除 Marginal Response 後，ADE 為 0.47 ± 0.05 m、FDE 為 1.40 ± 0.17 m，完整方法分別為 0.32 ± 0.03 m、0.95 ± 0.11 m。移除 Aggregated Traffic State 的 ADE 為 0.34 ± 0.04 m，移除 Virtual Proxy 為 0.33 ± 0.03 m。後者的 FDE 與完整方法平均值同為 0.95 m。&quot;,
+        &quot;missing&quot;: &quot;車輛間反覆更新依賴原生 policy 分布、Q 值與環境狀態，缺少獨立的模型內部解釋讀數。測試歷史由觀測軌跡更新，§V（L1202–1206）將大規模混合交通模擬列為未來工作。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;AIDE 的自然道路駕駛影片、情緒標籤及擷取的車輛軌跡。每段影片長 3 秒，每個視角有 45 幀，僅納入變換車道及向前行駛情境。依影片切分約 70% 訓練、15% 驗證、15% 測試。&quot;,
+        &quot;output&quot;: &quot;以 ADE、FDE、SDE、AccDE、HDE 衡量選出軌跡與專家軌跡之間的空間、運動及方向誤差，另提供四項元件消融及兩項超參數敏感度分析。&quot;,
+        &quot;model&quot;: &quot;HFG-MAIRL、AIRL、Margin IRL、Variational Bayesian IRL、MaxEnt IRL。各方法共用候選軌跡生成程序、terminal anchors、觀測時間範圍及交通觀測。&quot;,
+        &quot;timing&quot;: &quot;以驗證集選擇模型及預設設定，固定後在測試集進行比較、消融與敏感度分析。結果為五個 random seeds 的平均值 ± 標準差。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §IV-A–E、表 I–III（L781–802、L853–916、L961–998、L1031–1037、L1052–1059、L1135–1181、L1215–1229）。表 I 的 HFG-MAIRL 與 MaxEnt IRL 分別為 ADE 0.32 ± 0.03 對 1.36 ± 0.17 m、FDE 0.95 ± 0.11 對 2.97 ± 0.40 m、SDE 1.06 ± 0.11 對 1.66 ± 0.21 m/s、AccDE 1.99 ± 0.19 對 2.63 ± 0.24 m/s²、HDE 0.10 ± 0.01 對 0.14 ± 0.01 rad。表 III 將候選數從預設 20 增至 30 時，ADE 降至 0.30 ± 0.03 m，HDE 升至 0.12 ± 0.01 rad。偏好 loss 權重為 0.5、1.0、2.0 時，HDE 平均值均為 0.10 rad。&quot;,
+        &quot;missing&quot;: &quot;基線、消融及敏感度分析已驗證實際重建表現，但未比較由合格內部讀數驅動的介入與替代讀數介入。其結果可用於評估駕駛行為模型，無法單獨證明 interpretability readout 驅動的控制效果。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;缺少直接驅動介入的合格模型內部讀數。外部情緒標籤提供訓練監督，交通密度與 virtual proxy 來自環境觀測，Q 值與 policy 分布用於原生決策。作者另分析已學得的 reward-feature weights，但未以這些分析結果選擇、修正或覆寫模型元件，也未量測此類介入的效果。測試時以實際觀測軌跡更新交通歷史，尚未驗證模型所選動作作用於環境後再重觀測的控制閉環。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.13&quot;,
+        &quot;relation&quot;: &quot;部分相近&quot;,
+        &quot;reason&quot;: &quot;§III-A 式（1）–（8）明確定義六項具有駕駛語義的 reward features，§III-B 式（11）由 context encoder 生成相應權重。這些特徵取自候選軌跡及交通互動，權重直接參與原生 reward 計算。圖 3 的權重組成分析未另行驅動概念介入，不能據此認定為正式的 architecture-built-in readout。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;僅分析元件相近&quot;,
+        &quot;reason&quot;: &quot;圖 3 按情緒標籤彙整學得的 reward-feature weights，具有模型內部統計分析的用途。原文未將該彙整結果回寫模型。式（24）的權重大小正則化屬一般尺度控制，未建立獨立診斷或選擇決策。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/becomes objective&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§III-C 式（20）–（25）將外部情緒標籤建立的偏好順序納入 Bradley–Terry loss，與 MAIRL loss、regularization 共同最佳化。其監督來源缺合格內部讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/loss term&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;Bradley–Terry preference loss 直接加入被最佳化的聯合訓練目標。表 II 的 w/o Human Feedback 移除此項，驗證其對軌跡重建的貢獻。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/gradient update&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;Algorithm 1 透過展開的 marginal-response inference 執行 back-propagation，更新共享 context encoder 的參數。缺少合格讀數決定更新內容的證據。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§IV-C 在每個決策區間依 policy 的最終機率選擇候選軌跡，並以實際示範軌跡評估。依 G04，最終動作分布本身不構成合格讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/select candidate&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;測試時每輛車選出機率最高的離散候選軌跡，表 I 提供被選軌跡的實際重建誤差。這是可重用的候選選擇及評測流程。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;Human-Feedback-Guided Multi-Agent Inverse&quot;
+      },
+      {
+        &quot;line_start&quot;: 5,
+        &quot;line_end&quot;: 5,
+        &quot;quote&quot;: &quot;Reinforcement Learning for Interactive Driving&quot;
+      },
+      {
+        &quot;line_start&quot;: 6,
+        &quot;line_end&quot;: 6,
+        &quot;quote&quot;: &quot;Behavior Modeling&quot;
+      },
+      {
+        &quot;line_start&quot;: 7,
+        &quot;line_end&quot;: 7,
+        &quot;quote&quot;: &quot;Longhao Yan, Jinhao Liang, Kaidi Yang&quot;
+      },
+      {
+        &quot;line_start&quot;: 105,
+        &quot;line_end&quot;: 105,
+        &quot;quote&quot;: &quot;arXiv:2610.33726v1  [cs.AI]  24 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 330,
+        &quot;line_end&quot;: 330,
+        &quot;quote&quot;: &quot;The individual features describe the efficiency and comfort&quot;
+      },
+      {
+        &quot;line_start&quot;: 477,
+        &quot;line_end&quot;: 477,
+        &quot;quote&quot;: &quot;θi,κ(η) = softplus (fctx (oi,κ; η)) , (11)&quot;
+      },
+      {
+        &quot;line_start&quot;: 501,
+        &quot;line_end&quot;: 501,
+        &quot;quote&quot;: &quot;cisions. Each marginal policy is updated in response to the&quot;
+      },
+      {
+        &quot;line_start&quot;: 502,
+        &quot;line_end&quot;: 502,
+        &quot;quote&quot;: &quot;current marginal policies of the other vehicles, while their&quot;
+      },
+      {
+        &quot;line_start&quot;: 564,
+        &quot;line_end&quot;: 564,
+        &quot;quote&quot;: &quot;Using the finalized action values as maximum-entropy de-&quot;
+      },
+      {
+        &quot;line_start&quot;: 657,
+        &quot;line_end&quot;: 657,
+        &quot;quote&quot;: &quot;vehicle. The virtual proxy is generated exogenously from the&quot;
+      },
+      {
+        &quot;line_start&quot;: 710,
+        &quot;line_end&quot;: 710,
+        &quot;quote&quot;: &quot;This construction uses the feedback only to determine relative&quot;
+      },
+      {
+        &quot;line_start&quot;: 722,
+        &quot;line_end&quot;: 722,
+        &quot;quote&quot;: &quot;adopt a Bradley–Terry model, under which the probability that&quot;
+      },
+      {
+        &quot;line_start&quot;: 763,
+        &quot;line_end&quot;: 763,
+        &quot;quote&quot;: &quot;L = LMAIRL + λpref Lpref + λregLreg. (25)&quot;
+      },
+      {
+        &quot;line_start&quot;: 849,
+        &quot;line_end&quot;: 849,
+        &quot;quote&quot;: &quot;24: Update η by back-propagation through the un-&quot;
+      },
+      {
+        &quot;line_start&quot;: 949,
+        &quot;line_end&quot;: 949,
+        &quot;quote&quot;: &quot;emotion annotations only for the ego driver. We therefore set&quot;
+      },
+      {
+        &quot;line_start&quot;: 964,
+        &quot;line_end&quot;: 964,
+        &quot;quote&quot;: &quot;the highest-probability trajectory candidate for each vehicle&quot;
+      },
+      {
+        &quot;line_start&quot;: 965,
+        &quot;line_end&quot;: 965,
+        &quot;quote&quot;: &quot;based on vehicle states and traffic history updated using the&quot;
+      },
+      {
+        &quot;line_start&quot;: 966,
+        &quot;line_end&quot;: 966,
+        &quot;quote&quot;: &quot;observed trajectories. The selected trajectories are compared&quot;
+      },
+      {
+        &quot;line_start&quot;: 972,
+        &quot;line_end&quot;: 972,
+        &quot;quote&quot;: &quot;Results are reported as mean ± standard deviation over five&quot;
+      },
+      {
+        &quot;line_start&quot;: 1005,
+        &quot;line_end&quot;: 1005,
+        &quot;quote&quot;: &quot;Fig. 3 compares the relative composition of the learned&quot;
+      },
+      {
+        &quot;line_start&quot;: 1032,
+        &quot;line_end&quot;: 1032,
+        &quot;quote&quot;: &quot;Benchmark ADE (m) FDE (m) SDE (m/s) AccDE (m/s2) HDE (rad)&quot;
+      },
+      {
+        &quot;line_start&quot;: 1036,
+        &quot;line_end&quot;: 1036,
+        &quot;quote&quot;: &quot;MaxEnt IRL 1.36 ± 0.17 2.97 ± 0.40 1.66 ± 0.21 2.63 ± 0.24 0.14 ± 0.01&quot;
+      },
+      {
+        &quot;line_start&quot;: 1037,
+        &quot;line_end&quot;: 1037,
+        &quot;quote&quot;: &quot;HFG-MAIRL 0.32 ± 0.03 0.95 ± 0.11 1.06 ± 0.11 1.99 ± 0.19 0.10 ± 0.01&quot;
+      },
+      {
+        &quot;line_start&quot;: 1118,
+        &quot;line_end&quot;: 1118,
+        &quot;quote&quot;: &quot;ing the preference loss from HFG-MAIRL. Without human&quot;
+      },
+      {
+        &quot;line_start&quot;: 1219,
+        &quot;line_end&quot;: 1219,
+        &quot;quote&quot;: &quot;w/o Marginal Response 0.47 ± 0.05 1.40 ± 0.17 1.61 ± 0.17 2.90 ± 0.29 0.15 ± 0.01&quot;
+      },
+      {
+        &quot;line_start&quot;: 1220,
+        &quot;line_end&quot;: 1220,
+        &quot;quote&quot;: &quot;w/o Human Feedback 0.46 ± 0.04 1.36 ± 0.13 1.56 ± 0.15 2.81 ± 0.25 0.13 ± 0.01&quot;
+      },
+      {
+        &quot;line_start&quot;: 1221,
+        &quot;line_end&quot;: 1221,
+        &quot;quote&quot;: &quot;HFG-MAIRL 0.32 ± 0.03 0.95 ± 0.11 1.06 ± 0.11 1.99 ± 0.19 0.10 ± 0.01&quot;
+      },
+      {
+        &quot;line_start&quot;: 1203,
+        &quot;line_end&quot;: 1203,
+        &quot;quote&quot;: &quot;First, we plan to integrate the learned human reward model&quot;
+      },
+      {
+        &quot;line_start&quot;: 1204,
+        &quot;line_end&quot;: 1204,
+        &quot;quote&quot;: &quot;into large-scale mixed-traffic simulations to investigate how&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致，作者為 Longhao Yan、Jinhao Liang、Kaidi Yang。首頁標示 arXiv:2610.33726v1，首次公開日為 2026-10-24，符合年份門檻。所附原文未確認正式出版資訊。HFG-MAIRL 的訓練使用示範軌跡、外部駕駛情緒標籤及 reward model 的輸出建立聯合目標。§III-B 的 marginal-response inference 依其他車輛的 policy 分布及候選動作的 Q 值反覆更新，屬模型原生決策計算。§III-C 的 Bradley–Terry preference loss 由外部標籤決定偏好順序，再比較示範動作的純量 reward。依 G04、G06，這些訊號不足以構成合格的 interpretability readout。圖 3、圖 4 的 reward-feature weights 與 reward 分布提供事後解釋，但未據此另外決定介入。表 I、表 II 已量化軌跡重建改善及各元件的貢獻，具可重用的偏好監督、決策模型與評測元件，因此列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.33726&quot;,
+    &quot;source_sha256&quot;: &quot;d2b266c1c1f5834452855261eef0ed8a2a0dc1327766a17ea4ac2a6fd9f1ebbd&quot;,
+    &quot;source_version&quot;: &quot;sha256:d2b266c1c1f5834452855261eef0ed8a2a0dc1327766a17ea4ac2a6fd9f1ebbd&quot;,
+    &quot;research_purpose&quot;: &quot;建立可描述多車互動與駕駛主觀偏好的 inverse reinforcement learning 模型，利用示範軌跡及駕駛情緒的 ordinal preference supervision 學習隨交通情境改變的 reward functions，改善駕駛決策與軌跡重建準確度，並分析不同情緒情境所呈現的駕駛偏好。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

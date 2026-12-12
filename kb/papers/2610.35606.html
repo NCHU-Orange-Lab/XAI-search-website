@@ -2,8 +2,327 @@
   &quot;id&quot;: &quot;2610.35606&quot;,
   &quot;title&quot;: &quot;ArchiveLens: A Generative Spatial Knowledge Framework for Semantic Reconstruction of Historical Maps&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.35606&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.35606&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;ArchiveLens 的建築物分割與影像篩選、局部影像裁切、Filename Prior Prompting、ST-RAG 混合檢索、Mandatory Citation、證據不足時的拒答，以及分層檢索與生成答案查證 benchmark。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;1918、1920、1923、1950 年芝加哥 Sanborn 地圖影像、人工建築物標註、模型預測的 instance masks 與原始影像背景色。&quot;,
+        &quot;output&quot;: &quot;整合跨 tile 重複偵測、排除背景誤判並完成形態修整的建築物輪廓。&quot;,
+        &quot;model&quot;: &quot;以 COCO 預訓練權重初始化並在 Sanborn 影像上微調的 YOLOv11s-seg。&quot;,
+        &quot;timing&quot;: &quot;訓練時以人工標註進行一般任務微調。推論時逐 tile 分割，再對最終偵測結果進行影像後處理。&quot;,
+        &quot;verified&quot;: &quot;所附 arXiv 全文 §5.1.1、表 1、§6.1、圖 4–5（L293–354、L633–644、L667–680）。訓練集為 522 個 tiles，測試集為 240 個 tiles，另以五張完整圖幅的 420 個 tiles 驗證。bounding box 的 Precision、Recall、mAP50、mAP50–95 分別為 0.9264、0.9018、0.9361、0.8147。polygon mask 的對應數值為 0.9302、0.9051、0.9328、0.7816。&quot;,
+        &quot;missing&quot;: &quot;模型使用一般分割監督。後處理依據最終分割結果及原始像素統計，缺合格內部讀數。未報移除背景篩選或形態修整的獨立對照。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;通過篩選的建築物 binary mask、區域內原始影像像素及預先設定的 Sanborn 材料色彩規則。&quot;,
+        &quot;output&quot;: &quot;Frame、Brick、Stone、Adobe 等建築材料分類。&quot;,
+        &quot;model&quot;: &quot;YOLOv11s-seg 提供區域，後續以 deterministic HSV classifier 判斷材料。&quot;,
+        &quot;timing&quot;: &quot;建築物分割與輪廓修整完成後，逐建築物進行材料分類。&quot;,
+        &quot;verified&quot;: &quot;所附 arXiv 全文 §5.1.2、表 2、圖 3、§6.1（L355–389、L645–659）。890 棟具有材料標註的建築物中，以 IoU 0.30 配對成功 782 棟，正確分類 708 棟。building-level accuracy 為 0.905，area-weighted accuracy 為 0.924。§8（L1078–1095）明示未進行跨城市或跨資料提供者的敏感度分析。&quot;,
+        &quot;missing&quot;: &quot;HSV 統計取自原始地圖像素。分類規則沒有讀取模型內部表徵。兩種 accuracy 採不同加權方式，無法據此判定介入改善幅度。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;完整地圖影像與檔名中包含的城市、州、年份、卷號及圖幅資訊。&quot;,
+        &quot;output&quot;: &quot;圖幅層級的結構化 metadata、道路名稱及影像描述。&quot;,
+        &quot;model&quot;: &quot;Qwen3-VL-8B-Instruct，採 4-bit NF4 quantization。&quot;,
+        &quot;timing&quot;: &quot;每張地圖執行一次推論，在生成前將檔名加入 system prompt。&quot;,
+        &quot;verified&quot;: &quot;所附 arXiv 全文 §5.2–5.2.1、§6.2、附錄 A.1、A.4（L390–416、L694–702、L1134–1180、L1223–1230）。人工抽查 20 張圖幅，城市、州、出版年、卷號與圖幅號碼的整體擷取 accuracy 為 100%。&quot;,
+        &quot;missing&quot;: &quot;Filename Prior Prompting 直接使用外部檔名提供的 metadata，缺合格模型內部讀數。未報不使用檔名的對照，亦未單獨量化道路名稱及影像描述的正確率。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;YOLOv11s-seg 預測的建築物 bounding box、原始地圖影像及固定的 Sanborn 縮寫詞彙。&quot;,
+        &quot;output&quot;: &quot;依 bounding box 尺寸調整邊界的局部影像，以及 VLM 擷取的建築用途、名稱、樓層等結構化屬性。&quot;,
+        &quot;model&quot;: &quot;YOLOv11s-seg 與 Qwen3-VL-8B-Instruct 串接的視覺及 vision-language 系統。&quot;,
+        &quot;timing&quot;: &quot;推論時先取得建築物幾何輸出，再裁切局部影像，逐建築物執行一次 zero-shot VLM 推論。&quot;,
+        &quot;verified&quot;: &quot;所附 arXiv 全文 §5.2.2、式（1）–（2）、表 3、§6.2、圖 6–8、附錄 A.2（L417–466、L703–724、L728–763、L1181–1203）。627 筆人工建築用途標註中，535 筆完全相符，exact-match accuracy 為 85.33%，micro-F1 為 0.853，macro-F1 為 0.739。Dwelling recall 為 93.0%，Post Office recall 為 40.0%，後者僅有五筆參考實例。&quot;,
+        &quot;missing&quot;: &quot;選區依據為偵測模型的最終 bounding box，未利用模型內部 activation、attention 或受性質標籤監督的內部 probe。亦未報固定裁切、整張影像與動態裁切的量化對照。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;圖幅及建築物紀錄、使用者查詢、現成 Sentence Transformer 的文件與查詢 embedding，以及由規則解析出的地點、年份、卷號、圖幅和關鍵詞條件。&quot;,
+        &quot;output&quot;: &quot;經語義排序與 Boolean masking 篩選的證據紀錄，以及供生成模型使用的 context。&quot;,
+        &quot;model&quot;: &quot;sentence-transformers/all-MiniLM-L6-v2、FAISS、rule-based intent parser 與 Qwen3-VL-8B-Instruct。&quot;,
+        &quot;timing&quot;: &quot;離線建立文件索引，推論時依查詢執行檢索與篩選。多年份或多城市查詢會調整檢索數量。&quot;,
+        &quot;verified&quot;: &quot;所附 arXiv 全文 §5.3.1–5.3.2、§5.4.4、§6.4.4、表 6–7（L472–525、L603–629、L910–953）。50 題 benchmark 的 top-5 reference-candidate retrieval rate 為 ST-RAG 47/50（94%）、Keyword/symbolic filter-only 42/50（84%）、Dense-only 35/50（70%）。ST-RAG 分別高出 10 與 24 個百分點。三組的 metadata-inconsistent records 分別為 0/250（0%）、0/250（0%）、119/250（47.6%）。表 7 的五類問題各有十題，ST-RAG 在 semantic extraction、public facilities、industrial functions、storage and commerce、map-specific localization controls 分別成功 8、9、10、10、10 題。&quot;,
+        &quot;missing&quot;: &quot;Dense-only 與 ST-RAG 的相似度由現成外部 encoder 提供，依 G05 不符合讀數來源條件。filter-only 使用外部 metadata 與確定性查詢解析。三種設定均未以合格內部讀數驅動證據選擇。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;檢索出的圖幅與建築物紀錄、查詢、Mandatory Citation system prompt 及證據缺失時的固定回答規範。&quot;,
+        &quot;output&quot;: &quot;附有圖幅識別碼的生成答案，或在要求的屬性缺失時拒絕提供無證據的答案。&quot;,
+        &quot;model&quot;: &quot;Qwen3-VL-8B-Instruct 的 ST-RAG 生成階段。&quot;,
+        &quot;timing&quot;: &quot;檢索完成後，每題執行一次 deterministic generation。人工於生成完成後核查答案及原始圖幅。&quot;,
+        &quot;verified&quot;: &quot;所附 arXiv 全文 §5.3.3、§6.3、§6.4.2、圖 9–10、附錄 A.3–A.4（L526–538、L788–822、L831–887、L1204–1230）。五輪各抽取 40 題可回答問題及 10 題缺少屬性的問題，共 250 題。200 題可回答問題的 citation correctness 為 100%。原文報告五輪 answer correctness 為 92.1%、94.6%、96.8%、97.5%、97.0%，平均 95.6%，樣本標準差 2.25 個百分點。50 題缺少屬性的問題全部正確拒答，abstention correctness 為 100.0%（50/50）。圖 10 另呈現縮寫誤讀及超出圖幅證據的推論。&quot;,
+        &quot;missing&quot;: &quot;生成限制來自固定 prompt 與外部檢索紀錄，未報以合格內部讀數判斷是否拒答或修正內容。人工查證沒有回寫模型或改變當次交付答案。未報移除 Mandatory Citation 的量化對照。原文所列部分逐輪百分比與每輪 40 題的整數計數無法直接對應，未提供逐輪正確題數或其他分母說明。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;隨機抽取的 500 棟建築物、1,500 題查詢、指定的 gold sheet 與 gold building record，以及跨年份查詢所需的索引紀錄。&quot;,
+        &quot;output&quot;: &quot;圖幅及建築物兩種層級的 recall@k、跨年份用途統計，以及可回答與缺少屬性問題的評測資料。&quot;,
+        &quot;model&quot;: &quot;ArchiveLens Agent 與 ST-RAG，資料涵蓋芝加哥四個出版年份的 445 張 Sanborn 圖幅。&quot;,
+        &quot;timing&quot;: &quot;建立歷史地圖索引後，分別評估紀錄檢索、生成答案與跨年份查詢。&quot;,
+        &quot;verified&quot;: &quot;所附 arXiv 全文 §4、§5.4.1–5.4.3、§6.4.1、§6.4.3、圖 11（L225–234、L539–602、L824–830、L889–909）。1,500 題包含 1,200 題可回答問題及 300 題缺少屬性的問題。gold-sheet recall@1、@3、@5 分別為 96.8%、98.8%、99.1%，exact-building recall 分別為 95.0%、97.3%、98.1%。跨年份查詢統計 1918 年 122 張圖幅的 8,791 筆建築紀錄及 1920 年 105 張圖幅的 7,010 筆紀錄。兩組地理涵蓋範圍不同，原文限定為橫斷面比較。&quot;,
+        &quot;missing&quot;: &quot;此 benchmark 可用於驗證檢索及生成結果，但未測試合格內部讀數驅動的介入。跨年份統計亦無法直接證明相同地區的歷史變化。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;各設定的決策訊號來自任務模型最終輸出、原始影像、外部檔名、現成外部 encoder 或查詢解析規則。缺少由合格模型內部讀數驅動介入的證據。表 6、表 7 已比較檢索策略，但沒有比較不同合格內部讀數所驅動的介入效果。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;pi1/threshold gate&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§5.1.1 依建築物區域內符合背景色條件的像素比例決定是否移除偵測結果。門檻所用訊號來自原始影像與預測區域，未取得合格內部讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/select visual region&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§5.2.2 根據 YOLOv11s-seg 輸出的 bounding box 選取建築物影像區域，作為 Qwen3-VL-8B-Instruct 的輸入。選區依據為分割任務的最終幾何輸出。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/input / context&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;§5.2–5.3 將地圖檔名、建築物局部影像及檢索證據置入 VLM 的輸入或 context。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/mark context&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§5.2.1 在 system prompt 加入檔名，§5.3.1 在文件前加入地點與年份資訊。這些結構化標記由外部資料產生。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§5.3.1–5.3.2 以 cosine similarity 排序，再依查詢解析出的時間、地點與其他條件篩選候選紀錄。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.10&quot;,
+        &quot;relation&quot;: &quot;計算形式相近，來源不符&quot;,
+        &quot;reason&quot;: &quot;§5.3.1 計算查詢與文件 embedding 的 cosine similarity。原文指定使用現成 all-MiniLM-L6-v2，未記載為本方法訓練或微調該 encoder。依 G05，對外部檔案紀錄進行檢索的相似度不符合正式讀數條件。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/trigger retrieval&quot;,
+        &quot;relation&quot;: &quot;操作相近&quot;,
+        &quot;reason&quot;: &quot;§5.3.2 在收到查詢後執行檢索並選取生成所需的證據。檢索由查詢啟動，缺少依模型內部讀數決定是否檢索的機制。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/abstain / refuse / defer&quot;,
+        &quot;relation&quot;: &quot;輸出行為相符&quot;,
+        &quot;reason&quot;: &quot;附錄 A.3 規定目標或欄位缺失時應拒絕提供無證據的答案。§6.4.2 實際評估拒答結果，但未建立由合格內部讀數驅動的拒答決策。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;ArchiveLens: A Generative Spatial Knowledge Framework for Semantic Reconstruction&quot;
+      },
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;of Historical Maps&quot;
+      },
+      {
+        &quot;line_start&quot;: 232,
+        &quot;line_end&quot;: 232,
+        &quot;quote&quot;: &quot;In total, 445 fully georeferenced Sanborn maps&quot;
+      },
+      {
+        &quot;line_start&quot;: 311,
+        &quot;line_end&quot;: 311,
+        &quot;quote&quot;: &quot;Building footprint delineation is performed using a fine-tuned YOLOv11s-seg model&quot;
+      },
+      {
+        &quot;line_start&quot;: 334,
+        &quot;line_end&quot;: 334,
+        &quot;quote&quot;: &quot;For each predicted instance mask, the median BGR color is converted to the HSV&quot;
+      },
+      {
+        &quot;line_start&quot;: 338,
+        &quot;line_end&quot;: 338,
+        &quot;quote&quot;: &quot;detection is classified as a cartographically induced false detection and removed.&quot;
+      },
+      {
+        &quot;line_start&quot;: 364,
+        &quot;line_end&quot;: 364,
+        &quot;quote&quot;: &quot;HSV color space, and their median Hue, Saturation, and Value are computed.&quot;
+      },
+      {
+        &quot;line_start&quot;: 393,
+        &quot;line_end&quot;: 393,
+        &quot;quote&quot;: &quot;Semantic extraction was performed using Qwen3-VL-8B-Instruct&quot;
+      },
+      {
+        &quot;line_start&quot;: 399,
+        &quot;line_end&quot;: 399,
+        &quot;quote&quot;: &quot;Each sheet and building crop was processed once in the reported corpus extraction.&quot;
+      },
+      {
+        &quot;line_start&quot;: 413,
+        &quot;line_end&quot;: 413,
+        &quot;quote&quot;: &quot;injects this filename string into the VLM&#x27;s system prompt.&quot;
+      },
+      {
+        &quot;line_start&quot;: 423,
+        &quot;line_end&quot;: 423,
+        &quot;quote&quot;: &quot;For each vectorized building, a targeted raster crop is generated.&quot;
+      },
+      {
+        &quot;line_start&quot;: 425,
+        &quot;line_end&quot;: 425,
+        &quot;quote&quot;: &quot;we compute a dynamic contextual buffer margin based on the dimensions of the&quot;
+      },
+      {
+        &quot;line_start&quot;: 426,
+        &quot;line_end&quot;: 426,
+        &quot;quote&quot;: &quot;predicted bounding box:&quot;
+      },
+      {
+        &quot;line_start&quot;: 490,
+        &quot;line_end&quot;: 490,
+        &quot;quote&quot;: &quot;Records were embedded using sentence-transformers/all-MiniLM-L6-v2.&quot;
+      },
+      {
+        &quot;line_start&quot;: 493,
+        &quot;line_end&quot;: 493,
+        &quot;quote&quot;: &quot;equivalent to cosine similarity for ranking.&quot;
+      },
+      {
+        &quot;line_start&quot;: 498,
+        &quot;line_end&quot;: 498,
+        &quot;quote&quot;: &quot;The intent parser is rule-based&quot;
+      },
+      {
+        &quot;line_start&quot;: 501,
+        &quot;line_end&quot;: 501,
+        &quot;quote&quot;: &quot;and does not use a learned intent-classification model.&quot;
+      },
+      {
+        &quot;line_start&quot;: 515,
+        &quot;line_end&quot;: 515,
+        &quot;quote&quot;: &quot;semantically recalled candidate set is subsequently refined through Boolean masking derived&quot;
+      },
+      {
+        &quot;line_start&quot;: 530,
+        &quot;line_end&quot;: 530,
+        &quot;quote&quot;: &quot;the synthesis LLM is governed by a strict \&quot;Mandatory Citation\&quot;&quot;
+      },
+      {
+        &quot;line_start&quot;: 549,
+        &quot;line_end&quot;: 549,
+        &quot;quote&quot;: &quot;three questions per building, producing 1,500 questions.&quot;
+      },
+      {
+        &quot;line_start&quot;: 606,
+        &quot;line_end&quot;: 606,
+        &quot;quote&quot;: &quot;retrieval configurations were compared: dense-only retrieval, keyword/symbolic filter-only&quot;
+      },
+      {
+        &quot;line_start&quot;: 636,
+        &quot;line_end&quot;: 636,
+        &quot;quote&quot;: &quot;fine-tuned YOLOv11s-seg architecture achieved a Precision of 0.9264 and a Recall of 0.9018&quot;
+      },
+      {
+        &quot;line_start&quot;: 644,
+        &quot;line_end&quot;: 644,
+        &quot;quote&quot;: &quot;bounding box performance at 0.9328, while the strict segmentation mAP50-95 settled at 0.7816.&quot;
+      },
+      {
+        &quot;line_start&quot;: 651,
+        &quot;line_end&quot;: 651,
+        &quot;quote&quot;: &quot;HSV color space analysis achieved a building-level classification accuracy of 0.905&quot;
+      },
+      {
+        &quot;line_start&quot;: 654,
+        &quot;line_end&quot;: 654,
+        &quot;quote&quot;: &quot;fidelity), the classification accuracy increased to 0.924.&quot;
+      },
+      {
+        &quot;line_start&quot;: 701,
+        &quot;line_end&quot;: 701,
+        &quot;quote&quot;: &quot;strategy, achieved an extraction accuracy of 100% for the foundational macro-geographic&quot;
+      },
+      {
+        &quot;line_start&quot;: 711,
+        &quot;line_end&quot;: 711,
+        &quot;quote&quot;: &quot;classification achieved an exact-match accuracy of 85.33%&quot;
+      },
+      {
+        &quot;line_start&quot;: 716,
+        &quot;line_end&quot;: 716,
+        &quot;quote&quot;: &quot;and a macro-F1 of 0.739.&quot;
+      },
+      {
+        &quot;line_start&quot;: 822,
+        &quot;line_end&quot;: 822,
+        &quot;quote&quot;: &quot;but citation presence alone does not guarantee factual correctness.&quot;
+      },
+      {
+        &quot;line_start&quot;: 829,
+        &quot;line_end&quot;: 829,
+        &quot;quote&quot;: &quot;Across all 1,500 questions, gold-sheet recall was 96.8% at rank 1, 98.8% at rank 3, and 99.1%&quot;
+      },
+      {
+        &quot;line_start&quot;: 830,
+        &quot;line_end&quot;: 830,
+        &quot;quote&quot;: &quot;Exact-building recall was 95.0%, 97.3%, and 98.1%, respectively.&quot;
+      },
+      {
+        &quot;line_start&quot;: 879,
+        &quot;line_end&quot;: 879,
+        &quot;quote&quot;: &quot;the correct source sheet, yielding a citation-correctness rate of 100%.&quot;
+      },
+      {
+        &quot;line_start&quot;: 880,
+        &quot;line_end&quot;: 880,
+        &quot;quote&quot;: &quot;answer-correctness rates were 92.1%, 94.6%, 96.8%, 97.5%, and 97.0%, with a mean of 95.6%&quot;
+      },
+      {
+        &quot;line_start&quot;: 887,
+        &quot;line_end&quot;: 887,
+        &quot;quote&quot;: &quot;of 100.0% (50/50).&quot;
+      },
+      {
+        &quot;line_start&quot;: 931,
+        &quot;line_end&quot;: 931,
+        &quot;quote&quot;: &quot;Dense-only 35/50 70% 119/250 (47.6%)&quot;
+      },
+      {
+        &quot;line_start&quot;: 933,
+        &quot;line_end&quot;: 933,
+        &quot;quote&quot;: &quot;filter-only 42/50 84% 0/250 (0%)&quot;
+      },
+      {
+        &quot;line_start&quot;: 934,
+        &quot;line_end&quot;: 934,
+        &quot;quote&quot;: &quot;ST-RAG 47/50 94% 0/250 (0%)&quot;
+      },
+      {
+        &quot;line_start&quot;: 1216,
+        &quot;line_end&quot;: 1216,
+        &quot;quote&quot;: &quot;If the exact target or requested field is absent, answer:&quot;
+      },
+      {
+        &quot;line_start&quot;: 1229,
+        &quot;line_end&quot;: 1229,
+        &quot;quote&quot;: &quot;generation. No repeated trials, majority voting, self-consistency decoding, or post hoc selection&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。書目所載首次公開年為 2026，符合年份門檻。所附正文未標示 arXiv 版本號、首次公開日期或正式出版資訊。§5.1 的 YOLOv11s-seg 使用一般任務監督，後續篩選與材料分類依據分割輸出及原始影像的 HSV 統計。§5.2 的 Filename Prior Prompting 使用外部檔名，局部裁切則依據偵測模型輸出的 bounding box，均未讀取模型內部狀態。§5.3 的 ST-RAG 使用現成外部 all-MiniLM-L6-v2 編碼資料及查詢，再依固定規則與 metadata 篩選，依 G05 不構成合格讀數。Mandatory Citation 與缺少證據時的拒答由預設 prompt 規範，人工查證僅用於事後評估。全文雖提供實際檢索、生成與拒答結果，仍缺合格 interpretability readout。混合檢索、局部影像選取及證據追溯評測具有可重用價值，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.35606&quot;,
+    &quot;source_sha256&quot;: &quot;44afe416ff914d333bf87371385b0f4c66baf013615f864764ec8a1665043528&quot;,
+    &quot;source_version&quot;: &quot;sha256:44afe416ff914d333bf87371385b0f4c66baf013615f864764ec8a1665043528&quot;,
+    &quot;research_purpose&quot;: &quot;將芝加哥歷史 Sanborn Fire Insurance Maps 轉換成可查詢、可追溯至原始圖幅的建築物地理空間紀錄，評估建築物輪廓、材料與用途辨識，並改善跨年份檢索、生成答案的證據支持程度及缺乏證據時的拒答表現。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.10.html">查有 read.10 · 模型內部統計量 的正式 loop</a></p></main></html>

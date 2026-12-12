@@ -2,8 +2,319 @@
   &quot;id&quot;: &quot;2610.34926&quot;,
   &quot;title&quot;: &quot;Supervising the Visible State: Separating Representation from View Selection in Streaming Video&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.34926&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.34926&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;ViSS 的時序問答資料建構、答案穩定性篩選與加權 SFT，TVS 的歷史影格排序、視野取得門檻與候選答案替換策略，以及 strict replay 的錯誤歸因與成本評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;來源影片影格、時間戳記、事件與關係標註，以及指定時序能力的問題生成指令。&quot;,
+        &quot;output&quot;: &quot;7,677 筆訓練樣本，包含 3,594 筆 source-aligned anchors、2,172 筆 repetition-counting probes、1,012 筆 prefix-32 state probes、116 筆 sufficiency anchors 與 783 筆 capability probes。&quot;,
+        &quot;model&quot;: &quot;影片與文字模態。部分問題由 multimodal teacher 提出，供 Qwen3-VL-8B-Instruct 進行 SFT。&quot;,
+        &quot;timing&quot;: &quot;訓練前建構問答資料並執行來源、時間、重複、重疊及答案穩定性檢查。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.1、附錄 B.1–B.2、表 6–7（L201–213、L959–1018）。同一問答以兩種選項排列接受檢查，兩次預測均須回復原目標並符合信心條件。未通過者整筆移除。保留的 783 筆 capability probes 包括 452 筆 backward-state、236 筆 action-sequence 與 95 筆 repetition-counting。作者說明檢查可確認標籤穩定性，無法保證每題都需要歷史影格。&quot;,
+        &quot;missing&quot;: &quot;資料生成及篩選未使用學生模型的內部讀數。教師與 auditor 的答案比對及信心條件未提供合格內部訊號，亦未單獨驗證此篩選流程對下游準確率的效果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;已通過檢查的 7,677 筆影片問答、直接答案及預先設定的樣本權重。6,281 筆權重為 1，1,396 筆權重為 8。&quot;,
+        &quot;output&quot;: &quot;經一個 epoch 加權 SFT 的 ViSS checkpoint，接受事件身分、順序、累積、關係變化及證據充分性監督。&quot;,
+        &quot;model&quot;: &quot;Qwen3-VL-8B-Instruct，訓練 language model 與 multimodal projector，凍結 vision tower。&quot;,
+        &quot;timing&quot;: &quot;訓練階段更新模型參數，完成後在固定 recent-4 視野下評測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.1 式（3）、§5.1–5.3、表 1–3、附錄 B.3、C.1–C.2、表 8–11（L214–222、L298–300、L330–347、L488–494、L1020–1046、L1055–1102、L1142–1153）。StreamingBench letter-exact accuracy 與 OVO-Bench 官方 macro accuracy 依序為原始模型 80.52%、58.97%，strict-matched generic SFT 84.97%、63.48%，ViSS 84.77%、65.21%。ViSS 相對配對控制的三組 seed 平均差為 −0.17、+1.72 個百分點，HLD 平均增加 7.71 個百分點。移除 116 筆 sufficiency 樣本後，OVO-Bench 由 65.21% 降至 63.52%，HLD 由 75.27% 降至 70.97%。移除 repetition-count supervision 後兩個 benchmark 分別為 84.65%、65.70%。&quot;,
+        &quot;missing&quot;: &quot;ViSS 的 probes 是任務問答監督，沒有從模型內部激活擬合並取得控制訊號。固定 loss 權重亦未由內部讀數決定。移除樣本同時改變視覺曝光及加權訓練量，無法單獨歸因於監督語義。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;截至提問時已觀測的影片前綴、原始影格的 16 × 16 RGB descriptors 與時間戳記。&quot;,
+        &quot;output&quot;: &quot;依外觀新穎度、視覺變化曲率與時間新近程度排序的歷史影格，以及 recent、event、compact-history 三種視野，每次模型呼叫分別最多使用 4、20、32 張影格。&quot;,
+        &quot;model&quot;: &quot;固定視野建構程序，輸出供凍結的 ViSS 視覺語言模型使用。&quot;,
+        &quot;timing&quot;: &quot;推論時建構可用視野，排序與問題、選項、模型預測及 benchmark 任務標籤無關。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.2、附錄 A.1、A.3、表 4–5、附錄 C.3 表 12（L306–311、L866–888、L923–946、L1154–1162）。固定 recent-only、event-only、history-only 的 StreamingBench 準確率分別為 84.77%、85.69%、86.45%，OVO-Bench macro 分別為 65.21%、67.67%、68.84%。三個視野全數執行最多處理 56 張影格，含重複曝光，最多涵蓋 52 個不同來源影格。&quot;,
+        &quot;missing&quot;: &quot;式（4）的排序依據為影片像素統計與時間資訊，沒有讀取 ViSS 的內部表徵。不同視野同時改變影格數與解析度，固定視野對照無法單獨驗證排序分數的因果貢獻。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;recent view 第一個答案位置的最終全詞表機率前兩名之差，以及 recent 與 event 的離散答案是否一致。&quot;,
+        &quot;output&quot;: &quot;決定是否取得 event view，以及是否繼續取得 compact-history view，最多執行三次模型呼叫。&quot;,
+        &quot;model&quot;: &quot;凍結的 ViSS checkpoint 與固定 TVS acquisition controller。&quot;,
+        &quot;timing&quot;: &quot;推論時逐次決定是否擴大視野。門檻在與評測來源分離的 300 支影片、300 個問題上預先校準，兩個 benchmark 共用。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.2、§5.3、附錄 A.2–A.3、演算法 1、表 5、附錄 C.3 表 12（L312–321、L501–509、L889–938、L1103–1126、L1154–1173）。acquisition threshold 為 0.9976896。TVS 在 StreamingBench 為 86.33%、平均每題 1.60 次呼叫及 17.08 張影格，在 OVO-Bench 為 69.77%、2.16 次呼叫及 30.33 張影格。移除 acquisition gate 後依序為 86.29%、2.12 次、27.26 張與 69.72%、2.31 次、33.31 張。StreamingBench 的 static history-17 為 85.69%、1.00 次、17.00 張。影格統計包含跨呼叫重複處理，無法直接推論執行延遲。&quot;,
+        &quot;missing&quot;: &quot;取得額外視野的決策只依最終輸出機率與答案分歧，依 G04 不構成 read.11。門檻搜尋以校準集準確率選取設定，亦不構成內部讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;各已取得視野的候選答案、最終輸出機率 margin、目前保留的答案及其 margin。&quot;,
+        &quot;output&quot;: &quot;依校準後的 relative-margin tolerance 保留或替換候選，交付單一最終答案。&quot;,
+        &quot;model&quot;: &quot;凍結的 ViSS checkpoint 與固定 TVS commitment controller。&quot;,
+        &quot;timing&quot;: &quot;推論時，每次取得新視野的答案後執行，與是否取得下一個視野的決策分開。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.2、§5.3、附錄 A.2–A.3、演算法 1、表 5、附錄 C.3 表 12（L316–321、L507–509、L899–938、L1114–1130、L1163–1169）。relative-margin tolerance 為 −0.5059，因此新答案的原始 margin 可以較低。TVS 在 StreamingBench、OVO-Bench 分別為 86.33%、69.77%。移除 commit margin、接受每個不同的新提案後分別為 86.53%、69.75%，呼叫及影格數不變。全數執行三種視野並選最高信心的 max-confidence 對照為 86.77%、68.43%，平均每題處理 53.48、54.33 張影格。commit margin 未呈現一致的準確率改善。&quot;,
+        &quot;missing&quot;: &quot;候選替換完全依最終答案及輸出機率差決定。圖 2 雖出現 VLM Judge 字樣，§4.2 與演算法 1 的實際程序未使用模型評讀中間推理或內部狀態，無法對應 read.12。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;StreamingBench 的 2,495 題與 OVO-Bench 的 3,035 題、三種視野的全部候選答案、部署時選擇紀錄及參考答案。&quot;,
+        &quot;output&quot;: &quot;各視野的可恢復率、策略恢復率、正確答案保留率，以及 acquisition miss、acceptance miss、replacement error 三類互斥錯誤歸因。&quot;,
+        &quot;model&quot;: &quot;凍結的 ViSS checkpoint，搭配部署 TVS、strict replay 與使用參考答案的 three-view oracle。&quot;,
+        &quot;timing&quot;: &quot;部署策略評測後離線重播，僅供診斷與估計既有候選集合的表現上限。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5.4、圖 3(c)、附錄 C.3、D.1–D.3、表 12、14–15（L510–512、L537–546、L1110–1113、L1170–1173、L1209–1263）。three-view oracle 的 StreamingBench 準確率為 91.42%，OVO-Bench macro 為 78.52%。兩個 benchmark 的正確 recent 答案保留率分別為 96.9%（2,049/2,115）與 92.3%（1,688/1,829）。在 127 與 270 個 oracle-gap 案例中，replacement error 分別為 85 個（66.9%）與 194 個（71.9%）。另有 214 與 759 題在三個視野中均無正確提案。OVO-Bench 的逐題計數僅供診斷，官方分數採任務後群組的 macro 計算。&quot;,
+        &quot;missing&quot;: &quot;strict replay 的錯誤歸因沒有回寫部署中的控制決策。oracle 使用參考答案選答，依 G10 僅能作為診斷上限，不能成立正式介入。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;訓練與推論設定均缺少直接驅動介入的合格模型內部讀數。ViSS 未以內部表徵的 probe 分數決定資料或 loss，TVS 未使用中間層、attention、梯度或其他合格內部訊號。原文已量測實際答案與影格成本，但未驗證由合格讀數驅動的相同介入。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;M2/training data&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;§4.1、附錄 B.1–B.2 以來源標註及教師提出的問答建立訓練資料，並依來源與答案穩定性檢查決定樣本是否納入。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/augment data&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;教師依來源影格、時間戳記及指定問題類別補充問答樣本。原文未使用合格內部讀數控制教師生成，無法成立 B20 的正式設定。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/select / filter data&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;附錄 B.2 將兩種選項排列下未能回復同一目標答案或未符合信心條件的整筆樣本排除。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/loss term&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;式（3）使用 assistant-token-only masked likelihood 與固定樣本權重。權重未由模型內部讀數決定。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.05&quot;,
+        &quot;relation&quot;: &quot;名稱相近，定義不符&quot;,
+        &quot;reason&quot;: &quot;ViSS 所稱 probes 是帶直接答案的時序問題。§4.1 與附錄 B.1 未在模型激活上另外擬合用於判讀內部性質的線性 probe。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.11&quot;,
+        &quot;relation&quot;: &quot;用途相近，訊號來源不符&quot;,
+        &quot;reason&quot;: &quot;TVS 使用信心估計決定是否取得更多證據，但附錄 A.2 明定 margin 取自第一個答案位置的最終全詞表機率，依 G04 不屬內部不確定性讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/threshold gate&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§4.2、演算法 1 與表 5 使用校準後的 acquisition threshold 判斷是否取得 event view，另以 relative-margin tolerance 判斷是否替換答案。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;附錄 A.1 式（4）依影格外觀變化、視覺變化的曲率與時間新近程度排序，選出歷史影格。排序訊號來自原始影片。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/input / context&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;TVS 在凍結的 ViSS checkpoint 上切換 recent、event 與 compact-history 三種視覺輸入，直接改變模型可取得的影片證據。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/resample visual input&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;各視野以不同影格取樣與解析度重新呈現同一觀測前綴，操作對應 mech.07。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/select candidate&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;TVS 在已取得的答案提案間保留或替換候選，最後交付其中一個答案，操作對應 mech.06。決策只依最終答案及其機率 margin。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Supervising the Visible State: Separating Representation&quot;
+      },
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;from View Selection in Streaming Video&quot;
+      },
+      {
+        &quot;line_start&quot;: 44,
+        &quot;line_end&quot;: 44,
+        &quot;quote&quot;: &quot;arXiv:2610.34926v1  [cs.CV]  26 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 180,
+        &quot;line_end&quot;: 180,
+        &quot;quote&quot;: &quot;Visible state is a behavioral, supervision-level notion: we add no architectural state and claim no&quot;
+      },
+      {
+        &quot;line_start&quot;: 193,
+        &quot;line_end&quot;: 193,
+        &quot;quote&quot;: &quot;Each probe pairs a causal training view xi with a question requesting one temporal readout&quot;
+      },
+      {
+        &quot;line_start&quot;: 201,
+        &quot;line_end&quot;: 201,
+        &quot;quote&quot;: &quot;We construct probes directly from source annotations whenever the required event,&quot;
+      },
+      {
+        &quot;line_start&quot;: 215,
+        &quot;line_end&quot;: 215,
+        &quot;quote&quot;: &quot;We optimize assistant-token-only masked likelihood,&quot;
+      },
+      {
+        &quot;line_start&quot;: 298,
+        &quot;line_end&quot;: 298,
+        &quot;quote&quot;: &quot;where Ai is the assistant-target mask and αi the fixed loss weight of example i&quot;
+      },
+      {
+        &quot;line_start&quot;: 313,
+        &quot;line_end&quot;: 313,
+        &quot;quote&quot;: &quot;difference between the two largest full-vocabulary probabilities at the first answer position.&quot;
+      },
+      {
+        &quot;line_start&quot;: 315,
+        &quot;line_end&quot;: 315,
+        &quot;quote&quot;: &quot;and disagreement between the recent and event proposals activates compact history.&quot;
+      },
+      {
+        &quot;line_start&quot;: 318,
+        &quot;line_end&quot;: 318,
+        &quot;quote&quot;: &quot;k replaces the retained proposal j only when me,k − me,j &gt; τc&quot;
+      },
+      {
+        &quot;line_start&quot;: 331,
+        &quot;line_end&quot;: 331,
+        &quot;quote&quot;: &quot;We evaluate on StreamingBench [25] (2,495 queries) and OVO-Bench (3,035 queries) using the full splits&quot;
+      },
+      {
+        &quot;line_start&quot;: 492,
+        &quot;line_end&quot;: 492,
+        &quot;quote&quot;: &quot;Strict-matched generic 84.97 63.48&quot;
+      },
+      {
+        &quot;line_start&quot;: 494,
+        &quot;line_end&quot;: 494,
+        &quot;quote&quot;: &quot;ViSS 84.77 65.21&quot;
+      },
+      {
+        &quot;line_start&quot;: 499,
+        &quot;line_end&quot;: 499,
+        &quot;quote&quot;: &quot;Full history 86.45 68.84&quot;
+      },
+      {
+        &quot;line_start&quot;: 500,
+        &quot;line_end&quot;: 500,
+        &quot;quote&quot;: &quot;TVS 86.33 69.77&quot;
+      },
+      {
+        &quot;line_start&quot;: 511,
+        &quot;line_end&quot;: 511,
+        &quot;quote&quot;: &quot;Strict replay recomputes all three view proposals for every query on the frozen checkpoint, for diagnosis only&quot;
+      },
+      {
+        &quot;line_start&quot;: 880,
+        &quot;line_end&quot;: 880,
+        &quot;quote&quot;: &quot;remove duplicate source IDs, and compute 16 × 16 RGB descriptors zi in chronological order.&quot;
+      },
+      {
+        &quot;line_start&quot;: 885,
+        &quot;line_end&quot;: 885,
+        &quot;quote&quot;: &quot;The ranking has no query-dependent term.&quot;
+      },
+      {
+        &quot;line_start&quot;: 891,
+        &quot;line_end&quot;: 891,
+        &quot;quote&quot;: &quot;margin is the difference between the two largest full-vocabulary probabilities at the first assistant answer position.&quot;
+      },
+      {
+        &quot;line_start&quot;: 928,
+        &quot;line_end&quot;: 928,
+        &quot;quote&quot;: &quot;Acquisition threshold τa = 0.9976896&quot;
+      },
+      {
+        &quot;line_start&quot;: 929,
+        &quot;line_end&quot;: 929,
+        &quot;quote&quot;: &quot;Relative-margin tolerance τc = −0.5059&quot;
+      },
+      {
+        &quot;line_start&quot;: 935,
+        &quot;line_end&quot;: 935,
+        &quot;quote&quot;: &quot;calibration accuracy, breaking ties by fewer processed frames and then fewer model calls.&quot;
+      },
+      {
+        &quot;line_start&quot;: 961,
+        &quot;line_end&quot;: 961,
+        &quot;quote&quot;: &quot;temporal distinction is expressed through the question–target pair, not through an extra latent-state label.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1011,
+        &quot;line_end&quot;: 1011,
+        &quot;quote&quot;: &quot;filter; disagreement removes the record rather than replacing its target.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1029,
+        &quot;line_end&quot;: 1029,
+        &quot;quote&quot;: &quot;Trainable modules language model and multimodal projector; vision tower frozen&quot;
+      },
+      {
+        &quot;line_start&quot;: 1073,
+        &quot;line_end&quot;: 1073,
+        &quot;quote&quot;: &quot;HLD / EPM / ASI / REC 67.20 / 56.23 / 60.81 / 20.63 75.27 / 57.24 / 60.14 / 21.20&quot;
+      },
+      {
+        &quot;line_start&quot;: 1090,
+        &quot;line_end&quot;: 1090,
+        &quot;quote&quot;: &quot;Mean paired difference −0.17 +1.72 +7.71&quot;
+      },
+      {
+        &quot;line_start&quot;: 1146,
+        &quot;line_end&quot;: 1146,
+        &quot;quote&quot;: &quot;without sufficiency 7,561 84.89 63.52 46.63 20.63 70.97&quot;
+      },
+      {
+        &quot;line_start&quot;: 1158,
+        &quot;line_end&quot;: 1158,
+        &quot;quote&quot;: &quot;recent only 84.77 1.00 4.00 65.21 1.00 4.00&quot;
+      },
+      {
+        &quot;line_start&quot;: 1164,
+        &quot;line_end&quot;: 1164,
+        &quot;quote&quot;: &quot;max confidence 86.77 3.00 53.48 68.43 3.00 54.33&quot;
+      },
+      {
+        &quot;line_start&quot;: 1165,
+        &quot;line_end&quot;: 1165,
+        &quot;quote&quot;: &quot;TVS 86.33 1.60 17.08 69.77 2.16 30.33&quot;
+      },
+      {
+        &quot;line_start&quot;: 1168,
+        &quot;line_end&quot;: 1168,
+        &quot;quote&quot;: &quot;without acquisition gate 86.29 2.12 27.26 69.72 2.31 33.31&quot;
+      },
+      {
+        &quot;line_start&quot;: 1169,
+        &quot;line_end&quot;: 1169,
+        &quot;quote&quot;: &quot;without commit margin 86.53 1.60 17.08 69.75 2.16 30.33&quot;
+      },
+      {
+        &quot;line_start&quot;: 1171,
+        &quot;line_end&quot;: 1171,
+        &quot;quote&quot;: &quot;three-view oracle 91.42 3.00 53.48 78.52 3.00 54.33&quot;
+      },
+      {
+        &quot;line_start&quot;: 1250,
+        &quot;line_end&quot;: 1250,
+        &quot;quote&quot;: &quot;Replacement error A retained correct proposal is subsequently replaced 85 (66.9%) 194 (71.9%)&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致，arXiv:2610.34926v1 首次公開於 2026-10-26，符合年份門檻。所附原文未列正式出版資訊。ViSS 的 probes 是以影片來源標註或教師產生的問答訓練樣本，使用固定樣本權重與直接答案的 supervised likelihood，沒有從模型內部表徵取得決策訊號。資料篩選使用來源檢查、選項排列後的答案一致性及信心條件。TVS 的歷史影格排序使用原始 RGB descriptors 與時間戳記，取得額外視野及替換答案則依各次模型呼叫的最終輸出機率 margin 與答案是否一致決定。依 G04、G08 及讀數界線，這些訊號均不構成合格 interpretability readout。Strict replay 與 three-view oracle 僅供診斷，未回寫部署策略。論文已實際驗證訓練、視覺輸入調整與候選選答的效果，並提供可重用的控制與評測元件，因此列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.34926v1&quot;,
+    &quot;source_sha256&quot;: &quot;bb37e1768fd749e2dd7ab4ca26424935ed5789d67efbbdec794d82febf5d2f96&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2610.34926v1&quot;,
+    &quot;research_purpose&quot;: &quot;研究串流影片理解中，時序監督、推論時可取得的視覺證據及保留正確答案的能力，分別如何影響事件回憶、計數、因果推理與幻覺偵測，並評估自適應視野選擇的準確率與影格處理成本。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.05.html">查有 read.05 · 用標籤判讀模型表徵 的正式 loop</a></p><p><a href="../class-read.11.html">查有 read.11 · 由內部訊號估計不確定性 的正式 loop</a></p></main></html>

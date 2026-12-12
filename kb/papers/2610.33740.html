@@ -2,8 +2,319 @@
   &quot;id&quot;: &quot;2610.33740&quot;,
   &quot;title&quot;: &quot;A Distribution-Matching Perspective on LLM Training Algorithms&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.33740&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.33740&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;CKL 的正確回答組內中心化 reward 修正、以正確率加權的 conditional entropy 分解、iterative self-distillation 與 advantage estimation 對照，以及 OPD／SFT 在不同師生分布距離下的實驗。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;同一 prompt 下由當前 policy 取樣的完整回答、二元正確性 reward，以及當前模型與固定參考模型對各回答的 sequence log-prob。&quot;,
+        &quot;output&quot;: &quot;正確回答的 sequence log-prob 差扣除正確回答組內平均後，乘上負的 regularization 係數形成 detached reward。錯誤回答及正確回答少於兩筆的群組，其 CKL 修正訊號為零。&quot;,
+        &quot;model&quot;: &quot;文字模態，Qwen3-1.7B-Base 與固定參考 policy，使用 GRPO 在 MATH 訓練。&quot;,
+        &quot;timing&quot;: &quot;RL 訓練期間，每組回答生成並判定正誤後計算，隨後參與 policy gradient 更新。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5.1 定理 5.1、式（13）、附錄 I（L413–445、L1247–1275）給出估計式及其成立條件。圖 3（L487–493）比較 wo/ KL 及係數分別為 0.01、0.1、1.0 的 KL 和 CKL。作者報告強 KL 限制 reward 改善，CKL 可在維持正確回答多樣性時取得更高 reward。附錄 K.2（L1490–1508）確認這組實驗使用 4 epochs、batch size 128、每組 4 個樣本及 k1 estimator。&quot;,
+        &quot;missing&quot;: &quot;控制訊號完全來自最終回答機率及正誤標籤。依 G04 缺合格 R，無法將此 reward 修正立為正式 loop。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;模型回答分布、二元正確性 reward、正確率及依正誤條件分解的回答機率。&quot;,
+        &quot;output&quot;: &quot;以正確率加權的 sequence entropy 分解，區分 binary entropy、true conditional entropy 與 false conditional entropy，供判讀回答多樣性變化。&quot;,
+        &quot;model&quot;: &quot;文字模態，Qwen3-1.7B-Base 在 MATH 上接受 GRPO 訓練。&quot;,
+        &quot;timing&quot;: &quot;訓練過程中追蹤各分布的 entropy，並於不同 regularization 設定間比較。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5.1 Lemma 5.1、式（12）、圖 3、附錄 H 及圖 9（L379–404、L487–493、L1225–1246、L1490–1498）。作者觀察到兩種 conditional entropy 均大於 binary entropy，false conditional entropy 通常較高。圖 9 顯示 sequence-level 與 token-level entropy 有相同下降趨勢，並指出正確率不同時，總 entropy 無法直接代表多樣性崩塌程度。&quot;,
+        &quot;missing&quot;: &quot;entropy 分解用於診斷與設計動機。實際 CKL 更新依據是正確回答的 sequence log-prob 差，原文未以量測到的 conditional entropy 決定後續介入。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;在 MATH 上採不同 regularization 設定訓練的模型，以及多個數學推理測試資料集。&quot;,
+        &quot;output&quot;: &quot;長期訓練的 reward、sequence entropy、true conditional entropy 與跨資料集 pass@k accuracy（%）比較。&quot;,
+        &quot;model&quot;: &quot;文字模態，Qwen3-1.7B-Base。主比較涵蓋 MATH500、Apex Shortlist、Apex2025，補充比較另含 ArxivMath、AIME2024、AIME2025、AIME2026。&quot;,
+        &quot;timing&quot;: &quot;訓練期間追蹤動態，於 20 epochs 與補充的 4 epochs 訓練設定後評估，圖示 k 範圍為 1 至 64。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5.1、圖 4–5（L446–449、L519–551）。圖 4 的 CKL-1 與 KL-0.3 對 conditional distribution 的約束程度相近，CKL-1 的 accuracy 較高。圖 5 比較 base、wo/ KL、KL-0.3、CKL-1.0。作者報告 wo/ KL 在近似訓練資料的任務表現較高，但在 Apex2025 等較難資料集出現嚴重退化，CKL 的泛化表現優於 KL。圖 10（L1516–1564）比較 4 epochs 的 Base、KL-1、CKL-1，作者報告相同強度下 CKL 的 pass@k 表現較佳。圖中文字未提供各曲線的精確逐點數值。&quot;,
+        &quot;missing&quot;: &quot;已有實際任務效果與對照，但這些模型沿用只依最終輸出統計的訓練修正，缺合格 R。附錄 B（L974–984）亦說明理論結果主要適用於訓練集，測試集泛化仍以實驗為據。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;固定教師的生成回答或教師對學生自行生成回答的預測機率，以及不同初始化的學生模型。&quot;,
+        &quot;output&quot;: &quot;SFT-based KD 與 sampled-token OPD 的蒸餾結果、gradient estimator variance 分析及不同師生分布距離下的穩定性比較。&quot;,
+        &quot;model&quot;: &quot;近距離設定使用 Qwen3-1.7B-Base，教師分別接受 50、100、200 步 GRPO 訓練。遠距離設定使用 JustRL-DS 教師及 R1-Distilled-Qwen-1.5B、Qwen2.5-Math-1.5B 學生。&quot;,
+        &quot;timing&quot;: &quot;蒸餾訓練期間比較不同取樣與目標分布，訓練後以每題 16 個取樣回答評估。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2.1、§3、附錄 J.1–J.2、圖 6、表 3（L115–138、L216–241、L1276–1354）。表 3 的 Mean 為 AIME-24、AMC23、MATH500 三項評測的平均分數，表頭未明列單位。GRPO-50、GRPO-100、GRPO-200 教師下，OPD／SFT 分別為 17.77／16.78、20.75／19.81、26.63／26.07。JustRL-DS 教師下，R1-Distilled-Qwen-1.5B 的 OPD／SFT 為 72.04／72.94，初始學生為 53.56。Qwen2.5-Math-1.5B 的初始學生為 15.27，SFT 提升至 47.46，OPD 降至 3.18。圖 6 亦顯示後者的 OPD rollout correctness 下滑且維持低位。這些實驗使用單一 seed。&quot;,
+        &quot;missing&quot;: &quot;OPD 與 SFT 的訓練訊號來自教師或學生的最終輸出分布及取樣回答。gradient variance 是理論分析對象，未據此自動選擇蒸餾演算法、樣本或更新位置。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;當前模型自行取樣的回答，以及所有回答共用的固定 reward，標準設定為 1，反向設定為 −1。&quot;,
+        &quot;output&quot;: &quot;標準與反向 iterative self-distillation 的 entropy 動態、gradient norm 與 reward 對照，並分析零平均、非零 variance 的更新如何影響長期期望 entropy。&quot;,
+        &quot;model&quot;: &quot;文字模態。附錄 J.3 使用 Qwen3-1.7B-Base 與 GSM8K，採 SGD，batch size 32，每個請求分別取樣 4、8 或 16 筆。&quot;,
+        &quot;timing&quot;: &quot;逐訓練步取樣與更新。附錄 J.3 的補充實驗執行 2 epochs。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.1–4.2、圖 1、附錄 G、J.3 與圖 7（L251–302、L342–345、L1194–1224、L1355–1411）。圖 1 比較 Iterative OPD、Iterative Self-Distillation、Reversed Iterative Self-Distillation。圖 7 顯示正反向設定的 entropy 長期下降趨勢，反向設定偶爾出現幅度較大的下降。理論推導要求 entropy 沿可能更新區段具 concavity，嚴格下降另涉及曲率及非零更新 variance 條件。&quot;,
+        &quot;missing&quot;: &quot;固定 reward 未依模型內部讀數調整。觀察到的 entropy 與 gradient norm 未決定是否更新或如何改變下一次寫入。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;相同 RL 設定下的取樣回答及任務 reward，分別採 GRPO、RLOO 或不使用 advantage estimation。&quot;,
+        &quot;output&quot;: &quot;不同 advantage estimation 方法對 gradient norm、entropy 與 reward 的比較。&quot;,
+        &quot;model&quot;: &quot;文字模態。附錄 K.1 的補充實驗使用 SmolLM2-360M-Instruct 與 GSM8K，batch size 128，每組 4 個樣本，AdamW learning rate 為 1e-5。&quot;,
+        &quot;timing&quot;: &quot;RL 訓練期間計算 advantage 並更新 policy，附錄 K.1 共執行 1200 個訓練步。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.3、圖 2、附錄 K.1 與圖 8（L303–311、L368–372、L1412–1427、L1457–1460）。圖 2 顯示 GRPO、RLOO 相較 wo/ AE 可減緩 entropy 下降，各設定最終訓練集 reward 相近。圖 8 在較小模型上補充驗證 advantage estimation 對訓練穩定性與 entropy collapse 的影響。&quot;,
+        &quot;missing&quot;: &quot;advantage estimation 使用任務 reward 的統計及既有訓練程序，未以合格內部讀數決定更新。gradient norm 和 entropy 僅用於比較結果。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;CKL 已有實際訓練介入及任務效果證據，缺少驅動該介入的合格模型內部讀數。其餘實驗中的 gradient norm 與 entropy 僅供觀察，沒有依這些量測結果決定後續介入。原文未建立由內部歸因、表徵或其他合格讀數驅動訓練修正的連結。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;pi1/becomes objective&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§5.1 定理 5.1 將正確回答的 sequence log-prob 差扣除組內平均，所得訊號以 detached reward 形式參與 policy gradient。此操作具備納入訓練目標的形式，但訊號來源不符合 G04。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/reward / preference signal&quot;,
+        &quot;relation&quot;: &quot;直接作用位置相符&quot;,
+        &quot;reason&quot;: &quot;CKL 直接修正當前 policy 產生之回答的 reward，並透過 RL 更新模型參數。依 B19，其作用位置對應 reward / preference signal，操作結構接近 mech.02。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/gradient update&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§5.1 式（13）及附錄 I 推導 CKL 對 policy gradient 的貢獻，圖 3–5 驗證訓練後的模型表現。梯度用於最佳化，沒有另以梯度對模型元件或訓練樣本進行歸因。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.04&quot;,
+        &quot;relation&quot;: &quot;不符合讀數定義&quot;,
+        &quot;reason&quot;: &quot;CKL 雖依回答正誤分組，但只對正確回答的最終 sequence log-prob 差進行組內中心化，未比較有標籤群組的內部表徵或權重方向。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;不符合讀數定義&quot;,
+        &quot;reason&quot;: &quot;CKL 使用最終輸出機率的跨模型差值及組內統計。圖 1–4、圖 7–9 的 entropy 與 gradient norm 是診斷指標，未提供決定寫入的內部統計量。依 G04 與 G06，不能據此認定合格讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.01&quot;,
+        &quot;relation&quot;: &quot;不符合讀數定義&quot;,
+        &quot;reason&quot;: &quot;§3–4 分析 gradient estimator 的 variance，實驗追蹤整體 gradient norm。原文沒有以梯度進行個別輸入或內部元件的貢獻排序、定位或遮罩。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;A DISTRIBUTION-MATCHING PERSPECTIVE ON LLM&quot;
+      },
+      {
+        &quot;line_start&quot;: 5,
+        &quot;line_end&quot;: 5,
+        &quot;quote&quot;: &quot;TRAINING ALGORITHMS&quot;
+      },
+      {
+        &quot;line_start&quot;: 52,
+        &quot;line_end&quot;: 52,
+        &quot;quote&quot;: &quot;arXiv:2610.33740v1  [cs.LG]  24 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 128,
+        &quot;line_end&quot;: 128,
+        &quot;quote&quot;: &quot;The key difference between OPD and KD is that, OPD uses sequence-level reverse KL&quot;
+      },
+      {
+        &quot;line_start&quot;: 228,
+        &quot;line_end&quot;: 228,
+        &quot;quote&quot;: &quot;where Fx(θ0) is the student Fisher information at prompt x.&quot;
+      },
+      {
+        &quot;line_start&quot;: 238,
+        &quot;line_end&quot;: 238,
+        &quot;quote&quot;: &quot;can amplify OPD’s gradient noise.&quot;
+      },
+      {
+        &quot;line_start&quot;: 252,
+        &quot;line_end&quot;: 252,
+        &quot;quote&quot;: &quot;each step samples responses from the current model and fits&quot;
+      },
+      {
+        &quot;line_start&quot;: 253,
+        &quot;line_end&quot;: 253,
+        &quot;quote&quot;: &quot;This is equivalent to an uncentered RL update with reward 1 for every&quot;
+      },
+      {
+        &quot;line_start&quot;: 296,
+        &quot;line_end&quot;: 296,
+        &quot;quote&quot;: &quot;In this setting, we assign a reward of −1 to all samples.&quot;
+      },
+      {
+        &quot;line_start&quot;: 342,
+        &quot;line_end&quot;: 342,
+        &quot;quote&quot;: &quot;Iterative OPD Iterative Self-Distillation Reversed Iterative Self-Distillation&quot;
+      },
+      {
+        &quot;line_start&quot;: 368,
+        &quot;line_end&quot;: 368,
+        &quot;quote&quot;: &quot;GRPO RLOO wo/ AE&quot;
+      },
+      {
+        &quot;line_start&quot;: 370,
+        &quot;line_end&quot;: 370,
+        &quot;quote&quot;: &quot;same RL setting, advantage estimation methods constantly lowers the entropy deduction.&quot;
+      },
+      {
+        &quot;line_start&quot;: 371,
+        &quot;line_end&quot;: 371,
+        &quot;quote&quot;: &quot;they eventually achieved similar reward on the training set&quot;
+      },
+      {
+        &quot;line_start&quot;: 387,
+        &quot;line_end&quot;: 387,
+        &quot;quote&quot;: &quot;H(πθ ) = hb(ρ) + ρH(π+ θ ) + (1 − ρ)H(π− θ ), (12)&quot;
+      },
+      {
+        &quot;line_start&quot;: 414,
+        &quot;line_end&quot;: 414,
+        &quot;quote&quot;: &quot;The mean log probability-ratio between the current and reference models over positive sam-&quot;
+      },
+      {
+        &quot;line_start&quot;: 417,
+        &quot;line_end&quot;: 417,
+        &quot;quote&quot;: &quot;penalty for positive samples, while imposing no constraint on negative samples.&quot;
+      },
+      {
+        &quot;line_start&quot;: 421,
+        &quot;line_end&quot;: 421,
+        &quot;quote&quot;: &quot;di = log πθ0 (Yi) πref (Yi)&quot;
+      },
+      {
+        &quot;line_start&quot;: 423,
+        &quot;line_end&quot;: 423,
+        &quot;quote&quot;: &quot;di − 1 N P j∈I + dj , i ∈ I +, N ≥ 2,&quot;
+      },
+      {
+        &quot;line_start&quot;: 439,
+        &quot;line_end&quot;: 439,
+        &quot;quote&quot;: &quot;Thus a detached reward −βbci, with β ≥ 0, gives an expected policy-gradient contribution&quot;
+      },
+      {
+        &quot;line_start&quot;: 487,
+        &quot;line_end&quot;: 487,
+        &quot;quote&quot;: &quot;wo/ KL KL-0.01 KL-0.1 KL-1.0 CKL-0.01 CKL-0.1 CKL-1.0&quot;
+      },
+      {
+        &quot;line_start&quot;: 489,
+        &quot;line_end&quot;: 489,
+        &quot;quote&quot;: &quot;Qwen3-1.7B-Base (Yang et al., 2025) on MATH (Hendrycks et al., 2021) dataset with GRPO&quot;
+      },
+      {
+        &quot;line_start&quot;: 492,
+        &quot;line_end&quot;: 492,
+        &quot;quote&quot;: &quot;in RL, while CKL regularization allows the model to obtain higher reward while maintaining the&quot;
+      },
+      {
+        &quot;line_start&quot;: 521,
+        &quot;line_end&quot;: 521,
+        &quot;quote&quot;: &quot;same setting as that in Figure 3. We can see that CKL-1 and KL-0.3 exhibits similar regularization&quot;
+      },
+      {
+        &quot;line_start&quot;: 522,
+        &quot;line_end&quot;: 522,
+        &quot;quote&quot;: &quot;ability on conditional distribution, while CKL-1 constantly obtains higher accuracy.&quot;
+      },
+      {
+        &quot;line_start&quot;: 546,
+        &quot;line_end&quot;: 546,
+        &quot;quote&quot;: &quot;base wo/ KL KL-0.3 CKL-1.0&quot;
+      },
+      {
+        &quot;line_start&quot;: 549,
+        &quot;line_end&quot;: 549,
+        &quot;quote&quot;: &quot;20 epochs on MATH dataset.&quot;
+      },
+      {
+        &quot;line_start&quot;: 550,
+        &quot;line_end&quot;: 550,
+        &quot;quote&quot;: &quot;datasets similar to the training set, while severe collapse occurs on harder datasets like Apex2025.&quot;
+      },
+      {
+        &quot;line_start&quot;: 551,
+        &quot;line_end&quot;: 551,
+        &quot;quote&quot;: &quot;CKL constantly achieves higher generalizability over KL regularization across these experiments.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1252,
+        &quot;line_end&quot;: 1252,
+        &quot;quote&quot;: &quot;containing fewer than two successes.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1323,
+        &quot;line_end&quot;: 1323,
+        &quot;quote&quot;: &quot;Table 3: Evaluation results of OPD and SFT with 16 sampled responses per problem.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1327,
+        &quot;line_end&quot;: 1327,
+        &quot;quote&quot;: &quot;Student Teacher Model AIME-24 AMC23 MATH500 Mean&quot;
+      },
+      {
+        &quot;line_start&quot;: 1332,
+        &quot;line_end&quot;: 1332,
+        &quot;quote&quot;: &quot;SFT 1.88 15.78 32.69 16.78&quot;
+      },
+      {
+        &quot;line_start&quot;: 1333,
+        &quot;line_end&quot;: 1333,
+        &quot;quote&quot;: &quot;OPD 1.25 16.25 35.80 17.77&quot;
+      },
+      {
+        &quot;line_start&quot;: 1348,
+        &quot;line_end&quot;: 1348,
+        &quot;quote&quot;: &quot;SFT 47.92 85.16 85.74 72.94&quot;
+      },
+      {
+        &quot;line_start&quot;: 1349,
+        &quot;line_end&quot;: 1349,
+        &quot;quote&quot;: &quot;OPD 47.29 83.44 85.39 72.04&quot;
+      },
+      {
+        &quot;line_start&quot;: 1351,
+        &quot;line_end&quot;: 1351,
+        &quot;quote&quot;: &quot;Student 4.38 18.44 23.00 15.27&quot;
+      },
+      {
+        &quot;line_start&quot;: 1353,
+        &quot;line_end&quot;: 1353,
+        &quot;quote&quot;: &quot;SFT 11.88 56.09 74.41 47.46&quot;
+      },
+      {
+        &quot;line_start&quot;: 1354,
+        &quot;line_end&quot;: 1354,
+        &quot;quote&quot;: &quot;OPD 0.62 3.75 5.17 3.18&quot;
+      },
+      {
+        &quot;line_start&quot;: 1495,
+        &quot;line_end&quot;: 1495,
+        &quot;quote&quot;: &quot;have similar accuracy. Otherwise the entropy value may not directly reflect the collapse in diversity.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1559,
+        &quot;line_end&quot;: 1559,
+        &quot;quote&quot;: &quot;Base KL-1 CKL-1&quot;
+      },
+      {
+        &quot;line_start&quot;: 1560,
+        &quot;line_end&quot;: 1560,
+        &quot;quote&quot;: &quot;Figure 10: Pass@k performance of models trained for 4 epochs with KL or CKL regularization&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致，arXiv:2610.33740v1 首次公開於 2026-10-24，符合年份門檻。原文標示為 Preprint，未確認正式出版資訊。§5.1 提出的 Conditional KL（CKL）確實改變 RL 訓練的 reward，並在圖 3–5 驗證正確答案多樣性、reward 與跨資料集 pass@k 表現。然而，CKL 的決策訊號完全來自當前模型與固定參考模型對完整回答的 sequence log-prob 差、正確性標籤及正確回答組內的平均值。依 G04，這些最終輸出統計不構成合格的 interpretability readout。§3 的 OPD／SFT 比較、§4 的正反向 iterative self-distillation 與 advantage estimation 實驗也未使用合格內部讀數決定介入。gradient norm、entropy 與 conditional entropy 用於理論分析或結果量測，未作為獨立控制訊號。全文無合格 loop，但 CKL reward 修正、entropy 分解、蒸餾負結果及跨資料集評測均有可重用價值，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.33740v1&quot;,
+    &quot;source_sha256&quot;: &quot;57ff15c145c00387228ea33f8f846faaaa2874b982215f8cb7d4283204a95cc7&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2610.33740v1&quot;,
+    &quot;research_purpose&quot;: &quot;以 distribution matching 統一分析 LLM 的 pre-training、SFT、KD、OPD、RL 與 MaxRL，研究師生分布距離對蒸餾穩定性的影響，以及 iterative training 中 variance accumulation 與 entropy collapse 的關係。另提出 CKL，期望在維持正確回答多樣性的同時，降低傳統 KL regularization 對 reward 改善的限制。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

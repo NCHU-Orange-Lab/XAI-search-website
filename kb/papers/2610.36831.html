@@ -2,8 +2,302 @@
   &quot;id&quot;: &quot;2610.36831&quot;,
   &quot;title&quot;: &quot;Right Click, Wrong Box: Grading GUI Grounding by What a Click Does&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.36831&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.36831&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;GUI grounding 的 outcome maps、execution judge、靜態等效元素分析、ScreenSpot-v2 人工評測、等效點擊 GRPO reward、訓練資料篩選，以及區分評分偏差與 seed、測試集抽樣變異的評測方法。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;固定的 GUI 頁面狀態、可互動元素的標註框及頁面取樣點。&quot;,
+        &quot;output&quot;: &quot;點擊結果的 fingerprint、各目標的 outcome maps、等效元素集合，以及標註框與實際有效區域不一致的判定。&quot;,
+        &quot;model&quot;: &quot;外部 Chromium 執行環境，涵蓋 Gitea 1.25 與 Django Oscar 4.2。此元件不需要 grounding 模型內部表徵。&quot;,
+        &quot;timing&quot;: &quot;建立評測與訓練資料時，先對固定頁面狀態建立 outcome maps。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1–3.3、§4.1、表 1–2、附錄 A（L198–257、L301–344、L827–904）。Gitea 的 94 頁共 4,970 個有效目標，其中 881 個（17.7%）與標註框判定不一致。Oscar 達到至少 95% 重複性的 56 頁共 1,224 個有效目標，其中 31.2% 不一致。重新載入後的平均結果一致率分別為 97.9% 與 99.8%。兩版 probe 在 60,995 個配對點的一致率為 99.4%。&quot;,
+        &quot;missing&quot;: &quot;取得的是外部環境狀態變化。依 G04，缺少模型內部讀數。附錄 A 亦記載抽查的 30 個不一致目標中有 2 個 false positives。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;GUI 截圖、文字指令、grounder 的最終點擊座標、標註框與 outcome maps。&quot;,
+        &quot;output&quot;: &quot;同一預測在 Box scoring 與 Outcome scoring 下的正確性、被標註框誤拒的點擊比例及配對準確率差。&quot;,
+        &quot;model&quot;: &quot;Vision-language 模型 UI-Venus-1.5-8B、GTA1-7B、Qwen3-VL-8B。自然指令由 Qwen3-4B-Instruct-2507 改寫。&quot;,
+        &quot;timing&quot;: &quot;模型完成單步座標預測後執行評分。自然指令另在預測前改寫，作為評測情境。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.4、§4.2、表 1、表 3、附錄 B 表 S2–S3（L261–270、L316–321、L345–409、L905–945）。表 3 的 Gitea 3,586 筆中，依上述模型順序，Box／Outcome accuracy 分別為 82.3%／84.3%、81.1%／83.2%、79.7%／81.9%，被誤拒的點擊占各模型遭拒點擊的 20.5%、19.9%、17.6%。Oscar 核心比較 1,147 筆的準確率分別為 91.3%／93.0%、90.1%／92.6%、90.3%／92.3%，相應比例為 34.0%、38.1%、29.7%。標註框中心的 Outcome accuracy 分別為 98.1%、98.7%。自然指令設定合併三個模型後，Gitea 與 Oscar 的被誤拒比例分別為 14.3%、34.8%，模板指令為 19.2%、34.0%。&quot;,
+        &quot;missing&quot;: &quot;比較的是同一批模型預測在不同評分規則下的結果。未由模型內部讀數選擇或修正點擊，準確率差不能解讀為介入後模型能力的提升。自然指令改寫亦未使用受測模型內部讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;ScreenSpot-v2 已完成的點擊預測、截圖、標註框與指令，限可解析但未命中標註框的點擊。&quot;,
+        &quot;output&quot;: &quot;E-same、E-dup、N、U 四類判定、排除 U 後的等效點擊比例、各模型修正後的準確率與排名。&quot;,
+        &quot;model&quot;: &quot;11 個 vision-language grounding 模型，包括三個 7–8B 模型、Qwen2.5-VL-3B 及七個 GRPO 訓練版本。&quot;,
+        &quot;timing&quot;: &quot;離線評估既有預測，依位置合併為 1,036 個單位，先抽取 40 個進行 pilot，再以 360 個進行主要分析。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.5、§4.3–4.4、§6、表 4、圖 3–4、附錄 C 表 S4–S6（L271–290、L410–418、L433–457、L590–607、L946–1018）。主要樣本有 9 個 E-same、13 個 E-dup、321 個 N、17 個 U。排除 U 後的整體等效比例為 6.4%，95% Wilson interval 為 [4.3%, 9.5%]。Web、Mobile、Desktop 分別為 14.4%、1.0%、0.9%。60 個單位的人工判定一致性檢驗中，Cohen’s κ 為 0.95。表 S5 顯示 GTA1-7B 的準確率從 93.40% 修正為 95.16%，UI-Venus-1.5-8B 從 96.31% 修正為 96.86%。&quot;,
+        &quot;missing&quot;: &quot;人工判讀的對象是最終點擊和外部截圖，未評讀中間推理，也未回寫模型或改變交付動作。截圖無法執行，表 S5 的修正只能補計遭拒的正確點擊，無法扣除框內但執行結果錯誤的點擊。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Mind2Web 的頁面標註、目標元素、可辨識的 label 關係及模型點擊預測。&quot;,
+        &quot;output&quot;: &quot;靜態可辨識的等效元素，以及 Box scoring 與 Outcome scoring 的準確率差。&quot;,
+        &quot;model&quot;: &quot;UI-Venus-1.5-8B、GTA1-7B、Qwen3-VL-8B，使用 Mind2Web 靜態頁面。&quot;,
+        &quot;timing&quot;: &quot;離線評測單步點擊，分別使用元素層級與任務層級指令。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.3、附錄 D（L421–432、L1019–1028）。4,838 個點擊步驟中，1.3% 可由靜態資訊辨識等效元素。三個模型在整體資料上的兩種準確率相差至多 0.26 個百分點。在可辨識等效元素的子集使用任務層級指令時，Outcome accuracy 高出 Box accuracy 12.6–20.3 個百分點。&quot;,
+        &quot;missing&quot;: &quot;靜態關係來自外部頁面標註，未讀取或介入模型內部狀態。公開 HTML 缺少連結目標，原文明示 1.3% 僅為下限。此處的 4,838 個步驟與表 5 訓練評測使用的 4,731 個元素層級指令步驟須分開解讀。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;按頁面配置切分的 1,745 筆 Gitea 訓練項目，以及基礎模型每筆八次取樣的最終點擊與標註框命中結果。&quot;,
+        &quot;output&quot;: &quot;移除八次均命中標註框的項目後，保留 1,589 筆訓練項目，其中 313 筆至少具有一個等效元素。&quot;,
+        &quot;model&quot;: &quot;Qwen2.5-VL-3B-Instruct，三個 GRPO 訓練組共用相同的資料篩選結果。&quot;,
+        &quot;timing&quot;: &quot;GRPO 微調前。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5 Setup（L481–489、L499–504）。按頁面配置切分後另有 1,841 筆未見配置的保留測試項目。作者說明八次均命中的項目在各組均不產生 GRPO gradient，因此共同移除。&quot;,
+        &quot;missing&quot;: &quot;篩選只依最終點擊命中結果。原文未使用逐樣本參數梯度作為篩選讀數，也未報告保留全部訓練項目的獨立對照。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Gitea 訓練項目、GRPO rollout 的最終點擊位置、目標標註框及 outcome maps 所辨識的等效元素框。&quot;,
+        &quot;output&quot;: &quot;Outcome reward 對命中目標框或任一等效元素框的點擊給予獎勵，經 GRPO 和 LoRA 更新模型。對照組為 Box reward、GUI-Libra，另列未微調的 Base model。&quot;,
+        &quot;model&quot;: &quot;Qwen2.5-VL-3B-Instruct。LoRA rank 16、α = 32，作用於 attention 與 MLP projections，vision modules 凍結。&quot;,
+        &quot;timing&quot;: &quot;訓練時每筆取樣八次，共兩個 epoch、396 次更新。各組使用 seed 42、43、44，訓練後以 greedy decoding 評測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5、表 5、圖 5a、附錄 E（L473–504、L508–552、L1029–1057）。Outcome reward 的替代判定與 execution judge 在 14,727 次保留點擊上的一致率為 98.6%。表 5 依 Gitea held-out、Oscar、ScreenSpot-v2、Mind2Web 排列，前兩者採 Outcome accuracy，後兩者採 Box accuracy。Base model 分別為 78.4%、91.0%、75.0%、83.7%。三個 seed 的平均準確率依序為 Box reward 85.2%、89.6%、80.5%、86.5%，Outcome reward 85.0%、89.7%、80.4%、86.7%，GUI-Libra 84.8%、90.0%、80.9%、86.7%。表列 Outcome − box 差值依序為 −0.18、+0.06、−0.08、+0.23 個百分點。96 筆具有相同結果副本的 Gitea 保留項目上，Base model 已達 92%，所有訓練組及 seed 均達 100%。&quot;,
+        &quot;missing&quot;: &quot;已驗證 reward 介入與模型任務結果，但 reward 只依最終座標及外部 GUI 結果，缺合格讀數。Box reward 與 GUI-Libra 亦沒有合格內部讀數。Outcome reward 相對 Box reward 未呈現穩定增益，且等效副本子集存在 ceiling effect。依 G10，負結果仍具研究價值。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;三個 seed 的訓練結果、ScreenSpot-v2 的 1,272 個測試項目、逐模型點擊判定、人工修正估計及既有研究報告的模型差距。&quot;,
+        &quot;output&quot;: &quot;跨 seed 準確率範圍、paired bootstrap interval、McNemar test、評分修正幅度及模型排名變動。&quot;,
+        &quot;model&quot;: &quot;三個 7–8B grounding 模型與 3B 訓練設定，另彙整 29 篇 ScreenSpot-v2 研究。&quot;,
+        &quot;timing&quot;: &quot;模型訓練與預測完成後進行統計分析。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §6、圖 5–6、附錄 C、E–G、表 S6–S7（L553–623、L1000–1012、L1040–1086）。ScreenSpot-v2 的 Box reward 與 Outcome reward 跨 seed 準確率範圍分別達 1.3、2.6 個百分點。seed 42 的 Outcome reward 較佳，McNemar p = 0.03，seed 44 則為 Box reward 較佳，p = 0.02。表 S7 的 GTA1-7B 相對 Qwen3-VL-8B 差距為 +0.31 個百分點，95% CI 為 [−1.26, 1.81]，p = 0.77。評分修正幅度為 0.2–1.8 個百分點，三組模型的點估計排名反轉，但修正後差距的區間均包含零。28 篇具有直接比較的研究共提供 58 組比較，絕對差距中位數為 1.15 個百分點。&quot;,
+        &quot;missing&quot;: &quot;這些統計用於辨識評分偏差與比較的不確定性，未驅動模型介入。圖 6 的各種變異具有不同統計意義，不能直接相加。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;評測設定只重新判定既有最終點擊的正確性，缺少合格內部讀數及其驅動的模型介入。訓練設定已有 reward 修改、參數更新及任務成效比較，但 reward 和資料篩選均依外部環境結果或最終輸出判定，缺少合格讀數。三個 seed 未顯示 outcome reward 有穩定優勢，負結果本身不構成排除理由。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;pi1/becomes objective&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§5 將目標元素與 outcome-equivalent 元素的標註框共同納入 GRPO reward 判定，實際用於模型訓練。其依據來自外部介面與最終點擊位置，缺少合格讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/reward / preference signal&quot;,
+        &quot;relation&quot;: &quot;寫入位置相符&quot;,
+        &quot;reason&quot;: &quot;Outcome reward 直接改變 rollout 點擊獲得的 reward，與 Box reward 及 GUI-Libra 比較。寫入位置對應訓練期 reward，完整方法仍缺合格讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/gradient update&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§5 與附錄 E 使用 GRPO 和 LoRA 更新 Qwen2.5-VL-3B-Instruct 的 attention 與 MLP projection 相關參數，凍結 vision modules。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/select / filter data&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;三個訓練組共同移除基礎模型八次取樣皆命中標註框的完整訓練項目。判定只依最終輸出命中結果，且沒有單獨比較此篩選的效果。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/training data&quot;,
+        &quot;relation&quot;: &quot;寫入位置相符&quot;,
+        &quot;reason&quot;: &quot;§5 的共同篩選將 Gitea 訓練項目從 1,745 筆減為 1,589 筆，直接改變訓練集組成。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.05&quot;,
+        &quot;relation&quot;: &quot;名稱相近，定義不符&quot;,
+        &quot;reason&quot;: &quot;§3 所稱 probe 是執行點擊並記錄瀏覽器結果的工具，沒有在模型 activation 上以標籤擬合 probe。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.09&quot;,
+        &quot;relation&quot;: &quot;定義不符&quot;,
+        &quot;reason&quot;: &quot;本文的座標是單步 grounding 任務的最終預測，執行用途為評分。未見模型自行產生中介座標並據以決定後續取圖或推理。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.12&quot;,
+        &quot;relation&quot;: &quot;定義不符&quot;,
+        &quot;reason&quot;: &quot;ScreenSpot-v2 人工評測判讀最終點擊與外部畫面，execution judge 則以固定規則比較執行結果。兩者均未評讀模型的中間推理過程。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Right Click, Wrong Box: Grading GUI Grounding by What a Click Does&quot;
+      },
+      {
+        &quot;line_start&quot;: 56,
+        &quot;line_end&quot;: 56,
+        &quot;quote&quot;: &quot;arXiv:2610.36831v1  [cs.CV]  27 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 204,
+        &quot;line_end&quot;: 204,
+        &quot;quote&quot;: &quot;A click is outcome-correct when o(s, p) = ob&quot;
+      },
+      {
+        &quot;line_start&quot;: 218,
+        &quot;line_end&quot;: 218,
+        &quot;quote&quot;: &quot;interface state s and fingerprinted by the first matching signature.&quot;
+      },
+      {
+        &quot;line_start&quot;: 265,
+        &quot;line_end&quot;: 265,
+        &quot;quote&quot;: &quot;model’s predicted point with the same probe and compare&quot;
+      },
+      {
+        &quot;line_start&quot;: 274,
+        &quot;line_end&quot;: 274,
+        &quot;quote&quot;: &quot;the same definition. We take the existing predictions of 11&quot;
+      },
+      {
+        &quot;line_start&quot;: 312,
+        &quot;line_end&quot;: 312,
+        &quot;quote&quot;: &quot;Same outcome after fresh reload 97.9 / 99.8%&quot;
+      },
+      {
+        &quot;line_start&quot;: 316,
+        &quot;line_end&quot;: 316,
+        &quot;quote&quot;: &quot;Judge Box centre reaches mapped outcome 98.1 / 98.7% Same verdict on re-execution 98.6 / 98.7%&quot;
+      },
+      {
+        &quot;line_start&quot;: 361,
+        &quot;line_end&quot;: 361,
+        &quot;quote&quot;: &quot;UI-Venus-1.5-8B 82.3 84.3 +2.0 [0.6, 3.3] 130 (20.5%)&quot;
+      },
+      {
+        &quot;line_start&quot;: 367,
+        &quot;line_end&quot;: 367,
+        &quot;quote&quot;: &quot;GTA1-7B 90.1 92.6 +2.4 [1.2, 3.6] 43 (38.1%)&quot;
+      },
+      {
+        &quot;line_start&quot;: 411,
+        &quot;line_end&quot;: 411,
+        &quot;quote&quot;: &quot;Web 145 8 12 119 6 14.4 [9.5, 21.2]&quot;
+      },
+      {
+        &quot;line_start&quot;: 414,
+        &quot;line_end&quot;: 414,
+        &quot;quote&quot;: &quot;All 360 9 13 321 17 6.4 [4.3, 9.5]&quot;
+      },
+      {
+        &quot;line_start&quot;: 425,
+        &quot;line_end&quot;: 425,
+        &quot;quote&quot;: &quot;lents are visible for 1.3% of the 4,838 click steps we evaluate.&quot;
+      },
+      {
+        &quot;line_start&quot;: 485,
+        &quot;line_end&quot;: 485,
+        &quot;quote&quot;: &quot;ward and are removed for all arms. This leaves 1,589 training&quot;
+      },
+      {
+        &quot;line_start&quot;: 487,
+        &quot;line_end&quot;: 487,
+        &quot;quote&quot;: &quot;element. We fine-tune Qwen2.5-VL-3B-Instruct [3] with&quot;
+      },
+      {
+        &quot;line_start&quot;: 489,
+        &quot;line_end&quot;: 489,
+        &quot;quote&quot;: &quot;with 8 samples per item for 2 epochs (396 updates). Three&quot;
+      },
+      {
+        &quot;line_start&quot;: 491,
+        &quot;line_end&quot;: 491,
+        &quot;quote&quot;: &quot;the target box. Outcome rewards clicks inside the box of the&quot;
+      },
+      {
+        &quot;line_start&quot;: 492,
+        &quot;line_end&quot;: 492,
+        &quot;quote&quot;: &quot;target or of any outcome-equivalent element found by the out-&quot;
+      },
+      {
+        &quot;line_start&quot;: 494,
+        &quot;line_end&quot;: 494,
+        &quot;quote&quot;: &quot;agrees with the execution judge on 98.6% of 14,727 held-out&quot;
+      },
+      {
+        &quot;line_start&quot;: 499,
+        &quot;line_end&quot;: 499,
+        &quot;quote&quot;: &quot;All arms share data, order and hyperparameters. We train&quot;
+      },
+      {
+        &quot;line_start&quot;: 513,
+        &quot;line_end&quot;: 513,
+        &quot;quote&quot;: &quot;Gitea held-out Oscar ScreenSpot-v2 Mind2Web&quot;
+      },
+      {
+        &quot;line_start&quot;: 514,
+        &quot;line_end&quot;: 514,
+        &quot;quote&quot;: &quot;outcome outcome box box&quot;
+      },
+      {
+        &quot;line_start&quot;: 515,
+        &quot;line_end&quot;: 515,
+        &quot;quote&quot;: &quot;Base model 78.4 91.0 75.0 83.7&quot;
+      },
+      {
+        &quot;line_start&quot;: 516,
+        &quot;line_end&quot;: 516,
+        &quot;quote&quot;: &quot;Box reward 85.2[85.2, 85.3] 89.6[89.4, 89.9] 80.5[80.0, 81.3] 86.5[86.4, 86.6]&quot;
+      },
+      {
+        &quot;line_start&quot;: 517,
+        &quot;line_end&quot;: 517,
+        &quot;quote&quot;: &quot;Outcome reward 85.0[84.6, 85.5] 89.7[89.3, 90.2] 80.4[78.8, 81.4] 86.7[86.6, 86.9]&quot;
+      },
+      {
+        &quot;line_start&quot;: 518,
+        &quot;line_end&quot;: 518,
+        &quot;quote&quot;: &quot;GUI-Libra 84.8[84.5, 85.3] 90.0[89.8, 90.2] 80.9[80.5, 81.2] 86.7[86.2, 87.0]&quot;
+      },
+      {
+        &quot;line_start&quot;: 519,
+        &quot;line_end&quot;: 519,
+        &quot;quote&quot;: &quot;Outcome − box −0.18 +0.06 −0.08 +0.23&quot;
+      },
+      {
+        &quot;line_start&quot;: 521,
+        &quot;line_end&quot;: 521,
+        &quot;quote&quot;: &quot;arm shows the mean over seeds 42, 43 and 44 with the range across&quot;
+      },
+      {
+        &quot;line_start&quot;: 530,
+        &quot;line_end&quot;: 530,
+        &quot;quote&quot;: &quot;The reward definition makes no stable difference. Averaged&quot;
+      },
+      {
+        &quot;line_start&quot;: 545,
+        &quot;line_end&quot;: 545,
+        &quot;quote&quot;: &quot;trained model of every arm and seed reaches 100%, while&quot;
+      },
+      {
+        &quot;line_start&quot;: 567,
+        &quot;line_end&quot;: 567,
+        &quot;quote&quot;: &quot;p = 0.03, and with seed 44 the box reward wins at p = 0.02&quot;
+      },
+      {
+        &quot;line_start&quot;: 591,
+        &quot;line_end&quot;: 591,
+        &quot;quote&quot;: &quot;racy by 0.2 to 1.8 points, depending on the model (Tab. S5&quot;
+      },
+      {
+        &quot;line_start&quot;: 1034,
+        &quot;line_end&quot;: 1034,
+        &quot;quote&quot;: &quot;MLP projections, with the vision modules frozen. Learning&quot;
+      },
+      {
+        &quot;line_start&quot;: 1066,
+        &quot;line_end&quot;: 1066,
+        &quot;quote&quot;: &quot;GTA1 − Qwen3 +0.31 [−1.26, 1.81] 8.0% 0.77&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文及補充材料一致。首頁標示 arXiv:2610.36831v1，首次公開日為 2026-10-27，符合年份門檻。所附原文未確認正式出版資訊。§3–4 的 probe 執行 GUI 點擊並記錄外部介面狀態變化，execution judge 比較最終預測點與目標的執行結果，ScreenSpot-v2 則以人工判讀既有點擊。這些評測未讀取 grounding 模型的內部狀態，也未改變其交付預測。§5 確實以 outcome maps 改寫 GRPO reward 並微調模型，但判定依據只有最終點擊位置、標註框與外部環境的執行結果。共同的訓練資料篩選亦僅依最終點擊是否落入標註框。依 G04、G08，這些訊號均不構成合格的 interpretability readout，故記 criterion-1。表 5 的三個 seed 與四個測試集提供完整的 reward 對照及負結果，具有可重用價值，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.36831v1&quot;,
+    &quot;source_sha256&quot;: &quot;c62fd6a88a23adc77dd165d496c4fbd3e485487465993d4c0063d2b0c2a23e72&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2610.36831v1&quot;,
+    &quot;research_purpose&quot;: &quot;量化單一標註框對 GUI grounding 正確率造成的低估，建立依點擊實際結果判定正確性的評測方式，並檢驗將等效點擊納入 GRPO reward 能否改善模型表現。同時分析評分偏差、訓練 seed 與測試集抽樣變異對模型比較的影響。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

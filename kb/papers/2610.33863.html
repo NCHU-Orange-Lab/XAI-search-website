@@ -2,8 +2,307 @@
   &quot;id&quot;: &quot;2610.33863&quot;,
   &quot;title&quot;: &quot;RoboLongR: Causally Consistent Rewards Teach Robots to Progressively Master Long-Horizon Manipulation&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.33863&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.33863&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;以歷史觀測預測任務進度的 reward model、兩輪 adaptive segmentation 與 stage-shuffle、stage-conditioned BC 與 PPO、依成功率調整的 stage scheduling、依高分失敗軌跡觸發的 online reward correction，以及順序敏感度與完整任務成功率評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;88 個 RLBench 任務的 1,760 筆成功示範，以及 Open-X Embodiment 的 4,000 筆軌跡。模型接收雙視角 RGB 觀測歷史與文字指令，訓練監督包含原始進度與軌跡順序變體。&quot;,
+        &quot;output&quot;: &quot;介於 0 與 1 的逐步進度預測，以及跨觀測區段保留的 recurrent state。&quot;,
+        &quot;model&quot;: &quot;RoboLongR reward model，包含凍結的 DINOv2 ViT-B/14、all-MiniLM-L6-v2、autoregressive Transformer、recurrent module 與 MLP progress head。&quot;,
+        &quot;timing&quot;: &quot;離線 reward 預訓練及線上 policy 訓練期間。每次預測只使用截至當下的觀測，episode 之間重設 recurrent memory。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §III-A–B、§IV-A、附錄 B-A（L184–195、L221–228、L293–297、L481–487、L564–578、L1059–1065）。§IV-C 表 II（L626–635、L644–672）顯示 RoboLongR 在正確軌跡上的 progress MSE 為 0.023，ReWiND 為 0.021。圖 4（L681–693、L720–723）顯示移除 recurrent memory 後，平均任務成功率由 31.8% 降至 28.9%。&quot;,
+        &quot;missing&quot;: &quot;recurrent state 是原生預測計算的一部分。原文未提供獨立讀取該狀態的診斷量及其介入決策。最終進度預測依 G04 不構成合格讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;原始成功示範、第一輪 reward model 的逐步進度預測、預先提供的語義標註及軌跡配對條件。&quot;,
+        &quot;output&quot;: &quot;第二輪依預測曲線變化決定的軌跡分段、逐示範正規化的進度目標，以及 stage-shuffle、rewind、splice 訓練變體。&quot;,
+        &quot;model&quot;: &quot;RoboLongR reward model 的前後兩輪 checkpoint，涵蓋 RLBench 與 Open-X 視覺及語言資料。&quot;,
+        &quot;timing&quot;: &quot;離線 reward 預訓練共 60 個 epoch，每輪 30 個 epoch。第一輪採均勻分段，第二輪接續第一輪 checkpoint，重建分段及監督目標。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §III-B 式（1）–（2）、Algorithm 1（L197–220、L298–360、L373–388、L486–487）。§IV-D（L673–693、L748–756）的一輪、兩輪及三輪訓練平均成功率分別為 28.8%、31.8%、32.0%。移除 stage-shuffle 為 24.3%，改用 coarse segments 執行 stage-shuffle 為 29.8%，reward 增補與 policy conditioning 共用 adaptive indices 為 30.4%。附錄 C-A 表 VI（L1103–1119）中，依曲率偵測到邊界的比例從 Composition 的 52% 至 Opening and closing 的 91%。&quot;,
+        &quot;missing&quot;: &quot;第二輪分段的曲率來自 reward model 最終輸出序列，依 G04 不符合內部讀數定義。其他增補分支依抽樣及外部配對規則建構。輪數與分段方式的比較未補足合格讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;每個目標任務的 20 筆示範、專家動作、由任務模板與實體事件決定的 coarse stage labels、當下視覺觀測、機器人狀態及文字指令。&quot;,
+        &quot;output&quot;: &quot;經 stage-conditioned BC 初始化的 policy，以及訓練期間使用的 stage conditioning。&quot;,
+        &quot;model&quot;: &quot;具有獨立視覺特徵投影的 actor 與 critic，使用凍結的 DINOv2 特徵、語言特徵及學得的 stage embedding。&quot;,
+        &quot;timing&quot;: &quot;目標任務適應開始時進行 50 個 epoch 的 BC。線上 PPO 的每個 episode 固定使用同一個 stage，評估一律使用 stage 1。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 圖 2、§III-C–E、§IV-A（L290–292、L361–370、L389–417、L575–578）。§IV-B 表 I（L499–557、L609–616）報告 BC-only 在 18 個任務的平均成功率為 7.8%。§IV-D（L748–756）顯示改以 adaptive indices 同時處理 reward 增補與 policy conditioning 時為 30.4%，完整方法為 31.8%。&quot;,
+        &quot;missing&quot;: &quot;coarse stage labels 來自任務模板與外部事件。原文明示離線進度分數僅供診斷，未用於 BC 的控制決策。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;BC 初始化的 policy、線上觀測歷史、reward model 逐步輸出的進度純量及各 episode 的終局成敗。&quot;,
+        &quot;output&quot;: &quot;PPO 更新後的 policy，以及依近期成功次數調整的下一個 episode 的 stage。&quot;,
+        &quot;model&quot;: &quot;RoboLongR reward model 與 stage-conditioned PPO policy，涵蓋 RLBench 模擬及 Franka Panda 實體機器人。&quot;,
+        &quot;timing&quot;: &quot;線上訓練期間逐步計算 reward。stage 大於 1 時，最近 20 個已完成 episode 至少成功 17 次，下一個 episode 的 stage 減一並重設視窗。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §III-E、§IV-A–B（L400–417、L488–493、L586–620）。表 I 的 18 個 RLBench 任務平均成功率為 RoboLongR 31.8%、ReWiND 22.6%、Progress+Mono 20.1%、BC-only 7.8%、Sparse-PPO 6.8%、LIV 2.9%。圖 4 與 §IV-D（L681–693、L720–724、L742–747）顯示取消 stage schedule 並固定 stage 1 後為 29.8%，較完整方法低 2.0 個百分點。該對照同時改變初始 conditioning 與後續排程，無法單獨估計各次 stage 轉換的效果。&quot;,
+        &quot;missing&quot;: &quot;PPO 直接使用 reward model 最終純量，stage 轉換只依環境成敗統計。兩者均依 G04 缺合格讀數。雖有實際環境互動與重觀測，仍欠缺 G03 所要求的內部讀數驅動控制。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;同一任務的終局失敗指標、各 rollout 的最大預測進度及連續失敗紀錄。&quot;,
+        &quot;output&quot;: &quot;篩選出的高分失敗軌跡批次、經修正的 reward model 參數，以及後續 PPO 收集階段所用的更新後 reward。&quot;,
+        &quot;model&quot;: &quot;RoboLongR reward model 的 Transformer、recurrent module 與 progress head，視覺及語言 encoder 維持凍結。&quot;,
+        &quot;timing&quot;: &quot;線上訓練期間，終局失敗且最大預測進度大於 0.65 的 episode 才計入。相同任務連續三次符合條件時，於 PPO 更新後使用三筆 rollout 進行一次修正，已收集的 reward 與 advantage 維持原值。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §III-E 式（3）（L418–422、L462–480）。圖 4、§IV-D（L681–693、L720–723）顯示完整方法成功率為 31.8%，移除 online correction 後為 28.4%，相差 3.4 個百分點。§V（L837–845）指出整條 rollout 的修正可能壓低有效前段的分數並造成 reward drift。&quot;,
+        &quot;missing&quot;: &quot;觸發條件只結合 reward model 最終純量的最大值與外部終局失敗標記，依 G04 不屬合格讀數。原文明示終局失敗無法定位錯誤，未實作依內部歸因進行局部修正的機制。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;18 個評估任務各 10 筆額外成功示範，共 180 筆，分別與 order-perturbed、rewound、order-preserving splice 軌跡配對。各條件均有 180 對。&quot;,
+        &quot;output&quot;: &quot;平均 reward 的配對差、順序排序正確率與 progress MSE。&quot;,
+        &quot;model&quot;: &quot;分別採用 RoboLongR 與 ReWiND 的最終凍結預訓練 checkpoint。&quot;,
+        &quot;timing&quot;: &quot;離線獨立診斷。評測軌跡未用於 reward 訓練、BC 或模型選擇。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §IV-C 表 II（L626–635、L644–672）與附錄 C-B（L1120–1127）。RoboLongR 與 ReWiND 的順序擾動平均 reward 配對差分別為 0.40、0.04，rewound 為 0.39、0.36，保序 splice 為 0.05、0.03。順序排序正確率分別為 90.0%、55.0%，progress MSE 分別為 0.023、0.021。附錄說明交換距離可能同時影響執行歷史不一致與邊界不連續性。&quot;,
+        &quot;missing&quot;: &quot;本設定僅以軌跡擾動驗證 reward 敏感度，未將診斷結果用於決定介入，亦未建立個別內部元件的因果歸因。依 G10 屬純診斷。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;18 個未參與 reward 預訓練的 RLBench 任務，以及 Drawer Object Storage、Board Wiping、Tabletop Tidying、Arch Bridge Construction 四個實體機器人任務。&quot;,
+        &quot;output&quot;: &quot;獨立於 learned return 的完整任務成功率、分組比較、元件消融及實體任務的 Wilson 95% 信賴區間。&quot;,
+        &quot;model&quot;: &quot;模擬評估 RoboLongR、BC-only、Sparse-PPO、LIV、Progress+Mono 與 ReWiND。實體 Franka Panda 評估 RoboLongR 與 ReWiND。&quot;,
+        &quot;timing&quot;: &quot;policy 適應完成後評估。模擬每項任務採三個 seed，每個 seed 50 次試驗。實體每種方法每項任務各 10 次試驗，由不知道方法身分的標註者依影片判定成敗。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §IV-A–B 表 I（L499–557、L603–623、L636–643）、§IV-E 表 III（L757–789、L794–802）。強依賴任務平均成功率為 RoboLongR 37.8%、ReWiND 23.6%，弱依賴任務為 25.9%、21.6%。作者依未四捨五入數值報告兩組增益分別為 14.2、4.2 個百分點。實體任務合計 RoboLongR 成功 23/40 次，成功率 57.5%，Wilson 95% 信賴區間為［42.2%, 71.5%］。ReWiND 成功 10/40 次，成功率 25.0%，區間為［14.2%, 40.2%］。兩者相差 32.5 個百分點。圖 7–8（L734–741、L803–823）另呈現有效及違反先決條件的實體執行案例。&quot;,
+        &quot;missing&quot;: &quot;完整方法已量測實際任務改善，但比較涵蓋多個共同變動的訓練元件，未證明合格內部讀數驅動介入。實體試驗樣本有限，合併結果無法確立個別任務的統計顯著性。圖 7–8 屬定性案例，未據此實施新的控制決策。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;各主要設定均缺少直接參與介入決策的合格 interpretability readout。原文已確認模型更新與任務效果，但決策訊號限於 reward model 最終純量輸出、其衍生統計、外部語義標註及環境成敗。未見獨立讀取 Transformer、recurrent memory 或 policy 內部表徵並據以改變訓練或動作的設定。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;計算形式相近，未符合定義&quot;,
+        &quot;reason&quot;: &quot;§III-B 對預測進度曲線計算曲率並選取分段邊界，§III-E 對軌跡進度分數取最大值。兩者的來源均為 reward model 最終純量預測，依 G04 不屬模型內部統計量。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.06&quot;,
+        &quot;relation&quot;: &quot;架構相近，未符合定義&quot;,
+        &quot;reason&quot;: &quot;§III-B 的 Transformer、recurrent module 與 MLP progress head 共同預測任務進度。進度回歸是該模型本身的任務，未另以內部性質或錯誤標籤訓練 probe 來驅動控制決策。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§III-B 從平滑後的預測曲線選取符合曲率及間距條件的局部極大值，以決定第二輪的分段邊界。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/training data&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;§III-B 與 Algorithm 1 的分段結果決定 reward model 訓練軌跡的重排方式及對應監督目標。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/augment data&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;原始成功軌跡保留於訓練資料中，另建 stage-shuffle、rewind 與 splice 變體。只有第二輪 adaptive segmentation 使用模型預測調整分段，其他增補分支依抽樣和外部條件建構。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/becomes objective&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§III-E 將 reward model 的逐步進度分數直接納入 PPO 的最佳化目標。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/reward / preference signal&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;PPO 使用歷史觀測所預測的進度作為逐步 reward，直接影響 policy 訓練。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/threshold gate&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§III-E 分別以近期成功次數觸發 stage 轉換，以及以連續高分失敗事件觸發 reward model 修正。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/select / filter data&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;online reward correction 將同一任務連續三筆符合條件的失敗 rollout 選為一次修正所用的訓練批次。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/gradient update&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§III-E 式（3）使用選出的失敗軌跡更新 reward model 的 Transformer、recurrent module 與 progress head。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.01&quot;,
+        &quot;relation&quot;: &quot;驗證方式相近，未符合決策用途&quot;,
+        &quot;reason&quot;: &quot;§IV-C 比較完整軌跡與順序擾動、rewind、splice 軌跡的平均 reward。實驗用於評估整體順序敏感度，未將個別輸入元素的歸因分數用於介入決策。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;RoboLongR: Causally Consistent Rewards Teach Robots to&quot;
+      },
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;Progressively Master Long-Horizon Manipulation&quot;
+      },
+      {
+        &quot;line_start&quot;: 116,
+        &quot;line_end&quot;: 116,
+        &quot;quote&quot;: &quot;arXiv:2610.33863v1  [cs.RO]  24 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 226,
+        &quot;line_end&quot;: 226,
+        &quot;quote&quot;: &quot;former, a recurrent module, and an MLP progress head.&quot;
+      },
+      {
+        &quot;line_start&quot;: 291,
+        &quot;line_end&quot;: 291,
+        &quot;quote&quot;: &quot;Offline progress scores are diagnostic annotations.&quot;
+      },
+      {
+        &quot;line_start&quot;: 301,
+        &quot;line_end&quot;: 301,
+        &quot;quote&quot;: &quot;continues from the first-round checkpoint, adapting segments&quot;
+      },
+      {
+        &quot;line_start&quot;: 303,
+        &quot;line_end&quot;: 303,
+        &quot;quote&quot;: &quot;normalized predictions as targets. For adaptive partitioning,&quot;
+      },
+      {
+        &quot;line_start&quot;: 305,
+        &quot;line_end&quot;: 305,
+        &quot;quote&quot;: &quot;three Savitzky–Golay filter. Boundaries are local maxima&quot;
+      },
+      {
+        &quot;line_start&quot;: 367,
+        &quot;line_end&quot;: 367,
+        &quot;quote&quot;: &quot;the trajectory-specific Ka(τ). Coarse labels condition BC and&quot;
+      },
+      {
+        &quot;line_start&quot;: 402,
+        &quot;line_end&quot;: 402,
+        &quot;quote&quot;: &quot;score directly as its per-step reward: rRL t = Rφ (o1:t , ℓ). PPO&quot;
+      },
+      {
+        &quot;line_start&quot;: 413,
+        &quot;line_end&quot;: 413,
+        &quot;quote&quot;: &quot;successes in a rolling window of W = 20 completed episodes&quot;
+      },
+      {
+        &quot;line_start&quot;: 420,
+        &quot;line_end&quot;: 420,
+        &quot;quote&quot;: &quot;b(τ) = 0 and maxt Rφ (o1:t , ℓ) &gt; 0.65. Any non-flagged&quot;
+      },
+      {
+        &quot;line_start&quot;: 462,
+        &quot;line_end&quot;: 462,
+        &quot;quote&quot;: &quot;Correction uses all three trajectories through&quot;
+      },
+      {
+        &quot;line_start&quot;: 465,
+        &quot;line_end&quot;: 465,
+        &quot;quote&quot;: &quot;One Adam step updates the Transformer, recurrent&quot;
+      },
+      {
+        &quot;line_start&quot;: 473,
+        &quot;line_end&quot;: 473,
+        &quot;quote&quot;: &quot;and advantages unchanged. Subsequent collection uses the&quot;
+      },
+      {
+        &quot;line_start&quot;: 603,
+        &quot;line_end&quot;: 603,
+        &quot;quote&quot;: &quot;Evaluation protocol. We evaluate complete-task success&quot;
+      },
+      {
+        &quot;line_start&quot;: 611,
+        &quot;line_end&quot;: 611,
+        &quot;quote&quot;: &quot;success from the BC initialization of 7.8% to 31.8% on&quot;
+      },
+      {
+        &quot;line_start&quot;: 614,
+        &quot;line_end&quot;: 614,
+        &quot;quote&quot;: &quot;strongest evaluated baseline at 22.6%, by 9.2 percentage&quot;
+      },
+      {
+        &quot;line_start&quot;: 630,
+        &quot;line_end&quot;: 630,
+        &quot;quote&quot;: &quot;ReWiND RoboLongR&quot;
+      },
+      {
+        &quot;line_start&quot;: 631,
+        &quot;line_end&quot;: 631,
+        &quot;quote&quot;: &quot;∆(order-perturbed) ↑ 0.04 0.40&quot;
+      },
+      {
+        &quot;line_start&quot;: 634,
+        &quot;line_end&quot;: 634,
+        &quot;quote&quot;: &quot;Ranking accuracy (%) ↑ 55.0 90.0&quot;
+      },
+      {
+        &quot;line_start&quot;: 677,
+        &quot;line_end&quot;: 677,
+        &quot;quote&quot;: &quot;(Fig. 4). Removing stage-shuffle reduces mean success from&quot;
+      },
+      {
+        &quot;line_start&quot;: 678,
+        &quot;line_end&quot;: 678,
+        &quot;quote&quot;: &quot;31.8% to 24.3%, a 7.5-percentage-point decrease and the&quot;
+      },
+      {
+        &quot;line_start&quot;: 720,
+        &quot;line_end&quot;: 720,
+        &quot;quote&quot;: &quot;Removing online correction, recurrent&quot;
+      },
+      {
+        &quot;line_start&quot;: 721,
+        &quot;line_end&quot;: 721,
+        &quot;quote&quot;: &quot;memory, or the stage schedule yields 28.4%, 28.9%, and&quot;
+      },
+      {
+        &quot;line_start&quot;: 749,
+        &quot;line_end&quot;: 749,
+        &quot;quote&quot;: &quot;and three reward-training rounds yield 28.8%, 31.8%, and&quot;
+      },
+      {
+        &quot;line_start&quot;: 783,
+        &quot;line_end&quot;: 783,
+        &quot;quote&quot;: &quot;Policy improvement. RoboLongR succeeds in 23/40 trials&quot;
+      },
+      {
+        &quot;line_start&quot;: 784,
+        &quot;line_end&quot;: 784,
+        &quot;quote&quot;: &quot;versus ReWiND’s 10/40, giving pooled success rates of&quot;
+      },
+      {
+        &quot;line_start&quot;: 802,
+        &quot;line_end&quot;: 802,
+        &quot;quote&quot;: &quot;Pooled (40 trials) 25.0 [14.2, 40.2] 57.5 [42.2, 71.5]&quot;
+      },
+      {
+        &quot;line_start&quot;: 839,
+        &quot;line_end&quot;: 839,
+        &quot;quote&quot;: &quot;valid orders or recoveries. Whole-rollout correction can&quot;
+      },
+      {
+        &quot;line_start&quot;: 840,
+        &quot;line_end&quot;: 840,
+        &quot;quote&quot;: &quot;suppress valid prefixes and cause reward drift, while progress&quot;
+      },
+      {
+        &quot;line_start&quot;: 1065,
+        &quot;line_end&quot;: 1065,
+        &quot;quote&quot;: &quot;policy conditioning, but are not inputs to the reward model.&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2610.33863v1，首次公開日為 2026-10-24，符合年份門檻。所附原文未確認正式出版資訊。RoboLongR 已實際執行 reward 預訓練、policy 更新、stage scheduling 與 online reward correction，並以完整任務成功率驗證效果。然而，兩輪訓練的 adaptive segmentation 使用 reward model 最終進度預測曲線，PPO 直接使用該模型輸出的純量 reward，stage scheduling 依據環境回報的任務成功次數，online reward correction 則依據最終 reward 的軌跡最大值與環境終局成敗。依 G04，這些訊號均缺合格的內部讀數。Transformer 與 recurrent memory 參與 reward model 的原生前向計算，原文未另行讀取其內部狀態以決定介入。依 G07，進度預測亦屬 reward model 本身的訓練任務。正文及附錄的順序擾動實驗只驗證 reward 對軌跡變化的敏感度，未將診斷結果用於後續介入。全篇無合格 loop，但具可重用的資料增補、訓練控制、回饋修正及評測元件，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.33863&quot;,
+    &quot;source_sha256&quot;: &quot;8541a108ad8c96882337c38c370a19c2b524a354974faed2761b49c6b3ff9885&quot;,
+    &quot;source_version&quot;: &quot;sha256:8541a108ad8c96882337c38c370a19c2b524a354974faed2761b49c6b3ff9885&quot;,
+    &quot;research_purpose&quot;: &quot;改善機器人在 long-horizon manipulation 中辨識任務先決條件與執行順序的能力，利用歷史觀測、示範資料和稀疏終局回饋訓練 reward model，提升新任務的 policy 適應能力與完整任務成功率，並評估視覺進度與實際成敗不一致所造成的 reward 偏差。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

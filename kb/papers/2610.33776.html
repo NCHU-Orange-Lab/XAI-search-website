@@ -2,8 +2,344 @@
   &quot;id&quot;: &quot;2610.33776&quot;,
   &quot;title&quot;: &quot;TriageRAG: Failure-Aware Self-Training for Adapting Retrieval-Augmented Language Models to Specialized Domains&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.33776&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.33776&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;TriageRAG 的逐題行為診斷、四類訓練資料分流、依失敗類型配置訓練樣本、跨輪 LoRA 自訓練，以及 retriever tuning 負結果與固定 reader 的對照評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;未標註的專業領域段落、學生模型生成的答案片段、問題、選擇題及判斷題，以及來源段落。&quot;,
+        &quot;output&quot;: &quot;通過 self-answerability 檢查的固定合成資料池，醫學 40,540 筆、自然科學 32,686 筆、電腦科學 20,669 筆。&quot;,
+        &quot;model&quot;: &quot;文字模態的 Qwen3-4B-Instruct-2507 與 Qwen3-8B，搭配 Stage-I 訓練所得的問答及問題生成能力。&quot;,
+        &quot;timing&quot;: &quot;Stage-II 開始時每個領域合成一次，所有方法與後續各輪共用同一資料池。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2–3.3、§4.3、附錄 C（L163–178、L254–262、L792–800）。學生取得來源段落後須能重現答案才保留樣本。所有比較方法共用此篩選程序。§7 與附錄 F（L538–539、L1017–1019）明示各輪重新生成資料池留待未來研究。&quot;,
+        &quot;missing&quot;: &quot;self-answerability 只檢查最終答案，沒有合格內部讀數驅動資料生成或篩選。各輪重新生成資料池亦未實作。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;每筆合成問題與答案、來源段落、學生在無 context 與具有五個檢索段落時各四次生成的最終答案，以及檢索結果。&quot;,
+        &quot;output&quot;: &quot;closed-book 通過率 pcb、open-book 通過率 pob、證據命中指標 h，以及 KNOWN、SOLVED、CONTEXT-FAILURE、RETRIEVAL-FAILURE 四類診斷。&quot;,
+        &quot;model&quot;: &quot;Qwen3-4B-Instruct-2507、Qwen3-8B 與主設定凍結的 bge-base-en-v1.5 retriever。&quot;,
+        &quot;timing&quot;: &quot;每輪 Stage-II 訓練前對固定資料池逐題重新取樣及分類。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.3、§4.3、§5.3、圖 2、附錄 D 表 6、附錄 G（L183–195、L254–260、L475–479、L488–499、L862–877、L1063）。第一輪 Qwen3-4B 的四類占比依上述順序，醫學為 40.9%、24.2%、5.7%、29.2%，自然科學為 56.6%、30.3%、6.0%、7.0%，電腦科學為 41.2%、47.2%、4.4%、7.1%。醫學 Hit@5 為 53.4%，來源段落 R@5 為 48.1%，兩者定義不同。&quot;,
+        &quot;missing&quot;: &quot;通過率只根據最終答案的正誤計算，h 只檢查來源段落或答案字串是否出現。原文沒有讀取內部激活、訓練性質 probe 或逐一歸因檢索段落。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;四類診斷、各類配額、檢索 context、已核實的合成答案及一般領域 replay 資料。&quot;,
+        &quot;output&quot;: &quot;每輪供 reader 訓練的資料混合。CONTEXT-FAILURE 使用 contextual SFT，RETRIEVAL-FAILURE 保留缺乏證據的 context 進行 parametric SFT，SOLVED 與 KNOWN 用於 consolidation。&quot;,
+        &quot;model&quot;: &quot;Qwen3-4B-Instruct-2507 與 Qwen3-8B 的 Stage-II reader，主要設定凍結 retriever。&quot;,
+        &quot;timing&quot;: &quot;每輪完成分類後選樣，再進行一個 epoch 的 LoRA 微調。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.3、圖 1、附錄 C（L92–97、L196–212、L810–817）。原定四類配額依 CONTEXT-FAILURE、RETRIEVAL-FAILURE、SOLVED、KNOWN 順序為 60%、20%、15%、5%。第一輪實際選入筆數依序為醫學 2,324、2,400、6,676、600，自然科學 1,960、1,200、2,540、300，電腦科學 914、1,200、3,586、300。每個領域另加入 2,000 筆一般領域 replay。三個領域缺乏證據的訓練 context 分別占 22.0%、20.7%、20.6%。&quot;,
+        &quot;missing&quot;: &quot;資料分流及訓練介入已實作，但缺合格讀數。依 1 − pob 加權抽樣僅適用於 CONTEXT-FAILURE 超額時，原文確認實際各領域均未滿額，沒有該條件下的實驗效果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;完成上一輪 LoRA 微調並合併參數的學生模型，以及相同的合成資料池。&quot;,
+        &quot;output&quot;: &quot;更新後的逐題分類、後續訓練資料組成與各輪問答準確率。&quot;,
+        &quot;model&quot;: &quot;Qwen3-4B-Instruct-2507 與 Qwen3-8B，搭配凍結的 bge-base-en-v1.5。&quot;,
+        &quot;timing&quot;: &quot;跨 Stage-II 訓練輪次重新評估。Qwen3-4B 報告三輪結果，Qwen3-8B 的 CS-Bench 報告兩輪結果。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.3、§5.1、附錄 E 圖 4、表 9（L211–212、L372–376、L931–944、L1013–1015、L1027–1039）。Qwen3-4B 各輪平均 accuracy 依序為醫學 64.84%、64.74%、64.50%，自然科學 87.62%、87.99%、87.50%，電腦科學 68.19%、68.78%、68.30%。Qwen3-8B 在 CS-Bench 由 70.06% 降至 67.73%。醫學 KNOWN 占比由 40.9% 升至 44.2%、45.2%，顯示更新後的模型確實改變下一輪分類。後續輪次為單次訓練結果。&quot;,
+        &quot;missing&quot;: &quot;具有跨輪回饋，但重新取得的訊號仍是最終答案通過率與檢索命中指標，未補足合格 interpretability readout。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;三個領域共 11 個資料集的測試問題，以及同預算的 TriageRAG、SimRAG‡、Random selection、RAFT-style‡ 和相關消融設定。&quot;,
+        &quot;output&quot;: &quot;各資料集與各領域的 accuracy、不同訓練 seed 的平均值與標準差，以及 paired bootstrap 比較。&quot;,
+        &quot;model&quot;: &quot;Qwen3-4B-Instruct-2507 評測醫學、自然科學與電腦科學，Qwen3-8B 評測 CS-Bench。&quot;,
+        &quot;timing&quot;: &quot;各輪訓練後採 zero-shot greedy decoding 評測，第一輪主要設定另以三個訓練 seed 檢驗穩健性。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.1–4.3、§5.1–5.4、表 1–5（L221–228、L233–263、L286–342、L350–369、L377–399、L509–527、L830–854）。第一輪 Qwen3-4B 的 TriageRAG／SimRAG‡／Random selection 平均 accuracy 分別為醫學 64.84%／63.67%／64.15%，自然科學 87.62%／85.74%／87.51%，電腦科學 68.19%／61.83%／67.58%。Qwen3-8B 的 CS-Bench 分別為 70.06%／65.68%／67.77%。表 4 保留分流但以來源段落替換 parametric route 時，三個領域依醫學、自然科學、電腦科學順序降至 63.71%、84.30%、61.91%。相對 Random selection，4B 僅醫學的 paired bootstrap 區間未跨零，8B 的 CS-Bench 差距為 +2.3 個百分點，區間 [0.2, 4.4]。表 5 的 8B Random selection seed 0 為 67.73%，與表 3 的 67.77% 不一致，兩表各依原列保留。表 5 的三個 seed 平均值為 TriageRAG 69.90 ± 0.42%、Random selection 67.95 ± 0.23%。&quot;,
+        &quot;missing&quot;: &quot;已驗證實際任務成效與同預算選樣對照，但無法據此將最終答案統計改判為合格讀數。附錄 F 明示未評估 calibration、不可回答問題或 abstention。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;被分類為 RETRIEVAL-FAILURE 的問題與來源段落配對，以及檢索取得的 hard negative。&quot;,
+        &quot;output&quot;: &quot;經 contrastive fine-tuning 的 retriever、重建的檢索索引，以及來源段落 Recall@5 和下游問答準確率。&quot;,
+        &quot;model&quot;: &quot;bge-base-en-v1.5 retriever 與 Qwen3-4B reader。&quot;,
+        &quot;timing&quot;: &quot;替代設定於每輪完成失敗分類後微調 retriever 並重新建立索引。主要設定維持 retriever 凍結。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.4、§5.2、表 4、附錄 C、附錄 D 表 7、附錄 E 表 9、附錄 F（L213–218、L350–362、L400–401、L480–487、L818–822、L882–889、L1027–1039、L1049–1051）。第一輪加入 retriever tuning 後，醫學平均 accuracy 由 64.84% 降至 59.14%，CS-Bench 由 68.19% 降至 65.89%，自然科學由 87.62% 降至 87.44%。同時移除 parametric route 時，醫學為 56.88%，CS-Bench 為 62.36%，自然科學未報數值。表 7 固定另一次訓練所得的同一 reader，只更換索引，醫學資料池 Recall@5 由 0.48 降至 0.34，PubMedQA、BioASQ、MedQA 的 accuracy 分別由 81.4%、90.9%、62.1% 降至 61.8%、83.7%、60.6%。CS 資料池 recall 雖由 0.87 升至 0.92，下游準確率仍下降。&quot;,
+        &quot;missing&quot;: &quot;retriever 訓練資料仍由最終答案及檢索命中規則決定，沒有合格內部讀數。此負結果限於原文實測的訓練方案，其他負樣本選擇及混合訓練方式未驗證。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;所有設定的決策訊號均來自最終答案比對或檢索結果的確定性檢查。缺少由模型內部表徵、注意力、梯度、個別輸入元素歸因或中間推理評讀取得，並實際驅動訓練資料選擇或模型更新的合格讀數。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;pi1:conditional routing&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.3 依兩種答案通過率與證據命中情形，將樣本分為 KNOWN、SOLVED、CONTEXT-FAILURE、RETRIEVAL-FAILURE，並指定各自的訓練處理方式。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/threshold gate&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.3 使用固定門檻 0.75 判定學生是否已知答案或能利用檢索證據，作為四類分流的條件。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/select / filter data&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;每輪依失敗類別的配額選入完整訓練樣本。原文確認三個領域的 CONTEXT-FAILURE 均少於配額，實際全部選入，缺額由 SOLVED 補足。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/set sampling weights&quot;,
+        &quot;relation&quot;: &quot;設計部分相符&quot;,
+        &quot;reason&quot;: &quot;四類樣本有固定配額。§3.3 另規定 CONTEXT-FAILURE 超過配額時依 1 − pob 進行不重複抽樣，但實驗資料池均未觸發該條件，不能將此加權抽樣視為已驗證的獨立效果。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/training data&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;分流直接決定 Stage-II 訓練資料的成員及其 context，符合 B19 的整筆樣本選擇。後續 LoRA 更新是資料介入的下游訓練程序。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;view.05&quot;,
+        &quot;relation&quot;: &quot;研究用途相符&quot;,
+        &quot;reason&quot;: &quot;研究核心為依學生當前答題表現調整合成訓練資料的組成，並以同一資料池及相同預算比較不同選樣策略。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.01&quot;,
+        &quot;relation&quot;: &quot;界線相近但不符合&quot;,
+        &quot;reason&quot;: &quot;附錄 G 的 closed-book 條件移除整個 context block，open-book 條件加入全部五個檢索段落。未逐一遮蔽段落或 token 並估計個別貢獻，依 T29 不屬於個別輸入元素的擾動歸因。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.11&quot;,
+        &quot;relation&quot;: &quot;用途相近但不符合&quot;,
+        &quot;reason&quot;: &quot;每題多次取樣的通過率可反映答題穩定性，但其計算只使用最終答案與合成標籤，未從內部訊號估計不確定性。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.12&quot;,
+        &quot;relation&quot;: &quot;不符合&quot;,
+        &quot;reason&quot;: &quot;方法未評讀中間推理或使用語義診斷模型。答案正誤由 exact match 或 token-overlap match 決定，證據命中由段落及字串檢查決定，依 G08 不構成 model-as-judge。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;TRIAGERAG: FAILURE-AWARE SELF-TRAINING FOR&quot;
+      },
+      {
+        &quot;line_start&quot;: 52,
+        &quot;line_end&quot;: 52,
+        &quot;quote&quot;: &quot;arXiv:2610.33776v1  [cs.CL]  24 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 117,
+        &quot;line_end&quot;: 117,
+        &quot;quote&quot;: &quot;only and no reward model, judge or labeled data.&quot;
+      },
+      {
+        &quot;line_start&quot;: 177,
+        &quot;line_end&quot;: 177,
+        &quot;quote&quot;: &quot;passage is retrieved is recorded as a signal and used by the triage. The synthesis is run once per&quot;
+      },
+      {
+        &quot;line_start&quot;: 178,
+        &quot;line_end&quot;: 178,
+        &quot;quote&quot;: &quot;domain and the pool is shared by all methods and rounds.&quot;
+      },
+      {
+        &quot;line_start&quot;: 183,
+        &quot;line_end&quot;: 183,
+        &quot;quote&quot;: &quot;For every retained tuple we draw n samples from the student with no context&quot;
+      },
+      {
+        &quot;line_start&quot;: 185,
+        &quot;line_end&quot;: 185,
+        &quot;quote&quot;: &quot;time, and compute the closed-book and open-book pass rates&quot;
+      },
+      {
+        &quot;line_start&quot;: 186,
+        &quot;line_end&quot;: 186,
+        &quot;quote&quot;: &quot;where ≡ is exact match for letters and yes/no answers and a normal- ized token-overlap match for spans.&quot;
+      },
+      {
+        &quot;line_start&quot;: 186,
+        &quot;line_end&quot;: 186,
+        &quot;quote&quot;: &quot;The evidence hit is h = ⊮[d ∈ D ∨ a ⊆ text(D)].&quot;
+      },
+      {
+        &quot;line_start&quot;: 187,
+        &quot;line_end&quot;: 187,
+        &quot;quote&quot;: &quot;With a threshold τ (0.75 throughout) each tuple falls into exactly one category&quot;
+      },
+      {
+        &quot;line_start&quot;: 197,
+        &quot;line_end&quot;: 197,
+        &quot;quote&quot;: &quot;quotas of 60%/20%/15%/5% for CONTEXT-FAILURE/RETRIEVAL-FAILURE/SOLVED/KNOWN&quot;
+      },
+      {
+        &quot;line_start&quot;: 200,
+        &quot;line_end&quot;: 200,
+        &quot;quote&quot;: &quot;every context failure is used and the shortfall is filled with SOLVED items&quot;
+      },
+      {
+        &quot;line_start&quot;: 205,
+        &quot;line_end&quot;: 205,
+        &quot;quote&quot;: &quot;Parametric SFT for RETRIEVAL-FAILURE: the target is a given (q, D) where D does not contain&quot;
+      },
+      {
+        &quot;line_start&quot;: 211,
+        &quot;line_end&quot;: 211,
+        &quot;quote&quot;: &quot;The mixture is used for one epoch of LoRA fine-tuning&quot;
+      },
+      {
+        &quot;line_start&quot;: 212,
+        &quot;line_end&quot;: 212,
+        &quot;quote&quot;: &quot;Mt+1 and re-probes the pool in the next round.&quot;
+      },
+      {
+        &quot;line_start&quot;: 216,
+        &quot;line_end&quot;: 216,
+        &quot;quote&quot;: &quot;dense retriever on these pairs with a contrastive loss after each round and re-index.&quot;
+      },
+      {
+        &quot;line_start&quot;: 260,
+        &quot;line_end&quot;: 260,
+        &quot;quote&quot;: &quot;n=4 samples per condition at temperature 0.7 and τ =0.75.&quot;
+      },
+      {
+        &quot;line_start&quot;: 292,
+        &quot;line_end&quot;: 292,
+        &quot;quote&quot;: &quot;SimRAG‡ 82.60 91.26 59.86 59.62 74.93 13.76 63.67&quot;
+      },
+      {
+        &quot;line_start&quot;: 296,
+        &quot;line_end&quot;: 296,
+        &quot;quote&quot;: &quot;TriageRAG 81.60 91.26 63.08 61.37 78.33 13.39 64.84&quot;
+      },
+      {
+        &quot;line_start&quot;: 299,
+        &quot;line_end&quot;: 299,
+        &quot;quote&quot;: &quot;Table 1: Results in the medical domain (accuracy, %).&quot;
+      },
+      {
+        &quot;line_start&quot;: 310,
+        &quot;line_end&quot;: 310,
+        &quot;quote&quot;: &quot;SimRAG‡ 88.40 94.20 74.61 85.74&quot;
+      },
+      {
+        &quot;line_start&quot;: 312,
+        &quot;line_end&quot;: 312,
+        &quot;quote&quot;: &quot;TriageRAG 89.51 95.60 77.76 87.62&quot;
+      },
+      {
+        &quot;line_start&quot;: 324,
+        &quot;line_end&quot;: 324,
+        &quot;quote&quot;: &quot;SimRAG‡ 61.23 62.44 61.83&quot;
+      },
+      {
+        &quot;line_start&quot;: 328,
+        &quot;line_end&quot;: 328,
+        &quot;quote&quot;: &quot;TriageRAG 66.92 69.46 68.19&quot;
+      },
+      {
+        &quot;line_start&quot;: 335,
+        &quot;line_end&quot;: 335,
+        &quot;quote&quot;: &quot;SimRAG‡ 63.70 67.65 65.68&quot;
+      },
+      {
+        &quot;line_start&quot;: 336,
+        &quot;line_end&quot;: 336,
+        &quot;quote&quot;: &quot;Random selection 68.56 66.97 67.77&quot;
+      },
+      {
+        &quot;line_start&quot;: 337,
+        &quot;line_end&quot;: 337,
+        &quot;quote&quot;: &quot;TriageRAG 68.64 71.49 70.06&quot;
+      },
+      {
+        &quot;line_start&quot;: 352,
+        &quot;line_end&quot;: 352,
+        &quot;quote&quot;: &quot;TriageRAG 81.60 91.26 63.08 61.37 78.33 13.39 64.84 68.19 87.62&quot;
+      },
+      {
+        &quot;line_start&quot;: 353,
+        &quot;line_end&quot;: 353,
+        &quot;quote&quot;: &quot;w/o parametric route 82.60 92.07 60.17 59.22 75.30 12.90 63.71 61.91 84.30&quot;
+      },
+      {
+        &quot;line_start&quot;: 354,
+        &quot;line_end&quot;: 354,
+        &quot;quote&quot;: &quot;w/o triage (= random selection) 77.60 92.88 61.51 61.92 77.13 13.84 64.15 67.58 87.51&quot;
+      },
+      {
+        &quot;line_start&quot;: 356,
+        &quot;line_end&quot;: 356,
+        &quot;quote&quot;: &quot;w/ retriever tuning 61.80 83.66 60.64 59.79 76.49 12.45 59.14 65.89 87.44&quot;
+      },
+      {
+        &quot;line_start&quot;: 357,
+        &quot;line_end&quot;: 357,
+        &quot;quote&quot;: &quot;w/ retriever tuning, w/o parametric route 59.60 83.82 57.42 55.49 73.55 11.39 56.88 62.36 —&quot;
+      },
+      {
+        &quot;line_start&quot;: 361,
+        &quot;line_end&quot;: 361,
+        &quot;quote&quot;: &quot;“w/o triage” selects uniformly from the same pool at the same budget&quot;
+      },
+      {
+        &quot;line_start&quot;: 367,
+        &quot;line_end&quot;: 367,
+        &quot;quote&quot;: &quot;contribution over random selection is therefore small at 4B—+0.6 [-0.9, 2.1] on CS, +0.1 [-0.4, 0.6]&quot;
+      },
+      {
+        &quot;line_start&quot;: 525,
+        &quot;line_end&quot;: 525,
+        &quot;quote&quot;: &quot;TriageRAG vs. random selection significant only in medicine&quot;
+      },
+      {
+        &quot;line_start&quot;: 526,
+        &quot;line_end&quot;: 526,
+        &quot;quote&quot;: &quot;at 4B (+0.7 [0.1, 1.3]) but +2.3 [0.2, 4.4] at 8B&quot;
+      },
+      {
+        &quot;line_start&quot;: 848,
+        &quot;line_end&quot;: 848,
+        &quot;quote&quot;: &quot;Random selection 67.73 67.95 68.18 67.95 ± 0.23&quot;
+      },
+      {
+        &quot;line_start&quot;: 849,
+        &quot;line_end&quot;: 849,
+        &quot;quote&quot;: &quot;TriageRAG 70.06 69.43 70.22 69.90 ± 0.42&quot;
+      },
+      {
+        &quot;line_start&quot;: 883,
+        &quot;line_end&quot;: 883,
+        &quot;quote&quot;: &quot;Base bge-base 81.4 90.9 62.1&quot;
+      },
+      {
+        &quot;line_start&quot;: 884,
+        &quot;line_end&quot;: 884,
+        &quot;quote&quot;: &quot;Tuned on round-1 failures 61.8 83.7 60.6&quot;
+      },
+      {
+        &quot;line_start&quot;: 885,
+        &quot;line_end&quot;: 885,
+        &quot;quote&quot;: &quot;Recall@5 on the pool 0.48 (base) → 0.34 (tuned)&quot;
+      },
+      {
+        &quot;line_start&quot;: 1013,
+        &quot;line_end&quot;: 1013,
+        &quot;quote&quot;: &quot;Figure 4: Average accuracy per round (Qwen3-4B). Re-probing the updated student changes the&quot;
+      },
+      {
+        &quot;line_start&quot;: 1063,
+        &quot;line_end&quot;: 1063,
+        &quot;quote&quot;: &quot;Closed-book probing uses the same message without the context block.&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。原文標示 arXiv:2610.33776v1，首次公開日期為 2026-10-24，符合年份門檻。所附版本為預印本，未確認正式出版資訊。TriageRAG 在 §3.3 以學生模型的 closed-book、open-book 最終答案通過率及檢索證據命中情形決定訓練資料分流，再以 LoRA 更新學生模型並於下一輪重新評估。通過率來自最終答案與合成答案的確定性比對，證據命中則來自來源段落或答案字串是否出現在檢索結果中。整體移除 context 的比較未對個別輸入元素歸因。依 G04、G08 與 T29，這些訊號均不構成合格的 interpretability readout。§3.4 的 retriever tuning 變體沿用同一失敗分類，也未加入合格讀數。主方法具有實際資料介入、跨輪回饋及量化成效，並提供可重用的分流機制、同預算對照及 retriever tuning 負結果，因此列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.33776v1&quot;,
+    &quot;source_sha256&quot;: &quot;0805e1d2bf96d455b292749fda65c9f1f35cc18f1977d4566b9886f5e219bdad&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2610.33776v1&quot;,
+    &quot;research_purpose&quot;: &quot;利用未標註的專業領域語料進行 RAG 自訓練，區分學生已知答案、能從 context 作答、reader 未能利用證據及 retriever 未取得證據等情形，改善專業問答準確率，並檢驗保留缺乏答案證據的訓練 context 與微調 retriever 的效果。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.01.html">查有 read.01 · 梯度或擾動歸因 的正式 loop</a></p><p><a href="../class-read.11.html">查有 read.11 · 由內部訊號估計不確定性 的正式 loop</a></p><p><a href="../class-read.12.html">查有 read.12 · 評讀模型推理或內部輸出 的正式 loop</a></p></main></html>

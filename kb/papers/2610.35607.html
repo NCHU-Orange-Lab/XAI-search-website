@@ -2,8 +2,286 @@
   &quot;id&quot;: &quot;2610.35607&quot;,
   &quot;title&quot;: &quot;VaLoP: Value Gradient Lookahead and Pullback for Reward-Guided Diffusion&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.35607&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.35607&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;VaLoP 的單步 lookahead、value gradient pullback、更新幅度匹配，以及 VaLoP-Fast 的影像修正 head 與機器人動作 guidance head。另包含已知精確梯度的模擬驗證、生成品質、控制成功率與推論成本比較。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;當前影像 latent、生成器 velocity、較低雜訊的 lookahead state，以及現成 StitchVM 對該狀態的 value gradient。&quot;,
+        &quot;output&quot;: &quot;經生成器 VJP 修正並匹配梯度幅度的 guidance，逐步更新影像 latent。&quot;,
+        &quot;model&quot;: &quot;VaLoP，SD3.5-Medium、SD3.5-Large、FLUX.1-dev。使用官方 StitchVM 的 HPSv2、CLIP 與 CLIP+MLP aesthetic value models。&quot;,
+        &quot;timing&quot;: &quot;推論期間每個取樣步驟。生成器保持凍結。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.1、§4.4、§5.1–5.2、附錄 D.2 演算法 2（L433–470、L586–592、L602–617、L1586–1599）。表 1（L618–635）以 200 個 DrawBench prompts、三個共用 seeds 評測。依 SD3.5-Medium、SD3.5-Large、FLUX.1-dev 排列，HPSv2 目標分數分別為 0.382、0.371、0.328，DPS + StitchVM 為 0.366、0.360、0.314，DPS 為 0.361、0.349、0.320。Aesthetic 目標分數分別為 6.174、5.989、5.996，DPS + StitchVM 為 5.968、5.807、5.893。CLIP 目標分數分別為 35.98、33.69、30.79，DPS + StitchVM 為 34.42、32.43、29.55。HPSv2 guidance 下的 GenEval overall score 分別為 0.726、0.755、0.701，未引導模型為 0.694、0.721、0.660。&quot;,
+        &quot;missing&quot;: &quot;value gradient 與 VJP 直接構成 reward 最佳化方向，未進行元件歸因。現成 StitchVM 的梯度幅度亦未提供合格的獨立模型內部讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;當前影像 latent、時間、精確的 lookahead value gradient、凍結生成器前四個 transformer blocks 的激活，以及依 reward 與解析度擬合的幅度係數。&quot;,
+        &quot;output&quot;: &quot;預測的 VJP 修正量與更新幅度，結合原始 value gradient 後更新影像 latent。&quot;,
+        &quot;model&quot;: &quot;影像 VaLoP-Fast。每個 SD3.5 或 FLUX.1-dev 生成器使用一個以 HPSv2 訓練的 correction head，跨三種 reward 共用。&quot;,
+        &quot;timing&quot;: &quot;部署前以 VaLoP 取樣軌跡訓練 head 並擬合幅度。推論時每個取樣步驟執行 head，保留一次 value model backward pass。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.3–4.4、附錄 D.3.1 演算法 3（L517–545、L586–592、L1600–1685）。表 1（L618–635）依 SD3.5-Medium、SD3.5-Large、FLUX.1-dev 排列，HPSv2 目標分數為 0.387、0.368、0.333，Aesthetic 為 6.035、6.144、5.929，CLIP 為 35.03、33.65、30.37，九組均高於相應 DPS 與 DPS + StitchVM。表 3（L697–704）在單張 H100、每張 1024 × 1024 影像的時間為 15.4、31.1、8.6 秒，DPS + StitchVM 為 17.8、36.8、9.9 秒，VaLoP 為 30.4、61.6、28.6 秒。附錄表 17（L1940–1952）顯示 SD3.5-Medium 使用共用 head 與專用 head 的 CLIP 目標分數分別為 34.99、34.95，Aesthetic 分別為 6.022、6.064。&quot;,
+        &quot;missing&quot;: &quot;共享激活僅作為學得映射的輸入。head 的監督目標是最佳化修正量，未近似合格的 interpretability readout。訓練 head 本身也未另形成讀數驅動的生成器訓練介入。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;環境觀測、當前 noisy action chunk、凍結 VLA policy 的 velocity，以及任務 critic 對去雜訊動作的評分梯度。&quot;,
+        &quot;output&quot;: &quot;經 pullback 與幅度匹配的動作 guidance，更新生成中的 action chunk，交由模擬環境執行。&quot;,
+        &quot;model&quot;: &quot;機器人 VaLoP。LIBERO 使用 SmolVLA 與 AGF 的 critics，RoboCasa365 使用 π0.5 與作者依 AGF 程序訓練的 critics。各任務 critic 由十個 Q-networks 組成。&quot;,
+        &quot;timing&quot;: &quot;推論期間每個 action chunk 的 flow 取樣步驟。環境執行動作後提供後續觀測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.4、§5.1–5.2、附錄 D.4 演算法 5（L593–599、L638–649、L683–693、L1731–1776）。表 2（L666–677）每項任務評估 50 episodes。LIBERO Goal、Spatial、LIBERO-10 與平均成功率依序為 80.6%、69.4%、49.0%、66.3%，Base 為 76.4%、64.4%、43.4%、61.4%，AGF 為 80.0%、69.2%、48.0%、65.7%。RoboCasa 的 18 個 atomic tasks 平均成功率為 47.4%，Base 為 44.6%，QGF 為 47.1%，AGF 為 45.9%。附錄 E.1（L1902–1904）報告 LIBERO 對 Base 的配對 McNemar test，p = 3 × 10−4。附錄 C（L1522–1523）明示所有機器人實驗均為模擬。&quot;,
+        &quot;missing&quot;: &quot;critic 雖有任務專用訓練，其讀取對象為動作與環境觀測，Q-network 的最終評分彙總及其動作最佳化梯度未提供 policy 內部性質的診斷。缺 G03 要求的合格內部讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;環境觀測、noisy action chunk、時間 embedding 與凍結 critic image encoder 的表徵。訓練目標為 VaLoP guidance 的單位方向和 log-norm。&quot;,
+        &quot;output&quot;: &quot;由任務專用 FiLM MLP 預測完整動作 guidance，直接調整取樣中的 action chunk。&quot;,
+        &quot;model&quot;: &quot;機器人 VaLoP-Fast，搭配 SmolVLA 或 π0.5。兩種 head 的參數量分別為 0.75M 與 0.90M。&quot;,
+        &quot;timing&quot;: &quot;每項任務先訓練 guidance head。推論時逐取樣步執行 head，無須 critic 評分或 policy backward pass。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.3、附錄 D.3.2、D.4 演算法 4–5（L546–559、L1686–1727、L1746–1771）。表 2（L666–677）LIBERO Goal、Spatial、LIBERO-10 與平均成功率依序為 81.8%、69.8%、49.4%、67.0%，Base 平均為 61.4%，AGF 與 QGF 平均均為 65.7%。RoboCasa 平均成功率為 47.4%，與 VaLoP 持平。表 12（L1803–1815）每個 action chunk 在 SmolVLA、π0.5 的推論時間分別為 460、240 毫秒，Base 為 448、228 毫秒，AGF 為 460、240 毫秒，VaLoP 為 2,048、1,139 毫秒。附錄 E.1（L1902–1904）報告 LIBERO 對 Base 的配對 McNemar test，p = 3 × 10−5。&quot;,
+        &quot;missing&quot;: &quot;依 G07，head 學得的是完整介入方向與幅度，推論時無獨立的合格讀數。訓練標的為直接最佳化 guidance，亦不符合 G05 的合格讀數近似器條件。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;已知精確 value 的二維 Gaussian mixture、不同雜訊程度的生成狀態，以及 SD3.5-Medium 與 SmolVLA 的完整方法和消融設定。&quot;,
+        &quot;output&quot;: &quot;精確梯度的方向一致性、MMD²、逐步 reward gain，以及移除 lookahead、移除 correction 或改變 Jacobian 形式後的任務結果。&quot;,
+        &quot;model&quot;: &quot;二維 flow MLP、SD3.5-Medium、SmolVLA。&quot;,
+        &quot;timing&quot;: &quot;方法分析與介入後的離線比較。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3 圖 3、附錄 D.1（L319–320、L393–422、L1525–1550）以已知精確值的混合分布檢驗梯度估計誤差。§5.4 表 4（L709–717）在 SD3.5-Medium、DrawBench、HPSv2 reward、η = 300、單一 seed 下，VaLoP 的 HPSv2 為 0.382，無 lookahead 為 0.358，無 correction 為 0.365，以 J 取代 J⊤ 為 0.368。表 5（L718–723）在 SmolVLA 的 Goal、Spatial、LIBERO-10 上，無 lookahead 成功率為 79.0%、69.0%、47.4%，無 correction 為 76.6%、67.0%、46.4%，完整 VaLoP 為 80.6%、69.4%、49.0%。附錄 E.1（L1905–1906）指出六組配對比較只有 Goal 對無 correction 達顯著差異，p = 0.03。附錄表 16（L1933–1939）亦顯示 FLUX.1-dev 加入精確 correction 後，HPSv2 從 0.327 升至 0.329，Aesthetic 從 5.720 降至 5.575。&quot;,
+        &quot;missing&quot;: &quot;驗證集中於最佳化估計器的準確性及設計變體。精確梯度、posterior covariance 與 Jacobian 非對稱性分析未形成獨立的讀數驅動決策。表 4、5 屬方法設計消融，無法補足讀數資格。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;SmolVLA 的 noisy action chunks、policy action expert 特徵或 policy sampling path，以及 critic 提供的回歸目標。&quot;,
+        &quot;output&quot;: &quot;三種 learned value models 在當前狀態與 lookahead 狀態提供的 guidance 及其任務成功率。&quot;,
+        &quot;model&quot;: &quot;SmolVLA，搭配 forward-noised action MLP、與 policy 串接的 head、policy sampling path MLP。&quot;,
+        &quot;timing&quot;: &quot;部署前擬合 value model，推論時用於 LIBERO-Goal 的補充比較。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5.4 與附錄 E.4 表 20（L775–779、L1988–1998）。在 LIBERO-Goal，Base 成功率為 76.4%。三種 value model 從 StitchVM 改用 VaLoP 後，成功率依序由 77.8% 升至 80.6%、77.4% 升至 79.6%、80.2% 升至 80.4%。&quot;,
+        &quot;missing&quot;: &quot;與 policy 串接的 head 使用內部特徵回歸任務 critic，未以內部性質標籤建立診斷 probe。三項設定均屬補充消融，未建立符合 G07 的獨立讀數。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;缺少由生成器或控制系統的合格內部讀數驅動介入的證據。現有梯度用於直接提高 reward，生成器 Jacobian 用於傳遞該梯度，未產生個別元件的歸因分數。Fast 版本的監督目標沿用上述最佳化方向。原文已充分交代介入與任務效果，缺口在讀數資格。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.01&quot;,
+        &quot;relation&quot;: &quot;計算形式相近，未符合定義&quot;,
+        &quot;reason&quot;: &quot;§4.1 式（14）至（16）使用 value gradient 與生成器 VJP 計算 reward 最佳化方向，沒有對個別輸入或模型元件打分、排序或挑選。依 §3 讀數界線，單純作為最佳化方向的梯度不算 gradient attribution。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;統計形式相近，未符合定義&quot;,
+        &quot;reason&quot;: &quot;§4.4 與演算法 2、5 的梯度範數用來匹配既有 guidance 的更新幅度。影像設定的範數來自現成 value model，機器人設定來自 critic 對動作的梯度。附錄表 15 的 Jacobian 非對稱性統計用於分析修正形式，未依其數值決定逐樣本介入。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.06&quot;,
+        &quot;relation&quot;: &quot;架構相近，監督目標不符&quot;,
+        &quot;reason&quot;: &quot;§4.3 與附錄 D.3 的非線性 head 回歸 VJP 修正量或完整 guidance 的方向及幅度，未以可解釋的內部性質、錯誤或概念標籤訓練。依 G05、G07，近似最佳化方向不足以取得 probe 資格。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/iterative search / optimization&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;演算法 2、5 在連續取樣步驟中更新生成狀態，再依更新後的狀態計算下一次 guidance，可重用為逐步最佳化控制流程。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/decoding distribution&quot;,
+        &quot;label_zh&quot;: &quot;解碼分布&quot;,
+        &quot;description_zh&quot;: &quot;推論時直接改變生成模型的解碼分布，包含 diffusion 或 flow 模型各取樣步驟的 guidance、noise prediction，以及取樣步驟之間的 latent 更新。&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;依 B17，兩種影像方法直接調整 diffusion 或 flow 取樣步驟之間的 latent，機器人設定亦在動作生成的 flow 步驟中加入 guidance，作用位置對應 mech.06。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/reweight decoding&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;式（16）與演算法 2、5 透過 guidance 改變取樣更新，使生成分布偏向較高 reward 的影像或動作。此操作可對照 diffusion guidance 的輸出介入類別。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;VaLoP: Value Gradient Lookahead and Pullback for Reward-Guided Diffusion&quot;
+      },
+      {
+        &quot;line_start&quot;: 68,
+        &quot;line_end&quot;: 68,
+        &quot;quote&quot;: &quot;arXiv:2610.35607v1  [cs.AI]  26 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 437,
+        &quot;line_end&quot;: 437,
+        &quot;quote&quot;: &quot;We propose VaLoP, which guides at zt with the gradient of&quot;
+      },
+      {
+        &quot;line_start&quot;: 444,
+        &quot;line_end&quot;: 444,
+        &quot;quote&quot;: &quot;a VJP through the generator, carries gs back to zt&quot;
+      },
+      {
+        &quot;line_start&quot;: 469,
+        &quot;line_end&quot;: 469,
+        &quot;quote&quot;: &quot;zt−∆t = zt − ∆t vθ (zt, t) + η gVaLoP t , (16)&quot;
+      },
+      {
+        &quot;line_start&quot;: 527,
+        &quot;line_end&quot;: 527,
+        &quot;quote&quot;: &quot;takes the exact gs as input and regresses only&quot;
+      },
+      {
+        &quot;line_start&quot;: 547,
+        &quot;line_end&quot;: 547,
+        &quot;quote&quot;: &quot;regresses the whole guidance&quot;
+      },
+      {
+        &quot;line_start&quot;: 608,
+        &quot;line_end&quot;: 608,
+        &quot;quote&quot;: &quot;use the official StitchVM value models for HPSv2&quot;
+      },
+      {
+        &quot;line_start&quot;: 615,
+        &quot;line_end&quot;: 615,
+        &quot;quote&quot;: &quot;Table 1. Reward guidance on DrawBench and GenEval&quot;
+      },
+      {
+        &quot;line_start&quot;: 620,
+        &quot;line_end&quot;: 620,
+        &quot;quote&quot;: &quot;Unguided 0.286 5.347 28.80 22.65 0.987 0.694&quot;
+      },
+      {
+        &quot;line_start&quot;: 622,
+        &quot;line_end&quot;: 622,
+        &quot;quote&quot;: &quot;DPS 0.361 5.426 28.99 23.54 1.130 0.711&quot;
+      },
+      {
+        &quot;line_start&quot;: 623,
+        &quot;line_end&quot;: 623,
+        &quot;quote&quot;: &quot;DPS + StitchVM 0.366 5.541 28.77 23.28 1.302 0.647&quot;
+      },
+      {
+        &quot;line_start&quot;: 624,
+        &quot;line_end&quot;: 624,
+        &quot;quote&quot;: &quot;VaLoP (Ours) 0.382 5.654 29.13 23.77 1.332 0.726&quot;
+      },
+      {
+        &quot;line_start&quot;: 625,
+        &quot;line_end&quot;: 625,
+        &quot;quote&quot;: &quot;VaLoP-Fast (Ours) 0.387 5.671 28.92 23.72 1.333 0.702&quot;
+      },
+      {
+        &quot;line_start&quot;: 666,
+        &quot;line_end&quot;: 666,
+        &quot;quote&quot;: &quot;Table 2. Critic guidance on robot policies. Success rate (%) of&quot;
+      },
+      {
+        &quot;line_start&quot;: 671,
+        &quot;line_end&quot;: 671,
+        &quot;quote&quot;: &quot;Base 76.4 64.4 43.4 61.4 44.6&quot;
+      },
+      {
+        &quot;line_start&quot;: 675,
+        &quot;line_end&quot;: 675,
+        &quot;quote&quot;: &quot;AGF 80.0 69.2 48.0 65.7 45.9&quot;
+      },
+      {
+        &quot;line_start&quot;: 676,
+        &quot;line_end&quot;: 676,
+        &quot;quote&quot;: &quot;VaLoP (Ours) 80.6 69.4 49.0 66.3 47.4&quot;
+      },
+      {
+        &quot;line_start&quot;: 677,
+        &quot;line_end&quot;: 677,
+        &quot;quote&quot;: &quot;VaLoP-Fast (Ours) 81.8 69.8 49.4 67.0 47.4&quot;
+      },
+      {
+        &quot;line_start&quot;: 702,
+        &quot;line_end&quot;: 702,
+        &quot;quote&quot;: &quot;DPS + StitchVM 17.8 18.9 36.8 34.9 9.9 32.2&quot;
+      },
+      {
+        &quot;line_start&quot;: 703,
+        &quot;line_end&quot;: 703,
+        &quot;quote&quot;: &quot;VaLoP (Ours) 30.4 24.6 61.6 52.2 28.6 33.8&quot;
+      },
+      {
+        &quot;line_start&quot;: 704,
+        &quot;line_end&quot;: 704,
+        &quot;quote&quot;: &quot;VaLoP-Fast (Ours) 15.4 18.6 31.1 34.7 8.6 31.0&quot;
+      },
+      {
+        &quot;line_start&quot;: 714,
+        &quot;line_end&quot;: 714,
+        &quot;quote&quot;: &quot;No lookahead (s = t) 0.358 5.505 28.63 23.28 1.322&quot;
+      },
+      {
+        &quot;line_start&quot;: 715,
+        &quot;line_end&quot;: 715,
+        &quot;quote&quot;: &quot;No correction (gs only) 0.365 5.614 28.23 23.52 1.324&quot;
+      },
+      {
+        &quot;line_start&quot;: 723,
+        &quot;line_end&quot;: 723,
+        &quot;quote&quot;: &quot;VaLoP (Ours) 80.6 69.4 49.0&quot;
+      },
+      {
+        &quot;line_start&quot;: 1522,
+        &quot;line_end&quot;: 1522,
+        &quot;quote&quot;: &quot;All robot experiments run in simulation, on LIBERO and RoboCasa.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1595,
+        &quot;line_end&quot;: 1595,
+        &quot;quote&quot;: &quot;mt ← ∥∇Vψ (zt, t)∥ ▷ VJP, second backward&quot;
+      },
+      {
+        &quot;line_start&quot;: 1598,
+        &quot;line_end&quot;: 1598,
+        &quot;quote&quot;: &quot;yt ← gs + ξt; zt−∆t ← zt − ∆t v + η mt yt/∥yt∥&quot;
+      },
+      {
+        &quot;line_start&quot;: 1653,
+        &quot;line_end&quot;: 1653,
+        &quot;quote&quot;: &quot;four transformer blocks, whose activations are shared with the sampling pass&quot;
+      },
+      {
+        &quot;line_start&quot;: 1687,
+        &quot;line_end&quot;: 1687,
+        &quot;quote&quot;: &quot;the head predicts the unit direction and the log-norm of the guidance of VaLoP&quot;
+      },
+      {
+        &quot;line_start&quot;: 1735,
+        &quot;line_end&quot;: 1735,
+        &quot;quote&quot;: &quot;reduced to the mean minus half the standard deviation and trained by temporal differences&quot;
+      },
+      {
+        &quot;line_start&quot;: 1736,
+        &quot;line_end&quot;: 1736,
+        &quot;quote&quot;: &quot;On LIBERO, we use the critics of AGF, and on RoboCasa, we train them&quot;
+      },
+      {
+        &quot;line_start&quot;: 1769,
+        &quot;line_end&quot;: 1769,
+        &quot;quote&quot;: &quot;▷ head, no critic&quot;
+      },
+      {
+        &quot;line_start&quot;: 1770,
+        &quot;line_end&quot;: 1770,
+        &quot;quote&quot;: &quot;zt−∆t ← zt − ∆t v + η min(mt, 1) yt/∥yt∥&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文及補充資料一致。首頁確認 arXiv:2610.35607v1 於 2026-10-26 首次公開，符合年份門檻。所附原文未確認正式出版資訊。四個主要設定均實際改變生成結果並報告量化比較，但缺合格的 interpretability readout。影像 VaLoP 使用現成 StitchVM 的 value gradient，透過生成器的 VJP 修正取樣更新方向。機器人 VaLoP 使用任務 critic 的梯度引導動作生成。兩者的梯度均直接用於最佳化 reward，未對個別輸入或內部元件進行歸因。梯度範數用於匹配更新幅度，亦未提供獨立的內部診斷。影像 VaLoP-Fast 保留上述 value gradient，另以學得的 head 近似修正量。機器人 VaLoP-Fast 則直接預測完整 guidance，推論時不再呼叫 critic。依 G04、G05、G07 與 §3 的梯度用途分界，這些訊號不足以成立合格讀數，近似器亦無合格的原始讀數可繼承。機器人模擬雖有實際控制與成功率評測，仍未滿足 G03 的內部讀數前提。依排除順序以 criterion-1 為主。保留其可重用的 guidance、近似器、消融與跨模態評測元件。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.35607v1&quot;,
+    &quot;source_sha256&quot;: &quot;432b82fa0329837479fa89ec06c1547451bb79d65acbb022ac0c046145aeab2c&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2610.35607v1&quot;,
+    &quot;research_purpose&quot;: &quot;改善 pretrained diffusion 與 flow 模型在高雜訊取樣階段的 reward guidance 準確性，降低梯度計算成本，並檢驗影像生成品質及模擬機器人控制成功率。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>
