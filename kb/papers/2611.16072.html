@@ -2,8 +2,293 @@
   &quot;id&quot;: &quot;2611.16072&quot;,
   &quot;title&quot;: &quot;KVPath: Connecting Key-Value Representations Across Transformer Layers&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2611.16072&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2611.16072&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;KVPath 的跨層 KV 表示、Residual 累加更新、Rolling slot 替換、固定局部視窗與遠距 attention 分流，以及等參數預算下的 KV cache 儲存需求、perplexity 和下游任務評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;首層完整 K/V、前一層 K/V，以及當層 normalized hidden state 經 learned projection 產生的 16 維 delta K/V。&quot;,
+        &quot;output&quot;: &quot;ResGQA 將 delta K/V 升至 64 維後累加至前一層狀態。每個 token 的跨層基本儲存量為 1,920 個元素，另計局部視窗成本。&quot;,
+        &quot;model&quot;: &quot;ResGQA，文字 Transformer，98,710,016 個參數，12 層、8 個 query heads、4 個 KV heads，局部視窗為 32 tokens。&quot;,
+        &quot;timing&quot;: &quot;預訓練期間聯合學習投影參數。前向計算時逐層累加更新，推論時保存首層表示及後續增量。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2.1–2.2 式 (3)–(5)、§3.2、表 1（L87–96、L242–253、L356–372、L382–399、L425–430、L437–447）。2K、8K、32K 的平均 perplexity 依序為 30.05、28.46、28.03，標準 GQA 為 30.94、29.37、29.04，CLA 為 30.49、28.82、28.44。ResGQA 的 KV cache 分別為同長度 GQA 的 32.81%、31.64%、31.35%，32K 儲存需求減少 68.65%。&quot;,
+        &quot;missing&quot;: &quot;原始 hidden state 直接進入學得的投影，沒有獨立讀數決定累加對象、更新強度或維度配置。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;前一層的 Q/K/V feature slots，以及當層 hidden state 產生的新 slot。&quot;,
+        &quot;output&quot;: &quot;RollGQA 依固定順序保留前一層 K/V 的末 48 維並加入新的 16 維表示。跨層基本儲存量為每個 token 1,920 個元素，另計局部視窗成本。&quot;,
+        &quot;model&quot;: &quot;RollGQA，文字 Transformer，98,710,016 個參數，12 層，head dimension 為 64，局部視窗為 32 tokens。&quot;,
+        &quot;timing&quot;: &quot;預訓練期間端到端學習投影。前向計算時每層依序替換最舊的 slot，推論時保存初始 KV slots 與各層新增的 KV slot。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2.2 式 (6)–(7)、§3.2、表 1（L254–280、L356–372、L382–395、L431–447）。2K、8K、32K 的平均 perplexity 依序為 30.91、29.31、28.89，標準 GQA 為 30.94、29.37、29.04，CLA 為 30.49、28.82、28.44。KV cache 依序為 GQA 的 32.81%、31.64%、31.35%。三個長度的平均 perplexity 均低於 GQA，但高於 CLA 與 ResGQA。&quot;,
+        &quot;missing&quot;: &quot;被替換的 slot 由固定先後順序決定，沒有依 token、head 或 layer 的重要度讀數選擇。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;首層 128 維 compressed latent、前一層 latent，以及當層 hidden state 投影得到的 32 維 delta latent。&quot;,
+        &quot;output&quot;: &quot;ResMLA 將 delta latent 升至 128 維並累加至前一層 latent，重建各 head 的 content keys 與 values。首層 latent、11 個增量與 12 個 RoPE keys 共需每個 token 864 個元素，另計局部視窗成本。&quot;,
+        &quot;model&quot;: &quot;ResMLA，文字 Transformer，99.69M 個參數，12 層、8 個 query heads，decoupled RoPE key 為 32 維，局部視窗為 32 tokens。&quot;,
+        &quot;timing&quot;: &quot;預訓練時聯合學習各層投影，前向計算時逐層累加 latent 並重建 K/V。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2.4 式 (9)–(11)、§3.3、表 2（L309–336、L343–348、L406–422、L448–452、L481–500、L521–527）。2K、8K、32K 的平均 perplexity 依序為 30.87、29.33、28.93，標準 MLA 為 31.40、29.74、29.28，CLLA 為 31.32、29.63、29.19。KV cache 分別為同長度 MLA 的 46.56%、45.39%、45.10%，32K 儲存需求減少 54.90%。&quot;,
+        &quot;missing&quot;: &quot;低維更新由架構內建投影直接產生，沒有獨立診斷讀數決定 latent 更新。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;前一層 128 維 compressed latent，以及當層 hidden state 產生的 32 維 delta latent。&quot;,
+        &quot;output&quot;: &quot;RollMLA 保留前一層 latent 的末 96 維並加入新的 32 維表示，保持每層獨立的 queries 和 positional keys。基本儲存量為每個 token 864 個元素，另計局部視窗成本。&quot;,
+        &quot;model&quot;: &quot;RollMLA，文字 Transformer，99.69M 個參數，12 層、8 個 query heads，局部視窗為 32 tokens。&quot;,
+        &quot;timing&quot;: &quot;預訓練期間學習投影。前向計算時逐層替換最舊的 latent slot，推論時保存首層 latent、各層增量與 positional keys。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2.4 式 (9)、(10)、(12)、§3.3、表 2（L315–329、L337–348、L406–422、L481–494、L515–527）。2K、8K、32K 的平均 perplexity 依序為 31.10、29.45、29.04，標準 MLA 為 31.40、29.74、29.28，CLLA 為 31.32、29.63、29.19。KV cache 依序為 MLA 的 46.56%、45.39%、45.10%。&quot;,
+        &quot;missing&quot;: &quot;slot 替換位置由預定的跨層順序決定，未使用內部重要度、敏感度或相關性統計進行選擇。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;query 與 key 之間的 token 距離、預設局部視窗大小，以及局部完整表示和跨層 KVPath 表示。&quot;,
+        &quot;output&quot;: &quot;視窗內採用完整的局部表示，視窗外採用 KVPath 表示，所有 causal keys 共用一次 softmax。MLA 版本在兩個分支共用 normalization 與 up-projection。&quot;,
+        &quot;model&quot;: &quot;ResGQA、RollGQA、ResMLA、RollMLA，以及 0.6B RollGQA 的 attention。&quot;,
+        &quot;timing&quot;: &quot;每層 attention 前向計算時執行固定分流。小型模型視窗為 32 tokens，0.6B RollGQA 為 128 tokens。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2.3 式 (8)、§2.4、§3.2–3.4（L281–301、L343–346、L388–395、L481–486、L529–533）。表 1–3 的完整模型採用此設計，CLA 基線另加入相同的 32-token 局部視窗。表 3 的 KV cache 已包含局部視窗成本。&quot;,
+        &quot;missing&quot;: &quot;分流僅依位置及固定視窗，未使用 interpretability readout。原文未單獨比較由讀數決定視窗與固定視窗的效果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;約 56B 個訓練 tokens、2K／8K／32K 評測上下文、C4、FineWeb-Edu、Wikipedia、PG-19 及八項下游任務。&quot;,
+        &quot;output&quot;: &quot;比較較大規模 RollGQA 與 GQA 的 KV cache 儲存需求、GPT-2 token-level perplexity、zero-shot accuracy 及 LAMBADA target-word perplexity。&quot;,
+        &quot;model&quot;: &quot;RollGQA 與標準 GQA，各有 606,405,632 個參數、32 層、16 個 query heads、8 個 KV heads。RollGQA 使用四個寬度為 16 的 slots。&quot;,
+        &quot;timing&quot;: &quot;完成三階段訓練後，使用最終 32K checkpoint 評估。表 4 的 zero-shot 任務限制為 2K 上下文。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.4、表 3–4（L456–480、L528–544）。2K、8K、32K 的 RollGQA 平均 perplexity 為 18.35、17.41、17.29，GQA 為 18.69、17.83、17.73。RollGQA 的 KV cache 為同長度 GQA 的 33.59%、28.91%、27.73%，32K 儲存需求減少 72.27%。八項任務中六項 accuracy 提高，PIQA 從 69.42% 降至 68.61%，WinoGrande 從 55.25% 降至 52.33%。LAMBADA target-word perplexity 從 28.97 降至 25.79。&quot;,
+        &quot;missing&quot;: &quot;此規模僅驗證固定 Rolling 架構，沒有新增讀數驅動的決策。§4（L559–567）明示尚未開發專用 attention kernels，未提供吞吐量比較或更大規模模型的驗證。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;ResGQA 與 RollGQA 的預設 delta KV 維度 8、16、32，固定 64 維 head 及 32-token 局部視窗。&quot;,
+        &quot;output&quot;: &quot;不同 delta 維度下，跨 2K、8K、32K 上下文平均的 perplexity 與相對 GQA 的平均 KV cache 儲存百分比。&quot;,
+        &quot;model&quot;: &quot;98,710,016 個參數的 ResGQA 與 RollGQA，調整 SwiGLU intermediate dimensions 以維持相同參數預算。&quot;,
+        &quot;timing&quot;: &quot;各架構設定完成訓練後進行設計消融與跨上下文彙總。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.5、表 5（L504–514、L545–558）。delta 維度依序為 8、16、32 時，兩種架構的平均 KV cache 分別為 GQA 的 20.48%、31.93%、54.85%。ResGQA 的平均 perplexity 分別為 28.78、28.85、28.59，RollGQA 為 30.36、29.70、30.43。兩者的 perplexity 均未隨維度呈現嚴格單調變化。&quot;,
+        &quot;missing&quot;: &quot;此設定比較固定架構超參數，沒有以內部讀數選定維度，也未在同預算、同算子下替換讀數進行 causal validation。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;所有主要設定均缺乏獨立的 interpretability readout，以及由該讀數決定更新內容、位置、強度或預算的控制環節。既有實驗驗證完整架構的儲存需求與模型品質，未驗證讀數驅動介入的效果。作者另明示尚未開發專用 attention kernel，亦未評估端到端服務吞吐量。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;pi&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;概念相近，未符合讀數定義&quot;,
+        &quot;reason&quot;: &quot;§1 提及相鄰層 KV 相關性，§2.1 式 (3) 實際以原始 hidden state 經 learned projection 產生 delta KV。原文未計算另一項內部統計量來決定寫入，依 G06、G11 與 T38 不成立。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/KV cache&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;§2.2、§2.4 明確將首層完整表示及後續低維更新存入 KV cache，供後續 attention 使用。此位置可對照 mech.08，但缺讀數驅動的正式寫入。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/add / subtract vector&quot;,
+        &quot;relation&quot;: &quot;局部運算相符&quot;,
+        &quot;reason&quot;: &quot;§2.2 式 (5) 與 §2.4 式 (11) 將升維後的 delta 加到前一層狀態。此對照只描述 Residual 的狀態建構運算，未形成獨立的推論期 steering 設定。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/clamp / overwrite&quot;,
+        &quot;relation&quot;: &quot;局部運算相近&quot;,
+        &quot;reason&quot;: &quot;§2.2 式 (7) 與 §2.4 式 (12) 依固定順序移除最舊的 feature slot 並加入新 slot。其操作沿特徵維度進行，未依讀數決定覆寫對象，也未驅逐既有 token 的 cache 項目。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/attention&quot;,
+        &quot;relation&quot;: &quot;作用位置相近&quot;,
+        &quot;reason&quot;: &quot;§2.3 式 (8) 依 token 距離使用局部完整表示或遠距 KVPath 表示，再共同計算 softmax。此為架構內建的固定分流，沒有讀數決定的 attention 改寫。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1:conditional routing&quot;,
+        &quot;relation&quot;: &quot;分流形式相符，控制訊號不符&quot;,
+        &quot;reason&quot;: &quot;局部視窗內外採用不同的 Q/K/V 表示，分支條件為預設視窗及相對位置，缺少合格的模型內部診斷訊號。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;view.04&quot;,
+        &quot;relation&quot;: &quot;研究主題相符&quot;,
+        &quot;reason&quot;: &quot;表 1–3 比較等參數預算下的 KV cache 儲存需求及語言模型品質，提供可重用的效率評測設計。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;KVPATH: CONNECTING KEY-VALUE REPRESENTA-&quot;
+      },
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;TIONS ACROSS TRANSFORMER LAYERS&quot;
+      },
+      {
+        &quot;line_start&quot;: 50,
+        &quot;line_end&quot;: 50,
+        &quot;quote&quot;: &quot;arXiv:2611.16072v1  [cs.LG]  11 Nov 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 46,
+        &quot;line_end&quot;: 46,
+        &quot;quote&quot;: &quot;representations across network depth are correlated and contain overlapping information.&quot;
+      },
+      {
+        &quot;line_start&quot;: 75,
+        &quot;line_end&quot;: 75,
+        &quot;quote&quot;: &quot;structure directly into the model architecture, with all parameters learned jointly during pre-training.&quot;
+      },
+      {
+        &quot;line_start&quot;: 85,
+        &quot;line_end&quot;: 85,
+        &quot;quote&quot;: &quot;Both designs are learned end-to-end during pre-training.&quot;
+      },
+      {
+        &quot;line_start&quot;: 90,
+        &quot;line_end&quot;: 90,
+        &quot;quote&quot;: &quot;Both are projected from their respective layers’ hidden states:&quot;
+      },
+      {
+        &quot;line_start&quot;: 245,
+        &quot;line_end&quot;: 245,
+        &quot;quote&quot;: &quot;and added directly to the preceding layer’s state.&quot;
+      },
+      {
+        &quot;line_start&quot;: 270,
+        &quot;line_end&quot;: 270,
+        &quot;quote&quot;: &quot;It removes the oldest slot from each state&quot;
+      },
+      {
+        &quot;line_start&quot;: 289,
+        &quot;line_end&quot;: 289,
+        &quot;quote&quot;: &quot;when the key token is inside the window, and the KVPath representations&quot;
+      },
+      {
+        &quot;line_start&quot;: 327,
+        &quot;line_end&quot;: 327,
+        &quot;quote&quot;: &quot;from its fresh hidden state&quot;
+      },
+      {
+        &quot;line_start&quot;: 332,
+        &quot;line_end&quot;: 332,
+        &quot;quote&quot;: &quot;ResMLA expands the compact update to the full latent dimension and adds it to the&quot;
+      },
+      {
+        &quot;line_start&quot;: 337,
+        &quot;line_end&quot;: 337,
+        &quot;quote&quot;: &quot;Each layer removes the oldest slot and&quot;
+      },
+      {
+        &quot;line_start&quot;: 358,
+        &quot;line_end&quot;: 358,
+        &quot;quote&quot;: &quot;percentage of standard GQA’s storage requirement at the same context length.&quot;
+      },
+      {
+        &quot;line_start&quot;: 369,
+        &quot;line_end&quot;: 369,
+        &quot;quote&quot;: &quot;32K GQA 34.15 20.95 30.38 30.68 29.04 100.00%&quot;
+      },
+      {
+        &quot;line_start&quot;: 370,
+        &quot;line_end&quot;: 370,
+        &quot;quote&quot;: &quot;CLA 33.81 20.73 29.11 30.12 28.44 50.05%&quot;
+      },
+      {
+        &quot;line_start&quot;: 371,
+        &quot;line_end&quot;: 371,
+        &quot;quote&quot;: &quot;ResGQA 33.25 20.36 29.00 29.51 28.03 31.35%&quot;
+      },
+      {
+        &quot;line_start&quot;: 372,
+        &quot;line_end&quot;: 372,
+        &quot;quote&quot;: &quot;RollGQA 34.12 21.06 29.55 30.83 28.89 31.35%&quot;
+      },
+      {
+        &quot;line_start&quot;: 419,
+        &quot;line_end&quot;: 419,
+        &quot;quote&quot;: &quot;32K MLA 34.63 21.15 30.08 31.28 29.28 100.00%&quot;
+      },
+      {
+        &quot;line_start&quot;: 420,
+        &quot;line_end&quot;: 420,
+        &quot;quote&quot;: &quot;CLLA 34.14 21.13 30.03 31.45 29.19 51.01%&quot;
+      },
+      {
+        &quot;line_start&quot;: 421,
+        &quot;line_end&quot;: 421,
+        &quot;quote&quot;: &quot;ResMLA 33.51 20.60 29.99 31.63 28.93 45.10%&quot;
+      },
+      {
+        &quot;line_start&quot;: 422,
+        &quot;line_end&quot;: 422,
+        &quot;quote&quot;: &quot;RollMLA 33.90 20.81 30.22 31.24 29.04 45.10%&quot;
+      },
+      {
+        &quot;line_start&quot;: 440,
+        &quot;line_end&quot;: 440,
+        &quot;quote&quot;: &quot;approximately 10M tokens per benchmark and report GPT-2 token-level perplexity.&quot;
+      },
+      {
+        &quot;line_start&quot;: 465,
+        &quot;line_end&quot;: 465,
+        &quot;quote&quot;: &quot;32K GQA 21.06 12.39 18.40 19.06 17.73 100.00%&quot;
+      },
+      {
+        &quot;line_start&quot;: 466,
+        &quot;line_end&quot;: 466,
+        &quot;quote&quot;: &quot;RollGQA 20.94 12.30 17.58 18.36 17.29 27.73%&quot;
+      },
+      {
+        &quot;line_start&quot;: 473,
+        &quot;line_end&quot;: 473,
+        &quot;quote&quot;: &quot;PIQA Acc. (↑) 69.42 68.61&quot;
+      },
+      {
+        &quot;line_start&quot;: 475,
+        &quot;line_end&quot;: 475,
+        &quot;quote&quot;: &quot;WinoGrande Acc. (↑) 55.25 52.33&quot;
+      },
+      {
+        &quot;line_start&quot;: 478,
+        &quot;line_end&quot;: 478,
+        &quot;quote&quot;: &quot;Target-word PPL (↓) 28.97 25.79&quot;
+      },
+      {
+        &quot;line_start&quot;: 543,
+        &quot;line_end&quot;: 543,
+        &quot;quote&quot;: &quot;RollGQA achieves higher accuracy on six of the eight tasks and reduces LAMBADA target-word&quot;
+      },
+      {
+        &quot;line_start&quot;: 547,
+        &quot;line_end&quot;: 547,
+        &quot;quote&quot;: &quot;{8, 16, 32}. All models use a head dimension of 64 and a local window of 32 tokens.&quot;
+      },
+      {
+        &quot;line_start&quot;: 555,
+        &quot;line_end&quot;: 555,
+        &quot;quote&quot;: &quot;from 20.48% to 54.85% of GQA’s storage requirement. However, perplexity does not vary strictly&quot;
+      },
+      {
+        &quot;line_start&quot;: 562,
+        &quot;line_end&quot;: 562,
+        &quot;quote&quot;: &quot;We have not developed specialized attention kernels for KVPath&quot;
+      },
+      {
+        &quot;line_start&quot;: 566,
+        &quot;line_end&quot;: 566,
+        &quot;quote&quot;: &quot;requirements rather than throughput comparisons.&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。原文標示 arXiv:2611.16072v1，首次公開日為 2026-11-11，符合年份門檻。所附資料未確認正式出版資訊。§2–3 的 ResGQA、RollGQA、ResMLA、RollMLA 及 0.6B RollGQA 均採用預訓練期間端到端學得的架構內建算子。Residual 透過 learned projection 產生並累加低維更新，Rolling 依固定順序替換最舊的 slot。局部與遠距 attention 的分流僅取決於 token 距離及預設視窗。跨層 KV 相關性是設計動機，原文未以量化的相關性、重要度或敏感度讀數決定更新對象、更新強度或非均勻預算。§3.5 亦僅比較預設的 delta 維度。依 G06、G11、T38 及 U03，缺合格 interpretability readout，記 criterion-1。各設定均有可重用的 KV 表示、更新操作及量化評測，因此保留為候選。B06 僅作合格效率 loop 的標註，不影響本案判定。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2611.16072v1&quot;,
+    &quot;source_sha256&quot;: &quot;2f78285d7714e48f1b1570a67a048de2665d907a6e0c24ee91e119ee26bc5267&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2611.16072v1&quot;,
+    &quot;research_purpose&quot;: &quot;研究 Transformer 各層能否利用低維增量逐步建構不同的 KV 表示，以降低長上下文推論的 KV cache 儲存需求，並在相同參數預算下維持或改善語言模型品質。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

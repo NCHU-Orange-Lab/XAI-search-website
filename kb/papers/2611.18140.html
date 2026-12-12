@@ -2,8 +2,248 @@
   &quot;id&quot;: &quot;2611.18140&quot;,
   &quot;title&quot;: &quot;Large Language Model-Empowered Intelligent Agent for Adaptive Fast-Charging Control of Lithium-Ion Batteries&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2611.18140&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2611.18140&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;PyBaMM 模擬軌跡與專家標註資料、SFT–GRPO 控制策略、結構化動作與安全處置介面，以及等累積充電能量下的容量保持與充電效能評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;PyBaMM 產生的電池模擬軌跡、當下觀測及近期歷史資料。&quot;,
+        &quot;output&quot;: &quot;依 episode 分割的結構化資料，以及由規則專家標註的 instruction–action pairs，共 133,618 筆 SFT 紀錄。&quot;,
+        &quot;model&quot;: &quot;PyBaMM 的 SPM、SPMe、DFN、LOQS 與 Full lead–acid 五種模型家族，涵蓋 32 種模型與參數組合。下游模型為 Qwen3-4B-Instruct-2507。&quot;,
+        &quot;timing&quot;: &quot;policy 訓練前建構模擬資料，再於 SFT 階段進行專家動作模仿。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §II.A–B、表 I、§III.A–B、式（3）–（7）、§IV.A（L205–243、L267–292、L310–336、L340–403、L480–484）。§II 與表 I 列出兩種電池化學體系、五種模型家族，與摘要所稱五種電池化學體系不一致，資料組成採方法節及表 I。式（3）展示 next-SOC 資料格式，式（7）則明確說明實際 SFT 目標為動作模仿。&quot;,
+        &quot;missing&quot;: &quot;專家標註依環境觀測與固定規則產生，沒有以模型內部讀數決定樣本選擇、合成或標註。原文亦未單獨報告 SFT-only 的主要控制結果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;SFT 初始化的 policy、最多 1,024 個電池狀態 prompts、同一狀態下的候選動作及其單步模擬結果。&quot;,
+        &quot;output&quot;: &quot;由環境結果形成的多目標 reward、組內相對 advantage，以及更新後的 GRPO policy。&quot;,
+        &quot;model&quot;: &quot;Qwen3-4B-Instruct-2507 的 LoRA-based SFT 與 GRPO，搭配 PyBaMM 模擬環境。&quot;,
+        &quot;timing&quot;: &quot;SFT 完成後進行 GRPO 訓練，候選動作經單步環境評估後更新 policy。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §III.C、式（8）–（9）、表 III、圖 2、§IV.A（L404–432、L456–459、L480–487）。GRPO 使用環境中的 SOC 變化、溫度、估計容量損失、操作時間與安全處置紀錄形成 reward。表 V–VI 評估完整 SFT–GRPO 方法。&quot;,
+        &quot;missing&quot;: &quot;reward 及 advantage 由環境轉移結果與動作有效性計算，依 G04 缺合格內部讀數。原文沒有提供以內部讀數替換或補充環境 reward 的實驗，也未隔離 GRPO 相對於 SFT-only 的效果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;當下電池觀測、最多三個近期已執行步驟、控制目標及 preference。三種設定分別為 β = 0.01、0.10、0.40。&quot;,
+        &quot;output&quot;: &quot;結構化充電控制動作與簡短 rationale。動作經 deterministic safety filter 處理後作用於模擬環境，後續決策使用更新的環境觀測。&quot;,
+        &quot;model&quot;: &quot;共用同一個已訓練 adapter 的 Qwen3-4B-Instruct-2507，搭配 PyBaMM 與外部安全處置模組。&quot;,
+        &quot;timing&quot;: &quot;推論期間逐控制步執行。三種 preference 由 prompt 指定，評估期間模型參數固定。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §III.A、§III.D、式（4）–（6）、式（10）、§IV.A、表 IV（L310–330、L433–452、L488–509、L531–544）。三種設定均實際執行環境控制與跨步回饋。表 V 的等溫 SPMe/Chen2020 在 147.3 Wh 時，三種設定依序保留 46.79%、47.08%、47.54% SOH，CCCV-1C 為 27.69%，最佳非 LLM 基線為 38.56%。非等溫 SPMe/Chen2020 在 143.7 Wh 時依序為 47.90%、47.96%、48.49%，CCCV-1C 為 34.37%，最佳非 LLM 基線為 47.08%。&quot;,
+        &quot;missing&quot;: &quot;三種設定均使用外部環境觀測。未見 policy 內部表徵、概念、不確定性或推理評讀直接驅動控制的設定。已有跨步環境回饋，仍缺 G03 所要求的合格內部讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;四種電池模型與參數組合在等溫及非等溫條件下的模擬軌跡，共八個情境，涵蓋十三種基線與三種 LLM preference 設定。&quot;,
+        &quot;output&quot;: &quot;等累積充電能量下的 SOH、容量衰退門檻週期、充電時間降幅、等能量衰退降幅、充電能量速率增幅及操作限制符合情形。&quot;,
+        &quot;model&quot;: &quot;DFN/Chen2020、SPM/Chen2020、SPMe/Chen2020、SPM/Mohtat2020。比較 CCCV、MSCC、Pulse、Thermal-rule、Fuzzy-like、P-SOC、ECMS-like、Random-safe、RF-LO、HGB-LO、MLP-LO 與 LLM policy。&quot;,
+        &quot;timing&quot;: &quot;完成訓練後進行模擬評估，每個 controller 與組態配對使用一條軌跡。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §IV.A–B、表 IV–VI、圖 3–5、§V.A（L460–526、L531–610、L616–716、L726–752）。表 V 顯示八個情境中至少一種 LLM preference 在五個情境優於最佳非 LLM 基線，兩個持平，一個較差。等溫 DFN/Chen2020 在 150.9 Wh 時，三種 LLM 設定均為 45.99% SOH，CCCV-1C 為 27.56%，最佳非 LLM 基線 CCCV-2C* 為 39.16%。非等溫 SPM/Chen2020 在 147.0 Wh 時，三種 LLM 設定依序為 43.87%、44.19%、43.87%，均低於 CCCV-2C* 的 45.61%，高於 CCCV-1C 的 32.24%。表 VI 僅評估非等溫 β = 0.01，相較 CCCV-1C，四種組態的充電時間減少 27.5%–50.6%，等能量衰退減少 11.9%–20.2%，充電能量速率增加 50.5%–51.6%。圖 5 顯示部分組態的 LLM 電壓超限率高於 MSCC、MLP 與 CCCV 基線。&quot;,
+        &quot;missing&quot;: &quot;實驗比較完整控制策略，沒有合格內部讀數的替換或移除對照。每個 controller 與組態配對僅有一條模擬軌跡，結果屬描述性比較。§VI（L821–824）將 hardware-in-the-loop 與實體電池驗證列為未來工作。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;缺少來自受評估模型或同系統模型內部計算的合格 interpretability readout，以及該讀數實際驅動訓練更新或推論控制的證據。原文已驗證環境回饋驅動的充電控制，未驗證內部讀數驅動的控制。輸出中的簡短 rationale 亦未交由模型或人進行語義診斷並據以改變後續決策。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;M2/training data&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;§III.B 與 §IV.A 使用模擬觀測及規則產生的專家動作組成 SFT 訓練資料。資料建構未由合格內部讀數決定。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/becomes objective&quot;,
+        &quot;relation&quot;: &quot;操作相近&quot;,
+        &quot;reason&quot;: &quot;§III.C 將模擬環境的物理結果轉為 reward 與 group-relative advantage，據以更新 policy。該計算具有訓練目標的功能，但訊號來源受 G04 排除。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/reward / preference signal&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;式（8）–（9）及圖 2 描述 GRPO 使用物理模擬結果形成 reward，並以組內相對分數更新 policy。缺少由模型內部讀數形成的 reward。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/input / context&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;式（4）–（5）將當下電池觀測、近期執行歷史及控制目標組成下一次 LLM 輸入。實際更新來源為外部環境觀測。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/threshold gate&quot;,
+        &quot;relation&quot;: &quot;操作相近&quot;,
+        &quot;reason&quot;: &quot;§III.D 的 deterministic safety filter 依預設限制處理動作，具有門檻控制功能。判定依據為外部物理條件與最終動作欄位，缺合格內部讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.13&quot;,
+        &quot;relation&quot;: &quot;概念相近，未符合定義&quot;,
+        &quot;reason&quot;: &quot;PyBaMM 具有物理意義明確的內部電化學狀態，但 §II.B、§III.A 與式（4）顯示 LLM 使用的是精簡的環境觀測。原文未將模擬器的內部中介場或受評估 policy 的架構概念作為控制讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.12&quot;,
+        &quot;relation&quot;: &quot;未符合定義&quot;,
+        &quot;reason&quot;: &quot;式（6）包含簡短 rationale，但後續流程僅記載結構化動作解析、規則檢查與環境執行，未見對中間推理的語義評讀或依評讀結果介入。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;arXiv:2611.18140v1  [cs.AI]  13 Nov 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 5,
+        &quot;line_end&quot;: 5,
+        &quot;quote&quot;: &quot;Large Language Model-Empowered Intelligent Agent for&quot;
+      },
+      {
+        &quot;line_start&quot;: 6,
+        &quot;line_end&quot;: 6,
+        &quot;quote&quot;: &quot;Adaptive Fast-Charging Control of Lithium-Ion Batteries&quot;
+      },
+      {
+        &quot;line_start&quot;: 162,
+        &quot;line_end&quot;: 162,
+        &quot;quote&quot;: &quot;vironment, while the LLM learns the control policy.&quot;
+      },
+      {
+        &quot;line_start&quot;: 269,
+        &quot;line_end&quot;: 269,
+        &quot;quote&quot;: &quot;the underlying solvers use richer internal electrochemical states, the&quot;
+      },
+      {
+        &quot;line_start&quot;: 270,
+        &quot;line_end&quot;: 270,
+        &quot;quote&quot;: &quot;language corpus exposes a compact and model-agnostic interface&quot;
+      },
+      {
+        &quot;line_start&quot;: 313,
+        &quot;line_end&quot;: 313,
+        &quot;quote&quot;: &quot;oi,t = Πcausal(xi,t) = {t, zt, Vt, It, Tt, Tamb,i, Qi}. (4)&quot;
+      },
+      {
+        &quot;line_start&quot;: 321,
+        &quot;line_end&quot;: 321,
+        &quot;quote&quot;: &quot;The prompt combines oi,t, up to three recent executed steps, the&quot;
+      },
+      {
+        &quot;line_start&quot;: 328,
+        &quot;line_end&quot;: 328,
+        &quot;quote&quot;: &quot;and SOC conditions, and a short rationale ρt. The output JSON&quot;
+      },
+      {
+        &quot;line_start&quot;: 332,
+        &quot;line_end&quot;: 332,
+        &quot;quote&quot;: &quot;For every causal observation, a rule-based expert generates a safe&quot;
+      },
+      {
+        &quot;line_start&quot;: 401,
+        &quot;line_end&quot;: 401,
+        &quot;quote&quot;: &quot;Thus, SFT optimizes supervised action imitation rather than next-&quot;
+      },
+      {
+        &quot;line_start&quot;: 407,
+        &quot;line_end&quot;: 407,
+        &quot;quote&quot;: &quot;filtered and executed for one step in the corresponding simulation&quot;
+      },
+      {
+        &quot;line_start&quot;: 458,
+        &quot;line_end&quot;: 458,
+        &quot;quote&quot;: &quot;balancing SOC progress against temperature, degradation, safety intervention, and charging time. Group-relative advantages derived from&quot;
+      },
+      {
+        &quot;line_start&quot;: 459,
+        &quot;line_end&quot;: 459,
+        &quot;quote&quot;: &quot;these physics-based rewards are then used to update the policy toward safer and more effective charging decisions.&quot;
+      },
+      {
+        &quot;line_start&quot;: 482,
+        &quot;line_end&quot;: 482,
+        &quot;quote&quot;: &quot;stage employed 133,618 expert-labeled records generated from 32&quot;
+      },
+      {
+        &quot;line_start&quot;: 498,
+        &quot;line_end&quot;: 498,
+        &quot;quote&quot;: &quot;under three preference settings, β ∈ {0.01, 0.10, 0.40}, using a&quot;
+      },
+      {
+        &quot;line_start&quot;: 501,
+        &quot;line_end&quot;: 501,
+        &quot;quote&quot;: &quot;model parameters remained fixed throughout evaluation.&quot;
+      },
+      {
+        &quot;line_start&quot;: 545,
+        &quot;line_end&quot;: 545,
+        &quot;quote&quot;: &quot;TABLE V: Matched-energy capacity retention across thermal conditions.&quot;
+      },
+      {
+        &quot;line_start&quot;: 550,
+        &quot;line_end&quot;: 550,
+        &quot;quote&quot;: &quot;Iso. 150.9 27.56 39.16 45.99 (+18.43) 45.99 (+18.43) 45.99 (+18.43)&quot;
+      },
+      {
+        &quot;line_start&quot;: 555,
+        &quot;line_end&quot;: 555,
+        &quot;quote&quot;: &quot;Noniso. 147.0 32.24 45.61 43.87 (+11.63) 44.19 (+11.94) 43.87 (+11.63)&quot;
+      },
+      {
+        &quot;line_start&quot;: 558,
+        &quot;line_end&quot;: 558,
+        &quot;quote&quot;: &quot;Iso. 147.3 27.69 38.56 46.79 (+19.09) 47.08 (+19.39) 47.54 (+19.85)&quot;
+      },
+      {
+        &quot;line_start&quot;: 559,
+        &quot;line_end&quot;: 559,
+        &quot;quote&quot;: &quot;Noniso. 143.7 34.37 47.08 47.90 (+13.53) 47.96 (+13.60) 48.49 (+14.13)&quot;
+      },
+      {
+        &quot;line_start&quot;: 629,
+        &quot;line_end&quot;: 629,
+        &quot;quote&quot;: &quot;in five scenarios and matches it in two.&quot;
+      },
+      {
+        &quot;line_start&quot;: 675,
+        &quot;line_end&quot;: 675,
+        &quot;quote&quot;: &quot;CCCV-1C +46.7 +19.3 +50.5 +27.5 +17.4 +50.5&quot;
+      },
+      {
+        &quot;line_start&quot;: 701,
+        &quot;line_end&quot;: 701,
+        &quot;quote&quot;: &quot;CCCV-1C +50.6 +20.2 +51.6 +27.5 +11.9 +50.9&quot;
+      },
+      {
+        &quot;line_start&quot;: 715,
+        &quot;line_end&quot;: 715,
+        &quot;quote&quot;: &quot;is represented by one trajectory, so the reported differences are&quot;
+      },
+      {
+        &quot;line_start&quot;: 716,
+        &quot;line_end&quot;: 716,
+        &quot;quote&quot;: &quot;descriptive rather than claims of statistical significance.&quot;
+      },
+      {
+        &quot;line_start&quot;: 739,
+        &quot;line_end&quot;: 739,
+        &quot;quote&quot;: &quot;However, its voltage-exceedance rate is higher than those of&quot;
+      },
+      {
+        &quot;line_start&quot;: 740,
+        &quot;line_end&quot;: 740,
+        &quot;quote&quot;: &quot;MSCC, MLP, and the CCCV baselines in some configurations.&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。arXiv:2611.18140v1 首次公開於 2026-11-13，符合年份門檻，所附原文未確認正式出版資訊。§III–IV 的 SFT、GRPO 及三種 preference 設定均缺合格的 interpretability readout。SFT 使用規則產生的專家動作，GRPO 使用 PyBaMM 環境轉移結果與安全處置紀錄計算 reward。推論時，Qwen3-4B-Instruct-2507 根據外部電池觀測與歷史動作產生控制指令，經 deterministic safety filter 處理後執行。§II.B 明確區分模擬器內部電化學狀態與提供給 LLM 的觀測介面。依 G04，環境觀測及轉移統計不構成合格讀數。雖然實驗具有跨步回饋及量化控制效果，仍未滿足 G03 的內部讀數前提。依 G07，僅由專家模仿與環境 reward 訓練的 policy 亦無獨立讀數。依排除優先順序記 criterion-1。模擬資料、控制流程與跨組態評測具有重用價值，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2611.18140v1&quot;,
+    &quot;source_sha256&quot;: &quot;aa12b6f5c135ed7063d1b25491300b295780928db7e449926c98958a2341981a&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2611.18140v1&quot;,
+    &quot;research_purpose&quot;: &quot;研究以 SFT–GRPO 訓練的 LLM agent 能否在不同電池模型、參數組合與熱條件下，透過模擬環境的跨步回饋調整充電決策，在兼顧操作限制與能量吞吐量的情況下降低容量衰退並改善充電效能。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.13.html">查有 read.13 · 模型架構內建的概念或原型 的正式 loop</a></p><p><a href="../class-read.12.html">查有 read.12 · 評讀模型推理或內部輸出 的正式 loop</a></p></main></html>

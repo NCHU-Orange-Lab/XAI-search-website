@@ -2,8 +2,288 @@
   &quot;id&quot;: &quot;2611.17658&quot;,
   &quot;title&quot;: &quot;Imitation Policies Learn a Proprioceptive Anchor: A Predictive Law for Perception Noise and Its Closed Loop Cost&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2611.17658&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2611.17658&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;以輸入擾動及動作 Jacobian 量測 imitation policy 的感知敏感度，透過 proprioceptive anchor law 預測不同噪音條件下的 gain ratio，並以模擬部署結果驗證成功率預測及持續偏移下的敏感度。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;robomimic Square 與 Can 的示範狀態、物件位置各軸的正負擾動，以及相同 seed 下 clean policy 與 noise-trained policy 的平移動作。&quot;,
+        &quot;output&quot;: &quot;平均執行動作相對於物件位置的 Jacobian，以及以 clean Jacobian 加權投影所得的無因次 gain ratio α。&quot;,
+        &quot;model&quot;: &quot;以低維機器人觀測為輸入的 Diffusion Policy 與四個隱藏層的 MLP。兩者預測 16 個動作，每次執行其中 8 個。&quot;,
+        &quot;timing&quot;: &quot;模型訓練完成後進行 open-loop 診斷，取前 40 筆示範的第 10、15、20、25、30 個時間步，均在抓取之前。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §4.1–4.4（L235–283）使用 ±5 mm central differences，diffusion policy 每次以 8 次取樣求平均。§5.1 表 1（L318–334）顯示 Square 在 24 mm 訓練噪音下，MLP 的實測 α 為 0.315，diffusion 為 0.093。兩者均為兩個 seeds 的平均值。&quot;,
+        &quot;missing&quot;: &quot;已有符合 read.01 的輸入歸因讀數，但未據此選擇或修正模型、動作及訓練條件。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;各 learner 在校準噪音下量測的 α、校準噪音標準差、informative axis 與 probe time。&quot;,
+        &quot;output&quot;: &quot;各座標軸及時間點的 anchor error variance V，以及其他訓練噪音條件的預測 α。&quot;,
+        &quot;model&quot;: &quot;Diffusion Policy 與 MLP 的外部分析公式，對照以示範資料估計條件變異數的 classical EIV。&quot;,
+        &quot;timing&quot;: &quot;先量測校準 policy，再於其他測試 policy 訓練前產生預測。Square 的校準噪音為 11.99 mm，Can 為 12.01 mm。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §3.2、§4.2、§5.1 表 1 與圖 2（L182–198、L250–254、L309–360）。10 個保留條件的 α 預測 MAE 為 0.025，classical EIV 為 0.37。符合預先指定容許誤差者分別為 10/10 與 0/10。最大誤差出現在 Square diffusion 約 6 mm 的條件，實測 0.431，anchor law 預測 0.525，classical EIV 預測 0.960。&quot;,
+        &quot;missing&quot;: &quot;V 與預測 α 用於跨條件預測。未將預測值轉為受測 policy 的參數、訓練資料或執行期控制決策。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Square diffusion 的不同噪音結構、觀測歷史長度，以及 Square 與 Can 在乾淨觀測下的動作偏差。&quot;,
+        &quot;output&quot;: &quot;classical EIV 的預測誤差、anchor 假說與 noise inflation 假說的偏差比較，以及不同替代解釋的診斷結果。&quot;,
+        &quot;model&quot;: &quot;Diffusion Policy、MLP、linear-Gaussian 與 nearest-neighbour 對照模型。&quot;,
+        &quot;timing&quot;: &quot;訓練後進行敏感度及偏差檢驗，部分修正公式於觀察資料後提出。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §5.2–5.3 表 2–4（L364–407、L411–466、L499–507）。表 2 的 Square diffusion 七個條件以三個物件座標軸彙總，classical EIV 的 Spearman 為 0.85，MAE 為 0.245，超過預定上限 0.15。表 4 的 Can diffusion 在 12 mm 訓練噪音下，乾淨觀測的偏差以 clean sensitivity 為單位，x、y 實測分別為 −0.004、−0.003，修正後 anchor 預測為 −0.007、−0.003，noise inflation 預測為 −0.752。Square diffusion 的實測偏差 −0.008 小於修正後預測的絕對值 0.031。&quot;,
+        &quot;missing&quot;: &quot;競爭假說與負結果可供驗證讀數，缺少由診斷結論驅動的模型修正。原文亦指出小偏差本身不足以證明 anchor 等於條件平均。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;兩項 robomimic 任務的 clean policy，以及在 6、12、24 mm 噪音下訓練的兩類 policy，搭配乾淨觀測、獨立噪音與持續位置偏移。&quot;,
+        &quot;output&quot;: &quot;closed-loop sensitivity ρ、首次夾爪閉合時的瞄準偏差，以及模擬環境判定的任務成功率。&quot;,
+        &quot;model&quot;: &quot;robosuite 1.4.1 與 MuJoCo 3.2.6 中的 Diffusion Policy 和 MLP，每項任務各有 200 筆人類示範，每個設定使用兩個 seeds。&quot;,
+        &quot;timing&quot;: &quot;推論部署時執行最長 400 個時間步的模擬 episode，跨條件共用 episode seeds。部署後比較 ρ 與事先量測的 α。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §4.5、§5.4 圖 3（L284–290、L491–518、L548–566）。在 ±10 mm 持續偏移下，24 個 noise-trained policies 的 ρ 點估計均高於 α，事後估計的 95% 區間有 22 個完全高於 α。符合預先登錄檢驗條件的 15 個 policies 中，8 個完全跟隨偏移，7 個介於兩種預測之間，嚴格預測獲得混合結果。MLP 的真實物件位移對照與觀測偏移反應相關係數為 0.94，屬事後分析。12 mm 獨立觀測噪音下，noise-trained diffusion 相對 clean policy 的平均成功率差在 Square 為 0.00 至 −0.10，在 Can 為 −0.12 至 −0.72，MLP 在 Square 則為 +0.17 至 +0.30。&quot;,
+        &quot;missing&quot;: &quot;模擬器有跨步回饋，但 α 僅供比較。持續偏移及訓練噪音由實驗設計指定，未依 α 即時改變動作或選擇處置。缺少符合 G03 的讀數驅動控制與其成效對照。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Can diffusion 在 9.01、18.01 mm 兩個新訓練噪音條件下量測的 α，以及先前四個條件的 α 與成功率校準資料。&quot;,
+        &quot;output&quot;: &quot;新 policy 在乾淨觀測與 12 mm 觀測噪音下的預測成功率，以及實際 rollout 結果。&quot;,
+        &quot;model&quot;: &quot;Can 任務的 Diffusion Policy，搭配以 ln α 建立的分段線性校準曲線。&quot;,
+        &quot;timing&quot;: &quot;訓練及 probing 後、任何新 policy rollout 之前產生成功率預測，再以模擬 episode 驗證。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §5.4 圖 4、§6（L535–547、L567–589、L608–610）。兩個新條件的實測 α 分別為 0.354、0.137。乾淨觀測下的實測成功率為 0.758（91/120）、0.375（45/120），由實測 α 預測為 0.760、0.402，預先登錄的固定基準為 0.583。直接使用訓練噪音內插的事後對照為 0.747、0.397。12 mm 觀測噪音下實測為 0.733、0.450，預測為 0.708、0.395。&quot;,
+        &quot;missing&quot;: &quot;已驗證前瞻性成功率預測，未以預測結果選擇部署 policy、觸發動作修正或改變訓練。α 與訓練噪音的因果作用尚未分離。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;MuJoCo 的 planar peg insertion、planar 3-link arm 任務、scripted expert、任務階段及帶有噪音的相對位置誤差。&quot;,
+        &quot;output&quot;: &quot;以 classical EIV 預測的局部 gain，以及模擬衰減後 expert 所得的成功率預測。&quot;,
+        &quot;model&quot;: &quot;逐步 MLP behavior cloning 與 scripted expert 模擬。&quot;,
+        &quot;timing&quot;: &quot;附錄的前導實驗以示範資料估計 gain，再模擬 expert 並與受測 learner 的成功率比較。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 附錄 A、B（L719–770、L942–960）。第一次成功率預測在 20 個保留設定的 MAE 為 0.29。固定 learner protocol 並加入 arm 的深度通道後，14 個新設定的四個 seeds 驗證結果在附錄 A 為 MAE 0.102，95% CI 0.065 至 0.161，naive 對照為 0.312，p = 0.0008。附錄 B 分別將兩項 MAE 四捨五入為 0.10、0.31。&quot;,
+        &quot;missing&quot;: &quot;gain 來自示範資料的條件分布，調整的是用於預測的 expert 模擬，未以受測 learner 的合格讀數介入其行為。此設定亦僅見於附錄。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;逐狀態的 anchor variance、各座標軸與時間點彙總的 V，以及其他噪音條件下的實測 α。&quot;,
+        &quot;output&quot;: &quot;逐狀態估計與彙總估計的預測殘差比較。&quot;,
+        &quot;model&quot;: &quot;Square、Can 的 MLP 與 Diffusion Policy。&quot;,
+        &quot;timing&quot;: &quot;附錄的二階偏差分析。MLP 為事後分析，diffusion 為預先登錄檢驗。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 附錄 C（L961–988）。MLP 在 Can 的 24、6 mm 條件下，逐狀態估計將殘差由 0.039、0.035 降至 0.011、0.015。Square diffusion 的殘差降低 48%，未達預定的 50%。Can diffusion 在 6 mm 的逐狀態預測為 0.510，實測為 0.527，原登錄預測為 0.542。&quot;,
+        &quot;missing&quot;: &quot;改變的是外部預測公式的彙總方式，未改變受測 policy 的訓練或交付動作。此分析未形成獨立的介入設定。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;缺少由 gain ratio α、anchor variance V 或其他合格讀數實際決定的 policy 介入，以及該介入相對於未介入條件的任務成效。作者已驗證預測能力與部署行為的關聯，但未區分 α 和訓練噪音的因果作用，也未實作依診斷結果修正 policy 的控制流程。&quot;,
+    &quot;missing&quot;: [
+      &quot;pi&quot;,
+      &quot;U&quot;,
+      &quot;E&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.01&quot;,
+        &quot;relation&quot;: &quot;讀數元件相符&quot;,
+        &quot;reason&quot;: &quot;§4.4 對物件位置的個別座標軸施加 central differences，量測平均平移動作對觀測位置的 Jacobian，再比較 noise-trained policy 與同一 seed 的 clean policy。符合個別輸入元素的擾動歸因定義。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;定義不符&quot;,
+        &quot;reason&quot;: &quot;§3.2 的 V 由量測所得的 α 反推，並未直接讀取 policy 的內部激活、權重或其他內部統計。其上游讀數依實際量測方式對應 read.01。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.13&quot;,
+        &quot;relation&quot;: &quot;概念相近但定義不符&quot;,
+        &quot;reason&quot;: &quot;§3.1 的 proprioceptive anchor 是用來解釋 policy 行為的理論估計量。§4.3 所述 diffusion policy 與 MLP 未提供可直接讀取及覆寫的架構內建概念層。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/input / context&quot;,
+        &quot;relation&quot;: &quot;實驗作用位置相符&quot;,
+        &quot;reason&quot;: &quot;§4.5 的持續偏移及獨立噪音作用於部署時的物件位置觀測。這些輸入變動屬預先指定的診斷條件，未由 α 或 V 決定，因此無法構成正式的讀數驅動寫入。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/training data&quot;,
+        &quot;relation&quot;: &quot;實驗作用位置相符&quot;,
+        &quot;reason&quot;: &quot;§4.2 在訓練觀測加入 Gaussian noise 並保留原始動作。噪音條件依預先設定的規則產生，未使用受測 policy 的歸因讀數挑選或改寫訓練資料。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Imitation Policies Learn a Proprioceptive Anchor:&quot;
+      },
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;A Predictive Law for Perception Noise and Its Closed-Loop Cost&quot;
+      },
+      {
+        &quot;line_start&quot;: 42,
+        &quot;line_end&quot;: 42,
+        &quot;quote&quot;: &quot;arXiv:2611.17658v2  [cs.RO]  25 Nov 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 189,
+        &quot;line_end&quot;: 189,
+        &quot;quote&quot;: &quot;The anchor law takes V from the learner. A noise-trained policy’s measured ratio α at a calibration&quot;
+      },
+      {
+        &quot;line_start&quot;: 196,
+        &quot;line_end&quot;: 196,
+        &quot;quote&quot;: &quot;Nothing is fitted at the new level: V comes from the&quot;
+      },
+      {
+        &quot;line_start&quot;: 236,
+        &quot;line_end&quot;: 236,
+        &quot;quote&quot;: &quot;We use the robomimic Square (nut assembly) and Can (pick and place) tasks with their proficient-human&quot;
+      },
+      {
+        &quot;line_start&quot;: 246,
+        &quot;line_end&quot;: 246,
+        &quot;quote&quot;: &quot;Independent Gaussian noise with the same standard deviation on x, y and z is added to the object position in&quot;
+      },
+      {
+        &quot;line_start&quot;: 250,
+        &quot;line_end&quot;: 250,
+        &quot;quote&quot;: &quot;The calibration level is 11.99 mm on Square, the benchmark’s level, chosen from the demonstrations&quot;
+      },
+      {
+        &quot;line_start&quot;: 251,
+        &quot;line_end&quot;: 251,
+        &quot;quote&quot;: &quot;before any noise-trained policy existed. On Can it is 12.01 mm, set by a registered rule&quot;
+      },
+      {
+        &quot;line_start&quot;: 266,
+        &quot;line_end&quot;: 266,
+        &quot;quote&quot;: &quot;At each state we measure the Jacobian of the mean executed translational&quot;
+      },
+      {
+        &quot;line_start&quot;: 267,
+        &quot;line_end&quot;: 267,
+        &quot;quote&quot;: &quot;action (the 8 executed steps) with respect to the observed object position. We use central differences of ±5&quot;
+      },
+      {
+        &quot;line_start&quot;: 270,
+        &quot;line_end&quot;: 270,
+        &quot;quote&quot;: &quot;The gain ratio compares the noise-trained policy’s Jacobian with that of the clean policy of the same seed,&quot;
+      },
+      {
+        &quot;line_start&quot;: 286,
+        &quot;line_end&quot;: 286,
+        &quot;quote&quot;: &quot;are clean readings, independent reading noise at the calibration level, a persistent reading offset of ±10 mm&quot;
+      },
+      {
+        &quot;line_start&quot;: 290,
+        &quot;line_end&quot;: 290,
+        &quot;quote&quot;: &quot;seed. Success is the environment’s own check.&quot;
+      },
+      {
+        &quot;line_start&quot;: 318,
+        &quot;line_end&quot;: 318,
+        &quot;quote&quot;: &quot;Table 1: Gain ratio α on the informative axes at held-out noise levels, mean of two seeds.&quot;
+      },
+      {
+        &quot;line_start&quot;: 322,
+        &quot;line_end&quot;: 322,
+        &quot;quote&quot;: &quot;Task Learner Noise s (mm) Measured Anchor law Classical EIV&quot;
+      },
+      {
+        &quot;line_start&quot;: 325,
+        &quot;line_end&quot;: 325,
+        &quot;quote&quot;: &quot;Square diffusion 24 0.093 0.071 0.598&quot;
+      },
+      {
+        &quot;line_start&quot;: 333,
+        &quot;line_end&quot;: 333,
+        &quot;quote&quot;: &quot;Mean absolute error 0.025 0.37&quot;
+      },
+      {
+        &quot;line_start&quot;: 334,
+        &quot;line_end&quot;: 334,
+        &quot;quote&quot;: &quot;Within tolerance 10 of 10 0 of 10&quot;
+      },
+      {
+        &quot;line_start&quot;: 382,
+        &quot;line_end&quot;: 382,
+        &quot;quote&quot;: &quot;order held (Spearman 0.85), but the mean absolute error was 0.245.&quot;
+      },
+      {
+        &quot;line_start&quot;: 449,
+        &quot;line_end&quot;: 449,
+        &quot;quote&quot;: &quot;Can diffusion x −0.004, y −0.003 x −0.007, y −0.003b −0.752&quot;
+      },
+      {
+        &quot;line_start&quot;: 512,
+        &quot;line_end&quot;: 512,
+        &quot;quote&quot;: &quot;the sensitivity ρ to a persistent ±10 mm offset stays near α. It did not: the point estimate of ρ exceeded α in&quot;
+      },
+      {
+        &quot;line_start&quot;: 515,
+        &quot;line_end&quot;: 515,
+        &quot;quote&quot;: &quot;and could separate the two readings, 8 followed the offset fully (ρ ≥ 0.80 and above (1 + α)/2), 7 were in&quot;
+      },
+      {
+        &quot;line_start&quot;: 518,
+        &quot;line_end&quot;: 518,
+        &quot;quote&quot;: &quot;test’s verdict is mixed for both learners.&quot;
+      },
+      {
+        &quot;line_start&quot;: 568,
+        &quot;line_end&quot;: 568,
+        &quot;quote&quot;: &quot;9.01 and 18.01 mm, and registered the prediction rules before training.&quot;
+      },
+      {
+        &quot;line_start&quot;: 570,
+        &quot;line_end&quot;: 570,
+        &quot;quote&quot;: &quot;predicted success from the measured α; those predictions were written after training and probing, before any&quot;
+      },
+      {
+        &quot;line_start&quot;: 574,
+        &quot;line_end&quot;: 574,
+        &quot;quote&quot;: &quot;rollout. The null was the mean success of the six earlier noise-trained policies, 0.583.&quot;
+      },
+      {
+        &quot;line_start&quot;: 581,
+        &quot;line_end&quot;: 581,
+        &quot;quote&quot;: &quot;law’s 0.359 and 0.133 (classical EIV 0.888 and 0.683). Success with perfect readings was 0.758 (91 of 120)&quot;
+      },
+      {
+        &quot;line_start&quot;: 582,
+        &quot;line_end&quot;: 582,
+        &quot;quote&quot;: &quot;and 0.375 (45 of 120), against 0.760 and 0.402 predicted from the measured α.&quot;
+      },
+      {
+        &quot;line_start&quot;: 586,
+        &quot;line_end&quot;: 586,
+        &quot;quote&quot;: &quot;together, and a curve interpolated in training noise predicts success as well (0.747 and 0.397; post hoc).&quot;
+      },
+      {
+        &quot;line_start&quot;: 589,
+        &quot;line_end&quot;: 589,
+        &quot;quote&quot;: &quot;α is measured or computed from the law. It does not separate α from the training noise as the cause.&quot;
+      },
+      {
+        &quot;line_start&quot;: 640,
+        &quot;line_end&quot;: 640,
+        &quot;quote&quot;: &quot;makes α a candidate diagnostic for noise-trained policies, pending a test that separates it from the training&quot;
+      },
+      {
+        &quot;line_start&quot;: 952,
+        &quot;line_end&quot;: 952,
+        &quot;quote&quot;: &quot;predicted. Its first registered test failed (mean absolute error 0.29 over 20 held-out configurations).&quot;
+      },
+      {
+        &quot;line_start&quot;: 977,
+        &quot;line_end&quot;: 977,
+        &quot;quote&quot;: &quot;analysed, and it missed narrowly on both tasks. On Square, per-state prediction cut the residual by 48%&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目與正文為同篇，題名僅有 Closed-Loop 的連字號差異。書目所載首次公開年為 2026，正文首頁確認為 Christopher Malili 的 arXiv:2611.17658v2，日期為 2026 年 11 月 25 日，符合年份門檻。所附資料未確認正式出版資訊。§4.4 的 gain-ratio probe 透過個別物件位置軸的輸入擾動量測動作 Jacobian，具有符合 read.01 的歸因元件。§5.1–5.4 將讀數用於估計 anchor variance、預測其他噪音條件下的敏感度及部署成功率，未據此改變受測 policy 的訓練、動作或部署決策。§4.2 的訓練噪音與 §4.5 的部署偏移均由預先指定的實驗條件決定。機器人在模擬環境中的 closed-loop 執行未使用量測所得的 α 作為控制訊號，因此不符合 G03 的讀數驅動控制條件。依 G10 與 B01，整篇屬具有可重用讀數及量化驗證的診斷研究，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2611.17658v2&quot;,
+    &quot;source_sha256&quot;: &quot;f29e50bfe54a41e647330d9c8755e0eab72697ac53c074230c15554590c03f96&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2611.17658v2&quot;,
+    &quot;research_purpose&quot;: &quot;研究機器人 imitation policy 如何結合 proprioception 與帶有噪音的物件位置觀測，建立跨噪音條件的敏感度預測公式，檢驗 classical EIV 與 noise inflation 等競爭解釋，並評估 open-loop 敏感度對 closed-loop 操作成功率的預測能力。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

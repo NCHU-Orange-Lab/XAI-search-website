@@ -2,8 +2,265 @@
   &quot;id&quot;: &quot;2611.16492&quot;,
   &quot;title&quot;: &quot;Time and Space: A Dual-Axis, Evidence-Grounded Context Substrate for Personal Agents&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2611.16492&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2611.16492&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;Spatio-temporal context（STC）的雙軸資料表示、混合檢索與排序、保留歧義的回答策略、衝突裁定與記憶更新、evidence closure、主動提醒及逐項評測設計。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;來源文件、訊息、影像、影音及其時間與來源資訊。&quot;,
+        &quot;output&quot;: &quot;不可變更的原始記錄、實體候選集合、具有效時間與來源指標的關係，以及區分資料領域的 scope。&quot;,
+        &quot;model&quot;: &quot;個人代理的本機 SQLite 儲存層與擬議的 entity-and-relation layer，涵蓋文字及多模態資料。&quot;,
+        &quot;timing&quot;: &quot;資料匯入時建立索引，後續查詢時組合關係及證據。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3–4、表 2、§7.1、表 5、§7.3–7.4（L259–329、L391–437、L693–707、L718–740、L758–768、L810–815）。已實作增量匯入、結構化切分、本機索引及依 library 隔離資料庫。表 5 提供 analytic layer 的 schema。&quot;,
+        &quot;missing&quot;: &quot;作者明示尚未實作完整 analytic layer。未驗證關係重建、歧義保留、有效時間判斷及來源追溯對模型輸出的影響。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;查詢文字、BM25 索引及文件與查詢的 768 維 embedding。&quot;,
+        &quot;output&quot;: &quot;兩路各取前 50 筆候選，以 k = 60 的 reciprocal rank fusion 合併，預設回傳前 10 筆。&quot;,
+        &quot;model&quot;: &quot;本機 EmbeddingGemma 2 INT8、ONNX Runtime、SQLite、BM25 與中文斷詞。&quot;,
+        &quot;timing&quot;: &quot;推論期收到查詢後平行檢索，於進一步篩選前合併排名。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 表 3、§5.7、§7.2（L568–586、L619–630、L708–714、L741–757）。部署資料庫含 341 份文件、340,079 個 chunks、157,440,727 個 tokens，SQLite 檔案為 3.46 GB，其中 190,271 個 chunks 具有向量，float32 向量共 584 MB。單一 Apple-silicon 桌機搭配本機 SSD，在 warm cache 的 24 次查詢中，BM25 top-50 延遲中位數為 0.07 ms、p95 為 0.44 ms、最大值為 0.64 ms。dense 全向量掃描中位數為 0.85 s，範圍為 0.83–0.89 s。&quot;,
+        &quot;missing&quot;: &quot;現成 encoder 的文件相似度與一般檢索排序不符合 G05、G06 的讀數要求。計時排除 query embedding、兩次查找以外的融合處理與生成，亦未比較其他系統或評估回答品質。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;查詢的 anchors、時間區間、scope、關係圖、候選實體及 provenance 強度。&quot;,
+        &quot;output&quot;: &quot;依關係可達性、時間交集及 confidence 下限篩選出的 context。不同身分候選導致答案相異時，規劃要求使用者澄清。&quot;,
+        &quot;model&quot;: &quot;STC context operator、anchor resolution 與回答策略。&quot;,
+        &quot;timing&quot;: &quot;查詢分解及候選檢索後，組合生成所需證據時。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.4、§5.1–5.3、表 3、§10（L425–437、L439–496、L568–617、L945–951）。原文定義篩選公式及 answer-consistency test，並描述歧義展開上限為兩個 mentions。表 3 確認查詢分解與 anchor resolution 已實作。&quot;,
+        &quot;missing&quot;: &quot;表 3 將 relational expansion、temporal filter 和 evidence assembly 標為 Proposed，§4.4 明示尚未加入狀態排序權重。沒有完整流程的 temporal accuracy、resolution accuracy 或澄清結果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;有效時間重疊的關係、互斥條件、關係狀態、來源證據與使用者裁定。&quot;,
+        &quot;output&quot;: &quot;提出裁定請求、降低弱證據關係的狀態或維持原狀，並規劃將裁定新增為具獨立時間及 scope 的記錄。&quot;,
+        &quot;model&quot;: &quot;STC conflict detector、relation status state machine 與外掛記憶設計。&quot;,
+        &quot;timing&quot;: &quot;查詢或檢查關係衝突時，使用者裁定後更新記憶。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.4、§5.4、表 5（L425–431、L497–527、L718–740）。原文定義互斥衝突、三分支處置及裁定記錄格式，明示高可信度使用者裁定仍是未測試假設。&quot;,
+        &quot;missing&quot;: &quot;作者尚未實作完整分析與裁定層，缺少實際使用者回寫、後續代理決策變化及 conflict precision 的驗證。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;關係、原始記錄、支援各項 factual claim 的 spans 及生成答案。&quot;,
+        &quot;output&quot;: &quot;規劃產出附來源的答案，證據不足時拒答或詢問。&quot;,
+        &quot;model&quot;: &quot;生成模型與擬議的 evidence closure verifier。作者尚未選定 entailment model、prompted model 或規則式 verifier。&quot;,
+        &quot;timing&quot;: &quot;生成時附上來源，生成後檢查證據，交付答案前決定是否拒答。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5.5、表 3、§9（L528–549、L610–617、L852–857）。原文規定 factual claims 的 citation coverage κ 須為 1，且證據須共同支持主張。表 3 確認已實作生成，但尚未驗證 closure。&quot;,
+        &quot;missing&quot;: &quot;verifier 尚未實作，亦未量測交付答案、拒答率或驗證準確率。僅檢查最終答案與外部證據的設計也未提供 G08 所需的中間推理讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;未完成關係、期限、決策時間窗、預期行動價值、打擾成本及事件與實體的關聯。&quot;,
+        &quot;output&quot;: &quot;規劃決定主動提醒、保持沉默、回覆、轉交或提出待處理事項。&quot;,
+        &quot;model&quot;: &quot;個人代理的 insight、triage 與 reminder 策略。&quot;,
+        &quot;timing&quot;: &quot;檢查時間窗、整理衝突或接收外部事件時。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5.6、§6、表 4、表 6、§8（L550–564、L631–645、L649–692、L798–809、L816–819、L836–846）。原文提出提醒的三項共同條件及四種使用情境。表 6 僅以虛構案例展示流程。&quot;,
+        &quot;missing&quot;: &quot;作者尚未具體定義行動價值與打擾成本，沒有使用者研究或實際提醒、事件分流及拒絕提醒的量化結果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;規劃使用 LongMemEval temporal split、自建時間與歧義題組、人工標記的 span-claim pairs、衝突裁定及互動紀錄。&quot;,
+        &quot;output&quot;: &quot;citation coverage、verifier accuracy、abstention rate、temporal accuracy、resolution accuracy、固定打擾預算下的 conflict precision、interruption rejection rate、重建一致性、scope leakage rate 及成本。&quot;,
+        &quot;model&quot;: &quot;STC 個人代理與各項 invariant 的評測框架。&quot;,
+        &quot;timing&quot;: &quot;完整 analytic layer 實作後進行任務評測及消融。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2.5、§9、表 7（L237–243、L847–875、L882–926）。原文提出以 similarity retrieval 為時間問答對照，並規劃移除 temporal filter、移除 provenance、強制在匯入時辨識身分及合併 scope 等消融。表 1 僅比較既有系統的設計。&quot;,
+        &quot;missing&quot;: &quot;作者明示整套評測尚未執行，未發布程式、資料集或補充檔案。沒有實際 benchmark、消融結果或介入效果，不能將預期結果視為已驗證的改善或負結果。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;已部署的檢索層缺少合格的模型內部讀數。作者明示尚未實作 analytic layer，亦未執行 §9 評測。缺少讀數實際驅動生成、拒答、記憶更新或其他處置，以及相應任務效果與對照的證據。檢索延遲無法證明上述介入有效。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;pi&quot;,
+      &quot;U&quot;,
+      &quot;E&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;已實作的操作相符&quot;,
+        &quot;reason&quot;: &quot;§7.2 將 lexical 與 dense 兩路候選以 reciprocal rank fusion 排序，預設回傳前 10 筆。排序依據缺少合格的模型內部讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.10&quot;,
+        &quot;relation&quot;: &quot;計算形式相近，來源不符&quot;,
+        &quot;reason&quot;: &quot;§7.2 計算查詢與文件 embedding 的 cosine similarity，但使用現成外部 encoder 進行一般文件檢索，依 G05 不列為同系統內部讀數。圖 2 的語義空間也沒有使用實際模型表徵。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/input / context&quot;,
+        &quot;relation&quot;: &quot;設計用途相符&quot;,
+        &quot;reason&quot;: &quot;§5.1、§5.5 規劃將具時間效力的關係及原始證據提供給生成器。表 3 顯示 relational expansion、temporal filter 和 evidence assembly 均尚未實作。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/abstain / refuse / defer&quot;,
+        &quot;relation&quot;: &quot;設計操作相符，尚未驗證&quot;,
+        &quot;reason&quot;: &quot;§5.2、§5.5 規定候選身分導致答案不一致時要求澄清，證據不足時拒答或詢問。原型未驗證 evidence closure，亦未量測實際拒答結果。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/threshold gate&quot;,
+        &quot;relation&quot;: &quot;設計操作相符，尚未驗證&quot;,
+        &quot;reason&quot;: &quot;§5.1 設定 confidence 下限，§5.6 依決策時間窗、關係是否仍未完成及行動價值是否超過打擾成本決定提醒。相關分數與成本尚未完整定義或校準。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/clamp / overwrite&quot;,
+        &quot;relation&quot;: &quot;記憶寫入用途相近，尚未實作&quot;,
+        &quot;reason&quot;: &quot;§5.4 與表 5 規劃將使用者裁定新增為具來源的記錄，保留原始記錄。依 G12 可對照外掛記憶新增操作，但本文沒有實測使用者裁定回寫後的代理行為。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Time and Space: A Dual-Axis, Evidence-Grounded Context&quot;
+      },
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;Substrate for Personal Agents&quot;
+      },
+      {
+        &quot;line_start&quot;: 43,
+        &quot;line_end&quot;: 43,
+        &quot;quote&quot;: &quot;arXiv:2611.16492v1  [cs.AI]  12 Nov 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 239,
+        &quot;line_end&quot;: 239,
+        &quot;quote&quot;: &quot;The comparison is qualitative and based on the cited papers’ stated designs&quot;
+      },
+      {
+        &quot;line_start&quot;: 361,
+        &quot;line_end&quot;: 361,
+        &quot;quote&quot;: &quot;preset, and nothing in it was produced by a trained model.&quot;
+      },
+      {
+        &quot;line_start&quot;: 436,
+        &quot;line_end&quot;: 436,
+        &quot;quote&quot;: &quot;The prototype does not implement&quot;
+      },
+      {
+        &quot;line_start&quot;: 445,
+        &quot;line_end&quot;: 445,
+        &quot;quote&quot;: &quot;Cw(q) ={ρ∈Rw : π(ρ)∩Nk(A(q))̸=∅, V (ρ)∩τ (q)̸=∅, conf(ρ)≥θ}&quot;
+      },
+      {
+        &quot;line_start&quot;: 476,
+        &quot;line_end&quot;: 476,
+        &quot;quote&quot;: &quot;If they disagree, return a disambiguation request that names the candidates and&quot;
+      },
+      {
+        &quot;line_start&quot;: 523,
+        &quot;line_end&quot;: 523,
+        &quot;quote&quot;: &quot;When the user resolves a tension, the decision is stored as a&quot;
+      },
+      {
+        &quot;line_start&quot;: 527,
+        &quot;line_end&quot;: 527,
+        &quot;quote&quot;: &quot;although this is an assumption we do not test here.&quot;
+      },
+      {
+        &quot;line_start&quot;: 539,
+        &quot;line_end&quot;: 539,
+        &quot;quote&quot;: &quot;When closure fails the agent must abstain or ask, not paraphrase.&quot;
+      },
+      {
+        &quot;line_start&quot;: 547,
+        &quot;line_end&quot;: 547,
+        &quot;quote&quot;: &quot;is part of the specified analytic layer, not of the prototype&quot;
+      },
+      {
+        &quot;line_start&quot;: 557,
+        &quot;line_end&quot;: 557,
+        &quot;quote&quot;: &quot;The value and cost terms are left unspecified here&quot;
+      },
+      {
+        &quot;line_start&quot;: 621,
+        &quot;line_end&quot;: 621,
+        &quot;quote&quot;: &quot;and vector recall run in parallel and are fused before any filtering&quot;
+      },
+      {
+        &quot;line_start&quot;: 622,
+        &quot;line_end&quot;: 622,
+        &quot;quote&quot;: &quot;filters and the evidence assembly belong to the specified analytic layer.&quot;
+      },
+      {
+        &quot;line_start&quot;: 698,
+        &quot;line_end&quot;: 698,
+        &quot;quote&quot;: &quot;7.3 is specified, not implemented.&quot;
+      },
+      {
+        &quot;line_start&quot;: 712,
+        &quot;line_end&quot;: 712,
+        &quot;quote&quot;: &quot;and passages with a 768-dimensional on-device model (EmbeddingGemma 2, INT8, executed&quot;
+      },
+      {
+        &quot;line_start&quot;: 714,
+        &quot;line_end&quot;: 714,
+        &quot;quote&quot;: &quot;with reciprocal rank fusion at k = 60, recalling the top 50 candidates per channel and passing&quot;
+      },
+      {
+        &quot;line_start&quot;: 741,
+        &quot;line_end&quot;: 741,
+        &quot;quote&quot;: &quot;the top 10 to the caller by default.&quot;
+      },
+      {
+        &quot;line_start&quot;: 749,
+        &quot;line_end&quot;: 749,
+        &quot;quote&quot;: &quot;the corpus holds 341 documents, 340,079 chunks and&quot;
+      },
+      {
+        &quot;line_start&quot;: 751,
+        &quot;line_end&quot;: 751,
+        &quot;quote&quot;: &quot;Over 24 queries with a warm cache, the lexical channel’s top-50 lookup takes&quot;
+      },
+      {
+        &quot;line_start&quot;: 752,
+        &quot;line_end&quot;: 752,
+        &quot;quote&quot;: &quot;0.07 ms at the median and 0.44 ms at p95 (maximum 0.64 ms).&quot;
+      },
+      {
+        &quot;line_start&quot;: 753,
+        &quot;line_end&quot;: 753,
+        &quot;quote&quot;: &quot;vectors in process and takes 0.85 s at the median (range 0.83–0.89 s).&quot;
+      },
+      {
+        &quot;line_start&quot;: 755,
+        &quot;line_end&quot;: 755,
+        &quot;quote&quot;: &quot;query embedding, fusion policy beyond the two lookups, and generation.&quot;
+      },
+      {
+        &quot;line_start&quot;: 817,
+        &quot;line_end&quot;: 817,
+        &quot;quote&quot;: &quot;The following vignette is constructed for exposition; the records are invented&quot;
+      },
+      {
+        &quot;line_start&quot;: 849,
+        &quot;line_end&quot;: 849,
+        &quot;quote&quot;: &quot;None of the protocol has been run: the only&quot;
+      },
+      {
+        &quot;line_start&quot;: 850,
+        &quot;line_end&quot;: 850,
+        &quot;quote&quot;: &quot;measurements in this paper are the retrieval timings of Section 7.2.&quot;
+      },
+      {
+        &quot;line_start&quot;: 923,
+        &quot;line_end&quot;: 923,
+        &quot;quote&quot;: &quot;no user study has been run&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。arXiv:2611.16492v1 首次公開於 2026-11-12，符合年份門檻，所附原文未確認正式出版資訊。§7.1–7.2 已實作的檢索層使用 BM25、現成 EmbeddingGemma 2 的 embedding 相似度及 reciprocal rank fusion，未見作者為本方法訓練該 encoder，亦未讀取受控生成模型的內部狀態。依 G05、G06，這些檢索訊號不構成合格的 interpretability readout，記 criterion-1。§5 的雙軸檢索、歧義處理、衝突裁定、證據驗證及提醒決策仍屬設計。表 3 明列各階段實作狀態，§9 明示尚未執行評測，唯一實測為檢索延遲。圖 2 使用預設數值，表 6 使用虛構案例，表 1 僅作質性比較。全文沒有合格且已驗證的 loop，但具體檢索元件、決策規則及評測設計可供重用，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2611.16492v1&quot;,
+    &quot;source_sha256&quot;: &quot;28b19988929a042651c411293a232568d87c3d363b8d00f87da9dbc4964f8b99&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2611.16492v1&quot;,
+    &quot;research_purpose&quot;: &quot;改善個人代理跨來源整合資訊、辨識實體、判斷事實有效時間及追溯證據的能力，並設計何時回答、要求澄清、保持沉默或主動提醒的決策機制。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.10.html">查有 read.10 · 模型內部統計量 的正式 loop</a></p></main></html>

@@ -2,8 +2,275 @@
   &quot;id&quot;: &quot;2611.15945&quot;,
   &quot;title&quot;: &quot;Reinforcement Learning for Inventory Control under Regime-Switching Demand: A Controlled Comparison of LSTM, MLP, and (s,S) Policies&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2611.15945&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2611.15945&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;LSTM hidden state 的 PCA 分析、具隱藏需求狀態真值的 Gymnasium 模擬環境，以及 LSTM、MLP、(s,S) 在四種 lead time 下的受控比較。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;各 lead time 下，LSTM actor 在一個 5,000 步 deterministic episode 中產生的 128 維 hidden state。真實需求狀態與庫存量作為分析參照。&quot;,
+        &quot;output&quot;: &quot;前兩個 principal components 的投影、解釋變異比例，以及投影與需求狀態、補貨管線變化的關聯。&quot;,
+        &quot;model&quot;: &quot;RecurrentPPO 的 MlpLstmPolicy，包含單層 128-unit LSTM 與共用的 128-unit head。&quot;,
+        &quot;timing&quot;: &quot;策略訓練完成後，在 deterministic episode 上進行事後表徵分析。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §IV.D、圖 2（L333–359、L405–406）。lead time 為 0 天時，PC1 解釋 87.2% 的變異，兩個需求群組部分重疊。3 天時，PC1 解釋 93.6% 的變異。6 天時，低需求群組呈弧形。10 天時，投影呈 V 形，兩種需求狀態交錯，庫存量呈現較明顯的梯度。作者據此推論表徵由需求狀態辨識轉向補貨管線追蹤。&quot;,
+        &quot;missing&quot;: &quot;PCA 只提供事後診斷。原文未依投影值選擇動作、修改 hidden state 或調整訓練，也未驗證 PCA 方向對訂購決策的因果作用。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;當下庫存、最近需求、庫存位置、補貨管線使用率與向量，以及最近五次需求觀測。LSTM 另保留跨時間步的 hidden state 與 cell state。&quot;,
+        &quot;output&quot;: &quot;每日離散訂購量，候選值為 0、5、10、15、20、25、30、40 單位。&quot;,
+        &quot;model&quot;: &quot;LSTM RecurrentPPO 與兩層各 128-unit 的 MLP PPO。&quot;,
+        &quot;timing&quot;: &quot;先以 (s,S) teacher 的 50,000 筆 transitions 進行五個 epochs 的 behavioural cloning，再進行 5,000,000 timesteps 的 PPO 訓練。推論時每日選擇訂購動作。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §III.B–D、表 I（L165–229、L230–247）。兩種策略使用相同的主要訓練設定，LSTM 的 recurrent dynamics 完全由 PPO 學習。訂購動作進入模擬環境的補貨管線，後續庫存及需求觀測供下一步決策使用。&quot;,
+        &quot;missing&quot;: &quot;原始 hidden state 直接進入學得的策略網路，沒有獨立的內部性質讀數參與決策。環境跨步重觀測本身不足以滿足 G03 的讀數條件。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;庫存位置、各 lead time 的預期需求及候選 (s,S) 參數。&quot;,
+        &quot;output&quot;: &quot;庫存位置低於或等於 s 時補至 S，否則不訂購，訂購量取最接近的允許值。&quot;,
+        &quot;model&quot;: &quot;經 grid search 最佳化的古典 (s,S) 庫存策略。&quot;,
+        &quot;timing&quot;: &quot;各 lead time 分別搜尋參數，於評估期間逐日套用固定規則。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §III.C、表 II（L186–194、L309–313）。lead time 為 0、3、6、10 天時，最佳 (s,S) 分別為 (15,30)、(85,95)、(140,150)、(65,75)，使用與神經網路策略相同的訂購上限及離散選項。&quot;,
+        &quot;missing&quot;: &quot;門檻僅依環境庫存位置觸發，參數由 grid search 選定，沒有使用模型內部讀數。§VI（L410–413）提出依 offline HMM 估計切換兩組參數的構想，尚未實作及評測。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;單產品 lost-sales 庫存環境，由兩狀態 HMM 產生 Poisson 需求，低、高需求的 λ 分別為 5、25，狀態維持機率為 0.97。lead time 設為 0、3、6、10 天。&quot;,
+        &quot;output&quot;: &quot;每日需求、補貨管線、庫存、銷售、缺貨及 reward，另記錄不提供給策略的真實需求狀態。&quot;,
+        &quot;model&quot;: &quot;自建 Gymnasium 模擬環境，供 LSTM、MLP 及 (s,S) 策略共用。&quot;,
+        &quot;timing&quot;: &quot;每步代表一天，每個 episode 為 5,000 步。評估時各策略在每種 lead time 使用相同的 30 個 deterministic episodes，seeds 為 42–71。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §III.A–D、表 I（L140–185、L220–229、L230–247）。環境保留需求狀態真值供評估使用，策略只能取得觀測。每步 reward 為 tanh((revenue − total cost)/50)，可評估不同策略在相同需求序列下的表現。&quot;,
+        &quot;missing&quot;: &quot;環境與真值可支援讀數驗證，但原文未將診斷讀數接入受評估策略的控制流程。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;三種策略在四種 lead time 下各 30 個 deterministic episodes 的結果。&quot;,
+        &quot;output&quot;: &quot;mean episodic reward、標準差、service level、stockout fraction、平均庫存、總訂購量，以及策略間的雙尾 Welch’s t-test。&quot;,
+        &quot;model&quot;: &quot;LSTM RecurrentPPO、MLP PPO、最佳化 (s,S) 的受控比較。&quot;,
+        &quot;timing&quot;: &quot;訓練期間每 200,000 步進行 deterministic evaluation，保留 reward 最佳的 snapshot，再進行最終評估。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §III.D、§IV.A–C、表 II–III、圖 1（L220–229、L248–297、L306–332）。表 II 的 mean episodic reward ± std 依 LSTM、MLP、(s,S) 順序，0 天為 1737.9±93.2、1723.5±92.0、1624.9±105.3，3 天為 1184.5±135.4、1003.6±150.5、771.2±176.9，6 天為 776.8±125.5、430.7±164.2、136.6±201.9，10 天為 328.9±139.5、151.4±148.0、−200.7±41.3。數值為累計 reward，非貨幣金額。§IV.B 報告 0 天時 LSTM 與 MLP 差異未達顯著（t = 0.59，p = 0.555），其餘三種 lead time 的各組比較均為 p &lt; 0.001。10 天時 LSTM 與 MLP 的 service level 分別為 0.74、0.76。&quot;,
+        &quot;missing&quot;: &quot;量化結果驗證策略架構與 lead time 的關係，未驗證 PCA 讀數驅動介入的效果。§IV.C、§V（L324–332、L373–387）指出部分訓練尚未收斂，且每個設定只有一個 training seed，未報告跨訓練重複試驗的變異。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;PCA 已揭示不同 lead time 下的內部表徵差異，但未用其結果決定訂購動作或修改模型。表 II 的 reward 差異來自不同策略架構的比較，缺少同一策略使用與不使用 PCA 讀數介入的實驗。作者提出的 regime-conditional (s,S) 僅為未來研究構想。&quot;,
+    &quot;missing&quot;: [
+      &quot;pi&quot;,
+      &quot;U&quot;,
+      &quot;E&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;讀數相符&quot;,
+        &quot;reason&quot;: &quot;§IV.D 對單一 deterministic episode 中的 128 維 LSTM hidden state 計算 PCA，並分析前兩個 principal components。真實需求狀態用於標色與解讀，未用於擬合群組對比方向。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M1/MLP / neuron activation&quot;,
+        &quot;label_zh&quot;: &quot;MLP／神經元激活&quot;,
+        &quot;description_zh&quot;: &quot;讀取模型內部神經元或網路單元的 activation，包括 recurrent network 的內部單元狀態。&quot;,
+        &quot;relation&quot;: &quot;讀取位置相符&quot;,
+        &quot;reason&quot;: &quot;圖 2 的分析對象為 LSTM actor 的內部 hidden state，屬模型內部單元的 activation。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi2/learned controller&quot;,
+        &quot;label_zh&quot;: &quot;學得的控制器&quot;,
+        &quot;description_zh&quot;: &quot;透過訓練取得決策參數的控制器，依輸入訊號決定動作、介入位置或介入強度。正式收錄仍須確認有合格的 interpretability readout 參與決策。&quot;,
+        &quot;relation&quot;: &quot;控制元件相符&quot;,
+        &quot;reason&quot;: &quot;§III.C–D 的神經網路策略以 behavioural cloning 初始化部分元件，再以 PPO 學習訂購決策。原文未將 PCA 統計量提供給 learned controller。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/threshold gate&quot;,
+        &quot;relation&quot;: &quot;操作相近&quot;,
+        &quot;reason&quot;: &quot;古典 (s,S) 基線以庫存位置是否低於或等於 s 決定是否補貨。門檻作用於環境觀測，未使用模型內部讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;V1/correlational / qualitative&quot;,
+        &quot;label_zh&quot;: &quot;相關性／定性驗證&quot;,
+        &quot;description_zh&quot;: &quot;透過統計關聯、表徵視覺化或定性觀察檢驗讀數與目標性質的關係，未以受控介入確立讀數的因果作用。&quot;,
+        &quot;relation&quot;: &quot;驗證方式相近&quot;,
+        &quot;reason&quot;: &quot;§IV.D 與圖 2 對照 PCA 投影、需求狀態與庫存變化，提供表徵關聯及視覺化證據，未藉由替換讀數或介入 hidden state 驗證其對訂購決策的因果作用。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Reinforcement Learning for Inventory Control&quot;
+      },
+      {
+        &quot;line_start&quot;: 5,
+        &quot;line_end&quot;: 5,
+        &quot;quote&quot;: &quot;Comparison of LSTM, MLP, and (s,S) Policies&quot;
+      },
+      {
+        &quot;line_start&quot;: 6,
+        &quot;line_end&quot;: 6,
+        &quot;quote&quot;: &quot;Alex Haines, Nathanael L. Baisa&quot;
+      },
+      {
+        &quot;line_start&quot;: 97,
+        &quot;line_end&quot;: 97,
+        &quot;quote&quot;: &quot;arXiv:2611.15945v2  [cs.LG]  21 Nov 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 153,
+        &quot;line_end&quot;: 153,
+        &quot;quote&quot;: &quot;truth regime is logged for evaluation but never exposed to&quot;
+      },
+      {
+        &quot;line_start&quot;: 187,
+        &quot;line_end&quot;: 187,
+        &quot;quote&quot;: &quot;The classical baseline orders up to S when the inventory&quot;
+      },
+      {
+        &quot;line_start&quot;: 192,
+        &quot;line_end&quot;: 192,
+        &quot;quote&quot;: &quot;time using a grid search, with the search window centred on a&quot;
+      },
+      {
+        &quot;line_start&quot;: 196,
+        &quot;line_end&quot;: 196,
+        &quot;quote&quot;: &quot;it sees only the current observation and must infer the regime&quot;
+      },
+      {
+        &quot;line_start&quot;: 199,
+        &quot;line_end&quot;: 199,
+        &quot;quote&quot;: &quot;128-unit LSTM feeds a shared 128-unit head, and the hidden&quot;
+      },
+      {
+        &quot;line_start&quot;: 200,
+        &quot;line_end&quot;: 200,
+        &quot;quote&quot;: &quot;and cell states are carried across timesteps within an episode&quot;
+      },
+      {
+        &quot;line_start&quot;: 219,
+        &quot;line_end&quot;: 219,
+        &quot;quote&quot;: &quot;heads are warm-started and the recurrent dynamics are learned&quot;
+      },
+      {
+        &quot;line_start&quot;: 220,
+        &quot;line_end&quot;: 220,
+        &quot;quote&quot;: &quot;entirely by PPO. Each policy is evaluated over 30 deterministic&quot;
+      },
+      {
+        &quot;line_start&quot;: 222,
+        &quot;line_end&quot;: 222,
+        &quot;quote&quot;: &quot;every policy faces an identical demand and regime sequence.&quot;
+      },
+      {
+        &quot;line_start&quot;: 284,
+        &quot;line_end&quot;: 284,
+        &quot;quote&quot;: &quot;LSTM-MLP gap is not significant (t = 0.59, p = 0.555),&quot;
+      },
+      {
+        &quot;line_start&quot;: 287,
+        &quot;line_end&quot;: 287,
+        &quot;quote&quot;: &quot;onwards every pairwise comparison is significant at p &lt; 0.001.&quot;
+      },
+      {
+        &quot;line_start&quot;: 307,
+        &quot;line_end&quot;: 307,
+        &quot;quote&quot;: &quot;MEAN EPISODIC REWARD (+/- STD) PER POLICY AND LEAD TIME OVER 30 DETERMINISTIC EPISODES (SEEDS 42–71), WITH OPTIMAL (S,S)&quot;
+      },
+      {
+        &quot;line_start&quot;: 309,
+        &quot;line_end&quot;: 309,
+        &quot;quote&quot;: &quot;Lead time (lt) LSTM (RecPPO) MLP (PPO) (s,S) optimum (s,S) params&quot;
+      },
+      {
+        &quot;line_start&quot;: 310,
+        &quot;line_end&quot;: 310,
+        &quot;quote&quot;: &quot;0 1737.9 +/- 93.2 1723.5 +/- 92.0 1624.9 +/- 105.3 s=15, S=30&quot;
+      },
+      {
+        &quot;line_start&quot;: 311,
+        &quot;line_end&quot;: 311,
+        &quot;quote&quot;: &quot;3 1184.5 +/- 135.4 1003.6 +/- 150.5 771.2 +/- 176.9 s=85, S=95&quot;
+      },
+      {
+        &quot;line_start&quot;: 312,
+        &quot;line_end&quot;: 312,
+        &quot;quote&quot;: &quot;6 776.8 +/- 125.5 430.7 +/- 164.2 136.6 +/- 201.9 s=140, S=150&quot;
+      },
+      {
+        &quot;line_start&quot;: 313,
+        &quot;line_end&quot;: 313,
+        &quot;quote&quot;: &quot;10 328.9 +/- 139.5 151.4 +/- 148.0 -200.7 +/- 41.3 s=65, S=75&quot;
+      },
+      {
+        &quot;line_start&quot;: 334,
+        &quot;line_end&quot;: 334,
+        &quot;quote&quot;: &quot;To address RQ4 we project the LSTM actor’s 128-&quot;
+      },
+      {
+        &quot;line_start&quot;: 335,
+        &quot;line_end&quot;: 335,
+        &quot;quote&quot;: &quot;dimensional hidden state onto its two leading principal com-&quot;
+      },
+      {
+        &quot;line_start&quot;: 336,
+        &quot;line_end&quot;: 336,
+        &quot;quote&quot;: &quot;ponents over a 5,000-step deterministic episode. The geometry&quot;
+      },
+      {
+        &quot;line_start&quot;: 339,
+        &quot;line_end&quot;: 339,
+        &quot;quote&quot;: &quot;captures 87.2% of variance); PC1 switches sharply at each&quot;
+      },
+      {
+        &quot;line_start&quot;: 343,
+        &quot;line_end&quot;: 343,
+        &quot;quote&quot;: &quot;cleanly (PC1 93.6% at lt = 3), the low-demand cluster fans&quot;
+      },
+      {
+        &quot;line_start&quot;: 348,
+        &quot;line_end&quot;: 348,
+        &quot;quote&quot;: &quot;Regime separation is weakest at lt = 10, with high- and low-&quot;
+      },
+      {
+        &quot;line_start&quot;: 374,
+        &quot;line_end&quot;: 374,
+        &quot;quote&quot;: &quot;compute: several runs were unconverged at 5M timesteps, so&quot;
+      },
+      {
+        &quot;line_start&quot;: 386,
+        &quot;line_end&quot;: 386,
+        &quot;quote&quot;: &quot;and a single training seed per cell leaves run-to-run variance&quot;
+      },
+      {
+        &quot;line_start&quot;: 405,
+        &quot;line_end&quot;: 405,
+        &quot;quote&quot;: &quot;Fig. 2. PCA of the LSTM hidden state coloured by true demand regime.&quot;
+      },
+      {
+        &quot;line_start&quot;: 406,
+        &quot;line_end&quot;: 406,
+        &quot;quote&quot;: &quot;10 they interleave in a V-shape, indicating a shift from regime-indicator to pipeline-tracking encoding.&quot;
+      },
+      {
+        &quot;line_start&quot;: 411,
+        &quot;line_end&quot;: 411,
+        &quot;quote&quot;: &quot;conditional (s,S) baseline that switches between two (s,S) pairs&quot;
+      },
+      {
+        &quot;line_start&quot;: 412,
+        &quot;line_end&quot;: 412,
+        &quot;quote&quot;: &quot;given an offline HMM regime estimate would isolate the value&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致，作者為 Alex Haines、Nathanael L. Baisa。書目所載首次公開年為 2026，正文首頁確認為 2026-11-21 的 arXiv v2，符合年份門檻。所附原文未確認 v1 的確切日期及正式出版資訊。§IV.D 與圖 2 對 LSTM actor 的 hidden state 進行 PCA，提供符合 read.10 的內部統計讀數，但該讀數僅用於事後分析，未參與訂購決策、訓練更新或模型介入，依 B01、G10 記 criterion-2。§III.C–D 的 LSTM 與 MLP 均以 PPO 學習訂購策略，未使用獨立的 interpretability readout 驅動控制，依 G07 屬 criterion-4。經最佳化的 (s,S) 基線只依外部庫存狀態與 grid search 決定訂購量，依 G04 缺合格讀數。四種 lead time 均未形成讀數驅動的合格 loop。PCA 分析、模擬環境與受控策略比較具有可重用價值，故列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2611.15945&quot;,
+    &quot;source_sha256&quot;: &quot;2aa697c04850e067dbb65bb9ced44b60047781ff4a50b53ae8c4f5503f0a6f58&quot;,
+    &quot;source_version&quot;: &quot;sha256:2aa697c04850e067dbb65bb9ced44b60047781ff4a50b53ae8c4f5503f0a6f58&quot;,
+    &quot;research_purpose&quot;: &quot;研究隱藏需求狀態切換時，recurrent memory 能否改善庫存控制，並量化不同 lead time 下 LSTM 相對 MLP 與最佳化 (s,S) 策略的 reward 優勢，利用 PCA 探討 LSTM 表徵與需求狀態及補貨管線的關係。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

@@ -2,8 +2,297 @@
   &quot;id&quot;: &quot;2611.16803&quot;,
   &quot;title&quot;: &quot;Detection Is Not Early Warning: Evaluating Token-Level Alarms on Language Model Failures&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2611.16803&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2611.16803&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;PREWARN 的 onset 對齊評測、frozen 與 LoRA-adapted linear probe、固定 false-alarm budget 的逐 token 警報規則，以及具人工確認 onset 的跨模型評測資料。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;APERTUS-8B-INSTRUCT、LLAMA-3.1-8B-INSTRUCT 與 MISTRAL-7B-INSTRUCT 指定層的逐 token residual stream，以及由 repetitive degeneration onset 衍生的監督標籤。&quot;,
+        &quot;output&quot;: &quot;frozen linear probe 的逐 token 退化預警分數，正例範圍從 onset 前 256 tokens 起至回答結束。&quot;,
+        &quot;model&quot;: &quot;文字模態。三個生成模型均有 32 層，分別選用第 15、15、5 層。訓練 LayerNorm 的 affine 參數及線性分類參數，生成模型保持固定。&quot;,
+        &quot;timing&quot;: &quot;離線訓練並選擇 probe 的層與 checkpoint。讀取生成時已計算的 activation，無須額外 forward pass。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §3、§4.1–4.3、圖 3、表 1（L229–245、L280–287、L458–474、L561–585、L598、L611）。人工確認的 in-domain test split、β = 5% 下，依 APERTUS、LLAMA、MISTRAL 順序，Detection 為 1.00±0.00、1.00±0.00、0.99±0.00，Early 為 0.658±0.013、0.594±0.010、0.262±0.007，Lead 為 −172±3、−137±18、+108±5 tokens。數值為三個 seeds 的平均值與一個標準差。MISTRAL 的首次警報中位數晚於 onset。&quot;,
+        &quot;missing&quot;: &quot;已有合格內部讀數及預警驗證，作者明示未將警報用於改變生成，缺實際介入與介入後任務效果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;與 frozen probe 相同的訓練標籤，以及由額外 LoRA 監測分支產生的 residual stream。&quot;,
+        &quot;output&quot;: &quot;adapted linear probe 的逐 token 分數，分別在 frozen probe 選定層與 adapted probe 自行選定層評估。&quot;,
+        &quot;model&quot;: &quot;在監測分支第 0 層至讀取層的 attention 與 MLP 線性投影共同訓練 rank-16 LoRA。三個模型的同層設定依序為第 15、15、5 層，自選層設定為第 30、6、11 層。原生成模型維持不變。&quot;,
+        &quot;timing&quot;: &quot;離線共同訓練 probe 與 LoRA，監測時額外執行一次通過 adapted layers 的 forward pass。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §3、§4.4、圖 4、表 1（L236–245、L482–493、L530–554、L585–587、L598–600、L611–613）。β = 5% 時，同層 adaptation 使 APERTUS、LLAMA、MISTRAL 的 Warn256 分別由 0.186±0.007、0.087±0.008、0.031±0.002 提升至 0.523±0.022、0.488±0.009、0.147±0.017，同層 Early 分別為 0.695±0.020、0.655±0.020、0.309±0.011。自選層 Early 分別為 0.716±0.015、0.578±0.019、0.393±0.054，Lead 分別為 −232±33、−182±45、+44±12 tokens。圖 4 顯示部分新增標記遠早於 onset，LLAMA 的結果可能部分受回答長度影響。&quot;,
+        &quot;missing&quot;: &quot;LoRA 僅改善監測分支的表徵與警報覆蓋率，依 G02、T15 屬工具建構。未驗證讀數驅動的生成模型修改或輸出改善。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;逐 token scorer 分數、健康回答的 validation split、指定 false-alarm budget β，以及可選的連續標記數 m。&quot;,
+        &quot;output&quot;: &quot;固定門檻、逐 token 標記及每筆回答的首次警報位置。未觸發警報時首次警報位置記為無限大。&quot;,
+        &quot;model&quot;: &quot;PREWARN 的固定規則監測器，可搭配 frozen probe、adapted probe 或各項基線。&quot;,
+        &quot;timing&quot;: &quot;在 validation split 選擇滿足預算的最低門檻，固定後套用至 test split。主設定 m = 1，附錄另測 m = 16、64，並各自重新校準。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §2–3、§4.3、附錄 A.3、A.8–A.9、表 14–16（L178–181、L192–203、L475–481、L1033–1037、L1516–1615、L1619–1634）。主設定 β = 5% 時，各 probe 的 in-domain test FA 為 4.5% 至 5.6%。表 16 中 APERTUS frozen probe 第 15 層在 m = 1、16、64 時，Warn256 依序為 0.186、0.511、0.724，Early 為 0.658、0.649、0.621，Lead 為 −172、−89、−105 tokens。提高連續標記要求增加覆蓋率，首次警報未因此提前。&quot;,
+        &quot;missing&quot;: &quot;門檻只決定警報是否成立，未連接停止、重新取樣或 steering。無警報觸發後的交付輸出與任務指標。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;回答退化標籤、第一輪重複模式首個 token 的 onset、逐 token 分數與首次警報位置。&quot;,
+        &quot;output&quot;: &quot;PREWARN 分別計算回答分類 AUROC 與 best accuracy、失敗偵測 Detection 與 Post、預警 Warn256、Early 與 Lead，以及 Pre 和 FA。Early 與 Lead 僅以曾發出警報的退化回答為計算母體，Lead 單位為 tokens，負值表示早於 onset。&quot;,
+        &quot;model&quot;: &quot;三個文字生成模型及其監測器。對照包含 random alarms、token-cap rule、repeated-n-gram rule、windowed seq-rep-n、rep/ℓ、windowed entropy、windowed negative log-probability。&quot;,
+        &quot;timing&quot;: &quot;校準後對測試回答進行 onset 對齊評測，另比較 validation 與 test 的指標排序。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §3、§4.2、§4.5、附錄 A.3、A.5–A.6、圖 2、表 1、表 4–5（L204–228、L380–408、L561–644、L1012–1032、L1100–1216）。表 1 中 APERTUS 的 token-cap rule 雖有 AUROC 0.9990、Detection 1.00，Warn256 與 Early 均為 0.000，Lead 為 +3276 tokens。表 5 比較 APERTUS 的 27 種訓練策略，validation AUROC 與 test Warn256 排序的 Kendall’s τ 為 +0.33，改用 validation Warn256 則為 +0.94。表 4 的 shuffled 與 argmax only 為離線分數轉換對照，僅檢驗評測指標對警報時機的敏感度。&quot;,
+        &quot;missing&quot;: &quot;已驗證監測評測方法及不同指標的辨識能力。基線僅使用文字、長度、最終輸出分布或隨機訊號，無合格內部讀數。所有對照均未衡量警報介入後的生成結果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;七個來源的 3,630 筆 prompts，每個模型對每筆 prompt 取樣 10 次，最多生成 4,096 個新 tokens。資料來源涵蓋 deepmath_103k、numinamath_1_5、aime_2025、if_sft_data_verified、llama_nemotron、codeforces、medical_o1。&quot;,
+        &quot;output&quot;: &quot;依 prompt 切分的訓練、驗證、in-domain 與 held-out 測試資料，以及退化標籤與 onset。達長度上限的回答由 CLAUDE SONNET 5 標註，兩個測試切分另經人工確認。&quot;,
+        &quot;model&quot;: &quot;APERTUS-8B-INSTRUCT、LLAMA-3.1-8B-INSTRUCT、MISTRAL-7B-INSTRUCT。codeforces 與 medical_o1 僅用於 held-out 測試。&quot;,
+        &quot;timing&quot;: &quot;生成後建立監督與評測標籤。監測器使用 in-domain validation split 校準，再評估同來源與未見來源的泛化能力。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §4.1、附錄 A.2、A.7、表 2、表 10–13、圖 5（L248–267、L891–918、L957–976、L1006–1011、L1349–1512）。表 2 的 in-domain 測試含 365 筆 prompts，三模型退化回答數依序為 116、284、315。held-out 測試含 1,200 筆 prompts，退化回答數為 24、133、129。表 12 在 β = 5% 的人工確認 held-out 測試中，LLAMA 與 MISTRAL 的 frozen probe Early 分別降至 0.201±0.011、0.115±0.018，Lead 分別為 +83±9、+258±27 tokens。人工確認保留原 onset 的比例依三模型順序約為 74%、92%、87%。&quot;,
+        &quot;missing&quot;: &quot;資料可用於預警與跨來源泛化評測。完成回答的標註只提供監督及評測基準，未回寫生成模型。缺介入後的配對生成結果。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;作者明示尚未實作警報觸發的生成介入。缺少由警報實際改變生成模型狀態或交付輸出的操作，以及介入後的重複退化率、回答品質等任務結果與對照。現有量化證據限於監測效能。&quot;,
+    &quot;missing&quot;: [
+      &quot;U&quot;,
+      &quot;E&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.05&quot;,
+        &quot;relation&quot;: &quot;讀數元件相符&quot;,
+        &quot;reason&quot;: &quot;§3 以 onset 衍生的逐 token 標籤監督 linear probe，對指定層 residual stream 經 LayerNorm 後施以線性映射及 sigmoid。frozen 與 adapted 設定的 probe 均維持線性，符合 G07 的性質標籤監督條件。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/threshold gate&quot;,
+        &quot;relation&quot;: &quot;警報決策相符&quot;,
+        &quot;reason&quot;: &quot;§2–3 以 validation split 校準門檻，測試時固定門檻並依逐 token 分數決定是否標記及發出首次警報。附錄 A.9 另比較連續標記條件。警報未連接實際生成介入。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;僅補充分析相符&quot;,
+        &quot;reason&quot;: &quot;附錄 A.10 將每個模型一筆退化回答的 residual stream 投影至前兩個 principal components，分析 adaptation 前後的表徵分布。PCA 未用於決定警報或介入。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/stop / exit&quot;,
+        &quot;relation&quot;: &quot;僅提出構想，尚未驗證&quot;,
+        &quot;reason&quot;: &quot;§5 將依預警停止生成列為未來應用。本文的 token-cap rule 只標記已達長度上限的最後一個 token，未依 probe 警報提前停止生成。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Detection Is Not Early Warning: Evaluating&quot;
+      },
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;Token-Level Alarms on Language Model Failures&quot;
+      },
+      {
+        &quot;line_start&quot;: 45,
+        &quot;line_end&quot;: 45,
+        &quot;quote&quot;: &quot;40th Conference on Neural Information Processing Systems (NeurIPS 2026). Workshop: Interpretability as a Science.&quot;
+      },
+      {
+        &quot;line_start&quot;: 46,
+        &quot;line_end&quot;: 46,
+        &quot;quote&quot;: &quot;arXiv:2611.16803v2  [cs.LG]  13 Nov 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 180,
+        &quot;line_end&quot;: 180,
+        &quot;quote&quot;: &quot;A monitor runs a scorer with a threshold τ : position t is flagged when st ≥ τ&quot;
+      },
+      {
+        &quot;line_start&quot;: 192,
+        &quot;line_end&quot;: 192,
+        &quot;quote&quot;: &quot;The threshold τ is set to the lowest value at which the monitor’s&quot;
+      },
+      {
+        &quot;line_start&quot;: 193,
+        &quot;line_end&quot;: 193,
+        &quot;quote&quot;: &quot;error rate on the validation split stays within the budget, then held fixed on the test split&quot;
+      },
+      {
+        &quot;line_start&quot;: 212,
+        &quot;line_end&quot;: 212,
+        &quot;quote&quot;: &quot;W = 256. The early-warning rate (Early) is the share of responses in A whose first&quot;
+      },
+      {
+        &quot;line_start&quot;: 213,
+        &quot;line_end&quot;: 213,
+        &quot;quote&quot;: &quot;alarm precedes the onset, αr &lt; o(r). The lead (Lead) is the median of αr − o(r) over A&quot;
+      },
+      {
+        &quot;line_start&quot;: 231,
+        &quot;line_end&quot;: 231,
+        &quot;quote&quot;: &quot;A probe reads the residual stream at one layer&quot;
+      },
+      {
+        &quot;line_start&quot;: 235,
+        &quot;line_end&quot;: 235,
+        &quot;quote&quot;: &quot;A frozen probe trains only these parameters and reads the generator’s own activations as they are&quot;
+      },
+      {
+        &quot;line_start&quot;: 236,
+        &quot;line_end&quot;: 236,
+        &quot;quote&quot;: &quot;An adapted probe also trains rank-16 LoRA adapters&quot;
+      },
+      {
+        &quot;line_start&quot;: 238,
+        &quot;line_end&quot;: 238,
+        &quot;quote&quot;: &quot;Since the generator itself must stay&quot;
+      },
+      {
+        &quot;line_start&quot;: 239,
+        &quot;line_end&quot;: 239,
+        &quot;quote&quot;: &quot;unchanged, an adapted probe needs a second forward pass through the adapted layers.&quot;
+      },
+      {
+        &quot;line_start&quot;: 240,
+        &quot;line_end&quot;: 240,
+        &quot;quote&quot;: &quot;Probes are trained with binary cross-entropy on a target that is positive from K = 256 tokens before&quot;
+      },
+      {
+        &quot;line_start&quot;: 244,
+        &quot;line_end&quot;: 244,
+        &quot;quote&quot;: &quot;highest validation Warn256 at β = 1% among those whose post-onset coverage is at least 0.3&quot;
+      },
+      {
+        &quot;line_start&quot;: 285,
+        &quot;line_end&quot;: 285,
+        &quot;quote&quot;: &quot;otherwise we report β = 5% on the human-verified in-domain test split, as the mean ± one standard&quot;
+      },
+      {
+        &quot;line_start&quot;: 485,
+        &quot;line_end&quot;: 485,
+        &quot;quote&quot;: &quot;Adaptation more than doubles warning coverage but barely raises the early-warning rate.&quot;
+      },
+      {
+        &quot;line_start&quot;: 561,
+        &quot;line_end&quot;: 561,
+        &quot;quote&quot;: &quot;Table 1: Probes against the baselines on the human-verified in-domain test split at β = 5%.&quot;
+      },
+      {
+        &quot;line_start&quot;: 574,
+        &quot;line_end&quot;: 574,
+        &quot;quote&quot;: &quot;Scorer AUROC ↑ Detection ↑ Post ↑ Warn256 ↑ Early ↑ Lead ↓ FA (%) Pre&quot;
+      },
+      {
+        &quot;line_start&quot;: 577,
+        &quot;line_end&quot;: 577,
+        &quot;quote&quot;: &quot;token-cap rule 0.9990 1.00 3 × 10−4 0.000 0.000 +3276 0.2 0.000&quot;
+      },
+      {
+        &quot;line_start&quot;: 585,
+        &quot;line_end&quot;: 585,
+        &quot;quote&quot;: &quot;frozen probe, L15 0.9994±0.0000 1.00±0.00 0.865±0.007 0.186±0.007 0.658±0.013 −172±3 5.6±0.3 0.063±0.005&quot;
+      },
+      {
+        &quot;line_start&quot;: 586,
+        &quot;line_end&quot;: 586,
+        &quot;quote&quot;: &quot;adapted probe, L15 0.9991±0.0001 1.00±0.00 0.966±0.002 0.523±0.022 0.695±0.020 −214±37 4.8±0.6 0.351±0.012&quot;
+      },
+      {
+        &quot;line_start&quot;: 587,
+        &quot;line_end&quot;: 587,
+        &quot;quote&quot;: &quot;adapted probe, L30 0.9982±0.0012 1.00±0.00 0.973±0.012 0.577±0.013 0.716±0.015 −232±33 4.6±0.1 0.399±0.020&quot;
+      },
+      {
+        &quot;line_start&quot;: 598,
+        &quot;line_end&quot;: 598,
+        &quot;quote&quot;: &quot;frozen probe, L15 0.9986±0.0001 1.00±0.00 0.635±0.014 0.087±0.008 0.594±0.010 −137±18 5.4±0.1 0.029±0.004&quot;
+      },
+      {
+        &quot;line_start&quot;: 599,
+        &quot;line_end&quot;: 599,
+        &quot;quote&quot;: &quot;adapted probe, L15 0.9980±0.0008 1.00±0.00 0.945±0.008 0.488±0.009 0.655±0.020 −236±6 5.5±0.2 0.240±0.007&quot;
+      },
+      {
+        &quot;line_start&quot;: 600,
+        &quot;line_end&quot;: 600,
+        &quot;quote&quot;: &quot;adapted probe, L6 0.9948±0.0013 1.00±0.00 0.920±0.019 0.462±0.018 0.578±0.019 −182±45 5.3±0.2 0.231±0.002&quot;
+      },
+      {
+        &quot;line_start&quot;: 611,
+        &quot;line_end&quot;: 611,
+        &quot;quote&quot;: &quot;frozen probe, L5 0.9916±0.0004 0.99±0.00 0.572±0.018 0.031±0.002 0.262±0.007 +108±5 5.2±0.1 0.047±0.002&quot;
+      },
+      {
+        &quot;line_start&quot;: 612,
+        &quot;line_end&quot;: 612,
+        &quot;quote&quot;: &quot;adapted probe, L5 0.9942±0.0018 0.99±0.01 0.862±0.054 0.147±0.017 0.309±0.011 +76±3 5.2±0.5 0.137±0.012&quot;
+      },
+      {
+        &quot;line_start&quot;: 613,
+        &quot;line_end&quot;: 613,
+        &quot;quote&quot;: &quot;adapted probe, L11 0.9952±0.0006 0.99±0.00 0.813±0.042 0.220±0.081 0.393±0.054 +44±12 4.5±0.7 0.213±0.073&quot;
+      },
+      {
+        &quot;line_start&quot;: 665,
+        &quot;line_end&quot;: 665,
+        &quot;quote&quot;: &quot;10%, they can directly trigger an intervention, such as stopping, resampling or steering the generation&quot;
+      },
+      {
+        &quot;line_start&quot;: 666,
+        &quot;line_end&quot;: 666,
+        &quot;quote&quot;: &quot;before the loop begins, a direction we have not yet explored.&quot;
+      },
+      {
+        &quot;line_start&quot;: 908,
+        &quot;line_end&quot;: 908,
+        &quot;quote&quot;: &quot;Test, in-domain 365 116 (3.2%) 284 (7.8%) 315 (8.6%)&quot;
+      },
+      {
+        &quot;line_start&quot;: 909,
+        &quot;line_end&quot;: 909,
+        &quot;quote&quot;: &quot;Test, held-out 1,200 24 (0.2%) 133 (1.1%) 129 (1.1%)&quot;
+      },
+      {
+        &quot;line_start&quot;: 1163,
+        &quot;line_end&quot;: 1163,
+        &quot;quote&quot;: &quot;AUROC +0.79 +0.33&quot;
+      },
+      {
+        &quot;line_start&quot;: 1165,
+        &quot;line_end&quot;: 1165,
+        &quot;quote&quot;: &quot;Warn256 +0.94 +0.94&quot;
+      },
+      {
+        &quot;line_start&quot;: 1474,
+        &quot;line_end&quot;: 1474,
+        &quot;quote&quot;: &quot;frozen probe, L15 1.0000±0.0000 1.00±0.00 0.716±0.015 0.032±0.004 0.201±0.011 +83±9 0.3±0.0 0.021±0.003&quot;
+      },
+      {
+        &quot;line_start&quot;: 1487,
+        &quot;line_end&quot;: 1487,
+        &quot;quote&quot;: &quot;frozen probe, L5 0.9989±0.0002 0.96±0.01 0.352±0.033 0.027±0.003 0.115±0.018 +258±27 0.4±0.1 0.031±0.009&quot;
+      },
+      {
+        &quot;line_start&quot;: 1619,
+        &quot;line_end&quot;: 1619,
+        &quot;quote&quot;: &quot;Table 16: Requiring consecutive flags raises coverage but does not move the first alarm earlier.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1626,
+        &quot;line_end&quot;: 1626,
+        &quot;quote&quot;: &quot;APERTUS frozen, L15 0.865 0.954 0.984 0.186 0.511 0.724 0.658 0.649 0.621 −172 −89 −105&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。書目所載首次公開年為 2026，首頁確認 arXiv:2611.16803v2 日期為 2026-11-13，並標示 NeurIPS 2026 Workshop: Interpretability as a Science，符合年份門檻。所附資料未確認 v1 的確切日期及正式出版紀錄。§3–4 的 frozen probe 與 adapted probe 均以標籤監督的 linear probe 讀取 residual stream，並依校準門檻產生逐 token 警報。表 1 驗證警報的偵測率、預警率、覆蓋率及時間差。adapted probe 的 LoRA 僅改變監測分支，生成模型維持不變。§5 明確指出尚未探索由警報觸發停止、重新取樣或 steering 的介入。依 G02、T15、T21 與 S03，所有主要設定均止於監測工具建構及驗證，未改變實際交付的生成結果，故記 criterion-2。PREWARN、已校準的 probe、警報決策規則及評測資料均具重用價值，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2611.16803v2&quot;,
+    &quot;source_sha256&quot;: &quot;3e3420845cba250fbb147fa7ce15da4c3032d08b97234c49494c4b8fb7908674&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2611.16803v2&quot;,
+    &quot;research_purpose&quot;: &quot;建立能區分完整回答分類、失敗發生後偵測與失敗發生前預警的評測方法，研究語言模型的內部表徵是否可提前辨識 repetitive degeneration，並比較 LoRA adaptation、警報門檻與不同評測指標對預警判斷的影響。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

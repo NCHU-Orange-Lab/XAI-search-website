@@ -2,8 +2,223 @@
   &quot;id&quot;: &quot;2611.17128&quot;,
   &quot;title&quot;: &quot;Parameter-Efficient Conciseness Adaptation: Differentiable Length Control for Concise Clinical Reasoning in Smaller Language Models&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2611.17128&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2611.17128&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;PECA 的固定 token budget 控制、可微分 EOS conciseness loss、QLoRA 訓練介入，以及回答長度與 MedMCQA 正確率的聯合評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;監督回答的 token 位置、固定 token budget B = 64，以及各位置最終 softmax 輸出的 EOS 機率。&quot;,
+        &quot;output&quot;: &quot;超過預算之回答位置的平均 EOS 負對數機率 Lconc，並以 λ 調整其在總損失中的權重。&quot;,
+        &quot;model&quot;: &quot;文字模態的 Qwen3-1.7B-Instruct，使用 4-bit NF4 量化與 QLoRA adapters。&quot;,
+        &quot;timing&quot;: &quot;teacher-forced supervised fine-tuning 期間，在計算訓練損失時套用。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1，Methods 的 Training Objectives，式（1）至式（3）（L405–432）。作者說明離散 token 數無法提供有效梯度，因此改用可微分的 EOS 機率。λ = 0.25、0.50、1.00 均採相同的 B = 64，λ = 0 為 Vanilla SFT。&quot;,
+        &quot;missing&quot;: &quot;依 G04，EOS 機率屬最終輸出分布。固定位置門檻未讀取中間層表徵、attention、梯度歸因或其他合格內部訊號。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;medical-o1-reasoning-SFT 英文資料中的 8,000 筆訓練樣本，以及 cross-entropy loss 與加權 conciseness loss。&quot;,
+        &quot;output&quot;: &quot;經不同精簡強度訓練的 QLoRA adapters，改變模型後續生成回答的長度。&quot;,
+        &quot;model&quot;: &quot;Qwen3-1.7B-Instruct，QLoRA rank 16、α = 32、dropout 0.05。表 7 所列可訓練參數為 17,432,576。&quot;,
+        &quot;timing&quot;: &quot;訓練階段，使用 Paged AdamW 8-bit、2 epochs、seed 42。推論時使用訓練所得模型進行 greedy decoding。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1，Methods、圖 4、表 5、表 7、表 8（L338–345、L359–372、L387–404、L433–455）。各組共用 backbone 與 adapter 配置，作者指定訓練目標為組間差異。各組訓練約 153–163 分鐘，GPU 記憶體峰值為 4.4–5.3 GB。圖 3 報告四組訓練及驗證損失的收斂情形（L209–213、L279–280）。&quot;,
+        &quot;missing&quot;: &quot;訓練介入已實作，但沒有合格的 interpretability readout 決定損失項、權重或更新範圍。原文也未提出推論期間另行讀取內部訊號的停止機制。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;medical-o1-reasoning-SFT 的 1,000 筆保留測試樣本、1,000 題 MedMCQA validation items，以及 Vanilla SFT 和三個 PECA 設定的生成結果。&quot;,
+        &quot;output&quot;: &quot;平均回答長度、相對 Vanilla SFT 的長度縮減率、ROUGE-L、BERTScore-F1 與 MedMCQA exact-match accuracy。&quot;,
+        &quot;model&quot;: &quot;相同 Qwen3-1.7B-Instruct backbone 的四組 QLoRA 訓練條件。&quot;,
+        &quot;timing&quot;: &quot;訓練後評測，依不同 λ 比較回答長度與選擇題正確率。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1，Results、表 1、圖 1–2（L159–203、L207–208、L243–244）。依序列出平均長度、長度縮減率、ROUGE-L、BERTScore-F1、正確率。Vanilla SFT 為 256.0 tokens、0.0%、0.162、0.129、40.8%。PECA λ = 0.25 為 69.7 tokens、72.8%、0.155、0.118、44.0%，正確率提高 3.2 個百分點。λ = 0.50 為 66.2 tokens、74.1%、0.154、0.117、31.9%。λ = 1.00 為 65.2 tokens、74.5%、0.152、0.113、4.6%。作者推薦 λ = 0.25。較強的兩種設定均呈現正確率下降的負結果。&quot;,
+        &quot;missing&quot;: &quot;四組比較未提供合格內部讀數驅動的介入。Experimental Setup（L160–161）稱所有條件均採 128-token 上限，表 1（L181）、圖 2 的正文說明（L200–201）及表 2（L245–247）卻呈現 Vanilla SFT 約 256 tokens 或使用 256-token 預算，實際解碼上限及各組是否使用相同上限無法確認。表 1 數值依原文保留，長度改善的可比性受此矛盾限制。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;四組 λ 設定的任務表現、訓練及驗證損失、單一臨床案例，以及既有長度控制方法的特性。&quot;,
+        &quot;output&quot;: &quot;精簡程度與正確率的取捨分析、訓練穩定性觀察、定性案例及方法特性比較。&quot;,
+        &quot;model&quot;: &quot;Qwen3-1.7B-Instruct 的 Vanilla QLoRA SFT 與 PECA。表 3 另整理既有 PEFT、偏好最佳化、RL 與蒸餾方法。&quot;,
+        &quot;timing&quot;: &quot;模型訓練期間記錄損失，訓練後進行定量與定性分析。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1，Results、表 2–3、圖 1–3、Discussion 的 Limitations（L194–219、L230–247、L265–275、L279–294、L317–321）。表 2 的單一案例中 Vanilla SFT 使用 256 tokens，PECA λ = 0.25 使用 68 tokens，作者報告縮減 73.4%。表 3 僅比較方法特性。作者明示在相同 backbone 與資料上重新訓練其他長度控制方法的實驗留待未來進行。&quot;,
+        &quot;missing&quot;: &quot;λ 掃描屬超參數比較，無法補足合格讀數。研究僅使用單一 random seed 與單一模型家族，尚未實施跨方法同條件實驗或臨床人員驗證。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;三個 PECA 設定均缺少驅動訓練介入的合格模型內部讀數。EOS 機率來自最終輸出分布，介入位置由固定 token budget 決定。另須釐清原文所述 128-token 解碼上限與表 1 的 Vanilla SFT 平均長度 256.0 tokens 如何並存。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;pi1/threshold gate&quot;,
+        &quot;relation&quot;: &quot;操作部分相符&quot;,
+        &quot;reason&quot;: &quot;式（2）以 t &gt; B 決定哪些監督回答位置納入額外損失。門檻作用於 token 位置，未使用合格的模型內部讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/becomes objective&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;式（2）及式（3）將超過預算位置的 EOS 負對數機率平均值乘上 λ，加入 supervised fine-tuning objective。此訊號來源受 G04 限制。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/loss term&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;PECA 直接改變訓練損失，與 Vanilla QLoRA SFT 共用相同的 backbone 及 adapter 設定。若另有合格讀數驅動該損失，寫入位置可對應 mech.02。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/gradient update&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;加入可微分的 conciseness loss 後，使用 Paged AdamW 8-bit 更新 QLoRA adapter 參數。一般最佳化所用的梯度未被另外用於歸因或決策。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/stop / exit&quot;,
+        &quot;relation&quot;: &quot;目的相近，介入階段不同&quot;,
+        &quot;reason&quot;: &quot;PECA 的目標是使模型學會提早結束回答。實際介入在訓練階段完成，未提出推論時依內部讀數觸發停止的控制器。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Parameter-Efficient Conciseness Adaptation:&quot;
+      },
+      {
+        &quot;line_start&quot;: 50,
+        &quot;line_end&quot;: 50,
+        &quot;quote&quot;: &quot;arXiv:2611.17128v1  [cs.CL]  12 Nov 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 160,
+        &quot;line_end&quot;: 160,
+        &quot;quote&quot;: &quot;Every condition runs on the same Qwen3-1.7B-Instruct backbone with the QLoRA settings of Table 7, decodes greedily up to&quot;
+      },
+      {
+        &quot;line_start&quot;: 161,
+        &quot;line_end&quot;: 161,
+        &quot;quote&quot;: &quot;a 128-token cap, and is scored on one shared held-out split of 1,000 examples.&quot;
+      },
+      {
+        &quot;line_start&quot;: 162,
+        &quot;line_end&quot;: 162,
+        &quot;quote&quot;: &quot;evaluate response length on the full 1,000 test items and diagnostic accuracy on 1,000 MedMCQA validation items.&quot;
+      },
+      {
+        &quot;line_start&quot;: 165,
+        &quot;line_end&quot;: 165,
+        &quot;quote&quot;: &quot;Vanilla QLoRA SFT: standard cross-entropy fine-tuning (Eq. 1), the primary control.&quot;
+      },
+      {
+        &quot;line_start&quot;: 178,
+        &quot;line_end&quot;: 178,
+        &quot;quote&quot;: &quot;Table 1. Main results across all conditions. Length reduction is computed relative to vanilla SFT.&quot;
+      },
+      {
+        &quot;line_start&quot;: 180,
+        &quot;line_end&quot;: 180,
+        &quot;quote&quot;: &quot;Condition Mean len Len red. ROUGE-L BERTScore MCQ acc.&quot;
+      },
+      {
+        &quot;line_start&quot;: 181,
+        &quot;line_end&quot;: 181,
+        &quot;quote&quot;: &quot;Vanilla SFT 256.0 0.0% 0.162 0.129 40.8%&quot;
+      },
+      {
+        &quot;line_start&quot;: 182,
+        &quot;line_end&quot;: 182,
+        &quot;quote&quot;: &quot;PECA (λ = 0.25) 69.7 72.8% 0.155 0.118 44.0%&quot;
+      },
+      {
+        &quot;line_start&quot;: 183,
+        &quot;line_end&quot;: 183,
+        &quot;quote&quot;: &quot;PECA (λ = 0.50) 66.2 74.1% 0.154 0.117 31.9%&quot;
+      },
+      {
+        &quot;line_start&quot;: 184,
+        &quot;line_end&quot;: 184,
+        &quot;quote&quot;: &quot;PECA (λ = 1.00) 65.2 74.5% 0.152 0.113 4.6%&quot;
+      },
+      {
+        &quot;line_start&quot;: 198,
+        &quot;line_end&quot;: 198,
+        &quot;quote&quot;: &quot;λ = 0.25 improved on vanilla SFT in both length and accuracy at the same time, so we use it in the rest of the paper.&quot;
+      },
+      {
+        &quot;line_start&quot;: 200,
+        &quot;line_end&quot;: 200,
+        &quot;quote&quot;: &quot;For vanilla SFT the lengths were spread around 256 tokens&quot;
+      },
+      {
+        &quot;line_start&quot;: 246,
+        &quot;line_end&quot;: 246,
+        &quot;quote&quot;: &quot;Vanilla SFT spends its full 256-token budget without ever naming a diagnosis&quot;
+      },
+      {
+        &quot;line_start&quot;: 317,
+        &quot;line_end&quot;: 317,
+        &quot;quote&quot;: &quot;This work rests on a single random seed and a single model family&quot;
+      },
+      {
+        &quot;line_start&quot;: 341,
+        &quot;line_end&quot;: 341,
+        &quot;quote&quot;: &quot;Both start from the same 4-bit quantized Qwen3-1.7B-Instruct backbone and train the same QLoRA adapters.&quot;
+      },
+      {
+        &quot;line_start&quot;: 342,
+        &quot;line_end&quot;: 342,
+        &quot;quote&quot;: &quot;the baseline optimises cross-entropy LCE alone, while PECA adds a differentiable conciseness term&quot;
+      },
+      {
+        &quot;line_start&quot;: 418,
+        &quot;line_end&quot;: 418,
+        &quot;quote&quot;: &quot;Let R denote the set of token positions in the supervised response span&quot;
+      },
+      {
+        &quot;line_start&quot;: 419,
+        &quot;line_end&quot;: 419,
+        &quot;quote&quot;: &quot;let Pθ (EOS | y&lt;t , x) be the model’s probability of emitting EOS at position t.&quot;
+      },
+      {
+        &quot;line_start&quot;: 422,
+        &quot;line_end&quot;: 422,
+        &quot;quote&quot;: &quot;Lconc = − 1 |R&gt;B| ∑ t∈R,t&gt;B log Pθ (EOS | y&lt;t , x) , R&gt;B = {t ∈ R : t &gt; B }. (2)&quot;
+      },
+      {
+        &quot;line_start&quot;: 424,
+        &quot;line_end&quot;: 424,
+        &quot;quote&quot;: &quot;Because it rides on the softmax EOS probability&quot;
+      },
+      {
+        &quot;line_start&quot;: 430,
+        &quot;line_end&quot;: 430,
+        &quot;quote&quot;: &quot;LPECA = LCE + λ Lconc, (3)&quot;
+      },
+      {
+        &quot;line_start&quot;: 431,
+        &quot;line_end&quot;: 431,
+        &quot;quote&quot;: &quot;We run λ ∈ {0.25,0.50,1.00}&quot;
+      },
+      {
+        &quot;line_start&quot;: 432,
+        &quot;line_end&quot;: 432,
+        &quot;quote&quot;: &quot;alongside the vanilla baseline (λ = 0), keeping B = 64 fixed across the sweep.&quot;
+      },
+      {
+        &quot;line_start&quot;: 435,
+        &quot;line_end&quot;: 435,
+        &quot;quote&quot;: &quot;Each condition is trained with seed 42&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。arXiv:2611.17128v1 首次公開於 2026-11-12，符合年份門檻，所附原文未確認正式出版資訊。Methods 式（2）及式（3）顯示，PECA 在固定 token budget B = 64 之後，以模型最終輸出分布的 EOS 負對數機率構成額外訓練損失。λ = 0.25、0.50、1.00 三個設定共用相同機制，僅改變損失係數。依 G04，最終輸出機率不構成合格的 interpretability readout，固定 token 位置亦未提供模型內部診斷。依驗證集調整超參數及比較不同 λ 的任務表現也不構成讀數。表 1 已量測回答長度及 MedMCQA 正確率，具可重用的訓練目標與比較結果，因此列為候選。原文的解碼上限與基準平均長度互相矛盾，需保留此限制。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2611.17128v1&quot;,
+    &quot;source_sha256&quot;: &quot;5d0e910642282853dae258924b74e9cc92eff5d766bf371123afb2ffdac79e20&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2611.17128v1&quot;,
+    &quot;research_purpose&quot;: &quot;改善小型語言模型接受臨床推理微調後回答過長的問題，研究在不使用偏好資料、額外 reward model 或外部教師的情況下，如何透過可微分的訓練目標縮短回答，並量測不同精簡強度對診斷選擇題正確率的影響。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>
