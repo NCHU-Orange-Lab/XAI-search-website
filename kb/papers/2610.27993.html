@@ -2,8 +2,231 @@
   &quot;id&quot;: &quot;2610.27993&quot;,
   &quot;title&quot;: &quot;Building Telecom Language Models with RSOD: Domain Data, Specialist Post-Training, Memory-Conscious Distillation, and Networking Evaluation&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.27993&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.27993&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;RSOD 的固定專家分流、student-on-policy 蒸餾、共享 LM head 的教師輸出重建、版本與 token 一致性驗證，以及十四個電信網路類別的回答品質評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;電信網路領域的標準、技術文件、protocol taxonomy、expert graph，以及預先規劃的 CPT／SFT 學習內容。&quot;,
+        &quot;output&quot;: &quot;具 route 標記的合成訓練資料、共享 CPT backbone 與六個 specialist LoRA adapters。&quot;,
+        &quot;model&quot;: &quot;文字模態。以 Meta-Llama-3.1-8B-Instruct 為起點，執行全參數 CPT，再分別訓練六個 specialist LoRA adapters。&quot;,
+        &quot;timing&quot;: &quot;RSOD 之前的資料建構、CPT 與 specialist SFT 階段。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1–3.3、表 3–4（L173–210、L232–262、L267–310）記載十四個 route 共 212,559 筆訓練資料，CPT 使用 47,975,711 個 token，完成 3,322 個 optimizer steps。六個專家各使用所屬資料進行三個 SFT epochs。2,850 題 held-out benchmark 獨立凍結，未用於修訂 taxonomy、expert graph 或訓練資料。&quot;,
+        &quot;missing&quot;: &quot;資料生成與分組由外部知識結構及既定 route 決定。原文僅表示開發期診斷可能提供修訂參考，未證實以合格內部讀數決定資料介入及其效果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;預先指定的 route、prompt、目前已提交的 student adapter 所生成的 trajectory，以及對應 specialist teacher 的最終預測分布。&quot;,
+        &quot;output&quot;: &quot;每筆 trajectory 對應一位凍結教師，並以生成位置的 forward KL 更新單一 student LoRA。&quot;,
+        &quot;model&quot;: &quot;共用 8B CPT backbone 的六個凍結 specialist LoRA teachers 與一個 rank-64 student LoRA。最終學生為 Llama-CalixCLM v1。&quot;,
+        &quot;timing&quot;: &quot;訓練期間每個 optimizer step 使用八筆 trajectories，更新並提交新 student 版本後才產生下一輪 rollout。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.1–4.2、圖 2、§7、表 5–6（L325–368、L376–380、L555–588、L661–691）。RSOD 完成 2,000 個 optimizer steps、16,000 筆 trajectories 與 2,926,443 個 KD tokens。主要 route-conditioned 評測中，學生 micro 為 21.7112/25，原始模型為 12.8661/25，六位分流教師合計為 21.7641/25。學生較原始模型高 8.8451 分，較分流教師低 0.0529 分。&quot;,
+        &quot;missing&quot;: &quot;固定 route 對照決定教師身分，forward KL 僅比較最終輸出分布。雖有反覆更新與重新生成，仍缺合格的 interpretability readout。原文也未提供單獨隔離 RSOD 相對於未蒸餾 CPT backbone 效果的品質對照。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;凍結教師的 final hidden states、共享 final normalization、LM head，以及用於驗證的原生教師 logits。&quot;,
+        &quot;output&quot;: &quot;在訓練端重建的教師 logits 與機率分布，以及重建誤差、排序一致率和訊號傳輸量統計。&quot;,
+        &quot;model&quot;: &quot;共享 CPT backbone、相容 tokenizer 與凍結輸出元件的 specialist teachers 和 student。&quot;,
+        &quot;timing&quot;: &quot;RSOD 訓練期間傳輸及重建教師訊號，另以單一 GPU 執行受控數值驗證。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.2–4.3、§8.1、圖 3、附錄 A（L339–368、L381–409、L605–612、L644–646、L820–821）。在一筆 50-token trajectory 的全部 50 個生成位置、128,256 個詞彙上比較原生與重建 logits。平均絕對誤差為 7.26 × 10−6，最大絕對誤差為 6.25 × 10−2，top-1 一致率為 100%，top-5 與 top-10 完整排序一致率分別為 98% 與 94%。全程實際建立的完整序列 FP32 hidden-state tensors 為 67.86 GB，生成位置的 dense FP32 logits 理論估計為 1.50 TB，兩者計量範圍不同。&quot;,
+        &quot;missing&quot;: &quot;hidden states 僅用來重建既有輸出分布。重建誤差與排序一致率用於保真度驗證，未驅動後續模型介入。原文亦未提供相同計量範圍下直接傳輸 dense logits 的實測對照。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;候選與已提交的 student adapter 版本、推論服務確認訊號，以及學生生成與教師接收的 token IDs。&quot;,
+        &quot;output&quot;: &quot;版本提交狀態、token 一致性、系統延遲及資源使用量。&quot;,
+        &quot;model&quot;: &quot;四張 NVIDIA RTX 6000 Ada GPU 的 DDP 訓練與 TP2 推論服務，共享教師 backbone。&quot;,
+        &quot;timing&quot;: &quot;每次 student 更新後、下一次 rollout 前提交版本，並在訓練期間持續記錄系統資訊。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.4、§5、表 5、§8.1（L410–429、L430–492、L555–569、L598–639）。2,000/2,000 次 adapter 提交成功，版本與 token-ID 各 16,000 次檢查均無不一致。平均準備至提交延遲為 6.47 秒，student rollout 為 7.65 秒。四張 GPU 的合計峰值 VRAM 為 159.5 GiB，訓練耗用 56.1 GPU-hours，估計電能為 4.63 kWh。&quot;,
+        &quot;missing&quot;: &quot;版本、token 身分及硬體遙測屬執行一致性與資源管理訊號，未形成依模型內部性質決定訓練內容或輸出的介入。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;十四個 route 共 2,850 題 held-out 問題、固定 route-specific system prompts、各模型最終回答，以及學生另行使用 neutral prompt 的回答。&quot;,
+        &quot;output&quot;: &quot;五個各為 0–5 分的評分面向、滿分 25 分的 micro 與 route macro 平均，以及評分涵蓋率。&quot;,
+        &quot;model&quot;: &quot;受評模型為原始 Meta-Llama-3.1-8B-Instruct、六位分流 specialist teachers 與 Llama-CalixCLM v1。評分模型為 claude-sonnet-4-5。&quot;,
+        &quot;timing&quot;: &quot;訓練完成後，以相同 held-out 題目進行主要 route-conditioned 評測，另評估學生的 neutral prompt 設定。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §6.1–6.3、§8.2、表 6、圖 7、§10（L493–550、L661–705、L727–737）。主要設定中，原始模型 micro／macro 為 12.8661／13.0172，評分涵蓋率為 2,845/2,850。六位分流教師合計 micro 為 21.7641，涵蓋率為 2,850/2,850，未報合計 macro。學生 route 設定為 21.7112／21.8006，neutral 設定為 20.0028／20.0778，兩者均為 2,850/2,850。所有品質分數滿分均為 25 分。原文未使用原始模型的 neutral 基線進行相對成效宣稱。&quot;,
+        &quot;missing&quot;: &quot;LLM judge 僅評估最終回答，評分未回寫模型或改變當次交付內容。兩種 prompt 條件事先指定，缺少由內部讀數決定提示選擇的流程。評分屬 rubric-based 品質指標，無法保證實際執行正確性。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;教師選擇由預先指定的 route 決定。教師 hidden states 僅作為傳輸最終預測分布的中間表示，沒有另外計算用於選擇、定位或調整介入的內部讀數。forward KL、版本確認及最終回答評分均無法補足此連結。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;pi1:conditional routing&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§4.1 依固定 ownership map 將每筆 trajectory 指派給一位 specialist teacher。分流依據來自外部 route 標記，未使用模型內部讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/loss term&quot;,
+        &quot;relation&quot;: &quot;寫入位置相符&quot;,
+        &quot;reason&quot;: &quot;§4.2 式（4）在生成位置計算 forward KL，作為 student LoRA 的訓練目標。該目標只使用最終預測分布，未納入合格讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/gradient update&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.3、§4.3 與 §7 確認只有 student LoRA 接收梯度並經 AdamW 更新，教師及共享 backbone 保持凍結。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;表徵來源相近，未符合讀數定義&quot;,
+        &quot;reason&quot;: &quot;§4.2 傳輸 final hidden states，隨後使用原有凍結的 normalization 與 LM head 重建 logits。原文明示為 logit-level KD，未將 hidden states 用於內部統計、覆寫或內插決策。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.12&quot;,
+        &quot;relation&quot;: &quot;評測用途相近，未符合讀數定義&quot;,
+        &quot;reason&quot;: &quot;§6.2 的 LLM judge 評估已生成的最終回答，未評讀用於後續介入的中間推理過程，亦未將評分回寫受評模型。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Building Telecom Language Models with RSOD:&quot;
+      },
+      {
+        &quot;line_start&quot;: 93,
+        &quot;line_end&quot;: 93,
+        &quot;quote&quot;: &quot;arXiv:2610.27993v1  [cs.AI]  20 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 177,
+        &quot;line_end&quot;: 177,
+        &quot;quote&quot;: &quot;a protocol taxonomy defines the intended knowledge&quot;
+      },
+      {
+        &quot;line_start&quot;: 235,
+        &quot;line_end&quot;: 235,
+        &quot;quote&quot;: &quot;expert-graph, or training-data revisions.&quot;
+      },
+      {
+        &quot;line_start&quot;: 257,
+        &quot;line_end&quot;: 257,
+        &quot;quote&quot;: &quot;Total 212,559 2,850&quot;
+      },
+      {
+        &quot;line_start&quot;: 285,
+        &quot;line_end&quot;: 285,
+        &quot;quote&quot;: &quot;Each specialist consumes only the routed training records&quot;
+      },
+      {
+        &quot;line_start&quot;: 327,
+        &quot;line_end&quot;: 327,
+        &quot;quote&quot;: &quot;A fixed ownership map π(r) selects&quot;
+      },
+      {
+        &quot;line_start&quot;: 340,
+        &quot;line_end&quot;: 340,
+        &quot;quote&quot;: &quot;The inference service returns final teacher hidden states&quot;
+      },
+      {
+        &quot;line_start&quot;: 365,
+        &quot;line_end&quot;: 365,
+        &quot;quote&quot;: &quot;DKL(pT (· | xi, yi,&lt;t) ∥ pS (· | xi, yi,&lt;t)) .&quot;
+      },
+      {
+        &quot;line_start&quot;: 367,
+        &quot;line_end&quot;: 367,
+        &quot;quote&quot;: &quot;This is logit-level KD reconstructed from hidden states&quot;
+      },
+      {
+        &quot;line_start&quot;: 368,
+        &quot;line_end&quot;: 368,
+        &quot;quote&quot;: &quot;rather than hidden-state matching.&quot;
+      },
+      {
+        &quot;line_start&quot;: 379,
+        &quot;line_end&quot;: 379,
+        &quot;quote&quot;: &quot;positions, and only the student LoRA is updated.&quot;
+      },
+      {
+        &quot;line_start&quot;: 398,
+        &quot;line_end&quot;: 398,
+        &quot;quote&quot;: &quot;7.26 × 10−6, median absolute error 0, maximum abso-&quot;
+      },
+      {
+        &quot;line_start&quot;: 400,
+        &quot;line_end&quot;: 400,
+        &quot;quote&quot;: &quot;100% top-1 agreement.&quot;
+      },
+      {
+        &quot;line_start&quot;: 406,
+        &quot;line_end&quot;: 406,
+        &quot;quote&quot;: &quot;and change after the optimizer step.&quot;
+      },
+      {
+        &quot;line_start&quot;: 518,
+        &quot;line_end&quot;: 518,
+        &quot;quote&quot;: &quot;judge call receives the route/category, question, and gener-&quot;
+      },
+      {
+        &quot;line_start&quot;: 526,
+        &quot;line_end&quot;: 526,
+        &quot;quote&quot;: &quot;the scorer derives and validates the 0–25 total.&quot;
+      },
+      {
+        &quot;line_start&quot;: 564,
+        &quot;line_end&quot;: 564,
+        &quot;quote&quot;: &quot;Peak aggregate VRAM 159.5 GiB&quot;
+      },
+      {
+        &quot;line_start&quot;: 568,
+        &quot;line_end&quot;: 568,
+        &quot;quote&quot;: &quot;Version mismatches 0 / 16,000&quot;
+      },
+      {
+        &quot;line_start&quot;: 569,
+        &quot;line_end&quot;: 569,
+        &quot;quote&quot;: &quot;Token-ID mismatches 0 / 16,000&quot;
+      },
+      {
+        &quot;line_start&quot;: 682,
+        &quot;line_end&quot;: 682,
+        &quot;quote&quot;: &quot;Raw model 12.8661 13.0172 2845/2850&quot;
+      },
+      {
+        &quot;line_start&quot;: 683,
+        &quot;line_end&quot;: 683,
+        &quot;quote&quot;: &quot;Combined routed teachers 21.7641 – 2850/2850&quot;
+      },
+      {
+        &quot;line_start&quot;: 690,
+        &quot;line_end&quot;: 690,
+        &quot;quote&quot;: &quot;Llama-CalixCLM v1 (route) 21.7112 21.8006 2850/2850&quot;
+      },
+      {
+        &quot;line_start&quot;: 691,
+        &quot;line_end&quot;: 691,
+        &quot;quote&quot;: &quot;Llama-CalixCLM v1 (neutral) 20.0028 20.0778 2850/2850&quot;
+      },
+      {
+        &quot;line_start&quot;: 698,
+        &quot;line_end&quot;: 698,
+        &quot;quote&quot;: &quot;neutral baseline is used for a relative claim.&quot;
+      },
+      {
+        &quot;line_start&quot;: 730,
+        &quot;line_end&quot;: 730,
+        &quot;quote&quot;: &quot;scores rather than executable correctness guarantees.&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2610.27993v1，首次公開日為 2026-10-20，符合年份門檻。所附原文未確認正式出版資訊。§3 的合成資料建構與專家訓練依外部知識、預先指定的 route 及資料分組進行。§4.1–4.2 與式（2）–（4）確認 RSOD 依固定 route 對照選擇教師，傳輸教師的 final hidden states 僅供重建最終輸出分布，實際最佳化目標是教師與學生最終輸出分布之間的 forward KL。依 G04、G06，缺少合格的 interpretability readout。§4.3 的重建驗證與 §4.4 的版本同步檢查未用於決定模型內容介入。§6 的 LLM judge 僅評估最終回答，依 G08 不屬 read.12。表 6 已量測完整方法的回答品質，但未建立合格內部讀數驅動介入的連結。保留可重用的專家分流、蒸餾、訊號重建驗證與評測元件。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.27993v1&quot;,
+    &quot;source_sha256&quot;: &quot;ff7045a2cf48a736d9a2d61fb50bfe2bfaac7482630685193b090b8da0e7e44e&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2610.27993v1&quot;,
+    &quot;research_purpose&quot;: &quot;研究如何將六個電信網路領域的 specialist LoRA teachers 整合為單一可部署的 student adapter，保留領域回答品質，降低教師訊號傳輸與模型常駐記憶體需求，並驗證訓練與推論服務之間的版本、token 及數值一致性。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

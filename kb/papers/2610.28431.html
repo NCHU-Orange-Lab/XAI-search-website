@@ -2,8 +2,345 @@
   &quot;id&quot;: &quot;2610.28431&quot;,
   &quot;title&quot;: &quot;Plausible Future, Wrong Choice: Steering World-Action Models toward Intended Future&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.28431&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.28431&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;TaskWAM 的指令條件化 Mode Tokens、互動歷史 State Tokens、跨步閉環更新、task-state conditioning、residual correction，以及 StageBench 的階段進展評測與對照實驗。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;任務指令經 pretrained T5 encoder 取得的文字表徵及 masked average pooling 結果。&quot;,
+        &quot;output&quot;: &quot;兩層 MLP 產生 routing weights，對 learnable codebook 的 query slots 加權，再由 Q-Former 取得八個 Mode Tokens，實作所述維度為 4096。&quot;,
+        &quot;model&quot;: &quot;TaskWAM 的 routing head、learnable codebook 與 language grounding module，搭配 Fast-WAM 或 Cosmos Policy。&quot;,
+        &quot;timing&quot;: &quot;訓練時與 WAM 聯合最佳化。推論時對固定指令計算一次，於整段 rollout 保留。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.3 式（2）–（3）、附錄 A.1.1 式（8）–（13）、A.2（L193–212、L779–848、L946–951）。§5.3 表 3（L370–380）在 StageBench 的逐步元件消融中，FastWAM baseline 成功率為 40.9%，加入 Mode Tokens 後為 56.4%，增加 15.5 個百分點。&quot;,
+        &quot;missing&quot;: &quot;原文明示 codebook entries 未逐一指定執行需求，僅由世界與動作預測目標共同學得。缺少符合 read.13 的可辨識概念或原型，以及獨立於 learned routing 的合格讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;最近八個互動位置的已執行 action chunk、Wan Video VAE 視覺 latent，以及相鄰觀測的 latent 差。&quot;,
+        &quot;output&quot;: &quot;Q-Former 彙整每次互動，causal Transformer 依時間順序產生八個 State Tokens，再投影至 backbone 的 conditioning 維度。&quot;,
+        &quot;model&quot;: &quot;TaskWAM 的 multimodal interaction encoder 與 causal temporal encoder，內部表示維度為 1024。&quot;,
+        &quot;timing&quot;: &quot;執行每個 action chunk 後接收新觀測，更新有限長度的歷史並重算 State Tokens，下一次決策使用更新結果。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.3 式（4）–（5）、附錄 A.1.2 式（14）–（16）、A.2（L213–232、L856–895、L950–957）。§5.3 表 3（L373–380）在已有 Mode Tokens 的設定加入 State Tokens，成功率由 56.4% 升至 61.6%。附錄 C.2 表 10（L1225–1238）完整方法為 69.4%，打亂時間順序為 50.3%，重複最新狀態為 58.1%。&quot;,
+        &quot;missing&quot;: &quot;已驗證互動歷史及時間順序的效用。未提供 State Tokens 對應具體階段的獨立監督或可直接辨識的概念讀數。latent 差僅輸入學得映射，表 10 未單獨消融該差值，無法依 G07 認定其為獨立控制訊號。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Mode Tokens 與 State Tokens 串接形成的 structured task state，以及各層 hidden states。&quot;,
+        &quot;output&quot;: &quot;將 structured task state 加入 world 與 action streams 的 key-value context，另以 pooled Mode Tokens 產生逐層 AdaLN 的縮放與平移參數。&quot;,
+        &quot;model&quot;: &quot;Fast-WAM 與 Cosmos Policy 的生成 backbone，作用於 conditioning context 與中間激活。&quot;,
+        &quot;timing&quot;: &quot;訓練及推論的前向生成階段。Mode Tokens 在固定指令下保留，State Tokens 隨實際互動更新。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.4 式（6）、附錄 A.1.3 式（17）（L241–249、L896–903、L930–931）。§5.3 表 3（L370–380）同時啟用 Mode Tokens 與 State Tokens、未加入 residual flow 的成功率為 61.6%，baseline 為 40.9%。&quot;,
+        &quot;missing&quot;: &quot;conditioning 與 AdaLN 由端到端學得的表徵驅動。表 3 未分離 attention conditioning 與 AdaLN 的個別效果，亦未以合格讀數替換控制訊號。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;各生成 stream 的 hidden states、structured task state 及原始生成預測。&quot;,
+        &quot;output&quot;: &quot;stream-specific cross-attention residual head 產生預測修正量。Fast-WAM 修正 flow velocity，Cosmos Policy 修正 EDM denoised latent predictions。&quot;,
+        &quot;model&quot;: &quot;Fast-WAM 的 world/action flow 與 Cosmos Policy 的 EDM 生成模型。&quot;,
+        &quot;timing&quot;: &quot;生成過程中修正預測，部署時依據更新後的互動歷史產生後續動作。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.4 式（7）、附錄 A.1.3 式（18）（L250–264、L932–940）。表 3（L370–380）加入 residual flow 後，StageBench 成功率從 61.6% 提升至 69.4%。表 1（L285–313）完整方法使 FastWAM 由 40.9% 提升至 69.4%，增加 28.5 個百分點，使 Cosmos Policy 由 32.6% 提升至 45.5%，增加 12.9 個百分點。獨立 baseline π0.5 為 54.5%，高於加入 TaskWAM 的 Cosmos Policy。&quot;,
+        &quot;missing&quot;: &quot;兩種預測修正均由 learned residual head 產生，沒有獨立的 interpretability readout 決定修正方向或強度。Cosmos Policy 未另報 residual correction 的單獨消融結果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;LIBERO 與 RoboTwin 2.0 的多階段任務、指令定義的執行要求，以及模擬器記錄的物件狀態、接觸、動作與時間資訊。&quot;,
+        &quot;output&quot;: &quot;StageBench 的任務成功率、執行路線、階段完成情形及 Stage Progression Rate（SPR）。SPR 衡量符合資格的轉換中，首次可辨識的後續階段符合指令且完成該階段的比例。&quot;,
+        &quot;model&quot;: &quot;StageBench 的外部事件評測器與 deterministic finite-state machines，評估受測 WAM 及 VLA 的實際 rollout。&quot;,
+        &quot;timing&quot;: &quot;rollout 期間記錄事件，依任務規則重建階段並彙總結果。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4、§5.1、§5.3 表 4、附錄 B.1 表 8 與式（19）（L265–280、L327–350、L385–394、L964–988、L1043–1093）。表 4 的 FastWAM baseline SPR 為 68.4%，TaskWAM 為 87.1%，增加 18.7 個百分點。附錄記載資料共 2.20 million frames。§4 L268 寫 10 個任務家族，圖 1、§5.1、表 1 與附錄 B.1 表 8 均支持實際評測八個家族，包括四個單臂及四個雙臂家族，故採八個。SPR 分母保留所有符合資格的轉換，包含一般操作失敗，不能直接等同階段混淆率的補數。&quot;,
+        &quot;missing&quot;: &quot;附錄 E（L1303–1307）明確區分生成控制與符號事件評測。這些階段判定僅用於外部評測，未成為控制器的輸入。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;RoboTwin 2.0 的 50 個任務、Clean 與 Randomized 場景，以及四項實體多階段機器人任務。&quot;,
+        &quot;output&quot;: &quot;跨環境平均任務成功率、實體累積階段成功率，以及端到端推論 latency。&quot;,
+        &quot;model&quot;: &quot;RoboTwin 2.0 的 Fast-WAM 與 TaskWAM，以及實體實驗中的 Cosmos Policy、FastWAM 和 TaskWAM。實體平台涵蓋單臂、雙臂與 humanoid。&quot;,
+        &quot;timing&quot;: &quot;訓練完成後進行模擬與實體部署評測，另以相同硬體量測推論 latency。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5.2 表 2、§5.4–5.6 表 5–6、附錄 B.2–B.3 與 C.1 表 9（L314–326、L433–477、L1094–1115、L1156–1166、L1217）。RoboTwin 2.0 的 Fast-WAM／TaskWAM 平均成功率在 Clean 為 91.88%／92.70%，Randomized 為 91.78%／93.06%。表 5 按 Cosmos Policy／FastWAM／TaskWAM 順序，最終階段累積成功率在 Sequential Cup Nesting 為 30.0%／35.0%／55.0%，Bread Cutting 為 20.0%／35.0%／70.0%，Laboratory Fluid Manipulation 為 40.0%／50.0%／70.0%，Bread Toasting &amp; Spreading 為 0.0%／5.0%／20.0%。每個實體任務變體評估 10–20 次。表 6 在單張 RTX 5090 上暖機 30 次、計時 100 次，FastWAM 與 TaskWAM 的 latency 分別為 0.190 秒與 0.209 秒，增加 19 毫秒。&quot;,
+        &quot;missing&quot;: &quot;已有跨環境、跨平台及運算成本的完整方法對照，仍缺合格讀數與實際控制之間的連結。這些結果支持整體架構的效用，無法單獨驗證特定可解釋概念的控制效果。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;已有實際控制、環境重觀測及任務改善證據。缺少符合現行定義且實際驅動控制的 interpretability readout。原文未建立 codebook entries 或 State Tokens 與可辨識階段概念的明確對應，也未證實固定的內部統計量可獨立決定介入。評測用的階段事件沒有進入模型控制流程。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.13&quot;,
+        &quot;relation&quot;: &quot;形式相近，未符合定義&quot;,
+        &quot;reason&quot;: &quot;Mode Tokens 使用 learnable codebook，State Tokens 用於表示執行進度。附錄 A.1.1 明確指出 codebook entries 未指定個別執行需求，表徵由世界及動作預測目標共同學得。附錄 A.1.2 的 State Tokens 亦未提供可直接辨識的階段概念值或具明確物理語義的中介量。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;有相近訊號，未符合決策條件&quot;,
+        &quot;reason&quot;: &quot;§3.3 式（4）與附錄 A.1.2 計算相鄰觀測的視覺 latent 差，再與視覺及動作特徵共同輸入 Q-Former。依 G07，該差值未直接加進最終控制分數，表 10 也未單獨驗證該差值的決策作用。routing weights 則直接來自學得的 routing head，未另行計算跨樣本或跨 token 的路由統計。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi2/learned controller&quot;,
+        &quot;label_zh&quot;: &quot;學得的控制器&quot;,
+        &quot;description_zh&quot;: &quot;由訓練所得的控制模組依輸入訊號決定介入方式、位置或強度。若僅以任務目標端到端訓練，仍須另有合格的 interpretability readout 參與決定，才能成立正式迴圈。&quot;,
+        &quot;relation&quot;: &quot;相符&quot;,
+        &quot;reason&quot;: &quot;指令路由、歷史編碼、逐層 modulation 與 residual prediction 均由學得的模組產生，使用原有 generative objective 聯合訓練。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/forward activation&quot;,
+        &quot;relation&quot;: &quot;操作位置相符&quot;,
+        &quot;reason&quot;: &quot;§3.4 式（6）以 pooled Mode Tokens 產生逐層 AdaLN 參數，直接改變 backbone 的中間激活。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/affine map / adapter / flow&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;逐層 AdaLN 對正規化後的 hidden states 執行條件式縮放與平移，可對照 affine map。其控制參數由端到端學得的網路產生。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/input / context&quot;,
+        &quot;relation&quot;: &quot;操作相近&quot;,
+        &quot;reason&quot;: &quot;§3.4 與附錄 A.1.3 將 Mode Tokens 和 State Tokens 串接至 world 與 action streams 的 key-value context，供後續生成使用。原文未描述依重要度選擇或驅逐 KV cache 項目。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/decoding distribution&quot;,
+        &quot;label_zh&quot;: &quot;解碼分布&quot;,
+        &quot;description_zh&quot;: &quot;推論期間直接改變生成模型當步的輸出分布或生成預測，包含 diffusion 模型的 noise prediction、guidance、去噪步驟間的 latent，以及相應的 flow velocity 修正。&quot;,
+        &quot;relation&quot;: &quot;操作位置相符&quot;,
+        &quot;reason&quot;: &quot;§3.4 式（7）與附錄 A.1.3 式（18）直接修正 flow-based backbone 的 velocity predictions。Cosmos Policy 則修正 EDM 的 denoised latent predictions，符合生成步驟輸出修正的作用位置。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi3/L2&quot;,
+        &quot;label_zh&quot;: &quot;閉環控制&quot;,
+        &quot;description_zh&quot;: &quot;介入後重新讀取受先前介入影響的狀態，並以更新後的訊號決定後續介入。實體或模擬控制系統可透過執行動作後的環境重觀測形成跨控制步的閉環。&quot;,
+        &quot;relation&quot;: &quot;閉環結構相符，正式資格未成立&quot;,
+        &quot;reason&quot;: &quot;附錄 A.1.2 與 A.2 明確描述執行動作後取得新觀測、更新互動歷史並重算 State Tokens，影響下一次動作生成。依 G03，跨控制步的重觀測具有 L2 結構，但仍缺合格的內部讀數。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;PLAUSIBLE FUTURE, WRONG CHOICE: STEERING&quot;
+      },
+      {
+        &quot;line_start&quot;: 5,
+        &quot;line_end&quot;: 5,
+        &quot;quote&quot;: &quot;WORLD-ACTION MODELS TOWARD INTENDED FU-&quot;
+      },
+      {
+        &quot;line_start&quot;: 38,
+        &quot;line_end&quot;: 38,
+        &quot;quote&quot;: &quot;arXiv:2610.28431v1  [cs.RO]  20 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 198,
+        &quot;line_end&quot;: 198,
+        &quot;quote&quot;: &quot;A routing head then predicts a soft assignment over Kprior learnable modes:&quot;
+      },
+      {
+        &quot;line_start&quot;: 220,
+        &quot;line_end&quot;: 220,
+        &quot;quote&quot;: &quot;change ∆Fk = Fk − Fk−1. After modality-specific projection and positional encoding, learnable&quot;
+      },
+      {
+        &quot;line_start&quot;: 222,
+        &quot;line_end&quot;: 222,
+        &quot;quote&quot;: &quot;ek = Qs (qk, [ϕv (Fk); ϕ∆(∆Fk); ϕa(Ak−1)])&quot;
+      },
+      {
+        &quot;line_start&quot;: 230,
+        &quot;line_end&quot;: 230,
+        &quot;quote&quot;: &quot;the new transition (Ft+1, ∆Ft+1, At) is then appended, and St+1 is updated.&quot;
+      },
+      {
+        &quot;line_start&quot;: 241,
+        &quot;line_end&quot;: 241,
+        &quot;quote&quot;: &quot;We append Tt to the key-value context of both streams.&quot;
+      },
+      {
+        &quot;line_start&quot;: 244,
+        &quot;line_end&quot;: 244,
+        &quot;quote&quot;: &quot;apply layer-wise AdaLN modulation&quot;
+      },
+      {
+        &quot;line_start&quot;: 254,
+        &quot;line_end&quot;: 254,
+        &quot;quote&quot;: &quot;lightweight cross-attention head Rb uses the corresponding hidden states to query Tt and predict a&quot;
+      },
+      {
+        &quot;line_start&quot;: 261,
+        &quot;line_end&quot;: 261,
+        &quot;quote&quot;: &quot;We train TaskWAM end-to-end using each backbone’s vanilla generative ob-&quot;
+      },
+      {
+        &quot;line_start&quot;: 263,
+        &quot;line_end&quot;: 263,
+        &quot;quote&quot;: &quot;overall training objective is L = Lworld + Laction.&quot;
+      },
+      {
+        &quot;line_start&quot;: 286,
+        &quot;line_end&quot;: 286,
+        &quot;quote&quot;: &quot;Our method outperforms all baselines in Success Rate (Suc., %↑).&quot;
+      },
+      {
+        &quot;line_start&quot;: 306,
+        &quot;line_end&quot;: 306,
+        &quot;quote&quot;: &quot;π0.5 52 54 43 40 69 46 75 57 54.5&quot;
+      },
+      {
+        &quot;line_start&quot;: 308,
+        &quot;line_end&quot;: 308,
+        &quot;quote&quot;: &quot;Cosmos Policy 35 53 35 55 18 7 45 13 32.6&quot;
+      },
+      {
+        &quot;line_start&quot;: 309,
+        &quot;line_end&quot;: 309,
+        &quot;quote&quot;: &quot;w/ TaskWAM 57 61 45 63 29 22 56 31 45.5&quot;
+      },
+      {
+        &quot;line_start&quot;: 311,
+        &quot;line_end&quot;: 311,
+        &quot;quote&quot;: &quot;FastWAM 59 63 51 48 11 16 51 28 40.9&quot;
+      },
+      {
+        &quot;line_start&quot;: 312,
+        &quot;line_end&quot;: 312,
+        &quot;quote&quot;: &quot;w/ TaskWAM 74 78 72 73 65 54 83 56 69.4&quot;
+      },
+      {
+        &quot;line_start&quot;: 326,
+        &quot;line_end&quot;: 326,
+        &quot;quote&quot;: &quot;Average (%) 88.66 87.02 82.74 76.76 92.90 91.50 92.52 89.48 93.40 92.20 91.88 91.78 92.70 (+0.82) 93.06 (+1.28)&quot;
+      },
+      {
+        &quot;line_start&quot;: 373,
+        &quot;line_end&quot;: 373,
+        &quot;quote&quot;: &quot;+ Mode Tokens ✓ 56.4&quot;
+      },
+      {
+        &quot;line_start&quot;: 374,
+        &quot;line_end&quot;: 374,
+        &quot;quote&quot;: &quot;+ State Tokens ✓ ✓ 61.6&quot;
+      },
+      {
+        &quot;line_start&quot;: 375,
+        &quot;line_end&quot;: 375,
+        &quot;quote&quot;: &quot;Full TaskWAM ✓ ✓ ✓ 69.4&quot;
+      },
+      {
+        &quot;line_start&quot;: 388,
+        &quot;line_end&quot;: 388,
+        &quot;quote&quot;: &quot;FastWAM Baseline 40.9 68.4&quot;
+      },
+      {
+        &quot;line_start&quot;: 389,
+        &quot;line_end&quot;: 389,
+        &quot;quote&quot;: &quot;w/ TaskWAM 69.4 87.1&quot;
+      },
+      {
+        &quot;line_start&quot;: 437,
+        &quot;line_end&quot;: 437,
+        &quot;quote&quot;: &quot;Sequential Cup Nesting Single-Arm Franka 45.0 → 40.0 → 30.0 55.0 → 45.0 → 35.0 70.0 → 65.0 → 55.0 +20.0&quot;
+      },
+      {
+        &quot;line_start&quot;: 441,
+        &quot;line_end&quot;: 441,
+        &quot;quote&quot;: &quot;90.0 → 20.0 → 20.0 → 0.0 → 0.0 95.0 → 25.0 → 25.0 → 10.0 → 5.0 95.0 → 45.0 → 45.0 → 30.0 → 20.0 +15.0&quot;
+      },
+      {
+        &quot;line_start&quot;: 469,
+        &quot;line_end&quot;: 469,
+        &quot;quote&quot;: &quot;FastWAM 40.9 68.4 0.190&quot;
+      },
+      {
+        &quot;line_start&quot;: 470,
+        &quot;line_end&quot;: 470,
+        &quot;quote&quot;: &quot;TaskWAM 69.4 87.1 0.209&quot;
+      },
+      {
+        &quot;line_start&quot;: 812,
+        &quot;line_end&quot;: 812,
+        &quot;quote&quot;: &quot;Individual entries are not manually assigned to specific execution requirements; their&quot;
+      },
+      {
+        &quot;line_start&quot;: 813,
+        &quot;line_end&quot;: 813,
+        &quot;quote&quot;: &quot;representations are learned jointly through the world and action prediction objectives.&quot;
+      },
+      {
+        &quot;line_start&quot;: 875,
+        &quot;line_end&quot;: 875,
+        &quot;quote&quot;: &quot;The eight interaction representations are arranged in execution order&quot;
+      },
+      {
+        &quot;line_start&quot;: 876,
+        &quot;line_end&quot;: 876,
+        &quot;quote&quot;: &quot;and processed by a 2-layer, 8-head causal Transformer.&quot;
+      },
+      {
+        &quot;line_start&quot;: 938,
+        &quot;line_end&quot;: 938,
+        &quot;quote&quot;: &quot;on denoised latent predictions at the native EDM noise level, rather than on a flow velocity.&quot;
+      },
+      {
+        &quot;line_start&quot;: 948,
+        &quot;line_end&quot;: 948,
+        &quot;quote&quot;: &quot;The routing head, codebook, grounding module, and WAM&quot;
+      },
+      {
+        &quot;line_start&quot;: 949,
+        &quot;line_end&quot;: 949,
+        &quot;quote&quot;: &quot;are trained jointly in one stage.&quot;
+      },
+      {
+        &quot;line_start&quot;: 950,
+        &quot;line_end&quot;: 950,
+        &quot;quote&quot;: &quot;For a fixed instruction, Mode Tokens are computed once and retained&quot;
+      },
+      {
+        &quot;line_start&quot;: 954,
+        &quot;line_end&quot;: 954,
+        &quot;quote&quot;: &quot;Tokens are refreshed for the next decision step.&quot;
+      },
+      {
+        &quot;line_start&quot;: 964,
+        &quot;line_end&quot;: 964,
+        &quot;quote&quot;: &quot;The eight StageBench task families detailed here&quot;
+      },
+      {
+        &quot;line_start&quot;: 1083,
+        &quot;line_end&quot;: 1083,
+        &quot;quote&quot;: &quot;The denominator retains all eligible opportunities, including incorrect stage entries, correct entries&quot;
+      },
+      {
+        &quot;line_start&quot;: 1229,
+        &quot;line_end&quot;: 1229,
+        &quot;quote&quot;: &quot;w/ Shuffled Temporal Order 50.3&quot;
+      },
+      {
+        &quot;line_start&quot;: 1230,
+        &quot;line_end&quot;: 1230,
+        &quot;quote&quot;: &quot;w/ Repeated Latest State 58.1&quot;
+      },
+      {
+        &quot;line_start&quot;: 1306,
+        &quot;line_end&quot;: 1306,
+        &quot;quote&quot;: &quot;guides continuous world–action generation through learned conditioning and residual prediction;&quot;
+      },
+      {
+        &quot;line_start&quot;: 1307,
+        &quot;line_end&quot;: 1307,
+        &quot;quote&quot;: &quot;the benchmark evaluator separately uses symbolic event traces to assess stage compliance.&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。原文標示 arXiv:2610.28431v1，首次公開日為 2026-10-20，符合年份門檻。所附版本為預印本，未確認正式出版資訊。TaskWAM 確實透過機器人與環境互動更新 State Tokens，並以 attention、AdaLN modulation 與 residual correction 改變後續生成，且有模擬及實體任務的量化改善。然而，§3.3–3.4、附錄 A.1–A.2 與 E 明確指出，Mode Tokens 的 routing head、codebook 與其他模組共同使用原有的世界及動作預測目標訓練，codebook entries 沒有指定的執行需求語義。State Tokens 則由學得的 Q-Former 與 causal Transformer 編碼互動歷史，沒有獨立的階段概念監督或直接驅動介入的可解釋統計量。視覺 latent 差僅作為學得映射的輸入，未直接決定控制分數，亦未單獨消融其決策作用。依 G06、G07、T38 與 Q02，兩種 backbone 的主要設定均屬端到端學得的控制機制，記 criterion-4。G03 所要求的合格內部讀數未成立。StageBench 的符號事件與階段判定另用於評測，未回饋控制器。保留其控制架構、閉環更新、benchmark 與介入效果作為候選元件。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.28431v1&quot;,
+    &quot;source_sha256&quot;: &quot;61619849cb80a92b92294fc5497eee51d2ce8fb3321e6fa15c91c0ae2767140a&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2610.28431v1&quot;,
+    &quot;research_purpose&quot;: &quot;改善 World-Action Models 在長時程、多階段機器人操作中的 Stage Confusion，使生成的動作符合指令要求及實際執行進度，並建立可評估跨任務與任務內階段混淆的 StageBench。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>
