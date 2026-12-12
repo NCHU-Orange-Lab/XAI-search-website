@@ -2,61 +2,123 @@
   &quot;id&quot;: &quot;2609.36860&quot;,
   &quot;title&quot;: &quot;IronLLM: Forging Compact Edge-Native Language Models for Real-Time Embodied Intelligence&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2609.36860&quot;,
-  &quot;status&quot;: &quot;待規則裁定&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
   &quot;source_note&quot;: &quot;&quot;,
   &quot;review&quot;: {
     &quot;id&quot;: &quot;2609.36860&quot;,
-    &quot;status&quot;: &quot;rule_pending&quot;,
-    &quot;component&quot;: &quot;§6.2 verification head：在 MTP 各 depth 的 hidden states 上學出的 2.10M 參數兩層 MLP，輸出 draft 接受信心，以累乘信心與逐 depth 門檻做 confidence-gated drafting（提早停止 drafting 並免除 rollback），以及表 11 與附錄 B.4 的 MMLU-Redux、IFEval、GSM8K 評測與門檻掃描。&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;IronLLM-0.6B 的 lightweight verification head、累乘信心門檻控制、rollback-free drafting、shared-KV X-MTP，以及實際生成品質、接受長度、Match Rate 與解碼速度評測。&quot;,
     &quot;components&quot;: [
       {
-        &quot;input&quot;: &quot;MTP 各 depth 的 aligned input hidden state 與 output hidden state&quot;,
-        &quot;output&quot;: &quot;每個 depth 的 draft 接受信心 c∈(0,1)，累乘後與 τk 比較決定是否繼續 drafting 與提交 draft&quot;,
-        &quot;model&quot;: &quot;IronLLM-0.6B（hybrid attention，含 X-MTP）&quot;,
-        &quot;timing&quot;: &quot;inference（每個 decoding step 逐 depth）&quot;,
-        &quot;verified&quot;: &quot;表 11：MMLU-Redux、IFEval、GSM8K 的分數變化、Avg. Accept. Len. 與 Match Rate；附錄 B.4 門檻掃描&quot;,
-        &quot;missing&quot;: &quot;讀數資格待規則裁定&quot;
+        &quot;input&quot;: &quot;各 MTP depth 的 aligned input hidden state 與 output hidden state，分別正規化後串接。Stage I 使用 MTP 對 ground-truth continuation 的機率作為訓練目標，Stage II 使用 teacher 與 draft 的輸出機率比所導出的 acceptance probability。&quot;,
+        &quot;output&quot;: &quot;逐 depth 的 scalar acceptance confidence，取值介於 0 與 1 之間。&quot;,
+        &quot;model&quot;: &quot;IronLLM-0.6B 的 shared-KV X-MTP。verification head 是跨 depth 共用的兩層 MLP，含 SiLU 與 sigmoid，參數量為 2.10M，約占 653.70M 參數 backbone 的 0.32%。&quot;,
+        &quot;timing&quot;: &quot;SFT 與 OPD 階段訓練輔助 regressor，推論時在各 MTP depth 產生 draft 時立即評分。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §6.2.1–6.2.2、圖 10、式 (27)、(29)–(31)（L1487–1499、L1526–1573）。兩個輸入 hidden states 與 regression target 均經 detach，verification loss 不更新 backbone 或 MTP block。Stage I 明示 acceptance event 無法觀察，Stage II 以 teacher distribution 定義接受機率。表 11 另以接受後的 draft 與 backbone 所提交 token 的一致比例評測。&quot;,
+        &quot;missing&quot;: &quot;依 G07 與 U01，監督訊號直接來自接受決策的機率目標，欠缺獨立的讀數性質或錯誤標籤。原文未顯示另有合格內部讀數參與此 MLP 的最終決策。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;當次 decoding step 各 depth 的 acceptance confidence、截至當前 depth 的累乘信心值，以及各 depth 的門檻。&quot;,
+        &quot;output&quot;: &quot;決定接受的 draft prefix 長度，達標時繼續 drafting，未達標時停止後續 depths。backbone 僅處理已提交的 prefix。&quot;,
+        &quot;model&quot;: &quot;IronLLM-0.6B 的 X-MTP 生成流程，涉及 backbone、GDN recurrent state、convolution state 與 shared MTP cache。&quot;,
+        &quot;timing&quot;: &quot;推論時逐 decoding step、逐 MTP depth 執行。主要評測將所有 depth 的門檻設為 0.9。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §6.2.1、式 (28)（L1505–1525）與 §6.2.3 表 11（L1579–1598）。接受決策在 backbone 執行前完成，rejected drafts 不進入持久狀態。表 11 的平均每步提交 token 數在 MMLU-Redux 為 2.41、IFEval 為 2.23、GSM8K 為 2.12。&quot;,
+        &quot;missing&quot;: &quot;控制決策、實際輸出介入與任務效果均有原文支持。限制在於驅動門檻的 confidence 來自以接受行為目標訓練的 learned controller。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;MMLU-Redux、IFEval、GSM8K 的測試輸入，以及 non-speculative backbone decoding 與 confidence-gated MTP decoding 的生成結果。&quot;,
+        &quot;output&quot;: &quot;任務分數、分數差、平均每步提交 token 數及 Match Rate。Match Rate 的分母為通過信心門檻的 draft tokens。&quot;,
+        &quot;model&quot;: &quot;IronLLM-0.6B 與其共同訓練的 verification head。&quot;,
+        &quot;timing&quot;: &quot;主要評測使用統一門檻 0.9。附錄另在 MOPD 各 epoch 評估 GSM8K，並使用最終 checkpoint 在 IFEval 掃描十個門檻。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §6.2.3 表 11（L1590–1598）。相較 non-speculative backbone，MMLU-Redux 從 60.35 至 60.43，增加 0.08 分，Match Rate 為 0.983。IFEval 從 75.60 至 72.83，下降 2.77 分，Match Rate 為 0.968。GSM8K 從 78.62 至 66.26，下降 12.36 分，Match Rate 為 0.967。附錄 B.4 圖 14–15（L2021–2045、L2051–2103）顯示 GSM8K accuracy 在 MOPD 初期上升後趨於平穩。IFEval 的門檻從 0.50 掃描至 0.95，較嚴格的門檻整體提高一致率，並減少每步接受的 token 數。&quot;,
+        &quot;missing&quot;: &quot;缺少同預算、同算子下以 random、uniform 或其他獨立讀數替換 verification head 的對照。門檻掃描僅比較同一訊號的設定。表 11 未報此 head 的實測 tokens/s 或 wall-clock speedup。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;backbone hidden state、前一 depth 的 hidden state、token embedding，以及第一個 MTP depth 建立的 KV bank。&quot;,
+        &quot;output&quot;: &quot;跨 depth 共用參數與 KV 的 draft tokens，經 backbone 精確驗證後提交。&quot;,
+        &quot;model&quot;: &quot;IronLLM-0.6B 的 standard MTP 與 shared-KV X-MTP，主要速度設定為 K = 3。&quot;,
+        &quot;timing&quot;: &quot;訓練時共用可微分的第一個 depth KV bank，推論時後續 depths 唯讀存取，僅第一個 depth 為已提交的 tokens 新增 KV。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §6.1.2–6.1.3、圖 9、表 9–10（L1360–1436）。表 9 顯示 K = 3 時，standard MTP 總參數量為 715.05M，shared-KV MTP 為 674.15M。表 10 使用 RTX 4090、vLLM 0.17.1、batch size 1、greedy decoding 與 backbone 精確驗證，TPS 排除 prefill。相較未使用 MTP 的 460 tokens/s，K = 3 時 IFEval 為 477 tokens/s（1.04×）、GSM8K 為 662 tokens/s（1.44×）、MBPP 為 629 tokens/s（1.37×）、MATH-500 為 678 tokens/s（1.48×）、ShareGPT 為 540 tokens/s（1.17×）。各 benchmark 從 100 個 prompts 中保留所有執行均以 EOS 結束者，依序為 81、99、99、93、87 筆。&quot;,
+        &quot;missing&quot;: &quot;固定 KV 共用屬架構內建運算，未見獨立診斷讀數決定共用位置或 KV 保留集合。表 10 明示精確驗證保留輸出分布，其速度結果不能歸入表 11 的 confidence-gated verification head。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;原始語料、自建品質模型分數、規則與領域指標，以及各項 benchmark 的模型表現和能力缺口分析。&quot;,
+        &quot;output&quot;: &quot;低品質樣本過濾、中品質樣本改寫、高品質樣本用於合成，以及分階段資料組成與取樣比例。&quot;,
+        &quot;model&quot;: &quot;IronLLM-0.6B 與 IronLLM-0.6B-Light 的訓練資料流程。&quot;,
+        &quot;timing&quot;: &quot;資料建構、pre-training 與後續資料迭代階段。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2、圖 4、§4.1–4.2、圖 5（L426–545、L565–656）。作者從接近 20T tokens 的預處理資料池建立訓練語料，三階段分別使用 4.2T、1.0T、1.0T tokens，合計 6.2T tokens。表 3（L774–799）報告兩個 Base 模型與其他模型的 benchmark 結果。&quot;,
+        &quot;missing&quot;: &quot;原文未說明以受控模型或同系統組件的合格內部狀態讀數計算品質分數。能力缺口分析依模型表現進行，亦未提供可定位的內部歸因及其對資料決策的獨立效果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;訓練過程的整體梯度異常、預先安排的訓練階段與 intermediate checkpoints。&quot;,
+        &quot;output&quot;: &quot;嚴重 gradient spikes 時跳過 optimizer step，以及合併 intermediate checkpoints 作為後續訓練初始化。&quot;,
+        &quot;model&quot;: &quot;IronLLM 的 pre-training 流程。&quot;,
+        &quot;timing&quot;: &quot;pre-training 更新期間及後續訓練階段開始前。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.3、表 2（L677–709）。嚴格固定每個 batch 的資料比例未改善 downstream 表現。相較 Step X，Xmerge 的 GSM8K 分數由 50.34 提升至 57.85，增加 7.51 分，MATH 由 17.64 提升至 22.82，增加 5.18 分，MBPP 維持 40.47。&quot;,
+        &quot;missing&quot;: &quot;整體梯度異常控制依 G06 屬通用最佳化穩定措施。原文未交代以合格讀數選擇待合併 checkpoint、參數集合或合併係數，表 2 也未單獨量測跳過 optimizer step 的效果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;student 生成的 trajectories、領域 metadata、對應 teacher 與 student 的 token log-probabilities，以及完整回答的 verifiable rewards。&quot;,
+        &quot;output&quot;: &quot;經 clipping 與 stop-gradient 處理的 distillation advantage，與任務 reward 共同構成 MOPD 訓練目標。&quot;,
+        &quot;model&quot;: &quot;IronLLM-0.6B 的 General SFT student 與各領域 specialist teachers。IronLLM-0.6B-Light 沿用 IronLLM-0.6B 的 specialists。&quot;,
+        &quot;timing&quot;: &quot;post-training 的 MOPD 階段，依 student 當前生成結果進行更新。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5.1、§5.3–5.4、式 (13)–(19)（L867–881、L932–1040）與 §5.5.4 表 8（L1172–1181、L1221–1236）。表 8 的 IronLLM-0.6B 在 GSM8K 上，General SFT、Domain Expert、TIES Merging、MOPD 分別為 61.0、83.9、68.9、78.6 分。IFEval 分別為 45.8、77.5、38.5、75.6 分。附錄 B.3 圖 13（L1998–2020）報告前 10K steps 的 distillation term 從 1.59 降至 0.14，total loss 從 6.41 降至 0.57。&quot;,
+        &quot;missing&quot;: &quot;teacher 路由依領域 metadata，distillation advantage 取自最終 token 輸出機率差，verifiable rewards 取自完整回答的任務結果。依 G04 與 G08，未見合格內部讀數或中間推理的語義診斷進入訓練決策。&quot;
       }
     ],
-    &quot;gap&quot;: &quot;loop 的 R、π、U、M、E 在原文都可定位；缺的是規則判定：以 acceptance probability（由 draft 與 teacher 輸出機率算出）監督的 hidden-state 打分頭，屬讀數目標標籤（正誤）訓練的 probe（read.06），或屬外部分數／任務目標訓練的 learned controller（criterion-4）。&quot;,
+    &quot;gap&quot;: &quot;verification head 已具備 hidden states 輸入、接受決策、輸出介入及任務評測。欠缺的是符合 G07 的獨立 interpretability readout。兩階段監督均以輸出機率衍生接受目標，原文未報告以實際 draft 與 backbone 的離散一致性標籤或獨立錯誤標籤監督該 head。表 11 的 Match Rate 是事後評測，未用作上述訓練標籤。&quot;,
     &quot;missing&quot;: [
-      &quot;R&quot;,
-      &quot;scope&quot;
+      &quot;R&quot;
     ],
     &quot;mapping&quot;: [
       {
         &quot;target&quot;: &quot;R1/read.06&quot;,
-        &quot;relation&quot;: &quot;待裁定&quot;,
-        &quot;reason&quot;: &quot;兩層 MLP（含 SiLU 隱藏層）讀 MTP depth 的兩個 hidden states 輸出 sigmoid 信心；若監督目標算讀數目標標籤，依學出的打分元件 (1) 記 read.06。&quot;
+        &quot;relation&quot;: &quot;架構相近，監督目標不符&quot;,
+        &quot;reason&quot;: &quot;圖 10 與式 (27) 的兩層 MLP 含 SiLU 隱藏層，輸入為兩組模型內部 hidden states。式 (30)–(31) 使用模型輸出機率衍生的接受目標，依 G07、U01 與 T38 歸為 learned controller，未符合 nonlinear probe 的讀數目標監督條件。&quot;
       },
       {
-        &quot;target&quot;: &quot;criterion-4&quot;,
-        &quot;relation&quot;: &quot;待裁定&quot;,
-        &quot;reason&quot;: &quot;監督目標來自 MTP head 與 teacher 的輸出機率比；若依 U01 視為外部分數或任務目標，該 head 屬 learned controller，沒有其他讀數，記 criterion-4。&quot;
+        &quot;target&quot;: &quot;pi2/learned controller&quot;,
+        &quot;label_zh&quot;: &quot;學得的控制器&quot;,
+        &quot;description_zh&quot;: &quot;透過訓練學習控制決策的元件，依輸入訊號決定是否介入、選擇處理分支或調整介入強度。其本身是否構成合格讀數，依監督目標及實際參與決策的訊號判定。&quot;,
+        &quot;relation&quot;: &quot;相符&quot;,
+        &quot;reason&quot;: &quot;§6.2.2 以 BCE 訓練輔助 regressor，學習每個 MTP depth 的接受信心。原始 hidden states 經正規化及串接後輸入 MLP，沒有另行計算且獨立參與最終決策的合格內部統計量。&quot;
       },
       {
         &quot;target&quot;: &quot;pi1/threshold gate&quot;,
-        &quot;label_zh&quot;: &quot;門檻控制&quot;,
         &quot;relation&quot;: &quot;操作相符&quot;,
-        &quot;reason&quot;: &quot;式 (28) 以累乘信心逐 depth 比較 τk，推論門檻統一設為 0.9。&quot;
+        &quot;reason&quot;: &quot;式 (28) 將截至當前 depth 的信心累乘值與逐 depth 門檻比較。表 11 的主要設定將各門檻統一設為 0.9。&quot;
       },
       {
         &quot;target&quot;: &quot;U2/stop / exit&quot;,
-        &quot;label_zh&quot;: &quot;停止或退出&quot;,
         &quot;relation&quot;: &quot;操作相符&quot;,
-        &quot;reason&quot;: &quot;未過門檻即終止 drafting，後續 depth 不執行；過門檻的 draft 直接提交為輸出。&quot;
+        &quot;reason&quot;: &quot;§6.2.1 在累乘信心未達門檻時停止當次 drafting，省略剩餘 MTP depths。停止範圍限於當次 drafting，整體回答仍可繼續生成。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/output selection&quot;,
+        &quot;label_zh&quot;: &quot;輸出選擇&quot;,
+        &quot;description_zh&quot;: &quot;推論時直接決定交付哪些候選輸出、接受哪些生成內容、是否提早停止或拒答的寫入位置，對應 mech.06。&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;verification head 決定當次提交的 draft prefix 長度。backbone 只處理已提交的 prefix，表 11 驗證此決策影響實際生成結果。&quot;
       },
       {
         &quot;target&quot;: &quot;M2/KV cache&quot;,
-        &quot;label_zh&quot;: &quot;KV 快取&quot;,
-        &quot;relation&quot;: &quot;部分相符&quot;,
-        &quot;reason&quot;: &quot;被拒 draft 不寫入 backbone KV cache、GDN recurrent state 與 shared MTP cache；主要作用仍是這一次輸出的 token 提交。&quot;
+        &quot;relation&quot;: &quot;作用位置相關，未形成獨立寫入&quot;,
+        &quot;reason&quot;: &quot;§6.1.2 與 §6.2.1 說明 rejected drafts 不進入持久 KV cache、GDN recurrent state 或 shared MTP cache。這是提交決策及固定 cache 管理方式的結果，未見另以讀數選擇、驅逐或改寫既有 KV 項目。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/select / filter data&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.2 依資料品質評估過濾低品質樣本。原文列出自建品質模型、規則及領域指標，未交代以受控語言模型的合格內部讀數決定樣本去留。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/reward / preference signal&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§5.4 將 student 與 teacher 的 token log-probability 差轉為 distillation advantage，並使用完整回答的任務結果提供 reward。依 G04 與 G08，這些訊號未構成合格的內部讀數。&quot;
       }
     ],
     &quot;roles&quot;: [
-      &quot;R&quot;,
       &quot;π&quot;,
       &quot;U&quot;,
       &quot;M&quot;,
@@ -66,8 +128,13 @@
     &quot;evidence&quot;: [
       {
         &quot;line_start&quot;: 3,
-        &quot;line_end&quot;: 4,
+        &quot;line_end&quot;: 3,
         &quot;quote&quot;: &quot;IronLLM: Forging Compact Edge-Native Language Models&quot;
+      },
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;for Real-Time Embodied Intelligence&quot;
       },
       {
         &quot;line_start&quot;: 31,
@@ -75,46 +142,161 @@
         &quot;quote&quot;: &quot;arXiv:2609.36860v1  [cs.AI]  29 Sep 2026&quot;
       },
       {
-        &quot;line_start&quot;: 1487,
-        &quot;line_end&quot;: 1489,
-        &quot;quote&quot;: &quot;a shared two-layer MLP consumes the&quot;
+        &quot;line_start&quot;: 517,
+        &quot;line_end&quot;: 517,
+        &quot;quote&quot;: &quot;in-house quality assessment models and ensemble multiple quality signals, including model-based scoring,&quot;
       },
       {
-        &quot;line_start&quot;: 1505,
+        &quot;line_start&quot;: 537,
+        &quot;line_end&quot;: 537,
+        &quot;quote&quot;: &quot;evaluation, capability analysis, and targeted data improvement.&quot;
+      },
+      {
+        &quot;line_start&quot;: 686,
+        &quot;line_end&quot;: 686,
+        &quot;quote&quot;: &quot;standard gradient clipping with a mechanism that skips optimizer steps when anomalous data triggers severe&quot;
+      },
+      {
+        &quot;line_start&quot;: 697,
+        &quot;line_end&quot;: 697,
+        &quot;quote&quot;: &quot;challenging downstream tasks. By merging intermediate checkpoints, we create a more robust initialization for&quot;
+      },
+      {
+        &quot;line_start&quot;: 1018,
+        &quot;line_end&quot;: 1018,
+        &quot;quote&quot;: &quot;ℓKD,t = log πθ (yt | x, y&lt;t) − log πϕd(x) (yt | x, y&lt;t). (16)&quot;
+      },
+      {
+        &quot;line_start&quot;: 1031,
+        &quot;line_end&quot;: 1031,
+        &quot;quote&quot;: &quot;VRs directly indicate whether complete responses successfully solve the underlying tasks.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1383,
+        &quot;line_end&quot;: 1383,
+        &quot;quote&quot;: &quot;but depths k &gt; 1 neither execute WK /WV nor append new entries to the KV bank.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1416,
+        &quot;line_end&quot;: 1416,
+        &quot;quote&quot;: &quot;The backbone verifies every draft exactly under&quot;
+      },
+      {
+        &quot;line_start&quot;: 1417,
+        &quot;line_end&quot;: 1417,
+        &quot;quote&quot;: &quot;greedy decoding, so X-MTP never changes the output distribution&quot;
+      },
+      {
+        &quot;line_start&quot;: 1435,
+        &quot;line_end&quot;: 1435,
+        &quot;quote&quot;: &quot;MATH-500 93 317 3.55 460 678 0.93× 1.29× 1.48×&quot;
+      },
+      {
+        &quot;line_start&quot;: 1487,
+        &quot;line_end&quot;: 1487,
+        &quot;quote&quot;: &quot;At every MTP depth, a shared two-layer MLP consumes the&quot;
+      },
+      {
+        &quot;line_start&quot;: 1488,
+        &quot;line_end&quot;: 1488,
+        &quot;quote&quot;: &quot;aligned input hidden state and the output hidden state of that depth and emits a scalar acceptance confidence,&quot;
+      },
+      {
+        &quot;line_start&quot;: 1496,
+        &quot;line_end&quot;: 1496,
+        &quot;quote&quot;: &quot;estimates the probability that the draft proposed at depth k matches the token the&quot;
+      },
+      {
+        &quot;line_start&quot;: 1508,
         &quot;line_end&quot;: 1508,
-        &quot;quote&quot;: &quot;Confidence-gated drafting. At inference time the head turns drafting from a fixed K-step pipeline into an&quot;
+        &quot;quote&quot;: &quot;the draft and drafting continues to depth k + 1, otherwise drafting terminates and depths k + 1, . . . , K are&quot;
+      },
+      {
+        &quot;line_start&quot;: 1510,
+        &quot;line_end&quot;: 1510,
+        &quot;quote&quot;: &quot;the product of the per-depth confidences accumulated so far:&quot;
       },
       {
         &quot;line_start&quot;: 1521,
-        &quot;line_end&quot;: 1522,
-        &quot;quote&quot;: &quot;Acceptance is settled before the backbone is invoked&quot;
+        &quot;line_end&quot;: 1521,
+        &quot;quote&quot;: &quot;Acceptance is settled before the backbone is invoked,&quot;
       },
       {
-        &quot;line_start&quot;: 1539,
-        &quot;line_end&quot;: 1542,
-        &quot;quote&quot;: &quot;We instead supervise the head with the&quot;
+        &quot;line_start&quot;: 1528,
+        &quot;line_end&quot;: 1528,
+        &quot;quote&quot;: &quot;the two hidden states feeding Equation (27) and the regression target are both detached&quot;
       },
       {
-        &quot;line_start&quot;: 1549,
+        &quot;line_start&quot;: 1540,
+        &quot;line_end&quot;: 1540,
+        &quot;quote&quot;: &quot;on-policy draft tokens exist and the acceptance event is not observable.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1541,
+        &quot;line_end&quot;: 1541,
+        &quot;quote&quot;: &quot;MTP head’s own probability of the ground-truth continuation,&quot;
+      },
+      {
+        &quot;line_start&quot;: 1544,
+        &quot;line_end&quot;: 1544,
+        &quot;quote&quot;: &quot;It remains only a surrogate,&quot;
+      },
+      {
+        &quot;line_start&quot;: 1550,
+        &quot;line_end&quot;: 1550,
+        &quot;quote&quot;: &quot;drafts are generated by the MTP chain itself, and a teacher distribution acts as the verifier.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1552,
         &quot;line_end&quot;: 1552,
-        &quot;quote&quot;: &quot;a teacher distribution acts as the verifier&quot;
+        &quot;quote&quot;: &quot;draft ˆy proposed from q and verified against p is accepted with probability min{1, p(ˆy)/q(ˆy)}.&quot;
       },
       {
-        &quot;line_start&quot;: 1580,
-        &quot;line_end&quot;: 1582,
-        &quot;quote&quot;: &quot;with the inference threshold uniformly set&quot;
+        &quot;line_start&quot;: 1573,
+        &quot;line_end&quot;: 1573,
+        &quot;quote&quot;: &quot;The head stays detached here as well, so this objective leaves the distillation of the model itself untouched.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1591,
+        &quot;line_end&quot;: 1591,
+        &quot;quote&quot;: &quot;to 0.9. Main Model denotes non-speculative decoding with the backbone&quot;
+      },
+      {
+        &quot;line_start&quot;: 1595,
+        &quot;line_end&quot;: 1595,
+        &quot;quote&quot;: &quot;Benchmark Main Model w/ Ver. Head ∆ Avg. Accept. Len. Match Rate&quot;
+      },
+      {
+        &quot;line_start&quot;: 1596,
+        &quot;line_end&quot;: 1596,
+        &quot;quote&quot;: &quot;MMLU-Redux 60.35 60.43 +0.08 2.41 0.983&quot;
+      },
+      {
+        &quot;line_start&quot;: 1597,
+        &quot;line_end&quot;: 1597,
+        &quot;quote&quot;: &quot;IFEval 75.60 72.83 −2.77 2.23 0.968&quot;
       },
       {
         &quot;line_start&quot;: 1598,
         &quot;line_end&quot;: 1598,
         &quot;quote&quot;: &quot;GSM8K 78.62 66.26 −12.36 2.12 0.967&quot;
+      },
+      {
+        &quot;line_start&quot;: 2053,
+        &quot;line_end&quot;: 2053,
+        &quot;quote&quot;: &quot;Using the final MOPD checkpoint, we sweep the uniform per-depth threshold τk ≡ τ from 0.50 to 0.95&quot;
+      },
+      {
+        &quot;line_start&quot;: 2098,
+        &quot;line_end&quot;: 2098,
+        &quot;quote&quot;: &quot;The sweep exhibits a clear accuracy–speed trade-off.&quot;
       }
     ],
-    &quot;reason&quot;: &quot;書目題名與正文首頁一致，首頁標示 arXiv:2609.36860v1（2026-09-29），符合年份門檻；正式出版資訊未見。全文主體為 compact LLM 的架構、資料、pre-training、post-training（MOPD）與 X-MTP，這些部分沒有 interpretability readout 驅動介入。唯一可能形成 loop 的設定是 §6.2 的 lightweight verification head：兩層 MLP 讀取每個 MTP depth 的 aligned input hidden state 與 output hidden state，輸出 acceptance confidence；推論時以累乘信心對每個 depth 的門檻 τk 比較，未過門檻即停止 drafting，過門檻的 draft 不經 backbone 驗證直接提交（表 11 顯示 GSM8K 分數 78.62 降為 66.26，輸出確實改變）。依 RULEPACK「學出的打分元件」(1)，以讀數目標標籤（性質、正誤）監督、在激活上學出的打分頭依 probe 分類（含隱藏層 → read.06）；依 (2)/U01/T38，以任務、行為或外部分數目標訓練者不是讀數，記 criterion-4。本文 head 的監督目標在 Stage I 是 MTP head 對 ground-truth 的機率（stop-gradient），Stage II 是 min{1, p_teacher/p_draft} 的 acceptance probability，屬由模型輸出分布算出的軟目標，可視為 draft 正誤（是否被接受）的標籤，也可視為由外部分數（teacher 分布）導出的任務目標。現行條文未明定此類目標歸屬，故標為待裁定，不自行決定。&quot;,
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。原文標示 arXiv:2609.36860v1，首次公開日為 2026-09-29，符合年份門檻，未見正式出版資訊。§6.2 的 verification head 使用兩層 MLP 從 MTP hidden states 預測 acceptance confidence。§6.2.2 明確指出 Stage I 無法觀察實際 acceptance event，以 MTP 對 ground-truth token 的輸出機率作為 surrogate。Stage II 的監督目標則由 teacher 與 draft 的輸出機率比計算，直接對應 speculative decoding 的接受決策。依 G07、U01 與 T38，這項由輸出分數衍生的接受或退出目標屬 learned controller 的行為監督，未提供獨立的錯誤或內部性質標籤，故記 criterion-4。推論時確實改變 draft 提交與停止決策，表 11 也量到實際任務分數變化，但沒有其他合格讀數參與決定。§6.1 的 shared-KV X-MTP 採固定架構與 backbone 精確驗證。§3–5 的資料調整、模型合併及 MOPD 亦未建立合格內部讀數驅動的介入。保留可重用的控制器、介入流程與效率評測元件。&quot;,
     &quot;source_url&quot;: &quot;https://arxiv.org/abs/2609.36860v1&quot;,
     &quot;source_sha256&quot;: &quot;a5b85ad20c785a21e6cf96137d7d686bf2cd4098aa0b0b94d4ef20e965aefad8&quot;,
     &quot;source_version&quot;: &quot;https://arxiv.org/abs/2609.36860v1&quot;,
-    &quot;research_purpose&quot;: &quot;在 on-device 部署中降低 multi-token prediction speculative decoding 的每步延遲，並免除 hybrid linear-attention 模型 rollback 的需求。&quot;,
+    &quot;research_purpose&quot;: &quot;開發適合資源受限裝置的 compact language model，透過 hybrid attention、shared-KV multi-token prediction 與 lightweight verification head 降低推論成本及 rollback 負擔，並評估解碼效率與實際任務品質之間的取捨。&quot;,
     &quot;proposals&quot;: []
   }
 }</pre></main></html>
