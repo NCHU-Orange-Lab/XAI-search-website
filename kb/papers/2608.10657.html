@@ -2,25 +2,49 @@
   &quot;id&quot;: &quot;2608.10657&quot;,
   &quot;title&quot;: &quot;Retrieval-Augmented Vision Foundation Models for Robust Leukemia Cell Classification across Multiple Microscopy Datasets&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2608.10657&quot;,
-  &quot;status&quot;: &quot;待規則裁定&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
   &quot;source_note&quot;: &quot;&quot;,
   &quot;review&quot;: {
     &quot;id&quot;: &quot;2608.10657&quot;,
-    &quot;status&quot;: &quot;rule_pending&quot;,
-    &quot;component&quot;: &quot;RAC 模組：對當下影像 embedding 做 top-k cosine 檢索與相似度加權投票，與 linear probe 分布在 log space 融合；跨五個資料集的標籤整合與 held-out 資料集評測協定。&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;RAC 的 embedding 檢索、相似度加權投票與固定權重融合，以及五個顯微影像資料集的標籤整合、held-out 跨資料集評測與 domain shift 診斷。&quot;,
     &quot;components&quot;: [
       {
-        &quot;input&quot;: &quot;當下細胞影像的 encoder embedding 與訓練 embedding bank&quot;,
-        &quot;output&quot;: &quot;top-k 相似度加權類別分布 pret，與 pprobe 融合為最終 logits&quot;,
-        &quot;model&quot;: &quot;DinoBloom、BiomedCLIP、CLIP（frozen 或 LoRA）&quot;,
-        &quot;timing&quot;: &quot;推論時&quot;,
-        &quot;verified&quot;: &quot;表 4、表 7、表 8 的 held-out accuracy／recall／F1 對照&quot;,
-        &quot;missing&quot;: &quot;讀數資格待裁定；α 非讀數決定&quot;
+        &quot;input&quot;: &quot;當下單細胞影像的 L2-normalized encoder embedding、訓練影像 embedding bank、類別標籤與 linear classifier 預測分布。&quot;,
+        &quot;output&quot;: &quot;以 cosine similarity 選出 20 個最近鄰，經相似度加權投票形成 pret，再依 Eq. (2) 與 pprobe 在 log space 融合，取最高 logit 對應的類別。&quot;,
+        &quot;model&quot;: &quot;DinoBloom-B、BiomedCLIP、CLIP 的 vision encoder，分別搭配 frozen encoder 的 linear probe 或 LoRA 與線性分類頭。&quot;,
+        &quot;timing&quot;: &quot;推論時逐影像檢索與融合。linear probe 的 α 由訓練資料內部驗證切分進行 grid search 選定，LoRA 的 α 固定為 0.5。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.5–4.6、Eq. (2)、§5.3、表 4 與表 7（L444–486、L552–566、L616–648）。Stage 1 在 ALL-IDB2 的 260 張影像上，加入 RAC 前後的 accuracy 分別為 DinoBloom linear probe 0.8923→0.9423、LoRA 0.9308→0.9385，BiomedCLIP linear probe 0.6962→0.6923、LoRA 0.7962→0.8115，CLIP linear probe 0.6346→0.5577、LoRA 0.9115→0.8923。原文指出兩種調適設定的 α 選定方式不同，可能影響 RAC 效果的比較。&quot;,
+        &quot;missing&quot;: &quot;依個案裁定 #349 與 G06，kNN 投票為分類器原生預測分支，缺合格的獨立讀數與控制決策。檢索結果隨樣本改變，但融合策略未依診斷訊號動態調整。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;五個顯微影像資料集的單細胞影像及不同粒度的原始標籤。&quot;,
+        &quot;output&quot;: &quot;整合為 normal、ALL、AML 三類的 122,427 張影像。Stage 1 預測是否為白血病細胞，Stage 2 執行 ALL／AML 分類。&quot;,
+        &quot;model&quot;: &quot;DinoBloom-B、BiomedCLIP、CLIP 的視覺分類系統。兩階段各自使用獨立分類器。&quot;,
+        &quot;timing&quot;: &quot;訓練前統一標籤並處理影像。兩階段分別訓練及評測，架構設計將 Stage 1 陽性樣本送往 Stage 2。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.1–4.5、表 2、圖 11、§4.7（L300–305、L360–370、L373–415、L416–470、L487–502）。Stage 1 訓練集有 122,167 張，Stage 2 訓練集有 69,400 張。表 6（L601–608）顯示未使用 RAC 時，LoRA 相較 linear probe 的 Stage 1 accuracy 增量為 DinoBloom +0.0385、BiomedCLIP +0.1000、CLIP +0.2769。&quot;,
+        &quot;missing&quot;: &quot;標籤整合及影像前處理依既定資料規則執行，linear probe 與 LoRA 依分類任務訓練。Stage 1 分流只使用最終任務預測，缺合格的內部讀數。原文分別評估兩階段，未報完整串接後的端到端分類結果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Stage 2 的 held-out 測試集，共 3,424 張影像，包含 ALL-IDB2 的 130 張 ALL 與 AML-Cytomorphology 的 3,294 張 AML，以及三種 encoder 在四種設定下的預測。&quot;,
+        &quot;output&quot;: &quot;accuracy、macro-averaged recall、macro-averaged F1-score，以及檢索鄰居的類別組成與融合權重敏感度分析。&quot;,
+        &quot;model&quot;: &quot;DinoBloom-B、BiomedCLIP、CLIP，各自比較 linear probe、linear probe + RAC、LoRA、LoRA + RAC。鄰居組成分析使用 DinoBloom。&quot;,
+        &quot;timing&quot;: &quot;Stage 2 推論及事後錯誤診斷。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.7、§5.4、表 8、圖 12（L496–510、L649–694）。依表 8 四種設定順序，DinoBloom 的 macro recall 為 0.5000、0.5000、0.4998、0.5000，BiomedCLIP 均為 0.5000，CLIP 為 0.4850、0.4850、0.5000、0.5000。DinoBloom 的 ALL 查詢所檢索鄰居中，96.5% 為 AML，3.5% 為 ALL。將 α 提高至 8，三種 encoder 的 ALL recall 均未超過 0.0385。&quot;,
+        &quot;missing&quot;: &quot;鄰居類別組成僅供事後診斷，沒有據此改變檢索、融合或分類處置。α 掃描屬超參數分析，缺讀數驅動的介入。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Stage 2 的 frozen encoder 與 linear probe，在 random 80/20 within-domain split 及 held-out cross-domain 兩種協定下的分類結果。&quot;,
+        &quot;output&quot;: &quot;比較 accuracy 與 ALL recall，量化同領域評測及跨領域評測的落差。&quot;,
+        &quot;model&quot;: &quot;DinoBloom-B、BiomedCLIP、CLIP 的 frozen encoder 與 linear probe。&quot;,
+        &quot;timing&quot;: &quot;模型評測及 domain shift 對照分析。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.7、§5.4、表 9（L503–505、L695–715）。random split 與 held-out 的 ALL recall 分別為 DinoBloom 0.9988→0.0000、BiomedCLIP 0.9971→0.0000、CLIP 1.0000→0.0231。對應 accuracy 分別為 0.9999→0.9620、0.9997→0.9620、1.0000→0.9118。§5.6（L758–764）指出 Stage 1 測試集規模有限，且 DinoBloom 預訓練曾涵蓋兩個 AML 資料來源，限制完全未見領域的推論。&quot;,
+        &quot;missing&quot;: &quot;此對照驗證分類表現對資料切分的敏感性，未以診斷結果驅動模型修正。增加資料來源及統一影像背景在 §6（L781–790）列為未來工作。&quot;
       }
     ],
-    &quot;gap&quot;: &quot;kNN 檢索投票是否屬 interpretability readout（read.06）而非分類器本身的預測分支，現行規則未明定；融合權重 α 為驗證集格搜尋或固定值，沒有讀數驅動的 controller 決策。&quot;,
+    &quot;gap&quot;: &quot;kNN 投票直接產生任務預測分布，缺少獨立的 interpretability readout 及其驅動的控制決策。融合權重 α 未依當下樣本的診斷訊號調整，亦未以表徵距離觸發拒絕預測或其他介入。Stage 2 的鄰居組成分析僅用於診斷分類失敗。&quot;,
     &quot;missing&quot;: [
       &quot;R&quot;,
       &quot;pi&quot;
@@ -28,13 +52,18 @@
     &quot;mapping&quot;: [
       {
         &quot;target&quot;: &quot;R1/read.06&quot;,
-        &quot;relation&quot;: &quot;定義字面相符、用途待裁定&quot;,
-        &quot;reason&quot;: &quot;§4.6 在 encoder embedding 上做 kNN（k=20）相似度加權投票，read.06 明列 kNN 等非參數分類器；但該投票即任務預測本身。&quot;
+        &quot;relation&quot;: &quot;計算形式相近，讀數資格不符&quot;,
+        &quot;reason&quot;: &quot;§4.6 在 encoder embedding 上執行 kNN 相似度加權投票，計算形式與非參數分類器相近。依個案裁定 #349，該分支直接預測任務類別，未提供獨立控制訊號，故不編為正式 read.06。&quot;
       },
       {
         &quot;target&quot;: &quot;U2/reweight decoding&quot;,
-        &quot;relation&quot;: &quot;操作相近&quot;,
-        &quot;reason&quot;: &quot;Eq. (2) 以 α log pret 加到 log pprobe，改變這一次輸出的類別分布；但被調整的是分類分布而非生成模型的解碼分布。&quot;
+        &quot;relation&quot;: &quot;操作相近，適用範圍不同&quot;,
+        &quot;reason&quot;: &quot;Eq. (2) 在 log space 融合線性分類器與檢索分布。此操作屬固定混合分類架構，未涉及生成模型的解碼分布或讀數驅動的輸出介入。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;僅診斷元件相符&quot;,
+        &quot;reason&quot;: &quot;§5.4 統計 DinoBloom 對 ALL 查詢所檢索鄰居的類別組成，用於分析 embedding space 的分類偏差。該統計未用來決定後續介入。&quot;
       }
     ],
     &quot;roles&quot;: [
@@ -47,8 +76,18 @@
     &quot;evidence&quot;: [
       {
         &quot;line_start&quot;: 3,
-        &quot;line_end&quot;: 5,
+        &quot;line_end&quot;: 3,
         &quot;quote&quot;: &quot;Retrieval-Augmented Vision Foundation Models for Robust&quot;
+      },
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;Leukemia Cell Classification across Multiple Microscopy&quot;
+      },
+      {
+        &quot;line_start&quot;: 45,
+        &quot;line_end&quot;: 45,
+        &quot;quote&quot;: &quot;Author’s version of a manuscript accepted for presentation at SPIE Optics + Photonics 2026.&quot;
       },
       {
         &quot;line_start&quot;: 46,
@@ -56,9 +95,54 @@
         &quot;quote&quot;: &quot;arXiv:2608.10657v1  [eess.IV]  11 Aug 2026&quot;
       },
       {
-        &quot;line_start&quot;: 474,
+        &quot;line_start&quot;: 286,
+        &quot;line_end&quot;: 286,
+        &quot;quote&quot;: &quot;consists of a parallel retrieval branch that is combined with the image encoder.&quot;
+      },
+      {
+        &quot;line_start&quot;: 370,
+        &quot;line_end&quot;: 370,
+        &quot;quote&quot;: &quot;Total 507 132,066 8,621 64,203 49,603 122,427&quot;
+      },
+      {
+        &quot;line_start&quot;: 425,
+        &quot;line_end&quot;: 425,
+        &quot;quote&quot;: &quot;Samples predicted as leukemic are passed to Stage 2 for subtype classification.&quot;
+      },
+      {
+        &quot;line_start&quot;: 429,
+        &quot;line_end&quot;: 429,
+        &quot;quote&quot;: &quot;The two stages are trained and evaluated as separate classifiers&quot;
+      },
+      {
+        &quot;line_start&quot;: 456,
+        &quot;line_end&quot;: 456,
+        &quot;quote&quot;: &quot;encoder and training only a logistic regression classifier on the precomputed embeddings&quot;
+      },
+      {
+        &quot;line_start&quot;: 462,
+        &quot;line_end&quot;: 462,
+        &quot;quote&quot;: &quot;The LoRA parameters and a linear classification head are trained&quot;
+      },
+      {
+        &quot;line_start&quot;: 473,
+        &quot;line_end&quot;: 473,
+        &quot;quote&quot;: &quot;a query image, its embedding is compared by cosine similarity against an embedding bank comprising the&quot;
+      },
+      {
+        &quot;line_start&quot;: 475,
         &quot;line_end&quot;: 475,
-        &quot;quote&quot;: &quot;The top-k most similar samples make a similarity-&quot;
+        &quot;quote&quot;: &quot;weighted vote over classes, making a retrieval distribution pret.&quot;
+      },
+      {
+        &quot;line_start&quot;: 477,
+        &quot;line_end&quot;: 477,
+        &quot;quote&quot;: &quot;the α value was selected on an internal validation split derived from&quot;
+      },
+      {
+        &quot;line_start&quot;: 478,
+        &quot;line_end&quot;: 478,
+        &quot;quote&quot;: &quot;the training datasets, searching over the grid {0, 0.25, 0.5, 0.75, 1}.&quot;
       },
       {
         &quot;line_start&quot;: 479,
@@ -66,21 +150,141 @@
         &quot;quote&quot;: &quot;logitsfinal = log pprobe + α log pret (2)&quot;
       },
       {
-        &quot;line_start&quot;: 477,
-        &quot;line_end&quot;: 478,
-        &quot;quote&quot;: &quot;the α value was selected on an internal validation split derived from&quot;
+        &quot;line_start&quot;: 480,
+        &quot;line_end&quot;: 480,
+        &quot;quote&quot;: &quot;for the LoRA configurations, α was fixed at 0.5 due to computational budget.&quot;
+      },
+      {
+        &quot;line_start&quot;: 481,
+        &quot;line_end&quot;: 481,
+        &quot;quote&quot;: &quot;The predicted class corresponds to the highest resulting logit&quot;
+      },
+      {
+        &quot;line_start&quot;: 482,
+        &quot;line_end&quot;: 482,
+        &quot;quote&quot;: &quot;value was set to 20 in all experiments.&quot;
+      },
+      {
+        &quot;line_start&quot;: 499,
+        &quot;line_end&quot;: 499,
+        &quot;quote&quot;: &quot;results in a test set of 3,424 images (130 ALL and 3,294 AML).&quot;
+      },
+      {
+        &quot;line_start&quot;: 553,
+        &quot;line_end&quot;: 553,
+        &quot;quote&quot;: &quot;held-out dataset (ALL-IDB2, n = 260).&quot;
+      },
+      {
+        &quot;line_start&quot;: 554,
+        &quot;line_end&quot;: 554,
+        &quot;quote&quot;: &quot;Model Metric Linear probe Linear probe + RAC LoRA LoRA + RAC&quot;
+      },
+      {
+        &quot;line_start&quot;: 556,
+        &quot;line_end&quot;: 556,
+        &quot;quote&quot;: &quot;Accuracy 0.8923 0.9423 0.9308 0.9385&quot;
+      },
+      {
+        &quot;line_start&quot;: 560,
+        &quot;line_end&quot;: 560,
+        &quot;quote&quot;: &quot;Accuracy 0.6962 0.6923 0.7962 0.8115&quot;
+      },
+      {
+        &quot;line_start&quot;: 564,
+        &quot;line_end&quot;: 564,
+        &quot;quote&quot;: &quot;Accuracy 0.6346 0.5577 0.9115 0.8923&quot;
+      },
+      {
+        &quot;line_start&quot;: 624,
+        &quot;line_end&quot;: 624,
+        &quot;quote&quot;: &quot;Model Linear probe → + RAC LoRA → + RAC&quot;
       },
       {
         &quot;line_start&quot;: 625,
-        &quot;line_end&quot;: 627,
+        &quot;line_end&quot;: 625,
         &quot;quote&quot;: &quot;DinoBloom +0.0500 +0.0077&quot;
+      },
+      {
+        &quot;line_start&quot;: 626,
+        &quot;line_end&quot;: 626,
+        &quot;quote&quot;: &quot;BiomedCLIP −0.0039 +0.0153&quot;
+      },
+      {
+        &quot;line_start&quot;: 627,
+        &quot;line_end&quot;: 627,
+        &quot;quote&quot;: &quot;CLIP −0.0769 −0.0192&quot;
+      },
+      {
+        &quot;line_start&quot;: 656,
+        &quot;line_end&quot;: 656,
+        &quot;quote&quot;: &quot;datasets (ALL-IDB2 and AML-Cytomorphology, n = 3424). Accuracy reflects the majority class&quot;
+      },
+      {
+        &quot;line_start&quot;: 661,
+        &quot;line_end&quot;: 661,
+        &quot;quote&quot;: &quot;Recall 0.5000 0.5000 0.4998 0.5000&quot;
+      },
+      {
+        &quot;line_start&quot;: 665,
+        &quot;line_end&quot;: 665,
+        &quot;quote&quot;: &quot;Recall 0.5000 0.5000 0.5000 0.5000&quot;
+      },
+      {
+        &quot;line_start&quot;: 669,
+        &quot;line_end&quot;: 669,
+        &quot;quote&quot;: &quot;Recall 0.4850 0.4850 0.5000 0.5000&quot;
+      },
+      {
+        &quot;line_start&quot;: 681,
+        &quot;line_end&quot;: 681,
+        &quot;quote&quot;: &quot;when querying an ALL image in the embedding space, 96.5% of the retrieved&quot;
+      },
+      {
+        &quot;line_start&quot;: 682,
+        &quot;line_end&quot;: 682,
+        &quot;quote&quot;: &quot;neighbors were AML and only 3.5% were ALL.&quot;
+      },
+      {
+        &quot;line_start&quot;: 689,
+        &quot;line_end&quot;: 689,
+        &quot;quote&quot;: &quot;retrieval dominates the classifier output, never raises ALL recall above 0.0385 for any of the three encoders.&quot;
+      },
+      {
+        &quot;line_start&quot;: 708,
+        &quot;line_end&quot;: 708,
+        &quot;quote&quot;: &quot;Table 9: Stage 2 control experiment. Linear probing is evaluated under a random 80/20 split (within-domain)&quot;
+      },
+      {
+        &quot;line_start&quot;: 712,
+        &quot;line_end&quot;: 712,
+        &quot;quote&quot;: &quot;Accuracy ALL recall Accuracy ALL recall&quot;
+      },
+      {
+        &quot;line_start&quot;: 713,
+        &quot;line_end&quot;: 713,
+        &quot;quote&quot;: &quot;DinoBloom 0.9999 0.9988 0.9620 0.0000&quot;
+      },
+      {
+        &quot;line_start&quot;: 714,
+        &quot;line_end&quot;: 714,
+        &quot;quote&quot;: &quot;BiomedCLIP 0.9997 0.9971 0.9620 0.0000&quot;
+      },
+      {
+        &quot;line_start&quot;: 715,
+        &quot;line_end&quot;: 715,
+        &quot;quote&quot;: &quot;CLIP 1.0000 1.0000 0.9118 0.0231&quot;
+      },
+      {
+        &quot;line_start&quot;: 764,
+        &quot;line_end&quot;: 764,
+        &quot;quote&quot;: &quot;so the AML component of the evaluation does not represent a fully unseen domain for that encoder.&quot;
       }
     ],
-    &quot;reason&quot;: &quot;書目題名與正文首頁一致，首頁標示 arXiv:2608.10657v1（2026-08-11），並註明為 SPIE Optics + Photonics 2026 接受稿，符合年份門檻。論文以 DinoBloom、BiomedCLIP、CLIP 三種 encoder 搭配 linear probe 或 LoRA，做兩階段白血病細胞分類。§4.6 的 RAC 模組以 encoder 對當下影像的 L2 正規化 embedding，與訓練 embedding bank 算 cosine similarity，取 top-k（k=20）做 similarity-weighted vote 得 pret，再依 Eq. (2) 以固定權重 α 與 linear classifier 分布在 log space 融合，決定最終類別。表 4 與表 7 報告加入 RAC 前後的 held-out accuracy（例如 DinoBloom linear probe 0.8923 → 0.9423）。read.06 的定義明列在激活上的 kNN 等非參數分類器，形式上可視為讀數改變這一次輸出；但此 kNN vote 本身就是分類器的預測分支，與 linear head 的預測同性質，若依此收錄，任何以 embedding kNN 輔助預測的分類器都會成為 loop。此分界規則未明定，列待裁定。Stage 1 依自身預測把陽性送入 Stage 2 屬任務輸出分流，不是 interpretability 讀數。&quot;,
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。arXiv:2608.10657v1 首次公開於 2026-08-11，符合年份門檻。首頁註明已獲 SPIE Optics + Photonics 2026 接受發表，所附原文未確認正式出版日期。依個案裁定 #349 與 G06，§4.6 的 RAC 屬檢索增強分類器本身的平行預測分支。三種 encoder 在 linear probe 與 LoRA 設定下均以 kNN 相似度加權投票產生類別分布，再以預先選定或固定的 α 與線性分類器分布融合。各樣本均套用相同的融合規則，沒有獨立的 interpretability readout 驅動控制決策。§4.4 的兩階段分流亦僅依 Stage 1 最終分類結果決定，依 G04 不構成合格讀數。表 4、表 7、表 8 已量測 RAC 的分類效果，但未形成合格 loop。保留檢索融合元件、跨資料集評測協定及負結果，列為 candidate。&quot;,
     &quot;source_url&quot;: &quot;https://arxiv.org/abs/2608.10657v1&quot;,
     &quot;source_sha256&quot;: &quot;36dd2c319dd2ca0aecc4478f1534b661db6c179cf181ff05cc9df4de7825f9ac&quot;,
     &quot;source_version&quot;: &quot;https://arxiv.org/abs/2608.10657v1&quot;,
-    &quot;research_purpose&quot;: &quot;量化 domain-specific pretraining、LoRA 與 retrieval augmentation 對跨資料集白血病細胞分類在 domain shift 下的效果，並以 held-out 協定診斷 dataset-specific artifacts。&quot;,
+    &quot;research_purpose&quot;: &quot;量化 domain-specific pretraining、LoRA 與 retrieval augmentation 對跨資料集白血病細胞分類的影響，評估低成本調適方法能否縮小預訓練領域差距，並以 held-out 評測辨識模型對 dataset-specific artifacts 的依賴。&quot;,
     &quot;proposals&quot;: []
   }
 }</pre></main></html>

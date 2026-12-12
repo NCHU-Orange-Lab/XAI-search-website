@@ -2,60 +2,87 @@
   &quot;id&quot;: &quot;2608.12570&quot;,
   &quot;title&quot;: &quot;Attribute-Conditioned Multimodal Slot Factorization for Controllable Fashion Retrieval&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2608.12570&quot;,
-  &quot;status&quot;: &quot;待規則裁定&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
   &quot;source_note&quot;: &quot;&quot;,
   &quot;review&quot;: {
     &quot;id&quot;: &quot;2608.12570&quot;,
-    &quot;status&quot;: &quot;rule_pending&quot;,
-    &quot;component&quot;: &quot;具名屬性 slot 的量化 codebook 與查詢時碼覆寫（attribute steering），以及 ConstraintSatisfied@n、Lift、PreserveDelta 評測與 linear probe AUC leakage 檢驗。&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;MM-slotgate 的監督式具名離散屬性 slot、EMA codebook、查詢時單一屬性碼覆寫，以及 ConstraintSatisfied@10、Hit@10、Null@10、Lift、PreserveDelta@10 與 linear probe AUC leakage 評測。&quot;,
     &quot;components&quot;: [
       {
-        &quot;input&quot;: &quot;每件商品的 Fashion-CLIP ViT-B/32 文字嵌入與影像嵌入（各 512 維）及影像可用旗標。&quot;,
-        &quot;output&quot;: &quot;pattern、color、category、demographic 四個 128 維 slot 向量與各自 EMA codebook 的量化碼；對齊 logit head 的類別機率。&quot;,
-        &quot;model&quot;: &quot;影像與文字多模態；H&amp;M 50K 商品子集，45K 訓練、5K 保留評估。&quot;,
-        &quot;timing&quot;: &quot;訓練 80 epochs 建立 slot 與 codebook；檢索與介入時對查詢計算。&quot;,
-        &quot;verified&quot;: &quot;arXiv v1 §3、§4（L166–231、L235–247）交代架構、損失與訓練設定。表 5 的 linear probe AUC 對角平均 0.897、非對角 0.671，excess leakage −0.019（L382–385）。&quot;,
-        &quot;missing&quot;: &quot;slot 是否屬合格讀數（read.13）待裁定。&quot;
+        &quot;input&quot;: &quot;每件商品的 Fashion-CLIP ViT-B/32 文字與影像 embedding，各 512 維，另含影像可用旗標及訓練用的四個屬性標籤。&quot;,
+        &quot;output&quot;: &quot;pattern、color、category、demographic 四個 128 維連續 slot 向量、各自 EMA codebook 的離散量化碼，以及 alignment logit heads 的類別機率。四個 codebook 的大小依序為 15、20、10、6。&quot;,
+        &quot;model&quot;: &quot;MM-slotgate 多模態 slot encoder，以 Fashion-CLIP 為 backbone。H&amp;M 50K 商品子集包含 45K 訓練商品與 5K 保留評估商品。&quot;,
+        &quot;timing&quot;: &quot;訓練 80 epochs 建立 slot、gate 與 codebook，檢索使用連續 slot，介入使用量化 slot。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2.1、§3、圖 1、§4（L138–145、L166–213、L218–223、L235–244）說明具名屬性、監督對齊、量化與訓練方式。依個案裁定，具名且受語義標籤監督的離散 slot 屬 read.13。&quot;,
+        &quot;missing&quot;: &quot;已具備合格的概念表示，但未見其當下讀數決定 §7 的介入動作。&quot;
       },
       {
-        &quot;input&quot;: &quot;查詢商品的量化 slot 碼、實驗者指定的 slot 與另一目標類別、由訓練資料算出的類別對 codebook 項對應表。&quot;,
-        &quot;output&quot;: &quot;替換單一 slot 量化碼後的查詢表示，以及據此檢索的 top-10 結果。&quot;,
-        &quot;model&quot;: &quot;MM-slotgate 的查詢表示（檢索端）。&quot;,
-        &quot;timing&quot;: &quot;查詢時，不重新嵌入。&quot;,
-        &quot;verified&quot;: &quot;arXiv v1 §7、表 7（L428–455）。color 的 Hit@10 為 0.297、Null@10 為 0.019，Lift 15.3×，PreserveDelta −0.026；category 10.7×、pattern 9.4×、demographic 8.5×。CLIP-text 參考的 color Lift 為 1.5×。&quot;,
-        &quot;missing&quot;: &quot;改寫目標由實驗者指定，未見依查詢當下讀數決定的控制步驟。&quot;
+        &quot;input&quot;: &quot;查詢商品的量化 slot 碼、實驗者指定的 slot 與另一目標類別，以及僅由訓練商品建立的類別與 codebook 項對應表。&quot;,
+        &quot;output&quot;: &quot;覆寫單一 slot 量化碼後的查詢表示，以及使用該表示取得的 top-10 檢索結果。&quot;,
+        &quot;model&quot;: &quot;MM-slotgate 的離散概念瓶頸與下游商品檢索系統。&quot;,
+        &quot;timing&quot;: &quot;推論時逐查詢覆寫，不重新計算商品 embedding。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §7、表 7（L428–460）。依 Hit@10、Null@10、Lift、PreserveDelta@10 順序，color 為 0.297、0.019、15.3×、−0.026，category 為 0.222、0.021、10.7×、−0.042，pattern 為 0.099、0.011、9.4×、−0.021，demographic 為 0.370、0.044、8.5×、−0.080。CLIP-text 參考組的 Lift 依同一屬性順序為 1.5×、13.6×、3.0×、4.5×。MM-slotgate 的 category Lift 低於 CLIP-text，其他三項較高。四項 PreserveDelta 均為負值，表示其他屬性的平均匹配率下降。Lift 採表列值，避免以已四捨五入的命中率重新推算。&quot;,
+        &quot;missing&quot;: &quot;原文未交代依查詢當下概念讀數選擇介入位置、目標類別或觸發條件的程序，也未明載 §7 的查詢數及完整測試集涵蓋率。依個案裁定，保留量化介入證據，固定查表覆寫不適用 B17 例外。&quot;
       },
       {
-        &quot;input&quot;: &quot;受約束屬性集合、slot 加權串接的 cosine 相似度與對齊 logit head 的目標類別對數機率。&quot;,
-        &quot;output&quot;: &quot;combined retrieval score 與 top-n 檢索結果。&quot;,
-        &quot;model&quot;: &quot;MM-slotgate 與 CLIP-text、fCLIP-text-only、MM-global 等基線；MetaFilter+fCLIP 為 oracle。&quot;,
-        &quot;timing&quot;: &quot;推論（檢索）時。&quot;,
-        &quot;verified&quot;: &quot;arXiv v1 §3 式 (4)、§4、表 1–2（L224–231、L270–304）。表 1 macro CS@10：MM-slotgate 0.7566、MM-global 0.7142、fCLIP-text-only 0.4765、CLIP-text 0.4640。表 2 color 由 fCLIP-txt 0.321 升至 0.889。&quot;,
-        &quot;missing&quot;: &quot;加權依查詢指定的約束集合，非依模型讀數；logit head 機率屬檢索評分本身。&quot;
+        &quot;input&quot;: &quot;查詢指定的約束屬性集合、連續 slot 加權串接的 cosine 相似度，以及 alignment logit heads 的目標類別對數機率。&quot;,
+        &quot;output&quot;: &quot;combined retrieval score、商品排序與 top-10 檢索結果。&quot;,
+        &quot;model&quot;: &quot;MM-slotgate，與 CLIP-text、fCLIP-text-only、MM-global 比較。MetaFilter+fCLIP 使用真實屬性標籤，作為 oracle 上限。&quot;,
+        &quot;timing&quot;: &quot;推論檢索時，受約束的 slot 權重為 3×，其餘為 1×。每組約束自 5K 保留商品抽取 500 筆隨機查詢，排除查詢商品本身。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3 式 (4)、§4、表 1–2（L224–231、L245–278、L282–309）。表 1 的 macro CS@10 為 MM-slotgate 0.7566、MM-global 0.7142、fCLIP-text-only 0.4765、CLIP-text 0.4640、MetaFilter+fCLIP 0.990。表 2 的 color CS@10 依 fCLIP-txt、MM-global、MM-slotgate 順序為 0.321、0.852、0.889。摘要與部分正文將 fCLIP-text-only 寫為 0.4755，表 1 與表 2 的 Macro 列均為 0.4765，故採表列值。&quot;,
+        &quot;missing&quot;: &quot;屬性權重依查詢指定的約束集合設定，alignment logit heads 提供一般檢索評分。未見依當下概念讀數另行決定介入的程序。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;各 slot 的文字與影像投影、訓練所得的純量 gate，以及影像可用旗標。&quot;,
+        &quot;output&quot;: &quot;各屬性的固定文字與影像混合權重，以及不同 gate 設定的檢索表現。&quot;,
+        &quot;model&quot;: &quot;MM-slotgate 的 learned、fixed_half、image_only、text_only 設定，另有 shuffled-image 負對照。&quot;,
+        &quot;timing&quot;: &quot;訓練時端到端學習各 slot 的純量 gate，收斂後於檢索時套用。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3 式 (1)–(3)、§5、表 3–4（L179–213、L314–367）。color 的文字與影像權重為 0.426、0.574。表 4 的 macro CS@10 分別為 learned 0.7566、fixed_half 0.7516、image_only 0.6618、text_only 0.4765。learned 的 color accuracy 為 0.762，略低於 fixed_half 的 0.763。打亂影像配對後 validation loss 為 36.95，接近 text_only 的 36.33。&quot;,
+        &quot;missing&quot;: &quot;gate 為端到端學得的固定參數，影像缺失時依外部可用旗標切換。未見獨立 interpretability readout 決定逐查詢混合權重。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;各 slot 的連續表示及四個屬性的真實標籤，另以標籤共現關係建立 label-prior 對照。&quot;,
+        &quot;output&quot;: &quot;4×4 linear probe AUC 矩陣、對角與非對角平均 AUC，以及 excess leakage。&quot;,
+        &quot;model&quot;: &quot;MM-slotgate 的 logistic regression probes，與既有 text-only CLIP slot encoder 及 label-prior probe 比較。&quot;,
+        &quot;timing&quot;: &quot;模型訓練後，於保留的 10% 資料進行表示診斷。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §6、表 5–6（L382–427）。MM-slotgate 的對角平均 AUC 為 0.897，非對角平均為 0.671，label-prior 非對角平均為 0.690，excess leakage 為 −0.019。既有 text-only CLIP slot encoder 對應數值為 0.798、0.704、0.014。color 的自身 slot AUC 由 0.641 提升至 0.912。&quot;,
+        &quot;missing&quot;: &quot;linear probe 僅驗證 slot 的屬性資訊與跨屬性 leakage，未用其結果觸發或決定查詢時的概念覆寫。&quot;
       }
     ],
-    &quot;gap&quot;: &quot;§7 的碼覆寫已量到檢索結果改變，但改寫目標由實驗者指定，未見依查詢當下 slot 讀數決定的控制步驟；slot 是否算 read.13 待裁定。&quot;,
+    &quot;gap&quot;: &quot;§7 已量化覆寫後的檢索結果，但缺少由查詢當下概念讀數決定介入位置、目標或是否介入的控制步驟。原文亦未交代 §7 的查詢數及是否涵蓋整個測試集。依個案裁定，固定查表覆寫不足以成立正式 loop。&quot;,
     &quot;missing&quot;: [
-      &quot;pi&quot;,
-      &quot;scope&quot;
+      &quot;pi&quot;
     ],
     &quot;mapping&quot;: [
       {
         &quot;target&quot;: &quot;R1/read.13&quot;,
-        &quot;relation&quot;: &quot;待裁定&quot;,
-        &quot;reason&quot;: &quot;slot 為具名、以屬性標籤監督對齊的量化表示，形式近似概念瓶頸；但是否屬 B17 所指模型結構本身提供的概念有歧義。&quot;
+        &quot;relation&quot;: &quot;相符&quot;,
+        &quot;reason&quot;: &quot;§2.1、§3 與圖 1 明定 pattern、color、category、demographic 四個具名 slot，各有獨立 codebook，並以語義屬性標籤監督對齊。依個案裁定，其結構屬離散概念瓶頸。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/concept values&quot;,
+        &quot;label_zh&quot;: &quot;概念值&quot;,
+        &quot;description_zh&quot;: &quot;介入直接改寫模型內建概念瓶頸中的概念表示，包含具明確語義且受屬性標籤監督的離散 slot 量化碼。&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;§7 直接改寫查詢表示中一個具名屬性的量化碼，作用位置對應概念值。其餘 slot 保留原表示。&quot;
       },
       {
         &quot;target&quot;: &quot;U2/clamp / overwrite&quot;,
         &quot;relation&quot;: &quot;操作相符&quot;,
-        &quot;reason&quot;: &quot;§7 將查詢某一 slot 的量化碼直接替換為目標類別對應的 codebook 項。&quot;
+        &quot;reason&quot;: &quot;§7 以另一目標類別對應的 codebook 項替換指定 slot 的量化碼，操作對應 mech.05 的概念值覆寫。固定對應表未提供由當下讀數驅動的介入決策。&quot;
       },
       {
-        &quot;target&quot;: &quot;criterion-2&quot;,
-        &quot;relation&quot;: &quot;待裁定&quot;,
-        &quot;reason&quot;: &quot;改寫目標由實驗者逐查詢指定另一類別，對應表由訓練資料預先算出，未見當下讀數參與決定。&quot;
+        &quot;target&quot;: &quot;R1/read.05&quot;,
+        &quot;relation&quot;: &quot;診斷元件相符&quot;,
+        &quot;reason&quot;: &quot;§6 以 logistic regression probe 從各 slot 的連續表示預測各屬性標籤，藉由 AUC 矩陣檢查屬性資訊及跨 slot leakage。probe 結果未用來決定 §7 的改寫。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;檢索操作相符&quot;,
+        &quot;reason&quot;: &quot;§3 式 (4) 以加權 slot cosine 相似度與 alignment logit heads 的目標類別對數機率進行商品排序。屬性加權由查詢約束指定，未提供依當下概念診斷決定覆寫的控制步驟。&quot;
       }
     ],
     &quot;roles&quot;: [
@@ -68,19 +95,74 @@
     ],
     &quot;evidence&quot;: [
       {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Attribute-Conditioned Multimodal Slot Factorization&quot;
+      },
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;for Controllable Fashion Retrieval&quot;
+      },
+      {
         &quot;line_start&quot;: 100,
         &quot;line_end&quot;: 100,
         &quot;quote&quot;: &quot;arXiv:2608.12570v1  [cs.CV]  12 Aug 2026&quot;
       },
       {
+        &quot;line_start&quot;: 74,
+        &quot;line_end&quot;: 74,
+        &quot;quote&quot;: &quot;Recommender Systems (RecSys ’26), September 2026, Minneapolis, Minnesota.&quot;
+      },
+      {
+        &quot;line_start&quot;: 61,
+        &quot;line_end&quot;: 61,
+        &quot;quote&quot;: &quot;https://doi.org/10.1145/XXXXXXX.XXXXXXX&quot;
+      },
+      {
+        &quot;line_start&quot;: 141,
+        &quot;line_end&quot;: 141,
+        &quot;quote&quot;: &quot;slots—pattern, color, category, demographic each with its own code-&quot;
+      },
+      {
+        &quot;line_start&quot;: 144,
+        &quot;line_end&quot;: 144,
+        &quot;quote&quot;: &quot;tic role of each code is fixed by supervised alignment rather than&quot;
+      },
+      {
         &quot;line_start&quot;: 170,
+        &quot;line_end&quot;: 170,
+        &quot;quote&quot;: &quot;Retrieval uses the continuous slots z, while&quot;
+      },
+      {
+        &quot;line_start&quot;: 171,
         &quot;line_end&quot;: 171,
-        &quot;quote&quot;: &quot;intervention uses the quantized slots z&quot;
+        &quot;quote&quot;: &quot;intervention uses the quantized slots z𝑞 .&quot;
+      },
+      {
+        &quot;line_start&quot;: 197,
+        &quot;line_end&quot;: 197,
+        &quot;quote&quot;: &quot;Each slot has an EMA codebook of 𝐾𝑠 unit-norm codewords&quot;
       },
       {
         &quot;line_start&quot;: 229,
-        &quot;line_end&quot;: 230,
+        &quot;line_end&quot;: 229,
         &quot;quote&quot;: &quot;where w(·) is slot-weighted concatenation (constrained slots 3×,&quot;
+      },
+      {
+        &quot;line_start&quot;: 230,
+        &quot;line_end&quot;: 230,
+        &quot;quote&quot;: &quot;others 1×, L2-normalized; Wsel-𝑧), ˆ𝑃 from alignment logit heads,&quot;
+      },
+      {
+        &quot;line_start&quot;: 245,
+        &quot;line_end&quot;: 245,
+        &quot;quote&quot;: &quot;Retrieval protocol. We evaluate CS@𝑛 on the 5K held-out split at&quot;
+      },
+      {
+        &quot;line_start&quot;: 246,
+        &quot;line_end&quot;: 246,
+        &quot;quote&quot;: &quot;𝑛=10. For each constraint set, we sample 500 random query items&quot;
       },
       {
         &quot;line_start&quot;: 286,
@@ -88,26 +170,136 @@
         &quot;quote&quot;: &quot;MM-slotgate (ours) 0.7566&quot;
       },
       {
+        &quot;line_start&quot;: 287,
+        &quot;line_end&quot;: 287,
+        &quot;quote&quot;: &quot;MM-global fusion 0.7142&quot;
+      },
+      {
+        &quot;line_start&quot;: 288,
+        &quot;line_end&quot;: 288,
+        &quot;quote&quot;: &quot;fCLIP-text-only 0.4765&quot;
+      },
+      {
+        &quot;line_start&quot;: 295,
+        &quot;line_end&quot;: 295,
+        &quot;quote&quot;: &quot;color 0.321 0.852 0.889&quot;
+      },
+      {
+        &quot;line_start&quot;: 343,
+        &quot;line_end&quot;: 343,
+        &quot;quote&quot;: &quot;learned 0.7566 0.762 28.91&quot;
+      },
+      {
+        &quot;line_start&quot;: 344,
+        &quot;line_end&quot;: 344,
+        &quot;quote&quot;: &quot;fixed_half 0.7516 0.763 28.77&quot;
+      },
+      {
         &quot;line_start&quot;: 407,
-        &quot;line_end&quot;: 408,
+        &quot;line_end&quot;: 407,
         &quot;quote&quot;: &quot;Linear probe AUC matrix (MM-slotgate). We fit logistic regression&quot;
       },
       {
-        &quot;line_start&quot;: 440,
-        &quot;line_end&quot;: 442,
-        &quot;quote&quot;: &quot;replace its quantized code with the codebook entry most associated&quot;
+        &quot;line_start&quot;: 408,
+        &quot;line_end&quot;: 408,
+        &quot;quote&quot;: &quot;probes from each slot’s z𝑠 to each slot’s ground-truth label on a&quot;
+      },
+      {
+        &quot;line_start&quot;: 419,
+        &quot;line_end&quot;: 419,
+        &quot;quote&quot;: &quot;has off-diagonal AUC 0.690. MM-slotgate is slightly below this base-&quot;
+      },
+      {
+        &quot;line_start&quot;: 420,
+        &quot;line_end&quot;: 420,
+        &quot;quote&quot;: &quot;line, giving excess leakage of −0.019. Thus, under linear probes, the&quot;
+      },
+      {
+        &quot;line_start&quot;: 431,
+        &quot;line_end&quot;: 431,
+        &quot;quote&quot;: &quot;Table 7: Codebook intervention results at 𝑛=10 (MM-slotgate).&quot;
+      },
+      {
+        &quot;line_start&quot;: 432,
+        &quot;line_end&quot;: 432,
+        &quot;quote&quot;: &quot;PreserveDelta = mean change in other-slot match rate.&quot;
+      },
+      {
+        &quot;line_start&quot;: 433,
+        &quot;line_end&quot;: 433,
+        &quot;quote&quot;: &quot;Slot Hit@10 Null@10 Lift ΔPres&quot;
       },
       {
         &quot;line_start&quot;: 434,
         &quot;line_end&quot;: 434,
         &quot;quote&quot;: &quot;color 0.297 0.019 15.3× −0.026&quot;
+      },
+      {
+        &quot;line_start&quot;: 435,
+        &quot;line_end&quot;: 435,
+        &quot;quote&quot;: &quot;category 0.222 0.021 10.7× −0.042&quot;
+      },
+      {
+        &quot;line_start&quot;: 436,
+        &quot;line_end&quot;: 436,
+        &quot;quote&quot;: &quot;pattern 0.099 0.011 9.4× −0.021&quot;
+      },
+      {
+        &quot;line_start&quot;: 437,
+        &quot;line_end&quot;: 437,
+        &quot;quote&quot;: &quot;demographic 0.370 0.044 8.5× −0.080&quot;
+      },
+      {
+        &quot;line_start&quot;: 438,
+        &quot;line_end&quot;: 438,
+        &quot;quote&quot;: &quot;CLIP-text reference: color 1.5×, category 13.6×, pattern 3.0×, demo 4.5×.&quot;
+      },
+      {
+        &quot;line_start&quot;: 440,
+        &quot;line_end&quot;: 440,
+        &quot;quote&quot;: &quot;ing without re-embedding. For each query, we choose one slot and&quot;
+      },
+      {
+        &quot;line_start&quot;: 441,
+        &quot;line_end&quot;: 441,
+        &quot;quote&quot;: &quot;replace its quantized code with the codebook entry most associated&quot;
+      },
+      {
+        &quot;line_start&quot;: 442,
+        &quot;line_end&quot;: 442,
+        &quot;quote&quot;: &quot;with a different target class, using a mapping computed from train-&quot;
+      },
+      {
+        &quot;line_start&quot;: 443,
+        &quot;line_end&quot;: 443,
+        &quot;quote&quot;: &quot;ing items only. We then retrieve with the modified representation&quot;
+      },
+      {
+        &quot;line_start&quot;: 444,
+        &quot;line_end&quot;: 444,
+        &quot;quote&quot;: &quot;and measure whether the top-10 results shift toward the target class&quot;
+      },
+      {
+        &quot;line_start&quot;: 446,
+        &quot;line_end&quot;: 446,
+        &quot;quote&quot;: &quot;We report Lift = HitRate@10 / NullHitRate@10 (prevalence-&quot;
+      },
+      {
+        &quot;line_start&quot;: 451,
+        &quot;line_end&quot;: 451,
+        &quot;quote&quot;: &quot;Color achieves 15.3× lift (Hit = 0.297 vs. Null = 0.019), a 10.2×&quot;
+      },
+      {
+        &quot;line_start&quot;: 452,
+        &quot;line_end&quot;: 452,
+        &quot;quote&quot;: &quot;improvement over the CLIP-text color lift (1.5×), consistent with&quot;
       }
     ],
-    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2608.12570v1，日期 2026 年 8 月 12 日，符合年份門檻；頁首標示 RecSys &#x27;26，但 DOI 為佔位字串，正式出版未確認。MM-slotgate 把 Fashion-CLIP 文字與影像嵌入分解為四個以標籤監督的具名屬性 slot，每個 slot 有量化 codebook。§7 與表 7 在查詢時把查詢某一 slot 的量化碼換成對應另一目標類別的 codebook 項，再以修改後表示檢索，量到目標類別命中率提升。目標類別由實驗者指定，對應表由訓練資料算出，未見依查詢當下 slot 讀數決定是否或如何改寫。§3 的 combined score 以對齊 logit head 的類別機率排序候選，受約束的 slot 加權由查詢指定的約束集合決定。爭點在於：監督式具名 slot codebook 是否屬 B17 所指模型結構本身提供的概念（read.13，概念瓶頸例外），以及由實驗者指定目標的碼覆寫是否算讀數驅動的介入。此分界屬規則歧義，交使用者裁定。每個 slot 的 text–image gate 為端到端學得的純量，訓練後固定，不依讀數決定。&quot;,
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。arXiv:2608.12570v1 首次公開於 2026 年 8 月 12 日，符合年份門檻。正文標示 RecSys ’26，但 DOI 與 ISBN 仍為佔位字串，正式出版資訊未確認。依個案裁定 #350，MM-slotgate 以明確語義屬性標籤監督的四個具名離散 slot 構成 read.13。§7 表 7 確有四個屬性的量化介入結果，並非僅有定性案例，但未明載介入涵蓋整個測試集。§4 的每組 500 筆隨機查詢明確適用於 CS@10 評測，不能直接推定為 §7 的介入樣本數。§7 由實驗者指定要改寫的 slot 與另一目標類別，再依訓練資料預先建立的對應表覆寫量化碼，未見查詢當下的 slot 讀數參與介入決定。依個案最終明示採納的候選裁定，此固定查表覆寫不適用 B17 例外，記 criterion-2。§3–5 的一般檢索使用查詢指定的屬性權重與端到端學得的 gate，§6 的 linear probe 僅用於診斷，均未另形成合格 loop。保留可重用的概念表示、介入操作與量化評測。&quot;,
     &quot;source_url&quot;: &quot;https://arxiv.org/abs/2608.12570&quot;,
     &quot;source_sha256&quot;: &quot;7d567a4fd305c95538a261cab3feb3ecfb7757ee538ea84e9dedd113a9e7727f&quot;,
     &quot;source_version&quot;: &quot;sha256:7d567a4fd305c95538a261cab3feb3ecfb7757ee538ea84e9dedd113a9e7727f&quot;,
-    &quot;research_purpose&quot;: &quot;以具名、分屬性的多模態 slot 表示改善時尚商品的多屬性約束檢索，並支援在查詢時針對單一屬性調整檢索結果。&quot;,
+    &quot;research_purpose&quot;: &quot;以具名、分屬性的多模態 slot 表示改善時尚商品的多屬性約束檢索，並檢驗在查詢時改寫單一屬性能否提高目標類別命中率，同時維持其他屬性的匹配程度。&quot;,
     &quot;proposals&quot;: []
   }
 }</pre></main></html>
