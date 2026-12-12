@@ -2,31 +2,89 @@
   &quot;id&quot;: &quot;2408.05147&quot;,
   &quot;title&quot;: &quot;Gemma Scope: Open Sparse Autoencoders Everywhere All At Once on Gemma 2&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2408.05147&quot;,
-  &quot;status&quot;: &quot;待規則裁定&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
   &quot;source_note&quot;: &quot;&quot;,
   &quot;review&quot;: {
     &quot;id&quot;: &quot;2408.05147&quot;,
-    &quot;status&quot;: &quot;rule_pending&quot;,
-    &quot;component&quot;: &quot;Gemma Scope 公開 Gemma 2 2B、9B、27B 的 JumpReLU 稀疏自編碼器（SAE），以及 2B 預訓練版的 MLP transcoder。§4.1 與附錄 C.1 以 SAE 重建取代注意力頭輸出、MLP 輸出或殘差流激活，對照未插入 SAE 的模型，量測下一 token 交叉熵損失增量。評估使用 2,048 條各長 1,024 token 的序列，彙總時排除特殊 token。圖 2、14、17、18 同時呈現每 token 平均活躍分量數與損失增量。附錄 B 圖 11 在同一稀疏度比較整個 MLP 的 transcoder 替換與 MLP 輸出 SAE 替換，兩者皆以原模型為損失基準，前者增量較高。&quot;,
-    &quot;gap&quot;: &quot;固定解碼器依當次讀數決定寫回向量，替換位置與啟用時機由實驗設定預先指定。§4.5 圖 8 比較預訓練版與指令微調版 SAE 在同一 9B 指令微調模型生成序列上的交叉熵損失增量，兩者接近。附錄 C.4 圖 20 顯示，替換後部分使用者提示的平均預測損失低於未替換模型。這項比較量測的是使用者提示的下一 token 預測，未驗證助理回應品質。附錄 C.3 的梯度歸因只用於分析，§5 把特徵導引列為後續研究。§4.7 的 BF16 與 FP32 權重比較採預設精度條件，未由讀數選擇精度，亦未報告配對的實測速度或記憶體結果。&quot;,
-    &quot;missing&quot;: [],
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;Gemma Scope 公開 Gemma 2 2B、9B、27B 的 JumpReLU SAE，以及 2B 預訓練版的 MLP transcoder。§4.1 與附錄 C.1 以 SAE 重建取代 attention head 輸出、MLP 輸出或 residual stream 激活，對照未插入 SAE 的模型，量測下一 token 的 cross-entropy loss 增量。評估使用 2,048 條各長 1,024 token 的序列，彙總時排除特殊 token。圖 2、14、17、18 同時呈現每 token 平均活躍 latent 數與 loss 增量。附錄 B 圖 11 在相同稀疏度下比較整個 MLP 的 transcoder 替換與 MLP 輸出 SAE 替換，兩者皆以原模型為 loss 基準，前者增量較高。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;Gemma 2 的 attention head 輸出、RMSNorm 後的 MLP 輸出及 post-MLP residual stream 激活。&quot;,
+        &quot;output&quot;: &quot;JumpReLU SAE 的非負稀疏 latent、學得的字典方向及 decoder 重建向量。&quot;,
+        &quot;model&quot;: &quot;文字模態。Gemma 2 2B、9B 預訓練版的各層與子層，27B 預訓練版的指定 residual stream 層，以及 9B 指令微調版的指定 residual stream 層。&quot;,
+        &quot;timing&quot;: &quot;先離線訓練 SAE，再於模型前向計算時逐 token 讀取指定位置的激活。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §2.1–2.2、§3.1、表 1、附錄 A（L127–161、L176–202、L244–257、L354–374、L1451–1486）交代稀疏編碼、逐 latent 學得的門檻、重建公式與訓練位置。§1（L87–92、L122–124）記載主要發布內容超過 400 個 SAE、超過 3,000 萬個學得特徵，計入不同稀疏度後共發布超過 2,000 個 SAE。&quot;,
+        &quot;missing&quot;: &quot;SAE 的訓練目標限於重建與稀疏度。未以取得的 latent 診斷決定底層任務模型的定向介入。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;指定前向位置的原始激活及其 SAE 稀疏分解。&quot;,
+        &quot;output&quot;: &quot;以 decoder 重建向量覆寫原激活，計算平均 L0、delta LM loss 與 fraction of variance unexplained（FVU）。&quot;,
+        &quot;model&quot;: &quot;Gemma 2 2B、9B、27B 預訓練版。2B 與 9B 涵蓋三種激活位置，27B 為第 10、22、34 層的 131K-width residual stream SAE。&quot;,
+        &quot;timing&quot;: &quot;評估時在預先指定的層與位置插入 SAE，以未插入 SAE 的原模型作為 delta LM loss 基準。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §4.1、圖 2、附錄 C.1、圖 13、14、17、18（L464–505、L551–553、L1568–1581、L1728–1729、L1743–1763、L1840–1841、L1897–1900）。§4.1 使用 2,048 條各長 1,024 token 的序列，彙總時排除特殊 token。圖 2 比較 2B 第 12 層及 9B 第 20 層，residual stream SAE 的 cross-entropy loss 增量高於 MLP 和 attention SAE，圖 13 的 FVU 在不同位置間大致相近。FVU 以持續預測資料集平均值所得的重建誤差作為正規化基準。&quot;,
+        &quot;missing&quot;: &quot;固定重建替換僅驗證工具忠實度。缺少依讀數選擇介入目標、方向或時機的控制決策，以及對應的任務改善或行為控制結果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Gemma 2 2B 預訓練版經 pre-MLP RMSNorm 後的 MLP 輸入激活。&quot;,
+        &quot;output&quot;: &quot;transcoder 產生的 MLP 近似輸出，用於替代整個 MLP。&quot;,
+        &quot;model&quot;: &quot;Gemma 2 2B 預訓練版的 MLP sublayer。圖 11 顯示第 4、8、12、17、21、25 層。&quot;,
+        &quot;timing&quot;: &quot;先訓練 transcoder 近似 MLP 輸入至輸出的映射，再於前向忠實度評估時替換整個 MLP。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 附錄 B、圖 11（L1487–1503、L1534–1544、L1549–1566、L1608–1616）。以未替換的原模型為基準，在相同 L0 下，transcoder 造成的 loss 增量高於 MLP output SAE。原文指出此結果與先前 GPT-2 Small 研究的趨勢相反。&quot;,
+        &quot;missing&quot;: &quot;transcoder 替換用於評估近似忠實度及支援 circuit analysis。未依特定 latent 讀數選擇改善操作，亦未驗證定向任務控制。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Gemma 2 9B 指令微調版的 rollout 與使用者提示激活，以及分別由預訓練版、指令微調版激活訓練的 residual stream SAE。&quot;,
+        &quot;output&quot;: &quot;跨模型版本的重建向量、delta LM loss 與 FVU，另比較 activation rescaling 的影響。&quot;,
+        &quot;model&quot;: &quot;Gemma 2 9B PT／IT，主要比較第 9、20、31 層，字典寬度為 16,384、131,072。附錄另評估 Gemma 2 2B PT SAE 在 2B IT 上的轉移。&quot;,
+        &quot;timing&quot;: &quot;於跨版本轉移評估時重建 rollout、使用者提示及 model prefix 的激活，分別彙總各項指標。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §4.5、圖 8、附錄 C.4、圖 19–23（L756–770、L799–815、L881–890、L1657–1690、L1917–1945、L1957–1966、L1982–1990、L2003–2013）。以 temperature 1.0 生成 1,024 條 9B IT rollout。圖 8 顯示 PT SAE 的 cross-entropy loss 增量接近 IT SAE。圖 21 的 FVU 差距較大。圖 20 顯示部分設定插入 PT SAE 後，使用者提示的平均預測 loss 低於原模型。圖 22 顯示 2B PT SAE 可轉移至 2B IT。圖 23 未發現將 IT 激活重新縮放至預訓練激活平均範數的益處，個別 SAE 的 L0 降低，但 Pareto frontier 略差。&quot;,
+        &quot;missing&quot;: &quot;使用者提示的預測 loss 降低僅見於部分重建評估設定，未量測助理實際回應品質。各 SAE 的選用及縮放條件由實驗預先指定，缺少讀數驅動的定向控制決策。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;SAE 活躍 latent、decoder 字典方向及正確下一 token 的 mean-centered logit 對模型激活的梯度。&quot;,
+        &quot;output&quot;: &quot;歸因加權的 latent 激活與 Uniformity of Active Latent Importance 指標 rL0。&quot;,
+        &quot;model&quot;: &quot;Gemma 2 2B、9B 預訓練版中間層的 attention、MLP 與 residual stream SAE。&quot;,
+        &quot;timing&quot;: &quot;SAE 訓練完成後進行歸因分析。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 附錄 C.3、式（12）–（14）、圖 16（L1584–1595、L1630–1656、L1791–1799）。作者將歸因加權方法用作評測指標。活躍 latent 越多，歸因效果越分散，於 residual stream SAE 最明顯。&quot;,
+        &quot;missing&quot;: &quot;歸因結果未用於選擇、修改或抑制 latent，亦未參與 SAE 訓練目標或底層模型的輸出控制。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;不同序列位置、字典寬度、稀疏度、The Pile 驗證子集及 FP32／BF16 權重條件下的模型激活。&quot;,
+        &quot;output&quot;: &quot;依序列位置、字典寬度、資料分布與精度分組的重建誤差、latent firing frequency、稀疏度及 delta LM loss。&quot;,
+        &quot;model&quot;: &quot;Gemma 2 2B、9B 預訓練版與相應 SAE。&quot;,
+        &quot;timing&quot;: &quot;固定各項實驗條件後進行離線比較及前向忠實度評估。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §4.2–4.4、§4.6–4.7、圖 3–7、9–10、15（L554–590、L638–705、L710–715、L816–845、L900–949、L1773–1776）。圖 3 顯示 attention SAE 的重建 loss 約在第 100 個 token 後趨於平穩，MLP SAE 約在第 10 個 token 達峰值。圖 5 使用 20,000 條各長 1,024 token 的序列，字典加寬時多數 latent 的 firing frequency 降低。圖 6、7 重刊既有研究，JumpReLU、TopK、Gated SAE 的可解釋性評分差異不明顯。圖 9 所評子集中，DeepMind mathematics 的重建表現最佳，Europarl 最差。圖 10 顯示 SAE 與 LM 權重由 FP32 改為 BF16 對稀疏度與忠實度曲線的影響極小。&quot;,
+        &quot;missing&quot;: &quot;各條件為預設比較，未以內部讀數決定精度、字典寬度或介入方式。低精度比較亦缺少配對的實測速度及記憶體結果。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;固定 decoder 依當次稀疏讀數產生重建向量，替換位置及啟用時機由實驗設定預先指定。缺少依讀數選擇改善或定向控制操作的決策，以及相應的任務輸出或行為效果驗證。§4.5 圖 8 顯示預訓練版與指令微調版 SAE 在同一 9B 指令微調模型生成序列上的 cross-entropy loss 增量接近。附錄 C.4 圖 20 顯示部分設定下使用者提示的平均預測 loss 降低，但未驗證助理回應品質。附錄 C.3 的梯度歸因未參與介入決策。§4.7 的 BF16 與 FP32 比較採預設精度條件，未由讀數選擇精度，亦未報告配對的實測速度或記憶體結果。&quot;,
+    &quot;missing&quot;: [
+      &quot;pi&quot;,
+      &quot;E&quot;
+    ],
     &quot;mapping&quot;: [
       {
         &quot;target&quot;: &quot;read.07&quot;,
         &quot;relation&quot;: &quot;直接相符&quot;,
-        &quot;reason&quot;: &quot;SAE 與 transcoder 從模型激活取得稀疏字典分量，解碼器以當次分量值決定重建向量。&quot;
+        &quot;reason&quot;: &quot;§2.1–2.2 與附錄 B 的 SAE、transcoder 從模型激活取得稀疏字典分量，decoder 以當次分量值產生重建或近似輸出。&quot;
       },
       {
         &quot;target&quot;: &quot;mech.05&quot;,
-        &quot;relation&quot;: &quot;操作相符，正式歸類待裁定&quot;,
-        &quot;reason&quot;: &quot;SAE 在前向計算中覆寫指定位置的激活，transcoder 則替代整個 MLP 並產生其近似輸出。&quot;
+        &quot;relation&quot;: &quot;操作位置相符&quot;,
+        &quot;reason&quot;: &quot;SAE 在前向計算中覆寫指定位置的激活，transcoder 則替代整個 MLP 並產生其近似輸出。依個案 #022，這些操作僅用於重建忠實度驗證，不構成正式控制迴路。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/clamp / overwrite&quot;,
+        &quot;relation&quot;: &quot;SAE 替換操作相符&quot;,
+        &quot;reason&quot;: &quot;§4.1 將 SAE 插入模型前向計算，以重建向量取代原激活。實驗未依特定 latent 的語義診斷選擇覆寫目標或控制方向。&quot;
       },
       {
         &quot;target&quot;: &quot;read.01&quot;,
         &quot;relation&quot;: &quot;分析元件相符&quot;,
-        &quot;reason&quot;: &quot;附錄 C.3 以正確下一 token 的中心化 logit 梯度加權活躍分量，估計歸因均勻度。該訊號未用於決定替換。&quot;
+        &quot;reason&quot;: &quot;附錄 C.3 以正確下一 token 的 mean-centered logit 梯度加權活躍 latent，估計歸因均勻度。被打分對象屬 read.07，梯度為輔助歸因方法，未用於決定替換。&quot;
       }
     ],
     &quot;roles&quot;: [
@@ -38,9 +96,9 @@
     ],
     &quot;evidence&quot;: [
       {
-        &quot;line_start&quot;: 79,
-        &quot;line_end&quot;: 79,
-        &quot;quote&quot;: &quot;Gemma Scope: Open Sparse Autoencoders Everywhere All At Once on Gemma 2&quot;
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;2024-08-09&quot;
       },
       {
         &quot;line_start&quot;: 76,
@@ -48,9 +106,29 @@
         &quot;quote&quot;: &quot;arXiv:2408.05147v2  [cs.LG]  19 Aug 2024&quot;
       },
       {
+        &quot;line_start&quot;: 79,
+        &quot;line_end&quot;: 79,
+        &quot;quote&quot;: &quot;Gemma Scope: Open Sparse Autoencoders Everywhere All At Once on Gemma 2&quot;
+      },
+      {
+        &quot;line_start&quot;: 132,
+        &quot;line_end&quot;: 132,
+        &quot;quote&quot;: &quot;ˆx(f) := Wdecf + bdec. (2)&quot;
+      },
+      {
         &quot;line_start&quot;: 187,
         &quot;line_end&quot;: 187,
         &quot;quote&quot;: &quot;different learned threshold per latent.&quot;
+      },
+      {
+        &quot;line_start&quot;: 470,
+        &quot;line_end&quot;: 470,
+        &quot;quote&quot;: &quot;Metrics We use the mean L0-norm of latent&quot;
+      },
+      {
+        &quot;line_start&quot;: 474,
+        &quot;line_end&quot;: 474,
+        &quot;quote&quot;: &quot;Our primary metric is delta LM loss&quot;
       },
       {
         &quot;line_start&quot;: 476,
@@ -63,9 +141,74 @@
         &quot;quote&quot;: &quot;All metrics were computed on 2,048 sequences&quot;
       },
       {
+        &quot;line_start&quot;: 491,
+        &quot;line_end&quot;: 491,
+        &quot;quote&quot;: &quot;of length 1,024, after masking out special tokens&quot;
+      },
+      {
+        &quot;line_start&quot;: 497,
+        &quot;line_end&quot;: 497,
+        &quot;quote&quot;: &quot;lossisconsistentlyhigherforresidualstreamSAEs&quot;
+      },
+      {
+        &quot;line_start&quot;: 498,
+        &quot;line_end&quot;: 498,
+        &quot;quote&quot;: &quot;compared to MLP and attention SAEs, whereas&quot;
+      },
+      {
+        &quot;line_start&quot;: 499,
+        &quot;line_end&quot;: 499,
+        &quot;quote&quot;: &quot;FVU (Fig. 13) is roughly comparable across sites.&quot;
+      },
+      {
+        &quot;line_start&quot;: 766,
+        &quot;line_end&quot;: 766,
+        &quot;quote&quot;: &quot;SAEs results in increases in cross-entropy loss&quot;
+      },
+      {
+        &quot;line_start&quot;: 767,
+        &quot;line_end&quot;: 767,
+        &quot;quote&quot;: &quot;almost as small as the increase from the SAEs di-&quot;
+      },
+      {
+        &quot;line_start&quot;: 889,
+        &quot;line_end&quot;: 889,
+        &quot;quote&quot;: &quot;Figure 8 | Change in loss when splicing in SAEs trained on Gemma 2 9B (base and IT) to reconstruct&quot;
+      },
+      {
         &quot;line_start&quot;: 890,
         &quot;line_end&quot;: 890,
         &quot;quote&quot;: &quot;the activations generated with Gemma 2 9B IT on rollouts.&quot;
+      },
+      {
+        &quot;line_start&quot;: 844,
+        &quot;line_end&quot;: 844,
+        &quot;quote&quot;: &quot;LM weights, suggesting there is negligible impact&quot;
+      },
+      {
+        &quot;line_start&quot;: 845,
+        &quot;line_end&quot;: 845,
+        &quot;quote&quot;: &quot;in switching to bfloat16 for inference.&quot;
+      },
+      {
+        &quot;line_start&quot;: 975,
+        &quot;line_end&quot;: 975,
+        &quot;quote&quot;: &quot;to SAE feature steering (Conmy and&quot;
+      },
+      {
+        &quot;line_start&quot;: 1489,
+        &quot;line_end&quot;: 1489,
+        &quot;quote&quot;: &quot;but we can also replace the whole MLP with&quot;
+      },
+      {
+        &quot;line_start&quot;: 1501,
+        &quot;line_end&quot;: 1501,
+        &quot;quote&quot;: &quot;tive to the MLP output SAEs (Fig. 11), at a fixed&quot;
+      },
+      {
+        &quot;line_start&quot;: 1502,
+        &quot;line_end&quot;: 1502,
+        &quot;quote&quot;: &quot;sparsity (L0). This reverses the trend from GPT-2&quot;
       },
       {
         &quot;line_start&quot;: 1614,
@@ -73,9 +216,14 @@
         &quot;quote&quot;: &quot;Transcoders trained to reconstruct MLP output from the MLP input cause a greater increase&quot;
       },
       {
-        &quot;line_start&quot;: 1673,
-        &quot;line_end&quot;: 1673,
-        &quot;quote&quot;: &quot;splicing in the base model SAE can reduce the&quot;
+        &quot;line_start&quot;: 1615,
+        &quot;line_end&quot;: 1615,
+        &quot;quote&quot;: &quot;in loss compared to the vanilla model when compared with an MLP output SAE.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1592,
+        &quot;line_end&quot;: 1592,
+        &quot;quote&quot;: &quot;function as a metric for our SAEs, which were&quot;
       },
       {
         &quot;line_start&quot;: 1649,
@@ -83,12 +231,27 @@
         &quot;quote&quot;: &quot;Uniformity of Active Latent Importance&quot;
       },
       {
-        &quot;line_start&quot;: 845,
-        &quot;line_end&quot;: 845,
-        &quot;quote&quot;: &quot;in switching to bfloat16 for inference.&quot;
+        &quot;line_start&quot;: 1653,
+        &quot;line_end&quot;: 1653,
+        &quot;quote&quot;: &quot;diffuse as more latents are active. This effect is&quot;
+      },
+      {
+        &quot;line_start&quot;: 1673,
+        &quot;line_end&quot;: 1673,
+        &quot;quote&quot;: &quot;splicing in the base model SAE can reduce the&quot;
+      },
+      {
+        &quot;line_start&quot;: 1674,
+        &quot;line_end&quot;: 1674,
+        &quot;quote&quot;: &quot;loss in expectation in some cases.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1939,
+        &quot;line_end&quot;: 1939,
+        &quot;quote&quot;: &quot;Delta Loss on Gemma 2 9B IT user prompts&quot;
       }
     ],
-    &quot;reason&quot;: &quot;書目題名與正文 L4–5、L79 一致。首頁日期為 2024-08-09，所附 arXiv v2 標示 2024-08-19，足以確認本研究於 2024 年已公開。正式出版未獲證實。正文與附錄已交代稀疏字典讀數、固定解碼寫回、受影響的前向激活及損失比較。待裁定的是，為評估稀疏重建忠實度而做的固定替換，是否符合 v6 對讀數驅動控制的要求。&quot;,
+    &quot;reason&quot;: &quot;書目題名與正文首頁及 L79 一致。首頁日期為 2024-08-09，所附 arXiv v2 標示 2024-08-19，確認首次公開年份為 2024，符合年份門檻。正式出版資訊未獲證實。依個案 #022、G02、G10 與 T15，SAE 重建及整個 MLP 的 transcoder 替換均屬解釋工具建構與重建忠實度驗證。兩者雖實際改變前向激活，但未依稀疏讀數做出改善模型或定向控制行為的決策。附錄 C.3 的梯度歸因僅用於分析，§5 將 SAE feature steering 與 clamping 列為後續研究。全篇無合格控制迴路，保留可重用的讀數、替換操作與評測元件，列為 candidate。&quot;,
     &quot;source_url&quot;: &quot;https://arxiv.org/abs/2408.05147v2&quot;,
     &quot;source_sha256&quot;: &quot;f40c069a2a1bc2d630b3631db00e6557d0279d248a328ba546404c2b5d359571&quot;,
     &quot;source_version&quot;: &quot;https://arxiv.org/abs/2408.05147v2&quot;,
