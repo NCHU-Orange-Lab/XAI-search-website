@@ -2,41 +2,57 @@
   &quot;id&quot;: &quot;2603.15919&quot;,
   &quot;title&quot;: &quot;Sparse but Not Simpler: Pruning Makes a Vision Transformer&#x27;s Weights More Modular, but Not Its Computation&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2603.15919&quot;,
-  &quot;status&quot;: &quot;待規則裁定&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
   &quot;source_note&quot;: &quot;&quot;,
   &quot;review&quot;: {
     &quot;id&quot;: &quot;2603.15919&quot;,
-    &quot;status&quot;: &quot;rule_pending&quot;,
-    &quot;component&quot;: &quot;IMPACT 五層級可解釋性評測與 FT-Dense 微調對照；可跨模型比較的 class circuit 萃取（matched fidelity）；以 circuit 還原剪枝權重的驗證實驗。&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;IMPACT 五層級可解釋性評測、FT-Dense 微調對照、matched fidelity 的 class circuit 萃取、依 circuit 還原剪枝權重的驗證方法，以及既有 Wanda 與 magnitude pruning 的比較設定。&quot;,
     &quot;components&quot;: [
       {
-        &quot;input&quot;: &quot;DeiT-III B/16 與 DeiT-B 的權重及 ImageNet 輸入激活。&quot;,
-        &quot;output&quot;: &quot;依 pruning score 移除每個 output row 中分數最小的權重，達 70% 或 90% sparsity。&quot;,
-        &quot;model&quot;: &quot;影像模態 vision transformer（DeiT-III B/16、DeiT-B）。&quot;,
-        &quot;timing&quot;: &quot;部署前一次剪枝，之後以 CE 或 KD recovery finetuning。&quot;,
-        &quot;verified&quot;: &quot;§3.1（L256–275）與表 3（L637–648）。Wanda 70% (CE) top-1 80.4，Dense 83.7，Wanda 90% (CE) 61.5。&quot;,
-        &quot;missing&quot;: &quot;沿用既有方法作分析對象，未報效率改善；是否構成合格 loop 待裁定。&quot;
+        &quot;input&quot;: &quot;預訓練 DeiT-III B/16 與 DeiT-B 的權重。Wanda 另使用 ImageNet 校準影像的輸入激活，magnitude pruning 僅使用權重絕對值。&quot;,
+        &quot;output&quot;: &quot;依 pruning score 將每個 output row 中最低分的一定比例權重歸零，建立不同 sparsity 的比較模型，主要比較 70% 與 90% sparsity。&quot;,
+        &quot;model&quot;: &quot;影像模態的 DeiT-III B/16 與 DeiT-B，作用於 linear layers 的權重。&quot;,
+        &quot;timing&quot;: &quot;預訓練完成後剪枝。主要比較模型在固定 pruning mask 下進行 CE recovery，Wanda 另有 KD recovery。權重還原驗證另用未經 recovery 的 one-shot 70% 剪枝模型。&quot;,
+        &quot;verified&quot;: &quot;arXiv v3 §3.1、表 3、附錄 A–B、表 8（L256–275、L637–648、L1006–1017、L1103–1107）。DeiT-III 在 50,000 張 ImageNet 驗證影像上的 top-1 accuracy，Dense 為 83.7%，FT-Dense 為 81.6%。CE recovery 下，Wanda 70% 與 90% 分別為 80.4% 與 61.5%，magnitude 70% 與 90% 分別為 80.3% 與 55.2%。表 3 的 Wanda 70% 與 90% KD recovery 分別為 81.4% 與 62.6%。附錄表 24 說明 magnitude 90% 僅用於類別損害分析。&quot;,
+        &quot;missing&quot;: &quot;依個案裁定 #171 與 G11，這些既有剪枝方法僅建立分析對象。本文未提出或改良剪枝讀數及控制策略，亦未量測剪枝效率改善。&quot;
       },
       {
-        &quot;input&quot;: &quot;dense 模型的 class circuit 與一次剪枝 70% 未 recovery 的模型。&quot;,
-        &quot;output&quot;: &quot;把 circuit 內被剪掉的權重還原為 dense 值，量測類別 log-probability 損失的回復比例。&quot;,
-        &quot;model&quot;: &quot;DeiT-III B/16（另於 DeiT-B 重複）。&quot;,
-        &quot;timing&quot;: &quot;剪枝後的分析實驗。&quot;,
-        &quot;verified&quot;: &quot;§3.4、§4.4、圖 3（L375–398、L544–564）。own circuit 回復 93%（Wanda）與 81%（magnitude），其他 circuit 或隨機節點至多 42%。&quot;,
-        &quot;missing&quot;: &quot;原文目的為驗證 circuit，屬 pure diagnosis，缺以改進模型為目的的決定。&quot;
+        &quot;input&quot;: &quot;各模型的內部節點激活、完整模型對指定類別的 class-vs-rest 決策，以及 ImageNet 類別影像與其他類別影像。&quot;,
+        &quot;output&quot;: &quot;以 surrogate gradient 學習各節點的 binary mask，使用 mean ablation 與 LayerNorm clamp，按 mask logit 排序後，以 Cohen’s κ 配對各模型的 fidelity，取得可比較的 class circuit 大小及 shared core。&quot;,
+        &quot;model&quot;: &quot;DeiT-III B/16 與 DeiT-B，各模型包含 74,160 個候選節點。DeiT-III 比較 100 個類別，DeiT-B 比較其中 20 個類別。&quot;,
+        &quot;timing&quot;: &quot;各比較模型建立後，逐類別訓練解釋用 mask，再於驗證影像上比較 circuit。&quot;,
+        &quot;verified&quot;: &quot;arXiv v3 §3.3、§4.2、表 2、附錄 K（L293–374、L457–480、L524–533、L1508–1543）。訓練所得 circuit 與原模型的決策一致率為 89.4–90.2%，同尺寸 random circuit 至多為 67.9%。表 2 配對 fidelity 後，Dense 平均使用 15.0% 的節點。相較 Dense，Wanda 70%（KD）、70%（CE）、90%（KD）、90%（CE）的 circuit 分別增加 0.57、0.75、0.84、0.72 個百分點，各組 95% 區間均高於零。&quot;,
+        &quot;missing&quot;: &quot;mask 用於重現原模型決策及比較解釋忠實度，未作為獨立部署的分類模型或後續控制策略。依 G02、G10 屬解釋工具與忠實度評測。&quot;
       },
       {
-        &quot;input&quot;: &quot;Dense、FT-Dense 與剪枝模型。&quot;,
-        &quot;output&quot;: &quot;權重 modularity、神經元與 SAE 特徵選擇性、circuit 大小與共享程度、attribution map 的量測。&quot;,
-        &quot;model&quot;: &quot;DeiT-III B/16、DeiT-B。&quot;,
-        &quot;timing&quot;: &quot;模型訓練與剪枝完成後評估。&quot;,
-        &quot;verified&quot;: &quot;表 1、表 2（L505–533）。&quot;,
-        &quot;missing&quot;: &quot;評測元件，無讀數驅動的介入。&quot;
+        &quot;input&quot;: &quot;Dense 模型在 matched fidelity 修剪前的 trained class circuit，以及 one-shot 70% Wanda 或 magnitude pruning 後、未經 recovery 的模型。&quot;,
+        &quot;output&quot;: &quot;還原輸入及輸出節點均位於指定 circuit 內的部分遭剪除權重，量測各類別 mean log-probability 降幅的回復比例，並與其他類別 circuit、random nodes、score-matched weights 及類別專屬重要度分數比較。&quot;,
+        &quot;model&quot;: &quot;DeiT-III B/16，另於 DeiT-B 重複驗證。直接作用於 transformer blocks 的 linear weights，不含 classifier。&quot;,
+        &quot;timing&quot;: &quot;剪枝後的診斷實驗。每個類別各自還原並評估，其他權重維持剪枝狀態。&quot;,
+        &quot;verified&quot;: &quot;arXiv v3 §3.4、§4.4、圖 3、附錄 K–L、表 22（L375–398、L544–572、L604–606、L1557–1593、L1601–1611）。DeiT-III 的 100 個類別先加總 mean log-probability 降幅再計算回復比例，own circuit 對 Wanda 與 magnitude 分別回復 93% 與 81%，其他類別 circuit、random nodes 或 score-matched 對照至多 42%。附錄 L 的分層等預算比較中，own circuit 分別回復 94% 與 81%，對照為 8% 與 6%。Wanda 的平均類別 top-1 accuracy 從 70% 回升至 84%。表 22 重新抽樣的同預算比較中，own circuit 分別回復 95% 與 82%，最佳類別專屬分數為 65% 與 66%。&quot;,
+        &quot;missing&quot;: &quot;§3.4 明示此實驗用於驗證 circuit 能否定位剪枝損害。雖量到類別準確率回復，仍屬 G10 的 circuit 忠實度檢驗，未將驗證結果用於後續剪枝決策或交付模型的改進。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Dense、FT-Dense 與剪枝模型的權重圖、MLP units、BatchTopK SAE 特徵、class circuit、transformer attribution maps，以及 ImageNet 影像。&quot;,
+        &quot;output&quot;: &quot;IMPACT 五層級評測，包括 modularity gap、discriminability、label entropy、circuit 大小與共享程度、deletion 與 insertion AUC，以及相對 random maps 的差異。&quot;,
+        &quot;model&quot;: &quot;DeiT-III B/16 與 DeiT-B。神經元及 SAE 主要量測 block 11，attribution 評測使用 2,000 張驗證影像。&quot;,
+        &quot;timing&quot;: &quot;模型訓練、剪枝與 recovery 完成後，以 Dense 和 FT-Dense 分離原始模型、微調及剪枝的影響。&quot;,
+        &quot;verified&quot;: &quot;arXiv v3 §3.2、§3.5、§4.1–4.2、§4.6、表 1–2、圖 5、附錄 J、R（L276–289、L402–456、L505–533、L695–741、L1416–1433、L1753–1765）。表 1 中 Dense、FT-Dense、Wanda 70%（CE）、Wanda 90%（CE）的 modularity gap 依序為 0.27、0.27、0.54、1.03，神經元 discriminability 為 0.853、0.773、0.791、0.774，deletion gain over random 為 0.18、0.18、0.14、0.01。圖 5 的 70% sparsity 比較中，14 組指標有 10 組的微調效果量絕對值至少與剪枝相同。Wanda 70%（CE）相對 FT-Dense 的跨層級變化未呈現可辨識的相關性，最大 |ρ| 為 0.15。&quot;,
+        &quot;missing&quot;: &quot;五層級讀數僅供模型比較。SAE 建構、神經元評分與 attribution 的 insertion／deletion 均未驅動改善受評估模型的介入。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;100 個 ImageNet 類別共 5,000 張驗證影像的 MLP hidden units CLS-token 激活及類別標籤。&quot;,
+        &quot;output&quot;: &quot;按單一節點 AUROC 排序，在前 k 個節點上擬合 logistic-regression probe，估計解碼類別所需的節點數量。&quot;,
+        &quot;model&quot;: &quot;DeiT-III 的 Dense、FT-Dense、Wanda 與 magnitude 剪枝模型，分別評估 blocks 1–6 與 blocks 7–11。&quot;,
+        &quot;timing&quot;: &quot;剪枝及 recovery 完成後，將影像隨機對半切分，在一半排序及擬合，在另一半評估，再交換切分。&quot;,
+        &quot;verified&quot;: &quot;arXiv v3 附錄 D、圖 8（L1272–1282、L1295–1302）。早期 blocks 只用一個節點時，Wanda 70% 與 magnitude 70% 的 probe AUROC 分別為 0.766 與 0.759，FT-Dense 為 0.782。使用八個節點時，原文報告 0.880 對 0.884。作者未發現剪枝至 70% 使類別資訊分散到更多節點的證據。&quot;,
+        &quot;missing&quot;: &quot;probe 僅用於檢驗類別資訊的分布，未依 probe 結果改變分類模型、剪枝策略或交付預測。&quot;
       }
     ],
-    &quot;gap&quot;: &quot;Wanda／magnitude 剪枝是沿用的既有方法，作為分析對象；circuit 讀數只用於驗證，未用於改進模型。是否將分析論文中沿用的讀數驅動剪枝記為正式列待使用者裁定。&quot;,
+    &quot;gap&quot;: &quot;既有剪枝方法僅用於建立分析對象。IMPACT 的讀數用於比較模型與驗證解釋忠實度，未形成以改善模型或控制交付預測為目的的決策與介入。未報剪枝效率改善或以 IMPACT 讀數改良剪枝策略的主要實驗。&quot;,
     &quot;missing&quot;: [
       &quot;pi&quot;,
       &quot;scope&quot;
@@ -44,13 +60,33 @@
     &quot;mapping&quot;: [
       {
         &quot;target&quot;: &quot;R1/read.10&quot;,
-        &quot;relation&quot;: &quot;操作相符&quot;,
-        &quot;reason&quot;: &quot;§3.1 Wanda 依權重大小與輸入激活乘積排序，magnitude pruning 依權重大小排序，均為模型內部統計量。&quot;
+        &quot;relation&quot;: &quot;既有方法的讀數相符&quot;,
+        &quot;reason&quot;: &quot;§3.1 與附錄 A 的 Wanda 以權重絕對值乘上校準影像輸入激活的 L2 norm 打分，magnitude pruning 僅依權重絕對值排序。兩者均使用模型內部統計量，本文沿用這些方法建立比較模型。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/delete / prune&quot;,
+        &quot;relation&quot;: &quot;既有方法的操作相符&quot;,
+        &quot;reason&quot;: &quot;附錄 A 將每個 output row 中分數最低的一定比例權重歸零，並在 recovery finetuning 期間固定 pruning mask。此操作對應 mech.04，依個案裁定與 G11 不另立正式列。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.01&quot;,
+        &quot;relation&quot;: &quot;診斷元件相符&quot;,
+        &quot;reason&quot;: &quot;§3.3 與附錄 K 以 surrogate gradient 學習節點 mask，§3.5 另以 attribution patching 的梯度近似挑選 MLP units，符合梯度歸因的定義。這些讀數用於萃取與評測解釋。&quot;
       },
       {
         &quot;target&quot;: &quot;R1/read.08&quot;,
-        &quot;relation&quot;: &quot;僅驗證用途相符&quot;,
-        &quot;reason&quot;: &quot;§3.4 的 class circuit 定位決定類別所依賴的節點，還原實驗只用來驗證 circuit，屬 pure diagnosis。&quot;
+        &quot;relation&quot;: &quot;僅因果驗證用途相符&quot;,
+        &quot;reason&quot;: &quot;§3.4 與 §4.4 透過還原 circuit 內遭剪除的權重，量測各類別的損害回復程度，驗證 circuit 的因果定位能力。還原效果未再用來決定後續模型改動。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.07&quot;,
+        &quot;relation&quot;: &quot;診斷元件相符&quot;,
+        &quot;reason&quot;: &quot;§3.5 與附錄 J 使用 BatchTopK SAE 的 sparse latents，挑選各類別平均激活最高的 50 個特徵，評估其 discriminability 與 label entropy。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.05&quot;,
+        &quot;relation&quot;: &quot;僅讀數驗證用途相符&quot;,
+        &quot;reason&quot;: &quot;附錄 D 在 MLP hidden units 的 CLS-token 激活上擬合 logistic-regression probe，評估 held-out AUROC，未據此改變模型預測。&quot;
       }
     ],
     &quot;roles&quot;: [
@@ -67,19 +103,59 @@
         &quot;quote&quot;: &quot;Sparse but Not Simpler: Pruning Makes a Vision Transformer’s Weights More&quot;
       },
       {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;Modular, but Not Its Computation&quot;
+      },
+      {
         &quot;line_start&quot;: 85,
         &quot;line_end&quot;: 85,
         &quot;quote&quot;: &quot;arXiv:2603.15919v3  [cs.CV]  20 Nov 2026&quot;
       },
       {
-        &quot;line_start&quot;: 261,
-        &quot;line_end&quot;: 263,
-        &quot;quote&quot;: &quot;in each output row, the weights with the smallest product of&quot;
+        &quot;line_start&quot;: 127,
+        &quot;line_end&quot;: 127,
+        &quot;quote&quot;: &quot;IMPACT, a multi-level evaluation of interpretability&quot;
       },
       {
-        &quot;line_start&quot;: 265,
-        &quot;line_end&quot;: 265,
-        &quot;quote&quot;: &quot;each method ranks weights its pruning score&quot;
+        &quot;line_start&quot;: 259,
+        &quot;line_end&quot;: 259,
+        &quot;quote&quot;: &quot;and with FT-Dense, which receives the same cross-entropy&quot;
+      },
+      {
+        &quot;line_start&quot;: 261,
+        &quot;line_end&quot;: 261,
+        &quot;quote&quot;: &quot;B/16 [39], trained on ImageNet-1k. Wanda [37] removes,&quot;
+      },
+      {
+        &quot;line_start&quot;: 263,
+        &quot;line_end&quot;: 263,
+        &quot;quote&quot;: &quot;magnitude and input activation; magnitude pruning [24] re-&quot;
+      },
+      {
+        &quot;line_start&quot;: 1006,
+        &quot;line_end&quot;: 1006,
+        &quot;quote&quot;: &quot;Wanda scores every weight of every linear layer, including the classifier, by |Wij | ∥Xj ∥2 over the&quot;
+      },
+      {
+        &quot;line_start&quot;: 1007,
+        &quot;line_end&quot;: 1007,
+        &quot;quote&quot;: &quot;calibration images and zeroes the lowest-scoring fraction of each output row; magnitude pruning ranks by |Wij | alone.&quot;
+      },
+      {
+        &quot;line_start&quot;: 308,
+        &quot;line_end&quot;: 308,
+        &quot;quote&quot;: &quot;we follow Gao et al. [22] and learn a mask logit mi for each&quot;
+      },
+      {
+        &quot;line_start&quot;: 341,
+        &quot;line_end&quot;: 341,
+        &quot;quote&quot;: &quot;can be smaller. We measure fidelity with Cohen’s κ between&quot;
+      },
+      {
+        &quot;line_start&quot;: 375,
+        &quot;line_end&quot;: 375,
+        &quot;quote&quot;: &quot;3.4. Validating circuits by restoration&quot;
       },
       {
         &quot;line_start&quot;: 376,
@@ -87,9 +163,64 @@
         &quot;quote&quot;: &quot;To test whether pruning damages a class through its circuit,&quot;
       },
       {
+        &quot;line_start&quot;: 381,
+        &quot;line_end&quot;: 381,
+        &quot;quote&quot;: &quot;to their dense values and measuring how much of the drop&quot;
+      },
+      {
+        &quot;line_start&quot;: 392,
+        &quot;line_end&quot;: 392,
+        &quot;quote&quot;: &quot;The own-circuit, other-class and random-node condi-&quot;
+      },
+      {
+        &quot;line_start&quot;: 406,
+        &quot;line_end&quot;: 406,
+        &quot;quote&quot;: &quot;attribution-patching score |∂zc/∂hu ·(hu −¯hu)| [32], which&quot;
+      },
+      {
+        &quot;line_start&quot;: 424,
+        &quot;line_end&quot;: 424,
+        &quot;quote&quot;: &quot;model we train a BatchTopK SAE [9, 10, 28] on the CLS to-&quot;
+      },
+      {
+        &quot;line_start&quot;: 505,
+        &quot;line_end&quot;: 505,
+        &quot;quote&quot;: &quot;Pruning makes the weights more modular, but no other level becomes simpler than the dense model (DeiT-III; CE recovery).&quot;
+      },
+      {
+        &quot;line_start&quot;: 511,
+        &quot;line_end&quot;: 511,
+        &quot;quote&quot;: &quot;Weights More modular? Modularity gap (↑) 0.27 0.27 0.54 1.03&quot;
+      },
+      {
+        &quot;line_start&quot;: 529,
+        &quot;line_end&quot;: 529,
+        &quot;quote&quot;: &quot;Dense 15.0 – – 2.66 0.177 0.78→0.63&quot;
+      },
+      {
+        &quot;line_start&quot;: 531,
+        &quot;line_end&quot;: 531,
+        &quot;quote&quot;: &quot;Wanda 70% (CE) 15.8 +0.75+0.25 −0.25 31/100 2.90 0.184 0.78→0.66&quot;
+      },
+      {
         &quot;line_start&quot;: 547,
         &quot;line_end&quot;: 547,
         &quot;quote&quot;: &quot;93% (Wanda) and 81% (magnitude) of the drop in class log-&quot;
+      },
+      {
+        &quot;line_start&quot;: 556,
+        &quot;line_end&quot;: 556,
+        &quot;quote&quot;: &quot;at most 42% of the damage, and so does the score-matched&quot;
+      },
+      {
+        &quot;line_start&quot;: 642,
+        &quot;line_end&quot;: 642,
+        &quot;quote&quot;: &quot;Dense 83.7 0.00 0.78 76&quot;
+      },
+      {
+        &quot;line_start&quot;: 643,
+        &quot;line_end&quot;: 643,
+        &quot;quote&quot;: &quot;FT-Dense 81.6 0.75 0.89 74&quot;
       },
       {
         &quot;line_start&quot;: 645,
@@ -97,16 +228,56 @@
         &quot;quote&quot;: &quot;Wanda 70% (CE) 80.4 0.72 0.86 50&quot;
       },
       {
-        &quot;line_start&quot;: 16,
-        &quot;line_end&quot;: 17,
-        &quot;quote&quot;: &quot;Pruning makes the weights&quot;
+        &quot;line_start&quot;: 646,
+        &quot;line_end&quot;: 646,
+        &quot;quote&quot;: &quot;Magnitude 70% (CE) 80.3 0.72 0.86 50&quot;
+      },
+      {
+        &quot;line_start&quot;: 648,
+        &quot;line_end&quot;: 648,
+        &quot;quote&quot;: &quot;Wanda 90% (CE) 61.5 1.46 0.59 2&quot;
+      },
+      {
+        &quot;line_start&quot;: 699,
+        &quot;line_end&quot;: 699,
+        &quot;quote&quot;: &quot;pruning’s in 10 of 14 pairs at 70% (SAE: Wanda only). Positive:&quot;
+      },
+      {
+        &quot;line_start&quot;: 1275,
+        &quot;line_end&quot;: 1275,
+        &quot;quote&quot;: &quot;units are ranked by their single-unit AUROC on one random half of the images; a logistic-regression probe is then fitted to&quot;
+      },
+      {
+        &quot;line_start&quot;: 1510,
+        &quot;line_end&quot;: 1510,
+        &quot;quote&quot;: &quot;the backward pass the surrogate gradient&quot;
+      },
+      {
+        &quot;line_start&quot;: 1581,
+        &quot;line_end&quot;: 1581,
+        &quot;quote&quot;: &quot;After one-shot Wanda pruning to 70%, restoring the own circuit’s weights raises mean class top-1 accuracy from 70% to&quot;
+      },
+      {
+        &quot;line_start&quot;: 1582,
+        &quot;line_end&quot;: 1582,
+        &quot;quote&quot;: &quot;84%. Random node sets undo at most 22% of the damage;&quot;
+      },
+      {
+        &quot;line_start&quot;: 1590,
+        &quot;line_end&quot;: 1590,
+        &quot;quote&quot;: &quot;undoes 94% and 81% of the summed damage, the control 8% and 6%.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1723,
+        &quot;line_end&quot;: 1723,
+        &quot;quote&quot;: &quot;One-shot 70% models enter only the restoration test and the class-damage analysis, magnitude 90% only the latter.&quot;
       }
     ],
-    &quot;reason&quot;: &quot;書目題名與正文首頁一致，首頁標示 arXiv:2603.15919v3，日期 2026-11-20，符合年份門檻。本文是分析論文，以 IMPACT 比較 dense、FT-Dense 與剪枝後 DeiT-III／DeiT-B 在權重、神經元、SAE 特徵、class circuit 與 attribution map 五個層級的可解釋性量測。§3.1 以既有的 Wanda（權重大小乘輸入激活）與 magnitude pruning 依 pruning score 移除權重至 70% 或 90% sparsity，表 3 報告剪枝後 top-1。這是由權重或激活統計量驅動的剪枝，對應 read.10 與 mech.04，但剪枝是被分析的對象，論文未提出新方法，也未把可解釋性讀數用於改進模型；剪枝結果的報告只有準確率下降與 sparsity，未量效率改善。依 RULEPACK 拆列條款，分析論文依主結果表中每個（機制、R1）組合各一列，但沿用他人方法作為研究對象是否構成合格 loop，現行條文未明定，故列待裁定。§3.4 與 §4.4 的 circuit 還原實驗以 class circuit（read.08）選擇要還原的權重並量到損失回復，原文明示目的為驗證 circuit，屬收錄條件第 2 條所稱只為驗證因果的 pure diagnosis，不構成合格 loop。&quot;,
+    &quot;reason&quot;: &quot;書目題名與正文一致，書目所載首次公開年為 2026，首頁確認所讀版本為 arXiv:2603.15919v3，日期為 2026-11-20，符合年份門檻。所附資料未確認正式出版資訊。依個案裁定 #171 與 G11，本文沿用既有 Wanda 與 magnitude pruning 建立比較模型，主要研究剪枝對可解釋性的影響，未提出或改良讀數驅動的剪枝方法，也未評估剪枝效率或剪枝控制策略的效果，因此不重複收錄既有剪枝方法。§3.3–3.4、§4.4 的 class circuit 萃取與權重還原實驗用於驗證 circuit 能否定位剪枝造成的損害，附錄 L 雖另報類別準確率回復，實驗仍屬 G10 所定的 circuit 忠實度驗證。其餘神經元、SAE、probe 與 attribution map 實驗亦未將評測讀數用於改進受評估模型，依 criterion-2 列為候選。&quot;,
     &quot;source_url&quot;: &quot;https://arxiv.org/abs/2603.15919v3&quot;,
     &quot;source_sha256&quot;: &quot;65d3d66448e938e7eda91e3398f0d448c46d051b941debdc973736dae0e83670&quot;,
     &quot;source_version&quot;: &quot;https://arxiv.org/abs/2603.15919v3&quot;,
-    &quot;research_purpose&quot;: &quot;檢驗剪枝是否使 vision transformer 在各可解釋性層級變得更簡單，並以未剪枝微調模型作對照，區分剪枝與 recovery finetuning 的影響。&quot;,
+    &quot;research_purpose&quot;: &quot;檢驗訓練後的 unstructured pruning 是否使 vision transformer 的權重結構與分類決策更容易解釋，並透過 FT-Dense、matched fidelity、權重還原及隨機對照，區分剪枝、recovery finetuning、circuit 萃取方式與模型脆弱性對評測結果的影響。&quot;,
     &quot;proposals&quot;: []
   }
 }</pre></main></html>
