@@ -2,41 +2,57 @@
   &quot;id&quot;: &quot;2606.09877&quot;,
   &quot;title&quot;: &quot;Streaming Knowledge Compilation: Proactive Materiality-Scored Pinning for Time-Evolving LLM Wikis&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2606.09877&quot;,
-  &quot;status&quot;: &quot;待規則裁定&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
   &quot;source_note&quot;: &quot;&quot;,
   &quot;review&quot;: {
     &quot;id&quot;: &quot;2606.09877&quot;,
-    &quot;status&quot;: &quot;rule_pending&quot;,
-    &quot;component&quot;: &quot;Online WiCER：凍結 LLM hidden state 上的 linear probe／regression head 為串流新聞評分，依門檻與 greedy 規則在 token 預算內 pin 事實並以 decay priority queue 驅逐，再增量重編 KV-cache wiki；另含 regret 評估協定與 LLM-as-judge confound 的負結果。&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;Online WiCER 的新聞 materiality 預測、考量既有 pin 集合的 marginal regret 評分、固定 token 預算下的 greedy 選擇與衰減驅逐、增量重編 wiki KV-cache prefix，以及金融與 Wikipedia 的 QA 和 matched-pair regret 評測。&quot;,
     &quot;components&quot;: [
       {
-        &quot;input&quot;: &quot;新聞標題提示「Financial news about {ticker}: {headline}」或含現有 pin 集合的評分提示，經凍結 Llama 3.1 8B 取最後 hidden state（d=4096）。&quot;,
-        &quot;output&quot;: &quot;每篇文章的異常波動機率（classification head）或 marginal regret 估計（Ridge regression head）。&quot;,
-        &quot;model&quot;: &quot;文字模態，Llama 3.1 8B Instruct 4-bit；消融含 Gemma 3 4B、12B。&quot;,
-        &quot;timing&quot;: &quot;離線以時間切分訓練 head，串流中每個時間步為新候選評分。&quot;,
-        &quot;verified&quot;: &quot;arXiv v1 §4.2–4.3、§6.1、表 2、§7.1.5–7.1.6（L337–414、L629–643、L701–708、L872–912）。測試集 AUROC 0.728、F1 0.212；預測高波動組 5 日實現波動 2.62% 對 1.76%。&quot;,
-        &quot;missing&quot;: &quot;預測目標是外部市場標籤，是否屬合格 interpretability readout 待裁定。&quot;
+        &quot;input&quot;: &quot;Finnhub 新聞標題與股票代碼，以及由 Yahoo Finance 價格資料建立的未來 5 個交易日異常波動標籤。classification head 讀取凍結模型的 4,096 維最後 hidden state。&quot;,
+        &quot;output&quot;: &quot;classification head 產生異常波動機率，zero-shot 產生生成式機率估計，hybrid 結合兩者。hybrid 的 α 為 0.4，另以 head 分數落在 [0.3, 0.7] 的條件啟動 zero-shot 路徑。&quot;,
+        &quot;model&quot;: &quot;文字模態，4-bit Llama 3.1 8B Instruct。backbone 消融另含 Gemma 3 4B 與 Gemma 3 12B。&quot;,
+        &quot;timing&quot;: &quot;依時間切分資料離線訓練 classification head，串流推論時逐篇評分。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.2、§6.1、§7.1.1–7.1.5、§7.1.7，表 2、3、10（L337–361、L592–612、L629–667、L701–739、L753–773、L833–837、L872–896、L974–995）。表 2 的 15,020 篇測試資料中，classification head 的 AUROC 為 0.728、F1 為 0.212，hybrid 分別為 0.729、0.212，兩者最佳門檻均為 0.1。zero-shot 在門檻 0.5 下分別為 0.541、0.157。另抽取 500 篇測試文章，預測高波動組與低波動組的平均 5 日實現波動分別為 2.62% 與 1.76%。表 10 的平均延遲依序為 classification head 94.8 ms、hybrid 113.9 ms、zero-shot 456.9 ms。&quot;,
+        &quot;missing&quot;: &quot;依 G07 與個案裁定 #271，classification head 預測外部市場事件，凍結 LLM 僅提供文字特徵。zero-shot 評估外部新聞，hybrid 沿用上述訊號，均缺合格的 interpretability readout。&quot;
       },
       {
-        &quot;input&quot;: &quot;候選事實分數、現有 pin 集合、token 預算 Bpin、衰減率 λ。&quot;,
-        &quot;output&quot;: &quot;新 pin 集合及增量重編的 wiki KV-cache prefix。&quot;,
-        &quot;model&quot;: &quot;同一 Llama 的上下文（wiki 文字預填為 KV cache）。&quot;,
-        &quot;timing&quot;: &quot;每個串流時間步；每 Tr 步完整重編。&quot;,
-        &quot;verified&quot;: &quot;Algorithm 1、§4.3–4.5（L284–309、L415–453）。&quot;,
-        &quot;missing&quot;: &quot;端到端實驗所用 head 未明示。&quot;
+        &quot;input&quot;: &quot;候選新聞與既有 pin 集合共同形成的 prompt，以及由 AVR 和相關實體未來 5 日報酬率相關性建立的分析式監督目標。&quot;,
+        &quot;output&quot;: &quot;考量既有 pin 集合後，候選事實的預估 marginal regret reduction。&quot;,
+        &quot;model&quot;: &quot;凍結 Llama 3.1 8B 的最後 token hidden state，外接 Ridge regression head。§6.1.1 的實驗設定採無 sigmoid 的純量輸出。&quot;,
+        &quot;timing&quot;: &quot;離線快取各候選與 pin 集合配對的 hidden state 並擬合 regression head，方法設計在 greedy 插入後重新評估候選。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.3、§5、§6.1.1、§7.1.6，表 8–9（L362–421、L580–582、L636–643、L902–912、L926–962）。3,000 筆訓練三元組移除 134 筆缺少未來報酬資料者後剩 2,866 筆。表 8 的 α = 1,000 時 validation MSE 為 0.0110，預測平均值基線為 0.0139，R² 為 0.21。表 9 的單一合成案例中，已有兩筆同主題 NVDA 事實時分數為 0.010，空集合為 0.152。&quot;,
+        &quot;missing&quot;: &quot;監督目標取自外部市場資料，依 G07 不構成合格的內部性質 probe。表 8 驗證目標擬合程度，表 9 僅展示單一合成案例。§7.1.8 未明示該 head 是否用於端到端 QA。&quot;
       },
       {
-        &quot;input&quot;: &quot;200 筆 standing／event-driven QA 樣本，五種 wiki 策略。&quot;,
-        &quot;output&quot;: &quot;LLM-as-judge 1–5 分與相對 oracle 的累積 regret。&quot;,
-        &quot;model&quot;: &quot;Llama 3.1 8B 同時作回答者與 judge。&quot;,
-        &quot;timing&quot;: &quot;串流模擬期間逐步評估。&quot;,
-        &quot;verified&quot;: &quot;§7.1.8、表 11–12、§7.2、表 13–14（L998–1110）。金融 Online WiCER 整體 3.79，Static Wiki 3.83，No Wiki 3.90；累積 regret −20.0。Wikipedia（AER 外部訊號）Online WiCER 4.57，regret +16.0。&quot;,
-        &quot;missing&quot;: &quot;金融設定 QA 分數未優於基線，作者歸因於 judge confound。&quot;
+        &quot;input&quot;: &quot;候選事實分數、現有 pin 集合、token 預算 Bpin、門檻 τ、衰減率 λ 與重編週期 Tr。&quot;,
+        &quot;output&quot;: &quot;經門檻篩選、greedy 選擇及衰減驅逐後的 pin 集合，更新後的 wiki 文字及預填 KV-cache prefix。&quot;,
+        &quot;model&quot;: &quot;Online WiCER 的 priority queue 與 wiki 編譯流程，更新同一 Llama 3.1 8B 回答查詢時使用的上下文。&quot;,
+        &quot;timing&quot;: &quot;每個串流時間步在查詢到達前選擇事實並增量重編受影響的實體，每 Tr 步完整重編。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 Algorithm 1、§4.3–4.5、§7.1.3，表 4–5（L277–280、L284–309、L415–453、L774–782、L808–817、L838–857）。30 日模擬、100 個 pin 的預算下，表 4 的 λ = 0.10 使 material retention 為 0.333、queue precision 為 0.120，無衰減對照分別為 0.306、0.110。表 5 的每日重編與模擬期間未重編設定，material retention 分別為 0.333、0.417。&quot;,
+        &quot;missing&quot;: &quot;選擇與更新操作有明確方法及保留率對照，但驅動分數缺合格的 interpretability readout。保留率衡量事實是否留在 wiki，無法單獨證實 QA 品質改善。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;金融 QA benchmark 共 980 筆 standing queries 與 500 筆 event-driven queries，端到端實驗從中隨機抽取 200 筆，對照五種 wiki 管理策略。&quot;,
+        &quot;output&quot;: &quot;LLM-as-judge 的 1–5 分 QA 評分，以及 Oracle 分數減去 Online WiCER 分數的 matched-pair cumulative regret。&quot;,
+        &quot;model&quot;: &quot;Llama 3.1 8B 同時作為回答模型與 judge，對照 No Wiki、Static Wiki、FIFO、Online WiCER 與 Oracle。&quot;,
+        &quot;timing&quot;: &quot;串流模擬期間評估完整答案，於相同 QA 配對上累計 regret。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §6.1.1、§7.1.8，表 11–12（L613–628、L998–1066）。表 11 的整體 QA 分數為 Online WiCER 3.79 ± 1.06（N = 173）、No Wiki 3.90 ± 0.95（N = 200）、Static Wiki 3.83 ± 1.07（N = 200）、FIFO 3.70 ± 1.09（N = 173）、Oracle 3.67 ± 1.12（N = 173）。Online WiCER 的 standing 與 event-driven 分數分別為 3.83、3.71。表 12 在 173 筆 matched pairs 上的累積 regret 為 −20.0，平均每步 −0.12。作者將負值歸因於 LLM-as-judge confound。&quot;,
+        &quot;missing&quot;: &quot;依個案裁定 #270，§7.1.8 僅明示 τ = 0.5、λ = 0.1，無法由此確認使用 classification、hybrid 或 marginal regret head。整體 QA 分數低於 No Wiki 與 Static Wiki，各策略樣本數亦有差異。負 regret 無法證實事實選擇策略優於 Oracle，亦未確認相對無介入基線的改善。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Wikipedia 於 2024–2025 年間的 25 個實體編輯紀錄，以預設 7 日窗口的編輯次數除以跨實體平均值形成 AER，並擷取高 AER 修訂新增的事實。&quot;,
+        &quot;output&quot;: &quot;以 AER 選擇的 wiki 事實、更新後的上下文、QA 評分及相對 Oracle 的累積 regret。&quot;,
+        &quot;model&quot;: &quot;Wikipedia 編輯統計搭配 Online WiCER，使用 Llama 3.1 8B 進行事實擷取與 QA 評測。&quot;,
+        &quot;timing&quot;: &quot;依串流編輯紀錄計算 AER，在 AER &gt; 2 的窗口擷取候選事實，更新 wiki 後進行 QA 及 matched-pair 評測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §6.2、§7.2、§8，表 13–14（L668–697、L1070–1110、L1158–1163）。表 13 的整體 QA 分數為 Online WiCER 4.57 ± 0.74（N = 119）、No Wiki 3.80 ± 1.11（N = 185）、Static Wiki 4.14 ± 1.08（N = 185），FIFO 與 Oracle 均為 4.74 ± 0.60（N = 232）。表 14 在 119 筆 matched pairs 上的累積 regret 為 +16.0，平均每步 +0.13。&quot;,
+        &quot;missing&quot;: &quot;AER 完全取自外部編輯紀錄，未讀取模型內部狀態。雖然 Online WiCER 的整體 QA 分數高於 No Wiki 與 Static Wiki，各策略涵蓋的樣本數不同，且 FIFO 與 Oracle 的整體分數均更高。缺合格的 interpretability readout。&quot;
       }
     ],
-    &quot;gap&quot;: &quot;需使用者裁定以外部標籤（未來波動）訓練、把 LLM 當 feature extractor 的 probe 是否構成合格 readout；端到端實驗未明示驅動 pin 的是哪一個 head，且 QA 分數未顯示相對基線的改善。&quot;,
+    &quot;gap&quot;: &quot;金融與 Wikipedia 設定均缺合格的 interpretability readout。金融端到端實驗另缺實際預測頭與 QA 結果的明確對應，且未證實相對 No Wiki 或 Static Wiki 的改善。Wikipedia 雖有相對這兩項基線的分數提升，決策依據仍為外部編輯統計。&quot;,
     &quot;missing&quot;: [
       &quot;R&quot;,
       &quot;E&quot;
@@ -44,23 +60,23 @@
     &quot;mapping&quot;: [
       {
         &quot;target&quot;: &quot;R1/read.05&quot;,
-        &quot;relation&quot;: &quot;形式相符、資格待裁定&quot;,
-        &quot;reason&quot;: &quot;§4.2 在凍結 Llama 3.1 8B 最後 hidden state 上以 BCE 訓練 linear probe，預測文章是否造成異常波動；預測目標是外部市場標籤。&quot;
+        &quot;relation&quot;: &quot;形式相近，讀數資格不符&quot;,
+        &quot;reason&quot;: &quot;§4.2 的 classification head 與 §4.3 的 regression head 均使用凍結 LLM 的 hidden state，但監督目標分別為外部市場異常波動及由市場資料計算的 marginal regret。依 G07 與個案裁定 #271，此類外部下游任務預測頭不構成合格的 interpretability readout。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/threshold gate&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;Algorithm 1 以候選分數是否達到 τ 決定是否加入 priority queue。§7.1.7 另以 classification head 分數區間決定是否呼叫 zero-shot 路徑。&quot;
       },
       {
         &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
         &quot;relation&quot;: &quot;操作相符&quot;,
-        &quot;reason&quot;: &quot;Algorithm 1 以分數門檻 τ 入列，§4.3 以 greedy arg max 在 token 預算內挑選 pin。&quot;
+        &quot;reason&quot;: &quot;§4.3–4.4 在 token 預算內依 marginal regret 分數進行 greedy 選擇，並依衰減後的優先順序移除低順位事實。&quot;
       },
       {
         &quot;target&quot;: &quot;M2/input / context&quot;,
         &quot;relation&quot;: &quot;操作相符&quot;,
-        &quot;reason&quot;: &quot;pin 的事實寫入 wiki 文字並重編為 KV-cache prefix，作為同一 LLM 回答查詢時的上下文。&quot;
-      },
-      {
-        &quot;target&quot;: &quot;criterion-1&quot;,
-        &quot;relation&quot;: &quot;Wikipedia 設定相符&quot;,
-        &quot;reason&quot;: &quot;§6.2 的 AER 由外部編輯次數計算，不讀模型內部。&quot;
+        &quot;reason&quot;: &quot;§4.5 將選出的事實加入 wiki 文字，再編譯為預填的 KV-cache prefix，於查詢時提供上下文。&quot;
       }
     ],
     &quot;roles&quot;: [
@@ -73,19 +89,59 @@
     ],
     &quot;evidence&quot;: [
       {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Streaming Knowledge Compilation: Proactive&quot;
+      },
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;Materiality-Scored Pinning for Time-Evolving LLM&quot;
+      },
+      {
         &quot;line_start&quot;: 47,
         &quot;line_end&quot;: 47,
         &quot;quote&quot;: &quot;arXiv:2606.09877v1  [cs.LG]  3 Jun 2026&quot;
       },
       {
-        &quot;line_start&quot;: 345,
-        &quot;line_end&quot;: 346,
-        &quot;quote&quot;: &quot;We attach a lightweight classification head (linear projection&quot;
+        &quot;line_start&quot;: 277,
+        &quot;line_end&quot;: 277,
+        &quot;quote&quot;: &quot;Crucially, queries do not drive the pinning decisions.&quot;
       },
       {
-        &quot;line_start&quot;: 349,
+        &quot;line_start&quot;: 295,
+        &quot;line_end&quot;: 295,
+        &quot;quote&quot;: &quot;if sc ≥ τ then&quot;
+      },
+      {
+        &quot;line_start&quot;: 302,
+        &quot;line_end&quot;: 302,
+        &quot;quote&quot;: &quot;Wt ← INCREMENTALCOMPILE(Wt−1, ∆Pt)&quot;
+      },
+      {
+        &quot;line_start&quot;: 346,
+        &quot;line_end&quot;: 346,
+        &quot;quote&quot;: &quot;to the last hidden state of the frozen Llama 3.1 8B backbone.&quot;
+      },
+      {
+        &quot;line_start&quot;: 347,
+        &quot;line_end&quot;: 347,
+        &quot;quote&quot;: &quot;on historical (news, volatility label) pairs with binary cross-entropy loss&quot;
+      },
+      {
+        &quot;line_start&quot;: 350,
         &quot;line_end&quot;: 350,
         &quot;quote&quot;: &quot;the LLM is used purely as a feature extractor&quot;
+      },
+      {
+        &quot;line_start&quot;: 356,
+        &quot;line_end&quot;: 356,
+        &quot;quote&quot;: &quot;s(k, n) = α · szs(k, n) + (1 − α) · shead(k, n)&quot;
+      },
+      {
+        &quot;line_start&quot;: 376,
+        &quot;line_end&quot;: 376,
+        &quot;quote&quot;: &quot;is the Pearson correlation between the 5-day forward return series of the candidate’s&quot;
       },
       {
         &quot;line_start&quot;: 402,
@@ -93,14 +149,49 @@
         &quot;quote&quot;: &quot;The frozen LLM produces a hidden state h[SCORE] ∈ Rd for the final [SCORE] token.&quot;
       },
       {
+        &quot;line_start&quot;: 409,
+        &quot;line_end&quot;: 409,
+        &quot;quote&quot;: &quot;triples constructed analytically from the existing price&quot;
+      },
+      {
         &quot;line_start&quot;: 415,
         &quot;line_end&quot;: 415,
         &quot;quote&quot;: &quot;Greedy pin selection. At each time step, instead of pushing all candidates above threshold τ into&quot;
       },
       {
+        &quot;line_start&quot;: 431,
+        &quot;line_end&quot;: 431,
+        &quot;quote&quot;: &quot;evicts the lowest-priority pins until the budget constraint is satisfied.&quot;
+      },
+      {
         &quot;line_start&quot;: 451,
         &quot;line_end&quot;: 451,
-        &quot;quote&quot;: &quot;wiki section; (5) the resulting text is stored as a pre-filled KV-cache prefix for O(1) context injection&quot;
+        &quot;quote&quot;: &quot;the resulting text is stored as a pre-filled KV-cache prefix for O(1) context injection&quot;
+      },
+      {
+        &quot;line_start&quot;: 637,
+        &quot;line_end&quot;: 637,
+        &quot;quote&quot;: &quot;dimensional last hidden state to a scalar output (no sigmoid)&quot;
+      },
+      {
+        &quot;line_start&quot;: 639,
+        &quot;line_end&quot;: 639,
+        &quot;quote&quot;: &quot;Fit via Ridge regression (α = 1,000, selected by validation MSE sweep)&quot;
+      },
+      {
+        &quot;line_start&quot;: 682,
+        &quot;line_end&quot;: 682,
+        &quot;quote&quot;: &quot;where EditVelocity(k, t, w) is the edit count for entity k in the w-day trailing window (default w = 7)&quot;
+      },
+      {
+        &quot;line_start&quot;: 703,
+        &quot;line_end&quot;: 703,
+        &quot;quote&quot;: &quot;Scorer τ ∗ F1 Precision Recall AUROC Accuracy&quot;
+      },
+      {
+        &quot;line_start&quot;: 706,
+        &quot;line_end&quot;: 706,
+        &quot;quote&quot;: &quot;LLM zero-shot 0.5 0.157 0.092 0.556 0.541 0.572&quot;
       },
       {
         &quot;line_start&quot;: 707,
@@ -108,14 +199,64 @@
         &quot;quote&quot;: &quot;Classification head 0.1 0.212 0.130 0.583 0.728 0.688&quot;
       },
       {
+        &quot;line_start&quot;: 708,
+        &quot;line_end&quot;: 708,
+        &quot;quote&quot;: &quot;Hybrid (α = 0.4) 0.1 0.212 0.130 0.583 0.729 0.688&quot;
+      },
+      {
+        &quot;line_start&quot;: 778,
+        &quot;line_end&quot;: 778,
+        &quot;quote&quot;: &quot;λ = 0.00 (no decay) 0.306 0.110&quot;
+      },
+      {
+        &quot;line_start&quot;: 780,
+        &quot;line_end&quot;: 780,
+        &quot;quote&quot;: &quot;λ = 0.10 (default) 0.333 0.120&quot;
+      },
+      {
+        &quot;line_start&quot;: 876,
+        &quot;line_end&quot;: 876,
+        &quot;quote&quot;: &quot;of 2.62%, compared to 1.76% for the 338 predicted low-volatility articles—a 1.49× volatility ratio.&quot;
+      },
+      {
+        &quot;line_start&quot;: 926,
+        &quot;line_end&quot;: 926,
+        &quot;quote&quot;: &quot;Table 8: Ridge regression sweep for marginal regret head. Predict-mean baseline MSE = 0.0139.&quot;
+      },
+      {
+        &quot;line_start&quot;: 927,
+        &quot;line_end&quot;: 927,
+        &quot;quote&quot;: &quot;Best at α = 1,000 (val MSE = 0.0110, R2 = 0.21).&quot;
+      },
+      {
+        &quot;line_start&quot;: 985,
+        &quot;line_end&quot;: 985,
+        &quot;quote&quot;: &quot;Classification head 94.8 138.6 10.55 37,992 76.0×&quot;
+      },
+      {
+        &quot;line_start&quot;: 986,
+        &quot;line_end&quot;: 986,
+        &quot;quote&quot;: &quot;Zero-shot 456.9 530.3 2.19 7,879 15.8×&quot;
+      },
+      {
+        &quot;line_start&quot;: 987,
+        &quot;line_end&quot;: 987,
+        &quot;quote&quot;: &quot;Hybrid (α = 0.4) 113.9 205.1 8.78 31,607 63.2×&quot;
+      },
+      {
         &quot;line_start&quot;: 1009,
         &quot;line_end&quot;: 1009,
         &quot;quote&quot;: &quot;FIFO (all articles pinned, oldest evicted), Online WiCER (τ ∗=0.5, λ=0.1), and&quot;
       },
       {
-        &quot;line_start&quot;: 1025,
-        &quot;line_end&quot;: 1025,
-        &quot;quote&quot;: &quot;Online WiCER 3.83 ± 1.04 3.71 ± 1.08 3.79 ± 1.06 173&quot;
+        &quot;line_start&quot;: 1022,
+        &quot;line_end&quot;: 1022,
+        &quot;quote&quot;: &quot;Strategy Standing Qbg t Event Qvol t Overall N&quot;
+      },
+      {
+        &quot;line_start&quot;: 1023,
+        &quot;line_end&quot;: 1023,
+        &quot;quote&quot;: &quot;No Wiki (direct LLM) 3.87 ± 0.95 3.97 ± 0.94 3.90 ± 0.95 200&quot;
       },
       {
         &quot;line_start&quot;: 1024,
@@ -123,21 +264,71 @@
         &quot;quote&quot;: &quot;Static Wiki (baseline) 3.83 ± 1.07 3.83 ± 1.07 3.83 ± 1.07 200&quot;
       },
       {
+        &quot;line_start&quot;: 1025,
+        &quot;line_end&quot;: 1025,
+        &quot;quote&quot;: &quot;Online WiCER 3.83 ± 1.04 3.71 ± 1.08 3.79 ± 1.06 173&quot;
+      },
+      {
+        &quot;line_start&quot;: 1026,
+        &quot;line_end&quot;: 1026,
+        &quot;quote&quot;: &quot;FIFO (recency only) 3.79 ± 1.09 3.56 ± 1.09 3.70 ± 1.09 173&quot;
+      },
+      {
+        &quot;line_start&quot;: 1027,
+        &quot;line_end&quot;: 1027,
+        &quot;quote&quot;: &quot;Oracle (GT labels) 3.80 ± 1.07 3.45 ± 1.16 3.67 ± 1.12 173&quot;
+      },
+      {
+        &quot;line_start&quot;: 1045,
+        &quot;line_end&quot;: 1045,
+        &quot;quote&quot;: &quot;Total cumulative regret = −20.0; mean per-step regret = −0.12.&quot;
+      },
+      {
         &quot;line_start&quot;: 1057,
         &quot;line_end&quot;: 1057,
         &quot;quote&quot;: &quot;This sign reversal is diagnostic of the LLM-as-judge confound&quot;
       },
       {
-        &quot;line_start&quot;: 681,
-        &quot;line_end&quot;: 681,
-        &quot;quote&quot;: &quot;AER(k, t) = EditVelocity(k, t, w) EditVelocity(t, w)&quot;
+        &quot;line_start&quot;: 1091,
+        &quot;line_end&quot;: 1091,
+        &quot;quote&quot;: &quot;No Wiki (direct LLM) 3.78 ± 1.10 3.81 ± 1.12 3.80 ± 1.11 185&quot;
+      },
+      {
+        &quot;line_start&quot;: 1092,
+        &quot;line_end&quot;: 1092,
+        &quot;quote&quot;: &quot;Static Wiki (baseline) 3.36 ± 1.16 4.64 ± 0.64 4.14 ± 1.08 185&quot;
+      },
+      {
+        &quot;line_start&quot;: 1093,
+        &quot;line_end&quot;: 1093,
+        &quot;quote&quot;: &quot;Online WiCER (AER) 3.67 ± 1.11 4.62 ± 0.68 4.57 ± 0.74 119&quot;
+      },
+      {
+        &quot;line_start&quot;: 1094,
+        &quot;line_end&quot;: 1094,
+        &quot;quote&quot;: &quot;FIFO (recency only) 3.50 ± 1.26 4.77 ± 0.53 4.74 ± 0.60 232&quot;
+      },
+      {
+        &quot;line_start&quot;: 1095,
+        &quot;line_end&quot;: 1095,
+        &quot;quote&quot;: &quot;Oracle (GT labels) 3.50 ± 1.26 4.77 ± 0.53 4.74 ± 0.60 232&quot;
+      },
+      {
+        &quot;line_start&quot;: 1109,
+        &quot;line_end&quot;: 1109,
+        &quot;quote&quot;: &quot;Finance Abnormal volatility (AVR) 173 −20.0 −0.12&quot;
+      },
+      {
+        &quot;line_start&quot;: 1110,
+        &quot;line_end&quot;: 1110,
+        &quot;quote&quot;: &quot;Wikipedia Abnormal edit ratio (AER) 119 +16.0 +0.13&quot;
       }
     ],
-    &quot;reason&quot;: &quot;書目題名與正文首頁一致，首頁標示 arXiv:2606.09877v1、2026-06-03，符合年份門檻；正式出版資訊未見。金融設定以凍結 Llama 3.1 8B 最後 hidden state 上的 linear probe（作者自稱 linear probe）預測新聞是否造成異常股價波動，§4.3 另以同一 backbone 的 last-token hidden state 加 linear regression head 估計 marginal regret；Algorithm 1 以分數門檻與 greedy 選擇決定哪些事實 pin 進 wiki，wiki 以 KV-cache prefix 注入同一 Llama 回答查詢。形式上可對照 read.05 → selection → input／context。待裁定處：(1) probe 預測的是文件的外部世界性質（未來股價波動），作者明言 LLM 只作 feature extractor，此類以外部標籤訓練的任務預測頭是否算 interpretability readout，現行條文未明示；(2) §7.1.8 端到端設定 Online WiCER 的 τ*=0.5 與表 2 的 head 最佳門檻 0.1 不同，原文未寫明端到端用的是 classification head、hybrid 或 marginal regret head；表 11 中 Online WiCER 的 QA 分數低於 No Wiki 與 Static Wiki，作者把 regret −20.0 歸因於 LLM-as-judge confound。Wikipedia 設定的 AER 是外部編輯次數統計，不是模型內部讀數，對應 criterion-1。&quot;,
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。arXiv:2606.09877v1 首次公開於 2026-06-03，符合年份門檻，原文未載正式出版資訊。依個案裁定 #270、#271 及 G07、G10，整篇列為 candidate，排除代號為 criterion-1。金融設定以凍結 Llama 3.1 8B 作為 feature extractor，classification head 預測外部市場的未來異常股價波動，marginal regret regression head 的監督目標也來自外部價格與報酬率資料，均不符合 read.05 的 interpretability readout 定義。zero-shot 與 hybrid 設定亦未提供合格的內部診斷訊號。Wikipedia 設定的 AER 取自外部編輯次數。§7.1.8 未明示端到端 Online WiCER 採用哪個預測頭，表 11 的整體 QA 分數為 3.79，低於 No Wiki 的 3.90 與 Static Wiki 的 3.83，無法確認改善。表 12 的負 regret 亦由作者歸因於 LLM-as-judge confound。保留串流評分、事實選擇、wiki 更新與評測元件。&quot;,
     &quot;source_url&quot;: &quot;https://arxiv.org/abs/2606.09877v1&quot;,
     &quot;source_sha256&quot;: &quot;6709f60df33aee00b91b2cdf58d90bc763b3145faec4a8b9ad4d5061a9d71cfd&quot;,
     &quot;source_version&quot;: &quot;https://arxiv.org/abs/2606.09877v1&quot;,
-    &quot;research_purpose&quot;: &quot;在文件串流與固定 token 預算下維護預先編譯的 LLM wiki，以 materiality 訊號主動挑選要 pin 的事實，並以相對 oracle 的 regret 評估。&quot;,
+    &quot;research_purpose&quot;: &quot;在文件持續更新、未來查詢尚不可知且 token 預算固定的條件下，利用領域特定的 materiality 訊號主動選擇與更新 LLM wiki 的事實，評估知識維護品質、運算成本及相對於 offline oracle 的累積 regret。&quot;,
     &quot;proposals&quot;: []
   }
 }</pre></main></html>
