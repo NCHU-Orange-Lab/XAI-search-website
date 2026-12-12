@@ -2,8 +2,292 @@
   &quot;id&quot;: &quot;2610.30215&quot;,
   &quot;title&quot;: &quot;AI Mindmeld: A Latent Interconnect Protocol&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.30215&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.30215&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;以 supervised ridge probes 選取 specialist 表徵、以任務 AUROC 選定 LLM 寫入層、獨立訓練的 latent connectors、多層 residual stream 寫入，以及跨任務與跨模型組合評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;六個既有 specialist 的逐層內部表徵、性質標籤及蛋白質相關的額外標籤。&quot;,
+        &quot;output&quot;: &quot;各層與組合表徵的 ridge probe 表現，以及人工選定的單層或組合表徵。&quot;,
+        &quot;model&quot;: &quot;凍結的 MIMIC、ESM-C、PGLM、MoLFormer、Uni-Mol2 與 ChemFM。&quot;,
+        &quot;timing&quot;: &quot;connector 對齊前離線評估，選定結果供三個 LLM 共用。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1、表 1、附錄 A.1、A.4.1、圖 15–16（L444–467、L1629–1633、L1763–1776、L1797–1800、L1821–1824）確認以五折 ridge probes 比較候選表示，結果實際引導人工選擇。各 specialist 的評測任務子集不同，曲線主要支持同一 specialist 內的比較。&quot;,
+        &quot;missing&quot;: &quot;依 G05，這些既有外部模型未為本方法訓練或微調，也未證實為原 LLM 內建的模態 encoder。另訓 probe 無法使其成為合格的同系統讀數來源。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;選定的 specialist embeddings 與凍結 LLM 處理文字時取得的 name-token states。&quot;,
+        &quot;output&quot;: &quot;逐層 ridge regression 映射及其初始化參數。&quot;,
+        &quot;model&quot;: &quot;Gemma 3 4B、Gemma 3 12B、Kimi K2.6 及其各自的 specialist connectors。&quot;,
+        &quot;timing&quot;: &quot;Align 階段，位於寫入位置選擇及回答任務訓練之前。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2.2、§3.2、附錄 A.4.3–A.4.4、圖 17（L314–318、L502–507、L1832–1852、L1866–1868）確認以 LLM 內部狀態作為 regression target。附錄以相同的 9,017 個擬合物件及 200 個保留物件比較參考狀態，name-state 目標的注入任務表現優於兩種 description-state 目標。&quot;,
+        &quot;missing&quot;: &quot;依 G07／S07，LLM 內部狀態只作為學得映射的回歸目標。部署時未重新取得該參考狀態作為獨立決策訊號。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;逐層試做單次寫入後，在五項診斷問題上的任務 AUROC，以及 LLM 自身參考狀態的對照曲線。&quot;,
+        &quot;output&quot;: &quot;各領域與 LLM 共用的寫入層配置，以及後續可訓練的初始 mixing weights。&quot;,
+        &quot;model&quot;: &quot;三個凍結 LLM 與獨立 connector。&quot;,
+        &quot;timing&quot;: &quot;Select 階段，完成對齊後、主要任務訓練前。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2、表 2、附錄 A.4.5、圖 18（L508–517、L601–607、L1869–1879、L1883–1884、L1908–1914）確認作者依逐層任務表現曲線選定六個寫入位置，並以任務 AUROC 初始化混合係數。附錄 B.1（L1966–1969）說明掃描物件取自訓練池，與最終評測族群分開。&quot;,
+        &quot;missing&quot;: &quot;依 T22，逐一試做正式寫入並按任務輸出指標選取位置屬超參數掃描。未提供獨立的內部因果歸因或其他合格讀數驅動位置選擇。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;外部 specialist 表徵、固定的寫入配置、指定 slot 的 residual state，以及回答任務監督。&quot;,
+        &quot;output&quot;: &quot;獨立訓練的 connector 及其在 LLM 內部產生的多層表徵寫入。&quot;,
+        &quot;model&quot;: &quot;主要設定為單一 token 的 affine connector，另評估多 token 的 linear、cross-attention、MLP 與 transformer 介面。&quot;,
+        &quot;timing&quot;: &quot;訓練時只更新 connector。推論時依已保存的配置在指定位置套用映射。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2.1–2.3、§4.5、式（1）、圖 11–12、附錄 A.5–A.6（L287–301、L325–342、L1155–1182、L1186–1196、L1915–1928、L1952–1960）。圖 11 顯示兩個領域中，單一 token 寫入六層均優於參數量相同的六個輸入 token。圖 12 的 ESM-C 6B 與 Kimi K2.6 組合中，已訓練與未見任務的平均 AUROC 約為單 token linear 0.89、四 token linear 0.90、四 token MLP 或 transformer 0.92。&quot;,
+        &quot;missing&quot;: &quot;原始表徵經任務訓練的映射產生寫入，缺少獨立的 interpretability readout。式（1）的固定正規化與學得混合係數依 G06、G07 不足以建立合格讀數。圖 11–12 比較介面設計，未驗證獨立讀數的決策效果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Swiss-Prot 與 ChEBI 的保留物件、已訓練及未見問題，以及完成對齊與完成任務訓練的 connector。&quot;,
+        &quot;output&quot;: &quot;各任務 AUROC、跨任務泛化結果及訓練前後的表現差異。&quot;,
+        &quot;model&quot;: &quot;六種 specialist 分別搭配 Gemma 3 4B、Gemma 3 12B 與 Kimi K2.6。&quot;,
+        &quot;timing&quot;: &quot;主要評測採完成 2,000 次更新的 checkpoint，另以前置對齊完成時的版本作對照。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.1–4.2、圖 5–7、附錄 B.1–B.4（L698–714、L763–795、L832–838、L1982–1987、L2014–2023、L2031–2035）。Kimi K2.6 在未見物件的已訓練任務上，三個蛋白質 connector 的平均 AUROC 範圍為 0.92–0.93，三個小分子 connector 為 0.87–0.93。機會基準為 0.5。相較僅完成對齊與選層的版本，任務訓練改善所展示的蛋白質任務，卻使多數未見小分子任務退步。&quot;,
+        &quot;missing&quot;: &quot;已驗證完整 connector 的任務表現及部分負結果，未建立合格讀數的介入效果。附錄 B.3.1 說明選層診斷可能接觸保留問題的標籤，因此 zero-shot 結果不能解讀為整個建構程序從未接觸相關資訊。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;獨立訓練的單一或多個 connector、同一物件的重複來源對照，以及跨領域配對評測資料。&quot;,
+        &quot;output&quot;: &quot;同領域組合的平均 AUROC 與跨領域的 relation ordering 分數。&quot;,
+        &quot;model&quot;: &quot;三個 LLM 的單一與組合 connector，另含 Kimi K2.6 的大型 specialist 與四 token MLP 組合。&quot;,
+        &quot;timing&quot;: &quot;推論評測時組合既有 connector，未進行聯合訓練。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.3、圖 8、附錄 B.5–B.6、圖 19（L845–853、L907–915、L932–936、L2036–2042、L2055–2061、L2065–2080）。三種來源合併後，Gemma 3 4B 在兩組任務均低於所有單一 connector，Kimi K2.6 則均高於各單一 connector。另行預先指定的組合效益檢定未達標。圖 8c 的 Rhea ordering 機會基準為 0.5，Kimi 單 token linear 在未見及熟悉小分子組約為 0.57、0.59，大型 specialist 搭配四 token MLP 為 0.75、0.80。&quot;,
+        &quot;missing&quot;: &quot;各 slot 依預先指定的 connector 組合運作，未由合格內部讀數動態決定組合。跨領域比較同時更換 specialist 規模與 connector 架構，無法單獨歸因於其中一項。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;原始 latent embedding、模型生成的名稱、資料庫提供的名稱，以及直接回答與先推理再回答的條件。&quot;,
+        &quot;output&quot;: &quot;任務 AUROC、同名群組內的 concordance，以及資訊損失的對照結果。&quot;,
+        &quot;model&quot;: &quot;三個 LLM 與蛋白質 connectors。&quot;,
+        &quot;timing&quot;: &quot;主要方法完成後的推論診斷與資訊保留對照。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.4、圖 9–10、附錄 B.7（L1063–1084、L1107–1127、L2081–2096）。三個 LLM 在 latent 輸入下先推理的平均 AUROC 均下降。Kimi K2.6 使用真實名稱且不注入 latent 的獨立對照則增加 0.03。將 embedding 換成模型生成的名稱後，三個 LLM 的平均 AUROC 均下降。相同資料庫名稱的群組內，名稱對照依定義為 0.5，embedding 在兩項測試中均高於 0.5。&quot;,
+        &quot;missing&quot;: &quot;名稱替換用於檢查資訊是否能由名稱解釋，屬 G10 的診斷對照。未驗證依中間推理診斷結果選擇或修正後續回答的控制方法。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;相同凍結 specialist embeddings，以及具任務標籤的 logistic regression 對照。&quot;,
+        &quot;output&quot;: &quot;LLM connector 與 supervised linear probe 的任務表現比較。&quot;,
+        &quot;model&quot;: &quot;Kimi K2.6 四 token MLP connector、ESM-C 6B、ChemFM 3B 與獨立 linear probes。&quot;,
+        &quot;timing&quot;: &quot;主要模型訓練完成後的基準比較。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.5、圖 13–14（L1212–1222、L1249–1263）。兩個領域的已訓練任務中，connector 表現與 supervised logistic regression 相當。未見蛋白質任務的平均 AUROC 為 connector 0.88、supervised probe 0.96。作者明示兩者取得的監督資訊不同。&quot;,
+        &quot;missing&quot;: &quot;此處的 supervised probes 是獨立基準，未用於決定受評估 LLM 的介入，亦不能作為合格讀數驅動控制的因果驗證。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;已驗證 connector 寫入後的任務表現，但 specialist probes 的來源不符合 G05。LLM 內部參考狀態只用於擬合映射，寫入層與初始混合係數則由任務輸出掃描決定。缺少同一設定下合格讀數實際決定寫入內容、位置、強度或觸發時機的連結。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;scope&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.05&quot;,
+        &quot;relation&quot;: &quot;讀數形式相符，模型範圍不符&quot;,
+        &quot;reason&quot;: &quot;附錄 A.4.1 使用有標籤的 ridge probes 比較 specialist 各層表徵，並據以選定表 1 的表示方式。受讀模型為現成外部 specialist，未為本方法重新訓練或微調，依 G05 不納入正式讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;部分相近，未形成獨立決策訊號&quot;,
+        &quot;reason&quot;: &quot;附錄 A.4.3 擷取凍結 LLM 的 name-token states 作為映射擬合目標。式（1）的 residual norm 用於固定正規化及維持原有尺度。前者受 S07 限制，後者依 G06 不構成獨立診斷。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;選擇操作相符&quot;,
+        &quot;reason&quot;: &quot;作者依 specialist probe 表現選取來源表徵，另按逐層注入的任務 AUROC 選取 LLM 寫入位置。兩項選擇分別受 G05 與 T22 限制。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/initialization&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;對齊所得映射及各層初始 mixing weights 用於後續 connector 訓練，但其來源分別是 regression 擬合與任務表現掃描。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/affine map / adapter / flow&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§2.1 的 connector 將 specialist embedding 映射至 LLM 的 residual stream，並在指定 slot 混合。完整方法有實際寫入及任務效果，仍缺合格的讀數驅動決策。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;AI Mindmeld: A Latent Interconnect Protocol&quot;
+      },
+      {
+        &quot;line_start&quot;: 45,
+        &quot;line_end&quot;: 45,
+        &quot;quote&quot;: &quot;arXiv:2610.30215v1  [cs.LG]  21 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 240,
+        &quot;line_end&quot;: 240,
+        &quot;quote&quot;: &quot;connectors are learned independently against a shared frozen LLM, using affine&quot;
+      },
+      {
+        &quot;line_start&quot;: 292,
+        &quot;line_end&quot;: 292,
+        &quot;quote&quot;: &quot;the projected vector is mixed with the slot’s&quot;
+      },
+      {
+        &quot;line_start&quot;: 296,
+        &quot;line_end&quot;: 296,
+        &quot;quote&quot;: &quot;the mixing weights at all selected layers are learned during the training stage.&quot;
+      },
+      {
+        &quot;line_start&quot;: 447,
+        &quot;line_end&quot;: 447,
+        &quot;quote&quot;: &quot;For each specialist, we inspect read layer performance using property probes and, for proteins,&quot;
+      },
+      {
+        &quot;line_start&quot;: 449,
+        &quot;line_end&quot;: 449,
+        &quot;quote&quot;: &quot;their concatenation when it improves performance on at least one task.&quot;
+      },
+      {
+        &quot;line_start&quot;: 503,
+        &quot;line_end&quot;: 503,
+        &quot;quote&quot;: &quot;We fit ridge maps from the selected specialist representations to LLM&quot;
+      },
+      {
+        &quot;line_start&quot;: 509,
+        &quot;line_end&quot;: 509,
+        &quot;quote&quot;: &quot;Mean task AUROC gives a profile across injection layers for each connector;&quot;
+      },
+      {
+        &quot;line_start&quot;: 512,
+        &quot;line_end&quot;: 512,
+        &quot;quote&quot;: &quot;maxima, we select layers spanning the LLM’s depth and use the resulting schedule for all specialists&quot;
+      },
+      {
+        &quot;line_start&quot;: 514,
+        &quot;line_end&quot;: 514,
+        &quot;quote&quot;: &quot;At every selected injection layer, each connector’s mixing weight is initialized from its mean task&quot;
+      },
+      {
+        &quot;line_start&quot;: 706,
+        &quot;line_end&quot;: 706,
+        &quot;quote&quot;: &quot;0.92 to 0.93, with similar performance across connectors&quot;
+      },
+      {
+        &quot;line_start&quot;: 708,
+        &quot;line_end&quot;: 708,
+        &quot;quote&quot;: &quot;three molecule connectors achieve mean AUROCs of 0.87–0.93 across trained tasks&quot;
+      },
+      {
+        &quot;line_start&quot;: 836,
+        &quot;line_end&quot;: 836,
+        &quot;quote&quot;: &quot;Performance declines on most unseen molecule tasks&quot;
+      },
+      {
+        &quot;line_start&quot;: 850,
+        &quot;line_end&quot;: 850,
+        &quot;quote&quot;: &quot;4B, the combination performs worse than every individual connector on both trained and unseen&quot;
+      },
+      {
+        &quot;line_start&quot;: 853,
+        &quot;line_end&quot;: 853,
+        &quot;quote&quot;: &quot;mean AUROC over every individual connector on both task groups.&quot;
+      },
+      {
+        &quot;line_start&quot;: 934,
+        &quot;line_end&quot;: 934,
+        &quot;quote&quot;: &quot;approximately 0.57 with unseen molecules and 0.59 with familiar molecules.&quot;
+      },
+      {
+        &quot;line_start&quot;: 936,
+        &quot;line_end&quot;: 936,
+        &quot;quote&quot;: &quot;0.75 and 0.80, respectively, showing the potential of LIP beyond single token linear injections.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1066,
+        &quot;line_end&quot;: 1066,
+        &quot;quote&quot;: &quot;reduces protein-property prediction performance for all three LLMs.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1116,
+        &quot;line_end&quot;: 1116,
+        &quot;quote&quot;: &quot;same downstream questions. This replacement reduces mean task AUROC for all three LLMs&quot;
+      },
+      {
+        &quot;line_start&quot;: 1171,
+        &quot;line_end&quot;: 1171,
+        &quot;quote&quot;: &quot;layer but remain below one token at six layers.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1179,
+        &quot;line_end&quot;: 1179,
+        &quot;quote&quot;: &quot;approximately 0.89 for the single-token connector to 0.90 with four-token linear maps and 0.92&quot;
+      },
+      {
+        &quot;line_start&quot;: 1263,
+        &quot;line_end&quot;: 1263,
+        &quot;quote&quot;: &quot;tasks, mean zero-shot AUROC is 0.88, compared with 0.96 for the supervised probe.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1631,
+        &quot;line_end&quot;: 1631,
+        &quot;quote&quot;: &quot;trained weights are frozen, and specialist embeddings are extracted before connector fitting.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1765,
+        &quot;line_end&quot;: 1765,
+        &quot;quote&quot;: &quot;Before alignment, ridge probes compare specialist layers using property labels and five cluster-&quot;
+      },
+      {
+        &quot;line_start&quot;: 1769,
+        &quot;line_end&quot;: 1769,
+        &quot;quote&quot;: &quot;leading to the human-selected representations in Table 1 and those used in the scaling experiments.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1842,
+        &quot;line_end&quot;: 1842,
+        &quot;quote&quot;: &quot;Ridge maps fit centered reference states from standardized specialist representations, with the&quot;
+      },
+      {
+        &quot;line_start&quot;: 1870,
+        &quot;line_end&quot;: 1870,
+        &quot;quote&quot;: &quot;Each ridge prediction is injected separately at each LLM layer.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1917,
+        &quot;line_end&quot;: 1917,
+        &quot;quote&quot;: &quot;Only the connector’s affine maps, biases, input constant and mixing weights are trained.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1960,
+        &quot;line_end&quot;: 1960,
+        &quot;quote&quot;: &quot;All inference backends apply the same recorded writes at the specified slots and layers.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1983,
+        &quot;line_end&quot;: 1983,
+        &quot;quote&quot;: &quot;position, with AUROC computed against task labels.&quot;
+      },
+      {
+        &quot;line_start&quot;: 2021,
+        &quot;line_end&quot;: 2021,
+        &quot;quote&quot;: &quot;and write-selection diagnostics can also expose labels for questions withheld from connector task&quot;
+      },
+      {
+        &quot;line_start&quot;: 2061,
+        &quot;line_end&quot;: 2061,
+        &quot;quote&quot;: &quot;criterion was not met.&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。arXiv:2610.30215v1 首次公開於 2026-10-21，符合年份門檻。首頁另署 September 2026，未見正式出版資訊。LIP 確實改寫凍結 LLM 的 residual stream，並有下游任務評測，但主要設定缺少符合規則的 interpretability readout。§3.1 與附錄 A.4.1 的 ridge probes 實際引導 specialist 表徵選擇，但讀取的是既有外部凍結模型，依 G05 不屬合格的同系統讀數。§3.2 與附錄 A.4.5 的 LLM 寫入層選擇及 mixing weight 初始化依據是逐層試做介入所得的任務 AUROC，依 T22 屬設定掃描。LLM 自身的 name-token states 用作 ridge regression 對齊目標，依 G07／S07 不構成獨立控制讀數。推論期的 affine、MLP、cross-attention 與 transformer connectors 均未另以合格讀數決定介入，固定的 norm-preserving mixing 亦符合 G06 的常規算子界線。§4.4 的名稱替換屬資訊保留對照。依排除優先順序記 criterion-1。表徵選擇、跨模型寫入介面及完整評測對照具有重用價值，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.30215v1&quot;,
+    &quot;source_sha256&quot;: &quot;a15cac70cee9d7baa6df58a2f219a790bc1a58d915e9f157fba98bd95bb92f54&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2610.30215v1&quot;,
+    &quot;research_purpose&quot;: &quot;研究凍結的科學 specialist 與共享 LLM 能否透過獨立訓練的 latent connectors 直接交換表徵，並評估這種介面對未見物件、未見問題、同領域資訊整合及跨領域推論的泛化能力與限制。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

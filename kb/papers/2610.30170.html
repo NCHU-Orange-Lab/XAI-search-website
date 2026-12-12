@@ -2,8 +2,361 @@
   &quot;id&quot;: &quot;2610.30170&quot;,
   &quot;title&quot;: &quot;Accelerating Wildfire Hazard Mapping Across Canada with an AI Surrogate Modelling Framework&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.30170&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.30170&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;多來源 multi-task U-Net surrogate、區域尺度的預測與效率 benchmark、專家設計的 counterfactual sensitivity analysis、BurnP3+ 對照驗證、區域 Recalibration、Zone Alignment 及跨情境 fine-tuning 評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;加拿大 54 個區域的 100 m 空間資料、區域表格特徵及 BurnP3+ 模擬產生的三項參考輸出。按區域切分為 44 個訓練區域、5 個驗證區域及 5 個測試區域，過濾後分別有 15,422、2,146、1,736 個 patches。&quot;,
+        &quot;output&quot;: &quot;同時預測 burn probability（BP）、mean fire intensity（FI）與 mean rate of spread（ROS）的空間分布圖。&quot;,
+        &quot;model&quot;: &quot;多來源 multi-task U-Net，結合空間 raster 與表格資料。比較 Spatial、Spatial + Weather、Spatial + Weather + Fire Size 三種設定，以及 Mean Baseline 和 XGBoost。&quot;,
+        &quot;timing&quot;: &quot;訓練及離線測試。依 validation set 的 CCC 選擇 checkpoint。&quot;,
+        &quot;verified&quot;: &quot;arXiv v3 §3–5、圖 1、表 1、附錄 A、B、D（L129–133、L242–251、L330–344、L383–407、L433–466、L500–529、L1277–1284、L1343–1354、L1543–1551、L1597–1608）。表 1 的區域測試結果為三個 random seeds 的平均值與標準差。完整模型的 BP、FI、ROS CCC 分別為 0.85 ± 0.01、0.79 ± 0.00、0.72 ± 0.00，Spatial 模型為 0.67 ± 0.03、0.76 ± 0.01、0.69 ± 0.01，XGBoost 為 0.33 ± 0.01、0.61 ± 0.00、0.51 ± 0.00。原文將小於 0.01 的標準差記為 0.00。原始資料採限制存取。&quot;,
+        &quot;missing&quot;: &quot;FBP 衍生特徵與共同訓練的 embedding 屬輸入表示及一般模型運算。任務 loss、checkpoint 選擇與特徵組合未使用獨立的 interpretability readout。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Region 16 的 BurnP3+ 模擬基準及同區域已訓練 surrogate 的推論流程。&quot;,
+        &quot;output&quot;: &quot;Inference 時間、end-to-end 時間、記憶體用量及相對 BurnP3+ 的加速倍數。&quot;,
+        &quot;model&quot;: &quot;BurnP3+ 與 multi-task U-Net surrogate，分別比較 CPU、L40S GPU 和 MacBook MPS 執行環境。&quot;,
+        &quot;timing&quot;: &quot;模型訓練完成後進行效率測試，surrogate 各設定執行 10 次。&quot;,
+        &quot;verified&quot;: &quot;arXiv v3 §5、表 2（L480–497、L530–553）。BurnP3+ 基準使用 32 個 CPU cores，執行時間為 38.9 小時（140,040 秒），記憶體為 100.8 GB。surrogate 使用 4 個 CPU cores 時，純推論為 138.6 ± 0.7 秒，end-to-end 為 173.6 ± 2.2 秒，記憶體為 13 GB，約為基準的 13%，表列加速約 806.50×。L40S GPU 與 MacBook MPS 的 end-to-end 時間分別為 40.8 ± 0.2 秒及 93.9 ± 2.5 秒，表列加速約 3,432.35× 及 1,491.21×。比較採不同硬體配置，且限單一代表區域。&quot;,
+        &quot;missing&quot;: &quot;效率來自模型替代及 batched inference，沒有由內部讀數決定的計算配置、剪枝或動態推論介入。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;測試區域的 surrogate 與 BurnP3+ 最終 BP、FI 預測圖。&quot;,
+        &quot;output&quot;: &quot;13 級 hazard classification、容許相鄰級距的 accuracy，以及高危害區域 IoU。&quot;,
+        &quot;model&quot;: &quot;multi-task U-Net 的下游 hazard mapping 評測，以 BurnP3+ 衍生的 hazard classes 為參考。&quot;,
+        &quot;timing&quot;: &quot;推論完成後，以固定規則產生危害分級並進行離線比較。&quot;,
+        &quot;verified&quot;: &quot;arXiv v3 §5、表 3、附錄 F、圖 10（L554–578、L592–598、L1649–1692、L1849–1850）。Exact 13-Class Accuracy 為 0.476 ± 0.008，Within-1 Bin Accuracy 為 0.873 ± 0.004，Within-2 Bin Accuracy 為 0.970 ± 0.001，高危害區域（第 10–13 級）合併 IoU 為 0.850 ± 0.002。附錄 F 另指出最高危害第 13 級單獨計算的 IoU 為 0，反映模型低估極端值。&quot;,
+        &quot;missing&quot;: &quot;分級只依兩項最終預測及固定的外部規則計算。原文未驗證任何內部讀數驅動的模型修正，亦未量測由讀數促成的實際決策處置。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Region 16 的原始輸入與四組專家設定的 counterfactual scenarios，涵蓋兩組燃料情境、天氣情境及氣候變遷情境。&quot;,
+        &quot;output&quot;: &quot;各模型相對自身 baseline 的 BP、FI、ROS 變化圖與區域平均百分比變化，以及有模擬對照時的 CCC、Spearman correlation 和 NMAE。&quot;,
+        &quot;model&quot;: &quot;完整版 multi-task U-Net surrogate。兩組燃料情境另有 BurnP3+ 模擬對照，天氣與氣候變遷情境只有 surrogate sensitivity analysis。&quot;,
+        &quot;timing&quot;: &quot;推論期事先設定輸入情境，完成預測後比較各自的 counterfactual-minus-baseline 結果。&quot;,
+        &quot;verified&quot;: &quot;arXiv v3 §6、圖 3–7、表 4（L599–630、L651–658、L671–719、L733–746、L769–777、L788–809）。兩組燃料情境的三項區域平均預測均呈下降，與 BurnP3+ 方向一致。第一組的 BP、FI、ROS 變化圖 CCC 分別為 0.826、0.834、0.725，第二組為 0.848、0.812、0.679，兩組均以 ROS 的一致性較弱。天氣與氣候變遷情境的反應符合作者對整體趨勢的預期，但沒有 BurnP3+ 對照。訓練目標與本節模擬對照使用不同版本的 BurnP3+，作者指出版本差異可能影響結果。&quot;,
+        &quot;missing&quot;: &quot;情境與介入範圍來自外部設定。模型輸出差異只用於驗證 OOD response，未形成逐元素歸因或讀數驅動的後續選擇、修正及再評估。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Region 16 的補充局部情境、原始 baseline 以及兩個模型的空間預測。&quot;,
+        &quot;output&quot;: &quot;區域平均反應、signed change maps 與局部及全區一致性指標。&quot;,
+        &quot;model&quot;: &quot;multi-task U-Net surrogate 與 BurnP3+。&quot;,
+        &quot;timing&quot;: &quot;附錄補充的 counterfactual 評測，於推論後比較兩個模型的情境反應。&quot;,
+        &quot;verified&quot;: &quot;arXiv v3 附錄 H、圖 11–13（L1776–1833、L1859–1860、L1869–1871）。BP、FI、ROS 變化圖的全區 CCC 分別為 0.865、0.871、0.811，Spearman correlation 分別為 0.263、0.125、0.133。作者指出局部反應的一致性高於全區排名一致性。&quot;,
+        &quot;missing&quot;: &quot;補充情境依外部模擬結果指定，缺少模型內部讀數及依讀數決定的後續寫入。依 T12 亦屬附錄補充。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;獨立 Northwest Territories 區域研究的 Scenario A、區域 ground-truth normalization statistics，以及資料提供者辨識的 fire-weather-zone 設定差異。&quot;,
+        &quot;output&quot;: &quot;Recalibration 後的參考目標尺度及 Zone Alignment 後的區域輸入，並量測各階段的預測一致性。&quot;,
+        &quot;model&quot;: &quot;全國訓練的 Spatial + Weather U-Net，附錄 I 另測 Spatial + Weather + Fire Size U-Net。&quot;,
+        &quot;timing&quot;: &quot;跨研究 zero-shot 評測及人工區域校準階段，先調整參考目標的 normalization，再進行輸入對齊。&quot;,
+        &quot;verified&quot;: &quot;arXiv v3 §7、表 5、附錄 I 表 15（L864–899、L1035–1053、L1075–1078、L1923–1928、L2039–2048）。表 5 的 Scenario A 中，BP Normalized MAE 由 Base 的 4.620 ± 0.891 降至 Recalibration 的 0.500 ± 0.057，再降至 Zone Alignment 的 0.335 ± 0.071。CCC 依序為 0.076 ± 0.021、0.366 ± 0.064、0.708 ± 0.093。Recalibration 前後的 Spearman 均為 0.616 ± 0.044，Zone Alignment 後為 0.890 ± 0.004。表 15 加入 Fire Size 的模型，BP Normalized MAE 依序為 2.605 ± 1.108、0.666 ± 0.111、0.652 ± 0.122，改善幅度不同。&quot;,
+        &quot;missing&quot;: &quot;Recalibration 使用區域真值統計，原文描述直接改變 ground-truth targets 的 normalization。Zone Alignment 由專家與資料提供者辨識外部設定差異後執行。兩者均缺乏合格模型內部讀數驅動決策的證據。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Scenario A 的 116 筆區域訓練樣本，以及保留供測試的 Scenarios B、C、D。&quot;,
+        &quot;output&quot;: &quot;fine-tuning 前後的 BP、FI、ROS 預測與跨情境遷移指標。&quot;,
+        &quot;model&quot;: &quot;表 5 的 Spatial + Weather U-Net，附錄 I 表 15 的 Spatial + Weather + Fire Size U-Net。&quot;,
+        &quot;timing&quot;: &quot;區域適應訓練採 20 epochs，約 15 分鐘，之後在其他三個情境比較 Base 與 Fine-tuning。&quot;,
+        &quot;verified&quot;: &quot;arXiv v3 §7、表 5、附錄 I 表 15（L900–912、L919–975、L1054–1078、L2049–2073）。表 5 的 BP Normalized MAE 在 Scenario B 由 5.115 ± 0.982 降至 0.278 ± 0.011，Scenario C 由 3.812 ± 0.908 降至 0.302 ± 0.010，Scenario D 由 3.862 ± 0.900 降至 0.284 ± 0.009。FI 則有負面結果，Scenario C 的 Normalized MAE 由 0.364 ± 0.026 增至 0.402 ± 0.043，CCC 由 0.692 ± 0.036 降至 0.635 ± 0.068。表 15 的 Scenario B 中，加入 Fire Size 的模型之 BP Normalized MAE 由 2.967 ± 1.189 降至 0.273 ± 0.023，完整 AUC-IoU 由 0.515 ± 0.022 升至 0.732 ± 0.005。兩表皆報三個 random seeds 的平均值與標準差。&quot;,
+        &quot;missing&quot;: &quot;fine-tuning 的訓練資料及程序事先指定，沿用全國模型的訓練設定。未依合格內部讀數選擇樣本、更新位置、loss 權重或停止時機。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;相同任務下的 weather encoding、single-task 與 multi-task、不同 backbone，以及 iROS-features 與 One-Hot Encoding 的替代設計。&quot;,
+        &quot;output&quot;: &quot;架構與特徵表示的效能對照，以及 multi-task learning 的負遷移結果。&quot;,
+        &quot;model&quot;: &quot;U-Net、ResNet、Swin-UNet，以及不同 weather encoder 和 fuel encoding 的 U-Net 變體。&quot;,
+        &quot;timing&quot;: &quot;附錄中的離線架構、輸入表示與訓練設定消融。&quot;,
+        &quot;verified&quot;: &quot;arXiv v3 附錄 G、表 11–14（L1693–1739、L1851–1866、L1916–1922、L1958–2009、L2021–2029）。表 12 的 BP CCC 由 Single-task 的 0.783 升至 Multi-task 的 0.847，FI CCC 則由 0.814 降至 0.788，ROS CCC 由 0.747 降至 0.717。表 11 的 BP CCC 在 Spatial Weather 與 Tabular Weather 分別為 0.847、0.851。表 13 使用 seed 42，FI CCC 在 U-Net、ResNet、Swin-UNet 分別為 0.7881、0.7670、0.7053。表 14 的 ROS CCC 在 iROS-features 與 One-Hot Encoding 分別為 0.7169、0.7034。&quot;,
+        &quot;missing&quot;: &quot;這些實驗比較完整架構、輸入編碼或任務設定，未依內部元件的因果貢獻選定後續介入。一般架構消融及 validation-based model selection 不符合 read.08 或其他合格讀數定義。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;已有量化的輸入介入效果、預測改善及獨立模擬對照，但缺少由合格模型內部讀數驅動介入決策的連結。Counterfactual 輸出差異停留在診斷與驗證階段，未進一步控制模型。區域校準、輸入調整及參數更新的依據均來自外部資料、專家判斷或一般任務監督。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;pi&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.01&quot;,
+        &quot;relation&quot;: &quot;部分相近，未形成合格讀數&quot;,
+        &quot;reason&quot;: &quot;§6 與附錄 H 比較輸入情境改變前後的預測，具有 perturbation sensitivity analysis 的形式。實際改動涉及整組環境條件或多個空間區域，未對個別輸入元素進行歸因並依分數決定後續寫入，依 T29 與 G10 保留為評測元件。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;不符合讀數定義&quot;,
+        &quot;reason&quot;: &quot;§7 的區域 normalization statistics 來自 ground-truth targets，Zone Alignment 依外部資料設定差異決定。§3 的 iROS 曲線則來自 FBP equations。這些訊號均非受控 U-Net 的內部統計。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/input / context&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;§6 的 counterfactual scenarios 及 §7 的 Zone Alignment 均直接修改提供給 surrogate 的輸入特徵，可對照推論期輸入介入的位置。介入選擇尚缺合格讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/other&quot;,
+        &quot;relation&quot;: &quot;操作相近&quot;,
+        &quot;reason&quot;: &quot;區域空間與表格特徵的情境替換及 Zone Alignment 可對照 mech.07 的其他輸入操作。原文沒有依模型內部讀數決定替換內容。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/loss term&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;附錄 D 明列 multi-task loss 及各項權重，使用預測與模擬真值之間的誤差、相關性及排名指標。權重依 validation set 表現調整，沒有 interpretability readout 進入 objective。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/gradient update&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§7 使用 Scenario A 的區域監督資料進行 fine-tuning，並在其他三個情境量測更新後的表現。原文未提供讀數驅動的參數選擇、梯度調整或更新決策。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Accelerating Wildfire Hazard Mapping Across Canada with an AI Surrogate&quot;
+      },
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;Modelling Framework&quot;
+      },
+      {
+        &quot;line_start&quot;: 94,
+        &quot;line_end&quot;: 94,
+        &quot;quote&quot;: &quot;arXiv:2610.30170v3  [cs.AI]  3 Nov 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 130,
+        &quot;line_end&quot;: 130,
+        &quot;quote&quot;: &quot;training, validation, and test sets (44, 5, and 5 regions, respectively).&quot;
+      },
+      {
+        &quot;line_start&quot;: 321,
+        &quot;line_end&quot;: 321,
+        &quot;quote&quot;: &quot;the AI surrogate model are three spatial output maps pro-&quot;
+      },
+      {
+        &quot;line_start&quot;: 360,
+        &quot;line_end&quot;: 360,
+        &quot;quote&quot;: &quot;We train a single, unified, multi-task deep learning surro-&quot;
+      },
+      {
+        &quot;line_start&quot;: 446,
+        &quot;line_end&quot;: 446,
+        &quot;quote&quot;: &quot;relies on the checkpoint that achieves the highest CCC on&quot;
+      },
+      {
+        &quot;line_start&quot;: 447,
+        &quot;line_end&quot;: 447,
+        &quot;quote&quot;: &quot;the validation set across BP, FI, and ROS.&quot;
+      },
+      {
+        &quot;line_start&quot;: 510,
+        &quot;line_end&quot;: 510,
+        &quot;quote&quot;: &quot;XGBoost 1.19 ± 0.02 0.47 ± 0.06 0.70 ± 0.01 0.33 ± 0.01 0.05 ± 0.01 0.59 ± 0.01&quot;
+      },
+      {
+        &quot;line_start&quot;: 513,
+        &quot;line_end&quot;: 513,
+        &quot;quote&quot;: &quot;+ Weather + Fire Size 0.35 ± 0.02 −0.14 ± 0.03 0.91 ± 0.00 0.85 ± 0.01 0.40 ± 0.04 0.75 ± 0.00&quot;
+      },
+      {
+        &quot;line_start&quot;: 530,
+        &quot;line_end&quot;: 530,
+        &quot;quote&quot;: &quot;BP3+Baseline:38.9h(140,040s)|Memory:100.8GB|32CPUs&quot;
+      },
+      {
+        &quot;line_start&quot;: 534,
+        &quot;line_end&quot;: 534,
+        &quot;quote&quot;: &quot;CPU (4 Cores) 138.6 ± 0.7 173.6 ± 2.2 13 GB (13%)&quot;
+      },
+      {
+        &quot;line_start&quot;: 538,
+        &quot;line_end&quot;: 538,
+        &quot;quote&quot;: &quot;CPU (4 Cores) ∼ 806.50×&quot;
+      },
+      {
+        &quot;line_start&quot;: 593,
+        &quot;line_end&quot;: 593,
+        &quot;quote&quot;: &quot;Exact 13-Class Accuracy 0.476 ± 0.008&quot;
+      },
+      {
+        &quot;line_start&quot;: 596,
+        &quot;line_end&quot;: 596,
+        &quot;quote&quot;: &quot;High Hazard (≥ 10) IoU 0.850 ± 0.002&quot;
+      },
+      {
+        &quot;line_start&quot;: 616,
+        &quot;line_end&quot;: 616,
+        &quot;quote&quot;: &quot;We consider four counterfactual scenarios: two fuel inter-&quot;
+      },
+      {
+        &quot;line_start&quot;: 620,
+        &quot;line_end&quot;: 620,
+        &quot;quote&quot;: &quot;predictions with the baseline predictions obtained from the&quot;
+      },
+      {
+        &quot;line_start&quot;: 623,
+        &quot;line_end&quot;: 623,
+        &quot;quote&quot;: &quot;was limited to the two fuel interventions, allowing us to&quot;
+      },
+      {
+        &quot;line_start&quot;: 628,
+        &quot;line_end&quot;: 628,
+        &quot;quote&quot;: &quot;assessed through surrogate sensitivity analysis.&quot;
+      },
+      {
+        &quot;line_start&quot;: 686,
+        &quot;line_end&quot;: 686,
+        &quot;quote&quot;: &quot;agreement between the surrogate and BurnP3+ responses,&quot;
+      },
+      {
+        &quot;line_start&quot;: 695,
+        &quot;line_end&quot;: 695,
+        &quot;quote&quot;: &quot;are (0.826, 0.924, 0.362)forBP, (0.834, 0.861, 0.323)forFI,&quot;
+      },
+      {
+        &quot;line_start&quot;: 710,
+        &quot;line_end&quot;: 710,
+        &quot;quote&quot;: &quot;are (0.848, 0.861, 0.406) for BP, (0.812, 0.822, 0.354) for&quot;
+      },
+      {
+        &quot;line_start&quot;: 788,
+        &quot;line_end&quot;: 788,
+        &quot;quote&quot;: &quot;Table 4: Aggregate counterfactual responses for region 16. Each entry gives the counterfactual-minus-baseline percentage&quot;
+      },
+      {
+        &quot;line_start&quot;: 874,
+        &quot;line_end&quot;: 874,
+        &quot;quote&quot;: &quot;address this, we re-calibrate the ground-truth targets by ap-&quot;
+      },
+      {
+        &quot;line_start&quot;: 875,
+        &quot;line_end&quot;: 875,
+        &quot;quote&quot;: &quot;plying regional rather than national normalization statistics&quot;
+      },
+      {
+        &quot;line_start&quot;: 881,
+        &quot;line_end&quot;: 881,
+        &quot;quote&quot;: &quot;Following discussions with the data providers who executed&quot;
+      },
+      {
+        &quot;line_start&quot;: 886,
+        &quot;line_end&quot;: 886,
+        &quot;quote&quot;: &quot;input features of the misaligned zone into neighboring zone&quot;
+      },
+      {
+        &quot;line_start&quot;: 908,
+        &quot;line_end&quot;: 908,
+        &quot;quote&quot;: &quot;gional training data, comprising 116 data samples, and train&quot;
+      },
+      {
+        &quot;line_start&quot;: 909,
+        &quot;line_end&quot;: 909,
+        &quot;quote&quot;: &quot;for (20) epochs using the same configuration as the national&quot;
+      },
+      {
+        &quot;line_start&quot;: 1045,
+        &quot;line_end&quot;: 1045,
+        &quot;quote&quot;: &quot;BP U-Net (Base) 4.620 ± 0.891 4.595 ± 0.895 0.616 ± 0.044 0.076 ± 0.021 0.102 ± 0.010 0.550 ± 0.015&quot;
+      },
+      {
+        &quot;line_start&quot;: 1046,
+        &quot;line_end&quot;: 1046,
+        &quot;quote&quot;: &quot;+ Recalibration 0.500 ± 0.057 −0.435 ± 0.090 0.616 ± 0.044 0.366 ± 0.064 0.102 ± 0.010 0.550 ± 0.015&quot;
+      },
+      {
+        &quot;line_start&quot;: 1047,
+        &quot;line_end&quot;: 1047,
+        &quot;quote&quot;: &quot;+ Zone Alignment 0.335 ± 0.071 −0.260 ± 0.113 0.890 ± 0.004 0.708 ± 0.093 0.266 ± 0.018 0.718 ± 0.006&quot;
+      },
+      {
+        &quot;line_start&quot;: 1055,
+        &quot;line_end&quot;: 1055,
+        &quot;quote&quot;: &quot;BP U-Net (Base) 5.115 ± 0.982 5.082 ± 0.989 0.584 ± 0.048 0.065 ± 0.019 0.052 ± 0.005 0.530 ± 0.014&quot;
+      },
+      {
+        &quot;line_start&quot;: 1056,
+        &quot;line_end&quot;: 1056,
+        &quot;quote&quot;: &quot;+ Fine-tuning 0.278 ± 0.011 0.093 ± 0.013 0.901 ± 0.002 0.873 ± 0.006 0.326 ± 0.013 0.730 ± 0.003&quot;
+      },
+      {
+        &quot;line_start&quot;: 1064,
+        &quot;line_end&quot;: 1064,
+        &quot;quote&quot;: &quot;FI U-Net (Base) 0.364 ± 0.026 −0.241 ± 0.042 0.792 ± 0.017 0.692 ± 0.036 0.220 ± 0.010 0.645 ± 0.012&quot;
+      },
+      {
+        &quot;line_start&quot;: 1065,
+        &quot;line_end&quot;: 1065,
+        &quot;quote&quot;: &quot;+ Fine-tuning 0.402 ± 0.043 −0.310 ± 0.083 0.778 ± 0.018 0.635 ± 0.068 0.209 ± 0.005 0.633 ± 0.011&quot;
+      },
+      {
+        &quot;line_start&quot;: 1076,
+        &quot;line_end&quot;: 1076,
+        &quot;quote&quot;: &quot;Intensity (FI), and Rate of Spread (ROS) on a separate regional study. U-Net model is based on Spatial + Weather input&quot;
+      },
+      {
+        &quot;line_start&quot;: 1277,
+        &quot;line_end&quot;: 1277,
+        &quot;quote&quot;: &quot;The dataset is subject to restricted access as advised by&quot;
+      },
+      {
+        &quot;line_start&quot;: 1345,
+        &quot;line_end&quot;: 1345,
+        &quot;quote&quot;: &quot;a compressed 4-dimensional embedding, trained as part of&quot;
+      },
+      {
+        &quot;line_start&quot;: 1608,
+        &quot;line_end&quot;: 1608,
+        &quot;quote&quot;: &quot;timized based on the best validation set performance.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1684,
+        &quot;line_end&quot;: 1684,
+        &quot;quote&quot;: &quot;extremelevel,however,theIoUforclass13is 0.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1735,
+        &quot;line_end&quot;: 1735,
+        &quot;quote&quot;: &quot;but introduces negative transfer for the two fire-behaviour&quot;
+      },
+      {
+        &quot;line_start&quot;: 1812,
+        &quot;line_end&quot;: 1812,
+        &quot;quote&quot;: &quot;scores (CCC, ρs, NMAE) are (0.865, 0.263, 0.586) for BP,&quot;
+      },
+      {
+        &quot;line_start&quot;: 1926,
+        &quot;line_end&quot;: 1926,
+        &quot;quote&quot;: &quot;for the Spatial + Weather + Fire Size model in Table 15.&quot;
+      },
+      {
+        &quot;line_start&quot;: 2050,
+        &quot;line_end&quot;: 2050,
+        &quot;quote&quot;: &quot;BP U-Net (Base) 2.967 ± 1.189 2.863 ± 1.250 0.522 ± 0.074 0.101 ± 0.020 0.050 ± 0.008 0.515 ± 0.022&quot;
+      },
+      {
+        &quot;line_start&quot;: 2051,
+        &quot;line_end&quot;: 2051,
+        &quot;quote&quot;: &quot;+ Fine-tuning 0.273 ± 0.023 0.076 ± 0.014 0.901 ± 0.009 0.876 ± 0.014 0.332 ± 0.007 0.732 ± 0.005&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。書目所載首次公開年為 2026，首頁確認所讀版本為 arXiv:2610.30170v3，日期為 2026-11-03，符合年份門檻。所附原文未確認正式出版資訊。§4–5 的 multi-task U-Net 使用 BurnP3+ 模擬輸出作為監督目標，依 validation set 的任務指標選擇 checkpoint、架構及 loss 權重，沒有合格的 interpretability readout。§6 與附錄 H 的 counterfactual intervention 由專家設定、外部模擬結果或既有研究決定，輸出差異用於評估敏感度及模擬一致性，未用來決定後續介入。§7 的 Recalibration 使用區域真值統計，Zone Alignment 依資料提供者辨識的外部設定差異修改輸入，fine-tuning 則使用區域監督資料，均未讀取模型內部狀態以決定介入。附錄 G 的架構與輸入編碼消融亦未形成合格 loop。依 G04、G06、G10、G11 及收錄條件第 1 條，整篇不立正式列。其 counterfactual 評測、跨研究遷移比較、區域校準與負結果具有具體重用價值，列為候選。效率提升來自以 surrogate 取代反覆模擬，B06 不構成本案排除理由。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.30170&quot;,
+    &quot;source_sha256&quot;: &quot;00ad1380bda812700c604961fb5b1bb2cc03bd34d15b4e2e3e2e36a16b521e37&quot;,
+    &quot;source_version&quot;: &quot;sha256:00ad1380bda812700c604961fb5b1bb2cc03bd34d15b4e2e3e2e36a16b521e37&quot;,
+    &quot;research_purpose&quot;: &quot;以 AI surrogate 加速加拿大野火危害地圖製作，評估模型對 BurnP3+ 模擬結果的近似程度、跨區域與跨研究的 OOD generalization、情境改變下的預測合理性，以及少量區域資料進行 fine-tuning 的效果。模型定位為模擬器的替代模型，供專家輔助判斷。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

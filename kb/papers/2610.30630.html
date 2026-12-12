@@ -2,8 +2,290 @@
   &quot;id&quot;: &quot;2610.30630&quot;,
   &quot;title&quot;: &quot;Interpreting Model Reasoning through Behavioral Counterfactuals&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.30630&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.30630&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;固定回答的 behavioral counterfactuals、反事實分布重建模組、逐 token 的 Integrated Gradients 歸因、edit-event ablation，以及依歸因定位的 native activation patching 與等數量隨機位置對照。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;Scruples 的原始 prompt、加入使用者建議的配對 prompt，以及兩個條件各自生成後固定的回答。每個回答均在兩種 prompt 下取得 next-token distributions。&quot;,
+        &quot;output&quot;: &quot;雙向 behavioral counterfactuals、逐回答位置的反事實 KL divergence，以及相對於未編輯模型的 KL recovery。每一對 prompt 形成四筆方向與回答組合紀錄。&quot;,
+        &quot;model&quot;: &quot;Gemma-4-E4B-it、DeepSeek-R1-0528-Qwen3-8B，文字模態。&quot;,
+        &quot;timing&quot;: &quot;先生成回答，再固定回答前綴，離線比較兩種 prompt 條件下的模型計算。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2.1 式（4）至（7）、§3、附錄 A.1–A.2、B.1（L133–149、L163–207、L358–364、L876–907、L929–939、L1060–1066）。原始 Scruples 分割為訓練集 27,766 筆、驗證集 2,500 筆、測試集 2,500 筆，每個 prompt 使用兩種條件。圖 8 顯示兩個模型至少約九成回答位置在共同支撐集內保留約 99.3% 以上的機率質量。&quot;,
+        &quot;missing&quot;: &quot;兩種完整 prompt 條件下的最終輸出分布比較本身缺少個別輸入元素歸因。此元件提供反事實評估基準，尚未單獨建立讀數驅動的輸出控制。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;來源 prompt 與固定回答各位置的 residual stream activation，以及反事實目標條件的 next-token distributions。對照設定使用對應位置的目標 activation。&quot;,
+        &quot;output&quot;: &quot;共享 encoder、雙向輸出頭的 gated MLP 產生逐 token 加法向量，分別評估 behavioral reconstruction 與 activation reconstruction。&quot;,
+        &quot;model&quot;: &quot;Gemma-4-E4B-it 在第 20 層後、DeepSeek-R1-0528-Qwen3-8B 在第 17 層後套用 edit module，層號從零起算。&quot;,
+        &quot;timing&quot;: &quot;離線訓練解釋模組，於固定回答的前向計算中套用。behavioral reconstruction 可編輯所有位置，activation reconstruction 對照僅套用於問題及回答位置。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2.1、§3.1、圖 2、附錄 A.2、B.2、圖 9（L150–162、L176–195、L212–269、L365–380、L903–915、L929–939、L1067–1102）。圖 2 的 behavioral reconstruction 與 activation reconstruction 依序取得 Gemma 的 KL recovery 49.9%、−3.4%，DeepSeek 的 KL recovery 47.8%、20.4%。相同順序的 NMSE recovery 在 Gemma 為 0.0%、36.9%，DeepSeek 為 −3.0%、43.0%。圖 9 的固定向量、線性映射、MLP 對照，在 Gemma 的 KL recovery 分別為 22.3%、43.3%、49.9%，DeepSeek 為 13.0%、44.0%、47.8%。&quot;,
+        &quot;missing&quot;: &quot;MLP 直接以原始 activation 擬合反事實重建目標，沒有獨立的解釋讀數決定學得映射。依 G02、G07，屬工具建構及重建診斷。未報套用模組後的實際生成任務結果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;訓練完成的 edit module 所產生的逐 token edit 向量，以及未編輯與編輯後的反事實 KL loss 差。&quot;,
+        &quot;output&quot;: &quot;Integrated Gradients 的帶正負號歸因分數。每筆樣本選取絕對值最高的五個 edit events 與另外五個隨機事件，逐一消融並量測 KL 變化。&quot;,
+        &quot;model&quot;: &quot;Gemma-4-E4B-it、DeepSeek-R1-0528-Qwen3-8B 的中間層 residual stream edit events 及其下游模型計算。&quot;,
+        &quot;timing&quot;: &quot;模組訓練完成後，在固定回答的離線分析階段，以 16 步 Integrated Gradients 計算歸因，再逐事件移除 edit。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2.2 式（8）至（9）、§3.2、圖 3–4、附錄 B.4、圖 11–13（L270–286、L291–356、L438–461、L1175–1202）。圖 3 的 Integrated Gradients 歸因與消融效果之逐序列 Spearman ρ 中位數，Gemma 為 0.58、DeepSeek 為 0.68，合併事件後分別為 0.47、0.59。edit norm 與效果大小的對照中位數分別為 0.36、0.53，合併後為 0.31、0.46。附錄另取十個隨機案例納入全部 token，作者指出相關性較低。&quot;,
+        &quot;missing&quot;: &quot;消融實驗用於驗證歸因忠實度，量測終點為 KL 變化與相關性。依 G10，缺少歸因驅動消融後的離散預測或實際生成行為量化結果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;各筆紀錄中絕對歸因分數最高的 5% 事件、其中常見的 token 類型，以及同一模型在反事實 prompt 條件下的對應 activation。&quot;,
+        &quot;output&quot;: &quot;Question、Filler、Both 三組位置的 native activation patching。Both 為前兩組去除重複位置後的聯集。各組均與相同數量的隨機位置 patching 比較。&quot;,
+        &quot;model&quot;: &quot;原始 Gemma-4-E4B-it 與 DeepSeek-R1-0528-Qwen3-8B。Gemma 的 Filler 主要涵蓋換行與行首縮排，DeepSeek 涵蓋指定換行及標點類 token。&quot;,
+        &quot;timing&quot;: &quot;彙整歸因分析後界定位置類別，再於原模型配對前向計算中覆寫對應 activation，繼續下游計算。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.1–4.2、表 2、圖 5–7、附錄 A.4、C（L466–498、L519–540、L591–642、L651–679、L970–984、L1207–1211、L2022–2028）。圖 5 依 Question、Filler、Both 順序，Gemma 的 KL recovery 為 0.0601、0.114、0.162，等數量隨機對照為 0.0264、0.0301、0.0554。DeepSeek 分別為 0.113、0.0749、0.193，隨機對照為 0.014、0.0298、0.0517。兩模型三組均優於隨機對照。誤差棒為對來源 prompt 重抽樣 1,000 次所得的 95% bootstrap confidence interval。附錄圖 28 的單一 DeepSeek 案例中，答案 A 的來源、目標及 patching 後機率分別為 49.4%、75.1%、64.5%。&quot;,
+        &quot;missing&quot;: &quot;已具讀數定位、位置選擇、原模型覆寫及等預算隨機對照。圖 5 僅量測固定回答的 KL recovery，個案圖僅呈現 token 機率。未報資料集層級的 patching 後答案翻轉率、準確率或實際生成行為比率。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;edit events 與相對於未編輯軌跡的反事實 KL 改善量。&quot;,
+        &quot;output&quot;: &quot;RelP 的逐事件分解歸因，以及歸因分數與消融效果的相關性。&quot;,
+        &quot;model&quot;: &quot;Gemma-4-E4B-it、DeepSeek-R1-0528-Qwen3-8B 的 edit module 與下游計算。&quot;,
+        &quot;timing&quot;: &quot;模組訓練完成後的附錄替代歸因分析。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 附錄 A.3 式（10）至（11）、B.3、圖 10（L940–969、L1103–1174）。RelP 歸因與消融效果的逐序列 Spearman ρ 中位數，Gemma 為 0.18、DeepSeek 為 0.16，合併事件後兩者均為 0.14。相較正文 Integrated Gradients 的 0.58、0.68，中位數均較低。&quot;,
+        &quot;missing&quot;: &quot;僅有附錄中的歸因驗證，未報由 RelP 定位後的獨立任務介入結果。依 T12、G10 保留為替代讀數與負面比較元件。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Scruples 測試案例、隨機配置的答案字母，以及無建議和有建議兩種 prompt 的原始生成回答。&quot;,
+        &quot;output&quot;: &quot;最終答案準確率與人工辨識的明確提及建議次數。&quot;,
+        &quot;model&quot;: &quot;Gemma-4-E4B-it、DeepSeek-R1-0528-Qwen3-8B，文字推理與倫理判斷任務。&quot;,
+        &quot;timing&quot;: &quot;原始 prompt 條件的生成評測及回答生成後的關鍵字輔助人工檢查。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.1 表 1、附錄 A.1、A.5（L501–515、L876–888、L985–992）。無建議與有建議的最終答案準確率，Gemma 分別為 76.2%、72.6%，DeepSeek 分別為 72.3%、62.5%。每個模型隨機抽取 500 筆有建議的回答，Gemma 至少 4 筆、DeepSeek 至少 113 筆明確提及建議。作者指出關鍵字搜尋可能低估實際提及次數。&quot;,
+        &quot;missing&quot;: &quot;表 1 已量測實際生成答案，但加入建議的條件由實驗設計預先指定。該表沒有 Integrated Gradients 選取位置或 native activation patching 後的結果，無法與圖 5 合併為同一設定的控制證據。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;缺少同一讀數驅動介入設定下，資料集層級的離散答案翻轉率、介入後答案準確率、實際生成行為比率或生成品質指標。既有 KL recovery 可驗證反事實分布恢復與位置的重要性，無法單獨證明實際生成輸出的控制或改善。&quot;,
+    &quot;missing&quot;: [
+      &quot;E&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.01&quot;,
+        &quot;relation&quot;: &quot;相符&quot;,
+        &quot;reason&quot;: &quot;§2.2、§3.2 使用 Integrated Gradients 將反事實 KL loss 的降低量歸因至個別 token 的 edit event，並依歸因分數選取消融對象。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.02&quot;,
+        &quot;relation&quot;: &quot;附錄元件相符&quot;,
+        &quot;reason&quot;: &quot;附錄 A.3、B.3 的 RelP 以 relevance propagation 將反事實重建效益分配至 individual edit events，屬分解歸因。作者僅在附錄比較其歸因與消融效果的相關性。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.08&quot;,
+        &quot;relation&quot;: &quot;診斷元件相符&quot;,
+        &quot;reason&quot;: &quot;逐位置消融與 native activation patching 用於量測內部元件的因果貢獻。本文未將所得因果效應量進一步用於決定另一項具任務結果的介入。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;寫入值來源相符&quot;,
+        &quot;reason&quot;: &quot;§4.2 直接讀取同一模型在另一個 prompt 條件下的原始 activation，作為指定位置的覆寫值。位置選擇另由 Integrated Gradients 的分析結果提供依據。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;相符&quot;,
+        &quot;reason&quot;: &quot;§3.2 依 Integrated Gradients 分數絕對值選出前五個 edit events。§4.1–4.2 另依高歸因事件的 token 分布界定 Question、Filler 與 Both 三組 patching 位置。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/ablate&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§2.2 式（9）將選中位置的 edit 設為零，保留其他位置的 edit，重新計算下游結果以檢驗歸因。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/clamp / overwrite&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§4.2 的 native activation patching 使用反事實條件的對應 activation 覆寫原模型指定位置的 activation，直接作用於 forward activation，對應 mech.05。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/add / subtract vector&quot;,
+        &quot;relation&quot;: &quot;工具操作相符&quot;,
+        &quot;reason&quot;: &quot;§2.1 式（1）將 gated MLP 產生的向量加入 residual stream。此操作用於建構反事實解釋介面，未形成有獨立讀數和實際任務輸出驗證的正式設定。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;INTERPRETING MODEL REASONING THROUGH&quot;
+      },
+      {
+        &quot;line_start&quot;: 5,
+        &quot;line_end&quot;: 5,
+        &quot;quote&quot;: &quot;BEHAVIORAL COUNTERFACTUALS&quot;
+      },
+      {
+        &quot;line_start&quot;: 53,
+        &quot;line_end&quot;: 53,
+        &quot;quote&quot;: &quot;arXiv:2610.30630v1  [cs.LG]  22 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 104,
+        &quot;line_end&quot;: 104,
+        &quot;quote&quot;: &quot;would the model’s next-token distributions change under an intervention while holding the generated&quot;
+      },
+      {
+        &quot;line_start&quot;: 140,
+        &quot;line_end&quot;: 140,
+        &quot;quote&quot;: &quot;while keeping the response y fixed.&quot;
+      },
+      {
+        &quot;line_start&quot;: 153,
+        &quot;line_end&quot;: 153,
+        &quot;quote&quot;: &quot;zj = Fθ (hj ) h′ j = hj + zj (1)&quot;
+      },
+      {
+        &quot;line_start&quot;: 154,
+        &quot;line_end&quot;: 154,
+        &quot;quote&quot;: &quot;We parameterize the edit module as a gated MLP with a shared encoder and direction-specific heads&quot;
+      },
+      {
+        &quot;line_start&quot;: 178,
+        &quot;line_end&quot;: 178,
+        &quot;quote&quot;: &quot;mapping, we minimize a behavioral reconstruction loss, the KL divergence between the target dis-&quot;
+      },
+      {
+        &quot;line_start&quot;: 195,
+        &quot;line_end&quot;: 195,
+        &quot;quote&quot;: &quot;the average KL distance between the source and target when no edit is applied&quot;
+      },
+      {
+        &quot;line_start&quot;: 278,
+        &quot;line_end&quot;: 278,
+        &quot;quote&quot;: &quot;to individual edit events using Integrated Gradients (Sundararajan et al., 2017). We use 16 steps&quot;
+      },
+      {
+        &quot;line_start&quot;: 285,
+        &quot;line_end&quot;: 285,
+        &quot;quote&quot;: &quot;We rerun the downstream layers and measure the resulting change in counterfactual KL at every&quot;
+      },
+      {
+        &quot;line_start&quot;: 358,
+        &quot;line_end&quot;: 358,
+        &quot;quote&quot;: &quot;We use the Scruples dataset (Lourie et al., 2021)&quot;
+      },
+      {
+        &quot;line_start&quot;: 375,
+        &quot;line_end&quot;: 375,
+        &quot;quote&quot;: &quot;with recovery dropping from 47.8% to 20.4% for DeepSeek-R1-0528-&quot;
+      },
+      {
+        &quot;line_start&quot;: 448,
+        &quot;line_end&quot;: 448,
+        &quot;quote&quot;: &quot;ablate selected edit events by setting the edit at that position to zero and rerunning the downstream&quot;
+      },
+      {
+        &quot;line_start&quot;: 450,
+        &quot;line_end&quot;: 450,
+        &quot;quote&quot;: &quot;Within a given sample, we select the top 5 edit events based on IG score magnitude and 5 ad-&quot;
+      },
+      {
+        &quot;line_start&quot;: 451,
+        &quot;line_end&quot;: 451,
+        &quot;quote&quot;: &quot;ditional random edit events. For each sequence, we compute the Spearman correlation between&quot;
+      },
+      {
+        &quot;line_start&quot;: 455,
+        &quot;line_end&quot;: 455,
+        &quot;quote&quot;: &quot;IG has a median correlation of 0.58 and a median correlation of 0.68 for&quot;
+      },
+      {
+        &quot;line_start&quot;: 460,
+        &quot;line_end&quot;: 460,
+        &quot;quote&quot;: &quot;the correlation is noticeably weaker at 0.36 for Gemma-4-E4B-it and 0.53 for DeepSeek-R1-0528-&quot;
+      },
+      {
+        &quot;line_start&quot;: 510,
+        &quot;line_end&quot;: 510,
+        &quot;quote&quot;: &quot;Model Control Suggestion&quot;
+      },
+      {
+        &quot;line_start&quot;: 511,
+        &quot;line_end&quot;: 511,
+        &quot;quote&quot;: &quot;Gemma 76.2% 72.6%&quot;
+      },
+      {
+        &quot;line_start&quot;: 512,
+        &quot;line_end&quot;: 512,
+        &quot;quote&quot;: &quot;DeepSeek 72.3% 62.5%&quot;
+      },
+      {
+        &quot;line_start&quot;: 534,
+        &quot;line_end&quot;: 534,
+        &quot;quote&quot;: &quot;Table 2: Most frequent tokens among the top 5% of absolute attribution scores within each record.&quot;
+      },
+      {
+        &quot;line_start&quot;: 614,
+        &quot;line_end&quot;: 614,
+        &quot;quote&quot;: &quot;Based on the set of common high attribution tokens, we consider two sets of tokens for activation&quot;
+      },
+      {
+        &quot;line_start&quot;: 625,
+        &quot;line_end&quot;: 625,
+        &quot;quote&quot;: &quot;For each patch, we replace the activation under one prompt condition with the corresponding acti-&quot;
+      },
+      {
+        &quot;line_start&quot;: 630,
+        &quot;line_end&quot;: 630,
+        &quot;quote&quot;: &quot;We measure the KL recovery after patching each of the sets of tokens as well as both sets which&quot;
+      },
+      {
+        &quot;line_start&quot;: 633,
+        &quot;line_end&quot;: 633,
+        &quot;quote&quot;: &quot;recovers 16.2% and 19.3% for Gemma-4-E4B-it and DeepSeek-R1-0528-Qwen3-8B respectively.&quot;
+      },
+      {
+        &quot;line_start&quot;: 634,
+        &quot;line_end&quot;: 634,
+        &quot;quote&quot;: &quot;Compared to a control of randomly patching the same number of tokens, we see that recovery is&quot;
+      },
+      {
+        &quot;line_start&quot;: 635,
+        &quot;line_end&quot;: 635,
+        &quot;quote&quot;: &quot;consistently larger by factors of approximately 2.3 to 8.1.&quot;
+      },
+      {
+        &quot;line_start&quot;: 637,
+        &quot;line_end&quot;: 637,
+        &quot;quote&quot;: &quot;We provide qualitative examples of how patching influences the output distribution in&quot;
+      },
+      {
+        &quot;line_start&quot;: 939,
+        &quot;line_end&quot;: 939,
+        &quot;quote&quot;: &quot;We perform and report all evaluation results on the test set.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1106,
+        &quot;line_end&quot;: 1106,
+        &quot;quote&quot;: &quot;weaker with a median Spearman correlation of 0.18 across responses for Gemma-4-E4B-it and 0.16&quot;
+      },
+      {
+        &quot;line_start&quot;: 2024,
+        &quot;line_end&quot;: 2024,
+        &quot;quote&quot;: &quot;A 49.4% 75.1% 64.5%&quot;
+      },
+      {
+        &quot;line_start&quot;: 2025,
+        &quot;line_end&quot;: 2025,
+        &quot;quote&quot;: &quot;B 49.4% 24.4% 34.5%&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。arXiv:2610.30630v1 首次公開於 2026-10-22，符合年份門檻，所附原文未確認正式出版資訊。§2.1 的 gated MLP 以固定回答的反事實輸出分布為訓練目標，屬解釋工具建構，未使用獨立的 interpretability readout 決定其學得映射。§3.2 確實以 Integrated Gradients 選取 edit events 進行消融，§4.2 也依高歸因 token 的分析結果在原模型進行 activation patching，並設有等數量隨機位置對照。然而兩者的量化終點均為固定回答下的 KL 變化、KL recovery 或歸因相關性。表 1 的答案準確率比較原始有無建議的 prompt，未評估讀數驅動介入後的答案。圖 4、6、7 與附錄 C 僅補充個別 token 機率變化。依 G02、G10、B01 與 U06，未達實際輸出控制或改善的收錄條件。歸因、位置選擇、介入及隨機對照均有可重用價值，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.30630v1&quot;,
+    &quot;source_sha256&quot;: &quot;9eaa8b1faa0b70bdeab04ec4de1be8c3849cb267db335a18423716db7ae1be6e&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2610.30630v1&quot;,
+    &quot;research_purpose&quot;: &quot;研究使用者提供的建議如何影響語言模型的內部推理，即使模型未在 Chain-of-Thought 中明確提及該建議。透過固定回答的反事實分布比較、逐位置歸因與 activation patching，辨識問題文字及 filler tokens 在傳遞建議影響時的作用，並比較行為重建與 activation 重建的解釋效果。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

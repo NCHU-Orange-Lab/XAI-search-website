@@ -2,8 +2,202 @@
   &quot;id&quot;: &quot;2610.29256&quot;,
   &quot;title&quot;: &quot;Heard But Not Said: Prompting Understates Temporal Information of Musical Moments in Frozen Large Audio-Language Models&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.29256&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.29256&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;Slakh2100 配對音樂時間定位評測、逐視窗 yes–no 評分、跨層 attention 時間曲線、區間擷取規則，以及 query shuffle、cross-track 與 audio shuffle 控制實驗。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;Slakh2100 的 MIDI instrument stem activity、渲染音訊及符合條件的樂器組合與退出事件。&quot;,
+        &quot;output&quot;: &quot;同一時間區間的 state query 與 change query，控制音訊、位置、持續時間及機會基準。共 503 首曲目、713 組配對，其中 143 組作為 dev split，570 組共 1,140 個查詢用於評測。&quot;,
+        &quot;model&quot;: &quot;音訊與文字模態的配對評測資料，涵蓋七個凍結的 LALMs。LLM 用於成對改寫查詢。&quot;,
+        &quot;timing&quot;: &quot;模型評測前建構資料，dev split 用於固定後處理參數及選擇 attention 變體。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1、圖 1、§4（L152–186、L248–249）。原文說明事件篩選、可聽性檢查、移除 221 首重複曲目、13 類樂器與查詢完整性檢查。全部 713 組均保留 change query 包含 state 描述的配對關係。&quot;,
+        &quot;missing&quot;: &quot;資料由 MIDI metadata 與音訊條件建構，未依模型內部讀數決定訓練資料或介入。本文將其用作評測資料。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;完整音樂曲目、文字查詢及要求回答起訖秒數的固定 prompt。&quot;,
+        &quot;output&quot;: &quot;從生成文字解析出的時間區間，以及 R@1@0.5。&quot;,
+        &quot;model&quot;: &quot;Qwen2.5-Omni-3B、Qwen3-Omni-30B-A3B、MOSS-Audio-4B、MOSS-Music-8B、Audio Flamingo 3、Music Flamingo。Qwen2-Audio-7B 因 context 長度限制未參加 Exp. 1。&quot;,
+        &quot;timing&quot;: &quot;Exp. 1 推論時一次輸入全曲，生成後解析時間戳。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2、§4、§5.3、表 1（L191–193、L231–237、L332–341、L371–385）。最佳固定區間基準 R@1@0.5 為 0.098。MOSS-Music-8B 的 state／change 分別為 0.072／0.042，Qwen3-Omni-30B-A3B 為 0.042／0.025。所有受評模型均未超過基準。&quot;,
+        &quot;missing&quot;: &quot;固定 prompt 未由模型內部讀數決定。生成的時間戳是最終答案，沒有後續讀數驅動的修正或選答。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;逐秒滑動的音訊視窗、末端 2 秒待判定區段、文字查詢，以及 0、2、4、8 秒的 preceding context。&quot;,
+        &quot;output&quot;: &quot;各視窗的最終 yes–no logit margin、逐曲目與查詢標準化的時間分數曲線，以及由峰值擴展得到的預測區間。&quot;,
+        &quot;model&quot;: &quot;七個凍結的 LALMs，包含四個 short-segment encoder 模型與三個 30 秒 padded encoder 模型。&quot;,
+        &quot;timing&quot;: &quot;Exp. 2 推論時各視窗獨立評分，完成後統一擷取區間。preceding context 為預先指定的實驗條件。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2、§4、§5.1–5.3、圖 2、表 1（L194–211、L220–229、L248–262、L284–330、L342–345、L368–388）。Qwen3-Omni-30B-A3B 的 change query 在 C=0 至 C=8 秒時，標準 R@1@0.3 從 0.102 升至 0.312，最佳固定區間基準為 0.147。oracle-duration R@1@0.5 從 0.118 升至 0.268，基準為 0.100。Audio Flamingo 3 的標準 state 分數則從 0.230 降至 0.142。將判斷改成離散 yes/no 回答會降低表現，只評估查詢文字 log-probability 的變體則維持在機會水準附近。&quot;,
+        &quot;missing&quot;: &quot;最終 next-token logits、離散回答與查詢文字 log-probability 均不構成合格內部讀數。不同視窗的評分未對個別輸入元素進行擾動歸因。oracle-duration 使用真值持續時間，僅供診斷。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;完整曲目與查詢前向計算中，最後一個 prompt token 指向 audio tokens 的 attention。&quot;,
+        &quot;output&quot;: &quot;跨最後三分之一層及全部 heads 平均的時間曲線、峰值擷取區間，以及以 z-units 表示的 span-specific in-span attention excess。&quot;,
+        &quot;model&quot;: &quot;凍結 LALMs 的 attention。表 1 列出六個可處理全曲的模型，Qwen2-Audio-7B 未參加 Exp. 3。&quot;,
+        &quot;timing&quot;: &quot;Exp. 3 在全曲前向計算後讀取 attention。擷取設定依 dev split 固定，真值區間用於事後診斷。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2、§4、§5.3、表 1（L212–229、L231–237、L371–385、L389–402）。Qwen2.5-Omni-3B 的 state／change attention excess 為 +0.041／+0.020 z-units，Qwen3-Omni-30B-A3B 為 +0.044／+0.062 z-units，兩者在兩種查詢下的 CI 均排除 0。其他四個可處理全曲的模型標為 n.s.。正文指出即使前述兩個模型的 attention excess 顯著，區間定位仍低於機會基準，未列出 Exp. 3 的精確定位分數。&quot;,
+        &quot;missing&quot;: &quot;作者明示未介入模型。attention 曲線及其區間只用於診斷現有定位能力，未用於決定後續輸入、改寫 attention 或修正既有回答。缺少相應介入與交付結果的比較。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;相同曲目的其他查詢、不符合該曲目的跨曲目查詢、以 2 秒為單位打亂的音訊，以及配對區間真值。&quot;,
+        &quot;output&quot;: &quot;查詢特異性、音訊內容依賴性與位置偏差的控制結果，另提供配對顯著性檢定與按曲目重抽樣的 CI。&quot;,
+        &quot;model&quot;: &quot;七個凍結 LALMs 的評測流程。audio shuffle 適用於 Exp. 1 與 Exp. 3。&quot;,
+        &quot;timing&quot;: &quot;與主要擷取實驗平行進行的控制評測及事後統計分析。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4、§5.1、§5.3、表 1（L263–282、L292–296、L332–341、L382–385、L389–402）。query shuffle 與 cross-track 使逐視窗表現降至接近零。Exp. 1 有四個模型的大多數回答在 audio shuffle 後維持不變。Exp. 3 的 attention 會隨音訊內容移動，但未達可靠的全曲定位。表 1 使用 2,000 次按曲目重抽樣的 95% CI。&quot;,
+        &quot;missing&quot;: &quot;這些控制實驗驗證模型是否依賴音訊及查詢內容，未比較同一介入算子下由合格讀數與替代讀數分別驅動的任務結果。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;Exp. 3 已取得合格的內部 attention 讀數，但未將其用於改變模型計算、後續輸入或既有交付答案，也未驗證此類介入的任務效果。Exp. 2 已量化區間預測表現，但其評分完全來自最終輸出 logits。不同實驗的讀數與結果不能拼接為同一個 loop。&quot;,
+    &quot;missing&quot;: [
+      &quot;U&quot;,
+      &quot;E&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;讀數相符&quot;,
+        &quot;reason&quot;: &quot;§3.2 Exp. 3 從最後一個 prompt token 讀取指向 audio tokens 的 attention，跨最後三分之一層與全部 heads 平均，取得模型內部統計量。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;部分相符&quot;,
+        &quot;reason&quot;: &quot;§3.2 以時間分數曲線的最大值定位，再依容許差與最短持續時間擷取區間。此規則可重用於候選定位，本文只用於讀出與評測，未進一步決定模型介入。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/select candidate&quot;,
+        &quot;relation&quot;: &quot;用途相近&quot;,
+        &quot;reason&quot;: &quot;Exp. 2 對候選時間區段評分並擷取一個區間，但訊號來自最終 logits。Exp. 3 則直接由 attention 曲線推算診斷用區間，未示範依內部讀數從既有模型答案中選擇交付輸出。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.11&quot;,
+        &quot;relation&quot;: &quot;不符合讀數來源&quot;,
+        &quot;reason&quot;: &quot;Exp. 2 保留 yes–no logit margin 的連續分數以排序區段，未使用中間層或其他合格內部訊號估計信心。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;HEARD BUT NOT SAID: PROMPTING UNDERSTATES TEMPORAL INFORMATION&quot;
+      },
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;OF MUSICAL MOMENTS IN FROZEN LARGE AUDIO-LANGUAGE MODELS&quot;
+      },
+      {
+        &quot;line_start&quot;: 55,
+        &quot;line_end&quot;: 55,
+        &quot;quote&quot;: &quot;Preprint. Under review.&quot;
+      },
+      {
+        &quot;line_start&quot;: 105,
+        &quot;line_end&quot;: 105,
+        &quot;quote&quot;: &quot;arXiv:2610.29256v1  [cs.SD]  21 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 140,
+        &quot;line_end&quot;: 140,
+        &quot;quote&quot;: &quot;compare extraction methods without intervening.&quot;
+      },
+      {
+        &quot;line_start&quot;: 143,
+        &quot;line_end&quot;: 143,
+        &quot;quote&quot;: &quot;our probe adds no parameters.&quot;
+      },
+      {
+        &quot;line_start&quot;: 179,
+        &quot;line_end&quot;: 179,
+        &quot;quote&quot;: &quot;this yields 713 pairs on 503 tracks.&quot;
+      },
+      {
+        &quot;line_start&quot;: 182,
+        &quot;line_end&quot;: 182,
+        &quot;quote&quot;: &quot;the remaining 570 are evaluated.&quot;
+      },
+      {
+        &quot;line_start&quot;: 192,
+        &quot;line_end&quot;: 192,
+        &quot;quote&quot;: &quot;full track and the query are given with a fixed prompt asking for start&quot;
+      },
+      {
+        &quot;line_start&quot;: 199,
+        &quot;line_end&quot;: 199,
+        &quot;quote&quot;: &quot;the next-token logits and take s(t) = logit[yes] − logit[no].&quot;
+      },
+      {
+        &quot;line_start&quot;: 203,
+        &quot;line_end&quot;: 203,
+        &quot;quote&quot;: &quot;context C ∈ {0, 2, 4, 8} s is the one variable we manipulate.&quot;
+      },
+      {
+        &quot;line_start&quot;: 216,
+        &quot;line_end&quot;: 216,
+        &quot;quote&quot;: &quot;attention from the final prompt token to the audio tokens, averaging&quot;
+      },
+      {
+        &quot;line_start&quot;: 217,
+        &quot;line_end&quot;: 217,
+        &quot;quote&quot;: &quot;over the last third of layers and all heads.&quot;
+      },
+      {
+        &quot;line_start&quot;: 222,
+        &quot;line_end&quot;: 222,
+        &quot;quote&quot;: &quot;we convert each curve to a span by expanding from its maximum&quot;
+      },
+      {
+        &quot;line_start&quot;: 258,
+        &quot;line_end&quot;: 258,
+        &quot;quote&quot;: &quot;We use a best constant span baseline rather than random&quot;
+      },
+      {
+        &quot;line_start&quot;: 333,
+        &quot;line_end&quot;: 333,
+        &quot;quote&quot;: &quot;in Exp. 1 are at or below chance&quot;
+      },
+      {
+        &quot;line_start&quot;: 375,
+        &quot;line_end&quot;: 375,
+        &quot;quote&quot;: &quot;Qwen3-Omni-30B-A3B AuT 0.247‡ 0.298‡ 0.102 0.312‡ 0.242‡ 0.265‡ 0.118 0.268‡ 0.042 0.025 +0.044 / +0.062∗&quot;
+      },
+      {
+        &quot;line_start&quot;: 381,
+        &quot;line_end&quot;: 381,
+        &quot;quote&quot;: &quot;Chance (best constant span) 0.147 0.147 0.147 0.147 0.100 0.100 0.100 0.100 0.098 0.098 0&quot;
+      },
+      {
+        &quot;line_start&quot;: 383,
+        &quot;line_end&quot;: 383,
+        &quot;quote&quot;: &quot;Exp. 3: span-specific in-span attention excess (z-units).&quot;
+      },
+      {
+        &quot;line_start&quot;: 394,
+        &quot;line_end&quot;: 394,
+        &quot;quote&quot;: &quot;calization remains below chance.&quot;
+      },
+      {
+        &quot;line_start&quot;: 396,
+        &quot;line_end&quot;: 396,
+        &quot;quote&quot;: &quot;indicating local acoustic matching rather than reliable&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致，作者為 Eunsik Shin。arXiv v1 首次公開於 2026-10-21，符合年份門檻。首頁標示預印本審查中，未確認正式出版。Exp. 1 使用固定提示取得時間戳，Exp. 2 使用最終 next-token logits 的 yes–no 差值評分，兩者均缺合格讀數，依 G04 對應 criterion-1。Exp. 3 具備 read.10 的內部 attention 讀數，但作者明示僅比較資訊擷取方式，未實施模型介入。將 attention 曲線轉為預測區間是診斷性讀出，表 1 報告的是相對於真值區間的 attention excess，正文另指出定位表現低於基準。依 B01、G10 與 T21，未形成讀數驅動的模型或交付輸出介入。配對評測資料、attention 讀數及多種控制實驗具有重用價值，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.29256&quot;,
+    &quot;source_sha256&quot;: &quot;676952145d45fd2eb63cbbfe546a7009dea49baa5feae3c14260a318236ceecc&quot;,
+    &quot;source_version&quot;: &quot;sha256:676952145d45fd2eb63cbbfe546a7009dea49baa5feae3c14260a318236ceecc&quot;,
+    &quot;research_purpose&quot;: &quot;分析凍結的 Large Audio-Language Models 在音樂 temporal grounding 上的失敗，區分時間資訊不足、局部區段驗證能力與全曲自主定位能力，並探討 preceding context、查詢類型及 audio encoder 設計與表現的關係。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>
