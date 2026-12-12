@@ -2,8 +2,276 @@
   &quot;id&quot;: &quot;2610.22264&quot;,
   &quot;title&quot;: &quot;SCOPE: Semantic Bounded Credit Optimization for Prompt Engineering in Text-to-image Generation&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.22264&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.22264&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;SCOPE 的 semantic span 分組、跨 policy 的 token log probability 差彙總、GRPO advantage 加權、混合式 advantage 估計及跨三個 frozen T2I backbone 的量化評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;原始文字 prompt、Qwen3-8B 生成的完整改寫、semantic span 分隔符號及 tokenizer character offsets。&quot;,
+        &quot;output&quot;: &quot;互斥且涵蓋有效回答內容的 span-to-token 對應。無法有效對齊時使用 uniform GRPO 權重。&quot;,
+        &quot;model&quot;: &quot;Qwen3-8B prompt rewriter，文字模態。分隔符號在送入 frozen T2I generator 前移除。&quot;,
+        &quot;timing&quot;: &quot;訓練 rollout 生成完整回答後，計算 span 權重前。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.3、附錄 A.4、A.8、表 5（L245–252、L779–802、L823–826）。GenEval 的 fallback rate 在 FLUX.1-dev、SD3、Qwen-Image 分別為 0.18%、0.21%、0.11%，各有 80,000 筆 rollout。T2I-CompBench 分別為 0.80%、0.74%、0.74%，各有 33,600 筆 rollout。表 5 的 FLUX.1-dev 有 269/33,600 筆 fallback，故不能將正文所稱低於 0.8% 套用至每個分組。&quot;,
+        &quot;missing&quot;: &quot;分隔符號是最終回答格式的一部分，固定解析程序未讀取模型內部表徵，缺合格 R。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;每組 7 筆改寫及 1 筆原始 prompt、最終生成影像的 alignment reward、回答格式分數及原始 prompt 的 reward。&quot;,
+        &quot;output&quot;: &quot;每筆改寫一個 completion advantage。原始 prompt 的 reward 低於門檻時採基準差值，其他情況採群組標準化。原始 prompt 的 advantage 為零。&quot;,
+        &quot;model&quot;: &quot;Qwen3-8B、frozen Qwen-Image、SD3、FLUX.1-dev，以及 GenEval 和 T2I-CompBench evaluator。&quot;,
+        &quot;timing&quot;: &quot;每個訓練群組完成 rendering 與評分後，計算逐 token 的 policy objective 前。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1 式（2）至（3）、§4.3 圖 3(c)、附錄 A.9（L139–143、L210–229、L513–518、L827–832）。FLUX.1-dev 的 GenEval 分數為基準差值 0.827、群組標準化 0.832、混合門檻 0.841，uniform GRPO 為 0.760。這些設定共用 span modulation，屬 advantage 設計對照。&quot;,
+        &quot;missing&quot;: &quot;分支選擇依據是外部 evaluator 對最終影像的評分及回答格式，缺合格 R。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;目前與先前 policy 對相同 rollout token 的最終 log probability、semantic span 對應及共同 completion advantage。&quot;,
+        &quot;output&quot;: &quot;各 span 的平均 log probability 差經指數轉換，原始係數限制於 [0.8, 1.2]，再依有效 token 數正規化至平均為 1。detached 係數調整逐 token advantage，經 clipped GRPO objective 更新 rewriter 參數。&quot;,
+        &quot;model&quot;: &quot;Qwen3-8B policy 及其 frozen pre-update snapshot。另有獨立 frozen reference 用於 KL penalty。&quot;,
+        &quot;timing&quot;: &quot;RL 訓練期間逐步計算。正文指出第一步係數皆為 1，後續依 policy 差異調整。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2–3.3 式（4）至（12）、附錄 A.2 表 3、A.11 演算法 1（L230–238、L253–288、L757–771、L841–873）。原文確定加權直接進入 advantage 並更新 policy。§4.3 圖 3(a) 說明未彙總的逐 token likelihood shift 表現較差。L505–507 又將 Token local shift 描述為保留 semantic boundaries 的 uniform GRPO，報告三個 backbone 分別為 0.90、0.75、0.76，對應 SCOPE 的 0.95、0.84、0.84。兩處對該對照的操作描述不一致，這組數字無法明確歸給未彙總的 likelihood shift。&quot;,
+        &quot;missing&quot;: &quot;依 G04，兩個 policy 的最終 log probability 差不符合 R。另有實作描述缺口，演算法 1 在更新後將目前參數指定為下一步的 πold，未交代下一次比較前如何形成正文所述的非零差異。表 3 亦未列 span sensitivity β 的實際數值。上述缺口不影響讀數來源判定。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Qwen-Image 的 semantic span、random partition 與固定 3-token window 三種分組方式。&quot;,
+        &quot;output&quot;: &quot;不同分組下的 GenEval 分數及 semantic boundaries 的比較證據。&quot;,
+        &quot;model&quot;: &quot;Qwen3-8B prompt rewriter 與 frozen Qwen-Image。&quot;,
+        &quot;timing&quot;: &quot;訓練時替換 span 分組方式，訓練後評估生成影像。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.3 圖 3(b)（L498–500、L509–512）。SCOPE 為 0.95，random boundaries 為 0.86，固定 3-token windows 為 0.87，分數分別相差 0.09 與 0.08。此對照支持語義分組對訓練效果的貢獻。&quot;,
+        &quot;missing&quot;: &quot;比較已驗證語義分組的作用，但分組及其加權來源仍缺合格內部讀數，無法據此建立正式 loop。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;GenEval 的 10,000 筆訓練 prompt、T2I-CompBench 的 4,200 筆訓練 prompt，以及兩個 benchmark 各自與訓練資料互斥的原生評估集。&quot;,
+        &quot;output&quot;: &quot;GenEval Overall、T2I-CompBench Avg 與各項組合語義分數。&quot;,
+        &quot;model&quot;: &quot;Qwen3-8B 搭配 frozen Qwen-Image、SD3、FLUX.1-dev。主要對照為共用 reward pipeline 與訓練設定的 uniform GRPO，另比較原始 prompt、Z-Image rewriter 與 RePrompt。&quot;,
+        &quot;timing&quot;: &quot;訓練後評估，每筆 GenEval prompt 取 4 張影像、每筆 T2I-CompBench prompt 取 10 張影像的平均分數。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.1–4.2、表 1–2、附錄 A.10（L292–313、L319–338、L342–388、L833–840）。依 Qwen-Image、SD3、FLUX.1-dev 順序，GenEval Overall 的 GRPO 與 SCOPE 分別為 0.91→0.95、0.74→0.84、0.76→0.84，T2I-CompBench Avg 分別為 0.6247→0.6665、0.5704→0.6161、0.5482→0.5929。作者報告跨 backbone 平均相對增幅分別為 9.48% 與 7.62%。GenEval 的 Qwen-Image Color 由 0.94 降至 0.93，其餘 17 個分項皆提升。T2I-CompBench 的 18 個分項均優於 GRPO。RePrompt 的 Qwen-Image 分數來自本文重現，另兩個 backbone 採引用研究的分數。&quot;,
+        &quot;missing&quot;: &quot;生成結果及對照已量化。三個 backbone 均使用相同類型的輸出層級訓練訊號，所缺環節為合格 R。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;缺少來自受控模型內部計算的合格 interpretability readout。semantic span 分隔標記、最終 token log probability 差及外部影像評分均無法補足此環節。原文已提供實際參數更新與生成效果，無須以缺少介入結果為由排除。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;read.10&quot;,
+        &quot;relation&quot;: &quot;計算形式相近，讀數來源不符&quot;,
+        &quot;reason&quot;: &quot;§3.3 式（6）至（9）在 span 內彙總數值並正規化，但原始數值均來自目前與先前 policy 的最終 token log probability。依 G04，彙總不改變其輸出層級。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.09&quot;,
+        &quot;relation&quot;: &quot;不符合&quot;,
+        &quot;reason&quot;: &quot;§3.1 將完整改寫定義為一次決策。§3.3 與附錄 A.8 顯示分隔符號和改寫文字共同構成最終回答，rendering 前即移除分隔符號，未解碼內部表示或生成答案前的中介描述。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.12&quot;,
+        &quot;relation&quot;: &quot;不符合&quot;,
+        &quot;reason&quot;: &quot;§3.1 的 evaluator 評估最終生成影像與 prompt 的一致程度，格式分數檢查完整回答結構。依 G08，兩者均未對中間推理作語義診斷。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/threshold gate&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.1 式（3）依原始 prompt 的 reward 是否低於門檻，在基準差值與群組標準化之間切換。門檻訊號來自最終結果評分。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/becomes objective&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.3 式（10）至（12）將 detached span 權重乘上 completion advantage，直接納入 clipped GRPO objective。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/reward / preference signal&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;依 B19，直接調整 policy 自行生成的 rollout 中各 token 的 advantage，對應 RL 訓練的 reward / preference signal。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/scale / mask / reweight&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;同一 semantic span 內的 token 共用正規化係數，改變各 token 的 loss 貢獻，保留整個 completion 的共同 advantage。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/gradient update&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;附錄 A.11 演算法 1 以加權後的 policy objective 更新 Qwen3-8B，renderer 與 evaluator 均維持凍結。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;SCOPE: Semantic Bounded Credit Optimization for&quot;
+      },
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;Prompt Engineering in Text-to-image Generation&quot;
+      },
+      {
+        &quot;line_start&quot;: 44,
+        &quot;line_end&quot;: 44,
+        &quot;quote&quot;: &quot;arXiv:2610.22264v1  [cs.CV]  15 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 130,
+        &quot;line_end&quot;: 130,
+        &quot;quote&quot;: &quot;We treat prompt rewriting as a single decision whose action is the complete rewrite.&quot;
+      },
+      {
+        &quot;line_start&quot;: 210,
+        &quot;line_end&quot;: 210,
+        &quot;quote&quot;: &quot;uses the GenEval and T2I-CompBench evaluation models to score the cleaned&quot;
+      },
+      {
+        &quot;line_start&quot;: 228,
+        &quot;line_end&quot;: 228,
+        &quot;quote&quot;: &quot;the first branch measures improvement over the original prompt.&quot;
+      },
+      {
+        &quot;line_start&quot;: 247,
+        &quot;line_end&quot;: 247,
+        &quot;quote&quot;: &quot;It generates the rewrite and its boundaries in one completion&quot;
+      },
+      {
+        &quot;line_start&quot;: 249,
+        &quot;line_end&quot;: 249,
+        &quot;quote&quot;: &quot;We extract the semantic partition from the rewrite by splitting the answer field at | separators&quot;
+      },
+      {
+        &quot;line_start&quot;: 254,
+        &quot;line_end&quot;: 254,
+        &quot;quote&quot;: &quot;∆g,i,t = log πθ (yg,i,t | xg , yg,i,&lt;t) − log πold(yg,i,t | xg , yg,i,&lt;t). (6)&quot;
+      },
+      {
+        &quot;line_start&quot;: 274,
+        &quot;line_end&quot;: 274,
+        &quot;quote&quot;: &quot;normalized coefficient is detached and applied to the advantage at each position in its span:&quot;
+      },
+      {
+        &quot;line_start&quot;: 299,
+        &quot;line_end&quot;: 299,
+        &quot;quote&quot;: &quot;GRPO 0.99 0.97 0.90 0.94 0.87 0.80 0.91&quot;
+      },
+      {
+        &quot;line_start&quot;: 301,
+        &quot;line_end&quot;: 301,
+        &quot;quote&quot;: &quot;SCOPE (Ours) 1.00 0.99 0.94 0.93 0.95 0.88 0.95&quot;
+      },
+      {
+        &quot;line_start&quot;: 305,
+        &quot;line_end&quot;: 305,
+        &quot;quote&quot;: &quot;GRPO 0.98 0.87 0.58 0.85 0.57 0.60 0.74&quot;
+      },
+      {
+        &quot;line_start&quot;: 307,
+        &quot;line_end&quot;: 307,
+        &quot;quote&quot;: &quot;SCOPE (Ours) 1.00 0.90 0.79 0.89 0.83 0.63 0.84&quot;
+      },
+      {
+        &quot;line_start&quot;: 311,
+        &quot;line_end&quot;: 311,
+        &quot;quote&quot;: &quot;GRPO 0.98 0.85 0.72 0.82 0.62 0.56 0.76&quot;
+      },
+      {
+        &quot;line_start&quot;: 313,
+        &quot;line_end&quot;: 313,
+        &quot;quote&quot;: &quot;SCOPE (Ours) 1.00 0.89 0.83 0.89 0.84 0.60 0.84&quot;
+      },
+      {
+        &quot;line_start&quot;: 326,
+        &quot;line_end&quot;: 326,
+        &quot;quote&quot;: &quot;GRPO with uniform token weights is our primary baseline and shares SCOPE’s reward pipeline&quot;
+      },
+      {
+        &quot;line_start&quot;: 331,
+        &quot;line_end&quot;: 331,
+        &quot;quote&quot;: &quot;We train Qwen3-8B [59] as the prompt rewriter with frozen Qwen-Image [53],&quot;
+      },
+      {
+        &quot;line_start&quot;: 348,
+        &quot;line_end&quot;: 348,
+        &quot;quote&quot;: &quot;GRPO 0.8344 0.6042 0.7366 0.4487 0.7321 0.3921 0.6247&quot;
+      },
+      {
+        &quot;line_start&quot;: 350,
+        &quot;line_end&quot;: 350,
+        &quot;quote&quot;: &quot;SCOPE (Ours) 0.8633 0.6273 0.7857 0.5043 0.7713 0.4473 0.6665&quot;
+      },
+      {
+        &quot;line_start&quot;: 354,
+        &quot;line_end&quot;: 354,
+        &quot;quote&quot;: &quot;GRPO 0.7894 0.5742 0.7196 0.3312 0.6277 0.3802 0.5704&quot;
+      },
+      {
+        &quot;line_start&quot;: 356,
+        &quot;line_end&quot;: 356,
+        &quot;quote&quot;: &quot;SCOPE (Ours) 0.8213 0.6147 0.7523 0.4127 0.6963 0.3990 0.6161&quot;
+      },
+      {
+        &quot;line_start&quot;: 360,
+        &quot;line_end&quot;: 360,
+        &quot;quote&quot;: &quot;GRPO 0.7488 0.5289 0.6143 0.3742 0.6489 0.3742 0.5482&quot;
+      },
+      {
+        &quot;line_start&quot;: 362,
+        &quot;line_end&quot;: 362,
+        &quot;quote&quot;: &quot;SCOPE (Ours) 0.7967 0.5677 0.6637 0.4233 0.7147 0.3913 0.5929&quot;
+      },
+      {
+        &quot;line_start&quot;: 509,
+        &quot;line_end&quot;: 509,
+        &quot;quote&quot;: &quot;replacing semantic partitions with random boundaries (0.86) or&quot;
+      },
+      {
+        &quot;line_start&quot;: 510,
+        &quot;line_end&quot;: 510,
+        &quot;quote&quot;: &quot;fixed 3-token windows (0.87) causes a severe 8–9% drop relative to SCOPE (0.95) on Qwen-Image.&quot;
+      },
+      {
+        &quot;line_start&quot;: 514,
+        &quot;line_end&quot;: 514,
+        &quot;quote&quot;: &quot;pure baseline subtraction (∆bg , 0.827), standard group normalization (z-norm,&quot;
+      },
+      {
+        &quot;line_start&quot;: 515,
+        &quot;line_end&quot;: 515,
+        &quot;quote&quot;: &quot;0.832), and our hybrid threshold rule (0.841).&quot;
+      },
+      {
+        &quot;line_start&quot;: 767,
+        &quot;line_end&quot;: 767,
+        &quot;quote&quot;: &quot;mean log probability shift over valid span tokens (current minus old)&quot;
+      },
+      {
+        &quot;line_start&quot;: 785,
+        &quot;line_end&quot;: 785,
+        &quot;quote&quot;: &quot;SCOPE uses uniform GRPO token weights for malformed&quot;
+      },
+      {
+        &quot;line_start&quot;: 842,
+        &quot;line_end&quot;: 842,
+        &quot;quote&quot;: &quot;The renderer fϕ and the evaluator stay frozen.&quot;
+      },
+      {
+        &quot;line_start&quot;: 870,
+        &quot;line_end&quot;: 870,
+        &quot;quote&quot;: &quot;Add the optional KL penalty against the frozen reference, which is distinct from πold, and update θ&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。arXiv:2610.22264v1 首次公開於 2026-10-15，符合年份門檻，所附原文未載正式出版資訊。SCOPE 使用 Qwen3-8B 生成的完整改寫及其 semantic span boundaries，依目前與先前 policy 的逐 token 最終 log probability 差計算 span 權重，再調整 GRPO 的 advantage。依 G04，配對 policy 的最終 log probability 差不屬合格 interpretability readout。§3.3 與附錄 A.4、A.8 顯示 semantic boundaries 是完整答案中的分隔標記，由固定規則解析，未涉及中間表徵解碼或中間推理評讀，亦不符合 G08。GenEval 與 T2I-CompBench evaluator 評估最終生成影像，依 G05、G08 不構成合格讀數。表 1、表 2 與圖 3 已驗證訓練介入及其效果，但各主要設定均缺合格讀數，故依 criterion-1 列為候選。其 span 層級 credit assignment、advantage 加權與對照實驗具有可重用價值。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.22264v1&quot;,
+    &quot;source_sha256&quot;: &quot;473b09f5feb7c10b950fb09a3b44792622323ea39e5101471e1e4114fc99ec28&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2610.22264v1&quot;,
+    &quot;research_purpose&quot;: &quot;改善 RL 訓練的 prompt rewriter 對組合語義的 credit assignment，使 frozen T2I generator 更準確呈現物件數量、屬性及空間關係，並避免為各 semantic span 額外生成影像或估計獨立 reward。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.10.html">查有 read.10 · 模型內部統計量 的正式 loop</a></p><p><a href="../class-read.09.html">查有 read.09 · 中間表徵解碼 的正式 loop</a></p><p><a href="../class-read.12.html">查有 read.12 · 評讀模型推理或內部輸出 的正式 loop</a></p></main></html>

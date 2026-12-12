@@ -2,8 +2,359 @@
   &quot;id&quot;: &quot;2610.22290&quot;,
   &quot;title&quot;: &quot;EliteReplay: Preserving Diverse Solutions in RL Post-Training via Quality-Diversity Search&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.22290&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.22290&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;EliteReplay 的 MAP-Elites 搜尋、逐題策略分類與 archive 更新、固定資料集的 GRPO replay，以及獨立的 AST 策略多樣性與保留率評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;BIRD 訓練問題、資料庫 schema、輔助資訊，以及凍結 base model 生成且執行結果與標準 SQL 一致的完整候選解答。&quot;,
+        &quot;output&quot;: &quot;由外部 labeler 建立的 24 類策略詞彙、逐解答的主要策略標籤及 SQL parse 結構特徵，合成決定 archive cell 的 behavior descriptor。每題另提出至多八種適用策略。&quot;,
+        &quot;model&quot;: &quot;文字模態的 Qwen3.5-4B-Base 負責生成，Qwen3-Coder-30B-A3B-Instruct 負責外部標記，資料庫執行結果負責正確性驗證。&quot;,
+        &quot;timing&quot;: &quot;RL post-training 前，先建立策略詞彙，再於離線搜尋中標記已驗證的完整候選。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2.1、附錄 A.2、B.1–B.2、表 3（L260–283、L1276–1294、L1353–1371、L1386–1389、L1400–1404、L1466–1493、L1533–1534）確認標記對象與結構特徵。附錄 B.5（L1651–1661）確認搜尋與評測使用不同的策略表示。&quot;,
+        &quot;missing&quot;: &quot;評讀對象是完整 SQL，未評讀中間推理或模型內部狀態。外部 labeler 的策略標記與確定性解析均無法單獨構成合格讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;每題適用的策略、目前已有的 elite、逐題策略嘗試次數、跨題策略涵蓋情形及已驗證候選的長度。&quot;,
+        &quot;output&quot;: &quot;下一輪的目標策略與 parent elite、重新生成的候選，以及每個 cell 至多保留一筆已驗證解答的 archive。&quot;,
+        &quot;model&quot;: &quot;凍結的 Qwen3.5-4B-Base 與 MAP-Elites 搜尋程序。&quot;,
+        &quot;timing&quot;: &quot;訓練前逐題離線搜尋。每題先產生八筆初始樣本，再執行八輪搜尋，每輪八筆候選。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2.1、附錄 A.3、B.1、C.1、表 4、表 6（L284–318、L1295–1334、L1372–1373、L1390–1404、L1688–1694、L1714–1720）。1,000 題共生成 72,000 筆候選，其中 38,139 筆通過驗證。初始 8,000 筆候選涵蓋 1,132 個 cell，八輪後增至 2,708 個。&quot;,
+        &quot;missing&quot;: &quot;搜尋會依先前結果調整下一輪生成，但決策訊號來自外部策略標籤、已完成解答及 archive 統計，缺少合格模型內部讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;MAP-Elites 搜尋後的已驗證解答及其原始問題，另以相同生成預算取得的 IID archive 作為對照。&quot;,
+        &quot;output&quot;: &quot;涵蓋 780 題的 1,500 筆 elite replay examples，供後續模型訓練使用。&quot;,
+        &quot;model&quot;: &quot;Qwen3.5-4B-Base 生成的 text-to-SQL 訓練資料。&quot;,
+        &quot;timing&quot;: &quot;搜尋結束後、RL post-training 開始前建立固定 replay set。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2.1、§5.4、附錄 B.1、B.3、C.2、表 4、圖 8（L317–318、L720–725、L748–762、L1390–1398、L1618–1622、L1721–1732）。兩個 archive 均使用 1,000 題、72,000 次生成及 1,500 筆驗證解答。在兩者均至少有兩筆解答的 547 題中，抽取的解答配對具有不同策略的比例為 elite archive 66.2%、IID archive 45.5%。只做 SFT 時，elite archive 在 BIRD、Spider 的 pass@128 分別為 74.6%、92.8%，較 IID archive 高 8–9 個百分點。&quot;,
+        &quot;missing&quot;: &quot;等預算對照支持搜尋對資料多樣性與後續 SFT 的作用，尚缺由合格 interpretability readout 決定合成或篩選內容的環節。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;BIRD 的 5,000 題訓練資料、on-policy GRPO rollouts 與固定 archive 的已驗證解答。&quot;,
+        &quot;output&quot;: &quot;以 GRPO 和 supervised replay loss 共同更新的模型參數。每筆 replay 解答先按 token 平均 negative log-likelihood，再跨解答平均，預設混合權重 µ = 0.05。&quot;,
+        &quot;model&quot;: &quot;Qwen3.5-4B-Base 起始的 policy，更新全部模型參數。&quot;,
+        &quot;timing&quot;: &quot;訓練共 100 步，每步使用 128 題、每題八筆 on-policy responses，另取 128 筆 replay examples。部署後直接從訓練完成的 policy 取樣。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2.2 式（1）–（2）、§4、§5.4、附錄 A.4、B.3、表 2、表 5（L321–347、L416–419、L487–489、L763–771、L775–804、L1335–1347、L1553–1559、L1592–1622）。表 2 的 BIRD 結果依序為 pass@1、pass@128、U@16、U@128。EliteReplay 為 52.5%、74.8%、3.0、9.1，IID replay 為 51.7%、75.6%、2.4、7.4，Elite SFT→GRPO 為 56.9%、68.5%、1.7、3.0。EliteReplay 的策略數最多，但 pass@128 低於 IID replay，pass@1 低於 Elite SFT→GRPO。&quot;,
+        &quot;missing&quot;: &quot;訓練使用固定 archive、固定混合權重及一般任務 objective。原文明示訓練期間不更新 archive，推論時不查詢 archive，沒有額外合格讀數驅動參數更新或推論介入。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;不同 replay weight 下的 BIRD 訓練與生成結果。&quot;,
+        &quot;output&quot;: &quot;不同固定混合權重對 pass@k 的影響。&quot;,
+        &quot;model&quot;: &quot;Qwen3.5-4B-Base 的 EliteReplay 訓練變體。&quot;,
+        &quot;timing&quot;: &quot;附錄中的訓練超參數比較。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 附錄 C.3、表 7（L1735–1746）。µ 依序為 0.02、0.05、0.10、0.15 時，BIRD pass@1 分別為 53.4%、52.5%、51.0%、50.3%，pass@128 分別為 73.1%、74.8%、74.3%、74.0%。其餘實驗使用 µ = 0.05。&quot;,
+        &quot;missing&quot;: &quot;原文比較預先指定的固定權重，未依模型內部讀數調整權重。這是附錄超參數比較，沒有獨立的合格迴圈。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;各模型每題生成的 128 筆樣本、SQL 執行正確性、獨立的 AST 策略表示及 base model 的正確策略集合。&quot;,
+        &quot;output&quot;: &quot;pass@k、U@k、effective diversity、strategy retention、Both@k 與跨領域表現。&quot;,
+        &quot;model&quot;: &quot;Qwen3.5-4B-Base、GRPO、SetPO、DPH-F、MaxRL 與 EliteReplay。評測涵蓋 BIRD dev、Spider 1.0 dev、MATH-500 及 AmbiQT。&quot;,
+        &quot;timing&quot;: &quot;訓練完成後，對各模型直接取樣並進行獨立評測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3–5.3、圖 3–6、表 1、附錄 B.4–B.6（L348–414、L456–475、L504–507、L532–534、L558–607、L693–719、L1623–1671）。BIRD dev 共 1,534 題，EliteReplay 與 MaxRL 的 pass@128 分別為 74.8%、73.7%，U@128 分別為 9.1、6.2 種正確策略。Spider 1.0 dev 共 1,034 題，EliteReplay 的 pass@1、pass@128 分別為 78.6%、93.2%，各基線最高為 76.2%、86.9%，U@128 為 9.4，最佳基線為 5.3。圖 5 的 effective diversity 在 BIRD 為 25.9%，最佳基線為 23.4%，Spider 為 31.4%，base model 為 27.9%。圖 6 的策略保留率以 base model 具有至少兩種正確策略的 825 題 BIRD 與 562 題 Spider 計算，EliteReplay 分別為 62%、60%，基線分別為 34–39%、30–37%。表 1 在 500 題 AmbiQT 上的 Both@128 為 EliteReplay 27.0%、MaxRL 14.2%、GRPO 4.2%、base model 37.0%。MATH-500 的 pass@1 由 base model 的 28.3% 提升至 35.5%。&quot;,
+        &quot;missing&quot;: &quot;這些指標驗證已訓練模型的輸出品質及策略多樣性。原文明示評測使用獨立的 AST 表示，未將這些評測結果回寫為控制訊號。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;缺少直接驅動搜尋、資料選擇或訓練介入的合格 interpretability readout。完整 SQL 的策略標籤與結構特徵來自最終解答，archive 統計來自搜尋紀錄。原文已驗證資料介入與任務結果之間的關係，但未建立模型內部讀數與介入決策之間的連結。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.12&quot;,
+        &quot;relation&quot;: &quot;用途相近，未符合定義&quot;,
+        &quot;reason&quot;: &quot;§2.1、附錄 B.1–B.2 的 labeler 對已完成且通過驗證的 SQL 指派策略標籤。輸入是最終解答，模型生成時只交付一條完整 SQL，未提供中間推理過程或執行軌跡供評讀。依 G08 不屬 read.12。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;未符合定義&quot;,
+        &quot;reason&quot;: &quot;附錄 A.2–A.3、B.1 的 SQL parse 特徵、archive cell 占用情形與搜尋次數均由完整解答或搜尋紀錄取得，未讀取任務模型的內部表徵、注意力或權重。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/iterative search / optimization&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§2.1 與附錄 A.3 反覆依已涵蓋的策略與先前嘗試次數選擇下一個目標，生成並驗證候選，再更新 archive。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;附錄 A.3 優先挑選尚未涵蓋的適用策略，再依逐題嘗試次數及跨題涵蓋情形排序，並優先選用不同策略的 parent elite。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/training data&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;§2.1、附錄 B.1 將搜尋後保留的解答配回原始問題，組成實際供模型訓練使用的 replay set。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/augment data&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;搜尋程序改變凍結 base model 的生成條件，以取得多種解答並補充訓練資料。形式接近 B20，但缺少合格讀數，不能據此建立正式 mech.01 設定。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/select / filter data&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§2.1 與附錄 B.1 依 SQL 執行結果篩選完整候選，並在同一 cell 內保留較短的已驗證解答。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/loss term&quot;,
+        &quot;relation&quot;: &quot;訓練元件相符&quot;,
+        &quot;reason&quot;: &quot;§2.2 式（1）及式（2）將 archive 解答的 token 平均 negative log-likelihood 與 GRPO 結合。混合權重固定，沒有合格讀數直接決定 loss 項或其權重。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/gradient update&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;附錄 Algorithm 1 與 B.3 說明以混合 objective 更新全部模型參數。梯度用於一般最佳化，沒有用來進行歸因或選擇介入對象。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;ELITEREPLAY: Preserving Diverse Solutions in RL Post-Training&quot;
+      },
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;via Quality-Diversity Search&quot;
+      },
+      {
+        &quot;line_start&quot;: 105,
+        &quot;line_end&quot;: 105,
+        &quot;quote&quot;: &quot;arXiv:2610.22290v1  [cs.AI]  15 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 264,
+        &quot;line_end&quot;: 264,
+        &quot;quote&quot;: &quot;and provide them to a separate LLM, the labeler,&quot;
+      },
+      {
+        &quot;line_start&quot;: 269,
+        &quot;line_end&quot;: 269,
+        &quot;quote&quot;: &quot;The labeler assigns each&quot;
+      },
+      {
+        &quot;line_start&quot;: 274,
+        &quot;line_end&quot;: 274,
+        &quot;quote&quot;: &quot;tural features extracted deterministically from the&quot;
+      },
+      {
+        &quot;line_start&quot;: 277,
+        &quot;line_end&quot;: 277,
+        &quot;quote&quot;: &quot;b(y) determines the solution’s archive cell.&quot;
+      },
+      {
+        &quot;line_start&quot;: 298,
+        &quot;line_end&quot;: 298,
+        &quot;quote&quot;: &quot;Variation. We prompt π0 with the original&quot;
+      },
+      {
+        &quot;line_start&quot;: 306,
+        &quot;line_end&quot;: 306,
+        &quot;quote&quot;: &quot;fills an empty cell or replaces an existing elite&quot;
+      },
+      {
+        &quot;line_start&quot;: 308,
+        &quot;line_end&quot;: 308,
+        &quot;quote&quot;: &quot;We repeat selection, variation, and evaluation for&quot;
+      },
+      {
+        &quot;line_start&quot;: 342,
+        &quot;line_end&quot;: 342,
+        &quot;quote&quot;: &quot;L(θ) = (1 − µ) LGRPO(θ) + µ Lreplay(θ). (2)&quot;
+      },
+      {
+        &quot;line_start&quot;: 343,
+        &quot;line_end&quot;: 343,
+        &quot;quote&quot;: &quot;The archive remains fixed, and the replay loss pro-&quot;
+      },
+      {
+        &quot;line_start&quot;: 347,
+        &quot;line_end&quot;: 347,
+        &quot;quote&quot;: &quot;without archive lookup or search.&quot;
+      },
+      {
+        &quot;line_start&quot;: 416,
+        &quot;line_end&quot;: 416,
+        &quot;quote&quot;: &quot;We use Qwen3.5-4B-Base&quot;
+      },
+      {
+        &quot;line_start&quot;: 564,
+        &quot;line_end&quot;: 564,
+        &quot;quote&quot;: &quot;ing 78.6% pass@1 and 93.2% pass@128, versus at&quot;
+      },
+      {
+        &quot;line_start&quot;: 565,
+        &quot;line_end&quot;: 565,
+        &quot;quote&quot;: &quot;most 76.2% and 86.9% for the baselines.&quot;
+      },
+      {
+        &quot;line_start&quot;: 581,
+        &quot;line_end&quot;: 581,
+        &quot;quote&quot;: &quot;strategies than MaxRL, with U@128 of 9.1 ver-&quot;
+      },
+      {
+        &quot;line_start&quot;: 582,
+        &quot;line_end&quot;: 582,
+        &quot;quote&quot;: &quot;sus 6.2 (Figure 3, right).&quot;
+      },
+      {
+        &quot;line_start&quot;: 607,
+        &quot;line_end&quot;: 607,
+        &quot;quote&quot;: &quot;62% and 60%, respectively.&quot;
+      },
+      {
+        &quot;line_start&quot;: 694,
+        &quot;line_end&quot;: 694,
+        &quot;quote&quot;: &quot;Base model 2.3 5.5 10.3 16.3 23.0 30.1 37.0&quot;
+      },
+      {
+        &quot;line_start&quot;: 698,
+        &quot;line_end&quot;: 698,
+        &quot;quote&quot;: &quot;MaxRL 1.9 3.7 6.0 8.5 10.8 12.7 14.2&quot;
+      },
+      {
+        &quot;line_start&quot;: 699,
+        &quot;line_end&quot;: 699,
+        &quot;quote&quot;: &quot;ELITEREPLAY 3.0 5.9 9.5 13.5 17.9 22.5 27.0&quot;
+      },
+      {
+        &quot;line_start&quot;: 700,
+        &quot;line_end&quot;: 700,
+        &quot;quote&quot;: &quot;Table 1: Both@k on AmbiQT (%), the share of ques-&quot;
+      },
+      {
+        &quot;line_start&quot;: 754,
+        &quot;line_end&quot;: 754,
+        &quot;quote&quot;: &quot;achieves 74.6% pass@128 on BIRD and 92.8% on&quot;
+      },
+      {
+        &quot;line_start&quot;: 755,
+        &quot;line_end&quot;: 755,
+        &quot;quote&quot;: &quot;Spider, outperforming SFT on the IID archive by&quot;
+      },
+      {
+        &quot;line_start&quot;: 756,
+        &quot;line_end&quot;: 756,
+        &quot;quote&quot;: &quot;8–9 percentage points, with larger gains at higher&quot;
+      },
+      {
+        &quot;line_start&quot;: 775,
+        &quot;line_end&quot;: 775,
+        &quot;quote&quot;: &quot;pass@k (%) U@k&quot;
+      },
+      {
+        &quot;line_start&quot;: 776,
+        &quot;line_end&quot;: 776,
+        &quot;quote&quot;: &quot;Variant k = 1 k = 128 k = 16 k = 128&quot;
+      },
+      {
+        &quot;line_start&quot;: 777,
+        &quot;line_end&quot;: 777,
+        &quot;quote&quot;: &quot;ELITEREPLAY 52.5 74.8 3.0 9.1&quot;
+      },
+      {
+        &quot;line_start&quot;: 778,
+        &quot;line_end&quot;: 778,
+        &quot;quote&quot;: &quot;IID replay 51.7 75.6 2.4 7.4&quot;
+      },
+      {
+        &quot;line_start&quot;: 779,
+        &quot;line_end&quot;: 779,
+        &quot;quote&quot;: &quot;Elite SFT→GRPO 56.9 68.5 1.7 3.0&quot;
+      },
+      {
+        &quot;line_start&quot;: 1359,
+        &quot;line_end&quot;: 1359,
+        &quot;quote&quot;: &quot;come from the frozen Qwen3.5-4B-Base model,&quot;
+      },
+      {
+        &quot;line_start&quot;: 1365,
+        &quot;line_end&quot;: 1365,
+        &quot;quote&quot;: &quot;sentative verified seed queries to Qwen3-Coder-&quot;
+      },
+      {
+        &quot;line_start&quot;: 1366,
+        &quot;line_end&quot;: 1366,
+        &quot;quote&quot;: &quot;30B-A3B-Instruct, which serves as the labeler.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1393,
+        &quot;line_end&quot;: 1393,
+        &quot;quote&quot;: &quot;Occupied cells after search 2,708&quot;
+      },
+      {
+        &quot;line_start&quot;: 1394,
+        &quot;line_end&quot;: 1394,
+        &quot;quote&quot;: &quot;Replay examples 1,500&quot;
+      },
+      {
+        &quot;line_start&quot;: 1485,
+        &quot;line_end&quot;: 1485,
+        &quot;quote&quot;: &quot;Verified SQL query:&quot;
+      },
+      {
+        &quot;line_start&quot;: 1533,
+        &quot;line_end&quot;: 1533,
+        &quot;quote&quot;: &quot;approach. Return only one executable SQL query,&quot;
+      },
+      {
+        &quot;line_start&quot;: 1534,
+        &quot;line_end&quot;: 1534,
+        &quot;quote&quot;: &quot;without explanations or alternative solutions.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1613,
+        &quot;line_end&quot;: 1613,
+        &quot;quote&quot;: &quot;L = (1 − µ)LGRPO + µLreplay, µ = 0.05&quot;
+      },
+      {
+        &quot;line_start&quot;: 1622,
+        &quot;line_end&quot;: 1622,
+        &quot;quote&quot;: &quot;archives contain 1,500 verified responses.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1654,
+        &quot;line_end&quot;: 1654,
+        &quot;quote&quot;: &quot;ministic AST-based representation. This separation&quot;
+      },
+      {
+        &quot;line_start&quot;: 1689,
+        &quot;line_end&quot;: 1689,
+        &quot;quote&quot;: &quot;Seeds 8,000 1,132&quot;
+      },
+      {
+        &quot;line_start&quot;: 1692,
+        &quot;line_end&quot;: 1692,
+        &quot;quote&quot;: &quot;After round 8 72,000 2,708&quot;
+      },
+      {
+        &quot;line_start&quot;: 1732,
+        &quot;line_end&quot;: 1732,
+        &quot;quote&quot;: &quot;those from the IID archive (66.2% versus 45.5%).&quot;
+      },
+      {
+        &quot;line_start&quot;: 1742,
+        &quot;line_end&quot;: 1742,
+        &quot;quote&quot;: &quot;µ = 0.05∗ 52.5 66.2 71.0 74.8&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2610.22290v1，首次公開日為 2026-10-15，符合年份門檻。所附原文未載正式出版資訊。EliteReplay 以凍結的 Qwen3.5-4B-Base 生成完整 SQL，由外部 Qwen3-Coder-30B-A3B-Instruct 標記解題策略，結合 SQL parse 的結構特徵、執行結果、archive 既有內容及搜尋次數，決定後續生成與訓練資料組成。依 G04、G05、G08，評讀完整 SQL、確定性結構解析及外部驗證均不足以構成合格 interpretability readout。訓練期間使用固定 archive 與固定權重的 replay loss，未另以模型內部讀數決定更新。推論時直接取樣，沒有 archive 查詢或搜尋。正文消融與附錄變體亦未引入合格讀數。方法已實際改變訓練資料及模型表現，具有可重用的搜尋、資料補充、訓練與評測元件，因此列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.22290v1&quot;,
+    &quot;source_sha256&quot;: &quot;a828c24bcdc249e926df1d016978576c33fb6b120810acf1f899af43ccf9189a&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2610.22290v1&quot;,
+    &quot;research_purpose&quot;: &quot;改善 LLM 的 RL post-training 在提升正確率時造成的解題策略集中現象，保留 base model 已能產生的多種正確解法，並評估跨資料集泛化、策略保留及歧義問題的多重解讀涵蓋能力。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

@@ -2,8 +2,286 @@
   &quot;id&quot;: &quot;2610.21612&quot;,
   &quot;title&quot;: &quot;Learning Intrinsic Dynamics in Latent World Models&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.21612&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.21612&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;Concat IDM 的動作預測輔助目標、共享 encoder 更新與監督消融，搭配 latent goal cost 驅動的 CEM 規劃、frozen-encoder action probes、候選排序一致性及視覺多樣性控制實驗。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;離線軌跡中相鄰觀測的共享 encoder 表徵 [zt; zt+1]，以及兩次觀測之間實際執行並標準化的動作。&quot;,
+        &quot;output&quot;: &quot;Concat IDM 的動作預測與平方誤差。主設定將 inverse dynamics loss 以 λ=1 加入 next-embedding prediction loss 與權重 β=0.09 的 SIGReg，透過兩端表徵更新共享 encoder 和 IDM head。&quot;,
+        &quot;model&quot;: &quot;LeWorldModel backbone 的 action-conditioned JEPA，使用 ViT-Tiny encoder、192 維 embedding、六層 predictor 與隱藏寬度 512 的 IDM head，主要模態為視覺。&quot;,
+        &quot;timing&quot;: &quot;訓練期間計算輔助目標並更新參數。推論期移除 inverse head，凍結 encoder 與 predictor。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2、§3.3、§4.1–4.2、圖 2、表 1、表 2a（L130–136、L175–177、L267–270、L306–336、L357–365、L370–382、L407–415）。Push-T K=24 的閉環成功率由 Plain JEPA 的 9.1±2.7% 提升至 Concat IDM 的 77.2±0.2%，NFE 由 1.353±0.108 降至 0.652±0.032。&quot;,
+        &quot;missing&quot;: &quot;動作監督標籤是外部控制軌跡的實際動作。依 G07，尚缺以合格內部性質讀數決定訓練介入的連結。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;相鄰 latent states 的差值 zt+1 − zt，以及相同的實際動作標籤。&quot;,
+        &quot;output&quot;: &quot;∆z-IDM 的動作預測與 inverse dynamics loss，用於比較不同的輸入表示方式。&quot;,
+        &quot;model&quot;: &quot;與 Concat IDM 相同的 world model backbone、regularizer、資料與 planner，改用 latent displacement 作為 inverse head 輸入。&quot;,
+        &quot;timing&quot;: &quot;訓練期使用，推論期以相同規劃器評估。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2、§3.3、§4.2、表 2a（L173–174、L337–338、L401–403、L407–415）。Push-T K=24 的 ∆z-IDM 成功率為 65.8±14.7%，NFE 為 0.777±0.177，Concat IDM 分別為 77.2±0.2% 與 0.652±0.032。TwoRoom 的 ∆z-IDM 與 Concat IDM 成功率分別為 97.3±2.4% 與 97.3±3.2%。&quot;,
+        &quot;missing&quot;: &quot;此設定是 inverse input 的對照。latent displacement 直接輸入以動作任務監督的學得映射，沒有獨立診斷讀數決定後續介入。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Concat IDM 的梯度傳遞路徑、動作與 transition 的配對關係，以及 SIGReg、VICReg 正則設定。&quot;,
+        &quot;output&quot;: &quot;stop-gradient、shuffled-target 與替換 regularizer 的對照結果，用於檢驗正確動作監督及 encoder 更新對規劃表現的貢獻。&quot;,
+        &quot;model&quot;: &quot;Push-T K=24 的 LeWorldModel 與 Concat IDM。stop-gradient 保留 inverse head 的訓練，阻止其 loss 更新 encoder。&quot;,
+        &quot;timing&quot;: &quot;訓練期施加預設實驗條件，訓練完成後比較閉環規劃表現。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.3、§4.2、圖 3、表 2b（L339–343、L416–420、L449–459、L462–470）。圖 3 使用獨立的介入實驗組，匹配的 Concat IDM 對照成功率為 75.5±2.8%，stop-gradient 為 21.1±17.2%，shuffled-target 為 9.4±3.7%。表 2b 在 VICReg 下加入 Concat IDM，成功率由 5.2±3.0% 提升至 26.0±7.1%，NFE 由 1.039±0.059 降至 0.890±0.050。&quot;,
+        &quot;missing&quot;: &quot;研究者預先指定消融條件，未以消融所得的元件歸因決定後續模型寫入。SIGReg 與 VICReg 依 G06 屬通用正則，不能單獨補足讀數資格。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;凍結 encoder 產生的目前觀測歷史與目標 embedding，以及 predictor 對各候選動作序列預測的終點 latent state。&quot;,
+        &quot;output&quot;: &quot;以預測終點與目標 embedding 的平方距離作為 J(A)，由 CEM 選擇候選動作序列，執行第一個 action block 後重新觀測並規劃。&quot;,
+        &quot;model&quot;: &quot;視覺 latent world model 與 CEM planner 組成的控制系統，評測 Push-T、TwoRoom、Cube、Reacher。&quot;,
+        &quot;timing&quot;: &quot;推論期間反覆評估候選計畫，跨環境控制步重新觀測。依 G03 可對照 L2、agent step 與 mech.06。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.4、§4.1–4.2、圖 2a、表 1（L267–268、L344–353、L357–365、L370–381、L389–394）。各方法共用規劃器及配對評估任務。高視覺多樣性下，Plain JEPA 與 Concat IDM 的成功率在 Push-T K=24 分別為 9.1±2.7% 與 77.2±0.2%，TwoRoom K=36 為 53.2±1.4% 與 97.3±3.2%，Cube K=24 為 60.7±1.2% 與 75.4±1.3%，Reacher K=24 均為 100.0±0.0%。&quot;,
+        &quot;missing&quot;: &quot;本文明示 test-time planner 維持不變。主要比較改變的是訓練監督，沒有改良 CEM 使用的讀數統計或以該控制迴路為核心進行系統性評測，依 G11 不另立正式列。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;凍結 encoder 的 zt、zt+1、∆z 或 [zt; zt+1]，搭配實際動作標籤及依軌跡劃分的訓練、驗證與測試資料。&quot;,
+        &quot;output&quot;: &quot;另訓 MLP probes 的動作預測及測試 R²，用於衡量表徵中可解碼的動作資訊。&quot;,
+        &quot;model&quot;: &quot;Push-T 上 Plain JEPA、Concat IDM 與 ∆z-IDM 的 frozen encoders，以及各自另訓的 MLP probes。&quot;,
+        &quot;timing&quot;: &quot;world model 訓練完成後進行診斷，encoder 維持凍結。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.4、圖 5a（L491–499、L787、L797–799）。使用串接端點時，Concat IDM 的測試 R² 為 0.799±0.001，Plain JEPA 為 0.251±0.209。Concat IDM 的 displacement 解碼 R² 為 0.846±0.002，較佳單一端點為 0.254±0.003。∆z-IDM 的 displacement 解碼 R² 為 0.850±0.002，但其平均規劃成功率較低。&quot;,
+        &quot;missing&quot;: &quot;事後 probe 的預測及 R² 未用來選擇動作、修改 encoder 或調整訓練。原文另指出兩種 IDM 的解碼表現接近，無法單憑動作可解碼性判定規劃效能。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;各候選計畫的預測終點成本，以及執行相同候選後由同一模型 encoder 計算的實際終點 latent cost。&quot;,
+        &quot;output&quot;: &quot;Spearman correlation、normalized selection regret 與 top-10% overlap，衡量預測排序與實際排序的一致性。&quot;,
+        &quot;model&quot;: &quot;Push-T 的 Plain JEPA、Concat IDM 與 ∆z-IDM，使用各模型自身的 latent space。&quot;,
+        &quot;timing&quot;: &quot;規劃候選的事後評估，另與實際閉環任務成功率比較。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.4、圖 5b（L500–514、L796–799）。H=5 時，Concat IDM 的 Spearman correlation 為 0.395–0.411，Plain JEPA 為 0.153–0.170。兩者的 normalized selection regret 分別為 0.961–1.067 與 1.664–3.107，top-10% overlap 分別為 0.263–0.277 與 0.147–0.170。&quot;,
+        &quot;missing&quot;: &quot;這些統計量驗證既有候選排序的一致性，未回饋至當次候選選擇或後續訓練。實際成本由各模型自己的 encoder 計算，不能直接當作跨模型共用的物理任務成效。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;固定物理軌跡池、不同外觀數量 K、不同軌跡與外觀配對、未見過的測試外觀，以及不同 IDM loss 權重與訓練 epoch。&quot;,
+        &quot;output&quot;: &quot;閉環成功率、NFE、best progress、配對改善幅度及跨外觀條件的泛化結果。&quot;,
+        &quot;model&quot;: &quot;四項視覺控制任務的 Plain JEPA 與 Concat IDM，主要敏感度及外觀配對實驗使用 Push-T。&quot;,
+        &quot;timing&quot;: &quot;訓練資料及超參數條件由研究者預先指定，完成訓練或取得指定 checkpoint 後評估。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.1–4.3、§4.5、圖 1、圖 4、表 1、表 3及 Reproducibility Statement（L90–92、L370–388、L395–400、L471–487、L516–523、L748–750、L800–823、L843–850）。主比較各條件使用三個獨立訓練模型，每個模型評估 500 個 episodes，彙總值為平均值±樣本標準差。Push-T 的 Concat IDM 相對 Plain JEPA 在 K=1 與 K=24 的成功率增益分別為 15.3 與 68.1 個百分點，配對增益差為 52.9±7.1 個百分點。九組外觀配對實驗中，Concat IDM 成功率為 74.2–78.4%，Plain JEPA 為 5.6–61.2%。未見過的外觀下，兩者分別為 13.4% 與 4.2%。表 3a 的 λ=0.1 與 λ=10 成功率分別為 71.0% 與 85.8%，各僅有一次訓練，λ=0、1 各有三次。&quot;,
+        &quot;missing&quot;: &quot;外觀條件、loss 權重及 checkpoint 比較屬受控實驗與敏感度分析，未依模型內部診斷動態選定。原文也明示尚未直接量測訓練後模型合併不同動作結果的程度。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;主要訓練方法缺少獨立於動作預測任務的合格 interpretability readout。推論期已有依 latent distance 選擇動作並重新觀測的既有規劃流程，但本文沒有提出或系統性評估其讀數控制機制。事後診斷的 action-decoding R²、Spearman correlation、selection regret 與 top-10% overlap 均未回寫至訓練或規劃流程。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;pi&quot;,
+      &quot;U&quot;,
+      &quot;scope&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.06&quot;,
+        &quot;relation&quot;: &quot;診斷形式相近&quot;,
+        &quot;reason&quot;: &quot;§4.4 另訓 MLP probes，從凍結 encoder 的單一或成對 latent states 預測已執行的動作。其運算形式接近 nonlinear probe，但監督為外部動作，且結果只用於診斷。依 G07 不將主要 IDM 預測頭認定為合格 probe。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;既有規劃元件相符&quot;,
+        &quot;reason&quot;: &quot;§3.4 式（9）計算預測終點與目標觀測在同一模型 latent space 的平方距離，符合內部表徵距離的運算定義。本文各主要方法共用該規劃讀數，依 G11 保留為可重用元件。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/becomes objective&quot;,
+        &quot;relation&quot;: &quot;操作形式相符&quot;,
+        &quot;reason&quot;: &quot;§3.3 式（7）至（8）將 inverse dynamics 的平方預測誤差加入訓練 objective。該誤差來自外部動作預測任務，尚缺合格讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/loss term&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;Inverse dynamics loss 直接參與共享 encoder 與 IDM head 的最佳化，未直接更新 forward predictor。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/gradient update&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.3 說明 inverse loss 經兩個端點的編碼結果回傳梯度，圖 3 另以 stop-gradient 檢驗此更新路徑。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/iterative search / optimization&quot;,
+        &quot;relation&quot;: &quot;既有規劃元件相符&quot;,
+        &quot;reason&quot;: &quot;§3.4 的 CEM 依候選動作序列的 latent goal cost 反覆更新取樣分布，並在環境重新觀測後再次規劃。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/select candidate&quot;,
+        &quot;relation&quot;: &quot;既有規劃元件相符&quot;,
+        &quot;reason&quot;: &quot;規劃器選出候選動作序列並執行第一個 action block。依 G03，其控制輸出可對照 mech.06，跨控制步重新觀測可對照 L2。依 G11，本文沿用的規劃流程不另立正式列。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;LEARNING INTRINSIC DYNAMICS IN LATENT WORLD&quot;
+      },
+      {
+        &quot;line_start&quot;: 94,
+        &quot;line_end&quot;: 94,
+        &quot;quote&quot;: &quot;arXiv:2610.21612v1  [cs.AI]  15 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 109,
+        &quot;line_end&quot;: 109,
+        &quot;quote&quot;: &quot;to reconstruct the executed action at from consecutive latent states zt and zt+1.&quot;
+      },
+      {
+        &quot;line_start&quot;: 176,
+        &quot;line_end&quot;: 176,
+        &quot;quote&quot;: &quot;our inverse loss constrains the shared encoder during training; the inverse head is&quot;
+      },
+      {
+        &quot;line_start&quot;: 177,
+        &quot;line_end&quot;: 177,
+        &quot;quote&quot;: &quot;discarded for planning.&quot;
+      },
+      {
+        &quot;line_start&quot;: 269,
+        &quot;line_end&quot;: 269,
+        &quot;quote&quot;: &quot;Concat IDM predicts actions from concatenated observed latents, supervising the shared encoder&quot;
+      },
+      {
+        &quot;line_start&quot;: 332,
+        &quot;line_end&quot;: 332,
+        &quot;quote&quot;: &quot;L = Lpred + β LSIG + λ Lidm, (8)&quot;
+      },
+      {
+        &quot;line_start&quot;: 335,
+        &quot;line_end&quot;: 335,
+        &quot;quote&quot;: &quot;The inverse loss updates the IDM head and propagates through both endpoint&quot;
+      },
+      {
+        &quot;line_start&quot;: 336,
+        &quot;line_end&quot;: 336,
+        &quot;quote&quot;: &quot;encodings to the shared encoder; it does not update the forward predictor directly.&quot;
+      },
+      {
+        &quot;line_start&quot;: 338,
+        &quot;line_end&quot;: 338,
+        &quot;quote&quot;: &quot;displacement and train Iψ (zt+1 − zt) while keeping the remaining model and objective fixed.&quot;
+      },
+      {
+        &quot;line_start&quot;: 340,
+        &quot;line_end&quot;: 340,
+        &quot;quote&quot;: &quot;latents, allowing the inverse head to train while preventing its objective from updating the encoder.&quot;
+      },
+      {
+        &quot;line_start&quot;: 345,
+        &quot;line_end&quot;: 345,
+        &quot;quote&quot;: &quot;At test time, the encoder and predictor are frozen.&quot;
+      },
+      {
+        &quot;line_start&quot;: 350,
+        &quot;line_end&quot;: 350,
+        &quot;quote&quot;: &quot;CEM iteratively updates a distribution over action sequences to minimize J.&quot;
+      },
+      {
+        &quot;line_start&quot;: 351,
+        &quot;line_end&quot;: 351,
+        &quot;quote&quot;: &quot;first action block from the selected sequence, receives a new observation, and replans in closed loop.&quot;
+      },
+      {
+        &quot;line_start&quot;: 361,
+        &quot;line_end&quot;: 361,
+        &quot;quote&quot;: &quot;Task Plain JEPA Concat IDM Gain K Plain JEPA Concat IDM Gain&quot;
+      },
+      {
+        &quot;line_start&quot;: 362,
+        &quot;line_end&quot;: 362,
+        &quot;quote&quot;: &quot;Push-T 72.2±7.9 87.5±4.4 +15.3 24 9.1±2.7 77.2±0.2 +68.1&quot;
+      },
+      {
+        &quot;line_start&quot;: 363,
+        &quot;line_end&quot;: 363,
+        &quot;quote&quot;: &quot;TwoRoom 88.5±1.3 91.1±1.0 +2.6 36 53.2±1.4 97.3±3.2 +44.1&quot;
+      },
+      {
+        &quot;line_start&quot;: 364,
+        &quot;line_end&quot;: 364,
+        &quot;quote&quot;: &quot;Cube 60.9±1.2 71.1±2.2 +10.2 24 60.7±1.2 75.4±1.3 +14.7&quot;
+      },
+      {
+        &quot;line_start&quot;: 365,
+        &quot;line_end&quot;: 365,
+        &quot;quote&quot;: &quot;Reacher 100.0±0.0 100.0±0.0 0.0 24 100.0±0.0 100.0±0.0 0.0&quot;
+      },
+      {
+        &quot;line_start&quot;: 391,
+        &quot;line_end&quot;: 391,
+        &quot;quote&quot;: &quot;without changing the test-time planner (Table 1).&quot;
+      },
+      {
+        &quot;line_start&quot;: 414,
+        &quot;line_end&quot;: 414,
+        &quot;quote&quot;: &quot;∆z-IDM 65.8±14.7 0.777±0.177&quot;
+      },
+      {
+        &quot;line_start&quot;: 415,
+        &quot;line_end&quot;: 415,
+        &quot;quote&quot;: &quot;Concat IDM 77.2±0.2 0.652±0.032&quot;
+      },
+      {
+        &quot;line_start&quot;: 420,
+        &quot;line_end&quot;: 420,
+        &quot;quote&quot;: &quot;VICReg 5.2±3.0 1.039±0.059 26.0±7.1 0.890±0.050 +20.8&quot;
+      },
+      {
+        &quot;line_start&quot;: 468,
+        &quot;line_end&quot;: 468,
+        &quot;quote&quot;: &quot;the IDM inputs reduces success from the matched Concat IDM control of 75.5±2.8% to 21.1±17.2%;&quot;
+      },
+      {
+        &quot;line_start&quot;: 469,
+        &quot;line_end&quot;: 469,
+        &quot;quote&quot;: &quot;shuffling action targets reduces it to 9.4±3.7%.&quot;
+      },
+      {
+        &quot;line_start&quot;: 474,
+        &quot;line_end&quot;: 474,
+        &quot;quote&quot;: &quot;difference in the Concat-minus-Plain gain is +52.9±7.1 percentage points, positive in all three&quot;
+      },
+      {
+        &quot;line_start&quot;: 492,
+        &quot;line_end&quot;: 492,
+        &quot;quote&quot;: &quot;We train fresh MLP probes on frozen encoders to predict&quot;
+      },
+      {
+        &quot;line_start&quot;: 495,
+        &quot;line_end&quot;: 495,
+        &quot;quote&quot;: &quot;Concat IDM versus 0.251±0.209 with Plain JEPA (Figure 5a).&quot;
+      },
+      {
+        &quot;line_start&quot;: 504,
+        &quot;line_end&quot;: 504,
+        &quot;quote&quot;: &quot;0.411, compared with 0.153–0.170 for Plain JEPA (Figure 5b).&quot;
+      },
+      {
+        &quot;line_start&quot;: 509,
+        &quot;line_end&quot;: 509,
+        &quot;quote&quot;: &quot;with 1.664–3.107 for Plain JEPA; top-10% overlap increases from 0.147–0.170 to 0.263–0.277.&quot;
+      },
+      {
+        &quot;line_start&quot;: 821,
+        &quot;line_end&quot;: 821,
+        &quot;quote&quot;: &quot;is 4.2% for Plain JEPA and 13.4% for Concat IDM, leaving substantial room for transfer to unseen&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁確認 arXiv:2610.21612v1 於 2026-10-15 首次公開，符合年份門檻。所附原文未確認正式出版資訊。§3.3 的 Concat IDM 與 ∆z-IDM 均以實際執行的動作為預測目標，透過 inverse dynamics loss 更新共享 encoder。依 G07，這項外部動作預測屬輔助任務監督，沒有獨立的 interpretability readout 驅動介入，記 criterion-4。SIGReg 與 VICReg 屬 G06 所述通用表徵正則。§3.4 的 CEM 確實依 latent goal cost 選擇動作並重新觀測環境，但各方法沿用相同的規劃流程，本文未改良該讀數或其控制規則，依 G11 不另立正式列。§4.4 的 frozen-encoder probes 與 rollout-ranking diagnostics 只用於驗證表徵，未據此改變模型或規劃決策，對應 criterion-2。本文提供可重用的訓練介入、規劃流程、診斷工具及量化對照，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.21612v1&quot;,
+    &quot;source_sha256&quot;: &quot;619154ca4dbcdc7c96ebd3444747ef2146cbd89f822a384dc6d8949d97fb83bf&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2610.21612v1&quot;,
+    &quot;research_purpose&quot;: &quot;研究視覺外觀變化如何影響 latent world model 保存動作與結果之間的關係，並檢驗以 inverse dynamics 輔助監督共享 encoder，能否改善不同視覺多樣性條件下的閉環規劃成功率、動作資訊可解碼性及候選計畫排序一致性。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

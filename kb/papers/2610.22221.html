@@ -2,8 +2,297 @@
   &quot;id&quot;: &quot;2610.22221&quot;,
   &quot;title&quot;: &quot;How Much Physics Can Vision Learn from Audio? Probing and Distilling Damping Structure&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.22221&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.22221&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;從凍結 audio、vision 與 audio-visual embeddings 預測 quality factor Q、resonant frequency f0 與 damping rate β 的 ridge probe，搭配跨模態 Feature Distillation、true LOMO、shuffled-teacher control 及模型容量對照。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;Greatest Hits 的敲擊音訊、敲擊時間標記與材質類別，共有 975 部附標記影片、28,444 次敲擊及 17 種材質。&quot;,
+        &quot;output&quot;: &quot;由 resonant frequency f0 與 damping rate β 計算的無因次 quality factor Q，以及可用於 probe 的物理性質標籤。&quot;,
+        &quot;model&quot;: &quot;音訊訊號分析與 Greatest Hits 資料集，供後續 audio、vision 和 audio-visual encoder 評測使用。&quot;,
+        &quot;timing&quot;: &quot;模型評測前建立物理性質標籤。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1–3.3、圖 1（L133–175）以 Q = πf0/β 定義目標，保留 R2 ≥ 0.8 的擬合結果，共 17,958 次敲擊，占全部標記敲擊的 63%。§8（L385–391）說明保留比例因材質而異，可能造成選樣偏差。&quot;,
+        &quot;missing&quot;: &quot;這些物理量來自外部音訊訊號分析，並非模型內部讀數。資料篩選亦由擬合品質決定，未形成模型讀數驅動的資料介入。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;凍結 encoder 的 audio、video 或 joint embeddings，以及由音訊取得的 log(Q + 1) 標籤。&quot;,
+        &quot;output&quot;: &quot;ridge probe 的連續預測值，以及預測與真值之間的 Spearman ρ。&quot;,
+        &quot;model&quot;: &quot;PE-AV、CAV-MAE、CLIP ViT-L/14、DINOv2 ViT-L/14，搭配 λ = 1.0 的 ridge regression。&quot;,
+        &quot;timing&quot;: &quot;凍結 encoder 後擬合 probe，於保留影片、未見材質及個別材質內評測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4–5、表 1–2（L177–250）及附錄 B 表 7（L516–527）。表 1 的 pooled ρ 分別為 PE-AV Audio 0.727、CAV-MAE Audio 0.701、PE-AV Joint 0.696、CAV-MAE Joint 0.608、PE-AV Video 0.362、CLIP Video 0.281、DINOv2 Video 0.271、CAV-MAE Video 0.151。表 2 的 LOMO ρ 中，PE-AV Audio 為 0.600，CLIP Video 為 0.227。表 7 的 CLIP 在 metal、wood、ceramic、plastic 內分別為 0.06、0.03、−0.14、−0.19。&quot;,
+        &quot;missing&quot;: &quot;已驗證 read.05 類讀數的預測能力，但未用讀數決定介入，也未量測讀數驅動的行為改變。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;敲擊時刻的單幀影像，或涵蓋敲擊前後的四幀 CLIP embeddings，另比較加入相鄰幀差值的設定。&quot;,
+        &quot;output&quot;: &quot;不同時間資訊條件下的視覺特徵與 Q 預測表現。&quot;,
+        &quot;model&quot;: &quot;凍結 CLIP ViT-L/14 與下游 ridge probe。&quot;,
+        &quot;timing&quot;: &quot;蒸餾前比較固定的視覺輸入設定，使用驗證集選定主要特徵組合及訓練 epoch 數。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §6.1–6.2、表 3–4（L262–293、L297–304、L321–322）。無音訊監督時，pooled ρ 由單幀 0.281 提升至四幀串接 0.299，四幀加 deltas 為 0.298。採相同 impact-window pipeline 重算的 LOMO ρ 由單幀 0.234 提升至四幀加 deltas 0.285，差值為 +0.051。表 2 的 0.227 使用 cached features，與表 4 的單幀基準分開記錄。&quot;,
+        &quot;missing&quot;: &quot;輸入時間窗與特徵組合依預先設定及驗證集選擇，未由 interpretability readout 決定，缺少讀數驅動的輸入控制。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;同一次敲擊的四幀 CLIP embeddings、相鄰幀差值及凍結 PE-AV audio encoder 的配對 embedding。&quot;,
+        &quot;output&quot;: &quot;以 symmetric InfoNCE 訓練得到的 1024 維 visual projection，以及訓練後由 ridge probe 量測的 Q 可解碼性。&quot;,
+        &quot;model&quot;: &quot;凍結 PE-AV audio teacher、凍結 CLIP ViT-L/14 student backbone，僅訓練三層 MLP projection head。&quot;,
+        &quot;timing&quot;: &quot;訓練期進行跨模態特徵對齊，蒸餾完成後另行擬合與評估 ridge probe。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 圖 1(d)、§6.1、§6.3–6.4、表 3–4（L172–174、L262–288、L297–304、L323–341）。表 3 的 pooled ρ 從相同四幀加 deltas、無蒸餾的 0.298 提升至三個 seed 平均 0.440，範圍為 0.426–0.466。表 4 的 true LOMO ρ 為 0.338，95% CI 為 [0.249, 0.430]。相較單幀 0.234 提升 0.104，17 種材質中有 15 種改善，Wilcoxon p = 0.002。相較相同四幀加 deltas 基準 0.285 提升 0.053，17 種材質中有 14 種改善，p = 0.001。&quot;,
+        &quot;missing&quot;: &quot;原文明示蒸餾未使用 Q 標籤，probe 於蒸餾後才擬合。完整外部教師 embedding 直接作為對齊目標，沒有合格讀數選定或 steer 教師特徵，依 G05、G06 不成立正式 loop。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;真實材質或 CLIP 預測的材質、相同 cached 單幀特徵上的不同容量模型，以及四幀加 deltas 下不同教師配對條件。&quot;,
+        &quot;output&quot;: &quot;材質辨識、模型容量及音訊配對對 pooled Spearman ρ 的影響。&quot;,
+        &quot;model&quot;: &quot;CLIP material classifier、linear probe、三層 MLP，以及 PE-AV 至 CLIP 的蒸餾模型。&quot;,
+        &quot;timing&quot;: &quot;主方法訓練與評測的對照實驗，教師配對組固定同一 seed。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §6.5、表 5（L305–320、L342–365）。真實材質對應 median Q 的 ρ 為 0.430，準確率 45.6% 的 CLIP material classifier 對應 median Q 為 0.279。cached 單幀特徵上，linear probe 為 0.300，無教師三層 MLP 為 0.275。四幀加 deltas 的配對對照中，無蒸餾為 0.298、shuffled teacher 為 0.359、positional indexing 為 0.360、matched teacher 為 0.466。正確配對相較打亂配對提升 0.107。0.466 是三個 seed 中最高的第一個 seed，與表 3 的三個 seed 平均 0.440 分開記錄。&quot;,
+        &quot;missing&quot;: &quot;對照驗證了音訊配對及模型容量對蒸餾結果的影響，未替換合格的 interpretability readout，無法建立讀數對介入決策的因果作用。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;凍結模型 embeddings、另外訓練的單幀 distilled CLIP student，以及分開取得的 f0 與 β 標籤。&quot;,
+        &quot;output&quot;: &quot;對 f0、β 分別進行 ridge probing 的 pooled ρ 與 LOMO ρ。&quot;,
+        &quot;model&quot;: &quot;PE-AV、CAV-MAE、CLIP、DINOv2 及附錄單獨訓練的單幀 distilled CLIP。&quot;,
+        &quot;timing&quot;: &quot;蒸餾完成後進行物理性質分項評測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5.2、§8、附錄 A 表 6（L242–250、L391–397、L483–495、L502–515）。單幀 CLIP 與單幀 distilled CLIP 的 pooled ρ 分別為 f0 0.347 與 0.345、β 0.221 與 0.311。LOMO ρ 分別為 f0 0.137 與 0.177、β 0.257 與 0.375。PE-AV Audio 的 LOMO ρ 為 f0 0.485、β 0.686。附錄明示單幀 student 與表 3–4 的四幀 student 分開訓練。&quot;,
+        &quot;missing&quot;: &quot;此設定僅在附錄報告分項 probe 結果，未用 f0 或 β 的讀數決定蒸餾介入。正文四幀模型只評估 Q，作者亦明示尚未驗證獨立物理決策任務的改善。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;主要蒸餾實驗具有實際參數更新與量化改善，但訓練訊號來自現成外部 audio encoder 的完整 embedding。Q、f0 與 β 的 probe 讀數未參與教師特徵篩選、介入位置選擇、訓練權重調整或推論控制。作者亦明示尚未驗證物理性質的可解碼性改善是否能提升獨立的物理決策任務。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;pi&quot;,
+      &quot;U&quot;,
+      &quot;E&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.05&quot;,
+        &quot;relation&quot;: &quot;讀數元件相符&quot;,
+        &quot;reason&quot;: &quot;§4.2 以有標籤的 ridge regression 從凍結 embeddings 預測 log(Q + 1)，附錄 A 另預測 f0 與 β，符合線性 probe 的定義。這些讀數僅用於評測，未驅動介入。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/loss term&quot;,
+        &quot;relation&quot;: &quot;寫入位置相符&quot;,
+        &quot;reason&quot;: &quot;§6.1 使用 symmetric InfoNCE 對齊 visual projection 與 PE-AV audio embedding。此處可對照訓練 loss 的作用位置，但外部教師特徵直接作為一般蒸餾目標，依 G05、G06 不構成合格讀數寫入。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/becomes objective&quot;,
+        &quot;relation&quot;: &quot;形式相近&quot;,
+        &quot;reason&quot;: &quot;教師 embedding 直接參與訓練 objective，但物理性質 probe 的預測值、係數及診斷結果均未進入 objective，缺少合格讀數轉為控制決定的連結。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/gradient update&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§6.1 以 AdamW 更新三層 MLP projection head，PE-AV 與 CLIP backbone 保持凍結。更新操作已實作，缺少由合格讀數決定更新的證據。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;How Much Physics Can Vision Learn from Audio?&quot;
+      },
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;Probing and Distilling Damping Structure&quot;
+      },
+      {
+        &quot;line_start&quot;: 54,
+        &quot;line_end&quot;: 54,
+        &quot;quote&quot;: &quot;40th Conference on Neural Information Processing Systems (NeurIPS 2026). Workshop: PhysUnderstand.&quot;
+      },
+      {
+        &quot;line_start&quot;: 55,
+        &quot;line_end&quot;: 55,
+        &quot;quote&quot;: &quot;arXiv:2610.22221v1  [cs.CV]  15 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 156,
+        &quot;line_end&quot;: 156,
+        &quot;quote&quot;: &quot;only fits with R2 ≥ 0.8 leaves 17,958 usable impacts, 63% of the total.&quot;
+      },
+      {
+        &quot;line_start&quot;: 173,
+        &quot;line_end&quot;: 173,
+        &quot;quote&quot;: &quot;projection head is trained, with a symmetric InfoNCE objective. No Q label enters training, and the ridge probe&quot;
+      },
+      {
+        &quot;line_start&quot;: 174,
+        &quot;line_end&quot;: 174,
+        &quot;quote&quot;: &quot;used for evaluation is fit afterward on held-out videos.&quot;
+      },
+      {
+        &quot;line_start&quot;: 189,
+        &quot;line_end&quot;: 189,
+        &quot;quote&quot;: &quot;We train ridge regression (λ = 1.0) from frozen embeddings to log(Q + 1) and evaluate with&quot;
+      },
+      {
+        &quot;line_start&quot;: 208,
+        &quot;line_end&quot;: 208,
+        &quot;quote&quot;: &quot;PE-AV Audio 0.727 [0.707, 0.746]&quot;
+      },
+      {
+        &quot;line_start&quot;: 213,
+        &quot;line_end&quot;: 213,
+        &quot;quote&quot;: &quot;CLIP Video 0.281 [0.247, 0.313]&quot;
+      },
+      {
+        &quot;line_start&quot;: 219,
+        &quot;line_end&quot;: 219,
+        &quot;quote&quot;: &quot;PE-AV Audio 0.600 [0.528, 0.658]&quot;
+      },
+      {
+        &quot;line_start&quot;: 224,
+        &quot;line_end&quot;: 224,
+        &quot;quote&quot;: &quot;CLIP Video 0.227 [0.167, 0.289]&quot;
+      },
+      {
+        &quot;line_start&quot;: 268,
+        &quot;line_end&quot;: 268,
+        &quot;quote&quot;: &quot;Four frames + deltas 0.298 [0.267, 0.329] 95% CI&quot;
+      },
+      {
+        &quot;line_start&quot;: 270,
+        &quot;line_end&quot;: 270,
+        &quot;quote&quot;: &quot;Four frames + deltas 0.440 [0.426, 0.466] three-seed range&quot;
+      },
+      {
+        &quot;line_start&quot;: 275,
+        &quot;line_end&quot;: 275,
+        &quot;quote&quot;: &quot;The teacher is the frozen PE-AV audio encoder, which predicts Q at ρ = 0.73.&quot;
+      },
+      {
+        &quot;line_start&quot;: 276,
+        &quot;line_end&quot;: 276,
+        &quot;quote&quot;: &quot;CLIP ViT-L/14, also frozen, with a trainable three-layer MLP head&quot;
+      },
+      {
+        &quot;line_start&quot;: 279,
+        &quot;line_end&quot;: 279,
+        &quot;quote&quot;: &quot;Training minimizes a symmetric InfoNCE loss&quot;
+      },
+      {
+        &quot;line_start&quot;: 280,
+        &quot;line_end&quot;: 280,
+        &quot;quote&quot;: &quot;between the projected visual embedding and the teacher’s audio embedding (τ = 0.07), with&quot;
+      },
+      {
+        &quot;line_start&quot;: 282,
+        &quot;line_end&quot;: 282,
+        &quot;quote&quot;: &quot;we fixed the feature variant and the number of&quot;
+      },
+      {
+        &quot;line_start&quot;: 283,
+        &quot;line_end&quot;: 283,
+        &quot;quote&quot;: &quot;epochs on a validation split drawn from 20% of the training videos&quot;
+      },
+      {
+        &quot;line_start&quot;: 297,
+        &quot;line_end&quot;: 297,
+        &quot;quote&quot;: &quot;Table 4: True LOMO: the held-out material is excluded from the projection head as well as the probe.&quot;
+      },
+      {
+        &quot;line_start&quot;: 300,
+        &quot;line_end&quot;: 300,
+        &quot;quote&quot;: &quot;Baseline, single frame† 0.234 [0.175, 0.289] —&quot;
+      },
+      {
+        &quot;line_start&quot;: 301,
+        &quot;line_end&quot;: 301,
+        &quot;quote&quot;: &quot;Baseline, four frames + deltas† 0.285 [0.200, 0.372] +0.051&quot;
+      },
+      {
+        &quot;line_start&quot;: 302,
+        &quot;line_end&quot;: 302,
+        &quot;quote&quot;: &quot;Distilled, four frames + deltas 0.338 [0.249, 0.430] +0.104&quot;
+      },
+      {
+        &quot;line_start&quot;: 312,
+        &quot;line_end&quot;: 312,
+        &quot;quote&quot;: &quot;linear probe on log(Q + 1) 0.300&quot;
+      },
+      {
+        &quot;line_start&quot;: 313,
+        &quot;line_end&quot;: 313,
+        &quot;quote&quot;: &quot;three-layer MLP on log(Q + 1), no teacher 0.275&quot;
+      },
+      {
+        &quot;line_start&quot;: 315,
+        &quot;line_end&quot;: 315,
+        &quot;quote&quot;: &quot;no distillation 0.298&quot;
+      },
+      {
+        &quot;line_start&quot;: 316,
+        &quot;line_end&quot;: 316,
+        &quot;quote&quot;: &quot;shuffled teacher (10.6% material agreement) 0.359&quot;
+      },
+      {
+        &quot;line_start&quot;: 317,
+        &quot;line_end&quot;: 317,
+        &quot;quote&quot;: &quot;positional indexing (13.3% material agreement) 0.360&quot;
+      },
+      {
+        &quot;line_start&quot;: 318,
+        &quot;line_end&quot;: 318,
+        &quot;quote&quot;: &quot;matched teacher 0.466&quot;
+      },
+      {
+        &quot;line_start&quot;: 337,
+        &quot;line_end&quot;: 337,
+        &quot;quote&quot;: &quot;with 15 of 17 materials improving (Wilcoxon p = 0.002), and by +0.053 over the four-frame&quot;
+      },
+      {
+        &quot;line_start&quot;: 338,
+        &quot;line_end&quot;: 338,
+        &quot;quote&quot;: &quot;baseline, with 14 of 17 improving (p = 0.001).&quot;
+      },
+      {
+        &quot;line_start&quot;: 395,
+        &quot;line_end&quot;: 395,
+        &quot;quote&quot;: &quot;Finally, we measure transferred structure by probing accuracy&quot;
+      },
+      {
+        &quot;line_start&quot;: 396,
+        &quot;line_end&quot;: 396,
+        &quot;quote&quot;: &quot;alone, so whether better Q decodability yields better physical decisions remains to be shown on a&quot;
+      },
+      {
+        &quot;line_start&quot;: 397,
+        &quot;line_end&quot;: 397,
+        &quot;quote&quot;: &quot;task whose outcome is not a function of Q.&quot;
+      },
+      {
+        &quot;line_start&quot;: 505,
+        &quot;line_end&quot;: 505,
+        &quot;quote&quot;: &quot;projection head and the probe, and comes from a single-frame student (the frame at impact), trained separately&quot;
+      },
+      {
+        &quot;line_start&quot;: 512,
+        &quot;line_end&quot;: 512,
+        &quot;quote&quot;: &quot;CLIP 0.347 0.221 0.137 0.257&quot;
+      },
+      {
+        &quot;line_start&quot;: 515,
+        &quot;line_end&quot;: 515,
+        &quot;quote&quot;: &quot;CLIP distilled 0.345 0.311 0.177 0.375&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文一致。首頁確認 arXiv:2610.22221v1 首次公開於 2026-10-15，符合年份門檻，並標示 NeurIPS 2026 PhysUnderstand Workshop，未另確認正式出版資訊。§4–5 的 ridge probe 可從凍結模型表徵預測物理性質，但讀數僅用於評測，依 G02、G10 屬 criterion-2。§6 的主要蒸餾設定直接使用現成且凍結的 PE-AV audio encoder 提供完整 embedding，以 symmetric InfoNCE 訓練 CLIP 的 projection head。原文明示 Q 標籤未進入蒸餾訓練，ridge probe 在訓練後才擬合。依 G05、G06，外部現成 encoder 提供的特徵對齊目標及未經讀數篩選或 steering 的一般 Feature Distillation 均缺合格讀數，故主要設定記 criterion-1。四幀輸入與 deltas 的選擇來自驗證集，未由內部讀數決定。附錄 A 的單幀蒸餾亦未建立讀數驅動的介入。物理性質 probe、跨模態蒸餾對照與 true LOMO 評測具有可重用價值，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.22221v1&quot;,
+    &quot;source_sha256&quot;: &quot;467c9639ed356bf6c6458813a9da1bacf8936ce2c239b23da97ce498cd5fb9ec&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2610.22221v1&quot;,
+    &quot;research_purpose&quot;: &quot;檢驗凍結的音訊與視覺模型表徵能否反映物體的連續物理性質，評估跨模態蒸餾能讓視覺模型取得多少與 damping 相關的資訊，並以未見材質、時間資訊、教師配對及模型容量對照區分改善來源。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

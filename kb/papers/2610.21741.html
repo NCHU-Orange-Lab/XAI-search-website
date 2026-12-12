@@ -2,8 +2,296 @@
   &quot;id&quot;: &quot;2610.21741&quot;,
   &quot;title&quot;: &quot;Comfortably Stuck: Evaluation Pitfalls in Bench2Drive&#x27;s Closed-Loop Protocol&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.21741&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.21741&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;Bench2Drive 的 SO 控制對照、TPM 導航輸入校正、distance-based comfort 評分，以及跨模型的速度校正與評測偏誤檢驗。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;UniAD、VAD 的預測 waypoints、導航目標及追蹤誤差。&quot;,
+        &quot;output&quot;: &quot;預設 controller 與停用 SO 後的實際駕駛控制結果，以及 driving score（DS）與 success rate（SR）。&quot;,
+        &quot;model&quot;: &quot;CARLA／Bench2Drive 的 UniAD、VAD 與外接 PID controller。&quot;,
+        &quot;timing&quot;: &quot;推論期間逐控制步執行，於 Dev10 完成各設定後比較結果。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §III-A、表 I、圖 1（L224–277、L337–350、L394–399）。Dev10 共 10 條路線。UniAD 預設 DS 53.42、SR 30.0%，停用 SO 後為 19.76、0.0%。VAD 預設為 52.37、30.0%，停用後為 52.49、30.0%。constant-velocity baseline 為 48.57、20.0%。同一控制修正對兩個模型的影響差異明顯。&quot;,
+        &quot;missing&quot;: &quot;預設 controller 使用模型最終規劃輸出及外部導航資訊。停用 SO 是固定的評測協定改動，缺少模型內部讀數驅動的介入決策。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;訓練資料的導航目標距離分布、參考路線及當下車輛位置。&quot;,
+        &quot;output&quot;: &quot;調整後的導航目標與對應指令，以及目標距離分布、DS 和 SR。&quot;,
+        &quot;model&quot;: &quot;Bench2Drive route planner 與接收導航訊號的 UniAD、VAD。&quot;,
+        &quot;timing&quot;: &quot;評測前依訓練資料固定距離門檻，推論期間更新導航輸入。TPM 修正疊加於停用 SO 的設定。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §III-B、表 I、圖 2（L289–334、L337–367、L456–467）。距離門檻為訓練分布第 5 百分位數 4.06 m。UniAD 的目標距離中位數由 64.60 m 降至 6.28 m，p95 由 130.16 m 降至 20.03 m。VAD 的中位數由 16.64 m 降至 6.09 m，p95 由 48.82 m 降至 45.64 m。相較僅停用 SO，加入 TPM 修正後 UniAD 的 DS 由 19.76 升至 26.06、SR 由 0.0% 升至 10.0%，VAD 的 DS 由 52.49 升至 59.32、SR 維持 30.0%。VAD 的目標位於車後的 frame 比例由 0.6% 增至 12.7%，顯示分布校正仍不完整。&quot;,
+        &quot;missing&quot;: &quot;距離統計來自訓練資料，執行時依據來自環境幾何，均缺少合格的模型內部讀數。表 I 明示未獨立測試保留 SO 且只修正 TPM 的設定。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;CARLA 記錄的逐 frame 車輛位置、速度、方向及相關運動訊號，以及參考路線。&quot;,
+        &quot;output&quot;: &quot;Traditional Comfort、修正實作後的 comfort、distance-based comfort，及各版本與停滯時間的相關係數。&quot;,
+        &quot;model&quot;: &quot;Bench2Drive 的 UniAD、VAD、SparseDriveV2、TFv6、Orion、SimLingo、CaRL、PDM-Lite，共八個模型。&quot;,
+        &quot;timing&quot;: &quot;完成 closed-loop rollout 後離線重新計分，三種指標使用已記錄的軌跡。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §III-C、§IV-A–C、表 II、圖 3（L375–393、L411–439、L468–546、L549–568、L580–613、L636–673、L683–693）。完整評測含 220 條路線，UniAD 與 VAD 均採停用 SO 並修正 TPM 的協定。三種 comfort 分數依序為 UniAD 39.28、79.06、72.93，VAD 45.95、56.84、37.21。兩者停滯時間占比分別為 45.67%、47.64%。八模型的原指標與停滯時間之 Pearson r = 0.966，正文另四捨五入為 0.97，修正實作後為 0.66，改用距離分段後為 0.06（p = 0.88）。在具備相應紀錄的模型上，分段數 10、20、50 與預設 100 的排序一致，Spearman ρ = 1.00。&quot;,
+        &quot;missing&quot;: &quot;comfort 只由外部運動紀錄計算。作者明示可直接離線重新計分，未將分數回饋至駕駛模型、訓練目標或當次控制動作，因此缺少讀數驅動的決策、介入及其駕駛效果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;八模型的 comfort、相對周遭交通速度的 efficiency 與 driving score。&quot;,
+        &quot;output&quot;: &quot;comfort 對 efficiency 的相關性，以及扣除速度影響後 comfort 與 driving score 的相關性。&quot;,
+        &quot;model&quot;: &quot;表 II 的八個 Bench2Drive 受評模型，採跨模型統計分析。&quot;,
+        &quot;timing&quot;: &quot;全部路線評測完成後進行外部效度檢驗與跨模型比較。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §IV-D–E、表 II、圖 4（L674–680、L683–737、L746–765）。Traditional Comfort 與 efficiency 的 Pearson r = −0.41（p = 0.31），distance-based comfort 為 −0.69（正文 p = 0.054），Spearman ρ = −0.76（p = 0.03）。控制速度後，原指標與 driving score 的 r = −0.80（p = 0.03），修正指標在正文為 +0.45、圖 4 為 +0.44，兩處均報 p = 0.32。八模型樣本不足以排除較弱的關係。&quot;,
+        &quot;missing&quot;: &quot;此分析驗證評測指標的統計性質。未對模型內部訊號施加介入，亦未驗證以修正指標控制模型後的任務成效。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;SO 與 TPM 已量測控制或輸入改動後的駕駛結果，但決策依據缺少模型內部的 interpretability readout。comfort 實驗只重新計算外部軌跡分數，缺少由評分驅動的模型介入及其任務效果。UniAD 的內部特徵觀察也未連結至實際介入。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;pi&quot;,
+      &quot;U&quot;,
+      &quot;E&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;pi1/conditional routing&quot;,
+        &quot;relation&quot;: &quot;既有控制流程相符&quot;,
+        &quot;reason&quot;: &quot;§III-A 的預設 controller 依候選轉向角及追蹤誤差決定採用哪個轉向來源。作者比較停用此分流後的結果。分流所依據的訊號不符合內部讀數定義。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/output selection&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;§III-A 的 SO 改變實際交付給模擬環境的轉向決策，可對照 mech.06 的輸出選擇。作者提出的修正為停用既有覆寫機制。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/select candidate&quot;,
+        &quot;relation&quot;: &quot;既有操作相符&quot;,
+        &quot;reason&quot;: &quot;預設 controller 在模型預測軌跡所導出的轉向與導航目標所導出的轉向之間選擇。此操作可作為控制對照，缺少合格讀數驅動的候選選擇。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/input / context&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;§III-B 的 route planner 改變評測時提供給模型的導航目標與對應指令，作用位置接近 mech.07。決定輸入的依據來自外部路線及訓練資料統計。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/threshold gate&quot;,
+        &quot;relation&quot;: &quot;操作相近&quot;,
+        &quot;reason&quot;: &quot;§III-B 以預先固定的距離門檻及車輛相對位置決定導航目標是否前移。門檻源於訓練資料的導航距離分布，沒有讀取模型內部狀態。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;不符合讀數定義&quot;,
+        &quot;reason&quot;: &quot;目標距離分位數、車輛運動統計及停滯時間均來自資料或模擬環境。模型預測 waypoints 是規劃任務的交付輸出。依 G04，這些訊號不能直接視為模型內部統計量。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Comfortably Stuck: Evaluation Pitfalls in Bench2Drive’s Closed-Loop&quot;
+      },
+      {
+        &quot;line_start&quot;: 50,
+        &quot;line_end&quot;: 50,
+        &quot;quote&quot;: &quot;This work has been submitted to the IEEE for possible publication.&quot;
+      },
+      {
+        &quot;line_start&quot;: 106,
+        &quot;line_end&quot;: 106,
+        &quot;quote&quot;: &quot;arXiv:2610.21741v2  [cs.RO]  20 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 222,
+        &quot;line_end&quot;: 222,
+        &quot;quote&quot;: &quot;followed by the comfort metric, which is computed post-hoc&quot;
+      },
+      {
+        &quot;line_start&quot;: 230,
+        &quot;line_end&quot;: 230,
+        &quot;quote&quot;: &quot;default, B2D uses a PID controller that converts the predicted&quot;
+      },
+      {
+        &quot;line_start&quot;: 237,
+        &quot;line_end&quot;: 237,
+        &quot;quote&quot;: &quot;point taken from the model’s own waypoints at about 4 m,&quot;
+      },
+      {
+        &quot;line_start&quot;: 251,
+        &quot;line_end&quot;: 251,
+        &quot;quote&quot;: &quot;We evaluate the impact of SO by disabling it and rerunning&quot;
+      },
+      {
+        &quot;line_start&quot;: 255,
+        &quot;line_end&quot;: 255,
+        &quot;quote&quot;: &quot;also report a constant-velocity baseline: it ignores the sensor&quot;
+      },
+      {
+        &quot;line_start&quot;: 261,
+        &quot;line_end&quot;: 261,
+        &quot;quote&quot;: &quot;collapses UniAD’s driving score from 53.42 to 19.76 and&quot;
+      },
+      {
+        &quot;line_start&quot;: 263,
+        &quot;line_end&quot;: 263,
+        &quot;quote&quot;: &quot;(52.37 to 52.49).&quot;
+      },
+      {
+        &quot;line_start&quot;: 331,
+        &quot;line_end&quot;: 331,
+        &quot;quote&quot;: &quot;set R = 4.06 m, the 5th percentile of the training-time target&quot;
+      },
+      {
+        &quot;line_start&quot;: 332,
+        &quot;line_end&quot;: 332,
+        &quot;quote&quot;: &quot;distance. This value comes from training statistics alone; it&quot;
+      },
+      {
+        &quot;line_start&quot;: 340,
+        &quot;line_end&quot;: 340,
+        &quot;quote&quot;: &quot;applied. TPM is applied on top of SO, not independently.&quot;
+      },
+      {
+        &quot;line_start&quot;: 341,
+        &quot;line_end&quot;: 341,
+        &quot;quote&quot;: &quot;Model SO TPM DS SR (%)&quot;
+      },
+      {
+        &quot;line_start&quot;: 342,
+        &quot;line_end&quot;: 342,
+        &quot;quote&quot;: &quot;Const. velocity × – 48.57 20.0&quot;
+      },
+      {
+        &quot;line_start&quot;: 344,
+        &quot;line_end&quot;: 344,
+        &quot;quote&quot;: &quot;× × 53.42 30.0&quot;
+      },
+      {
+        &quot;line_start&quot;: 345,
+        &quot;line_end&quot;: 345,
+        &quot;quote&quot;: &quot;✓ × 19.76 0.0&quot;
+      },
+      {
+        &quot;line_start&quot;: 346,
+        &quot;line_end&quot;: 346,
+        &quot;quote&quot;: &quot;✓ ✓ 26.06 10.0&quot;
+      },
+      {
+        &quot;line_start&quot;: 348,
+        &quot;line_end&quot;: 348,
+        &quot;quote&quot;: &quot;× × 52.37 30.0&quot;
+      },
+      {
+        &quot;line_start&quot;: 349,
+        &quot;line_end&quot;: 349,
+        &quot;quote&quot;: &quot;✓ × 52.49 30.0&quot;
+      },
+      {
+        &quot;line_start&quot;: 350,
+        &quot;line_end&quot;: 350,
+        &quot;quote&quot;: &quot;✓ ✓ 59.32 30.0&quot;
+      },
+      {
+        &quot;line_start&quot;: 373,
+        &quot;line_end&quot;: 373,
+        &quot;quote&quot;: &quot;well while its planning head makes little use of those&quot;
+      },
+      {
+        &quot;line_start&quot;: 457,
+        &quot;line_end&quot;: 457,
+        &quot;quote&quot;: &quot;UniAD 64.60 130.16 6.28 20.03&quot;
+      },
+      {
+        &quot;line_start&quot;: 458,
+        &quot;line_end&quot;: 458,
+        &quot;quote&quot;: &quot;VAD 16.64 48.82 6.09 45.64&quot;
+      },
+      {
+        &quot;line_start&quot;: 506,
+        &quot;line_end&quot;: 506,
+        &quot;quote&quot;: &quot;smooth-first filtering, and distance-based segmentation.&quot;
+      },
+      {
+        &quot;line_start&quot;: 527,
+        &quot;line_end&quot;: 527,
+        &quot;quote&quot;: &quot;chunks, we partition each route into N = 100 equidistant&quot;
+      },
+      {
+        &quot;line_start&quot;: 538,
+        &quot;line_end&quot;: 538,
+        &quot;quote&quot;: &quot;identical to the one at N = 100 (Spearman ρ = 1.00), so&quot;
+      },
+      {
+        &quot;line_start&quot;: 549,
+        &quot;line_end&quot;: 549,
+        &quot;quote&quot;: &quot;We evaluate eight models on Bench2Drive’s full 220-route&quot;
+      },
+      {
+        &quot;line_start&quot;: 564,
+        &quot;line_end&quot;: 564,
+        &quot;quote&quot;: &quot;correction requires, since computing comfort from it is a pure&quot;
+      },
+      {
+        &quot;line_start&quot;: 591,
+        &quot;line_end&quot;: 591,
+        &quot;quote&quot;: &quot;(Pearson correlation coefficient r = 0.966).&quot;
+      },
+      {
+        &quot;line_start&quot;: 667,
+        &quot;line_end&quot;: 667,
+        &quot;quote&quot;: &quot;after the implementation and smoothing fixes (r = 0.66), and&quot;
+      },
+      {
+        &quot;line_start&quot;: 668,
+        &quot;line_end&quot;: 668,
+        &quot;quote&quot;: &quot;none of it under distance-based segmentation (r = 0.06, p =&quot;
+      },
+      {
+        &quot;line_start&quot;: 669,
+        &quot;line_end&quot;: 669,
+        &quot;quote&quot;: &quot;0.88). Removing that dependence is precisely what distance-&quot;
+      },
+      {
+        &quot;line_start&quot;: 684,
+        &quot;line_end&quot;: 684,
+        &quot;quote&quot;: &quot;UniAD and VAD use the corrected protocol (SO removed, TPM fixed; sections III-A and III-B).&quot;
+      },
+      {
+        &quot;line_start&quot;: 686,
+        &quot;line_end&quot;: 686,
+        &quot;quote&quot;: &quot;UniAD [9] 39.28 79.06 72.93 45.67 135.20 10.96 37.58&quot;
+      },
+      {
+        &quot;line_start&quot;: 687,
+        &quot;line_end&quot;: 687,
+        &quot;quote&quot;: &quot;VAD [11] 45.95 56.84 37.21 47.64 152.69 17.89 46.18&quot;
+      },
+      {
+        &quot;line_start&quot;: 696,
+        &quot;line_end&quot;: 696,
+        &quot;quote&quot;: &quot;−0.69, p = 0.054; Spearman ρ = −0.76, p = 0.03; r =&quot;
+      },
+      {
+        &quot;line_start&quot;: 754,
+        &quot;line_end&quot;: 754,
+        &quot;quote&quot;: &quot;Traditional (r = −0.80, p = 0.03)&quot;
+      },
+      {
+        &quot;line_start&quot;: 755,
+        &quot;line_end&quot;: 755,
+        &quot;quote&quot;: &quot;Ours (r = +0.44, p = 0.32, n.s.)&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目與正文題名一致，首次公開年為 2026，首頁標示 arXiv:2610.21741v2，日期為 2026-10-20，符合年份門檻。正文僅載明已投稿 IEEE，未確認正式出版。§III-A 的 steering overruling（SO）實驗比較既有 controller 與停用覆寫的設定，所用訊號為模型輸出的預測 waypoints、外部導航目標及追蹤誤差。§III-B 的 target-point mismatch（TPM）修正依訓練資料的目標距離統計及環境幾何決定導航輸入。兩者均有實際駕駛結果，但依 G04 缺少合格的模型內部讀數，無法依 G03 成立正式 loop。§III-C 的 comfort 修正僅以既有軌跡重新計分，未回寫模型或控制決策。正文另提及 UniAD 的 planning head 對感知及預測特徵利用有限，但未據此決定介入。評測協定修正、控制對照及 comfort 驗證具有可重用價值，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.21741&quot;,
+    &quot;source_sha256&quot;: &quot;867a2f82f49b537e92963664fdb4bf6a4952977591113ab90269df7a5f274da0&quot;,
+    &quot;source_version&quot;: &quot;sha256:867a2f82f49b537e92963664fdb4bf6a4952977591113ab90269df7a5f274da0&quot;,
+    &quot;research_purpose&quot;: &quot;檢驗自動駕駛 closed-loop benchmark 的評測偏誤，評估導航控制與輸入分布差異如何影響模型比較，並建立較少受到車輛停滯時間干擾的 comfort 指標。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

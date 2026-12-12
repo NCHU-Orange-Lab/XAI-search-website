@@ -2,8 +2,325 @@
   &quot;id&quot;: &quot;2610.22405&quot;,
   &quot;title&quot;: &quot;MedSonor: Learning to Use Clinical Audio in Medical LLMs&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.22405&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.22405&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;MedSonor 的多模態 medical SFT 資料、baseline reward 資料篩選、兩個逐項評分的 local judge、severity-guarded reward、兩階段 DAPO 訓練，以及 MedVoice-Dial、MedVoice-AID 與醫師偏好評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;收集的醫療音訊、音訊描述與標註、25 個醫療科別及 15 種互動情境。&quot;,
+        &quot;output&quot;: &quot;標準化醫療音訊、合成多輪語音對話、結合臨床音訊的單輪對話，以及逐案例 rubric。&quot;,
+        &quot;model&quot;: &quot;GPT-5.4 與 TTS 建構資料，Qwen2.5-Omni-7B 接受多模態 medical SFT。&quot;,
+        &quot;timing&quot;: &quot;訓練前建構資料，第一階段進行 medical SFT。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2、圖 1、附錄 A 表 8、附錄 E 表 15（L134–154、L198–199、L825–833、L964–972）。SFT 共 18,657 筆，包含收集醫療音訊 7,569 筆、合成語音對話 5,088 筆及音訊整合對話 6,000 筆。§4.3 圖 5、附錄 H 表 19（L465–469、L1308–1315）顯示完整方法的 MedVoice-AID rubric score 為 0.7900，移除音訊整合對話後為 0.5957，移除收集醫療音訊後為 0.7552，移除合成語音對話後為 0.7505。各移除設定均保留兩階段 RL。&quot;,
+        &quot;missing&quot;: &quot;資料生成條件及 SFT 資料組成由外部資料與預設規則決定，沒有合格的模型內部讀數。349 筆 Bridge2AI-Voice 音訊為重建波形，附錄 E（L1025–1029）明示不能據此推論原始錄音的診斷表現。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;8,000 筆附有 rubric 的對話回合及各自的 baseline reward。&quot;,
+        &quot;output&quot;: &quot;保留 baseline reward 嚴格大於 0 且小於 0.9 的樣本，排除過高與非正值樣本。&quot;,
+        &quot;model&quot;: &quot;MedSonor 的 medical dialogue RL 資料篩選流程。附錄 B 未明確指定產生 baseline reward 的模型版本。&quot;,
+        &quot;timing&quot;: &quot;medical dialogue RL 資料準備階段。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 附錄 B 表 10–11（L857–877）記載 2,000 段對話共 8,000 筆，保留 7,127 筆，移除高 reward 樣本 556 筆及非正 reward 樣本 317 筆，缺失分數為 0 筆。附錄 D 表 12（L897–908）另報 medical dialogue RL 實際訓練樣本為 6,927 筆。&quot;,
+        &quot;missing&quot;: &quot;篩選依據只有 baseline reward，未提供合格內部讀數或單獨的篩選成效對照。原文未交代篩選保留的 7,127 筆與實際訓練的 6,927 筆之間相差 200 筆的原因。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;完整候選回答、先前對話、單一 rubric 項目及 judge 專用參考資訊。音訊證據以參考文字提供，監督標籤由 GPT-5.4 產生。&quot;,
+        &quot;output&quot;: &quot;逐回答與評分項目配對的二元判定，表示符合正向要求或出現負向項目指定的錯誤。&quot;,
+        &quot;model&quot;: &quot;兩個分別以 LoRA 微調的 Qwen3-4B-Instruct-2507 judge，分別負責對話與音訊整合回答。&quot;,
+        &quot;timing&quot;: &quot;先訓練及驗證 judge，再於各自 RL 階段對 policy 產生的完整候選回答評分。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.3、附錄 D.1 表 13、附錄 G.2（L247–252、L913–919、L933–941、L1169–1194）。Dialogue judge 使用 112,514 筆訓練配對及 2,900 筆驗證配對，與保留的 GPT-5.4 標籤一致的整體 accuracy 為 94.76%，正向與負向項目分別為 92.37%、99.39%。Audio judge 對應為 22,872 筆、3,771 筆、89.90%、92.31%、85.77%。兩者 parse success 均為 100.00%。&quot;,
+        &quot;missing&quot;: &quot;judge 的判定對象為完整回答，沒有讀取 MedSonor 的內部激活或中間推理。表 13 驗證與 GPT-5.4 標籤的一致程度，未驗證內部機制的可解釋性。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;合成多輪醫療對話的既有上下文、當前請求、rubric，以及 policy 產生的一組完整回答。&quot;,
+        &quot;output&quot;: &quot;Dialogue judge 的逐項評分經加權、懲罰與嚴重程度限制後形成 reward，再以 group-relative advantages 更新 policy。&quot;,
+        &quot;model&quot;: &quot;完成 medical SFT 的 Qwen2.5-Omni-7B 衍生模型與專門微調的 dialogue judge。&quot;,
+        &quot;timing&quot;: &quot;第一個 RL 階段，反覆產生回答、評分與更新 policy。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.3 圖 2、式（1）–（2）、附錄 C、附錄 D 表 12（L201–239、L253–271、L878–895、L897–912）。本階段使用 6,927 筆訓練樣本，每個 prompt 產生 10 個 completions。§4.3 圖 5、附錄 H 表 19（L452–458、L1308–1315）顯示 MedVoice-Dial 的 GPT-5.4 signed instance-rubric score 為 backbone 0.3237、SFT 0.4257、RL-only 0.4198、完整方法 0.5225。&quot;,
+        &quot;missing&quot;: &quot;附錄 G.2（L1113–1115、L1169–1194）明確區分提供的 reference-assistant history 與當前候選回答。沒有中間推理的合格評讀。主結果未單獨報告第一個 RL 階段結束時的分數，無法將完整方法的改善單獨歸因於此階段。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;含臨床錄音的口語請求、逐案例 rubric、policy 的完整候選回答，以及 audio judge 可取得的文字參考證據。&quot;,
+        &quot;output&quot;: &quot;Audio judge 的逐項判定形成 severity-guarded reward，透過 DAPO 與 KL regularization 更新 policy。&quot;,
+        &quot;model&quot;: &quot;接續 medical dialogue RL 的 MedSonor 及專門微調的 audio judge。&quot;,
+        &quot;timing&quot;: &quot;第二個 RL 階段，於 medical dialogue RL 完成後進行。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.3、附錄 C、附錄 D 表 12（L253–274、L878–895、L897–919）。本階段使用 4,546 筆訓練樣本，每個 prompt 產生 10 個 completions。兩個 RL 階段的 major violation reward 上限為 0，critical violation 上限為 −0.5，最終範圍為 [−1, 1]。§4.3 圖 5、附錄 H 表 19（L478–485、L1308–1315）顯示 MedVoice-AID 的 GPT-5.4 signed instance-rubric score 為 backbone 0.3341、SFT 0.7666、RL-only 0.3033、完整方法 0.7900。&quot;,
+        &quot;missing&quot;: &quot;Audio judge 評估完整回答，音訊依據為參考文字，未取得 policy 的內部音訊表徵或中間推理。缺少只移除第二階段 RL 或只移除 severity-based reward caps 的獨立對照。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;七項醫療回答 benchmark 的語音、臨床音訊、指定對話歷史及各模型完成的回答。&quot;,
+        &quot;output&quot;: &quot;GPT-5.4 rubric score、G-Eval score，以及分階段和移除資料來源的比較結果。&quot;,
+        &quot;model&quot;: &quot;MedSonor、Qwen2.5-Omni-7B 等七個 open-weight baselines 與三個 closed-source models。評測使用 Thinker 的文字輸出。&quot;,
+        &quot;timing&quot;: &quot;訓練完成後，以固定評測設定比較模型及消融設定。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.1–4.3 表 3–4、圖 5、附錄 H 表 19（L275–287、L339–357、L378–396、L522–525、L1303–1315）。依 LiveMedBench Clean-TTS、MMedFD-Lite、MedVoice-AID、MedVoice-Dial 順序，MedSonor 為 0.2843、5.780、0.7900、0.5225，Qwen2.5-Omni-7B 為 0.2593、5.532、0.3341、0.3237。MMedFD-Lite 使用 1–10 分 G-Eval，其餘三項使用 rubric score。依 ACI-Bench、HealthDial、ThReadMed-QA 順序，MedSonor 的 signed instance-rubric score 為 0.2263、0.5022、0.3403，backbone 為 0.2002、0.4489、0.1800。完整方法在七項評測均為受測 open-weight 系統中最高。RL-only 在表 19 五項任務中僅 MedVoice-Dial 高於 backbone。&quot;,
+        &quot;missing&quot;: &quot;上述結果驗證整體訓練流程與資料來源的效果，未建立合格讀數驅動介入的因果對照。附錄 D.1（L924–928）說明 ACI-Bench 已改為對話回答任務，分數無法直接與原始病歷生成任務比較。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;MedVoice-AID 的 30 個醫師偏好評測案例及 100 個自動偏好評測案例，各模型的匿名完整回答與對應音訊。&quot;,
+        &quot;output&quot;: &quot;成對偏好、Bradley–Terry score、評分一致程度及 bootstrap 不確定性區間。&quot;,
+        &quot;model&quot;: &quot;MedSonor 與六個 open-weight baselines，由六名醫師及另行使用的 Gemini-3.8-Flash 評估。&quot;,
+        &quot;timing&quot;: &quot;生成完成後進行盲測，偏好結果用於評估。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.2 圖 3–4、附錄 F（L289–296、L305–338、L363–370、L405–410、L432–436、L1030–1054）。醫師偏好評測的 Bradley–Terry score 為 MedSonor 1132.3、MiniCPM-o 1100.3、Qwen2.5-Omni 1000.0。720 筆評判中有 708 筆有效，18 組共同評判的成對一致率為 59.6%，95% item-bootstrap interval 為 46.0–73.8%。自動偏好評測涵蓋 47 個 case families，MedSonor 為 1124.6，Qwen2.5-Omni-7B 固定為 1000。&quot;,
+        &quot;missing&quot;: &quot;偏好評測只比較最終回答，沒有回寫模型或改變當次交付內容。醫師研究規模有限，無法據此確認臨床診斷效能。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;六項一般語音評測與 MedVoice-AID 中來自 100 個獨立音訊來源的背景噪音測試樣本。&quot;,
+        &quot;output&quot;: &quot;一般語音能力保留指標，以及不同噪音程度下的醫療回答 rubric score。&quot;,
+        &quot;model&quot;: &quot;MedSonor、SFT checkpoint、Qwen2.5-Omni-7B 與其他受測音訊語言模型。&quot;,
+        &quot;timing&quot;: &quot;訓練後進行能力保留與穩健性評測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.2 表 5、§4.4 表 6（L439–446、L526–538、L543–550）。相較 backbone，MedSonor 的 LibriSpeech WER 從 2.26% 升至 2.78%，AISHELL-1 CER 從 2.93% 降至 1.73%，IFEval 從 35.55% 升至 45.34%，OpenHermes-Audio 從 3.49/5 降至 3.36/5。表 6 的 clean、moderate noise、strong noise 條件下，MedSonor rubric score 分別為 0.7900、0.7480、0.7282，Qwen2.5-Omni-7B 為 0.3341、0.2554、0.2212。兩個加噪條件的 whole-input signal-to-noise ratio 約為 14.0 dB 與 4.4 dB。&quot;,
+        &quot;missing&quot;: &quot;噪音強度由評測設計指定，沒有依內部讀數調整模型或輸入。結果可用於評估能力保留及穩健性，無法證明讀數驅動的控制效果。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;兩階段 RL 已實際使用評分結果更新模型，並量測更新後的回答品質，但評分對象限於完整候選回答。資料合成及篩選也未使用合格的 interpretability readout。原文未提供由模型內部狀態或中間推理診斷驅動上述介入的設定。另未單獨量測兩個 RL 階段或 severity-based reward caps 各自的效果。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.12&quot;,
+        &quot;relation&quot;: &quot;用途相近，未符合定義&quot;,
+        &quot;reason&quot;: &quot;§3.3 與附錄 G.2 的 local judge 逐項評估完整候選回答。先前對話及音訊參考文字提供判斷依據，沒有對 policy 的中間推理過程或中間行動進行診斷，依 G08 不構成合格讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.06&quot;,
+        &quot;relation&quot;: &quot;監督形式相近，未符合定義&quot;,
+        &quot;reason&quot;: &quot;附錄 D.1 的兩個 judge 以 GPT-5.4 提供的二元標籤微調，但輸入為回答文字、上下文與 rubric，未在 MedSonor 的內部激活上擬合 nonlinear probe。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/threshold gate&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;附錄 B 依 baseline reward 的上下限決定整筆資料是否保留。§3.3 另依違規嚴重程度決定是否限制 reward。兩者均欠缺合格的上游讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/select / filter data&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;附錄 B 表 11 依 baseline reward 篩選完整樣本，符合資料篩選操作。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/augment data&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.2 使用 GPT-5.4 與 TTS 合成對話及音訊整合案例。生成條件來自情境、音訊描述與標註，未由合格讀數驅動，因此不成立 B20 正式設定。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/training data&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;資料合成與篩選直接改變訓練資料的內容及成員。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/becomes objective&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.3 式（1）及式（2）將逐項評分、錯誤懲罰與嚴重程度限制納入 RL objective。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/reward / preference signal&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;兩個 RL 階段均改變 policy rollout 的 reward，透過 group-relative advantages 更新模型，對應 mech.02 的作用位置，但評分來源未符合正式讀數條件。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/gradient update&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.3 與附錄 D 說明兩階段使用 DAPO、KL regularization 與 AdamW 更新 policy。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 53,
+        &quot;line_end&quot;: 53,
+        &quot;quote&quot;: &quot;arXiv:2610.22405v1  [cs.SD]  14 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 56,
+        &quot;line_end&quot;: 56,
+        &quot;quote&quot;: &quot;MedSonor: Learning to Use Clinical Audio in Medical LLMs&quot;
+      },
+      {
+        &quot;line_start&quot;: 133,
+        &quot;line_end&quot;: 133,
+        &quot;quote&quot;: &quot;consistent evaluation of response content, we use the Thinker’s text outputs.&quot;
+      },
+      {
+        &quot;line_start&quot;: 144,
+        &quot;line_end&quot;: 144,
+        &quot;quote&quot;: &quot;scenarios, forming 375 settings with specified topics, user roles, and objectives.&quot;
+      },
+      {
+        &quot;line_start&quot;: 149,
+        &quot;line_end&quot;: 149,
+        &quot;quote&quot;: &quot;annotation to generate a single-turn request and reference response.&quot;
+      },
+      {
+        &quot;line_start&quot;: 151,
+        &quot;line_end&quot;: 151,
+        &quot;quote&quot;: &quot;GPT-5.4 generates rubrics from the request, reference response, and relevant context:&quot;
+      },
+      {
+        &quot;line_start&quot;: 214,
+        &quot;line_end&quot;: 214,
+        &quot;quote&quot;: &quot;Policy rollout Rubric scoring Guarded reward Policy update&quot;
+      },
+      {
+        &quot;line_start&quot;: 248,
+        &quot;line_end&quot;: 248,
+        &quot;quote&quot;: &quot;We train separate local Qwen3-4B-Instruct-2507 (Qwen3-4B-Instruct) judges&quot;
+      },
+      {
+        &quot;line_start&quot;: 250,
+        &quot;line_end&quot;: 250,
+        &quot;quote&quot;: &quot;GPT-5.4 labels whether candidate responses satisfy positive or history items and trigger&quot;
+      },
+      {
+        &quot;line_start&quot;: 264,
+        &quot;line_end&quot;: 264,
+        &quot;quote&quot;: &quot;RΓ(y) caps this score at zero for a recognized major violation and at −0.5 for a critical violation, then clips it to [−1, 1].&quot;
+      },
+      {
+        &quot;line_start&quot;: 266,
+        &quot;line_end&quot;: 266,
+        &quot;quote&quot;: &quot;For each input, the policy samples a group of responses, the dialogue judge supplies rubric rewards,&quot;
+      },
+      {
+        &quot;line_start&quot;: 267,
+        &quot;line_end&quot;: 267,
+        &quot;quote&quot;: &quot;and DAPO (Yu et al., 2025) updates the policy using group-relative advantages.&quot;
+      },
+      {
+        &quot;line_start&quot;: 272,
+        &quot;line_end&quot;: 272,
+        &quot;quote&quot;: &quot;Audio-integrated dialogue RL applies the same optimization to spoken requests combined with clinical audio recordings&quot;
+      },
+      {
+        &quot;line_start&quot;: 349,
+        &quot;line_end&quot;: 349,
+        &quot;quote&quot;: &quot;Qwen2.5-Omni-7B 0.2593 5.532 0.3341 0.3237&quot;
+      },
+      {
+        &quot;line_start&quot;: 357,
+        &quot;line_end&quot;: 357,
+        &quot;quote&quot;: &quot;MedSonor 0.2843 5.780 0.7900 0.5225&quot;
+      },
+      {
+        &quot;line_start&quot;: 388,
+        &quot;line_end&quot;: 388,
+        &quot;quote&quot;: &quot;Qwen2.5-Omni-7B 0.2002 0.4489 0.1800&quot;
+      },
+      {
+        &quot;line_start&quot;: 396,
+        &quot;line_end&quot;: 396,
+        &quot;quote&quot;: &quot;MedSonor 0.2263 0.5022 0.3403&quot;
+      },
+      {
+        &quot;line_start&quot;: 444,
+        &quot;line_end&quot;: 444,
+        &quot;quote&quot;: &quot;Qwen2.5-Omni-7B 2.26 2.93 35.55 1.77 3.49 3.35&quot;
+      },
+      {
+        &quot;line_start&quot;: 446,
+        &quot;line_end&quot;: 446,
+        &quot;quote&quot;: &quot;MedSonor 2.78 1.73 45.34 3.30 3.36 4.76&quot;
+      },
+      {
+        &quot;line_start&quot;: 545,
+        &quot;line_end&quot;: 545,
+        &quot;quote&quot;: &quot;Qwen2.5-Omni-7B 0.3341 0.2554 0.2212&quot;
+      },
+      {
+        &quot;line_start&quot;: 550,
+        &quot;line_end&quot;: 550,
+        &quot;quote&quot;: &quot;MedSonor 0.7900 0.7480 0.7282&quot;
+      },
+      {
+        &quot;line_start&quot;: 582,
+        &quot;line_end&quot;: 582,
+        &quot;quote&quot;: &quot;MedSonor is for research use only and must not be used for clinical diagnosis without rigorous prospective validation&quot;
+      },
+      {
+        &quot;line_start&quot;: 869,
+        &quot;line_end&quot;: 869,
+        &quot;quote&quot;: &quot;Retained samples 7,127&quot;
+      },
+      {
+        &quot;line_start&quot;: 877,
+        &quot;line_end&quot;: 877,
+        &quot;quote&quot;: &quot;Filtering retains examples with baseline reward strictly between 0 and 0.9.&quot;
+      },
+      {
+        &quot;line_start&quot;: 905,
+        &quot;line_end&quot;: 905,
+        &quot;quote&quot;: &quot;Training examples 18,657 6,927 4,546&quot;
+      },
+      {
+        &quot;line_start&quot;: 919,
+        &quot;line_end&quot;: 919,
+        &quot;quote&quot;: &quot;evidence is supplied to the judges as reference text.&quot;
+      },
+      {
+        &quot;line_start&quot;: 939,
+        &quot;line_end&quot;: 939,
+        &quot;quote&quot;: &quot;Overall accuracy 94.76 89.90&quot;
+      },
+      {
+        &quot;line_start&quot;: 1115,
+        &quot;line_end&quot;: 1115,
+        &quot;quote&quot;: &quot;visible to the policy during rollout; preceding reference-assistant turns form the supplied dialogue history.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1169,
+        &quot;line_end&quot;: 1169,
+        &quot;quote&quot;: &quot;The local Qwen3-4B-Instruct LoRA judge receives one candidate response and one rubric&quot;
+      },
+      {
+        &quot;line_start&quot;: 1189,
+        &quot;line_end&quot;: 1189,
+        &quot;quote&quot;: &quot;## Candidate Assistant Response&quot;
+      },
+      {
+        &quot;line_start&quot;: 1196,
+        &quot;line_end&quot;: 1196,
+        &quot;quote&quot;: &quot;The external medical scorers are separate from the local RL judges.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1309,
+        &quot;line_end&quot;: 1309,
+        &quot;quote&quot;: &quot;Qwen2.5-Omni-7B 0.3341 0.3237 0.2002 0.4489 0.1800&quot;
+      },
+      {
+        &quot;line_start&quot;: 1310,
+        &quot;line_end&quot;: 1310,
+        &quot;quote&quot;: &quot;SFT 0.7666 0.4257 0.2168 0.4106 0.2034&quot;
+      },
+      {
+        &quot;line_start&quot;: 1311,
+        &quot;line_end&quot;: 1311,
+        &quot;quote&quot;: &quot;RL-only 0.3033 0.4198 0.1297 0.3489 0.1641&quot;
+      },
+      {
+        &quot;line_start&quot;: 1314,
+        &quot;line_end&quot;: 1314,
+        &quot;quote&quot;: &quot;w/o audio-integrated dialogue 0.5957 0.4725 0.1836 0.4749 0.3058&quot;
+      },
+      {
+        &quot;line_start&quot;: 1315,
+        &quot;line_end&quot;: 1315,
+        &quot;quote&quot;: &quot;MedSonor 0.7900 0.5225 0.2263 0.5022 0.3403&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文一致。首頁標示 arXiv:2610.22405v1，首次公開日為 2026-10-14，符合年份門檻。所附原文未確認正式出版資訊。§3.2 的資料合成與 medical SFT 依據外部資料、臨床標註及預設情境，未使用合格的模型內部讀數。附錄 B 的資料篩選只根據 baseline reward。§3.3 的 medical dialogue RL 與 audio-integrated dialogue RL 均由專門微調的 Qwen3-4B-Instruct judge 評估當前完整回答是否符合 rubric，再據以調整 reward 並更新 policy。附錄 G.2 確認先前對話為提供的 reference-assistant history，judge 的評讀對象為當前候選回答，未評讀 policy 的中間推理或內部狀態。依 G08，兩階段均不符合 read.12。judge 雖經專門微調，仍未取得 G07 所要求的內部表徵讀數。§4 的醫師偏好與外部模型評測只衡量完成回答。全文具有可重用的 reward 控制、資料篩選、judge 驗證及醫療音訊評測元件，故列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.22405v1&quot;,
+    &quot;source_sha256&quot;: &quot;1de7d51c1773bc5bd62d9978492686a5b58935fd909fe5734fe8e970ad6ce42b&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2610.22405v1&quot;,
+    &quot;research_purpose&quot;: &quot;改善醫療音訊與語言模型在多輪對話及含臨床錄音的請求中運用聲學證據、理解上下文及生成適當回答的能力，並評估一般語音能力保留、背景噪音下的穩健性及醫師偏好。研究限於模型回答品質，未完成前瞻性臨床診斷驗證。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>
