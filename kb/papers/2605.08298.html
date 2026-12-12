@@ -9,34 +9,34 @@
   &quot;review&quot;: {
     &quot;id&quot;: &quot;2605.08298&quot;,
     &quot;status&quot;: &quot;candidate&quot;,
-    &quot;component&quot;: &quot;cohort INR 的 weight stable rank 逐層診斷、test-time freeze depth sweep 與 freeze protocol，以及 INR activation 的 SAE 分解與單一 atom ablation。&quot;,
+    &quot;component&quot;: &quot;cohort INR 的逐層 weight stable rank 與 activation stable rank 診斷、test-time freeze depth sweep、freeze protocol，以及 INR activation 的 SAE 分解與 single-atom ablation。&quot;,
     &quot;components&quot;: [
       {
-        &quot;input&quot;: &quot;cohort-trained 5-layer encoder 各層權重矩陣（SIREN 與 FFMLP，source 為 CelebA-HQ、OASIS-MRI、Kodak）。&quot;,
-        &quot;output&quot;: &quot;逐層 weight stable rank sr(Wℓ) 與 activation stable rank sr(Hℓ)，以及最大值所在層。&quot;,
-        &quot;model&quot;: &quot;影像 INR（SIREN、FFMLP），coordinate MLP。&quot;,
-        &quot;timing&quot;: &quot;cohort 訓練後、test-time 擬合前，只用 encoder 計算。&quot;,
-        &quot;verified&quot;: &quot;arXiv v1 §3.2、§4.1、表 1（L181–215、L262–290、L308–311）。sr(Wℓ) 最大層與 sweep 所得 τ⋆ 在 6 個設定都一致，sr(Hℓ) 只有 4 個一致。&quot;,
-        &quot;missing&quot;: &quot;沒有以 stable rank 先選層再凍結的獨立實驗；一致性為事後比對。&quot;
+        &quot;input&quot;: &quot;以 CelebA-HQ、OASIS-MRI 或 Kodak 訓練的 cohort encoder 各層權重矩陣 Wℓ，以及用於比較的 hidden activation 矩陣 Hℓ。&quot;,
+        &quot;output&quot;: &quot;逐層 weight stable rank sr(Wℓ)、activation stable rank sr(Hℓ) 與各自峰值所在層。&quot;,
+        &quot;model&quot;: &quot;影像 INR，包含 SIREN 與 FFMLP，兩者皆使用 5 個 hidden layers，寬度為 256。&quot;,
+        &quot;timing&quot;: &quot;cohort 訓練完成後計算 pre-fit 統計量。weight stable rank 只需 encoder 權重，兩種統計量均按 checkpoint 固定。與最佳 freeze depth 的一致性由 sweep 結果事後比對。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2、§4.1、圖 2、表 1 及附錄表 3–5（L181–204、L262–290、L308–314、L403–408、L1171–1353）。weight stable rank 峰值與經驗最佳 τ⋆ 在 6/6 個來源資料集與架構組合中一致，activation stable rank 則為 4/6。依 CelebA、Kodak、OASIS 的來源順序，SIREN 在 τ=1 的 weight stable rank 峰值分別為 32.45、33.62、31.89，FFMLP 在 τ=0 的峰值分別為 79.61、81.07、66.77。&quot;,
+        &quot;missing&quot;: &quot;原文僅主張可事先依 weight stable rank 選層，沒有實作以此讀數取代 sweep 的獨立設定。依 G11，事後一致性無法建立讀數至決策的連結。&quot;
       },
       {
-        &quot;input&quot;: &quot;cohort encoder 初始化與 freeze boundary τ ∈ {0,…,L−1}。&quot;,
-        &quot;output&quot;: &quot;每個 τ 的 test-time PSNR，最佳 τ⋆（SIREN 為 1、FFMLP 為 0）。&quot;,
-        &quot;model&quot;: &quot;SIREN、FFMLP；target 為 CelebA-HQ、OASIS-MRI、Kodak，500 iteration 擬合，三個 seed。&quot;,
-        &quot;timing&quot;: &quot;test-time 擬合新訊號時。&quot;,
-        &quot;verified&quot;: &quot;arXiv v1 §4.1、表 1（L250–258、L262–301）。跨組合平均 PSNR：SIREN no freeze 40.69 dB、τ=1 為 43.80 dB；FFMLP no freeze 34.66 dB、τ=0 為 35.91 dB。Kodak target 上 SIREN 增加 8–10 dB。&quot;,
-        &quot;missing&quot;: &quot;凍結深度由 sweep 的 PSNR 選定，不是由 interpretability readout 決定。&quot;
+        &quot;input&quot;: &quot;cohort-trained encoder、待擬合的新影像，以及逐一測試的 freeze boundary τ∈{0,1,2,3,4}。&quot;,
+        &quot;output&quot;: &quot;固定第 0 至 τ 層的預訓練權重，重新初始化後續層與輸出頭，僅更新未凍結參數。比較各深度的 PSNR，得到 SIREN 的經驗最佳 τ⋆=1 與 FFMLP 的 τ⋆=0。&quot;,
+        &quot;model&quot;: &quot;SIREN 與 FFMLP。來源及目標資料集均包含 CelebA-HQ、OASIS-MRI、Kodak，每種架構各有 9 個來源與目標組合。&quot;,
+        &quot;timing&quot;: &quot;test-time 擬合新訊號時，每種深度使用 500 次 iteration 與 3 個重新初始化 seed。CelebA-HQ、OASIS-MRI 各使用 100 張測試影像，Kodak 使用 14 張。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1、§4.1、表 1、圖 2 及附錄表 2–5（L176–180、L247–258、L262–307、L403–408、L1146–1167、L1171–1353）。表 1 跨組合平均 PSNR 中，SIREN 的 STRAINER no-freeze 基準為 40.69 dB，τ=1 為 43.80 dB。FFMLP 的 no-freeze 基準為 34.66 dB，τ=0 為 35.91 dB。Kodak → Kodak 的 SIREN 由 30.02±2.63 dB 增至 39.81±2.11 dB，FFMLP 由 28.76±2.62 dB 增至 31.06±2.78 dB。部分組合低於 no-freeze 基準，例如 CelebA → CelebA 的 SIREN 由 43.15±2.26 dB 降至 42.36±2.47 dB。&quot;,
+        &quot;missing&quot;: &quot;已驗證不同凍結深度的擬合效果，但決定最佳深度的依據是逐一試做後的 PSNR。缺少由 interpretability readout 實際決定凍結範圍的控制流程。&quot;
       },
       {
-        &quot;input&quot;: &quot;中間層 ℓ2 的 INR activation 與其 SAE dictionary atoms。&quot;,
-        &quot;output&quot;: &quot;atom-activation map 與單一 atom ablation 後的 PSNR 下降及誤差分布。&quot;,
-        &quot;model&quot;: &quot;cohort SIREN 與 cohort FFMLP 的 SAE（dictionary 大小含 4096）。&quot;,
-        &quot;timing&quot;: &quot;訓練後分析。&quot;,
-        &quot;verified&quot;: &quot;arXiv v1 §3.3、§4.3、圖 5（L242–243、L432–466）。FFMLP 單一 atom 可使 PSNR 下降至多 10.6 dB 且誤差遍及全圖，SIREN 的影響限於 atom 發火區域。&quot;,
-        &quot;missing&quot;: &quot;ablation 只作因果驗證，沒有依 atom 讀數控制或改善模型輸出（L484–487 明示 steering 留待未來）。&quot;
+        &quot;input&quot;: &quot;固定 INR encoder 各 hidden layer 的 post-activation，以及由 TopK SAE 學得的 dictionary atoms。&quot;,
+        &quot;output&quot;: &quot;atom-activation map、active-pixel fraction、dead-atom rate，以及移除單一 atom 前後的 PSNR 變化與逐像素重建誤差。&quot;,
+        &quot;model&quot;: &quot;single-signal 與 cohort-trained SIREN、FFMLP 的逐層 SAE。主要設定使用 4096 個 atoms、TopK 的 k=32。正文 single-atom ablation 使用 cohort-trained 模型的 ℓ2。&quot;,
+        &quot;timing&quot;: &quot;INR 訓練完成後固定 encoder，逐層訓練 SAE，再分析 atom 分布及執行診斷性 ablation。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.3、§4.2–4.3、圖 3–5、附錄 A 及圖 15（L220–245、L315–323、L409–437、L441–476、L746–771、L1107–1114）。圖 5 在一張 CelebA 測試影像上，對每種架構分別展示兩個依平均強度選出的 atom。SIREN 的重建誤差集中於 atom 發火區域，PSNR 下降 2–3 dB。FFMLP 的誤差遍及全圖，單一 atom 最多使 PSNR 下降 10.58 dB。附錄圖 15 報告 FFMLP 在 ℓ4 最多下降 9.36 dB。正文貢獻摘要 L101 寫為 10.8 dB，精確結果採 §4.3、圖 5 與圖 15 一致記載的 10.58 dB。&quot;,
+        &quot;missing&quot;: &quot;依 G10 與 B01，單向移除 atom 並觀察重建退化屬純診斷。§5（L484–487）明示尚未探索超出 single-atom ablation 的 reconstruction steering，缺少實際改善或雙向控制的驗證。&quot;
       }
     ],
-    &quot;gap&quot;: &quot;weight stable rank 與最佳 freeze depth 的一致性是事後比對；缺少由該讀數先行選層、再凍結並量測結果的同一設定。SAE ablation 是驗證用介入，無改善目標。&quot;,
+    &quot;gap&quot;: &quot;freeze depth 由完整 sweep 的 PSNR 結果決定。缺少先依 weight stable rank 峰值選層，再依該決定凍結模型並評估表現的設定。SAE ablation 僅驗證單向移除造成的重建退化，作者明示尚未探索進一步的 reconstruction steering。&quot;,
     &quot;missing&quot;: [
       &quot;pi&quot;
     ],
@@ -45,19 +45,28 @@
         &quot;target&quot;: &quot;R1/read.10&quot;,
         &quot;label_zh&quot;: &quot;模型內部統計量&quot;,
         &quot;relation&quot;: &quot;元件相符&quot;,
-        &quot;reason&quot;: &quot;§3.2 以 cohort-trained encoder 各層權重矩陣的 stable rank 作為逐層統計量，只由 encoder 計算。&quot;
+        &quot;reason&quot;: &quot;§3.2 以 cohort-trained encoder 各層權重矩陣的 singular values 計算 weight stable rank，並與 activation stable rank 比較。兩者均屬內部統計量。依 G11，峰值與 sweep 最佳深度的事後吻合不構成讀數驅動的選層決策。&quot;
       },
       {
         &quot;target&quot;: &quot;M2/initialization&quot;,
         &quot;label_zh&quot;: &quot;初始化&quot;,
         &quot;relation&quot;: &quot;操作相符&quot;,
-        &quot;reason&quot;: &quot;§3.1 與 §4.1 將 cohort encoder 作為新訊號的初始化，並凍結到 τ 為止的層；凍結深度由 sweep 決定，不是由讀數決定。&quot;
+        &quot;reason&quot;: &quot;§3.1 與附錄表 2 使用 cohort encoder 初始化新訊號的擬合，保留第 0 至 τ 層的預訓練權重，重新初始化後續層與輸出頭。τ 由實驗逐一掃描。&quot;
       },
       {
-        &quot;target&quot;: &quot;U2/clamp / overwrite&quot;,
-        &quot;label_zh&quot;: &quot;固定或覆寫&quot;,
+        &quot;target&quot;: &quot;M2/gradient / freeze mask&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.1 將第 0 至 τ 層固定，只更新未凍結的參數。此處可對照參數凍結操作，但實驗未以 stable rank 決定可更新的參數子集。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.07&quot;,
+        &quot;relation&quot;: &quot;元件相符&quot;,
+        &quot;reason&quot;: &quot;§3.3 與 §4.2 使用 TopK SAE 將各層 activation 分解為 sparse dictionary atoms，並分析 atom 的空間分布與平均強度。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/ablate&quot;,
         &quot;relation&quot;: &quot;僅驗證用介入相符&quot;,
-        &quot;reason&quot;: &quot;§4.3 對 SAE 的 top-2 atom 做單一 atom ablation 並量測 PSNR 下降，用於因果驗證，不是讀數驅動的改善介入。&quot;
+        &quot;reason&quot;: &quot;§3.3 與 §4.3 移除單一 SAE atom 對中間層 activation 的貢獻，觀察重建誤差與 PSNR 下降。依 G10，此項單向破壞實驗屬因果診斷。&quot;
       }
     ],
     &quot;roles&quot;: [
@@ -79,24 +88,64 @@
         &quot;quote&quot;: &quot;arXiv:2605.08298v1  [cs.LG]  8 May 2026&quot;
       },
       {
-        &quot;line_start&quot;: 154,
-        &quot;line_end&quot;: 155,
-        &quot;quote&quot;: &quot;we sweep a freeze boundary at test time and find the optimum coincides with&quot;
-      },
-      {
         &quot;line_start&quot;: 122,
-        &quot;line_end&quot;: 123,
+        &quot;line_end&quot;: 122,
         &quot;quote&quot;: &quot;the optimal freeze depth is identifiable a priori from the&quot;
       },
       {
-        &quot;line_start&quot;: 293,
-        &quot;line_end&quot;: 293,
-        &quot;quote&quot;: &quot;we sweep the freeze boundary τ ∈ {0, 1, . . . , L − 1} and fit each configuration to each&quot;
+        &quot;line_start&quot;: 123,
+        &quot;line_end&quot;: 123,
+        &quot;quote&quot;: &quot;encoder’s peak weight stable rank, with no target data or hyperparameter sweep required.&quot;
       },
       {
-        &quot;line_start&quot;: 308,
-        &quot;line_end&quot;: 308,
-        &quot;quote&quot;: &quot;Weight stable rank aligns with τ ⋆ in all 6 (source, architecture) configurations (Tab. 1).&quot;
+        &quot;line_start&quot;: 154,
+        &quot;line_end&quot;: 154,
+        &quot;quote&quot;: &quot;we sweep a freeze boundary at test time and find the optimum coincides with&quot;
+      },
+      {
+        &quot;line_start&quot;: 178,
+        &quot;line_end&quot;: 178,
+        &quot;quote&quot;: &quot;a freeze boundary τ ∈ {0, . . . , L − 1} over the hidden layers of the encoder.&quot;
+      },
+      {
+        &quot;line_start&quot;: 179,
+        &quot;line_end&quot;: 179,
+        &quot;quote&quot;: &quot;held fixed at θ⋆, while layers τ +1, . . . , L − 1 are reinitialized alongside a fresh head&quot;
+      },
+      {
+        &quot;line_start&quot;: 200,
+        &quot;line_end&quot;: 200,
+        &quot;quote&quot;: &quot;Sweeping the freeze boundary at test time (Sec. 4.1) reveals that the optimal freeze depth τ ⋆ aligns&quot;
+      },
+      {
+        &quot;line_start&quot;: 222,
+        &quot;line_end&quot;: 222,
+        &quot;quote&quot;: &quot;between weight rank and τ ⋆ as an empirical observation without a representational account.&quot;
+      },
+      {
+        &quot;line_start&quot;: 262,
+        &quot;line_end&quot;: 262,
+        &quot;quote&quot;: &quot;Table 1: Test-time PSNR (dB, mean ± std). STRAINER’s (no-freeze) recipe vs. our freeze protocol&quot;
+      },
+      {
+        &quot;line_start&quot;: 268,
+        &quot;line_end&quot;: 268,
+        &quot;quote&quot;: &quot;Source → Target Wℓ/Hℓ No freeze τ = 1 Wℓ/Hℓ No freeze τ = 0&quot;
+      },
+      {
+        &quot;line_start&quot;: 274,
+        &quot;line_end&quot;: 274,
+        &quot;quote&quot;: &quot;CelebA → Kodak 30.93 ±2.65 39.77 ±1.99 28.43 ±2.54 29.89 ±3.78&quot;
+      },
+      {
+        &quot;line_start&quot;: 281,
+        &quot;line_end&quot;: 281,
+        &quot;quote&quot;: &quot;Kodak → Kodak 30.02 ±2.63 39.81 ±2.11 28.76 ±2.62 31.06 ±2.78&quot;
+      },
+      {
+        &quot;line_start&quot;: 288,
+        &quot;line_end&quot;: 288,
+        &quot;quote&quot;: &quot;OASIS → Kodak 30.56 ±2.68 39.19 ±2.07 28.66 ±2.57 30.35 ±2.67&quot;
       },
       {
         &quot;line_start&quot;: 290,
@@ -104,21 +153,86 @@
         &quot;quote&quot;: &quot;Mean across combinations 40.69 43.80 34.66 35.91&quot;
       },
       {
-        &quot;line_start&quot;: 436,
-        &quot;line_end&quot;: 436,
-        &quot;quote&quot;: &quot;We ablate the top-2 atoms by mean magnitude choosing an intermediate layer&quot;
+        &quot;line_start&quot;: 293,
+        &quot;line_end&quot;: 293,
+        &quot;quote&quot;: &quot;we sweep the freeze boundary τ ∈ {0, 1, . . . , L − 1} and fit each configuration to each&quot;
       },
       {
-        &quot;line_start&quot;: 88,
-        &quot;line_end&quot;: 89,
-        &quot;quote&quot;: &quot;with single atoms causing PSNR drops of&quot;
+        &quot;line_start&quot;: 294,
+        &quot;line_end&quot;: 294,
+        &quot;quote&quot;: &quot;test image using three reinitialization seeds.&quot;
+      },
+      {
+        &quot;line_start&quot;: 299,
+        &quot;line_end&quot;: 299,
+        &quot;quote&quot;: &quot;τ ⋆ = 1 for SIREN and τ ⋆ = 0 for FFMLP (Fig. 2).&quot;
+      },
+      {
+        &quot;line_start&quot;: 308,
+        &quot;line_end&quot;: 308,
+        &quot;quote&quot;: &quot;Weight stable rank aligns with τ ⋆ in all 6 (source, architecture) configurations (Tab. 1).&quot;
+      },
+      {
+        &quot;line_start&quot;: 309,
+        &quot;line_end&quot;: 309,
+        &quot;quote&quot;: &quot;stable rank agrees in only 4 of 6&quot;
+      },
+      {
+        &quot;line_start&quot;: 316,
+        &quot;line_end&quot;: 316,
+        &quot;quote&quot;: &quot;We fit a separate SAE to the post-activations of each hidden layer of the trained INR encoder,&quot;
+      },
+      {
+        &quot;line_start&quot;: 436,
+        &quot;line_end&quot;: 436,
+        &quot;quote&quot;: &quot;We ablate the top-2 atoms by mean magnitude choosing an intermediate layer, i.e., ℓ2, and report the&quot;
+      },
+      {
+        &quot;line_start&quot;: 455,
+        &quot;line_end&quot;: 455,
+        &quot;quote&quot;: &quot;supported on the small region where the atom fires, and PSNR drops by 2-3 dB concentrated in that&quot;
+      },
+      {
+        &quot;line_start&quot;: 467,
+        &quot;line_end&quot;: 467,
+        &quot;quote&quot;: &quot;at ℓ2 on a CelebA test image, two example atoms per architecture from cohort-trained INRs.&quot;
+      },
+      {
+        &quot;line_start&quot;: 470,
+        &quot;line_end&quot;: 470,
+        &quot;quote&quot;: &quot;A single FFMLP atom out of 4096 drops image-wide PSNR by up to 10.58 dB&quot;
+      },
+      {
+        &quot;line_start&quot;: 486,
+        &quot;line_end&quot;: 486,
+        &quot;quote&quot;: &quot;nor do we explore steering reconstructions by intervening on atoms beyond the single-atom&quot;
+      },
+      {
+        &quot;line_start&quot;: 487,
+        &quot;line_end&quot;: 487,
+        &quot;quote&quot;: &quot;ablations we report. Both are left to future work.&quot;
+      },
+      {
+        &quot;line_start&quot;: 498,
+        &quot;line_end&quot;: 498,
+        &quot;quote&quot;: &quot;it is a post-hoc analysis of the trained encoder&quot;
+      },
+      {
+        &quot;line_start&quot;: 1167,
+        &quot;line_end&quot;: 1167,
+        &quot;quote&quot;: &quot;Optimization all weights updated only unfrozen weights updated&quot;
+      },
+      {
+        &quot;line_start&quot;: 1174,
+        &quot;line_end&quot;: 1174,
+        &quot;quote&quot;: &quot;boundary layer τ (constant per checkpoint). The layer with the maximum sr(w) is highlighted in&quot;
       }
     ],
-    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2605.08298v1，日期 2026-05-08，符合年份門檻；所附來源只確認預印本版本，正式出版資訊未獲確認。§4.1 的 freeze depth 是以 test-time sweep 對每個 τ 實際擬合後取 PSNR 最佳者決定，作者事後報告最佳深度與 encoder 的 weight stable rank 最大層在 6 個（source, architecture）設定中都一致（表 1）。論文沒有以 weight stable rank 單獨選定 freeze depth 的實驗設定，表 1 的 τ=1／τ=0 來自 sweep 結果，因此讀數驅動決定的連結未經驗證。§4.3 的 SAE 單一 atom ablation 只用來驗證 dictionary 對輸出的因果作用，沒有依讀數控制模型以達成改善目標。整篇缺合格 loop，但 weight stable rank 的層級診斷、freeze protocol 與 SAE atom 分析可重用，列為候選。&quot;,
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2605.08298v1，首次公開日為 2026-05-08，符合年份門檻。所附來源確認預印本版本，正式出版資訊未獲確認。依個案 #221 與 G11 維持 candidate。§3.1、§3.2、§4.1 及附錄表 3–5 顯示，實驗逐一擬合全部 freeze depth，再以 PSNR 確定最佳深度。weight stable rank 峰值與最佳深度在全部 6 個來源資料集與架構組合中一致，屬事後相關性觀察。作者雖主張可事先依該讀數選層，實驗未實作由該讀數先行決定 freeze depth 的流程，因此主要設定記 criterion-1。§4.3 的 SAE single-atom ablation 僅驗證移除 atom 導致的重建退化，依 G10 與 B01 屬純診斷，對應 criterion-2。全篇沒有合格 loop，但逐層 stable rank 診斷、freeze protocol 與 SAE atom 分析皆可重用。&quot;,
     &quot;source_url&quot;: &quot;https://arxiv.org/abs/2605.08298v1&quot;,
     &quot;source_sha256&quot;: &quot;9adcab23a55ca6a2c1801d795ab31b3ff2f754c1e76efc180a57a7ad230e73bf&quot;,
     &quot;source_version&quot;: &quot;https://arxiv.org/abs/2605.08298v1&quot;,
-    &quot;research_purpose&quot;: &quot;找出 cohort-trained INR 中哪一層的表徵可轉移到新訊號、說明該層編碼的內容，並比較 SIREN 與 FFMLP 學到的 SAE dictionary。&quot;,
+    &quot;research_purpose&quot;: &quot;找出 cohort-trained INR 中可轉移至新訊號的表徵所在層，評估不同 freeze depth 對影像擬合品質的影響，並透過 SAE dictionary 與 single-atom ablation 比較 SIREN 和 FFMLP 編碼的空間位置及影像內容。&quot;,
     &quot;proposals&quot;: []
   }
 }</pre></main></html>

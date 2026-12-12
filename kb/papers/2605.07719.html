@@ -7,16 +7,13 @@
     {
       &quot;id&quot;: &quot;x2605.07719&quot;,
       &quot;R1&quot;: &quot;read.06&quot;,
-      &quot;U2&quot;: &quot;KV budget&quot;,
+      &quot;U2&quot;: &quot;scale / mask / reweight&quot;,
       &quot;pi3&quot;: &quot;L2&quot;,
-      &quot;research_purpose&quot;: &quot;推論效率。在 KV cache 置於 CPU 記憶體的長上下文解碼中，以逐 head 的預測決定 sparse attention 的 KV budget 與 granularity，降低解碼延遲並維持生成品質。&quot;,
-      &quot;uncertain&quot;: [
-        &quot;R1&quot;,
-        &quot;pi1&quot;
-      ],
-      &quot;E&quot;: &quot;以 Llama-3.1-8B-Instruct 與 Qwen2.5-7B-Instruct 在 LongBench、L-Eval、RULER 共 40 個任務評估。LongBench 平均分數相對 full attention 變化為 -0.13（Qwen）與 +0.02（Llama），L-Eval 平均下降 0.24 與 0.26。相對最強固定設定（KV budget 0.05），TPOT 加速 1.9×–3.4×（Qwen）與 2.5×–3.7×（Llama）。§8.3 消融中，加入 streaming-head skipping 使 TPOT 由約 9.5 ms 降至 8 ms；Fluxion 的預算準則相對 Output(10%) 將 TPOT 由 13.65 ms 降至約 8.07 ms。&quot;,
-      &quot;E_locator&quot;: &quot;§1、§8.2 表 2–4、§8.3 圖 10&quot;,
-      &quot;B06_status&quot;: &quot;uncertain&quot;,
+      &quot;research_purpose&quot;: &quot;推論效率。在 KV cache 置於 CPU 記憶體的長上下文解碼中，預測各 head 對 sparse attention 的敏感度，調整 KV budget 與 granularity，降低 TPOT 並維持生成品質。&quot;,
+      &quot;uncertain&quot;: [],
+      &quot;E&quot;: &quot;以 Qwen2.5-7B-Instruct 與 Llama-3.1-8B-Instruct 評估 LongBench 14 項、L-Eval 13 項及 RULER 13 項任務，共 40 項。以下依 Qwen、Llama 順序列值。表 2 的 LongBench 平均分數由 FULL 的 43.34、45.02 變為 Fluxion 的 43.21、45.04，絕對分數差為 -0.13、+0.02。表 3 的 L-Eval 平均分數由 FULL 的 27.90、30.90 變為 27.66、30.64，差為 -0.24、-0.26。表 4 的 RULER 平均正確率為 Fluxion 72.53、85.03，FULL 74.07、85.81，固定基線 w/o Fluxion(16, 0.05) 為 72.41、84.55。§8.2 圖 7 以該固定基線為對照，TPOT 加速分別為 1.9×–3.4×、2.5×–3.7×。表 5 的 Qwen、batch size 4、32K 設定中，每個 attention layer 的 GPU 閒置時間由 2.33 ms 降至 0.78 ms，閒置比例由 70.65% 降至 45.78%。§8.3 的 Llama、RULER、32K 消融中，Fluxion 相對 Output(10%) 將 TPOT 由 13.65 ms 降至約 8.07 ms，正確率接近。相對僅使用動態 granularity-budget allocation 的 D 設定，加入 streaming-head skipping 後 TPOT 由約 9.5 ms 降至 8 ms，正確率幾乎不變。&quot;,
+      &quot;E_locator&quot;: &quot;§8.1–8.2，表 2–5、圖 7–8；§8.3，KV budget allocation criterion 與 Dynamic granularity-budget allocation and streaming head skipping 段落（L811–813）&quot;,
+      &quot;B06_status&quot;: &quot;passes threshold&quot;,
       &quot;source_url&quot;: &quot;https://arxiv.org/abs/2605.07719v1&quot;,
       &quot;source_sha256&quot;: &quot;0011242abb9d305983aa020fee817059644d21e0fb0a54512a0462cdd56a3afb&quot;,
       &quot;evidence&quot;: [
@@ -26,14 +23,44 @@
           &quot;quote&quot;: &quot;arXiv:2605.07719v1 [cs.LG] 08 May 2026&quot;
         },
         {
-          &quot;line_start&quot;: 99,
-          &quot;line_end&quot;: 99,
-          &quot;quote&quot;: &quot;We refer to these as streaming heads.&quot;
+          &quot;line_start&quot;: 70,
+          &quot;line_end&quot;: 70,
+          &quot;quote&quot;: &quot;the logical block size can be adjusted dynamically without modifying the underlying storage layout&quot;
+        },
+        {
+          &quot;line_start&quot;: 108,
+          &quot;line_end&quot;: 108,
+          &quot;quote&quot;: &quot;At each decoding step, after the query vector is generated, the GPU-side predictor first estimates the key sparse properties of each head.&quot;
+        },
+        {
+          &quot;line_start&quot;: 108,
+          &quot;line_end&quot;: 108,
+          &quot;quote&quot;: &quot;directly computes attention outputs from the small default KV subset retained on the GPU as final output.&quot;
+        },
+        {
+          &quot;line_start&quot;: 108,
+          &quot;line_end&quot;: 108,
+          &quot;quote&quot;: &quot;Each retrieval head performs top-k selection and sparse-attention using the chosen granularity and budget&quot;
+        },
+        {
+          &quot;line_start&quot;: 140,
+          &quot;line_end&quot;: 140,
+          &quot;quote&quot;: &quot;we define the error using attention-output deviation rather than attention scores&quot;
         },
         {
           &quot;line_start&quot;: 146,
           &quot;line_end&quot;: 146,
-          &quot;quote&quot;: &quot;compute the minimum budget satisfying&quot;
+          &quot;quote&quot;: &quot;by comparing the output computed from only the initial and most recent KV against full attention&quot;
+        },
+        {
+          &quot;line_start&quot;: 146,
+          &quot;line_end&quot;: 146,
+          &quot;quote&quot;: &quot;are labeled as streaming heads; the others are labeled as retrieval heads.&quot;
+        },
+        {
+          &quot;line_start&quot;: 147,
+          &quot;line_end&quot;: 147,
+          &quot;quote&quot;: &quot;We extract a 41-dimensional feature vector to characterize the state of the current attention head&quot;
         },
         {
           &quot;line_start&quot;: 147,
@@ -41,24 +68,69 @@
           &quot;quote&quot;: &quot;the predictor is implemented as a feed-forward neural network with a shared backbone&quot;
         },
         {
-          &quot;line_start&quot;: 108,
-          &quot;line_end&quot;: 108,
-          &quot;quote&quot;: &quot;the GPU-side predictor first estimates the key sparse properties of each head&quot;
-        },
-        {
           &quot;line_start&quot;: 155,
           &quot;line_end&quot;: 155,
-          &quot;quote&quot;: &quot;We enumerate all candidate granularities&quot;
+          &quot;quote&quot;: &quot;Once the granularity is determined, the budget for each head is computed individually&quot;
         },
         {
-          &quot;line_start&quot;: 57,
-          &quot;line_end&quot;: 57,
-          &quot;quote&quot;: &quot;TPOT speedup on Qwen and 2.5&quot;
+          &quot;line_start&quot;: 169,
+          &quot;line_end&quot;: 169,
+          &quot;quote&quot;: &quot;To avoid data leakage, we do not report accuracy on LongBench V2&quot;
+        },
+        {
+          &quot;line_start&quot;: 649,
+          &quot;line_end&quot;: 649,
+          &quot;quote&quot;: &quot;all methods use the same initial size (64), local window size (256), and Quest-based metadata construction.&quot;
+        },
+        {
+          &quot;line_start&quot;: 652,
+          &quot;line_end&quot;: 652,
+          &quot;quote&quot;: &quot;the average score difference relative to FULL is only -0.13 on Qwen2.5-7B-Instruct and +0.02 on Llama-3.1-8B-Instruct&quot;
+        },
+        {
+          &quot;line_start&quot;: 652,
+          &quot;line_end&quot;: 652,
+          &quot;quote&quot;: &quot;On L-Eval, the average drop is slightly larger, at 0.24 and 0.26&quot;
+        },
+        {
+          &quot;line_start&quot;: 653,
+          &quot;line_end&quot;: 653,
+          &quot;quote&quot;: &quot;an average accuracy of 72.53, only 1.54 below FULL and slightly above the best fixed sparse baseline (16,0.05) at 72.41&quot;
+        },
+        {
+          &quot;line_start&quot;: 653,
+          &quot;line_end&quot;: 653,
+          &quot;quote&quot;: &quot;reaches 85.03, only 0.78 below FULL and higher than the best fixed baseline (84.55)&quot;
+        },
+        {
+          &quot;line_start&quot;: 768,
+          &quot;line_end&quot;: 768,
+          &quot;quote&quot;: &quot;All speedups are reported relative to w/o Fluxion(16,0.05)&quot;
+        },
+        {
+          &quot;line_start&quot;: 768,
+          &quot;line_end&quot;: 768,
+          &quot;quote&quot;: &quot;achieves 2.5 $\\times$ -3.7 $\\times$ speedup on Llama and 1.9 $\\times$ -3.4 $\\times$ on Qwen.&quot;
+        },
+        {
+          &quot;line_start&quot;: 772,
+          &quot;line_end&quot;: 772,
+          &quot;quote&quot;: &quot;under (4, 32K), the idle ratio on Qwen decreases from 70.65% to 45.78%.&quot;
+        },
+        {
+          &quot;line_start&quot;: 812,
+          &quot;line_end&quot;: 812,
+          &quot;quote&quot;: &quot;it maintains accuracy close to Output(10%), while further reducing TPOT from 13.65 ms to about 8.07 ms&quot;
         },
         {
           &quot;line_start&quot;: 813,
           &quot;line_end&quot;: 813,
-          &quot;quote&quot;: &quot;Adding streaming-head skipping further reduces TPOT from about 9.5 ms to 8 ms&quot;
+          &quot;quote&quot;: &quot;Adding streaming-head skipping further reduces TPOT from about 9.5 ms to 8 ms while keeping accuracy nearly unchanged&quot;
+        },
+        {
+          &quot;line_start&quot;: 1252,
+          &quot;line_end&quot;: 1252,
+          &quot;quote&quot;: &quot;At each decoding step, given the current query $q$ , we update query-dependent features&quot;
         }
       ]
     }

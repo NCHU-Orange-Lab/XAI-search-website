@@ -2,41 +2,41 @@
   &quot;id&quot;: &quot;2605.08405&quot;,
   &quot;title&quot;: &quot;Belief or Circuitry? Causal Evidence for In-Context Graph Learning&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2605.08405&quot;,
-  &quot;status&quot;: &quot;待規則裁定&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
   &quot;source_note&quot;: &quot;&quot;,
   &quot;review&quot;: {
     &quot;id&quot;: &quot;2605.08405&quot;,
-    &quot;status&quot;: &quot;rule_pending&quot;,
-    &quot;component&quot;: &quot;以 grid-minus-ring 平均激活差作為 steering vector，加入 residual stream 改變 graph-family logit contrast 的因果介入，含 norm-matched 隨機向量與 shuffled-label 對照；另有 final-position activation patching 與 seen／held-out edge 分割診斷。&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;以 grid-minus-ring 平均激活差建立逐層 steering vector，加入 residual stream 並量測 graph-family logit contrast，搭配 norm-matched random vector 與 shuffled-label vector 對照。另提供 final-position activation patching、seen／held-out edge 分割及 PCA 表徵診斷。&quot;,
     &quot;components&quot;: [
       {
-        &quot;input&quot;: &quot;每種 graph 1000 個 T=1400 訓練 contexts 的 final-position residual activations。&quot;,
-        &quot;output&quot;: &quot;逐層 grid-minus-ring 方向 vℓ。&quot;,
-        &quot;model&quot;: &quot;Llama-3.1-8B，文字模態，layers 20–28。&quot;,
-        &quot;timing&quot;: &quot;推論前離線計算。&quot;,
-        &quot;verified&quot;: &quot;§6.1 式 9、附錄 C.4（L312–319、L558–559）。&quot;,
-        &quot;missing&quot;: &quot;無。&quot;
+        &quot;input&quot;: &quot;grid 與 ring 各 1000 個 T=1400 的訓練 contexts 所取得的 final-position residual activations，訓練與評估 contexts 互不重疊。&quot;,
+        &quot;output&quot;: &quot;逐層 grid-minus-ring 平均激活差方向 vℓ。&quot;,
+        &quot;model&quot;: &quot;Llama-3.1-8B（non-instruct），文字模態，layers 20–28 的 residual stream。&quot;,
+        &quot;timing&quot;: &quot;評估前離線計算各層共用方向。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §6.1 式 9、附錄 C.4（L312–319、L557–559）載明方向的計算方式及資料切分。該方向實際用於 held-out contexts 的 steering，符合 read.04。&quot;,
+        &quot;missing&quot;: &quot;方向建構及其用於介入的連結已確認。下游實驗缺少合格的輸出行為指標。&quot;
       },
       {
-        &quot;input&quot;: &quot;held-out ring contexts 與 αvℓ，α ∈ {−5,…,5}。&quot;,
-        &quot;output&quot;: &quot;改變後的 next-token logits 與 graph-family logit contrast。&quot;,
-        &quot;model&quot;: &quot;Llama-3.1-8B final-position residual stream。&quot;,
-        &quot;timing&quot;: &quot;推論時單次前向。&quot;,
-        &quot;verified&quot;: &quot;§6.2、表 2（L340–345、L572–578）：α=5 時 real vector 0.449±0.004，random norm-matched 0.019±0.001，shuffled labels −0.006±0.000。&quot;,
-        &quot;missing&quot;: &quot;效果以 logit contrast 量測，未報生成或任務正確率；是否算輸出控制待裁定。&quot;
+        &quot;input&quot;: &quot;500 組 held-out grid/ring prompt pairs、逐層方向 vℓ 與 α ∈ {−5, −2, −1, −0.5, 0, 0.5, 1, 2, 5}。&quot;,
+        &quot;output&quot;: &quot;加入 αvℓ 後的 next-token logits，以及以目標與來源 prompt 為端點計算的 normalized graph-family logit contrast。&quot;,
+        &quot;model&quot;: &quot;Llama-3.1-8B，layers 20–28 的 final-position residual stream。&quot;,
+        &quot;timing&quot;: &quot;推論時在指定層的 final position 加入向量，各層與 α 設定分別評估。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §6.1–6.2、附錄 C.1、C.4、圖 5、表 2（L296–301、L312–319、L340–352、L535–538、L557–578）。表 2 為去除重複紀錄後，跨 layers 20–28 與 500 組評估配對平均的 target-to-source normalized effect。α=5 時，real vector 為 0.449±0.004、random norm-matched 為 0.019±0.001、shuffled labels 為 −0.006±0.000。α=−5 時依序為 −0.192±0.003、0.016±0.001、0.010±0.000。圖 5 顯示反向介入效果較弱，held-out edge-specific logits 亦較難改變。&quot;,
+        &quot;missing&quot;: &quot;正負 α 所造成的反向 logit 位移依 G10／U06 屬 pure diagnosis。未報介入後的 argmax flip rate、neighbor-hit accuracy 或生成行為。正文 §6.2 僅有一段結果摘要，完整對照表位於附錄 C.4，依 T12／U07 不立正式列。&quot;
       },
       {
-        &quot;input&quot;: &quot;clean／corrupt prompt pairs 的 residual activations。&quot;,
-        &quot;output&quot;: &quot;逐層 normalized patch effect 與 held-out contrast。&quot;,
-        &quot;model&quot;: &quot;Llama-3.1-8B，layers {14,…,30}。&quot;,
-        &quot;timing&quot;: &quot;推論時診斷。&quot;,
-        &quot;verified&quot;: &quot;表 1（L552–556）：layer 30 normalized effect 0.987±0.001。&quot;,
-        &quot;missing&quot;: &quot;activation patching 非讀數驅動的控制，屬診斷。&quot;
+        &quot;input&quot;: &quot;200 組 T=1400、終點相同的 grid/ring clean-corrupt prompt pairs，以及 clean run 的 final-position residual activations。&quot;,
+        &quot;output&quot;: &quot;逐層 normalized patch effect 與依 corrupt context 中是否曾出現該邊所區分的 seen／held-out graph-neighbor logit contrast。&quot;,
+        &quot;model&quot;: &quot;Llama-3.1-8B，選定 layers {14, 15, 16, 20, 24, 26, 28, 30} 的 final-position hook resid post activations。&quot;,
+        &quot;timing&quot;: &quot;推論時先取得 clean activations，再於 corrupt prompt 重新前向計算時替換指定層與位置的激活。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §6.1–6.2 式 7–8、附錄 C.1–C.3、圖 4、表 1（L296–311、L323–339、L530–556）。跨 200 組 prompt pairs 的 normalized effect 以平均值±標準誤呈現。layer 16、26、30 分別為 0.598±0.013、0.860±0.008、0.987±0.001，對應的 held-out contrast 分別為 −2.814、0.492、2.000。後者為 logit contrast，與 normalized effect 分欄報告。&quot;,
+        &quot;missing&quot;: &quot;patching 用於量測各層因果效應，未將定位結果用於後續控制決定，也未驗證離散預測或生成行為。§7 將定位後的 head-level ablation 列為未來研究。&quot;
       }
     ],
-    &quot;gap&quot;: &quot;讀數（群組對比方向）、介入（加入向量）與作用位置（layers 20–28 final-position residual）已具備；尚待裁定以 logit contrast 量測的效果是否屬於輸出控制，以及僅附錄表格的結果是否足以成列。&quot;,
+    &quot;gap&quot;: &quot;群組對比方向、向量介入及作用位置均有原文支持。steering 與 activation patching 只驗證連續 logit contrast 的變化，缺少同一介入設定下的離散預測翻轉率、任務正確率或生成行為指標。steering 的完整量化對照僅見附錄 C.4 表 2，正文 §6.2 僅有一段摘要，不符合正式列的主要比較要求。&quot;,
     &quot;missing&quot;: [
       &quot;E&quot;,
       &quot;scope&quot;
@@ -45,17 +45,17 @@
       {
         &quot;target&quot;: &quot;read.04&quot;,
         &quot;relation&quot;: &quot;操作相符&quot;,
-        &quot;reason&quot;: &quot;式 9 以 Gc = grid 與 Gr = ring 兩組有標籤 contexts 的 final-position 激活平均差作為逐層方向。&quot;
+        &quot;reason&quot;: &quot;§6.1 式 9 以 grid 與 ring 兩組有標籤 contexts 的 final-position residual activations 平均差建立逐層方向，符合 contrastive direction 定義。&quot;
       },
       {
         &quot;target&quot;: &quot;U2/add / subtract vector&quot;,
         &quot;relation&quot;: &quot;操作相符&quot;,
-        &quot;reason&quot;: &quot;§6.1 將 αvℓ 加入 held-out ring contexts 的 final-position residual activations。&quot;
+        &quot;reason&quot;: &quot;§6.1 將 αvℓ 加入 held-out ring contexts 的 final-position residual activations，直接介入 residual stream。&quot;
       },
       {
         &quot;target&quot;: &quot;read.08&quot;,
         &quot;relation&quot;: &quot;僅診斷元件相符&quot;,
-        &quot;reason&quot;: &quot;activation patching 以 clean 激活替換 corrupt run 的逐層激活，量測元件對 logit contrast 的因果效應，屬定位與診斷，未由讀數決定寫入。&quot;
+        &quot;reason&quot;: &quot;activation patching 以 clean activation 替換 corrupt run 的指定層激活，量測各層對 graph-family logit contrast 的因果效應。原文未以該效應決定後續控制介入。&quot;
       }
     ],
     &quot;roles&quot;: [
@@ -72,19 +72,19 @@
         &quot;quote&quot;: &quot;Belief or Circuitry? Causal Evidence for In-Context Graph Learning&quot;
       },
       {
+        &quot;line_start&quot;: 45,
+        &quot;line_end&quot;: 45,
+        &quot;quote&quot;: &quot;Preprint. May 12, 2026.&quot;
+      },
+      {
         &quot;line_start&quot;: 88,
         &quot;line_end&quot;: 88,
         &quot;quote&quot;: &quot;arXiv:2605.08405v1  [cs.AI]  8 May 2026&quot;
       },
       {
-        &quot;line_start&quot;: 312,
-        &quot;line_end&quot;: 312,
-        &quot;quote&quot;: &quot;For steering, we compute a layer-wise graph-difference vec-&quot;
-      },
-      {
-        &quot;line_start&quot;: 315,
-        &quot;line_end&quot;: 315,
-        &quot;quote&quot;: &quot;and add αvℓ to final-position residual activations in held-out&quot;
+        &quot;line_start&quot;: 280,
+        &quot;line_end&quot;: 280,
+        &quot;quote&quot;: &quot;The behavioral and PCA analyses are correlational:&quot;
       },
       {
         &quot;line_start&quot;: 297,
@@ -92,31 +92,91 @@
         &quot;quote&quot;: &quot;we score each logit vector with a graph-family contrast&quot;
       },
       {
-        &quot;line_start&quot;: 341,
-        &quot;line_end&quot;: 343,
-        &quot;quote&quot;: &quot;recovers 0.449±0.004 of the clean-corrupt&quot;
-      },
-      {
-        &quot;line_start&quot;: 578,
-        &quot;line_end&quot;: 578,
-        &quot;quote&quot;: &quot;5 0.449 ± 0.004 0.019 ± 0.001 −0.006 ± 0.000&quot;
-      },
-      {
-        &quot;line_start&quot;: 304,
+        &quot;line_start&quot;: 306,
         &quot;line_end&quot;: 306,
-        &quot;quote&quot;: &quot;we cache clean residual ac-&quot;
+        &quot;quote&quot;: &quot;final-position hook resid post activation after block ℓ.&quot;
+      },
+      {
+        &quot;line_start&quot;: 314,
+        &quot;line_end&quot;: 314,
+        &quot;quote&quot;: &quot;vℓ = E[hℓ(xt) | Gc = grid]−E[hℓ(xt) | Gr = ring], (9)&quot;
+      },
+      {
+        &quot;line_start&quot;: 315,
+        &quot;line_end&quot;: 315,
+        &quot;quote&quot;: &quot;and add αvℓ to final-position residual activations in held-out&quot;
+      },
+      {
+        &quot;line_start&quot;: 317,
+        &quot;line_end&quot;: 317,
+        &quot;quote&quot;: &quot;Gaussian random vector matched to the real vector’s norm&quot;
+      },
+      {
+        &quot;line_start&quot;: 318,
+        &quot;line_end&quot;: 318,
+        &quot;quote&quot;: &quot;and a shuffled-label vector computed after permuting graph&quot;
+      },
+      {
+        &quot;line_start&quot;: 326,
+        &quot;line_end&quot;: 326,
+        &quot;quote&quot;: &quot;the graph-family logit contrast in Eq. 7.&quot;
+      },
+      {
+        &quot;line_start&quot;: 342,
+        &quot;line_end&quot;: 342,
+        &quot;quote&quot;: &quot;out ring contexts recovers 0.449±0.004 of the clean-corrupt&quot;
+      },
+      {
+        &quot;line_start&quot;: 535,
+        &quot;line_end&quot;: 535,
+        &quot;quote&quot;: &quot;The primary score is the graph-family logit contrast in Equation 7.&quot;
+      },
+      {
+        &quot;line_start&quot;: 553,
+        &quot;line_end&quot;: 553,
+        &quot;quote&quot;: &quot;Context Layer n Normalized effect Held-out contrast&quot;
       },
       {
         &quot;line_start&quot;: 556,
         &quot;line_end&quot;: 556,
         &quot;quote&quot;: &quot;1400 30 200 0.987 ± 0.001 2.000&quot;
+      },
+      {
+        &quot;line_start&quot;: 559,
+        &quot;line_end&quot;: 559,
+        &quot;quote&quot;: &quot;ing contexts per graph at T = 1400, then evaluate on 500 held-out grid/ring prompt pairs at layers 20–28 and&quot;
+      },
+      {
+        &quot;line_start&quot;: 571,
+        &quot;line_end&quot;: 571,
+        &quot;quote&quot;: &quot;direction is weaker, and held-out edge-specific logits remain difficult to move with a single global vector.&quot;
+      },
+      {
+        &quot;line_start&quot;: 572,
+        &quot;line_end&quot;: 572,
+        &quot;quote&quot;: &quot;Table 2. Deduplicated target-to-source steering aggregates, averaged over layers 20–28 and 500 evaluation pairs.&quot;
+      },
+      {
+        &quot;line_start&quot;: 573,
+        &quot;line_end&quot;: 573,
+        &quot;quote&quot;: &quot;α Real vector Random norm-matched Shuffled labels&quot;
+      },
+      {
+        &quot;line_start&quot;: 574,
+        &quot;line_end&quot;: 574,
+        &quot;quote&quot;: &quot;−5 −0.192 ± 0.003 0.016 ± 0.001 0.010 ± 0.000&quot;
+      },
+      {
+        &quot;line_start&quot;: 578,
+        &quot;line_end&quot;: 578,
+        &quot;quote&quot;: &quot;5 0.449 ± 0.004 0.019 ± 0.001 −0.006 ± 0.000&quot;
       }
     ],
-    &quot;reason&quot;: &quot;書目題名與正文首頁一致，arXiv v1 首次公開日為 2026-05-08，符合年份門檻。本篇為分析論文，探討 Llama-3.1-8B 在 graph random-walk 上的 in-context learning 是 latent structure inference 還是 induction circuit。§6.1 以 disjoint 訓練 contexts 計算 grid 與 ring 兩組 final-position residual activation 的平均差（graph-difference vector，對應 read.04），再以 α 倍加入 held-out ring contexts 的 residual stream（U2 add / subtract vector），表 2 與 §6.2 報告 α=5 時回復 0.449±0.004 的 clean-corrupt graph contrast，random norm-matched 與 shuffled-label 對照接近零。讀數、介入與作用位置均可定位。待裁定處：量測指標是 next-token logit 的 graph-family contrast（式 7），既非 KL／perplexity，也非任務正確率或生成內容；U06 只列 KL、perplexity 為 pure diagnosis，T01 要求量到實際輸出的任務指標、行為比率或生成品質，此類 logit contrast 是否算輸出控制，規則未明。另該 steering 結果在正文只有一段文字、表格在附錄 C.4，是否受 T12／U07 限制，及分析論文 R62 下是否仍適用，亦待裁定。activation patching 以 clean 激活整段替換，非讀數驅動的寫入，屬因果診斷。&quot;,
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。arXiv:2605.08405v1 首次公開日為 2026-05-08，符合年份門檻。首頁另載預印本日期 2026-05-12，未確認正式出版資訊。本文為分析論文，探討 Llama-3.1-8B 在 graph random-walk 上的 in-context learning 機制。§6.1 以互不重疊的訓練與評估 contexts 建構逐層 grid-minus-ring 平均激活差，並將其加入 held-out ring contexts 的 residual stream。§6.2 與附錄 C.4 表 2 顯示 α=5 時，真實方向恢復 0.449±0.004 的 clean-corrupt graph contrast，兩組對照均接近零。依個案裁定 #222、G10 與 U06，該效果僅為連續 next-token logit contrast 位移，未量測離散預測翻轉率、介入後的任務正確率或生成行為，屬 pure diagnosis，記 criterion-2。依個案裁定 #223、G11 與 T12／U07，分析論文同樣適用正文主要比較要求，steering 在正文僅有一段結果摘要，量化對照表僅見附錄，亦不立正式列。其餘行為擬合、PCA 與 activation patching 均未形成合格的輸出控制迴路。保留可重用的讀數、介入與診斷元件。&quot;,
     &quot;source_url&quot;: &quot;https://arxiv.org/abs/2605.08405v1&quot;,
     &quot;source_sha256&quot;: &quot;c736b93bebc524e6156ce83e76e40b184a164cf69a2dc0cfbc5ccfa306c8ed4c&quot;,
     &quot;source_version&quot;: &quot;https://arxiv.org/abs/2605.08405v1&quot;,
-    &quot;research_purpose&quot;: &quot;以行為擬合、PCA 表徵分析與因果介入，檢驗 LLM 在 in-context graph learning 中是推斷 latent graph 結構還是複製局部轉移，結論傾向兩種機制並行。&quot;,
+    &quot;research_purpose&quot;: &quot;以行為擬合、PCA 表徵分析與因果介入，檢驗 LLM 在 in-context graph learning 中如何結合 latent graph structure inference 與局部轉移複製。研究結果支持 latent-structure representations 與 induction-like caches 並行運作。&quot;,
     &quot;proposals&quot;: []
   }
 }</pre><p><a href="../class-read.04.html">查有 read.04 · 群組對比方向 的正式 loop</a></p><p><a href="../class-read.08.html">查有 read.08 · 元件的因果定位 的正式 loop</a></p></main></html>
