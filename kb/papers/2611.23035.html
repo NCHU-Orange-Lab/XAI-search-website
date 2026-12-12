@@ -2,8 +2,243 @@
   &quot;id&quot;: &quot;2611.23035&quot;,
   &quot;title&quot;: &quot;Storing the Gemma 4 K=V Cache Once: Exact Global-KV Memory Savings in a Paged Serving Engine with Unchanged Attention Kernels&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2611.23035&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2611.23035&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;Gemma 4 的固定 K=V 共用儲存配置、重疊 strided views、vLLM 實作、COMPACT／EMULV／STOCK 等價性對照、block pool 容量模型，以及 FP8 量化誤差測試。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;Gemma 4 global attention 的 normalized key projection、固定 key-norm weight，以及 RoPE 作用與未作用的維度集合。&quot;,
+        &quot;output&quot;: &quot;每個 KV head、每個 token 的共用儲存列由 1,024 個數值減至 640 個數值。兩個重疊的 strided views 分別供 K 與 V 讀取，配合固定 query 轉換及輸出維度還原。&quot;,
+        &quot;model&quot;: &quot;Gemma 4 31B 的 10 個 global attention 層，使用 16-bit 權重與 KV cache、vLLM 及 Triton attention backend。&quot;,
+        &quot;timing&quot;: &quot;引擎啟動前設定固定的 cache 配置，推論期間在各 global attention 層執行固定轉換與 cache 讀寫。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §2–4、圖 1、式 (1)–(4)（L89–102、L118–161、L162–186）。實數算術下保持 attention 分數與輸出等價。每列數值減少 37.5%，計入 page padding 後 global layer 每個 token 的儲存量由 8,192 bytes 降至 5,461 bytes。原型使用 48-token block。作者明示未測試載入時將固定轉換併入權重的方案。&quot;,
+        &quot;missing&quot;: &quot;沒有依內部讀數決定保留、刪除或改寫哪些 KV 項目。固定架構關係只用於消除重複儲存，依 G01、G06 不構成合格的讀數驅動介入。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;400 題 GSM8K 測試題及 32 個約 7.7K tokens 的 needle-retrieval prompts，搭配 COMPACT、EMULV 與 STOCK 設定。&quot;,
+        &quot;output&quot;: &quot;逐項最終答案、生成文字、prompt log-probabilities、準確率及參考解答的 negative log-likelihood。&quot;,
+        &quot;model&quot;: &quot;16-bit Gemma 4 31B-it，單張 A100，greedy decoding。EMULV 在原始 cache 上模擬 COMPACT 的算術轉換。&quot;,
+        &quot;timing&quot;: &quot;推論後比較相同測試項目的輸出，分離儲存配置及浮點算術轉換的影響。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §5.1、附錄 B、F（L194–208、L243–262、L701–705、L794–805、L981–988）。COMPACT 與 EMULV 在全部 432 個 prompts 和 1,264 組 prompt log-probabilities 上逐位元一致。COMPACT 與 STOCK 的準確率分別為 0.9769（422/432）及 0.9722（420/432），差異為 +0.46 個百分點，95% Agresti–Min 區間為 [−0.32, +1.24] 個百分點。兩題最終答案改變，生成文字有 88/432（20.4%）不同。較早的模擬實驗則為 −0.46 個百分點，顯示差異方向不穩定。&quot;,
+        &quot;missing&quot;: &quot;這些結果支持浮點等價性及品質檢查，沒有驗證讀數對輸出行為的控制。準確率測試最長約 7.7K tokens，未涵蓋主要容量實驗的 32K、64K tokens。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;32K 與 64K tokens 的合成請求、固定 15 GiB KV pool，以及 STOCK、COMPACT 兩種儲存配置。&quot;,
+        &quot;output&quot;: &quot;每個請求的 steady decode KV 記憶體、prefill peak、無 preemption 的最大 batch、decode tokens/s 及相同 batch 的平均單步時間比。&quot;,
+        &quot;model&quot;: &quot;16-bit Gemma 4 31B-it，單張 A100 SXM 80GB，vLLM eager mode。&quot;,
+        &quot;timing&quot;: &quot;固定長度請求的 prefill 與 decode 階段。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §5.2–5.4、圖 2、表 1、附錄 C（L239–242、L263–301、L309–324、L806–835）。32K tokens 時，STOCK／COMPACT 每個請求的 steady decode KV 為 3.29／2.46 GiB，最大 batch 為 3／4，吞吐量為 56.0／69.7 tokens/s。64K tokens 時分別為 5.79／4.13 GiB、2／2、36.3／34.8 tokens/s。相同 batch 的平均單步時間比 COMPACT／STOCK 分別為 1.087、1.043。完整 decode CUDA graphs 的探索性測試為 50.52 ms 對 50.73 ms，但三個 prompts 中有一個未通過輸出檢查，作者將該次測試標為 INVALID。&quot;,
+        &quot;missing&quot;: &quot;容量改善取決於固定配置及可容納的請求數，沒有模型讀數驅動的資源分配決策。64K tokens 設定未改善吞吐量。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;不同長度的請求序列、block pool 的配置及使用狀態、CPU offload 與 NIXL 傳輸條件。D3H、D3Q 的 prompt 長度中位數分別為 16,384、8,192 tokens。&quot;,
+        &quot;output&quot;: &quot;block pool 模型預測的容量比、實測每個 work step 的 decode tokens、吞吐量比及傳輸後輸出一致性。&quot;,
+        &quot;model&quot;: &quot;主要測試使用兩張 A100-SXM4-80GB、16-bit Gemma 4 31B、15 GiB decode pool 與 64 GiB CPU tier。另以 Gemma 4 12B 和兩張 L40S 驗證 NIXL connector。&quot;,
+        &quot;timing&quot;: &quot;執行前固定容量模型與評估區間，在分離的 prefill／decode 服務流程中量測混合長度請求。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §6、表 2、圖 3、附錄 E（L325–356、L360–401、L405–464、L908–944）。D3H 首次測試的 STOCK 為 5.458、5.459 decode tokens/work step，COMPACT 為 7.509，比值 1.376，模型預測 1.364。重測 COMPACT 為 7.514，比值 1.377。D3Q 的 STOCK／COMPACT 為 8.192／10.133，比值 1.237，模型預測 1.229。圖 3 的 eager throughput 比分別為 1.304、1.110。D3H 首次測試有 35%–42% 的請求發生 NIXL lease 到期，重測未發生。獨立的 batch 1 輸出檢查中，COMPACT 與 EMULV 的 512 個生成 tokens 完全相同，兩者均答對 8/8。12B 傳輸測試的 3,192 個完整 blocks 均相符。&quot;,
+        &quot;missing&quot;: &quot;block pool 模型預測服務容量，未根據語言模型內部狀態控制其預測。請求排程、傳輸與重新載入屬系統層級操作。主要吞吐量比來自單次測試，STOCK 重複測試的吞吐量差異為 2.7%。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;七個 prompts 的 global attention activations，搭配 FP8 預設尺度、校準後的逐層共用尺度，以及以逐列最大絕對值計算的動態尺度。&quot;,
+        &quot;output&quot;: &quot;FP8 compact row 的 attention error、與不同標準 FP8 cache 的誤差比，以及尺度變化的敏感度。&quot;,
+        &quot;model&quot;: &quot;Gemma 4 31B 的 FP8 checkpoint，使用 H100 的 attention 測試及 CPU 上的已儲存 activations。&quot;,
+        &quot;timing&quot;: &quot;附錄中的 kernel 測試及離線量化誤差分析。逐列動態尺度測試於第一版論文之後補充。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §8、附錄 A、D、表 3（L511–520、L686–690、L725–728、L782–786、L881–907）。預設 KV scale 1.0 在一層未通過 attention error 門檻。校準後逐層共用尺度的誤差為原始 FP8 cache 的 0.67 倍、最佳校準標準 FP8 cache 的 1.13 倍。逐列動態尺度的誤差為標準 per-token-head FP8 cache 的 1.06 倍。八個共用尺度因子的誤差比中位數為 1.02，範圍為 0.98–1.06。E-74 原先未通過有效性檢查，作者在測試後新增絕對誤差下限，未重新計算即改判 GO。&quot;,
+        &quot;missing&quot;: &quot;依 G06，常規數值範圍量化尺度不屬合格讀數。作者明示逐列共用尺度尚未實作於引擎，這些 FP8 延伸設定亦未進行完整模型的任務品質驗證，不能據此確認與 16-bit 主方法的節省效果可疊加。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;主要方法缺少獨立的 interpretability readout，以及依該讀數決定模型介入的控制流程。固定代數轉換保留原模型的計算語義，量測到的主要改善是儲存及服務容量。FP8 延伸設定缺合格讀數，也缺完整模型的輸出與任務效果驗證。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;pi&quot;,
+      &quot;U&quot;,
+      &quot;scope&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;M2/KV cache&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;§3–4 直接改變 global attention 層供後續解碼使用的 KV cache 儲存配置。依 G01，固定的等價重編碼不構成正式收錄的模型介入。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/scale / mask / reweight&quot;,
+        &quot;relation&quot;: &quot;部分操作相近&quot;,
+        &quot;reason&quot;: &quot;式 (3) 將固定的 key-norm weight 乘入 query 的未旋轉部分，並配合固定維度排列。此運算由架構恆等式決定，沒有依獨立讀數調整縮放強度。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/KV quantize&quot;,
+        &quot;relation&quot;: &quot;附錄操作相符&quot;,
+        &quot;reason&quot;: &quot;附錄 D 將 compact row 以 FP8 儲存，比較固定尺度、校準後的共用尺度及逐列動態尺度。依 G06，單純量化尺度計算不提供合格讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;表面相近，未符合定義&quot;,
+        &quot;reason&quot;: &quot;主要方法直接使用架構既有的固定權重與維度關係，沒有另外計算用於診斷或選擇的內部統計。附錄 D 的逐列最大絕對值僅用於常規 FP8 量化尺度，屬 G06 明定的排除情形。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Storing the Gemma 4 K=V Cache Once:&quot;
+      },
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;Exact Global-KV Memory Savings in a Paged Serving Engine&quot;
+      },
+      {
+        &quot;line_start&quot;: 5,
+        &quot;line_end&quot;: 5,
+        &quot;quote&quot;: &quot;with Unchanged Attention Kernels&quot;
+      },
+      {
+        &quot;line_start&quot;: 43,
+        &quot;line_end&quot;: 43,
+        &quot;quote&quot;: &quot;arXiv:2611.23035v2  [cs.LG]  19 Nov 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 120,
+        &quot;line_end&quot;: 120,
+        &quot;quote&quot;: &quot;wU⊙ vU, and w is a fixed model weight. So 512 + 128 = 640 values hold what the stock cache&quot;
+      },
+      {
+        &quot;line_start&quot;: 121,
+        &quot;line_end&quot;: 121,
+        &quot;quote&quot;: &quot;stores in 1,024 values, which is 37.5% fewer values.&quot;
+      },
+      {
+        &quot;line_start&quot;: 138,
+        &quot;line_end&quot;: 138,
+        &quot;quote&quot;: &quot;Both views are strided tensors over the same buffer, with the same block, token and head strides&quot;
+      },
+      {
+        &quot;line_start&quot;: 147,
+        &quot;line_end&quot;: 147,
+        &quot;quote&quot;: &quot;In real arithmetic the scores and the outputs equal those of the stock cache.&quot;
+      },
+      {
+        &quot;line_start&quot;: 148,
+        &quot;line_end&quot;: 148,
+        &quot;quote&quot;: &quot;arithmetic the method is not bit-exact.&quot;
+      },
+      {
+        &quot;line_start&quot;: 179,
+        &quot;line_end&quot;: 179,
+        &quot;quote&quot;: &quot;The attention kernels are unchanged: we changed no kernel source code&quot;
+      },
+      {
+        &quot;line_start&quot;: 195,
+        &quot;line_end&quot;: 195,
+        &quot;quote&quot;: &quot;the unmodified engine and cache. COMPACT is the prototype with the 640-value row.&quot;
+      },
+      {
+        &quot;line_start&quot;: 206,
+        &quot;line_end&quot;: 206,
+        &quot;quote&quot;: &quot;COMPACT and EMULV gave bit-identical outputs for all 432 prompts below and for all 1,264&quot;
+      },
+      {
+        &quot;line_start&quot;: 246,
+        &quot;line_end&quot;: 246,
+        &quot;quote&quot;: &quot;COMPACT had an accuracy of 0.9769 and STOCK 0.9722 (422 and 420 of 432)&quot;
+      },
+      {
+        &quot;line_start&quot;: 249,
+        &quot;line_end&quot;: 249,
+        &quot;quote&quot;: &quot;both toward the correct answer, and the generated text differed in 88 of the 432 items (20.4%).&quot;
+      },
+      {
+        &quot;line_start&quot;: 273,
+        &quot;line_end&quot;: 273,
+        &quot;quote&quot;: &quot;Steady decode footprint (blocks) 1,349 / 1,008 (1.338×) 2,373 / 1,690 (1.404×)&quot;
+      },
+      {
+        &quot;line_start&quot;: 274,
+        &quot;line_end&quot;: 274,
+        &quot;quote&quot;: &quot;Steady decode footprint (GiB, all layers) 3.29 / 2.46 5.79 / 4.13&quot;
+      },
+      {
+        &quot;line_start&quot;: 277,
+        &quot;line_end&quot;: 277,
+        &quot;quote&quot;: &quot;Decode tokens/s at that batch 56.0 / 69.7 (1.24×) 36.3 / 34.8 (0.96×)&quot;
+      },
+      {
+        &quot;line_start&quot;: 278,
+        &quot;line_end&quot;: 278,
+        &quot;quote&quot;: &quot;Step-time ratio at the same batch (mean) 1.087 1.043&quot;
+      },
+      {
+        &quot;line_start&quot;: 362,
+        &quot;line_end&quot;: 362,
+        &quot;quote&quot;: &quot;D3H, first run 5.458, 5.459 7.509 1.376 1.364 1.308–1.364 (1.295–1.378)&quot;
+      },
+      {
+        &quot;line_start&quot;: 363,
+        &quot;line_end&quot;: 363,
+        &quot;quote&quot;: &quot;D3H, repeat run 7.514 1.377&quot;
+      },
+      {
+        &quot;line_start&quot;: 364,
+        &quot;line_end&quot;: 364,
+        &quot;quote&quot;: &quot;D3Q 8.192 10.133 1.237 1.229 1.169–1.229 (1.158–1.241)&quot;
+      },
+      {
+        &quot;line_start&quot;: 446,
+        &quot;line_end&quot;: 446,
+        &quot;quote&quot;: &quot;The eager decode throughput rose by a factor of 1.30 at D3H and 1.11 at D3Q.&quot;
+      },
+      {
+        &quot;line_start&quot;: 457,
+        &quot;line_end&quot;: 457,
+        &quot;quote&quot;: &quot;The 512 output tokens were identical, the log-probabilities&quot;
+      },
+      {
+        &quot;line_start&quot;: 477,
+        &quot;line_end&quot;: 477,
+        &quot;quote&quot;: &quot;tie the key to the value, with no training and no new kernel.&quot;
+      },
+      {
+        &quot;line_start&quot;: 883,
+        &quot;line_end&quot;: 883,
+        &quot;quote&quot;: &quot;failed our attention-error bound in one layer. With tied, calibrated per-layer scales, it had 0.67&quot;
+      },
+      {
+        &quot;line_start&quot;: 887,
+        &quot;line_end&quot;: 887,
+        &quot;quote&quot;: &quot;times the attention error of the stock FP8 cache and 1.13 times the error of the best-calibrated&quot;
+      },
+      {
+        &quot;line_start&quot;: 892,
+        &quot;line_end&quot;: 892,
+        &quot;quote&quot;: &quot;each 640-value row takes the scale max|r|/448, the dynamic per-token-head rule of vLLM&quot;
+      },
+      {
+        &quot;line_start&quot;: 895,
+        &quot;line_end&quot;: 895,
+        &quot;quote&quot;: &quot;this row had 1.06 times the attention error of the standard cache with per-token-head scales&quot;
+      },
+      {
+        &quot;line_start&quot;: 907,
+        &quot;line_end&quot;: 907,
+        &quot;quote&quot;: &quot;scale slot per row, which we did not build, and this test has no model-level part.&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。書目所載首次公開年為 2026，首頁確認所讀版本為 2026 年 11 月 19 日的 arXiv v2，符合年份門檻。所附原文未確認正式出版資訊。§3–4 的 COMPACT 利用 Gemma 4 既有的 K=V 架構關係，以固定的代數轉換及共用記憶體配置消除重複儲存。其計算在實數算術下保持 attention 分數與輸出等價，沒有依模型內部診斷讀數選擇介入。§5–6 驗證記憶體、容量、吞吐量及輸出一致性，16-bit 算術造成的少量答案差異亦未形成讀數驅動的輸出控制。依 G01，主設定屬等價儲存重編碼，記 criterion-2。附錄 D 的 FP8 設定使用固定、校準或逐列數值範圍決定量化尺度，依 G06 缺合格讀數，且只有 attention 層級測試。本文具有可重用的 KV cache 配置、等價性驗證及容量評測元件，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2611.23035v2&quot;,
+    &quot;source_sha256&quot;: &quot;f5391ba79d36295d585ccd9c016f80b41d5f91ded4a5896c1f06e6aace6b18fd&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2611.23035v2&quot;,
+    &quot;research_purpose&quot;: &quot;提升大型語言模型推論服務的記憶體效率。研究 Gemma 4 的 K=V 結構能否在維持既有 attention kernels 與計算語義的條件下減少 KV cache 儲存量，以及記憶體節省如何影響服務容量、吞吐量、單步成本與答案品質。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

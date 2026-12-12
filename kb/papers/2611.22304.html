@@ -2,8 +2,275 @@
   &quot;id&quot;: &quot;2611.22304&quot;,
   &quot;title&quot;: &quot;Cross-Modal StateKV Injection for Communication in Multi-LLM Systems across Temporal Segments&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2611.22304&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2611.22304&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;StateKV 的跨模型 KV states 對齊、學得的 gated residual projection、既有 KV cache 項目改寫，以及影片理解準確率與通訊時間評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;provider 與 carrier 各自觀察的影片 frames、共同的文字 prompt，以及兩個模型在 prefill 階段產生的 KV states。&quot;,
+        &quot;output&quot;: &quot;依 visual-end marker、separator offset 與共同文字序列對齊的 post-visual text-token KV states。以相對深度對齊不同模型的 layers。&quot;,
+        &quot;model&quot;: &quot;視覺語言模態。Qwen3-VL-2B-Instruct 為 carrier，Qwen3-VL-4B-Instruct 或 InternVL3.5-4B 為 provider。&quot;,
+        &quot;timing&quot;: &quot;推論期間的 prefill 完成後、carrier 最終解碼前。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §3.1–3.3、式（1）至（4）、圖 1–2（L150–175、L176–183、L187–202、L205–211、L264–267）。文字 token 依序一對一對齊，36 層對 28 層的設定將 carrier 第 1–28 層對應至 provider 第 9–36 層。文字區段與層位置由固定規則決定。&quot;,
+        &quot;missing&quot;: &quot;未依獨立的 interpretability readout 選擇交換位置或內容。§5 指出尚未確認文字 token states 所攜帶的具體視覺資訊，亦缺少 mismatched 或 content-free provider video 對照。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;對齊後的 provider 與 carrier 原始 key、value 向量，以及訓練時的答案 token。&quot;,
+        &quot;output&quot;: &quot;由共享 MLP、projection branch、scalar branch 與 layer gate 產生的逐 token、逐 head residual update。key 與 value 路徑分別使用獨立參數。&quot;,
+        &quot;model&quot;: &quot;兩個凍結的 multimodal language model backbone 與作者訓練的 projector。&quot;,
+        &quot;timing&quot;: &quot;訓練期只更新 projector，推論期使用 deterministic sigmoid 計算 gate。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §3.3、式（5）至（8）、圖 2（L212–239、L264–267）。原始 KV 向量串接後進入 MLP，更新量使用固定尺度 α = 0.05。訓練目標為 carrier 答案的 next-token cross-entropy。&quot;,
+        &quot;missing&quot;: &quot;原文明示僅使用任務 loss 訓練 projector，未提供獨立的性質標籤、可解釋性讀數監督，或直接參與最終控制分數的固定內部統計。依 G07、T38 屬 learned controller，不能據此立正式列。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;carrier 原有的 post-visual text-token KV entries 與 projector 產生的 gated residual update。&quot;,
+        &quot;output&quot;: &quot;改寫後的 carrier KV cache，以及使用該 cache 進行 autoregressive decoding 的最終答案。原有 visual-token entries 與 cache 序列長度保持不變。&quot;,
+        &quot;model&quot;: &quot;Qwen3-VL-2B-Instruct 的 KV cache。&quot;,
+        &quot;timing&quot;: &quot;推論時，在處理剩餘 prompt tokens 及答案生成之前寫回既有 cache 位置。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §3.3–3.4、式（8）、圖 2（L230–248、L264–267）。作者明確描述寫回操作及後續解碼。表 1–4 以 carrier-only、Text 與 StateKV 比較實際答案準確率及時間。&quot;,
+        &quot;missing&quot;: &quot;介入與受控位置均已確認。缺少符合正式資格的上游讀數。§3.4 另指出固定 carrier cache 長度仍須負擔 provider、projector 與中間狀態的額外成本。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;MLVU development set、無字幕 Video-MME，以及每個角色各八個 frames 的影片輸入。Qwen3-VL-4B-Instruct 提供互補觀察。&quot;,
+        &quot;output&quot;: &quot;各任務與影片長度組別的 accuracy（%）及 reported time（秒）。&quot;,
+        &quot;model&quot;: &quot;Qwen3-VL-2B-Instruct carrier 搭配 Qwen3-VL-4B-Instruct provider。&quot;,
+        &quot;timing&quot;: &quot;推論評測，分別比較 Carrier、Text、StateKV。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §4.1–4.4、表 1、表 3（L250–260、L268–301、L334–343、L357–362）。MLVU 七類別未加權平均為 Carrier 48.97%、StateKV 49.65%。表 1 Count 的 Carrier、Text、StateKV accuracy 依序為 17.48%、14.56%、20.87%，時間為 0.19、3.22、0.43 秒。Anomaly recognition 從 Carrier 64.00% 降至 StateKV 62.00%。表 3 Video-MME Long 的三者 accuracy 為 41.56%、39.00%、42.22%，時間為 0.23、3.7、0.6 秒。Short 與 Medium 的 StateKV accuracy 均低於 Carrier。&quot;,
+        &quot;missing&quot;: &quot;主結果已驗證實際輸出，但缺合格讀數。§4.4 與 §5 指出缺少相同觀察量、相同計算預算及充分的重複實驗統計，無法獨立歸因於 KV communication。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;MLVU development set、無字幕 Video-MME，以及每個角色各八個 frames 的影片輸入。InternVL3.5-4B 提供互補觀察。&quot;,
+        &quot;output&quot;: &quot;各任務與影片長度組別的 accuracy（%）及 reported time（秒）。&quot;,
+        &quot;model&quot;: &quot;Qwen3-VL-2B-Instruct carrier 搭配 InternVL3.5-4B provider。&quot;,
+        &quot;timing&quot;: &quot;推論評測，分別比較 Carrier、Text、StateKV。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §4.1–4.4、表 2、表 4（L250–260、L268–301、L347–356、L363–368）。MLVU 七類別未加權平均為 Carrier 48.97%、StateKV 49.52%。表 2 Count 的 Carrier、Text、StateKV accuracy 依序為 17.48%、16.01%、19.90%，時間為 0.19、12.83、0.86 秒。Needle 從 Carrier 49.29% 降至 StateKV 48.73%。表 4 Video-MME Long 的三者 accuracy 為 41.56%、38.78%、42.44%，時間為 0.23、12.54、0.6 秒。Short 維持 55.67%，Medium 從 43.11% 降至 42.89%。&quot;,
+        &quot;missing&quot;: &quot;異架構 provider 的設定仍以原始 KV states 作為學得映射的輸入，缺合格讀數。§5 亦指出共享文字無法保證跨模型表徵語義一致。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;固定 carrier 八個 frames，將 Qwen provider 的輸入從八個增加至十六個 frames。&quot;,
+        &quot;output&quot;: &quot;增加 provider 觀察範圍後的各任務 accuracy（%）與時間（秒）。&quot;,
+        &quot;model&quot;: &quot;Qwen3-VL-2B-Instruct carrier 搭配 Qwen3-VL-4B-Instruct provider。&quot;,
+        &quot;timing&quot;: &quot;推論前設定固定 frame budget，再比較兩組 StateKV 結果。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §4.4、表 5（L315–324、L369–382）。MLVU Count 從 20.87% 降至 19.42%，兩組時間均為 0.43 秒。Topic reasoning 從 79.47% 升至 80.99%，時間從 1.21 秒降至 0.90 秒。Video-MME Long 從 42.22% 升至 42.67%，兩組時間均為 0.60 秒。&quot;,
+        &quot;missing&quot;: &quot;frame budget 是預設實驗條件，未由模型讀數決定。此比較無法獨立驗證 projection、gating 或 layer alignment 對答案的因果貢獻。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;各層既有文字 token KV states 與 StateKV 寫入的更新量。&quot;,
+        &quot;output&quot;: &quot;key 與 value 的 layer-wise rewrite ratios，描述各層 cache 改寫的相對幅度。&quot;,
+        &quot;model&quot;: &quot;Qwen3-VL-2B carrier，分別搭配 Qwen3-VL-4B 與 InternVL3.5-4B provider。&quot;,
+        &quot;timing&quot;: &quot;介入後的診斷與視覺化分析。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §4.4、圖 3（L308–314、L328–329）。作者將 rewrite ratios 定義為注入文字區段的相對更新幅度，並明示該量未直接衡量各層對預測準確率的因果貢獻。&quot;,
+        &quot;missing&quot;: &quot;未將 rewrite ratios 用於決定後續的寫入位置、強度或是否介入，也未報由該統計驅動介入的任務結果。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;缺少獨立參與介入決策的合格 interpretability readout。原始 KV states 經任務 loss 訓練的 MLP 產生更新，未直接用於覆寫或內插，也未以獨立的內部統計、歸因或具性質標籤的 probe 決定寫入。圖 3 的事後統計未回饋至控制流程。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;read.10&quot;,
+        &quot;relation&quot;: &quot;部分相符&quot;,
+        &quot;reason&quot;: &quot;§3.2–3.3 取得模型內部 KV states，但式（5）至（8）將原始向量送入學得映射，未直接以原始激活覆寫或內插。依 G07 與 T38 不構成正式讀數。圖 3 的 rewrite ratios 符合內部統計量的形式，但只用於事後描述。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi2/learned controller&quot;,
+        &quot;label_zh&quot;: &quot;學得的控制器&quot;,
+        &quot;description_zh&quot;: &quot;透過訓練取得控制參數的元件，依輸入訊號決定介入動作、位置或強度。僅以任務或行為 loss 訓練的控制器本身不構成合格的 interpretability readout。&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.3 的 MLP、projection branch、scalar branch 與 learned gate 共同決定各位置的更新量，訓練監督來自答案的 next-token cross-entropy。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/KV cache&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;式（8）及圖 2 明確將更新寫回 carrier 的既有文字 token KV cache 項目，供後續 autoregressive decoding 使用，對應 mech.08。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/scale / mask / reweight&quot;,
+        &quot;relation&quot;: &quot;部分相符&quot;,
+        &quot;reason&quot;: &quot;式（7）至（8）以逐 token、逐 head 權重及 layer gate 縮放預測的 residual update，再加入原有 KV entries。縮放作用於新增的 residual，與直接縮放原有 KV entries 有別。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Cross-Modal StateKV Injection for Communication in Multi-LLM&quot;
+      },
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;Systems across Temporal Segments&quot;
+      },
+      {
+        &quot;line_start&quot;: 83,
+        &quot;line_end&quot;: 83,
+        &quot;quote&quot;: &quot;arXiv:2611.22304v2  [cs.CV]  30 Nov 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 153,
+        &quot;line_end&quot;: 153,
+        &quot;quote&quot;: &quot;although the reported tables evaluate one provider at&quot;
+      },
+      {
+        &quot;line_start&quot;: 174,
+        &quot;line_end&quot;: 174,
+        &quot;quote&quot;: &quot;these positions as the exchange interface; the carrier’s&quot;
+      },
+      {
+        &quot;line_start&quot;: 195,
+        &quot;line_end&quot;: 195,
+        &quot;quote&quot;: &quot;the same token sequence and are aligned one-to-one; no&quot;
+      },
+      {
+        &quot;line_start&quot;: 212,
+        &quot;line_end&quot;: 212,
+        &quot;quote&quot;: &quot;For each carrier layer, a projector receives the aligned&quot;
+      },
+      {
+        &quot;line_start&quot;: 219,
+        &quot;line_end&quot;: 219,
+        &quot;quote&quot;: &quot;hℓ = MLPℓ 1 ( W ℓ in[ ¯Kp,t; ¯Kc,t] ) . (5)&quot;
+      },
+      {
+        &quot;line_start&quot;: 224,
+        &quot;line_end&quot;: 224,
+        &quot;quote&quot;: &quot;predicts a per-token, per-head weight&quot;
+      },
+      {
+        &quot;line_start&quot;: 230,
+        &quot;line_end&quot;: 230,
+        &quot;quote&quot;: &quot;The update is an additive residual with a fixed scale α:&quot;
+      },
+      {
+        &quot;line_start&quot;: 231,
+        &quot;line_end&quot;: 231,
+        &quot;quote&quot;: &quot;ˆK ℓ c,t =K ℓ c,t +αgℓ K sℓ K ⊙P ℓ K , α = 0.05, (8)&quot;
+      },
+      {
+        &quot;line_start&quot;: 238,
+        &quot;line_end&quot;: 238,
+        &quot;quote&quot;: &quot;frozen; only the projectors are trained, using the carrier’s&quot;
+      },
+      {
+        &quot;line_start&quot;: 239,
+        &quot;line_end&quot;: 239,
+        &quot;quote&quot;: &quot;next-token cross-entropy on the answer.&quot;
+      },
+      {
+        &quot;line_start&quot;: 258,
+        &quot;line_end&quot;: 258,
+        &quot;quote&quot;: &quot;Three settings are compared: carrier-only inference;&quot;
+      },
+      {
+        &quot;line_start&quot;: 266,
+        &quot;line_end&quot;: 266,
+        &quot;quote&quot;: &quot;scalar branch and a learned gate produces a residual update that is written back to the carrier’s text-token positions.&quot;
+      },
+      {
+        &quot;line_start&quot;: 267,
+        &quot;line_end&quot;: 267,
+        &quot;quote&quot;: &quot;Carrier visual-token entries are not modified. The carrier performs the final autoregressive decoding.&quot;
+      },
+      {
+        &quot;line_start&quot;: 283,
+        &quot;line_end&quot;: 283,
+        &quot;quote&quot;: &quot;seven category scores are 48.97% for the carrier, 49.65%&quot;
+      },
+      {
+        &quot;line_start&quot;: 284,
+        &quot;line_end&quot;: 284,
+        &quot;quote&quot;: &quot;for Qwen-provider StateKV, and 49.52% for InternVL-&quot;
+      },
+      {
+        &quot;line_start&quot;: 299,
+        &quot;line_end&quot;: 299,
+        &quot;quote&quot;: &quot;duration scores are 46.78%, 46.85% and 47.00%, respec-&quot;
+      },
+      {
+        &quot;line_start&quot;: 312,
+        &quot;line_end&quot;: 312,
+        &quot;quote&quot;: &quot;the magnitude of cache modification; they do not di-&quot;
+      },
+      {
+        &quot;line_start&quot;: 313,
+        &quot;line_end&quot;: 313,
+        &quot;quote&quot;: &quot;rectly measure the causal contribution of each layer to&quot;
+      },
+      {
+        &quot;line_start&quot;: 335,
+        &quot;line_end&quot;: 335,
+        &quot;quote&quot;: &quot;Accuracy (%) Reported time (s)&quot;
+      },
+      {
+        &quot;line_start&quot;: 336,
+        &quot;line_end&quot;: 336,
+        &quot;quote&quot;: &quot;Task Carrier Text StateKV Carrier Text StateKV&quot;
+      },
+      {
+        &quot;line_start&quot;: 337,
+        &quot;line_end&quot;: 337,
+        &quot;quote&quot;: &quot;Count 17.48 14.56 20.87 0.19 3.22 0.43&quot;
+      },
+      {
+        &quot;line_start&quot;: 350,
+        &quot;line_end&quot;: 350,
+        &quot;quote&quot;: &quot;Count 17.48 16.01 19.90 0.19 12.83 0.86&quot;
+      },
+      {
+        &quot;line_start&quot;: 362,
+        &quot;line_end&quot;: 362,
+        &quot;quote&quot;: &quot;Long 41.56 39.00 42.22 0.23 3.7 0.6&quot;
+      },
+      {
+        &quot;line_start&quot;: 368,
+        &quot;line_end&quot;: 368,
+        &quot;quote&quot;: &quot;Long 41.56 38.78 42.44 0.23 12.54 0.6&quot;
+      },
+      {
+        &quot;line_start&quot;: 371,
+        &quot;line_end&quot;: 371,
+        &quot;quote&quot;: &quot;8 provider → 8 carrier 16 provider → 8 carrier&quot;
+      },
+      {
+        &quot;line_start&quot;: 373,
+        &quot;line_end&quot;: 373,
+        &quot;quote&quot;: &quot;Count 20.87 0.43 19.42 0.43&quot;
+      },
+      {
+        &quot;line_start&quot;: 382,
+        &quot;line_end&quot;: 382,
+        &quot;quote&quot;: &quot;Video-MME long 42.22 0.60 42.67 0.60&quot;
+      },
+      {
+        &quot;line_start&quot;: 390,
+        &quot;line_end&quot;: 390,
+        &quot;quote&quot;: &quot;Further evidence is needed for the independent effects&quot;
+      },
+      {
+        &quot;line_start&quot;: 413,
+        &quot;line_end&quot;: 413,
+        &quot;quote&quot;: &quot;available single-provider comparisons do not validate&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。書目所載首次公開年為 2026，正文首頁確認所讀版本為 2026 年 11 月 30 日的 arXiv v2，符合年份門檻。所附資料未確認正式出版資訊。§3.2–3.3 顯示 StateKV 將 provider 與 carrier 的原始 KV states 串接後輸入 MLP，由學得的 projection、逐 token 與逐 head 權重及 layer gate 共同產生 residual update。兩個 backbone 均凍結，projector 僅以 carrier 的答案 next-token cross-entropy 訓練。依 G07、T38 與 Q02，原始激活只作為學得映射的輸入，缺少獨立的 interpretability readout，故記 criterion-4。Qwen 與 InternVL provider 設定及增加 provider frames 的設定均沿用此機制。圖 3 的 rewrite ratios 僅供事後分析，未驅動介入。表 1–5 已量測實際輸出準確率與時間，具可重用的 KV cache 介入及評測元件，因此列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2611.22304v2&quot;,
+    &quot;source_sha256&quot;: &quot;2c5dfb8d5cb7998c9ac0d00ce1562b1c7f6adb93e9913fbc5040756c4e9be781&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2611.22304v2&quot;,
+    &quot;research_purpose&quot;: &quot;探討多個 multimodal language models 如何透過共享文字 token 的 KV states 傳遞不同時間片段的視覺資訊，在維持 carrier KV cache 長度的條件下改善影片理解，並比較 accuracy、inference latency 與 provider frame budget 的影響。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.10.html">查有 read.10 · 模型內部統計量 的正式 loop</a></p></main></html>

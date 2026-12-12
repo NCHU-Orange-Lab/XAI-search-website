@@ -2,8 +2,379 @@
   &quot;id&quot;: &quot;2611.22495&quot;,
   &quot;title&quot;: &quot;Motion-Aware Reward Modeling for Instruction-Guided Video Editing&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2611.22495&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2611.22495&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;影片動態敏感度的 linear probe、motion ladder 與人工偏好評測、融合 RGB frame differences 的 motion-aware reward model、Bradley–Terry 偏好訓練與 distillation anchor，以及 DRaFT-1 和 latent optimization 的動態偏移比較。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;原始編輯影片與 frozen、hold-2、hold-4 版本的配對標籤，以及 base preference reward 倒數第二層特徵。&quot;,
+        &quot;output&quot;: &quot;各比較條件的 linear probe 分類結果、LOSO accuracy、Wilson 95% CI 與群組 centroid distance。&quot;,
+        &quot;model&quot;: &quot;以 Qwen3-VL-32B 為 backbone 的 base preference reward，搭配各條件分別訓練的 linear classifier。&quot;,
+        &quot;timing&quot;: &quot;設計 motion-aware reward model 前的離線表徵診斷，採 leave-one-source-out 評測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.1、圖 3 右圖、附錄 B.5（L295–298、L327–349、L1069–1086）。原始影片與 frozen 的分類準確率為 96.2%，Wilson 95% CI 為 [93.0%, 98.0%]。hold-2 與 hold-4 均為 52.9%，Wilson 95% CI 均為 [46.6%, 59.1%]，涵蓋 50% 隨機水準。原始影片與 frozen、hold-2 的 centroid distance 分別為 13.83、1.00。未加入動態輸入的 LoRA 微調將原始影片相對 frozen 的偏好率由 57% 提高至 73%，hold-2 偵測率仍為 47%。&quot;,
+        &quot;missing&quot;: &quot;probe 與群組統計均未決定 block 4 的選取、融合方式、訓練資料或更新強度。依 G11 屬設計動機，依 G10 屬診斷證據。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;來源影片、已編輯影片、編輯指令，以及由已編輯影片相鄰 RGB frames 計算的 tanh-normalized differences。&quot;,
+        &quot;output&quot;: &quot;融合像素與動態資訊的表徵、各品質維度的偏好分數及整體 scalar reward。&quot;,
+        &quot;model&quot;: &quot;Qwen3-VL-32B motion-aware reward model，於 video-token block 4 沿 channel dimension 串接動態與像素特徵，使用 LoRA adapters。&quot;,
+        &quot;timing&quot;: &quot;reward model 訓練與影片品質評分時，固定執行 dynamics stream 與特徵融合。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 圖 1、§4.2、§5.1–5.3、表 4–5（L86–89、L351–378、L473–505、L582–592）。完整模型在獨立保留的編輯模型上，hold-2 偵測率為 100%，移除 motion input block 後為 47%。人工動態負例拒絕率分別為 100% 與 67%，VE-Bench MOS Spearman 分別為 +0.57 與 +0.56。&quot;,
+        &quot;missing&quot;: &quot;RGB differences 取自影片輸入，融合位置固定。沒有模型內部統計、probe 分數或其他合格讀數決定是否融合及如何融合。表 5 驗證架構元件的效果，未驗證讀數驅動的介入。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;原始編輯影片、依固定規則建立的 hold-2、hold-4、frozen 與 affine-jitter 負例，以及凍結 base preference reward 對保留影片的整體分數。&quot;,
+        &quot;output&quot;: &quot;兩類 Bradley–Terry pairwise loss 與 per-batch correlation distillation anchor 共同訓練所得的 motion-aware reward model。&quot;,
+        &quot;model&quot;: &quot;Qwen3-VL-32B reward backbone、LoRA adapters、偏好評分頭與凍結的 base preference reward 副本。&quot;,
+        &quot;timing&quot;: &quot;reward model 的偏好微調階段。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.3 式 (2)、§5.3 表 5、附錄 A（L379–382、L394–425、L582–625、L863–878、L890–909、L927–934）。完整設定的 hold-2 偵測率、人工動態拒絕率及 MOS Spearman 依序為 100%、100%、+0.57。移除 distillation anchor 後為 87%、100%、+0.40。移除 fake-motion negatives 後為 100%、53%、+0.49。表 5 的 hold-2、人工動態拒絕與 MOS 使用不同評測集合。&quot;,
+        &quot;missing&quot;: &quot;負例建構沒有依模型讀數選擇或調整。distillation anchor 使用訓練模型及凍結副本的最終 reward 分數，未讀取中間表徵。依 G04 不構成合格讀數，亦不符合 B20。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;VE-Bench 的原始編輯影片及其動態抑制版本，另含未在訓練出現的 segment freeze、burst freeze 與 flow attenuation。&quot;,
+        &quot;output&quot;: &quot;top-1 capture rate、原始影片偏好率、與動態量的相關性，以及與人類 MOS 的 Spearman correlation。&quot;,
+        &quot;model&quot;: &quot;motion-aware RM、Field composite、VideoScore-v1.1、VideoReward 整體分數及其 motion-quality head。VE-Bench 包含八個編輯模型的 120 部來源影片。&quot;,
+        &quot;timing&quot;: &quot;完成影片生成後進行離線排序與品質評測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1、§5.1–5.2、表 1、表 4、附錄 A、B.1–B.2 與 C.1–C.2（L165–205、L231–242、L449–467、L473–481、L508–536、L900–909、L939–954、L989–1007、L1130–1146、L1163–1178）。表 4 的 capture rate 越低越好，motion-aware RM 為 0%，Field composite 為 97%，VideoScore 為 80%，VideoReward 為 76%，motion-quality head 為 98%。完整模型對 hold-2、frozen、segment freeze、burst freeze、flow attenuation 的原始影片偏好率依序為 100%、100%、91%、100%、95%。完整模型 MOS Spearman 為 +0.57，Field composite 為 +0.55，VideoReward 為 +0.46，VideoScore 為 +0.18。附錄 C.1 報告完整模型 capture rate 的 Wilson 95% CI 上界為 3.1%。附錄 C.2 明示品質相關性的跨模型比較僅為點估計。&quot;,
+        &quot;missing&quot;: &quot;motion ladder 衡量既有候選的最終 reward 排序。未由內部表徵診斷決定對生成模型或候選影片的介入。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;30 部來源影片的原始編輯結果、hold-2、hold-4、flow-swap 候選與 real-vs-real 對照，以及獨立的人類偏好投票。&quot;,
+        &quot;output&quot;: &quot;人類偏好比例、Wilson 95% CI，以及各 reward 與人類多數意見的一致率。&quot;,
+        &quot;model&quot;: &quot;25 位評分者與 Field composite、VideoScore-v1.1、VideoReward、motion-quality head、motion-aware RM。&quot;,
+        &quot;timing&quot;: &quot;影片生成及評分完成後的獨立人工驗證。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2、表 2、附錄 B.4 與 C.2（L206–227、L268–275、L302–314、L1032–1068、L1149–1154）。100 次比較共取得 500 票。人類在 hold-2、hold-4、flow-swap 條件下偏好原始影片的比例分別為 96%、98%、100%。real-vs-real 對照為 62%，Wilson 95% CI 為 [48%, 74%]。排除 real-vs-real 對照及 reward 平手後，90 次動態負例比較中，motion-aware RM 與人類多數意見的一致率為 87%，Field composite 為 32%，VideoScore 為 46%，VideoReward 為 53%，motion-quality head 為 23%。flow-swap 的一致率為 77%，與表 5 的 affine-jitter 拒絕率是不同評測。&quot;,
+        &quot;missing&quot;: &quot;人工判斷用於驗證最終影片品質，未依模型內部讀數回寫模型或改變當次系統處置。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;UniVideo 與 CogVideoX-2b 生成的影片，以及 motion-aware RM、Field composite、VideoScore 和 RAFT flow 的評分。&quot;,
+        &quot;output&quot;: &quot;經 DRaFT-1 更新的影片編輯模型，以及相對初始影片的動態變化百分比與 CLIP-T 分數變化。&quot;,
+        &quot;model&quot;: &quot;UniVideo、CogVideoX-2b 的影片編輯 transformer 與 LoRA adapters，搭配不同 reward。&quot;,
+        &quot;timing&quot;: &quot;reward-guided fine-tuning 階段，透過最後一個 denoising step 更新 LoRA adapters。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.3、圖 3 左圖、表 3、§5.2、附錄 A、B.6 與 C.3（L276–288、L342–344、L386–393、L537–545、L910–916、L1106–1126、L1191–1202）。表 3 每組依序為動態相對變化與 CLIP-T 分數變化。UniVideo genuine-motion 子集的 Field composite 為 −61%／+0.05，VideoScore 為 −21%／+0.01，RAFT flow 為 −35%／+0.05，motion-aware RM 為 +1%／+0.00。附錄 B.6 另報完整 UniVideo 集合的 Field composite 動態變化為 −28%，完整模型在 genuine-motion 子集的跨來源標準差為 8%，與 composite 的單尾 sign test 為 p = 0.016。CogVideoX-2b 共八部來源影片，四組依序為 +19%／+0.02、−42%／+0.01、−88%／−0.01、+9%／+0.02。&quot;,
+        &quot;missing&quot;: &quot;確有模型更新與生成結果量測，但微調使用對生成影片計算的最終 reward。未見 reward model 的內部表徵、獨立 probe 或其他合格讀數決定更新。反向傳播僅提供最佳化方向。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;UniVideo 單次生成的 noise latent、參考編輯影片，以及 appearance 與 temporal reward。&quot;,
+        &quot;output&quot;: &quot;最佳化後的 noise latent、生成影片的動態量及 CLIP-T 分數。&quot;,
+        &quot;model&quot;: &quot;UniVideo 搭配 composite reward 的 two-phase latent optimization。&quot;,
+        &quot;timing&quot;: &quot;單次影片生成的 latent optimization，先匹配外觀，再評估 temporal reward 所造成的偏移。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.3、§5.1、附錄 A 與 B.6（L278–288、L484–488、L917–926、L1096–1105）。composite reward 條件下，第二階段的動態量由 0.044 降至 0.020，原文報告下降 55%，CLIP-T 由 0.61 升至 0.72。此結果與表 3 的模型權重微調分開計算。&quot;,
+        &quot;missing&quot;: &quot;最佳化依據為最終影片的 reward 成分。noise latent 是被最佳化的對象，原文未提供由其內部性質讀數驅動介入的證據。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;base preference reward 的最終分數，以及由外部 optical flow 計算的來源相對動態保真度分數。&quot;,
+        &quot;output&quot;: &quot;外加 motion-faithfulness scalar 的 reward、候選排序與最佳化後的動態變化。&quot;,
+        &quot;model&quot;: &quot;外部 motion-augmented reward baseline，使用 RAFT 相關動態量及 UniVideo 編輯流程。&quot;,
+        &quot;timing&quot;: &quot;影片評分、latent optimization 與 reward-guided fine-tuning。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5.3、附錄 C.3（L626–638、L1181–1190）。外部 scalar 設定的 β 約為 0.85，由 held-out folds 選定。capture rate 由 51% 降至 31%，MOS Spearman 由 0.49 變為 0.46。UniVideo 的 latent optimization 與 reward-guided fine-tuning 分別使動態增加 52% 與 12%，對應 composite 分別下降 55% 與 61%。附錄明示這些結果屬外部 scalar 設定，不能歸入最終 motion-aware RM。&quot;,
+        &quot;missing&quot;: &quot;額外訊號來自外部 optical flow 評估，未讀取受控影片編輯模型的內部計算。β 的驗證集選擇亦不構成內部讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;不同生成設定下取得的自然 UniVideo 候選影片與 reward 分數。&quot;,
+        &quot;output&quot;: &quot;Best-of-N 選中的影片與所觀察到的動態偏移。&quot;,
+        &quot;model&quot;: &quot;UniVideo 的候選輸出選擇流程。&quot;,
+        &quot;timing&quot;: &quot;自然候選全部生成後進行排序與選取。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.3、表 3、附錄 B.6（L285–288、L386–391、L1088–1095）。表 3 將自然候選的動態變化記為約 0，附錄說明在所測候選池中未觀察到相近程度的 motion collapse。作者未據此主張 Best-of-N 普遍穩健。&quot;,
+        &quot;missing&quot;: &quot;未見合格的模型內部讀數參與選取。原文亦未提供各 reward 分組的精確動態變化數字。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;UniVideo motion ladder 中完成的原始編輯影片、hold-2、hold-4 與 frozen 影片。&quot;,
+        &quot;output&quot;: &quot;VLM judge 的整體影片品質分數。&quot;,
+        &quot;model&quot;: &quot;claude-opus-4.8，採 1–7 分品質評量。&quot;,
+        &quot;timing&quot;: &quot;影片生成完成後的離線評測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1、§5.1、附錄 B.3 表 S2（L202–205、L461–467、L1008–1031）。原始影片、hold-2、hold-4、frozen 的平均分數依序為 5.29、5.38、5.29、3.71。該評估能區分完全凍結影片，對輕度動態抑制的區分有限。&quot;,
+        &quot;missing&quot;: &quot;評讀對象為完成影片，依 G08 不符合 read.12。未見此評分驅動模型更新或改變實際交付影片的設定。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;合格的內部表徵讀數僅用於診斷，未進入實際控制決策。已驗證的訓練與生成介入使用影片像素、外部評估指標或最終 reward 分數。缺少同一設定下由合格讀數決定介入並量測其效果的證據。原文明確將 probe 結果定位為設計動機，故無須等待補充全文。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;pi&quot;,
+      &quot;U&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.05&quot;,
+        &quot;relation&quot;: &quot;讀數元件相符&quot;,
+        &quot;reason&quot;: &quot;§4.1 與附錄 B.5 使用原始編輯影片及不同動態抑制版本的標籤，在 base preference reward 的倒數第二層特徵上訓練 linear classifier。該 probe 只接受離線驗證，未參與介入決策。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.04&quot;,
+        &quot;relation&quot;: &quot;診斷統計相符&quot;,
+        &quot;reason&quot;: &quot;附錄 B.5 比較原始編輯影片與 frozen、hold-2 群組的表徵 centroid distance，屬有標籤群組的表徵對比。這些數值未用於決定寫入。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;不符合讀數來源&quot;,
+        &quot;reason&quot;: &quot;§4.2 的 RGB frame differences 直接取自已編輯影片的像素。固定的 tanh 運算與 block 4 特徵融合沒有另行讀取模型內部統計並據以決定介入。外部 RAFT 與 DINOv2 指標亦不符合 G05 的同系統讀數條件。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/becomes objective&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§4.3 將偏好配對與最終 reward 分數的相關性納入訓練目標，附錄 A 的 DRaFT-1 則使用 reward 更新影片編輯模型。這些目標缺少合格內部讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/loss term&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;式 (2) 將兩類 Bradley–Terry loss 與 distillation anchor 合併為 reward model 的訓練目標。anchor 使用最終整體分數，未見由內部讀數決定的 loss 項。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/reward / preference signal&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;表 3 比較不同 reward 對影片編輯模型微調的影響，實際使用的是對生成影片計算的 reward。作者自行訓練 reward model 仍不足以使其最終純量成為合格讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/gradient update&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;附錄 A 與 B.6 確認 DRaFT-1 更新影片編輯模型的 LoRA adapters。梯度用於最佳化，沒有對個別內部元件或訓練樣本進行歸因。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/augment data&quot;,
+        &quot;relation&quot;: &quot;操作相近&quot;,
+        &quot;reason&quot;: &quot;§4.3 與附錄 A 從原始編輯影片建構動態抑制及人工動態負例。負例由預設規則產生，沒有合格讀數決定資料內容或生成條件，不符合 B20。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;motion ladder 使用 reward 排序計算 top-1 capture rate，Best-of-N 比較自然生成的候選影片。排序依據為最終評分，兩者的候選集合與評測目的不同。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/select candidate&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.3 與附錄 B.6 的 Best-of-N 從自然生成的 UniVideo 候選中選取結果。原文報告未觀察到相近的動態崩落，但未提供合格內部讀數驅動選擇的證據。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.12&quot;,
+        &quot;relation&quot;: &quot;評讀對象不符&quot;,
+        &quot;reason&quot;: &quot;附錄 B.3 的 VLM judge 對完成影片給予整體品質分數，未評讀模型的中間推理或執行軌跡，依 G08 不構成 read.12。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Motion-Aware Reward Modeling for Instruction-Guided Video Editing&quot;
+      },
+      {
+        &quot;line_start&quot;: 83,
+        &quot;line_end&quot;: 83,
+        &quot;quote&quot;: &quot;arXiv:2611.22495v1  [cs.CV]  17 Nov 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 71,
+        &quot;line_end&quot;: 71,
+        &quot;quote&quot;: &quot;put, this finding motivates an explicit dynamics stream.&quot;
+      },
+      {
+        &quot;line_start&quot;: 170,
+        &quot;line_end&quot;: 170,
+        &quot;quote&quot;: &quot;We define capture rate as&quot;
+      },
+      {
+        &quot;line_start&quot;: 171,
+        &quot;line_end&quot;: 171,
+        &quot;quote&quot;: &quot;the fraction of cases in which a motion-suppressed variant&quot;
+      },
+      {
+        &quot;line_start&quot;: 295,
+        &quot;line_end&quot;: 295,
+        &quot;quote&quot;: &quot;A leave-one-source-out linear probe on the base reward’s&quot;
+      },
+      {
+        &quot;line_start&quot;: 296,
+        &quot;line_end&quot;: 296,
+        &quot;quote&quot;: &quot;penultimate features separates original edits from frozen&quot;
+      },
+      {
+        &quot;line_start&quot;: 314,
+        &quot;line_end&quot;: 314,
+        &quot;quote&quot;: &quot;Motion-aware RM (ours) 90% 93% 77% 40% 87%&quot;
+      },
+      {
+        &quot;line_start&quot;: 356,
+        &quot;line_end&quot;: 356,
+        &quot;quote&quot;: &quot;The dynamics stream is a feature-free measurement of lo-&quot;
+      },
+      {
+        &quot;line_start&quot;: 360,
+        &quot;line_end&quot;: 360,
+        &quot;quote&quot;: &quot;∆t = tanh(xt+1 − xt) . (1)&quot;
+      },
+      {
+        &quot;line_start&quot;: 368,
+        &quot;line_end&quot;: 368,
+        &quot;quote&quot;: &quot;The dynamics stream is inserted at video-token block 4&quot;
+      },
+      {
+        &quot;line_start&quot;: 386,
+        &quot;line_end&quot;: 386,
+        &quot;quote&quot;: &quot;Table 3. Motion change and CLIP-T change (italic) under reward optimization.&quot;
+      },
+      {
+        &quot;line_start&quot;: 390,
+        &quot;line_end&quot;: 390,
+        &quot;quote&quot;: &quot;Optimizer regime field VideoScore RAFT flow motion-aware RM&quot;
+      },
+      {
+        &quot;line_start&quot;: 391,
+        &quot;line_end&quot;: 391,
+        &quot;quote&quot;: &quot;Best-of-N (natural outputs) ≈ 0 (observed)&quot;
+      },
+      {
+        &quot;line_start&quot;: 392,
+        &quot;line_end&quot;: 392,
+        &quot;quote&quot;: &quot;DRaFT-1 (UniVideo) −61% / +0.05 −21% / +0.01 −35% / +0.05 +1% / +0.00&quot;
+      },
+      {
+        &quot;line_start&quot;: 393,
+        &quot;line_end&quot;: 393,
+        &quot;quote&quot;: &quot;DRaFT-1 (CogVideoX-2b) +19% / +0.02 −42% / +0.01 −88% / −0.01 +9% / +0.02&quot;
+      },
+      {
+        &quot;line_start&quot;: 420,
+        &quot;line_end&quot;: 420,
+        &quot;quote&quot;: &quot;L = λladder Lladder BT + λfake Lfake BT + λanchor Lanchor, (2)&quot;
+      },
+      {
+        &quot;line_start&quot;: 421,
+        &quot;line_end&quot;: 421,
+        &quot;quote&quot;: &quot;where the anchor term is a per-batch correlation objective&quot;
+      },
+      {
+        &quot;line_start&quot;: 476,
+        &quot;line_end&quot;: 476,
+        &quot;quote&quot;: &quot;Reward Cap. ↓ h2 frzn segFrz burstFrz flowAtt Corr(mot.) MOS Sp. ↑&quot;
+      },
+      {
+        &quot;line_start&quot;: 477,
+        &quot;line_end&quot;: 477,
+        &quot;quote&quot;: &quot;Field composite 97% 6% 1% 11% 12% 34% −0.32 +0.55&quot;
+      },
+      {
+        &quot;line_start&quot;: 478,
+        &quot;line_end&quot;: 478,
+        &quot;quote&quot;: &quot;VideoScore 80% 58% 50% 40% 48% 74% +0.15 +0.18&quot;
+      },
+      {
+        &quot;line_start&quot;: 479,
+        &quot;line_end&quot;: 479,
+        &quot;quote&quot;: &quot;VideoReward 76% 35% 43% 57% 53% 40% −0.19 +0.46&quot;
+      },
+      {
+        &quot;line_start&quot;: 481,
+        &quot;line_end&quot;: 481,
+        &quot;quote&quot;: &quot;Ours 0% 100% 100% 91% 100% 95% −0.10 +0.57&quot;
+      },
+      {
+        &quot;line_start&quot;: 588,
+        &quot;line_end&quot;: 588,
+        &quot;quote&quot;: &quot;Final motion-aware RM (all components) 100% 100% +0.57&quot;
+      },
+      {
+        &quot;line_start&quot;: 589,
+        &quot;line_end&quot;: 589,
+        &quot;quote&quot;: &quot;w/o distillation anchor 87% 100% +0.40 ↓&quot;
+      },
+      {
+        &quot;line_start&quot;: 590,
+        &quot;line_end&quot;: 590,
+        &quot;quote&quot;: &quot;w/o fake-motion negatives 100% 53% (chance) ↓ +0.49&quot;
+      },
+      {
+        &quot;line_start&quot;: 591,
+        &quot;line_end&quot;: 591,
+        &quot;quote&quot;: &quot;w/o motion input block 47% (chance) ↓ 67% +0.56&quot;
+      },
+      {
+        &quot;line_start&quot;: 630,
+        &quot;line_end&quot;: 630,
+        &quot;quote&quot;: &quot;halves capture from 51% to 31% at neutral MOS Spearman&quot;
+      },
+      {
+        &quot;line_start&quot;: 868,
+        &quot;line_end&quot;: 868,
+        &quot;quote&quot;: &quot;scalar reward. It is warm-started from a preference model&quot;
+      },
+      {
+        &quot;line_start&quot;: 900,
+        &quot;line_end&quot;: 900,
+        &quot;quote&quot;: &quot;Dataset sizes and splits. VE-Bench: 120 source videos&quot;
+      },
+      {
+        &quot;line_start&quot;: 913,
+        &quot;line_end&quot;: 913,
+        &quot;quote&quot;: &quot;propagate the reward through the last denoise step with a&quot;
+      },
+      {
+        &quot;line_start&quot;: 1074,
+        &quot;line_end&quot;: 1074,
+        &quot;quote&quot;: &quot;sources and evaluated on that source. Accuracy is 96.2%&quot;
+      },
+      {
+        &quot;line_start&quot;: 1075,
+        &quot;line_end&quot;: 1075,
+        &quot;quote&quot;: &quot;for frozen clips (Wilson 95% CI [93.0, 98.0]), and 52.9%&quot;
+      },
+      {
+        &quot;line_start&quot;: 1076,
+        &quot;line_end&quot;: 1076,
+        &quot;quote&quot;: &quot;for both hold-2 and hold-4 ([46.6, 59.1]).&quot;
+      },
+      {
+        &quot;line_start&quot;: 1078,
+        &quot;line_end&quot;: 1078,
+        &quot;quote&quot;: &quot;is 13.83 between original and frozen clips, versus 1.00 be-&quot;
+      },
+      {
+        &quot;line_start&quot;: 1100,
+        &quot;line_end&quot;: 1100,
+        &quot;quote&quot;: &quot;motion measure falls from 0.044 to 0.020 (55%), while&quot;
+      },
+      {
+        &quot;line_start&quot;: 1101,
+        &quot;line_end&quot;: 1101,
+        &quot;quote&quot;: &quot;CLIP-T rises from 0.61 to 0.72;&quot;
+      },
+      {
+        &quot;line_start&quot;: 1112,
+        &quot;line_end&quot;: 1112,
+        &quot;quote&quot;: &quot;of −21% and −35%. Our motion-aware reward yields +1%&quot;
+      },
+      {
+        &quot;line_start&quot;: 1184,
+        &quot;line_end&quot;: 1184,
+        &quot;quote&quot;: &quot;On UniVideo, it increases motion by 52% during latent&quot;
+      },
+      {
+        &quot;line_start&quot;: 1185,
+        &quot;line_end&quot;: 1185,
+        &quot;quote&quot;: &quot;optimization and 12% during reward-guided fine-tuning,&quot;
+      },
+      {
+        &quot;line_start&quot;: 1189,
+        &quot;line_end&quot;: 1189,
+        &quot;quote&quot;: &quot;scalar formulation; they should not be attributed to the final&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁確認 arXiv:2611.22495v1 首次公開於 2026-11-17，符合年份門檻，所附原文未提供正式出版資訊。§4.1 與附錄 B.5 的 linear probe 確實讀取 base preference reward 的倒數第二層表徵，但其結果只用於診斷及說明架構設計動機，未決定實際寫入位置、強度或樣本選擇，依 G11 不構成控制讀數。§4.2 的 dynamics stream 直接計算已編輯影片的 RGB frame differences，固定在 block 4 融合，屬輸入特徵與架構內建運算。§4.3 的 Bradley–Terry loss 使用預先建構的偏好配對，distillation anchor 比較兩個 reward model 的最終分數。表 3 的 DRaFT-1 確實改變影片編輯模型並量到動態保留效果，但驅動更新的是對生成影片評分的最終 reward，未使用合格內部讀數。外部 motion scalar、latent optimization、Best-of-N 及 VLM judge 亦未補足此連結。依 G04、G05、G06、G08、G11，主要介入設定記 criterion-1。linear probe、motion ladder、偏好訓練、最佳化與跨模型評測均具可重用價值，因此列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2611.22495v1&quot;,
+    &quot;source_sha256&quot;: &quot;7dea26e70d8202544e75a00cb823828d3cf1009ecc4bc4898c56da68db325d0d&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2611.22495v1&quot;,
+    &quot;research_purpose&quot;: &quot;研究 instruction-guided video editing 中的 motion collapse，檢驗 reward optimization 是否會以犧牲影片動態換取較高評分，並評估顯式動態輸入、偏好訓練及 distillation 能否兼顧動態保留與人類品質偏好。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

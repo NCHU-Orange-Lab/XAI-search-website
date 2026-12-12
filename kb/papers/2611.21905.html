@@ -2,8 +2,292 @@
   &quot;id&quot;: &quot;2611.21905&quot;,
   &quot;title&quot;: &quot;Agile Monoped Hopping on Complex and Discrete Terrain via Kinodynamic Planning with Distilled MPPI Steering&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2611.21905&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2611.21905&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;FlowRRT 的 MPPI-CEM 可行動作資料建構、CFM 生成式 steering、reachability estimator 門檻篩選、失敗比例節點停用、多模態候選選擇，以及規劃與追蹤評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;起跳狀態、目標落足位置、地形高度圖，以及候選動作經 SRB 動力學 rollout 得到的成本與限制違反程度。&quot;,
+        &quot;output&quot;: &quot;每個規劃查詢的可行動作集合，經去重及補充搜尋後形成 CFM 訓練資料。&quot;,
+        &quot;model&quot;: &quot;Multi-start MPPI-CEM expert、SRB 動力學模型及下游 CFM Transformer。&quot;,
+        &quot;timing&quot;: &quot;離線資料建構階段，先於 CFM 訓練。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §III-B–D、Algorithm 1、表 I、§IV-A(4)（L208–222、L226–270、L282–307、L462–472、L493–498）。每個查詢採 40 次 restart，每次 20 次 iteration，每次 1024 個 rollout，保留符合可行性容許值的動作。標準化動作空間的去重半徑為 0.1，少於 2000 個動作的查詢再增加 10 次 restart，約 5% 查詢留作評估。圖 4 另將線上 Expert MPPI 納入比較。&quot;,
+        &quot;missing&quot;: &quot;資料收集與篩選依據為動力學限制、成本及候選動作距離。原文沒有以模型內部 interpretability readout 決定資料組成的環節。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;規劃查詢、Gaussian noise，以及離線 expert 提供的可行動作樣本。&quot;,
+        &quot;output&quot;: &quot;條件式可行動作分布的近似模型，線上產生一批候選動作，經動力學模擬與限制檢查後留下可行集合。&quot;,
+        &quot;model&quot;: &quot;1.70M 參數的 encoder–decoder Transformer，使用 conditional flow matching 訓練。&quot;,
+        &quot;timing&quot;: &quot;離線訓練，線上每次 steering 以 10 個 Euler steps 產生 1024 個候選動作。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §III-D、式 (7)、圖 2、§IV-A(5)–(6)、§IV-D、圖 6（L272–279、L292–315、L339–347、L499–516、L580–587、L606–629）。Regressor steering 共用 backbone、訓練資料及 estimator 訓練流程，並以 Gaussian perturbations 配平候選數。1 秒內，Slope 成功率為 FlowRRT 80.8%、Regressor steering 42.0%，Stones 為 100% 與 17.2%。Stones 的規劃時間中位數由 0.20 秒增至 1.75 秒，Regressor steering 的失敗比例為 65.0%。&quot;,
+        &quot;missing&quot;: &quot;CFM 依一般生成式訓練目標學習，推論時以生成動作進行物理可行性檢查。未使用 Transformer 內部表徵、attention 或其他合格讀數決定額外介入。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;父節點起跳狀態、抽樣目標落足位置及地形高度圖。監督標籤為 flow policy 一批 rollout 中符合限制的候選比例。&quot;,
+        &quot;output&quot;: &quot;預測可行率及通過門檻的父節點集合，預測值至少為 0.01 的節點才保留。&quot;,
+        &quot;model&quot;: &quot;FlowRRT 的 reachability regressor 與 REACHFILTER。&quot;,
+        &quot;timing&quot;: &quot;先以隨機規劃查詢及 Monte Carlo 可行率訓練，線上每次選擇父節點及執行 steering 前篩選。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §III-E–F、式 (8)、Algorithm 2、圖 3、§IV-A(6)、§IV-D、圖 6（L318–338、L348–371、L391–404、L507–516、L606–618）。W/o reach 移除 estimator 後，Gap 與 Stones 的 failed steering ratio 約增至兩倍，成功率僅小幅下降，規劃時間中位數增加 60–67%。圖 6 以相同評測批次比較 1 秒及 10 秒內的成功率與 steering 失敗比例。&quot;,
+        &quot;missing&quot;: &quot;預測目標為外部動力學 rollout 的可行比例，輸入為規劃問題本身。即使 estimator 由作者專門訓練，仍缺少從受控模型內部狀態取得的讀數，亦無以合格內部讀數監督近似器的證據。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;各搜尋樹節點被選為父節點的次數，以及其中未取得任何可行動作的次數。&quot;,
+        &quot;output&quot;: &quot;更新後的 active node 集合。節點至少被選取 5 次且失敗比例超過 0.8 時停用，既有路徑仍保留。&quot;,
+        &quot;model&quot;: &quot;FlowRRT 搜尋樹的 PRUNE 子程序。&quot;,
+        &quot;timing&quot;: &quot;線上每輪 steering 完成後，更新節點歷史並影響後續父節點選擇。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 Algorithm 2、§III-F、圖 3、§IV-A(6)（L329–333、L391–406、L513–516）。原文明定節點停用條件並展示搜尋結果，完整方法的規劃表現見圖 4。圖 6 的消融限於 reachability estimator 與 flow policy。&quot;,
+        &quot;missing&quot;: &quot;歷史失敗比例由任務可行性結果形成，缺合格的內部模型讀數。原文也未單獨量化 PRUNE 對規劃成功率或時間的貢獻。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;通過物理限制檢查的候選 rollout、各自的起跳狀態、支撐期落足位置及動作成本。&quot;,
+        &quot;output&quot;: &quot;各群組成本最低的代表動作，以及加入搜尋樹的新起跳狀態與連線。&quot;,
+        &quot;model&quot;: &quot;FlowRRT 的 MULTIMODALEXPAND 與 ADDCHILDREN。&quot;,
+        &quot;timing&quot;: &quot;線上每次取得可行動作集合後、檢查目標區域前。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 Algorithm 2、§III-F、§IV-A(6)（L330–335、L407–420、L507–516）。使用 complete-linkage hierarchical clustering，距離門檻為 2.0，各群組取成本最低的動作。圖 3 與圖 5 呈現完整方法產生的路徑，圖 4 報告完整方法的量化結果。&quot;,
+        &quot;missing&quot;: &quot;分群依據為模擬動作的物理狀態與落足位置，選擇依據為任務成本。缺模型內部讀數及獨立替換候選選擇規則的成效比較。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Gap、Slope、Stones 三類隨機地形，每類 50 個地形實例，每個實例使用 5 個 planner seeds，每種方法在每類地形共 250 次測試。&quot;,
+        &quot;output&quot;: &quot;不同規劃時間預算下的成功率、failed steering ratio 與規劃時間中位數。&quot;,
+        &quot;model&quot;: &quot;FlowRRT、RL-RRT、SST、Expert MPPI，以及 W/o reach 和 Regressor steering 消融設定。&quot;,
+        &quot;timing&quot;: &quot;離線模擬 benchmark，完整時間預算為 100 秒，另比較短時間預算。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §IV-A–D、圖 4、圖 6（L457–461、L481–492、L517–539、L546–564、L580–629）。1 秒內 FlowRRT 在 Gap、Slope、Stones 的成功率分別為 99.2%、80.8%、100%，RL-RRT 在三類地形均為 0%，SST 在各類地形皆低於 FlowRRT 成功率的一半。相同時間內 FlowRRT 在每類地形解出的測試數均至少為 Expert MPPI 的兩倍。較長時間預算下，Expert MPPI 在 Slope 的最終成功率高於 FlowRRT，顯示蒸餾仍有可行動作覆蓋不足的限制。&quot;,
+        &quot;missing&quot;: &quot;已有完整方法及兩個學習元件的比較。這些實驗未測試由合格 interpretability readout 驅動的控制策略，無法用來驗證此類讀數的介入效果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;圖 3 的代表性地形與 FlowRRT 規劃參考軌跡。&quot;,
+        &quot;output&quot;: &quot;完整動力學模擬下的落地完成情形、機身位置與姿態追蹤 RMSE，以及落足誤差。&quot;,
+        &quot;model&quot;: &quot;以 PPO 在 Isaac Lab 訓練的 tracking policy，於 MuJoCo 進行 sim-to-sim 評測。&quot;,
+        &quot;timing&quot;: &quot;完成路徑規劃後另行訓練與測試追蹤策略。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §IV-E、圖 7、§V（L630–635、L656–669、L685–688）。16 次評測均完成全部 5 次預定落地。水平位置、垂直位置與 pitch 的 RMSE 分別為 1.48 cm、2.07 cm、2.37°，平均絕對落足誤差為 0.68 cm，逐落地位置跨次平均誤差的最大值為 1.37 cm。作者明示評測僅限模擬，實體機器人實驗列為後續工作。&quot;,
+        &quot;missing&quot;: &quot;原文僅驗證一條代表性規劃軌跡的執行結果，未交代由 tracking policy 內部語義表徵或不確定性讀數決定控制動作，也未提供此類讀數介入的對照組。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;缺少由受控模型或同系統模型內部計算取得、實際決定介入的 interpretability readout。現有決策依據為規劃查詢、動力學模擬結果、限制違反程度及搜尋歷史。已有規劃成功率、時間與追蹤誤差證據，但無法將這些結果歸因於合格內部讀數驅動的介入。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;pi1/threshold gate&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§III-E、§III-F 及 §IV-A(6) 以預測可行率門檻決定是否保留候選父節點，另依最低嘗試次數及失敗比例停用節點。兩者均有明確門檻，訊號來源未符合內部讀數條件。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§III-F 依加權距離選出候選父節點，並在各可行動作群組中選擇成本最低者，供搜尋樹擴展。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/select candidate&quot;,
+        &quot;relation&quot;: &quot;部分相符&quot;,
+        &quot;reason&quot;: &quot;MULTIMODALEXPAND 從已生成的候選動作中選出各群組代表。這些動作用於新增搜尋樹節點，最終路徑另由搜尋程序取得，不能直接視為已驗證的模型輸出控制。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/training data&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;§III-C–D 及 §IV-A(4) 將離線 MPPI-CEM 取得的可行動作集合整理為 CFM 訓練資料。資料內容由動力學可行性及搜尋成本決定。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/select / filter data&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;Algorithm 1 保留符合可行性容許條件的候選動作，§IV-A(4) 再對動作集合去重。其篩選依據為任務限制與動作空間距離。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.11&quot;,
+        &quot;relation&quot;: &quot;用途相近，定義不符&quot;,
+        &quot;reason&quot;: &quot;reachability estimator 預測當次 steering 取得可行動作的機率，具有預先辨識失敗風險的用途。§III-E 式 (8) 明定其目標為 flow policy 樣本的可行率，輸入為規劃查詢，沒有使用中間層狀態或 attention 估計信心。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;計算形式相近，定義不符&quot;,
+        &quot;reason&quot;: &quot;PRUNE 的失敗比例及 MULTIMODALEXPAND 的距離與分群均為統計運算，但操作對象是搜尋歷史及模擬軌跡的物理狀態。依 G04，這些量不屬模型內部統計讀數。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Agile Monoped Hopping on Complex and Discrete Terrain via&quot;
+      },
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;Kinodynamic Planning with Distilled MPPI Steering&quot;
+      },
+      {
+        &quot;line_start&quot;: 80,
+        &quot;line_end&quot;: 80,
+        &quot;quote&quot;: &quot;arXiv:2611.21905v1  [cs.RO]  16 Nov 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 218,
+        &quot;line_end&quot;: 218,
+        &quot;quote&quot;: &quot;D ← D ∪ {ub : J vio b ≤ ε}&quot;
+      },
+      {
+        &quot;line_start&quot;: 244,
+        &quot;line_end&quot;: 244,
+        &quot;quote&quot;: &quot;c = (xsel, prand, h(·)) encodes the query information.&quot;
+      },
+      {
+        &quot;line_start&quot;: 288,
+        &quot;line_end&quot;: 288,
+        &quot;quote&quot;: &quot;of Ufeas(c) as possible, and every feasible sample met along&quot;
+      },
+      {
+        &quot;line_start&quot;: 304,
+        &quot;line_end&quot;: 304,
+        &quot;quote&quot;: &quot;conditional velocity field vτ ϕ(u; c) is trained to transport&quot;
+      },
+      {
+        &quot;line_start&quot;: 345,
+        &quot;line_end&quot;: 345,
+        &quot;quote&quot;: &quot;p∗, each candidate is rolled out and checked against the&quot;
+      },
+      {
+        &quot;line_start&quot;: 357,
+        &quot;line_end&quot;: 357,
+        &quot;quote&quot;: &quot;and a regressor ˆrψ (c) is trained to predict it from randomly&quot;
+      },
+      {
+        &quot;line_start&quot;: 358,
+        &quot;line_end&quot;: 358,
+        &quot;quote&quot;: &quot;sampled queries, each labeled by the empirical fraction of&quot;
+      },
+      {
+        &quot;line_start&quot;: 359,
+        &quot;line_end&quot;: 359,
+        &quot;quote&quot;: &quot;feasible candidates among a batch of rollouts from the flow&quot;
+      },
+      {
+        &quot;line_start&quot;: 361,
+        &quot;line_end&quot;: 361,
+        &quot;quote&quot;: &quot;predicted rate falls below a threshold are rejected before&quot;
+      },
+      {
+        &quot;line_start&quot;: 404,
+        &quot;line_end&quot;: 404,
+        &quot;quote&quot;: &quot;node once nsel(x) ≥ nmin and nfail(x)/nsel(x) &gt; ηfail.&quot;
+      },
+      {
+        &quot;line_start&quot;: 408,
+        &quot;line_end&quot;: 408,
+        &quot;quote&quot;: &quot;PAND adds several by clustering the feasible rollouts on&quot;
+      },
+      {
+        &quot;line_start&quot;: 409,
+        &quot;line_end&quot;: 409,
+        &quot;quote&quot;: &quot;their toe-off state and stance foothold, so that the diverse&quot;
+      },
+      {
+        &quot;line_start&quot;: 459,
+        &quot;line_end&quot;: 459,
+        &quot;quote&quot;: &quot;Each terrain is evaluated with five planner seeds, yielding 250 runs per method per terrain class.&quot;
+      },
+      {
+        &quot;line_start&quot;: 512,
+        &quot;line_end&quot;: 512,
+        &quot;quote&quot;: &quot;bility threshold is ˆrψ (c) ≥ 0.01, and the clustering distance&quot;
+      },
+      {
+        &quot;line_start&quot;: 534,
+        &quot;line_end&quot;: 534,
+        &quot;quote&quot;: &quot;tight budgets. Within one second, FlowRRT solves 99.2%&quot;
+      },
+      {
+        &quot;line_start&quot;: 535,
+        &quot;line_end&quot;: 535,
+        &quot;quote&quot;: &quot;of the runs on Gap, 80.8% on Slope, and all runs on Stones,&quot;
+      },
+      {
+        &quot;line_start&quot;: 536,
+        &quot;line_end&quot;: 536,
+        &quot;quote&quot;: &quot;whereas SST reaches less than half of these rates and RL-&quot;
+      },
+      {
+        &quot;line_start&quot;: 557,
+        &quot;line_end&quot;: 557,
+        &quot;quote&quot;: &quot;solves at least twice as many runs as Expert MPPI on every&quot;
+      },
+      {
+        &quot;line_start&quot;: 559,
+        &quot;line_end&quot;: 559,
+        &quot;quote&quot;: &quot;attains a higher final success rate on Slope, indicating that&quot;
+      },
+      {
+        &quot;line_start&quot;: 606,
+        &quot;line_end&quot;: 606,
+        &quot;quote&quot;: &quot;Fig. 6. Ablation of FlowRRT on the same runs as Fig. 4. W/o reach&quot;
+      },
+      {
+        &quot;line_start&quot;: 616,
+        &quot;line_end&quot;: 616,
+        &quot;quote&quot;: &quot;reachability estimator roughly doubles the failed steering&quot;
+      },
+      {
+        &quot;line_start&quot;: 618,
+        &quot;line_end&quot;: 618,
+        &quot;quote&quot;: &quot;drops, the median planning time increases by 60–67%.&quot;
+      },
+      {
+        &quot;line_start&quot;: 620,
+        &quot;line_end&quot;: 620,
+        &quot;quote&quot;: &quot;speed and success. Within 1 s, it solves only 42.0% of the&quot;
+      },
+      {
+        &quot;line_start&quot;: 621,
+        &quot;line_end&quot;: 621,
+        &quot;quote&quot;: &quot;Slope runs and 17.2% of the Stones runs, compared with&quot;
+      },
+      {
+        &quot;line_start&quot;: 622,
+        &quot;line_end&quot;: 622,
+        &quot;quote&quot;: &quot;80.8% and 100% for FlowRRT. On the most demanding&quot;
+      },
+      {
+        &quot;line_start&quot;: 625,
+        &quot;line_end&quot;: 625,
+        &quot;quote&quot;: &quot;median planning time from 0.20 to 1.75 s. This comparison&quot;
+      },
+      {
+        &quot;line_start&quot;: 663,
+        &quot;line_end&quot;: 663,
+        &quot;quote&quot;: &quot;five planned landings in each of 16 evaluation runs, with&quot;
+      },
+      {
+        &quot;line_start&quot;: 664,
+        &quot;line_end&quot;: 664,
+        &quot;quote&quot;: &quot;base tracking RMSEs of 1.48 cm, 2.07 cm, and 2.37◦ for&quot;
+      },
+      {
+        &quot;line_start&quot;: 685,
+        &quot;line_end&quot;: 685,
+        &quot;quote&quot;: &quot;Regarding the limitations, the evaluation is confined to&quot;
+      },
+      {
+        &quot;line_start&quot;: 686,
+        &quot;line_end&quot;: 686,
+        &quot;quote&quot;: &quot;simulation. Hardware experiments on a physical monoped&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁確認 arXiv:2611.21905v1 首次公開於 2026-11-16，符合年份門檻。所附原文未確認正式出版資訊。FlowRRT 的離線 MPPI-CEM 依動力學 rollout 的成本及限制違反程度收集可行動作，CFM sampler 以這些動作進行一般分布學習。線上 reachability estimator 直接從規劃查詢預測 rollout 可行率，監督標籤來自候選動作的模擬結果。PRUNE 使用歷次 steering 失敗比例，MULTIMODALEXPAND 使用候選軌跡的起跳狀態、落足位置與成本。依 G04、G07，這些訊號均未構成合格的模型內部 interpretability readout。圖 6 確實驗證預先篩選及生成式 steering 的規劃效益，但沒有證據顯示決策取自 CFM 或其他受控模型的內部表徵。§IV-E 的 PPO tracking 另驗證規劃軌跡在模擬中的可執行性，未建立 G03 所要求的內部讀數控制迴路。保留已有量化驗證的篩選、候選選擇、資料建構及評測元件。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2611.21905v1&quot;,
+    &quot;source_sha256&quot;: &quot;ec86dbbead43ed1098d4f2c26acb792a3b311cbd1a38752adf03e624108b197a&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2611.21905v1&quot;,
+    &quot;research_purpose&quot;: &quot;提升單足機器人在複雜離散地形上的長時程 kinodynamic planning 效率與成功率。研究以 MPPI-CEM 建構多模態可行動作集合，透過 conditional flow matching 蒸餾生成式 steering，並評估可達性篩選、搜尋樹擴展及完整動力學模擬下的軌跡追蹤表現。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

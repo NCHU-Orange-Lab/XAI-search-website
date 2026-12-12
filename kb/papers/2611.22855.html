@@ -2,8 +2,278 @@
   &quot;id&quot;: &quot;2611.22855&quot;,
   &quot;title&quot;: &quot;CaFe: Causally Faithful Conditional Traffic Scenario Generation&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2611.22855&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2611.22855&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;CaFe 的 dual-stream belief attention、依公開資訊檢查計畫的 guidance、CLFT-ES 訓練程序、WOMD-PACT 資料集，以及隔離 intent leakage 的 paired replay 評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;共同的交通場景歷史、地圖、交通號誌、取樣雜訊、各代理自己的私人語言指令，以及兩個 stream 各自保留的計畫。&quot;,
+        &quot;output&quot;: &quot;public stream 產生不含私人指令的預測 tokens。private stream 在 inter-agent attention 中使用自己的 private features 與其他代理的 public beliefs，產生實際執行的運動計畫。&quot;,
+        &quot;model&quot;: &quot;CaFe，基於 MDG 的多代理 Diffusion Forcing 交通模擬器，使用 frozen backbone、文字 encoder、可訓練 adapter 與 FiLM。&quot;,
+        &quot;timing&quot;: &quot;訓練與推論時均使用 dual-stream。每次重新規劃產生 8 秒計畫，執行第一秒後更新可觀察歷史，兩個 stream 分別沿用自己的計畫。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.1–4.3、圖 3、式（5）至（7）（L292–387），§6.2–6.4、表 2–3（L567–596、L609–641）。表 2 中 CaFe 與 History only 在第 8 秒的受影響代理比例均為 0.0%，Inter-agent attention 為 26.7%，Broadcast instructions 為 82.7%。CaFe 與 Inter-agent attention 的 WOSAC Meta 分別為 0.7631、0.7628，minADE 分別為 1.276 m、1.362 m，整體碰撞率分別為 4.81%、5.82%。&quot;,
+        &quot;missing&quot;: &quot;式（7）固定依代理身分安排 attention 資訊來源。未見額外讀數依 public beliefs 的數值決定介入位置、強度或觸發條件。跨步更新歷史證明模擬器具有回饋，但未單獨建立 G03 所需的合格內部讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;各代理的 private plan、其他代理的 public plans，以及道路和交通場景資訊。&quot;,
+        &quot;output&quot;: &quot;經 test-time guidance 調整的運動計畫，並維持私人資訊的隔離。&quot;,
+        &quot;model&quot;: &quot;CaFe 與沿用自 MDG 的 guidance。表 4 另列 Backbone 與 Single stream 對照。&quot;,
+        &quot;timing&quot;: &quot;推論時進行計畫調整，正文比較有無 guidance 的結果。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.3（L379–387）、§6.3（L597–601）、表 4（L642–651）。CaFe 加入 guidance 後，WOSAC Meta 從 0.7481 增至 0.7631，碰撞率從 7.1% 降至 4.81%，偏離道路率從 14.5% 降至 12.10%。第 8 秒受影響代理比例仍為 0.0%。Single stream 的 Meta 從 0.7466 增至 0.7628，碰撞率從 8.8% 降至 5.82%。&quot;,
+        &quot;missing&quot;: &quot;原文描述依運動計畫與道路條件調整輸出，未指出由模型內部的 interpretability readout 決定 guidance。計畫層級的條件檢查與輸出比較不足以成立合格讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;WOMD 紀錄軌跡、初始場景、私人指令及多次 rollout 的已執行運動與後續計畫。&quot;,
+        &quot;output&quot;: &quot;依 energy score、masked denoising 及 non-collision 輔助目標更新模型，先微調無語言 backbone，再凍結 backbone 訓練語言模組。&quot;,
+        &quot;model&quot;: &quot;MDG backbone 與 CaFe 的語言條件模組。&quot;,
+        &quot;timing&quot;: &quot;訓練期，每個場景執行多次 rollout，每次包含八個一秒的重新規劃步驟。梯度經已執行狀態與沿用計畫回傳。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.4、演算法 1、式（8）（L388–445）。原文明列 energy score 的軌跡誤差與 rollout 間距離，以及兩階段微調程序。表 2–4 報告完整模型結果，未提供相同架構下單獨移除 CLFT-ES 的量化比較。&quot;,
+        &quot;missing&quot;: &quot;energy score 由預測與紀錄軌跡計算，梯度用於一般目標最佳化。未見合格內部讀數另行控制 loss、更新範圍或資料選擇。完整方法的結果也無法單獨估計 CLFT-ES 的效果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;531,099 個 WOMD 訓練及驗證場景中的紀錄軌跡、道路與號誌資訊。&quot;,
+        &quot;output&quot;: &quot;WOMD-PACT 的時間化行為標籤、具方向性的互動圖、反應事件與可驗證的私人語言指令。&quot;,
+        &quot;model&quot;: &quot;交通軌跡資料處理與固定規則的 counterfactual ghost test，搭配 Gemma-4-26B-A4B-it 生成語句。&quot;,
+        &quot;timing&quot;: &quot;模型訓練及評測前建構資料。訓練另以各 0.3 的機率隨機移除完整指令及個別 clause。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5.1–5.3（L446–532）、表 1（L163–174）。每個場景平均有 10.2 個反應事件及 5.6 條連結。語言資料涵蓋 70,471 個場景、0.81 million 輛車與 1.49 million 個 clauses，其中 30.4% 為反應。95.1% 的 clauses 在三次嘗試內通過檢查，其餘捨棄。531,099 是建立標籤與場景資料的總場景數，70,471 是正文所報語言 clauses 涵蓋的場景數。&quot;,
+        &quot;missing&quot;: &quot;ghost test 的訊號來自外部紀錄軌跡和交通規則。語句檢查針對完成的文字及原始 clause，未評讀模型中間推理。隨機 dropout 也未由模型讀數決定。正文指向補充材料的 ghost test 額外驗證未包含於所附原文。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;相同初始場景與取樣雜訊下的成對 rollout，固定受指令代理已執行的運動，改變其私人指令是否存在。&quot;,
+        &quot;output&quot;: &quot;受影響代理比例、受影響者的平均位移、反應率、碰撞率、指令滿足率、WOSAC Meta、minADE 與反應時間順序。&quot;,
+        &quot;model&quot;: &quot;CaFe、共用 backbone 的 Inter-agent attention、Broadcast instructions、History only、無文字 Backbone，以及外部基線 ECoSim。&quot;,
+        &quot;timing&quot;: &quot;生成後的 paired replay 與自由生成評測。場景層級使用 1,000 個驗證場景，每個場景 32 次 rollout。針對性評測使用 500 組互動，每組採八次配對 rollout。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.3、圖 2、式（4）（L249–280），§6.1–6.4、表 2–4（L533–678）。表 2 的 leakage 計算限 746 個合格場景，ECoSim 為 750 個。受影響者須為 30 m 內位移超過 0.5 m 的移動中未受指令代理。CaFe 在第 1、4、8 秒均為 0.0%，因此受影響者平均位移未定義。表 3 的 CaFe、History only、Single stream 反應率分別為 81.7%、79.5%、82.4%，B 撞上 A 的比例分別為 5.8%、9.8%、5.3%，clause 滿足率分別為 40.8%、35.8%、40.9%。自由生成的聯合成功率為 CaFe 32.4%、Single stream 33.9%。另一次配對自由生成評測中，CaFe 未觀察到 B 比 A 先偏離原軌跡，Single stream 則有 2.6%。&quot;,
+        &quot;missing&quot;: &quot;paired replay 已驗證資訊傳遞方式與實際交通行為的關係，但 leakage 指標僅用於評測。未見依該指標調整同一模型的後續生成、訓練或介入決策。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;主要模型已實作資訊流限制，並量測實際生成軌跡與互動結果。欠缺合格 interpretability readout 及其驅動介入決策的連結。公開表徵隨交通狀態更新，但資訊來源由架構固定指定。評測所得的 leakage 分數未回寫模型或控制後續生成。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;pi&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;部分相符&quot;,
+        &quot;reason&quot;: &quot;§4.2 的 public stream 提供同一 frozen backbone 另一次前向計算的內部 tokens，與原始激活讀取相近。式（7）直接將這些 tokens 指定為架構的 attention 輸入，缺少獨立診斷或依數值選擇介入的決策，依 G06 不成立正式讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.13&quot;,
+        &quot;relation&quot;: &quot;用途相近&quot;,
+        &quot;reason&quot;: &quot;public beliefs 表達模型根據已觀察運動形成的預測。原文以 denoiser tokens 表示這些預測，未建立可獨立判讀的 concept bottleneck、prototype 或具明確物理語義且直接供控制決策使用的概念層。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/attention&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;§4.2 式（7）限制 inter-agent attention 取得其他代理資訊的來源，直接作用於當次前向計算的 keys 與 values。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/clamp / overwrite&quot;,
+        &quot;relation&quot;: &quot;操作相近&quot;,
+        &quot;reason&quot;: &quot;CaFe 以 public beliefs 取代其他代理的 private future representations。此處是固定的架構資訊來源安排，缺少由獨立讀數決定的覆寫操作。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/loss term&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;§4.4 式（8）以 rollout 軌跡與紀錄軌跡的距離及不同 rollout 間的距離形成 energy score，並與輔助 loss 一起更新參數。其訊號來自預測結果，未建立合格內部讀數進入 loss 的連結。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/augment data&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§5 從 WOMD 的紀錄軌跡建立行為標籤、互動關係與語言指令，提供訓練資料。資料建構由外部觀察及固定檢查規則驅動。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/select / filter data&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§5.3 依機械檢查與另一次模型呼叫所列行為是否符合原始 clause，決定保留生成句子。模型評讀的是已完成的句子，依 G08 不構成中間推理讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.01&quot;,
+        &quot;relation&quot;: &quot;僅評測方法相近&quot;,
+        &quot;reason&quot;: &quot;§3.3 的 paired replay 改變指令條件並控制已執行軌跡，量測周圍代理的反應差異。該比較用於辨識 intent leakage，未將個別輸入元素的歸因分數用於後續介入。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;CaFe: Causally Faithful Conditional Traffic Scenario Generation&quot;
+      },
+      {
+        &quot;line_start&quot;: 52,
+        &quot;line_end&quot;: 52,
+        &quot;quote&quot;: &quot;arXiv:2611.22855v1  [cs.CR]  17 Nov 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 254,
+        &quot;line_end&quot;: 254,
+        &quot;quote&quot;: &quot;removed and the same randomness ξ, while every instructed&quot;
+      },
+      {
+        &quot;line_start&quot;: 255,
+        &quot;line_end&quot;: 255,
+        &quot;quote&quot;: &quot;agent replays the motion it executed in the first run.&quot;
+      },
+      {
+        &quot;line_start&quot;: 305,
+        &quot;line_end&quot;: 305,
+        &quot;quote&quot;: &quot;Every ∆ = 1 s the model executes the first second&quot;
+      },
+      {
+        &quot;line_start&quot;: 312,
+        &quot;line_end&quot;: 312,
+        &quot;quote&quot;: &quot;At every re-plan, CaFe runs the frozen backbone twice over&quot;
+      },
+      {
+        &quot;line_start&quot;: 345,
+        &quot;line_end&quot;: 345,
+        &quot;quote&quot;: &quot;After each one-second commit, both streams update from the new observable history.&quot;
+      },
+      {
+        &quot;line_start&quot;: 360,
+        &quot;line_end&quot;: 360,
+        &quot;quote&quot;: &quot;keys and values of the other agents from their beliefs.&quot;
+      },
+      {
+        &quot;line_start&quot;: 363,
+        &quot;line_end&quot;: 363,
+        &quot;quote&quot;: &quot;K = V = {hi,k} ∪ {stop_grad(bj,k)}j̸=i, (7)&quot;
+      },
+      {
+        &quot;line_start&quot;: 365,
+        &quot;line_end&quot;: 365,
+        &quot;quote&quot;: &quot;layer’s projections and relation encodings are unchanged.&quot;
+      },
+      {
+        &quot;line_start&quot;: 386,
+        &quot;line_end&quot;: 386,
+        &quot;quote&quot;: &quot;each private plan against the others’ public plans, which&quot;
+      },
+      {
+        &quot;line_start&quot;: 420,
+        &quot;line_end&quot;: 420,
+        &quot;quote&quot;: &quot;L ← LES + Laux ▷ masked denoising and non-collision&quot;
+      },
+      {
+        &quot;line_start&quot;: 427,
+        &quot;line_end&quot;: 427,
+        &quot;quote&quot;: &quot;an RMS distance over position, heading and speed.&quot;
+      },
+      {
+        &quot;line_start&quot;: 435,
+        &quot;line_end&quot;: 435,
+        &quot;quote&quot;: &quot;PACT with the dual-stream model in the loop.&quot;
+      },
+      {
+        &quot;line_start&quot;: 458,
+        &quot;line_end&quot;: 458,
+        &quot;quote&quot;: &quot;531,099 WOMD training and validation scenes [11], each&quot;
+      },
+      {
+        &quot;line_start&quot;: 489,
+        &quot;line_end&quot;: 489,
+        &quot;quote&quot;: &quot;ghost leaves from the vehicle’s actual state, accelerates to&quot;
+      },
+      {
+        &quot;line_start&quot;: 528,
+        &quot;line_end&quot;: 528,
+        &quot;quote&quot;: &quot;agree with the clause. Within three attempts, 95.1% of&quot;
+      },
+      {
+        &quot;line_start&quot;: 529,
+        &quot;line_end&quot;: 529,
+        &quot;quote&quot;: &quot;clauses pass, and the rest are dropped.&quot;
+      },
+      {
+        &quot;line_start&quot;: 546,
+        &quot;line_end&quot;: 546,
+        &quot;quote&quot;: &quot;nearby moving agents (within 30 m) displaced by more than&quot;
+      },
+      {
+        &quot;line_start&quot;: 614,
+        &quot;line_end&quot;: 614,
+        &quot;quote&quot;: &quot;Inter-agent attention [4, 6, 16] 0.1 11.2 26.7 0.78 1.40 2.77 0.7628 0.4624 0.7903 0.8990 1.362 5.82 12.22&quot;
+      },
+      {
+        &quot;line_start&quot;: 615,
+        &quot;line_end&quot;: 615,
+        &quot;quote&quot;: &quot;Broadcast instructions [4, 38] 22.2 69.2 82.7 0.87 2.32 4.14 0.7651 0.4694 0.7917 0.9000 1.435 6.06 12.18&quot;
+      },
+      {
+        &quot;line_start&quot;: 616,
+        &quot;line_end&quot;: 616,
+        &quot;quote&quot;: &quot;History only 0.0 0.0 0.0 n/a n/a n/a 0.7475 0.4744 0.7608 0.8863 1.654 10.42 14.28&quot;
+      },
+      {
+        &quot;line_start&quot;: 617,
+        &quot;line_end&quot;: 617,
+        &quot;quote&quot;: &quot;CaFe (ours) 0.0 0.0 0.0 n/a n/a n/a 0.7631 0.4602 0.7935 0.8972 1.276 4.81 12.10&quot;
+      },
+      {
+        &quot;line_start&quot;: 622,
+        &quot;line_end&quot;: 622,
+        &quot;quote&quot;: &quot;on the 746 eligible scenes (750 for ECoSim).&quot;
+      },
+      {
+        &quot;line_start&quot;: 639,
+        &quot;line_end&quot;: 639,
+        &quot;quote&quot;: &quot;Single stream 40.9 82.4 5.3 0.7466&quot;
+      },
+      {
+        &quot;line_start&quot;: 640,
+        &quot;line_end&quot;: 640,
+        &quot;quote&quot;: &quot;History only 35.8 79.5 9.8 0.7238&quot;
+      },
+      {
+        &quot;line_start&quot;: 641,
+        &quot;line_end&quot;: 641,
+        &quot;quote&quot;: &quot;CaFe (ours) 40.8 81.7 5.8 0.7481&quot;
+      },
+      {
+        &quot;line_start&quot;: 650,
+        &quot;line_end&quot;: 650,
+        &quot;quote&quot;: &quot;CaFe (Ours) No 0.7481 7.1 14.5&quot;
+      },
+      {
+        &quot;line_start&quot;: 651,
+        &quot;line_end&quot;: 651,
+        &quot;quote&quot;: &quot;Yes 0.7631 4.81 12.10&quot;
+      },
+      {
+        &quot;line_start&quot;: 666,
+        &quot;line_end&quot;: 666,
+        &quot;quote&quot;: &quot;CaFe achieves 32.4% joint success versus 33.9% for single&quot;
+      },
+      {
+        &quot;line_start&quot;: 674,
+        &quot;line_end&quot;: 674,
+        &quot;quote&quot;: &quot;CaFe, B never departs before A does, whereas with single&quot;
+      },
+      {
+        &quot;line_start&quot;: 675,
+        &quot;line_end&quot;: 675,
+        &quot;quote&quot;: &quot;stream, B departs first in 2.6% of rollouts.&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁確認 arXiv:2611.22855v1 於 2026 年 11 月 17 日首次公開，符合年份門檻。所附原文未確認正式出版資訊。CaFe 的 public stream 產生具預測意義的內部表徵，並在 inter-agent attention 中固定提供其他代理的 keys 與 values。式（7）依代理身分預先規定資訊來源，未依表徵的診斷結果或統計量決定是否替換、選取對象或介入強度。依 G06，此為架構內建的固定資訊傳遞方式。CLFT-ES 依生成軌跡與紀錄軌跡計算訓練目標，未另以合格內部讀數控制更新。WOMD-PACT 的 ghost test 使用外部交通軌跡，paired replay 則用於評測，兩者均未形成合格讀數驅動的介入。本文提供可重用的模型架構、資料集及因果評測方法，因此列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2611.22855v1&quot;,
+    &quot;source_sha256&quot;: &quot;68401f44b89b8f23703a18c60bfe19d910e646075eaa61511cc3d204eb68d064&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2611.22855v1&quot;,
+    &quot;research_purpose&quot;: &quot;改善語言條件式交通情境生成的因果忠實度，使未接收指令的代理只能依可觀察的運動形成預期與反應，並檢驗限制私人意圖傳遞後能否維持模擬真實性、指令遵循及交通互動品質。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

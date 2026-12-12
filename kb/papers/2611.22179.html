@@ -2,8 +2,346 @@
   &quot;id&quot;: &quot;2611.22179&quot;,
   &quot;title&quot;: &quot;RAG in a Trenchcoat: When Minimal Memory Is Enough for Agentic Systems, and When It Isn&#x27;t&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2611.22179&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2611.22179&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;BRIDGE 的跨區塊 observation notes、混合檢索與時間排序、standing directives 上下文標記，以及五項 applied-memory behavioral probes、跨模型評分與分流負結果。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;依時間排列的使用者與助理對話區塊，以及最近 10 筆 observation notes。&quot;,
+        &quot;output&quot;: &quot;包含優先事項、偏好、狀態變化與原始措辭的 XML observation notes，連同原文及 embedding 儲存至記憶庫。&quot;,
+        &quot;model&quot;: &quot;文字模態的 BRIDGE extractor LLM，搭配凍結的 OpenAI text-embedding-3-large，embedding 維度為 3072。&quot;,
+        &quot;timing&quot;: &quot;記憶寫入階段，每個區塊呼叫一次 extractor，後續區塊可使用先前筆記。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2、附錄 A–B、G、N，表 5、10、25 與圖 6（L106–123、L820–860、L1172、L1663–1667、L1717–1721、L1785–1790）。移除先前筆記鏈後，BEAM 十項能力平均分數增加 0.88 個百分點，EverMemBench 整體分數下降 0.83 個百分點。BEAM knowledge-update 下降 8.7 個百分點，95% CI 為 [−15.6, −1.5]。LongMemEval-S 未執行此項消融。&quot;,
+        &quot;missing&quot;: &quot;筆記由歷史對話摘要產生。原文未提供以模型內部狀態或中間推理診斷決定記憶寫入內容的合格讀數。跨區塊沿用筆記本身不足以成立正式 loop。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;當前查詢、已儲存的對話原文、observation notes，以及現成 sentence encoder 的 embedding。&quot;,
+        &quot;output&quot;: &quot;合併 BM25 與 cosine 排名後選出 10 個區塊，其中 cosine 排名前 3 個展示原文，其餘展示摘要，再依時間順序提供給 reader。&quot;,
+        &quot;model&quot;: &quot;BRIDGE 混合檢索與文字 reader。標準 benchmark 使用 GPT-4.1-NANO、GPT-4O、GPT-4.1-MINI 或 GEMINI-3-FLASH 等設定。&quot;,
+        &quot;timing&quot;: &quot;推論階段，每個查詢先檢索與編排上下文，再呼叫一次 reader。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2、§4.1、附錄 M–N，圖 1–3、6，表 20、24–25（L124–154、L269–292、L347–349、L424–430、L492–495、L1593–1600、L1688–1696、L1785–1793）。BEAM 100K 使用 GPT-4.1-NANO 的十項能力平均為 0.370 ± 0.006，LIGHT 為 0.345。排除 Event Ordering 後為 0.360 ± 0.007，LIGHT 為 0.375。LongMemEval-S 使用 GPT-4O 的三次平均準確率為 84.60 ± 0.35%，落後 EMERGENCEMEM 1.4 個百分點。EverMemBench 使用 GPT-4.1-MINI 與 GEMINI-3-FLASH 時，三次平均準確率分別為 48.40 ± 0.30% 與 65.57 ± 0.13%，正文報告分別領先 MEMOS 5.7 與 6.3 個百分點。表 20 的平均 reader-prompt 長度介於 5,556 至 7,178 tokens。標準 benchmark 的基線取自既有報告，檢索預算與分塊方式未統一。&quot;,
+        &quot;missing&quot;: &quot;依 G05，外部現成 encoder 與 BM25 提供的文件排名不構成合格讀數。附錄 N 的元件消融量測既定架構選項的影響，未用消融結果建立逐元件歸因並驅動後續介入。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;BRIDGE 已檢索的 observation notes，以及原本提供給 reader 的上下文。&quot;,
+        &quot;output&quot;: &quot;額外擷取至多六項持續適用的使用者規則，置於上下文頂端的標記區塊，再生成回答。對照組維持原狀或使用同等額外呼叫產生一般摘要。&quot;,
+        &quot;model&quot;: &quot;GPT-4.1-mini 同時用於額外的規則擷取呼叫及後續 reader 呼叫，主要 grader 為 Gemini-3.1-Pro。&quot;,
+        &quot;timing&quot;: &quot;推論階段，既有檢索完成後、生成最終回答前。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.3、附錄 K.3–K.4，表 4、16–17（L569–593、L1326–1343、L1376–1384）。原始 RA+ 的規則區塊在 20 個案例中均成功檢索，13 個失敗案例中有 12 個以原文呈現規則。另一次呈現實驗中，原始 RA+ 的 unchanged、generic summary、standing directives 通過率依序為 52.6%（10/19）、40.0%（8/20）、94.7%（18/19）。最難等級依序為 42.1%（8/19）、66.7%（12/18）、78.9%（15/19）。表 4 的 unchanged 與表 2 的 35% 來自不同次執行。附錄 K.4 指出兩種額外呼叫的標題指示也有差異，效果無法完全歸因於規則擷取。PI-P 通過的限制項數由 83 降至 81，PI-S 維持 62，比例上升伴隨計分分母縮小。&quot;,
+        &quot;missing&quot;: &quot;已量測資料集層級的實際輸出改善，符合介入效果要求。依 G08，額外呼叫擷取的是使用者歷史規則，未診斷模型的中間推理、工具軌跡或中間行動，缺合格 readout。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;原始 100 個測試情境的最終請求，以及用於分析分流上限的任務類別與各系統既有表現。&quot;,
+        &quot;output&quot;: &quot;預測請求需要明示規則或示範模式，並估計按任務類別選擇記憶架構的可能收益。&quot;,
+        &quot;model&quot;: &quot;GPT-4.1-mini 與 GPT-5 的 request-only classifier，對照 BRIDGE、LANGMEM、MEM0、GRAPHITI 及 Oracle。&quot;,
+        &quot;timing&quot;: &quot;分類實驗在讀取最終請求後進行。架構分流收益由既有測試結果分析取得。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.3、§6、附錄 K.1–K.2，表 15（L562–568、L648–652、L1293–1299、L1313–1325）。按已知任務類別分流的平均通過率為 82.8%，較最佳單一系統 LANGMEM 的 69.2% 高 13.6 個百分點。三種 prompt 下，GPT-4.1-mini 的分類準確率為 57%、49%、61%，GPT-5 為 54%、54%、57%，多數類別基線為 60%。&quot;,
+        &quot;missing&quot;: &quot;request-only classifier 未讀取模型內部狀態，也未報告依其預測實際分流後的生成表現。作者明示依檢索內容分流仍屬未來工作，82.8% 不能當成已部署 controller 的成效。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;五項 behavioral probes 的合成對話歷史、未明示目標記憶的請求、受測系統回答及各情境的限制條件。&quot;,
+        &quot;output&quot;: &quot;RA+、RA−、PI-S、PI-P、DM 的限制遵循通過率、多輪退步次數、跨 grader 一致性、跨 reader 與跨領域比較。&quot;,
+        &quot;model&quot;: &quot;BRIDGE、MEM0、LANGMEM、GRAPHITI 共用主要 GPT-4.1-mini reader，另有 GPT-5 全歷史 Oracle。主要 grader 為 Gemini-3.1-Pro，替代 grader 為 GPT-5 與 GPT-4.1-mini。&quot;,
+        &quot;timing&quot;: &quot;受測系統生成回答後逐項評分，DM 另作逐輪評估。評分結果用於研究分析。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3、§4.2、§6、附錄 D–G、J，表 1–3、6–14（L221–227、L251–267、L496–530、L534–548、L653–661、L1045–1065、L1163–1180、L1247–1286、L1303–1312）。表 2 每項 20 個情境，依 RA+、RA−、PI-S、PI-P、DM 順序，BRIDGE 單次通過率為 35%、55%、81%、88%、40%，LANGMEM 為 80%、90%、47%、55%、75%。表 14 的多次平均中，BRIDGE 與 LANGMEM 的 RA+ 分別為 42.7 ± 7.3% 與 78.9 ± 6.1%，PI-P 分別為 88.9 ± 1.0% 與 57.8 ± 6.7%。表 11 的兩組跨 grader 一致率為 86.0% 與 80.8%。表 3 使用通過資料洩漏稽核的 18 個 RA+ 情境，最難等級 BRIDGE 為 43.8%，LANGMEM 為 42.9%。DM 僅執行一次。通過率排除 n/a，評分只衡量限制遵循，未涵蓋回答整體品質。&quot;,
+        &quot;missing&quot;: &quot;這些 probes 是行為測試，未訓練或使用內部表徵 probe。Judge 對已生成回答的評分沒有觸發受測模型修正或重新生成，依 G08 不構成 read.12 驅動的介入。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;已驗證記憶呈現方式會改變實際生成行為，但決定呈現內容的訊號來自外部對話資料、現成 encoder 或對既有摘要的規則擷取。缺少合格的模型內部讀數，亦未實作依中間推理診斷或檢索後內部狀態決定介入的控制流程。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§2 以 Reciprocal Rank Fusion 排列候選區塊，再依 cosine 分數挑選展示原文的區塊。排序流程可重用，訊號來源受 G05 限制。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/input / context&quot;,
+        &quot;relation&quot;: &quot;寫入位置相符&quot;,
+        &quot;reason&quot;: &quot;§2 將檢索結果編排為 reader 的上下文。§4.3 在儲存內容與檢索結果不變時，另外改變上下文頂端的呈現內容。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/mark context&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§4.3 與附錄 K.4 將擷取的 standing directives 放入附有標題的區塊，供 reader 生成答案時使用，符合上下文標記的操作定義。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/trigger retrieval&quot;,
+        &quot;relation&quot;: &quot;部分相符&quot;,
+        &quot;reason&quot;: &quot;BRIDGE 執行外部記憶檢索並提供結果給 reader。每個查詢均採固定檢索流程，沒有由合格讀數決定是否啟動檢索。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;計算形式相近，讀數來源不符&quot;,
+        &quot;reason&quot;: &quot;Cosine 相似度具有表徵距離的計算形式，但附錄 G 表 10 指明使用現成 text-embedding-3-large 編碼外部記憶。依 G05，該訊號不屬於受控 reader 的合格內部讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.12&quot;,
+        &quot;relation&quot;: &quot;評讀對象不符&quot;,
+        &quot;reason&quot;: &quot;附錄 K.4 的額外呼叫從歷史對話摘要擷取持續適用的使用者規則。附錄 F 的 judge 則評分完成的回答。兩者均未對受控模型的中間推理過程提供語義診斷、歸因或改寫指導。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1:conditional routing&quot;,
+        &quot;relation&quot;: &quot;僅有分流分析與分類實驗&quot;,
+        &quot;reason&quot;: &quot;附錄 K.1–K.2 分析按任務類別選擇記憶系統的潛在收益，並測試只讀請求的分類器。§6 明列依已檢索內容分流為未來工作，未驗證其實際部署效果。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;RAG in a Trenchcoat: When Minimal Memory Is&quot;
+      },
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;Enough for Agentic Systems, and When It Isn’t&quot;
+      },
+      {
+        &quot;line_start&quot;: 46,
+        &quot;line_end&quot;: 46,
+        &quot;quote&quot;: &quot;40th Conference on Neural Information Processing Systems (NeurIPS 2026).&quot;
+      },
+      {
+        &quot;line_start&quot;: 47,
+        &quot;line_end&quot;: 47,
+        &quot;quote&quot;: &quot;arXiv:2611.22179v1  [cs.AI]  17 Nov 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 97,
+        &quot;line_end&quot;: 97,
+        &quot;quote&quot;: &quot;BRIDGE is the baseline we measure published memory systems against&quot;
+      },
+      {
+        &quot;line_start&quot;: 118,
+        &quot;line_end&quot;: 118,
+        &quot;quote&quot;: &quot;extractor LLM produces an XML-tagged observation note&quot;
+      },
+      {
+        &quot;line_start&quot;: 119,
+        &quot;line_end&quot;: 119,
+        &quot;quote&quot;: &quot;the extractor sees the W =10 most-recent prior notes&quot;
+      },
+      {
+        &quot;line_start&quot;: 122,
+        &quot;line_end&quot;: 122,
+        &quot;quote&quot;: &quot;with a frozen sentence encoder (Appendix G).&quot;
+      },
+      {
+        &quot;line_start&quot;: 128,
+        &quot;line_end&quot;: 128,
+        &quot;quote&quot;: &quot;from each channel and fuse via Reciprocal Rank Fusion&quot;
+      },
+      {
+        &quot;line_start&quot;: 130,
+        &quot;line_end&quot;: 130,
+        &quot;quote&quot;: &quot;We select the top K=10 blocks by srrf.&quot;
+      },
+      {
+        &quot;line_start&quot;: 131,
+        &quot;line_end&quot;: 131,
+        &quot;quote&quot;: &quot;the top r=3 by scos fill the raw slots&quot;
+      },
+      {
+        &quot;line_start&quot;: 133,
+        &quot;line_end&quot;: 133,
+        &quot;quote&quot;: &quot;selected blocks are then re-sorted ascendingly by global position (t, k) before concatenation.&quot;
+      },
+      {
+        &quot;line_start&quot;: 251,
+        &quot;line_end&quot;: 251,
+        &quot;quote&quot;: &quot;The judge scores the generated answer against the scenario’s con-&quot;
+      },
+      {
+        &quot;line_start&quot;: 254,
+        &quot;line_end&quot;: 254,
+        &quot;quote&quot;: &quot;the pass rate is napplied/(napplied + nviolated).&quot;
+      },
+      {
+        &quot;line_start&quot;: 283,
+        &quot;line_end&quot;: 283,
+        &quot;quote&quot;: &quot;BRIDGE scores 0.370 ± 0.006 on the canonical 10-ability mean against LIGHT’s&quot;
+      },
+      {
+        &quot;line_start&quot;: 284,
+        &quot;line_end&quot;: 284,
+        &quot;quote&quot;: &quot;0.345, a gap at the edge of significance.&quot;
+      },
+      {
+        &quot;line_start&quot;: 286,
+        &quot;line_end&quot;: 286,
+        &quot;quote&quot;: &quot;beats MEMOS, the benchmark’s best memory baseline, by 5.7 points (GPT-4.1-MINI) and 6.3 points&quot;
+      },
+      {
+        &quot;line_start&quot;: 496,
+        &quot;line_end&quot;: 496,
+        &quot;quote&quot;: &quot;Table 2: Pass rate on the five probes (20 scenarios each), with 95% bootstrap CIs.&quot;
+      },
+      {
+        &quot;line_start&quot;: 499,
+        &quot;line_end&quot;: 499,
+        &quot;quote&quot;: &quot;Probe MEM0 LANGMEM GRAPHITI BRIDGE Oracle&quot;
+      },
+      {
+        &quot;line_start&quot;: 500,
+        &quot;line_end&quot;: 500,
+        &quot;quote&quot;: &quot;RA+ 40% [20, 60] 80% [60, 95] 70% [50, 90] 35% [15, 55] 90% [75, 100]&quot;
+      },
+      {
+        &quot;line_start&quot;: 501,
+        &quot;line_end&quot;: 501,
+        &quot;quote&quot;: &quot;RA− 75% [55, 90] 90% [75, 100] 65% [45, 85] 55% [35, 75] 95% [85, 100]&quot;
+      },
+      {
+        &quot;line_start&quot;: 502,
+        &quot;line_end&quot;: 502,
+        &quot;quote&quot;: &quot;PI-S 46% [31, 62] 47% [31, 62] 76% [65, 86] 81% [72, 89] 95% [88, 100]&quot;
+      },
+      {
+        &quot;line_start&quot;: 503,
+        &quot;line_end&quot;: 503,
+        &quot;quote&quot;: &quot;PI-P 50% [39, 60] 55% [43, 66] 49% [35, 62] 88% [77, 96] 84% [73, 94]&quot;
+      },
+      {
+        &quot;line_start&quot;: 504,
+        &quot;line_end&quot;: 504,
+        &quot;quote&quot;: &quot;DM 55% [35, 75] 75% [55, 90] 70% [50, 90] 40% [20, 60] 95% [85, 100]&quot;
+      },
+      {
+        &quot;line_start&quot;: 570,
+        &quot;line_end&quot;: 570,
+        &quot;quote&quot;: &quot;holding the rule is retrieved in all 20 RA+ scenarios, and in 12 of the 13 failures the rule reaches the&quot;
+      },
+      {
+        &quot;line_start&quot;: 573,
+        &quot;line_end&quot;: 573,
+        &quot;quote&quot;: &quot;We add one call that reads the notes BRIDGE has already retrieved, pulls out any standing instructions,&quot;
+      },
+      {
+        &quot;line_start&quot;: 574,
+        &quot;line_end&quot;: 574,
+        &quot;quote&quot;: &quot;and places them in a labeled block at the top of the context&quot;
+      },
+      {
+        &quot;line_start&quot;: 580,
+        &quot;line_end&quot;: 580,
+        &quot;quote&quot;: &quot;this as a diagnostic rather than a method.&quot;
+      },
+      {
+        &quot;line_start&quot;: 585,
+        &quot;line_end&quot;: 585,
+        &quot;quote&quot;: &quot;all BRIDGE rows use the same retrieved memory, reader, and grader.&quot;
+      },
+      {
+        &quot;line_start&quot;: 589,
+        &quot;line_end&quot;: 589,
+        &quot;quote&quot;: &quot;BRIDGE, unchanged 52.6 42.1&quot;
+      },
+      {
+        &quot;line_start&quot;: 590,
+        &quot;line_end&quot;: 590,
+        &quot;quote&quot;: &quot;+ generic summary (same extra call) 40.0 66.7&quot;
+      },
+      {
+        &quot;line_start&quot;: 591,
+        &quot;line_end&quot;: 591,
+        &quot;quote&quot;: &quot;+ standing rules shown at the top 94.7 78.9&quot;
+      },
+      {
+        &quot;line_start&quot;: 652,
+        &quot;line_end&quot;: 652,
+        &quot;quote&quot;: &quot;between the two on what has been retrieved, rather than on the request, is left to future work.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1172,
+        &quot;line_end&quot;: 1172,
+        &quot;quote&quot;: &quot;Embedder (BRIDGE) OpenAI text-embedding-3-large (3072-d)&quot;
+      },
+      {
+        &quot;line_start&quot;: 1262,
+        &quot;line_end&quot;: 1262,
+        &quot;quote&quot;: &quot;gemini-3.1-pro vs GPT-5 1,193 86.0% 90.9% 75.4% 0.68 0.82&quot;
+      },
+      {
+        &quot;line_start&quot;: 1263,
+        &quot;line_end&quot;: 1263,
+        &quot;quote&quot;: &quot;gemini-3.1-pro vs GPT-4.1-mini 1,195 80.8% 87.6% 62.2% 0.54 0.76&quot;
+      },
+      {
+        &quot;line_start&quot;: 1295,
+        &quot;line_end&quot;: 1295,
+        &quot;quote&quot;: &quot;Routing by task class (LANGMEM on RA± and DM, BRIDGE on PI-S and PI-P) gives 82.8%&quot;
+      },
+      {
+        &quot;line_start&quot;: 1321,
+        &quot;line_end&quot;: 1321,
+        &quot;quote&quot;: &quot;The classifier sees only the final request of each of the 100 original scenarios&quot;
+      },
+      {
+        &quot;line_start&quot;: 1324,
+        &quot;line_end&quot;: 1324,
+        &quot;quote&quot;: &quot;GPT-4.1-mini: 57, 49, 61%; GPT-5: 54, 54, 57%&quot;
+      },
+      {
+        &quot;line_start&quot;: 1337,
+        &quot;line_end&quot;: 1337,
+        &quot;quote&quot;: &quot;One extra call to the reader model (GPT-4.1-mini) reads the notes of the K retrieved blocks and&quot;
+      },
+      {
+        &quot;line_start&quot;: 1340,
+        &quot;line_end&quot;: 1340,
+        &quot;quote&quot;: &quot;The two headers differ: the directives header also tells the reader to apply the items&quot;
+      },
+      {
+        &quot;line_start&quot;: 1382,
+        &quot;line_end&quot;: 1382,
+        &quot;quote&quot;: &quot;BRIDGE, unchanged 10/19 (52.6) 8/19 (42.1) 83/94 (88.3) 62/75 (82.7)&quot;
+      },
+      {
+        &quot;line_start&quot;: 1383,
+        &quot;line_end&quot;: 1383,
+        &quot;quote&quot;: &quot;+ generic summary 8/20 (40.0) 12/18 (66.7) — —&quot;
+      },
+      {
+        &quot;line_start&quot;: 1384,
+        &quot;line_end&quot;: 1384,
+        &quot;quote&quot;: &quot;+ standing directives 18/19 (94.7) 15/19 (78.9) 81/90 (90.0) 62/71 (87.3)&quot;
+      },
+      {
+        &quot;line_start&quot;: 1402,
+        &quot;line_end&quot;: 1402,
+        &quot;quote&quot;: &quot;r=10 (all raw) +13.2 (0) +13.2 (0) +10.7 (5) +3.7 (10)&quot;
+      },
+      {
+        &quot;line_start&quot;: 1790,
+        &quot;line_end&quot;: 1790,
+        &quot;quote&quot;: &quot;r=0 (no raw-source slots) +0.82 +0.08 −5.80&quot;
+      },
+      {
+        &quot;line_start&quot;: 1991,
+        &quot;line_end&quot;: 1991,
+        &quot;quote&quot;: &quot;All experiments call hosted model APIs, with no training or local GPUs.&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2611.22179v1，首次公開日為 2026-11-17，符合年份門檻。首頁另標示 NeurIPS 2026，所附資料未提供正式出版紀錄。§2 的 BRIDGE 使用對話摘要、BM25 與現成凍結的 text-embedding-3-large 進行檢索及排序，依 G05 缺少合格的內部讀數。§4.3 與表 4 的 standing directives 設定確實改變 reader 的輸入並提高規則遵循率，但額外的模型呼叫從既有對話摘要擷取使用者規則，未評讀模型的中間推理或行動過程，依 G08 不符合 read.12。五項 behavioral probes 的 judge 評估已生成的回答，沒有依評分回寫受測系統。附錄 K 的 request-only classifier 只讀取使用者請求，按檢索內容分流則明列為未來工作。全篇未形成合格 loop，但具有可重用的記憶檢索、上下文介入、行為評測、對照實驗及負結果，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2611.22179v1&quot;,
+    &quot;source_sha256&quot;: &quot;a3c43d32e121c4abf427397c8925ff7c03ccd2c8f76ebe82f318d6b7f0f37730&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2611.22179v1&quot;,
+    &quot;research_purpose&quot;: &quot;評估簡化的 RAG 記憶架構能否在標準記憶 benchmark 上達到複雜系統的表現，並以規則應用、模式歸納與多輪一致性測試，區分成功檢索記憶與實際運用記憶的能力，進一步檢驗記憶呈現方式對生成行為的影響。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

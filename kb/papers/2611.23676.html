@@ -2,8 +2,240 @@
   &quot;id&quot;: &quot;2611.23676&quot;,
   &quot;title&quot;: &quot;Finetuning VLAs for Dexterous Manipulation: The Right Checkpoint Is All You Need&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2611.23676&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2611.23676&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;π0.5 的五種 SFT 參數更新設定、以 SAC 學習的 DSRL noise controller、兩項 RoboCasa 多指操作任務，以及比較 SFT 與 post-DSRL 成功率的 checkpoint 評測方法。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;預訓練 π0.5、各任務的操作示範，以及預先指定的可訓練參數群組與 learning rate。&quot;,
+        &quot;output&quot;: &quot;五組 SFT checkpoint。EXPERT-ONLY 更新 action expert 及其介面，FROZEN-LM 另更新 SigLIP 與 multimodal projector，FULL-FT 更新所有用於動作生成的參數，LORA 對語言模型與 action expert 使用 rank-32 LoRA，LORA-LM 僅對語言模型使用 rank-32 LoRA 並完整更新 action expert 與視覺路徑。&quot;,
+        &quot;model&quot;: &quot;π0.5，包含 PaliGemma VLM 與 flow-matching action expert。&quot;,
+        &quot;timing&quot;: &quot;DSRL 之前的 SFT 階段。每種設定訓練 20k steps，每 2k steps 儲存 checkpoint。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2、附錄 A–B、表 1、表 3（L109–129、L348–386、L395–398、L404–423、L474–489）。以 FULL-FT 實際更新的 3.24B 參數為分母，EXPERT-ONLY 為 430M（13.3%），FROZEN-LM 為 845M（26.1%），FULL-FT 為 3.24B（100%），LORA 為 468M（14.4%），LORA-LM 為 887M（27.4%）。儲存的完整 checkpoint 為 4.14B，約 0.9B 參數未參與動作生成的梯度更新。&quot;,
+        &quot;missing&quot;: &quot;五種設定均以預先指定的參數分組進行比較。沒有由模型內部讀數決定凍結範圍、LoRA 位置或 learning rate 的流程。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;環境的第三人稱相機影像、proprioceptive state、任務 reward，以及固定的 SFT checkpoint。&quot;,
+        &quot;output&quot;: &quot;DSRL actor 產生初始 noise，經 frozen π0.5 解碼為 action chunk，再由模擬環境執行並回傳新的觀測與 reward。&quot;,
+        &quot;model&quot;: &quot;具獨立 CNN encoder 的 SAC actor 與 critics，搭配 frozen π0.5 action expert。&quot;,
+        &quot;timing&quot;: &quot;SFT 完成後進行線上 RL。每個 macro step 執行 32 個預測動作中的前 16 個，再重新查詢 actor。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1、§3.3、附錄 A、C、表 4（L99–108、L130–135、L399–403、L424–437、L492–508）。每次訓練預算為 500k 個 primitive environment steps，各設定使用三個 RL seeds。圖 3（L563–565）指出訓練成功率約於 225k steps 趨於飽和。表 5（L518–559）量測各設定介入前後的任務成功率。&quot;,
+        &quot;missing&quot;: &quot;actor 以環境觀測與任務 reward 學習。未提供獨立的內部性質、錯誤、不確定性或歸因讀數。依 G07，該 learned controller 本身無法補足 R。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;每種 SFT 設定在各任務的四個 checkpoint，以及兩種 noise 分布下的 SFT rollout 成功率。&quot;,
+        &quot;output&quot;: &quot;SFT 成功率與 post-DSRL 成功率的對照，以及以 SFT 成功率選擇 checkpoint 的有效性分析。&quot;,
+        &quot;model&quot;: &quot;五種 π0.5 SFT 設定及各自搭配的 DSRL actor。&quot;,
+        &quot;timing&quot;: &quot;先量測各 checkpoint 的 SFT 成功率，再分別進行 DSRL 並評估。SCREWLIGHTBULB 使用 2k、4k、8k、16k steps，COFFEEPRESSBUTTON 使用 4k、8k、14k、18k steps。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.3、§4、附錄 D、F、圖 2、圖 4、表 5（L136–152、L161–170、L438–454、L460–464、L512–559、L569–571）。每項任務比較 20 組 recipe–checkpoint 組合。作者報告 SCREWLIGHTBULB 未呈現顯著正相關，COFFEEPRESSBUTTON 呈負相關。表 5 中 COFFEEPRESSBUTTON 18k 的 LORA 在訓練位置使用 repeated noise 時，SFT 成功率為 76%，post-DSRL 訓練位置及外推位置成功率分別為 55%、7%。同一步數的 EXPERT-ONLY 分別為 8%、95%、90%。&quot;,
+        &quot;missing&quot;: &quot;SFT rollout 成功率屬外部任務結果。附錄 D 明示沒有先用 heuristic 選擇 checkpoint。正文提出的動作品質選擇建議未實際接受選擇流程的量化評測，亦未提出合格的離線內部讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;兩項 RoboCasa 模擬任務的操作示範、各兩個訓練位置與外推位置，以及五種微調設定的 SFT 與 DSRL policy。&quot;,
+        &quot;output&quot;: &quot;訓練位置與外推位置的成功率、不同微調設定的比較，以及早期 checkpoint 動作品質的定性觀察。&quot;,
+        &quot;model&quot;: &quot;16-DoF LEAP hand 搭配 π0.5。COFFEEPRESSBUTTON 使用 Franka Panda，SCREWLIGHTBULB 使用 xArm6。&quot;,
+        &quot;timing&quot;: &quot;在 RL 前後評測。RL 後使用 deterministic actor，結果取三個 RL seeds 的平均。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4–5、附錄 D–F、表 2、表 5、圖 5（L141–152、L171–186、L448–459、L470–473、L512–559、L572–576）。COFFEEPRESSBUTTON 有 56 筆示範、7,928 frames，SCREWLIGHTBULB 有 33 筆示範、31,842 frames。表 5 中 SCREWLIGHTBULB 8k 的 post-DSRL 訓練位置／外推位置成功率依序為 EXPERT-ONLY 100%／88%、FROZEN-LM 0%／0%、FULL-FT 33%／0%、LORA 17%／0%、LORA-LM 0%／0%。同一 EXPERT-ONLY checkpoint 在 RL 前的訓練位置 i.i.d.／repeated noise 成功率為 12%／32%，外推位置 i.i.d. noise 為 2%。表 5 未列外推位置的 RL 前 repeated noise 數值。附錄 F 所述 EXPERT-ONLY 的 6–12% 範圍符合 COFFEEPRESSBUTTON 的訓練位置 repeated noise 結果，SCREWLIGHTBULB 同欄實為 28–54%。圖 5 顯示早期成功可能來自模擬器判定條件，較晚 checkpoint 才呈現穩定抓握及旋轉。&quot;,
+        &quot;missing&quot;: &quot;評測已涵蓋實際任務表現，但未比較合格內部讀數驅動的控制與替代讀數控制。每種設定僅進行一次 SFT，三個 RL seeds 無法估計 SFT 變異。實驗限於模擬環境，尚缺實體機器人驗證。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;缺少實際驅動參數選擇、checkpoint 選擇或 noise 控制的合格模型內部讀數。原文已量測 DSRL 對任務成功率的影響，但未驗證任何 interpretability readout 驅動的介入。依動作品質選擇 checkpoint 仍屬研究建議。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;M2/gradient / freeze mask&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;§3.2 與附錄 B 明列各設定允許更新及凍結的參數群組。這些限制由實驗設計預先指定，缺少決定參數子集的合格讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/gradient update&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;五種 SFT 設定均以示範資料進行 flow matching 訓練，更新範圍與參數化方式不同。梯度用於一般任務最佳化，未形成歸因讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi2/learned controller&quot;,
+        &quot;label_zh&quot;: &quot;學得的控制器&quot;,
+        &quot;description_zh&quot;: &quot;透過訓練學習從輸入訊號決定介入動作或強度的控制器。正式迴路另須確認有合格的 interpretability readout 參與決定。&quot;,
+        &quot;relation&quot;: &quot;控制器相符&quot;,
+        &quot;reason&quot;: &quot;附錄 A、C 的 DSRL actor 由 SAC 依環境 reward 學習，從相機影像與 proprioceptive state 產生 noise。依 G07，缺少獨立診斷讀數的 learned controller 不構成正式迴路。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/forward activation&quot;,
+        &quot;relation&quot;: &quot;作用位置相近&quot;,
+        &quot;reason&quot;: &quot;DSRL 改變 frozen action expert 接收的連續初始 noise，控制後續 action chunk。原文未以內部讀數決定此改動，因此僅記錄可重用的控制介面。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;研究建議相近，未實作&quot;,
+        &quot;reason&quot;: &quot;作者建議選擇能重現示範技能的最早 checkpoint。附錄 D 明載實驗直接評測四個 checkpoint，未以該建議預選並驗證其選擇效果。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Finetuning VLAs for Dexterous Manipulation: The&quot;
+      },
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;Right Checkpoint Is All You Need&quot;
+      },
+      {
+        &quot;line_start&quot;: 50,
+        &quot;line_end&quot;: 50,
+        &quot;quote&quot;: &quot;arXiv:2611.23676v1  [cs.RO]  18 Nov 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 56,
+        &quot;line_end&quot;: 56,
+        &quot;quote&quot;: &quot;we suggest selecting the earliest&quot;
+      },
+      {
+        &quot;line_start&quot;: 57,
+        &quot;line_end&quot;: 57,
+        &quot;quote&quot;: &quot;checkpoint that qualitatively reproduces the demonstrated skill as the initialization for steering.&quot;
+      },
+      {
+        &quot;line_start&quot;: 107,
+        &quot;line_end&quot;: 107,
+        &quot;quote&quot;: &quot;it leaves θ frozen and learns a policy πϕ(w | ot) over the noise&quot;
+      },
+      {
+        &quot;line_start&quot;: 108,
+        &quot;line_end&quot;: 108,
+        &quot;quote&quot;: &quot;crediting each executed chunk’s reward to the w that produced it.&quot;
+      },
+      {
+        &quot;line_start&quot;: 116,
+        &quot;line_end&quot;: 116,
+        &quot;quote&quot;: &quot;EXPERT-ONLY: The action expert and its interface to the backbone are trained&quot;
+      },
+      {
+        &quot;line_start&quot;: 118,
+        &quot;line_end&quot;: 118,
+        &quot;quote&quot;: &quot;FROZEN-LM: Extends EXPERT-ONLY by unfreezing the vision encoder and multimodal&quot;
+      },
+      {
+        &quot;line_start&quot;: 120,
+        &quot;line_end&quot;: 120,
+        &quot;quote&quot;: &quot;FULL-FT: All parameters are trained end-to-end.&quot;
+      },
+      {
+        &quot;line_start&quot;: 122,
+        &quot;line_end&quot;: 122,
+        &quot;quote&quot;: &quot;LORA: Applies rank-32 LoRA [14] to the language model and action expert&quot;
+      },
+      {
+        &quot;line_start&quot;: 124,
+        &quot;line_end&quot;: 124,
+        &quot;quote&quot;: &quot;LORA-LM: Matches FROZEN-LM, but adds rank-32 LoRA to the language model.&quot;
+      },
+      {
+        &quot;line_start&quot;: 133,
+        &quot;line_end&quot;: 133,
+        &quot;quote&quot;: &quot;The actor observes a low-resolution image and the proprioceptive state&quot;
+      },
+      {
+        &quot;line_start&quot;: 134,
+        &quot;line_end&quot;: 134,
+        &quot;quote&quot;: &quot;through its own encoder.&quot;
+      },
+      {
+        &quot;line_start&quot;: 164,
+        &quot;line_end&quot;: 164,
+        &quot;quote&quot;: &quot;SFT-time success is a poor predictor of post-steering success.&quot;
+      },
+      {
+        &quot;line_start&quot;: 173,
+        &quot;line_end&quot;: 173,
+        &quot;quote&quot;: &quot;95–100% on training placements for both tasks.&quot;
+      },
+      {
+        &quot;line_start&quot;: 181,
+        &quot;line_end&quot;: 181,
+        &quot;quote&quot;: &quot;each recipe was fine-tuned once, so the three RL&quot;
+      },
+      {
+        &quot;line_start&quot;: 186,
+        &quot;line_end&quot;: 186,
+        &quot;quote&quot;: &quot;predict the steering outcome, and an offline metric is the natural next step.&quot;
+      },
+      {
+        &quot;line_start&quot;: 402,
+        &quot;line_end&quot;: 402,
+        &quot;quote&quot;: &quot;The noise policy is trained with SAC [13]&quot;
+      },
+      {
+        &quot;line_start&quot;: 446,
+        &quot;line_end&quot;: 446,
+        &quot;quote&quot;: &quot;We steer four checkpoints per recipe and task instead of pre-selecting&quot;
+      },
+      {
+        &quot;line_start&quot;: 447,
+        &quot;line_end&quot;: 447,
+        &quot;quote&quot;: &quot;one through a heuristic.&quot;
+      },
+      {
+        &quot;line_start&quot;: 512,
+        &quot;line_end&quot;: 512,
+        &quot;quote&quot;: &quot;Table 5: Success rate (%) before and after steering, for every recipe and checkpoint.&quot;
+      },
+      {
+        &quot;line_start&quot;: 517,
+        &quot;line_end&quot;: 517,
+        &quot;quote&quot;: &quot;Recipe SFT step train (i.i.d.) train (rep.) extrap. (i.i.d.) train extrap.&quot;
+      },
+      {
+        &quot;line_start&quot;: 521,
+        &quot;line_end&quot;: 521,
+        &quot;quote&quot;: &quot;8k 12 32 2 100 88&quot;
+      },
+      {
+        &quot;line_start&quot;: 529,
+        &quot;line_end&quot;: 529,
+        &quot;quote&quot;: &quot;8k 0 6 0 33 0&quot;
+      },
+      {
+        &quot;line_start&quot;: 543,
+        &quot;line_end&quot;: 543,
+        &quot;quote&quot;: &quot;18k 20 8 22 95 90&quot;
+      },
+      {
+        &quot;line_start&quot;: 555,
+        &quot;line_end&quot;: 555,
+        &quot;quote&quot;: &quot;18k 66 76 14 55 7&quot;
+      },
+      {
+        &quot;line_start&quot;: 574,
+        &quot;line_end&quot;: 574,
+        &quot;quote&quot;: &quot;Early checkpoints (2k steps) exploit the simulator’s success condition by using the palm without&quot;
+      },
+      {
+        &quot;line_start&quot;: 576,
+        &quot;line_end&quot;: 576,
+        &quot;quote&quot;: &quot;dexterous behavior, exhibiting a stable grasp and twist.&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁確認 arXiv:2611.23676v1 首次公開於 2026-11-18，符合年份門檻。所附原文未載正式出版資訊。§3.2 的 EXPERT-ONLY、FROZEN-LM、FULL-FT、LORA、LORA-LM 均事先指定可訓練參數及更新方式，未依模型內部讀數決定。§3.3 與附錄 C 的 DSRL actor 使用自身 encoder 處理環境影像與 proprioceptive state，依任務 reward 學習控制初始 noise，未使用獨立的 interpretability readout。依 G03、G04、G07，環境重觀測與任務 reward 本身不足以構成合格迴路。附錄 D 明確指出每種設定均實測四個 checkpoint，沒有先依診斷讀數挑選。作者建議依動作品質選擇早期 checkpoint，但未實作並評測該選擇流程。依收錄條件的優先順序，整篇記 criterion-1。五種微調設定、DSRL 控制介面、跨 checkpoint 評測及負結果具有重用價值，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2611.23676v1&quot;,
+    &quot;source_sha256&quot;: &quot;53cb2ddbbb2047dbbe19a9d52dc261f3e2fa1f2d961b195a3774891ace52350e&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2611.23676v1&quot;,
+    &quot;research_purpose&quot;: &quot;研究少量示範下，如何將預訓練 VLA 遷移至多指機械手，並比較不同 SFT 參數更新方式及 checkpoint 對後續 DSRL 操作成功率與未見物體位置泛化能力的影響。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

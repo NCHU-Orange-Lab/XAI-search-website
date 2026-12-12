@@ -2,8 +2,309 @@
   &quot;id&quot;: &quot;2611.23093&quot;,
   &quot;title&quot;: &quot;What&#x27;s in a Tree ? Hierarchical $n$-gram models as controlled approximators of language&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2611.23093&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;待補原文證據&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2611.23093&quot;,
+    &quot;status&quot;: &quot;needs_evidence&quot;,
+    &quot;component&quot;: &quot;Dynamic tree-gram 的跨樣本 topology routing 機率、訓練初期的 balancing bias、逐層 Merge pruning，以及 terminal node 的 linear probe 與輸入擾動診斷。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;Dynamic tree-gram 各層對候選 grouping patterns 輸出的 routing 機率，以及 validation tokens。&quot;,
+        &quot;output&quot;: &quot;完整 topology 路徑的跨 token 平均聯合機率、排名、機率集中程度與分布擬合結果。&quot;,
+        &quot;model&quot;: &quot;文字模態的 dynamic tree-gram，每個 Merge layer 配置一個 linear router，分析涵蓋 m = 1 與 m = 2。&quot;,
+        &quot;timing&quot;: &quot;模型訓練後，於 validation tokens 上彙總 routing 統計。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §6、圖 7a、附錄 L、表 4（L720–742、L2812–2833、L2989–3010）。n = 32 時共有 36,720 條路徑，以 192,448 個 validation tokens 計算機率。兩個 seeds 的前 100 條路徑在 m = 1 時分別涵蓋 88% 與 85% 的機率質量，在 m = 2 時為 70% 與 91%。同一 m 的兩個 seeds 之間，前 100 條路徑沒有重疊。表 4 評估分布擬合，未比較不同剪枝選擇器。&quot;,
+        &quot;missing&quot;: &quot;缺少完整路徑的機率排名如何轉換成各層可移除 Merge operations 集合的原文證據。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;各層候選 Merge operations 與指定的保留比例。&quot;,
+        &quot;output&quot;: &quot;逐層刪減候選 Merge operations 後的 tree-gram，以及其 validation loss。&quot;,
+        &quot;model&quot;: &quot;Dynamic tree-gram。圖 7b 標示 m = 2，另列 fixed tree τ0 作為參考。&quot;,
+        &quot;timing&quot;: &quot;§6 報告已實施剪枝並評估預測表現，但未明確區分部署前固定剪枝與執行期限制候選結構。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §6、圖 7b（L707–719、L743–747）。橫軸為各層保留比例，縱軸為 validation loss，單位為 nats。作者報告移除接近 95% 的 Merge operations 後，預測表現沒有明顯改變。圖中含完整保留比例 1 與 fixed tree τ0 參考。所附文字未提供各剪枝比例對應的精確 loss 數值，無法據座標軸刻度推算。僅訓練稀疏 topology 子集則由作者明列為未來工作。&quot;,
+        &quot;missing&quot;: &quot;缺少剪枝對象的選擇規則、所用 routing 統計、執行階段，以及是否在剪枝後重新計算讀數。未見同預算 random 或 uniform 剪枝對照。後者影響 V1 與 B06 標註，本身不構成排除理由。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;各層 active node states、linear router 參數、非梯度 bias 與略微擾動的 uniform selection target。&quot;,
+        &quot;output&quot;: &quot;逐序列的候選 grouping patterns 機率、hard top-m 選擇及依 softmax 權重混合的輸出，另有訓練初期的 bias 更新。&quot;,
+        &quot;model&quot;: &quot;Dynamic tree-gram 的逐層 linear router 與 Merge operations。&quot;,
+        &quot;timing&quot;: &quot;每次前向計算進行 routing。訓練進度達 5% 後停用 balancing bias 的更新機制。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §6 式（10）與圖 7（L683–685、L720–742）。各 active node 經相同線性映射後跨位置平均，據以產生 routing 機率。作者明述非梯度 bias 朝接近均勻的選擇目標更新，以減少 route collapse。路徑機率仍呈現集中現象。&quot;,
+        &quot;missing&quot;: &quot;逐序列的 learned router 直接以任務訓練所得分數執行 top-m，依 G07 及 T38 無法單獨認定為合格讀數。bias 更新未交代實際使用的跨樣本選擇頻率、負載統計或更新公式，無法確認是否另有符合 G06 的訓練期介入。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Tree-gram terminal nodes 或 transformer 最後位置各層的 latent activations、輸入 token 標籤，以及逐位置替換 token 的驗證序列。&quot;,
+        &quot;output&quot;: &quot;逐位置 linear probe 的 top-1 token recovery accuracy，以及各節點 activation 變化的 Jansen total-effect index。&quot;,
+        &quot;model&quot;: &quot;Aligned tree-gram τ0、anti-aligned tree-gram τ−1 與 12-layer transformer。圖 20 另比較已訓練與未訓練、有無 residual connections 的 tree-grams。&quot;,
+        &quot;timing&quot;: &quot;模型診斷階段，涵蓋初始化與訓練後狀態。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 附錄 K、圖 19–20（L2783–2811、L2921–2940、L2972–2984）。Linear probe 以 majority-class baseline 對照。圖 19 下排使用 1,024 條序列逐一替換 token，並以原始前向結果為對照。τ0 的不同節點對應不同 context windows，τ−1 與 transformer 的恢復表現集中在最後位置。附錄另述單一節點恢復實驗，但未提供相應的資料集層級離散預測翻轉率。&quot;,
+        &quot;missing&quot;: &quot;缺少由 probe 或擾動歸因結果決定的後續介入，以及該介入對交付預測的量化控制或改善。依 G10 屬診斷用途。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;以不同 horizon n、rank d 產生的合成語料、原始語料、proxy transformer 的 learning rate sweeps 與下游模型的 validation loss。&quot;,
+        &quot;output&quot;: &quot;跨模型寬度的 learning rate transfer 結果，以及不同 pre-training 與 fine-tuning 分布配對的相對 validation loss。&quot;,
+        &quot;model&quot;: &quot;Tree-gram 語料生成器與 2-layer、4-layer µP decoder-only transformers，涵蓋 TinyStories、WikiText-103 及部分 FineWeb-Edu 實驗。&quot;,
+        &quot;timing&quot;: &quot;先產生受控語料，再進行超參數調整、遷移或持續訓練，最後比較模型表現。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.1–4.2、圖 3、5、11、附錄 G–H（L318–328、L393–406、L542–569、L581–599、L1705–1725、L1728–1751、L1925–1926）。圖 3 顯示多數較簡單的 proxy 語料設定比原始語料產生更低的 excess loss。圖 11 的 FineWeb-Edu 未呈現相同優勢。圖 5 的 TinyStories 兩層 transformer 以原始語料為 fine-tuning target 時，原始語料預訓練的相對差距為 0.19，n = 32、d = 1024 的合成語料預訓練為 0.25。該指標為 validation loss 除以 target reference 再減 1，原始 TinyStories 的參考值為 1.242 nats。&quot;,
+        &quot;missing&quot;: &quot;語料複雜度由預設 n、d 控制，learning rate 由任務 loss 掃描決定。生成器 entropy 來自最終 softmax，correlation range 來自語料 token 統計。未見合格內部讀數決定合成資料、超參數或模型更新。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;缺少圖 7b 的剪枝選擇規則，尤其是逐層 Merge operations 的重要度如何計算、是否依跨樣本 routing 統計排序，以及剪枝發生在訓練中、部署前或推論時。另缺 balancing bias 更新所依據的實際 routing 統計及其更新程序。原文已報剪枝後的預測表現，尚無法確認該結果出自合格讀數驅動的介入。&quot;,
+    &quot;missing&quot;: [
+      &quot;pi&quot;,
+      &quot;U&quot;,
+      &quot;source&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;讀數相符&quot;,
+        &quot;reason&quot;: &quot;§6 與附錄 L 將各層 router 機率的乘積跨 validation tokens 取平均，形成完整 topology 路徑的機率分布。依 G06，跨樣本或跨 token 彙總的 routing 統計屬合格內部統計量。尚缺該統計用於逐層剪枝的明確證據。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;部分相符&quot;,
+        &quot;reason&quot;: &quot;附錄 L 明確將 36,720 條完整路徑依機率排序，用於分布擬合。§6 另有逐序列 hard top-m routing，但未交代圖 7b 是否依相同排名或其他逐層統計決定剪枝集合。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/delete / prune&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§6 與圖 7b 明確移除各層不同比例的 Merge operations，並評估 validation loss。缺少實際選擇依據及執行階段，無法確定機制與閉合度。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/topology&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;剪枝作用於 tree-gram 各層的候選 Merge operations，改變可用的模型計算結構。原文未說明是否永久保存剪枝結構。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.05&quot;,
+        &quot;relation&quot;: &quot;診斷元件相符&quot;,
+        &quot;reason&quot;: &quot;附錄 K 與圖 19、20 使用 linear probe 從 terminal node 的 latent activations 預測輸入 token，量測 top-1 recovery accuracy。未見 probe 結果驅動後續介入。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.01&quot;,
+        &quot;relation&quot;: &quot;診斷元件相符&quot;,
+        &quot;reason&quot;: &quot;圖 19 下排逐一替換輸入 token，再計算各節點 activation 的標準化變化。依實際公式屬個別輸入元素的擾動歸因，僅用於檢驗 receptive fields。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.08&quot;,
+        &quot;relation&quot;: &quot;診斷元件相符&quot;,
+        &quot;reason&quot;: &quot;附錄 K 正文另述恢復單一節點後的預測恢復現象，對應內部元件的因果定位。未交代依此定位進一步選定介入的流程，且圖 19 下排實際呈現輸入替換後的 activation 變化。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Preprint. Under review.&quot;
+      },
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;WHAT’S IN A TREE ? HIERARCHICAL n-GRAM MOD-&quot;
+      },
+      {
+        &quot;line_start&quot;: 5,
+        &quot;line_end&quot;: 5,
+        &quot;quote&quot;: &quot;ELS AS CONTROLLED APPROXIMATORS OF LANGUAGE&quot;
+      },
+      {
+        &quot;line_start&quot;: 53,
+        &quot;line_end&quot;: 53,
+        &quot;quote&quot;: &quot;arXiv:2611.23093v1  [cs.CL]  17 Nov 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 118,
+        &quot;line_end&quot;: 118,
+        &quot;quote&quot;: &quot;approximation is controlled through a horizon parameter n and a rank parameter d.&quot;
+      },
+      {
+        &quot;line_start&quot;: 219,
+        &quot;line_end&quot;: 219,
+        &quot;quote&quot;: &quot;model was trained with the usual autoregressive cross-entropy loss.&quot;
+      },
+      {
+        &quot;line_start&quot;: 397,
+        &quot;line_end&quot;: 397,
+        &quot;quote&quot;: &quot;Almost all tuning with simpler proxy data gives a lower excess loss than if tuned on real data.&quot;
+      },
+      {
+        &quot;line_start&quot;: 581,
+        &quot;line_end&quot;: 581,
+        &quot;quote&quot;: &quot;The conditional entropy at each sampled context is computed from the generator’s full softmax&quot;
+      },
+      {
+        &quot;line_start&quot;: 684,
+        &quot;line_end&quot;: 684,
+        &quot;quote&quot;: &quot;tree-gram with one linear router at each merge layer. The routing decision is sequence-level, unlike&quot;
+      },
+      {
+        &quot;line_start&quot;: 708,
+        &quot;line_end&quot;: 708,
+        &quot;quote&quot;: &quot;fraction kept per level&quot;
+      },
+      {
+        &quot;line_start&quot;: 713,
+        &quot;line_end&quot;: 713,
+        &quot;quote&quot;: &quot;validation loss (nats)&quot;
+      },
+      {
+        &quot;line_start&quot;: 714,
+        &quot;line_end&quot;: 714,
+        &quot;quote&quot;: &quot;m = 2&quot;
+      },
+      {
+        &quot;line_start&quot;: 715,
+        &quot;line_end&quot;: 715,
+        &quot;quote&quot;: &quot;fixed tree τ0&quot;
+      },
+      {
+        &quot;line_start&quot;: 719,
+        &quot;line_end&quot;: 719,
+        &quot;quote&quot;: &quot;each level can preserve predictive performance even with significant fraction of merges removed.&quot;
+      },
+      {
+        &quot;line_start&quot;: 720,
+        &quot;line_end&quot;: 720,
+        &quot;quote&quot;: &quot;map to every active node state and then averages across active positions&quot;
+      },
+      {
+        &quot;line_start&quot;: 724,
+        &quot;line_end&quot;: 724,
+        &quot;quote&quot;: &quot;During training, a(ℓ) is updated toward a&quot;
+      },
+      {
+        &quot;line_start&quot;: 725,
+        &quot;line_end&quot;: 725,
+        &quot;quote&quot;: &quot;slightly perturbed uniform selection target to reduce route collapse, which we switch off after 5%&quot;
+      },
+      {
+        &quot;line_start&quot;: 726,
+        &quot;line_end&quot;: 726,
+        &quot;quote&quot;: &quot;We select the hard top-m indices under p(ℓ) and mix their&quot;
+      },
+      {
+        &quot;line_start&quot;: 727,
+        &quot;line_end&quot;: 727,
+        &quot;quote&quot;: &quot;outputs using the corresponding differentiable softmax weights.&quot;
+      },
+      {
+        &quot;line_start&quot;: 743,
+        &quot;line_end&quot;: 743,
+        &quot;quote&quot;: &quot;We test the practical relevance of routing by pruning different fractions of the Merge operations&quot;
+      },
+      {
+        &quot;line_start&quot;: 744,
+        &quot;line_end&quot;: 744,
+        &quot;quote&quot;: &quot;at each level. As one would expect from the concentration of paths, we see that we can remove&quot;
+      },
+      {
+        &quot;line_start&quot;: 745,
+        &quot;line_end&quot;: 745,
+        &quot;quote&quot;: &quot;close to 95% of the Merge operations, without the tree-grams showing any meaningful change in&quot;
+      },
+      {
+        &quot;line_start&quot;: 747,
+        &quot;line_end&quot;: 747,
+        &quot;quote&quot;: &quot;training only sparse subsets of all topologies. We leave this to future work.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1709,
+        &quot;line_end&quot;: 1709,
+        &quot;quote&quot;: &quot;in the retained range, and take its minimizer.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1925,
+        &quot;line_end&quot;: 1925,
+        &quot;quote&quot;: &quot;Figure 11: The HP transfer plot for FineWeb-Edu. We notice that in this case, the synthetic corpora&quot;
+      },
+      {
+        &quot;line_start&quot;: 1926,
+        &quot;line_end&quot;: 1926,
+        &quot;quote&quot;: &quot;do not provide a better approximation of the target.&quot;
+      },
+      {
+        &quot;line_start&quot;: 2786,
+        &quot;line_end&quot;: 2786,
+        &quot;quote&quot;: &quot;We use a linear probe to uncover input tokens from&quot;
+      },
+      {
+        &quot;line_start&quot;: 2793,
+        &quot;line_end&quot;: 2793,
+        &quot;quote&quot;: &quot;Restoring a single node recovers the prediction exactly when&quot;
+      },
+      {
+        &quot;line_start&quot;: 2808,
+        &quot;line_end&quot;: 2808,
+        &quot;quote&quot;: &quot;that the purpose of these experiments were to show that τ0 and τ−1 provide alternate mechanisms&quot;
+      },
+      {
+        &quot;line_start&quot;: 2813,
+        &quot;line_end&quot;: 2813,
+        &quot;quote&quot;: &quot;We sort the exact path probabilities and normalize each candidate on the finite rank support,&quot;
+      },
+      {
+        &quot;line_start&quot;: 2814,
+        &quot;line_end&quot;: 2814,
+        &quot;quote&quot;: &quot;r = 1, . . . , 36720. The probability of a path is the token average of its per-token joint probabil-&quot;
+      },
+      {
+        &quot;line_start&quot;: 2817,
+        &quot;line_end&quot;: 2817,
+        &quot;quote&quot;: &quot;over 192,448 validation tokens.&quot;
+      },
+      {
+        &quot;line_start&quot;: 2828,
+        &quot;line_end&quot;: 2828,
+        &quot;quote&quot;: &quot;most probable paths carry 88% and 85% of the mass for m = 1 and 70% and 91% for m = 2, but&quot;
+      },
+      {
+        &quot;line_start&quot;: 2829,
+        &quot;line_end&quot;: 2829,
+        &quot;quote&quot;: &quot;their identity does not reproduce: the two seeds of a router share none of their 100 most probable&quot;
+      },
+      {
+        &quot;line_start&quot;: 2925,
+        &quot;line_end&quot;: 2925,
+        &quot;quote&quot;: &quot;from latent activations of these nodes (top-1 accuracy; dotted: majority-class baseline).&quot;
+      },
+      {
+        &quot;line_start&quot;: 2930,
+        &quot;line_end&quot;: 2930,
+        &quot;quote&quot;: &quot;The token at each position is swapped, one&quot;
+      },
+      {
+        &quot;line_start&quot;: 2931,
+        &quot;line_end&quot;: 2931,
+        &quot;quote&quot;: &quot;position at a time, for the token another validation sequence holds there (1024 sequences), and every&quot;
+      },
+      {
+        &quot;line_start&quot;: 2934,
+        &quot;line_end&quot;: 2934,
+        &quot;quote&quot;: &quot;by twice the activation’s variance (Jansen total-effect index, log scale).&quot;
+      },
+      {
+        &quot;line_start&quot;: 2977,
+        &quot;line_end&quot;: 2977,
+        &quot;quote&quot;: &quot;They do: with residual connections, the untrained τ0 already recovers each window at its own node,&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。原文標示 arXiv:2611.23093v1，首次公開日為 2026-11-17，符合年份門檻。首頁註明仍在審查中，未確認正式出版資訊。§6 與附錄 L 提供可歸入 read.10 的跨樣本 routing 統計，圖 7 另報逐層剪枝接近 95% 的 Merge operations 後預測表現未明顯改變。然而，原文未交代如何依 routing 統計選定實際移除的 Merge operations，亦未明確說明剪枝的執行階段。完整路徑的機率排名與逐層剪枝涉及不同選擇單位，無法直接認定兩者的決策連結。訓練初期的 balancing bias 雖有更新描述，但缺少實際使用的彙總讀數與更新方式。§4 的合成資料及 learning rate transfer 實驗由預設超參數與驗證 loss 決定設定。附錄 K 的 linear probe 和 activation patching 屬診斷。依現行規則，關鍵讀數是否實際驅動介入尚待補證，暫不建立正式列。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2611.23093v1&quot;,
+    &quot;source_sha256&quot;: &quot;2f0eb35cb03b2c0aa824ede8bd55aaff479ac18d35a677f6d45f50988a4e873f&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2611.23093v1&quot;,
+    &quot;research_purpose&quot;: &quot;建立可分別控制 context horizon 與模型容量的 hierarchical n-gram 語言模型，研究合成語料複雜度對 µP hyperparameter transfer 和 fine-tuning 的影響，並檢驗 topology routing 的稀疏性及模型結構壓縮的可行性。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>
