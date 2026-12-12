@@ -2,47 +2,59 @@
   &quot;id&quot;: &quot;2602.23759&quot;,
   &quot;title&quot;: &quot;Learning Accurate Segmentation Purely from Self-Supervision&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2602.23759&quot;,
-  &quot;status&quot;: &quot;待規則裁定&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
   &quot;source_note&quot;: &quot;&quot;,
   &quot;review&quot;: {
     &quot;id&quot;: &quot;2602.23759&quot;,
-    &quot;status&quot;: &quot;rule_pending&quot;,
-    &quot;component&quot;: &quot;DINOv3 patch-feature affinity + NCut 初始分割、Iterative Patch Optimization 相似度重標，以及以 pseudo-label 訓練輕量 segmentation head 的流程；無監督 saliency detection 與 camouflaged object detection 的評測。&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;Selfment 的 DINOv3 patch-feature affinity graph、NCut 初始分割、IPO 相似度重標、以 pseudo-label 訓練輕量 segmentation head 的流程，以及無監督 saliency detection 與零樣本 camouflaged object detection 評測。&quot;,
     &quot;components&quot;: [
       {
-        &quot;input&quot;: &quot;凍結 DINOv3-7B 的 patch features（訓練時預先快取）。&quot;,
-        &quot;output&quot;: &quot;NCut＋IPO 產生的 patch-level 前景 pseudo-label，以及訓練後 head 的 saliency map。&quot;,
-        &quot;model&quot;: &quot;影像模態；DINOv3-7B backbone 凍結，只訓練 0.54M 參數的 segmentation head。&quot;,
-        &quot;timing&quot;: &quot;訓練前離線產生 pseudo-label，再訓練 head 3 epochs；推論不需後處理。&quot;,
-        &quot;verified&quot;: &quot;§3.1–3.3、§4.1、表 3（L117–L124、L178–L210、L254–L258、L427–L435）。&quot;,
-        &quot;missing&quot;: &quot;readout 是否合格待規則裁定。&quot;
+        &quot;input&quot;: &quot;現成凍結 DINOv3-7B 提取的 patch features，以及由 patch 間內積相似度建立的 affinity graph，門檻 τ = 0.2。&quot;,
+        &quot;output&quot;: &quot;NCut 產生初始前景與背景分割，IPO 反覆更新兩群 centroid 與 patch 標籤，產生 patch-level pseudo-label。&quot;,
+        &quot;model&quot;: &quot;影像模態，DINOv3-7B 作為固定特徵抽取器，另以 NCut 與 IPO 處理特徵。&quot;,
+        &quot;timing&quot;: &quot;訓練 segmentation head 前產生監督遮罩。IPO 固定執行 20 次迭代。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1–3.2、圖 2、§4.4、表 3–4（L117–159、L165–198、L394–403、L427–431、L478–497）。ECSSD 上，表 4 的初始分割 Fmax 分別為 &lt;CLS&gt; 29.2%、K-Means 59.2%、NCut 74.7%。表 3 加入 IPO 後，Fmax 從 74.7% 提升至 79.5%，IoU 從 63.9% 提升至 73.2%，pixel accuracy 從 86.2% 提升至 87.8%。&quot;,
+        &quot;missing&quot;: &quot;依個案 #154、G05 與 R16，現成凍結 encoder 的特徵分群不構成合格 interpretability readout。IPO 重算的是分群中心與標籤，未更新 backbone。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;快取的 DINOv3-7B patch features 與 IPO 產生的前景、背景 pseudo-label。&quot;,
+        &quot;output&quot;: &quot;以 BCE、soft Dice 與 contrastive similarity loss 訓練的 segmentation head，以及其預測的 saliency map。&quot;,
+        &quot;model&quot;: &quot;影像模態，凍結 DINOv3-7B，另接兩層 projection head 與 binary classifier，合計 0.54M 個可訓練參數。&quot;,
+        &quot;timing&quot;: &quot;主實驗使用 DUTS 訓練集隨機抽取的 1,000 張影像，以 768×768 解析度預先提取並快取特徵，再以 Adam 訓練 head 3 epochs。表 3 消融實驗另使用 500 張 DUTS 影像。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.3、§4.1、§4.4–4.5、表 3（L199–216、L239–258、L394–406、L427–435、L463–477、L524–530）。式 (13) 的 contrastive、Dice、BCE 權重依序為 0.1、1.0、1.0。ECSSD 上，僅使用 IPO 的 Fmax 為 79.5%，加入 BCE 訓練後為 88.3%，分別額外加入 Dice 或 contrastive loss 均為 88.9%，三項 loss 合用為 89.1%，此時 IoU 為 81.5%、pixel accuracy 為 94.8%。&quot;,
+        &quot;missing&quot;: &quot;已驗證 pseudo-label 監督下游 head 的訓練效果。依個案裁定，固定特徵抽取器產生的訓練標籤不具合格讀數資格。新增 head 使用常規任務訓練目標，未提供另一項獨立的合格讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;ECSSD、DUTS、HKUIS、PASCAL-S 的影像，以及 CHAMELEON、CAMO、COD10K、NC4K 的偽裝物件影像。&quot;,
+        &quot;output&quot;: &quot;無監督 saliency detection 的 Fmax、IoU、pixel accuracy，以及零樣本 camouflaged object detection 的 Sm、Fωβ、Eξ、MAE。&quot;,
+        &quot;model&quot;: &quot;Selfment 與既有無監督分割方法，camouflaged object detection 另含全監督與半監督對照。&quot;,
+        &quot;timing&quot;: &quot;完成 head 訓練後進行推論與跨資料集評測。camouflaged object detection 未另做任務微調或後處理。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.2–4.3、表 1–2（L220–238、L265–284、L286–308、L382–389）。表 1 在 768×768 下，依 ECSSD、DUTS、HKUIS、PASCAL-S 順序，Selfment 的 Fmax 為 95.3%、85.1%、93.9%、91.5%，同解析度 SelfMask 為 91.9%、79.4%、89.8%、86.0%。Selfment 在 1280×1280 下分別為 95.9%、86.4%、94.4%、91.7%。表 2 在 CAMO 上，Selfment 的 Sm 為 0.869，UCOD-DPL 為 0.793，差值為 0.076。COD10K 上 Selfment 的 Fωβ 為 0.754，低於 UCOD-DPL 的 0.763。&quot;,
+        &quot;missing&quot;: &quot;已有實際分割輸出與基線比較。不同推論解析度及零樣本轉移均沿用相同的下游訓練流程，未提供合格讀數驅動的獨立介入。&quot;
       }
     ],
-    &quot;gap&quot;: &quot;readout 資格取決於規則裁定：凍結現成 backbone 的特徵相似度用作同一分割系統新 head 的 pseudo-label，是否算同系統 interpretability readout。&quot;,
+    &quot;gap&quot;: &quot;缺少合格的 interpretability readout。NCut 與 IPO 使用直接取用的現成凍結 encoder 特徵產生下游訓練標籤。新 head 的訓練與分割效果已有量化證據，但未形成由合格讀數驅動的模型控制迴路。&quot;,
     &quot;missing&quot;: [
-      &quot;R&quot;,
-      &quot;scope&quot;
+      &quot;R&quot;
     ],
     &quot;mapping&quot;: [
       {
         &quot;target&quot;: &quot;R1/read.10&quot;,
-        &quot;label_zh&quot;: &quot;模型內部統計量&quot;,
-        &quot;relation&quot;: &quot;操作相符，資格待裁定&quot;,
-        &quot;reason&quot;: &quot;式 (1) 與式 (7) 使用 backbone patch features 的內積相似度，屬激活相似度；backbone 是直接取用的現成 DINOv3。&quot;
+        &quot;relation&quot;: &quot;計算形式相近，讀數資格不符&quot;,
+        &quot;reason&quot;: &quot;§3.1 式 (1) 與 §3.2 式 (7) 使用 patch features 的內積相似度。依個案 #154、G05 與 R16，直接取用現成凍結 DINOv3 特徵進行分群並產生下游 pseudo-label，不列為合格 read.10。&quot;
       },
       {
         &quot;target&quot;: &quot;pi1/becomes objective&quot;,
-        &quot;label_zh&quot;: &quot;納入訓練目標&quot;,
         &quot;relation&quot;: &quot;操作相符&quot;,
-        &quot;reason&quot;: &quot;§3.3 將 IPO 所得 pseudo-label 作為 head 的 BCE、Dice 與 contrastive loss 目標。&quot;
+        &quot;reason&quot;: &quot;§3.3 以 IPO 產生的 pseudo-label 決定 BCE、Dice 的監督目標及 contrastive loss 的正樣本配對。訓練目標的形式相符，但其訊號來源不符合正式讀數條件。&quot;
       },
       {
         &quot;target&quot;: &quot;M2/loss term&quot;,
-        &quot;label_zh&quot;: &quot;損失項&quot;,
-        &quot;relation&quot;: &quot;操作相符&quot;,
-        &quot;reason&quot;: &quot;介入作用在 segmentation head 的訓練損失。&quot;
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;式 (10)–(13) 將分群結果用於 segmentation head 的訓練損失。§4.5 確認僅最佳化新 head，backbone 維持凍結。&quot;
       }
     ],
     &quot;roles&quot;: [
@@ -56,6 +68,11 @@
     &quot;evidence&quot;: [
       {
         &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Learning Accurate Segmentation Purely from&quot;
+      },
+      {
+        &quot;line_start&quot;: 4,
         &quot;line_end&quot;: 4,
         &quot;quote&quot;: &quot;Self-Supervision&quot;
       },
@@ -75,9 +92,24 @@
         &quot;quote&quot;: &quot;isasimilaritythresholdsetto 0.2&quot;
       },
       {
+        &quot;line_start&quot;: 139,
+        &quot;line_end&quot;: 139,
+        &quot;quote&quot;: &quot;split using the second-smallest eigenvector of the NCut.&quot;
+      },
+      {
         &quot;line_start&quot;: 178,
-        &quot;line_end&quot;: 179,
+        &quot;line_end&quot;: 178,
         &quot;quote&quot;: &quot;we update the label of every patch according to its relative similarity to the current cluster&quot;
+      },
+      {
+        &quot;line_start&quot;: 185,
+        &quot;line_end&quot;: 185,
+        &quot;quote&quot;: &quot;After relabeling, the new cluster means are recomputed as:&quot;
+      },
+      {
+        &quot;line_start&quot;: 193,
+        &quot;line_end&quot;: 193,
+        &quot;quote&quot;: &quot;The process is repeated for a fixed number of iterations T = 20.&quot;
       },
       {
         &quot;line_start&quot;: 209,
@@ -85,14 +117,49 @@
         &quot;quote&quot;: &quot;For each image, we obtain patch-level pseudo-labels&quot;
       },
       {
+        &quot;line_start&quot;: 248,
+        &quot;line_end&quot;: 248,
+        &quot;quote&quot;: &quot;Ltotal =λconLcon +λDiceLDice +λBCELBCE, (13)&quot;
+      },
+      {
         &quot;line_start&quot;: 254,
         &quot;line_end&quot;: 254,
         &quot;quote&quot;: &quot;All experiments are implemented with DINOv3-7B and kept frozen during training.&quot;
       },
       {
+        &quot;line_start&quot;: 258,
+        &quot;line_end&quot;: 258,
+        &quot;quote&quot;: &quot;patch features before head training and load these cached features from fast storage during each epoch.&quot;
+      },
+      {
+        &quot;line_start&quot;: 526,
+        &quot;line_end&quot;: 526,
+        &quot;quote&quot;: &quot;The backbone remains frozen throughout training, and only the lightweight&quot;
+      },
+      {
+        &quot;line_start&quot;: 527,
+        &quot;line_end&quot;: 527,
+        &quot;quote&quot;: &quot;segmentation head described in Sec. 3.3 is optimized. This head contains merely 0.54M trainable parameters&quot;
+      },
+      {
+        &quot;line_start&quot;: 398,
+        &quot;line_end&quot;: 398,
+        &quot;quote&quot;: &quot;we use a subset of 500 images sampled&quot;
+      },
+      {
+        &quot;line_start&quot;: 429,
+        &quot;line_end&quot;: 429,
+        &quot;quote&quot;: &quot;Configuration BCE Dice Con. Fmax IoU Acc&quot;
+      },
+      {
         &quot;line_start&quot;: 430,
-        &quot;line_end&quot;: 432,
+        &quot;line_end&quot;: 430,
         &quot;quote&quot;: &quot;NCut (baseline) 74.7 63.9 86.2&quot;
+      },
+      {
+        &quot;line_start&quot;: 431,
+        &quot;line_end&quot;: 431,
+        &quot;quote&quot;: &quot;+ IPO 79.5 73.2 87.8&quot;
       },
       {
         &quot;line_start&quot;: 432,
@@ -100,16 +167,61 @@
         &quot;quote&quot;: &quot;Self-supervised training ✓ 88.3 80.4 94.4&quot;
       },
       {
+        &quot;line_start&quot;: 433,
+        &quot;line_end&quot;: 433,
+        &quot;quote&quot;: &quot;+ Dice loss ✓ ✓ 88.9 81.3 94.7&quot;
+      },
+      {
+        &quot;line_start&quot;: 434,
+        &quot;line_end&quot;: 434,
+        &quot;quote&quot;: &quot;+ Contrastive loss ✓ ✓ 88.9 81.4 94.7&quot;
+      },
+      {
         &quot;line_start&quot;: 435,
         &quot;line_end&quot;: 435,
         &quot;quote&quot;: &quot;+ Dice &amp; Contrastive loss ✓ ✓ ✓ 89.1 81.5 94.8&quot;
+      },
+      {
+        &quot;line_start&quot;: 233,
+        &quot;line_end&quot;: 233,
+        &quot;quote&quot;: &quot;SelfMask-768× 768 [38] 91.9 77.2 93.9 79.4 62.4 92.4 89.8 74.4 94.7 86.0 61.8 85.5&quot;
+      },
+      {
+        &quot;line_start&quot;: 237,
+        &quot;line_end&quot;: 237,
+        &quot;quote&quot;: &quot;Selfment (Ours)-768× 768 95.3 82.4 95.2 85.1 66.6 91.8 93.9 80.0 95.8 91.5 71.2 88.8&quot;
+      },
+      {
+        &quot;line_start&quot;: 238,
+        &quot;line_end&quot;: 238,
+        &quot;quote&quot;: &quot;Selfment (Ours)-1280× 1280 95.9 84.3 95.8 86.4 68.4 92.3 94.4 81.6 96.1 91.7 71.6 88.8&quot;
+      },
+      {
+        &quot;line_start&quot;: 283,
+        &quot;line_end&quot;: 283,
+        &quot;quote&quot;: &quot;UCOD-DPL [48] .864 .825 .931 .031 .793 .747 .862 .077 .834 .763 .916 .031 .850 .818 .923 .043&quot;
+      },
+      {
+        &quot;line_start&quot;: 284,
+        &quot;line_end&quot;: 284,
+        &quot;quote&quot;: &quot;Selfment (Ours) .910 .843 .944 .025 .869 .792 .894 .060 .873 .754 .900 .033 .902 .836 .931 .033&quot;
+      },
+      {
+        &quot;line_start&quot;: 386,
+        &quot;line_end&quot;: 386,
+        &quot;quote&quot;: &quot;Without any&quot;
+      },
+      {
+        &quot;line_start&quot;: 387,
+        &quot;line_end&quot;: 387,
+        &quot;quote&quot;: &quot;task-specific fine-tuning or post-processing, Selfment accurately detects camouflaged objects and produces&quot;
       }
     ],
-    &quot;reason&quot;: &quot;書目題名與正文首頁一致，首頁標示 arXiv:2602.23759v1（2026-02-27），符合年份門檻。Selfment 以凍結的 DINOv3-7B backbone patch features 建 affinity graph（內積相似度，門檻 τ=0.2），以 NCut 取初始 bipartition，再以 Iterative Patch Optimization 依 patch 與前景／背景 centroid 的相似度反覆重標，得到 patch-level pseudo-label，用來訓練接在同一凍結 backbone 上的輕量 segmentation head（BCE、Dice、contrastive loss）。表 3 顯示由 NCut 74.7 Fmax、加 IPO 79.5，到 self-supervised training 88.3、全部 loss 89.1。若把 backbone 激活相似度視為 read.10，且把 head 與 backbone 視為同一系統，可形成 R=read.10、π=becomes objective、U=training、M2=loss term 的 loop。但這項讀數是表徵分群產生 pseudo-label 的常規無監督分割流程，backbone 屬未經作者訓練、直接取用的現成模型，而被訓練的是另接的新 head。現行條文未明定這種情形屬同系統讀數，還是第九批 R16 所述把現成外部 encoder 輸出當 pseudo-label 的 criterion-1 排除，因此列待規則裁定。&quot;,
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。arXiv:2602.23759v1 首次公開於 2026-02-27，符合年份門檻，所附原文未確認正式出版資訊。Selfment 直接取用現成 DINOv3-7B 的 patch features，透過 NCut 與 Iterative Patch Optimization（IPO）產生 pseudo-label，再訓練新接的 segmentation head。§4.1 與 §4.5 確認 backbone 全程凍結，訓練前已快取其特徵，僅最佳化具有 0.54M 個可訓練參數的 head。依個案 #154、G05、G06 與 R16，此流程屬常規無監督視覺分割與下游表徵訓練，現成 encoder 的特徵相似度及其衍生 pseudo-label 不具合格 interpretability readout 資格，故記 criterion-1。IPO 的反覆分群亦未改變 backbone。表 3 已驗證分割表現改善，相關分群、訓練與評測元件具有重用價值，保留為候選。&quot;,
     &quot;source_url&quot;: &quot;https://arxiv.org/abs/2602.23759v1&quot;,
     &quot;source_sha256&quot;: &quot;2ea8b15af505e913b1ba616e1224115249d5c5bdc570b371bb1e959a67ea027b&quot;,
     &quot;source_version&quot;: &quot;https://arxiv.org/abs/2602.23759v1&quot;,
-    &quot;research_purpose&quot;: &quot;在沒有人工標註、現成分割模型與後處理的條件下，以自監督特徵產生前景分割，並評估無監督 saliency detection 與零樣本 camouflaged object detection 表現。&quot;,
+    &quot;research_purpose&quot;: &quot;在不使用人工標註、現成分割模型及後處理的條件下，利用自監督視覺表徵產生前景分割，改善無監督 saliency detection，並評估模型對 camouflaged object detection 的零樣本泛化能力。&quot;,
     &quot;proposals&quot;: []
   }
 }</pre></main></html>
