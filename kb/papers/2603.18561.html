@@ -2,28 +2,80 @@
   &quot;id&quot;: &quot;2603.18561&quot;,
   &quot;title&quot;: &quot;CausalVAD: De-confounding End-to-End Autonomous Driving via Causal Intervention&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2603.18561&quot;,
-  &quot;status&quot;: &quot;待規則裁定&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
   &quot;source_note&quot;: &quot;&quot;,
   &quot;review&quot;: {
     &quot;id&quot;: &quot;2603.18561&quot;,
-    &quot;status&quot;: &quot;rule_pending&quot;,
-    &quot;component&quot;: &quot;SCIS：以預訓練 VAD 的 query embedding 分群建立凍結 confounder dictionary，經 PDM（調整分類 logits）與 IDM（cross-attention 減去 confounder 成分）插入端到端駕駛模型；nuScenes、NAVSIM、Bench2Drive 評測與 ego status 雜訊測試。&quot;,
-    &quot;gap&quot;: &quot;讀數（激活群中心）與受影響模型、結果均可定位；缺少依讀數值作決定的 controller 證據，也缺以非讀數 dictionary 為對照的消融，無法確認改善來自讀數本身。&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;SCIS 以預訓練 VAD 的 Object、Map、Agent query embedding 建立凍結的 confounder dictionary。PDM 調整感知分類 logits，IDM 修正預測與規劃階段的 query 表徵。另提供 nuScenes、NAVSIM、Bench2Drive 評測、模組消融及穩健性測試。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;預訓練 VAD 在完整訓練集產生的 Object、Map、Agent query embedding。&quot;,
+        &quot;output&quot;: &quot;三組以 K-means++ 群中心構成的 confounder dictionary，主要設定的 prototype 數量分別為 10、3、6。&quot;,
+        &quot;model&quot;: &quot;預訓練 VAD 與使用其離線統計結果的 CausalVAD，屬多視角影像輸入的自動駕駛模型。&quot;,
+        &quot;timing&quot;: &quot;第一階段離線執行一次，第二階段將 dictionary 作為凍結常數載入。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §3.3.1、§3.4、§4.1.2、附錄 C 演算法 1（L427–441、L477–492、L531–532、L1222–1239、L1266–1269）。表 6（L649–654）中，prototype 數量為（5, 2, 3）、（10, 3, 6）、（20, 5, 10）時，平均 L2 分別為 0.58、0.54、0.56 m，平均碰撞率分別為 0.15%、0.11%、0.13%。表 7（L655–659）中，K-means、K-medoids、K-means++ 的平均 L2 分別為 0.53、0.54、0.54 m，平均碰撞率分別為 0.12%、0.12%、0.11%。&quot;,
+        &quot;missing&quot;: &quot;群中心統計符合 read.10 的元件定義，但僅作為靜態架構常數。作者明確凍結 dictionary，未報告依群中心數值另行決定介入的 controller，也未提供隨機或非讀數來源的 dictionary 對照。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Object、Map query、對應的凍結 prototype dictionary，以及感知分類器的 logits。&quot;,
+        &quot;output&quot;: &quot;PDM 產生經偏差修正的 Object 與 Map 分類 logits。&quot;,
+        &quot;model&quot;: &quot;CausalVAD 感知階段的 Detection Decoder 與 Mapping Decoder 分類路徑。&quot;,
+        &quot;timing&quot;: &quot;第二階段端到端訓練及模型前向計算中的感知階段。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §3.3.2、圖 2、附錄 B.1 式（9）–（11）、附錄 C 演算法 1（L265–268、L449–460、L1153–1184、L1244–1248）。§4.3.1 與表 5（L643–648、L681–687）確認 ID-2 為單獨加入 PDM，nuScenes 平均 L2 從 ID-1 的 0.74 m 降至 0.63 m，平均碰撞率從 0.44% 降至 0.26%，兩者均為 5.6 FPS。&quot;,
+        &quot;missing&quot;: &quot;PDM 的 prototype projection 與類別修正強度由模型共同學得。單獨加入模組的效果已量測，仍缺獨立讀數驅動的控制決策及 dictionary 來源對照。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;預測與規劃階段的 Object、Map、Agent query，以及相應的凍結 confounder dictionary。&quot;,
+        &quot;output&quot;: &quot;IDM 產生修正後的 query 表徵，供 Motion Decoder 與 Planning Decoder 使用。&quot;,
+        &quot;model&quot;: &quot;CausalVAD 預測與規劃階段的 interaction block 輸入，包含 multi-head cross-attention 與可學習的 gating unit。&quot;,
+        &quot;timing&quot;: &quot;第二階段端到端訓練及模型前向計算中，在各下游 interaction 開始前運作。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §3.3.2 式（3）–（4）、附錄 B.2 式（12）–（14）、附錄 C 演算法 1（L461–476、L1185–1215、L1249–1264）。§4.3.1 與表 5（L643–648、L681–687、L716–718）確認 ID-3 為單獨加入 IDM，平均 L2 為 0.57 m、平均碰撞率為 0.19%、速度為 5.4 FPS。ID-4 同時加入 PDM 與 IDM 時分別為 0.54 m、0.11%、5.4 FPS，未加入兩模組的 ID-1 分別為 0.74 m、0.44%、5.6 FPS。&quot;,
+        &quot;missing&quot;: &quot;IDM 的 gate 由原始表徵與學得的情境成分共同輸入 MLP 計算，沿用原始任務 loss 訓練。未見獨立的性質監督、讀數選擇規則，或隔離固定讀數決策作用的實驗。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;nuScenes 驗證集的規劃案例、直行與轉彎情境，以及 NAVSIM、Bench2Drive 的模擬評測案例。&quot;,
+        &quot;output&quot;: &quot;軌跡平均 L2、平均碰撞率、FPS、NAVSIM 的 PDMS、Bench2Drive 的 DS 與 SR。&quot;,
+        &quot;model&quot;: &quot;完整 CausalVAD、重現的 VAD-tiny 與 VAD，以及其他規劃模型基線。&quot;,
+        &quot;timing&quot;: &quot;模型訓練完成後進行 open-loop、非反應式模擬與 closed-loop 模擬評測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §4.1.1–4.2.2、表 1、表 2、表 4（L503–522、L544–565、L606–617、L664–679）。nuScenes 表 1 中，CausalVAD 與重現的 VAD-tiny 平均 L2 分別為 0.54、0.74 m，平均碰撞率為 0.11%、0.44%，速度為 5.4、5.6 FPS。表 2 轉彎情境的平均 L2 分別為 0.69、1.07 m。表 4 中，兩者 NAVSIM PDMS 分別為 87.2、80.5，Bench2Drive DS 為 49.83、42.73，SR 為 19.42%、14.18%。表 1 另列 ORION 平均 L2 為 0.34 m，故正文宣稱 CausalVAD 在所有方法中平均 L2 最低與表列數值不一致。&quot;,
+        &quot;missing&quot;: &quot;這些結果驗證整體模型的任務表現。Bench2Drive 的 closed-loop 評測本身未建立獨立 interpretability readout 驅動的控制流程，無法據此認定正式 L2 loop。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;ego status 與中間情境表徵的穩健性測試資料，以及 SparseDrive、SparseDrive-I 的跨架構評測設定。&quot;,
+        &quot;output&quot;: &quot;擾動條件下的規劃誤差、碰撞率、跨環境表現及 SCIS 跨架構比較結果。&quot;,
+        &quot;model&quot;: &quot;CausalVAD、VAD-tiny、SparseDrive 與 SparseDrive-I。&quot;,
+        &quot;timing&quot;: &quot;主要模型訓練完成後進行穩健性評測，另於附錄比較 SCIS 的跨架構適用性。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §4.2.2 表 3（L590–605、L631–640、L660–663）報告 ego-velocity 缺失時，CausalVAD 與 VAD-tiny 的平均 L2 分別為 4.80、6.94 m，平均碰撞率為 1.20%、4.02%。附錄 D.4（L1369–1376）另稱重現的 VAD-tiny 未使用 ego-status 輸入，與表 3 的測試描述存在差異。附錄 D.5–D.6、表 10–12（L1320–1354、L1386–1404、L1436–1448）提供中間表徵擾動、跨環境及跨架構結果。表 12 中，SparseDrive 加入 SCIS 後平均 L2 從 0.58 降至 0.53 m，平均碰撞率從 0.08% 降至 0.06%。SparseDrive-I 的相應變化為 0.62 至 0.55 m、0.10% 至 0.07%。&quot;,
+        &quot;missing&quot;: &quot;擾動實驗用於評估既有模型的穩健性，未將擾動響應轉為後續控制決策。跨架構結果只見於附錄，亦未提供獨立讀數決策或 dictionary 來源對照。ego-status 輸入設定的文字差異限制了該項結果的歸因。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;群中心可對照 read.10，模型作用位置與任務效果均有原文證據。群中心直接作為凍結的架構常數，缺少依讀數值獨立決定介入對象、時機或強度的 controller。現有消融也未隔離 dictionary 來源對任務效果的貢獻。&quot;,
     &quot;missing&quot;: [
       &quot;pi&quot;
     ],
     &quot;mapping&quot;: [
       {
         &quot;target&quot;: &quot;R1/read.10&quot;,
-        &quot;relation&quot;: &quot;操作相符&quot;,
-        &quot;reason&quot;: &quot;§3.3.1 對預訓練 VAD 的 query embedding 做 K-means++，以群中心為原型，屬對內部激活的統計；非模型結構內建的概念，故不對照 read.13。&quot;
+        &quot;relation&quot;: &quot;元件相符&quot;,
+        &quot;reason&quot;: &quot;§3.3.1 與 §3.4 對預訓練 VAD 的三類 query embedding 分別進行無監督 K-means++ 分群，取各群 centroid 作為 prototype，符合內部激活統計的定義。群中心在後續訓練中固定，依個案裁定不構成獨立控制決策。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/initialization&quot;,
+        &quot;relation&quot;: &quot;用途相近&quot;,
+        &quot;reason&quot;: &quot;附錄 C 演算法 1 在初始化 CausalVAD 時載入三組 dictionary 作為常數。這是靜態架構常數初始化，未另依讀數決定可訓練參數的初始化方式，不成立正式 mech.03。&quot;
       },
       {
         &quot;target&quot;: &quot;M2/attention&quot;,
         &quot;relation&quot;: &quot;用途相近&quot;,
-        &quot;reason&quot;: &quot;IDM 以 cross-attention 讀取 dictionary 估計 confounder 成分並自 query 中減去，但寫入方式由端到端學得的模組決定，非由讀數直接改寫注意力。&quot;
+        &quot;reason&quot;: &quot;附錄 B.2 的 IDM 透過 multi-head cross-attention 使用 dictionary 估計情境成分。實際修正位置是後續 interaction block 的輸入 query，未以獨立讀數直接改寫 attention 權重。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/add / subtract vector&quot;,
+        &quot;relation&quot;: &quot;運算形式相符&quot;,
+        &quot;reason&quot;: &quot;附錄 B.1–B.2 的式（11）、（14）分別從分類 logits 與中間 query 減去估計的偏差成分。減去的內容及強度由端到端學得的架構元件產生，缺少符合正式收錄條件的獨立讀數決策。&quot;
       }
     ],
     &quot;roles&quot;: [
@@ -39,46 +91,201 @@
         &quot;quote&quot;: &quot;CausalVAD: De-confounding End-to-End Autonomous Driving&quot;
       },
       {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;via Causal Intervention&quot;
+      },
+      {
         &quot;line_start&quot;: 82,
         &quot;line_end&quot;: 82,
         &quot;quote&quot;: &quot;arXiv:2603.18561v2  [cs.CV]  10 Apr 2026&quot;
       },
       {
         &quot;line_start&quot;: 432,
+        &quot;line_end&quot;: 432,
+        &quot;quote&quot;: &quot;We use a pre-trained VAD model&quot;
+      },
+      {
+        &quot;line_start&quot;: 433,
+        &quot;line_end&quot;: 433,
+        &quot;quote&quot;: &quot;to perform a single forward pass over the entire training set,&quot;
+      },
+      {
+        &quot;line_start&quot;: 435,
         &quot;line_end&quot;: 435,
-        &quot;quote&quot;: &quot;collecting the sparse representations, i.e., the embeddings&quot;
+        &quot;quote&quot;: &quot;of Object queries O, Map queries M, and Agent queries A.&quot;
       },
       {
         &quot;line_start&quot;: 438,
-        &quot;line_end&quot;: 439,
+        &quot;line_end&quot;: 438,
         &quot;quote&quot;: &quot;The centroid of each cluster is treated as&quot;
       },
       {
-        &quot;line_start&quot;: 484,
-        &quot;line_end&quot;: 487,
-        &quot;quote&quot;: &quot;train the entire CausalVAD network&quot;
+        &quot;line_start&quot;: 482,
+        &quot;line_end&quot;: 482,
+        &quot;quote&quot;: &quot;embeddings, followed by K-means++ clustering to obtain&quot;
       },
       {
-        &quot;line_start&quot;: 1266,
+        &quot;line_start&quot;: 484,
+        &quot;line_end&quot;: 484,
+        &quot;quote&quot;: &quot;Afterwards, we insert the PDM and IDM&quot;
+      },
+      {
+        &quot;line_start&quot;: 486,
+        &quot;line_end&quot;: 486,
+        &quot;quote&quot;: &quot;base architecture and train the entire CausalVAD network&quot;
+      },
+      {
+        &quot;line_start&quot;: 487,
+        &quot;line_end&quot;: 487,
+        &quot;quote&quot;: &quot;end-to-end from scratch.&quot;
+      },
+      {
+        &quot;line_start&quot;: 491,
+        &quot;line_end&quot;: 491,
+        &quot;quote&quot;: &quot;identical to that of the original VAD.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1178,
+        &quot;line_end&quot;: 1178,
+        &quot;quote&quot;: &quot;is defined as a learnable parameter vec-&quot;
+      },
+      {
+        &quot;line_start&quot;: 1195,
+        &quot;line_end&quot;: 1195,
+        &quot;quote&quot;: &quot;Cspur = MHCA(Q = Sin, K = Z, V = Z) (12)&quot;
+      },
+      {
+        &quot;line_start&quot;: 1208,
+        &quot;line_end&quot;: 1208,
+        &quot;quote&quot;: &quot;This learnable gating unit dynamically adjusts the inter-&quot;
+      },
+      {
+        &quot;line_start&quot;: 1212,
+        &quot;line_end&quot;: 1212,
+        &quot;quote&quot;: &quot;Sclean = Sin − G ⊗ Cspur (14)&quot;
+      },
+      {
+        &quot;line_start&quot;: 1238,
+        &quot;line_end&quot;: 1238,
+        &quot;quote&quot;: &quot;Initialize θ for CausalVAD. Load Z = {Zo, Zm, Za}&quot;
+      },
+      {
+        &quot;line_start&quot;: 1239,
+        &quot;line_end&quot;: 1239,
+        &quot;quote&quot;: &quot;as constants.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1267,
         &quot;line_end&quot;: 1267,
         &quot;quote&quot;: &quot;an offline, frozen confounder dictionary during the second&quot;
       },
       {
+        &quot;line_start&quot;: 544,
+        &quot;line_end&quot;: 544,
+        &quot;quote&quot;: &quot;Table 1. Open-loop planning performance on nuScenes.&quot;
+      },
+      {
+        &quot;line_start&quot;: 547,
+        &quot;line_end&quot;: 547,
+        &quot;quote&quot;: &quot;VAD-tiny § 0.44 0.72 1.06 0.74 0.31 0.48 0.52 0.44 5.6&quot;
+      },
+      {
+        &quot;line_start&quot;: 558,
+        &quot;line_end&quot;: 558,
+        &quot;quote&quot;: &quot;Ours 0.27 0.52 0.82 0.54 0.02 0.09 0.22 0.11 5.4&quot;
+      },
+      {
+        &quot;line_start&quot;: 607,
+        &quot;line_end&quot;: 607,
+        &quot;quote&quot;: &quot;Method NAVSIM Bench2Drive PDMS ↑ DS ↑ SR(%) ↑&quot;
+      },
+      {
+        &quot;line_start&quot;: 609,
+        &quot;line_end&quot;: 609,
+        &quot;quote&quot;: &quot;VAD-tiny § 80.5 42.73 14.18&quot;
+      },
+      {
+        &quot;line_start&quot;: 616,
+        &quot;line_end&quot;: 616,
+        &quot;quote&quot;: &quot;Ours 87.2 49.83 19.42&quot;
+      },
+      {
         &quot;line_start&quot;: 643,
-        &quot;line_end&quot;: 648,
+        &quot;line_end&quot;: 643,
         &quot;quote&quot;: &quot;Table 5. Ablation study of SCIS components.&quot;
       },
       {
+        &quot;line_start&quot;: 645,
+        &quot;line_end&quot;: 645,
+        &quot;quote&quot;: &quot;1 0.44 0.72 1.06 0.74 0.31 0.48 0.52 0.44 5.6&quot;
+      },
+      {
+        &quot;line_start&quot;: 646,
+        &quot;line_end&quot;: 646,
+        &quot;quote&quot;: &quot;2 ✓ 0.35 0.61 0.93 0.63 0.15 0.28 0.35 0.26 5.6&quot;
+      },
+      {
+        &quot;line_start&quot;: 647,
+        &quot;line_end&quot;: 647,
+        &quot;quote&quot;: &quot;3 ✓ 0.31 0.55 0.86 0.57 0.11 0.18 0.29 0.19 5.4&quot;
+      },
+      {
+        &quot;line_start&quot;: 648,
+        &quot;line_end&quot;: 648,
+        &quot;quote&quot;: &quot;4 ✓ ✓ 0.27 0.52 0.82 0.54 0.02 0.09 0.22 0.11 5.4&quot;
+      },
+      {
+        &quot;line_start&quot;: 684,
+        &quot;line_end&quot;: 684,
+        &quot;quote&quot;: &quot;Adding either the PDM (ID-2)&quot;
+      },
+      {
+        &quot;line_start&quot;: 685,
+        &quot;line_end&quot;: 685,
+        &quot;quote&quot;: &quot;or the IDM (ID-3) alone brings significant improvements,&quot;
+      },
+      {
+        &quot;line_start&quot;: 649,
+        &quot;line_end&quot;: 649,
+        &quot;quote&quot;: &quot;Table 6. Selection of the hyperparameters (ko, km, ka).&quot;
+      },
+      {
         &quot;line_start&quot;: 655,
-        &quot;line_end&quot;: 659,
+        &quot;line_end&quot;: 655,
         &quot;quote&quot;: &quot;Table 7. Comparison of different clustering algorithms.&quot;
+      },
+      {
+        &quot;line_start&quot;: 657,
+        &quot;line_end&quot;: 657,
+        &quot;quote&quot;: &quot;K-means 0.26 0.51 0.83 0.53 0.04 0.10 0.24 0.12&quot;
+      },
+      {
+        &quot;line_start&quot;: 658,
+        &quot;line_end&quot;: 658,
+        &quot;quote&quot;: &quot;K-medoids 0.27 0.53 0.82 0.54 0.03 0.11 0.21 0.12&quot;
+      },
+      {
+        &quot;line_start&quot;: 659,
+        &quot;line_end&quot;: 659,
+        &quot;quote&quot;: &quot;K-means++ 0.27 0.52 0.82 0.54 0.02 0.09 0.22 0.11&quot;
+      },
+      {
+        &quot;line_start&quot;: 1073,
+        &quot;line_end&quot;: 1073,
+        &quot;quote&quot;: &quot;mulation should be interpreted as a tractable approxima-&quot;
+      },
+      {
+        &quot;line_start&quot;: 1075,
+        &quot;line_end&quot;: 1075,
+        &quot;quote&quot;: &quot;ematical proof of causal identifiability.&quot;
       }
     ],
-    &quot;reason&quot;: &quot;書目題名與正文首頁一致，首頁標示 arXiv:2603.18561v2（2026-04-10），首次公開於 2026 年，符合年份門檻。§3.3.1 與 §3.4 先以預訓練 VAD 對整個訓練集做一次前向，收集 Object、Map、Agent queries 的 embedding，再以 K-means++ 分群，取各群 centroid 作為 confounder dictionary；之後把 PDM、IDM 模組連同凍結的 dictionary 插入 VAD 架構，從頭端到端訓練（附錄 C）。讀數（預訓練參考模型激活的群中心，可對照 read.10）於被改動模型訓練前離線算好，依收錄條件第 1 條屬同系統參考變體的讀數。表 5 消融顯示加入 PDM 與 IDM 後 L2 與碰撞率下降。待裁定處：群中心直接成為新模型凍結的架構常數，經可學習的 cross-attention 與 λ 使用，沒有依讀數值決定是否或如何介入；表 5 與表 7 只比較有無模組及不同分群演算法，未比較隨機或非讀數來源的 dictionary。此設定是否算讀數驅動的介入（π 與 U），規則未明定，交使用者裁定。&quot;,
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。書目所載首次公開年為 2026，正文首頁確認版本為 arXiv:2603.18561v2（2026-04-10），符合年份門檻，所附原文未確認正式出版資訊。依個案裁定 #179 與 G06、G07，列為 candidate，排除理由為靜態架構常數初始化。§3.3.1、§3.4 與附錄 C 確認作者以預訓練 VAD 的內部 query embedding 建立 K-means++ 群中心，將三組 dictionary 凍結為架構常數，再加入 PDM、IDM，沿用原始 VAD 的 loss 從頭端到端訓練。附錄 B 顯示 PDM 使用可學習的 projection 與 λ，IDM 使用 cross-attention 與可學習的 gating unit。兩者均缺少獨立的 interpretability readout 驅動介入決策。表 5 驗證模組組合的效果，表 6、表 7 比較 dictionary 大小與分群演算法，均未以隨機或非讀數來源的 dictionary 作對照。附錄表 10–12 的擾動與跨架構測試亦未建立獨立的讀數控制決策。保留可重用的群中心讀數、架構元件及評測結果，不建立正式 loop。&quot;,
     &quot;source_url&quot;: &quot;https://arxiv.org/abs/2603.18561v2&quot;,
     &quot;source_sha256&quot;: &quot;4757951fa4d11361963950f7f854612e9d6887e766ee71d9db62a6cb39ab4763&quot;,
     &quot;source_version&quot;: &quot;https://arxiv.org/abs/2603.18561v2&quot;,
-    &quot;research_purpose&quot;: &quot;以 backdoor adjustment 為依據，去除端到端自動駕駛模型中由潛在情境 confounder 造成的虛假相關，改善規劃準確度、安全性及對資料偏差與雜訊的穩健性。&quot;,
+    &quot;research_purpose&quot;: &quot;以 backdoor adjustment 為理論依據，降低端到端自動駕駛模型對情境偏差及 ego status 等 shortcut 的依賴，改善軌跡規劃準確度、安全性，以及面對資料分布偏差、雜訊與新環境時的穩健性。&quot;,
     &quot;proposals&quot;: []
   }
 }</pre></main></html>
