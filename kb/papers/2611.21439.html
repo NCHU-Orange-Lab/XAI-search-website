@@ -2,8 +2,253 @@
   &quot;id&quot;: &quot;2611.21439&quot;,
   &quot;title&quot;: &quot;A Reinforcement Learning Method to Navigate SMEFT Operator Space&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2611.21439&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2611.21439&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;ReinforceSMEFT 的 actor–critic 序列搜尋、依 Δχ² 決定接受與否的規則、結合擬合品質與 Jaccard 多樣性的 reward，以及解集合覆蓋率評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;當前 observable pulls、全域 χ²、已接受及已評估的 operator 遮罩、軌跡步數，以及 912 個候選 SMEFT operators。&quot;,
+        &quot;output&quot;: &quot;actor 產生尚未評估的 operator 選取機率，critic 產生預期累積回報的純量估計。&quot;,
+        &quot;model&quot;: &quot;約 40K 個可訓練參數的 transformer-based actor–critic，embedding 維度為 32，使用四個 cross-attention heads，每個候選 operator 的組合表徵為 160 維。&quot;,
+        &quot;timing&quot;: &quot;每個訓練軌跡的各提案步驟，依更新後的環境狀態重新計算。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2.1–2.2，式（4）–（17）（L193–216、L234–318）說明 actor、critic 的輸入、表徵、輸出及共同訓練方式。§5.1 圖 2（L537–564）以 random-subset 與 random-sequential 搜尋比較完整策略。&quot;,
+        &quot;missing&quot;: &quot;缺獨立的模型內部讀數。cross-attention 屬架構內建表徵運算，critic 只以 RL return 監督，均未形成合格的 interpretability readout。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;目前接受的 operator 集合、新提出的 operator，以及重新最佳化 Wilson coefficients 後的全域 χ²。&quot;,
+        &quot;output&quot;: &quot;單步 Δχ² 大於 2 時保留提案，否則拒絕。兩種結果都將該 operator 標為已評估，避免同一軌跡重複提案。&quot;,
+        &quot;model&quot;: &quot;SMEFT 半解析預測環境、MINUIT χ² minimizer 與 RL 搜尋策略。&quot;,
+        &quot;timing&quot;: &quot;每次提案後執行，每條軌跡最多 10 步。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2（L163–191）、§3–3.1（L349–392）、§4（L452–456）確認接受規則、重新擬合及環境計算。§5.1（L550–554）確認 random-sequential 基線採相同序列建構及接受規則，只將提案方式改為均勻隨機選取。&quot;,
+        &quot;missing&quot;: &quot;接受門檻依據外部任務擬合指標，未取用模型內部歸因、表徵統計或其他合格讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;逐步 Δχ²、步驟成本、無效步驟懲罰、目標擬合獎勵，以及軌跡終點 operator 集合與既有高品質解的最大 Jaccard 相似度。&quot;,
+        &quot;output&quot;: &quot;逐步 physics reward 與軌跡終點 diversity reward，經 discounted return、advantage 及 actor–critic 聯合目標更新模型參數。&quot;,
+        &quot;model&quot;: &quot;ReinforceSMEFT actor–critic，使用 AdamW 最佳化。&quot;,
+        &quot;timing&quot;: &quot;每步計算擬合回饋，僅在軌跡終點加入多樣性回饋，按 batch 更新模型。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2.1 式（4）–（7）（L199–233）、§2.3 式（18）–（19）（L319–348）、§4 圖 1（L452–487）。正文訓練範例採 300 個 batches，每個 batch 取樣 25 條軌跡，每條最多 10 次提案，對應最多 75,000 次 χ² 最小化。圖 1 展示 seed=42 的擬合改善歷程，作者指出逐批表現仍有波動。&quot;,
+        &quot;missing&quot;: &quot;reward 來源是環境擬合及搜尋結果的集合統計。未使用模型內部 interpretability readout 決定 reward 或參數更新，也未單獨比較移除 diversity reward 的效果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;132 個 observables 的假設性 benchmark、訓練期間取得的候選解、相對於 Standard Model 的 Δχ² 與 operator 集合間的 Jaccard 相似度。&quot;,
+        &quot;output&quot;: &quot;高品質解的排序、不同 exact solutions 的數量、依代表解分群的 family 數量，以及跨 seed 的累積覆蓋率。&quot;,
+        &quot;model&quot;: &quot;SMEFT 搜尋環境與 actor–critic 搜尋結果，對照 random-subset 及 random-sequential 搜尋。&quot;,
+        &quot;timing&quot;: &quot;訓練期間累積解集合，訓練後排序及分群，另合併十次獨立訓練的結果。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2 表 1（L396–448）記載 132 個 observables，其中 24 個與 SM 預測的差異超過 1.5σ，χ² SM 為 273。資料混合真實與虛構測量，部分真實測量未必為最新。§5–5.1 圖 2（L488–519、L537–564）以 Δχ² &gt; 100 篩選，按 J ≤ 0.5 區分新 family，對兩種隨機基線採相同分群程序。§5.2 圖 3（L565–591）顯示合併十個 seed 後 family 數仍持續增加。另以較嚴格的 J ≤ 0.1 篩選，表 2（L595–1008）列出 26 個解，涵蓋 122 個不同的 flavor-specific Wilson coefficients，相對於 SM 的 Δχ² 介於 100.3 至 142.9。圖 2 的文字未列各方法最終精確計數，故不推估數值。&quot;,
+        &quot;missing&quot;: &quot;此評測可衡量搜尋品質與多樣性，但分群及排序只依環境擬合和解集合資訊。比較未隔離內部 interpretability readout 的效果。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;訓練與搜尋均未使用獨立的模型內部 interpretability readout 驅動決定。cross-attention 表徵直接進入端到端學得的 actor 與 critic，χ² 改善及 Jaccard 相似度則來自環境評估及候選解集合。隨機搜尋對照驗證了完整搜尋策略的效果，未驗證合格內部讀數的介入作用。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;pi1/iterative search / optimization&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§2 逐步提出 SMEFT operator，重新最佳化 Wilson coefficients，並依更新後的環境狀態決定後續提案。搜尋回饋缺合格內部讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/threshold gate&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§2 以單步 Δχ² 是否大於 2 決定是否保留新提出的 operator。門檻作用於環境的擬合改善量。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/reward / preference signal&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;§2.3 式（18）–（19）將逐步擬合改善與軌跡終點的多樣性分數納入 RL reward，並透過 return 與 advantage 影響訓練。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/becomes objective&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§2.1 的 actor loss 使用由累積 reward 與 critic 預測形成的 advantage，critic loss 使用累積 reward 作為目標。其監督來源屬任務回報。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/gradient update&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§2.1、§4 以共同訓練目標及 AdamW 更新 actor 與 critic 的參數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;表面相近，未符合定義&quot;,
+        &quot;reason&quot;: &quot;§2.2 的 cross-attention 產生候選 operator 的狀態表徵，直接送入學得的網路。原文未以獨立注意力統計決定寫入。§2.3 使用的 Jaccard 相似度比較外部候選解集合，亦不屬模型內部統計量。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.06&quot;,
+        &quot;relation&quot;: &quot;用途相近，未符合定義&quot;,
+        &quot;reason&quot;: &quot;critic 以環境累積回報為訓練目標，估計狀態價值並提供 policy-gradient baseline。依 G07，這類 RL 任務監督不足以構成 nonlinear probe。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;A Reinforcement Learning Method to Navigate&quot;
+      },
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;SMEFT Operator Space&quot;
+      },
+      {
+        &quot;line_start&quot;: 47,
+        &quot;line_end&quot;: 47,
+        &quot;quote&quot;: &quot;arXiv:2611.21439v1  [cs.LG]  16 Nov 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 147,
+        &quot;line_end&quot;: 147,
+        &quot;quote&quot;: &quot;current observable pulls, χ2, selected operators, previously&quot;
+      },
+      {
+        &quot;line_start&quot;: 176,
+        &quot;line_end&quot;: 176,
+        &quot;quote&quot;: &quot;it improves the fit by more than ∆χ2 min = 2 and is rejected otherwise.&quot;
+      },
+      {
+        &quot;line_start&quot;: 203,
+        &quot;line_end&quot;: 203,
+        &quot;quote&quot;: &quot;Lactor(θ) = − 1 N X t At log πθ (at|st). (4)&quot;
+      },
+      {
+        &quot;line_start&quot;: 211,
+        &quot;line_end&quot;: 211,
+        &quot;quote&quot;: &quot;Lcritic(ϕ) = 1 N X t [Vϕ(st) − Gt]2 . (6)&quot;
+      },
+      {
+        &quot;line_start&quot;: 222,
+        &quot;line_end&quot;: 222,
+        &quot;quote&quot;: &quot;them to update the network parameters.&quot;
+      },
+      {
+        &quot;line_start&quot;: 253,
+        &quot;line_end&quot;: 253,
+        &quot;quote&quot;: &quot;attention, taking the operator embedding as queries and the pull embedding as keys and values&quot;
+      },
+      {
+        &quot;line_start&quot;: 285,
+        &quot;line_end&quot;: 285,
+        &quot;quote&quot;: &quot;The actor maps each representation hi,t to a scalar logit zi,t&quot;
+      },
+      {
+        &quot;line_start&quot;: 309,
+        &quot;line_end&quot;: 309,
+        &quot;quote&quot;: &quot;the operator embedding, pull projection, attention mechanism, state embedding, actor, and&quot;
+      },
+      {
+        &quot;line_start&quot;: 310,
+        &quot;line_end&quot;: 310,
+        &quot;quote&quot;: &quot;critic are trained jointly through the RL objective.&quot;
+      },
+      {
+        &quot;line_start&quot;: 323,
+        &quot;line_end&quot;: 323,
+        &quot;quote&quot;: &quot;a physics reward associated with the improvement in fit quality and a diversity&quot;
+      },
+      {
+        &quot;line_start&quot;: 329,
+        &quot;line_end&quot;: 329,
+        &quot;quote&quot;: &quot;ensuring that the novelty reward is added only at the end of the trajectory.&quot;
+      },
+      {
+        &quot;line_start&quot;: 342,
+        &quot;line_end&quot;: 342,
+        &quot;quote&quot;: &quot;sets is quantified by the Jaccard index&quot;
+      },
+      {
+        &quot;line_start&quot;: 398,
+        &quot;line_end&quot;: 398,
+        &quot;quote&quot;: &quot;a hypothetical dataset4 consisting of 132 observables&quot;
+      },
+      {
+        &quot;line_start&quot;: 404,
+        &quot;line_end&quot;: 404,
+        &quot;quote&quot;: &quot;1.5σ, resulting in χ2 SM = 273.&quot;
+      },
+      {
+        &quot;line_start&quot;: 490,
+        &quot;line_end&quot;: 490,
+        &quot;quote&quot;: &quot;we collect all candidate solutions sampled by the policy during training&quot;
+      },
+      {
+        &quot;line_start&quot;: 513,
+        &quot;line_end&quot;: 513,
+        &quot;quote&quot;: &quot;If J (S, Rk) &gt; 0.5 for any k, S is assigned to an existing family&quot;
+      },
+      {
+        &quot;line_start&quot;: 538,
+        &quot;line_end&quot;: 538,
+        &quot;quote&quot;: &quot;Only theories with ∆χ2 &gt; 100 relative to the SM are retained.&quot;
+      },
+      {
+        &quot;line_start&quot;: 550,
+        &quot;line_end&quot;: 550,
+        &quot;quote&quot;: &quot;the random-sequential baseline, follows the same sequential construction&quot;
+      },
+      {
+        &quot;line_start&quot;: 551,
+        &quot;line_end&quot;: 551,
+        &quot;quote&quot;: &quot;and acceptance rule as the RL agent, but selects each proposed operator uniformly at random.&quot;
+      },
+      {
+        &quot;line_start&quot;: 563,
+        &quot;line_end&quot;: 563,
+        &quot;quote&quot;: &quot;These results show that the RL search fulfills our objective of not only maximizing ∆χ2 but also&quot;
+      },
+      {
+        &quot;line_start&quot;: 564,
+        &quot;line_end&quot;: 564,
+        &quot;quote&quot;: &quot;efficiently exploring the high-quality regions of the SMEFT operator space.&quot;
+      },
+      {
+        &quot;line_start&quot;: 591,
+        &quot;line_end&quot;: 591,
+        &quot;quote&quot;: &quot;In total, we identified 26 solutions with ∆χ2 &gt; 100 and with J ≤ 0.1&quot;
+      },
+      {
+        &quot;line_start&quot;: 610,
+        &quot;line_end&quot;: 610,
+        &quot;quote&quot;: &quot;142.9&quot;
+      },
+      {
+        &quot;line_start&quot;: 1003,
+        &quot;line_end&quot;: 1003,
+        &quot;quote&quot;: &quot;100.3&quot;
+      },
+      {
+        &quot;line_start&quot;: 1004,
+        &quot;line_end&quot;: 1004,
+        &quot;quote&quot;: &quot;Table 2: Distinct SMEFT solution families (J ≤ 0.1) identified by the RL agent in ten different&quot;
+      },
+      {
+        &quot;line_start&quot;: 1005,
+        &quot;line_end&quot;: 1005,
+        &quot;quote&quot;: &quot;training runs with different seeds. The solutions are ordered by decreasing ∆χ2, and here χ2 SM = 273.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1006,
+        &quot;line_end&quot;: 1006,
+        &quot;quote&quot;: &quot;The 26 solutions contain 122 distinct flavor-specific WCs.&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。arXiv:2611.21439v1 首次公開於 2026-11-16，符合年份門檻。首頁標示為預印本，未確認正式出版資訊。§2–4 的 actor–critic 以環境提供的 observable pulls、χ²、operator 選取紀錄及步數為輸入，依擬合改善與解集合的 Jaccard 相似度建立 reward。這些訊號屬環境狀態、任務表現及搜尋結果統計，依 G04 不構成合格的 interpretability readout。§2.2 的 cross-attention 是端到端訓練的架構內建運算，未另行讀取注意力統計以決定介入，依 G06、G07 亦不構成合格讀數。§5 的解排序、分群與跨 seed 彙整同樣依據外部擬合結果及 operator 集合。雖然研究已有實際參數更新、搜尋成果及隨機基線比較，仍缺合格讀數。依排除代號優先規則記 criterion-1。其序列搜尋控制器、多樣性 reward、benchmark 與比較方法可重用，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2611.21439v1&quot;,
+    &quot;source_sha256&quot;: &quot;ebfb96d2ee0e60113a3ecbb537a8bb023e87917252b5ff8d367d74c0b7572910&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2611.21439v1&quot;,
+    &quot;research_purpose&quot;: &quot;以 reinforcement learning 探索 SMEFT operator 的組合空間，尋找能改善相對於 Standard Model 的整體擬合品質、同時具有結構多樣性的理論假設，並評估搜尋效率及跨訓練 seed 的解空間覆蓋率。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

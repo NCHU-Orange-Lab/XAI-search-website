@@ -2,8 +2,340 @@
   &quot;id&quot;: &quot;2611.18668&quot;,
   &quot;title&quot;: &quot;UMM-JEPA: Generative Pretraining via Masked Next-Scale Representation Prediction for Unified Multimodal Models&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2611.18668&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2611.18668&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;UMM-JEPA 的多尺度表徵預測與對照實驗、COCO 物件及空間結構 linear probes、視覺證據依賴診斷、逐層 token diversity，以及多尺度預測誤差與理解正確率的關聯分析。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;圖文樣本、經學生視覺路徑處理的 ground-truth visual context，以及獨立 frozen SigLIP2 第 23 層提供的乾淨影像特徵。四個尺度為 64、128、256、512，分別對應 4、16、64、256 個 visual tokens。&quot;,
+        &quot;output&quot;: &quot;逐尺度連續表徵預測及 cosine loss。生成目標與理解端 auxiliary reconstruction 的權重均為 0.55。UMM-JEPA-core 移除 reconstruction，完整 UMM-JEPA 保留此項。&quot;,
+        &quot;model&quot;: &quot;Qwen3-1.7B、SigLIP2 ViT、merger 與共用的 next-scale prediction head，涵蓋文字及視覺語言模態。&quot;,
+        &quot;timing&quot;: &quot;聯合預訓練。採 teacher-forced context，各尺度隨機決定遮罩比例，另有 10% 完全遮罩及 10% 無遮罩樣本。預訓練不回填前一尺度的模型預測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2–3.3、§4.1–4.3、表 1–2、附錄 C、F（L210–245、L291–305、L343–378、L382–428、L911–927、L974–996、L1142–1173）。完整 UMM-JEPA 的 16 項視覺平均為 51.71，Qwen-VL 為 46.36。表 2 的 Text／VisU／VisS 分別為 Qwen-VL 59.16／47.23／45.69、資料量匹配對照 58.90／47.27／45.65、僅增加 Bi-Attn 59.65／47.79／45.81、w/o Mask 59.90／48.42／51.43、UMM-JEPA-core 59.89／48.55／52.62、完整方法 61.29／48.97／53.84。完整方法相較 core 的三組平均增加 1.40／0.42／1.22 分，但表 8 顯示 MMBench EN、ScienceQA、ChartQA、DocVQA、VSR 均下降。&quot;,
+        &quot;missing&quot;: &quot;缺合格讀數決定監督目標、遮罩位置、權重或更新方式。直接特徵監督與隨機遮罩依 G05、G06 不構成正式讀數。原文明示預訓練未回填模型先前的預測。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;文字 caption、模型先前尺度的預測表徵，以及 rendering 訓練第一輪產生的視覺條件估計。&quot;,
+        &quot;output&quot;: &quot;由粗至細的多尺度視覺狀態、供 diffusion renderer 使用的 conditioning sequence，以及最終生成影像。&quot;,
+        &quot;model&quot;: &quot;UMM-JEPA、約 43.9M 參數的 connector、FLUX.2 [klein] base-4B diffusion transformer、DiT LoRA 與生成 instruction tuning 階段的 Qwen LoRA。&quot;,
+        &quot;timing&quot;: &quot;表徵預訓練完成後進行 connector alignment、renderer adaptation 與 generation instruction tuning。推論時遞迴重用預測表徵。connector 訓練的 feedback 機率依步數由 0 調至 0.8，renderer adaptation 固定為 1.0。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2、§3.4、§4.5、表 4、附錄 C、I（L227–235、L306–340、L518–542、L928–969、L1300–1305）。表 4 在相同 connector、DiT LoRA 與 generation SFT 流程下，UMM-JEPA 的 GenEval／DPG 為 81.2／83.75，Text-only Qwen 為 69.2／71.62，Qwen-VL 為 70.5／72.41。UMM-VQ 與 Show-o2 使用各自的生成路徑，分別為 57.3／62.52、67.3／67.36。GenEval 使用 553 個 prompts，原始分數乘以 100。DPG 使用 1065 個 prompts，原始量尺為 0–100。&quot;,
+        &quot;missing&quot;: &quot;模型預測作為下一階段的原生生成條件，feedback 採既定排程。未見獨立的 interpretability readout 依表徵性質決定是否回填、回填位置或強度。表 4 也未單獨量測讀數驅動的 feedback 效果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;凍結模型最終層的 visual-token hidden states，以及 COCO 物件遮罩、語義類別和 instance identity 標籤。&quot;,
+        &quot;output&quot;: &quot;object-mask linear probe 的 81 類預測及 mIoU，另有 same-object linear probe 的物件配對預測及 accuracy。&quot;,
+        &quot;model&quot;: &quot;Qwen-VL、資料量匹配的 Qwen-VL、UMM-VQ、Show-o2 與 UMM-JEPA，共用 COCO 切分。&quot;,
+        &quot;timing&quot;: &quot;預訓練後凍結 LLM 與視覺前端，只訓練 linear heads。使用 500 張 train2017 影像及 1000 張 val2017 影像，依 80 個類別分層抽樣。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.4、表 3、附錄 H.1（L429–455、L1239–1252）。mIoU／same-object accuracy 分別為 Qwen-VL 22.97／61.28%、資料量匹配對照 23.21／61.89%、UMM-VQ 24.61／63.58%、Show-o2 23.90／63.37%、UMM-JEPA 27.58／68.06%。&quot;,
+        &quot;missing&quot;: &quot;已驗證 read.05 的判讀能力。原文明示底層模型凍結，未使用 probe 結果決定受評估模型的介入，也未量測由此造成的交付預測改變。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;兩個模型共用的 300 個評測項目、原始影像、同一資料池的錯置影像，以及隨機遮蔽 10%、30%、50% patch 位置的影像。&quot;,
+        &quot;output&quot;: &quot;錯置影像與原始影像之間的 accuracy 下降及 gold-answer NLL 增加，另量測不同 patch corruption 比例的 accuracy。&quot;,
+        &quot;model&quot;: &quot;Qwen-VL 與 UMM-JEPA 的視覺輸入及多模態理解輸出。&quot;,
+        &quot;timing&quot;: &quot;推論期事後診斷。以 teacher-forced gold-answer scoring 計算答案位置的 argmax accuracy 與 NLL。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.4、圖 4a–b、附錄 G.1–G.2、圖 6（L429–434、L486–489、L504–507、L1174–1179、L1193–1195、L1202–1215）。錯置影像使 UMM-JEPA／Qwen-VL 的 accuracy 分別下降 24.3／20.7 個百分點，gold-answer NLL 分別增加 0.472／0.424 nat。50% patch corruption 使兩者的 accuracy 分別下降 7.3／2.3 個百分點。作者指出較大降幅亦可能反映對像素缺失的耐受性較低。&quot;,
+        &quot;missing&quot;: &quot;影像替換與隨機遮罩未依內部讀數選定，也未產生逐 patch 歸因。僅量測單向破壞造成的退化，缺讀數驅動的後續控制與改善。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;28 層 LLM decoder 的 text-to-vision attention 路徑，以及預設層界線 k＝4、8、12、16、20、24。&quot;,
+        &quot;output&quot;: &quot;各層界線之後阻斷指定 attention 路徑所造成的 accuracy 下降，用於判讀模型持續取用視覺資訊的深度。&quot;,
+        &quot;model&quot;: &quot;Qwen-VL 與 UMM-JEPA 的 decoder attention。其他 attention 路徑與 DeepStack 注入保持不變。&quot;,
+        &quot;timing&quot;: &quot;推論期診斷，在相同的 300 個項目上分別執行預設的 attention cut。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.4、圖 4c、附錄 G.3、表 9（L508–513、L1196–1200、L1216–1223）。未阻斷時 Qwen-VL／UMM-JEPA 的 accuracy 為 65.0%／66.3%。依 k 遞增順序，Qwen-VL 的下降量為 19.7、18.3、14.3、0.0、−1.0、−0.7 個百分點，UMM-JEPA 為 22.7、22.3、19.7、2.7、0.3、0.7 個百分點。負值表示該條件的 accuracy 高於未阻斷基準。&quot;,
+        &quot;missing&quot;: &quot;各層界線由實驗預設，未依量測結果選定部署時的介入位置。後段個別條件出現小幅 accuracy 增加，原文仍將整項實驗定位為視覺資訊取用診斷，未建立依讀數介入的控制流程。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;共用 300 個評測項目的各層 visual tokens，以及 UMM-JEPA 在全遮罩條件下的多尺度預測與 frozen SigLIP2 目標。&quot;,
+        &quot;output&quot;: &quot;逐層 token diversity、多尺度 1−cosine 預測誤差、正誤分組差異，以及依 512 尺度預測誤差分成三組的理解正確率。&quot;,
+        &quot;model&quot;: &quot;Qwen-VL 與 UMM-JEPA 的 visual-token 表徵。多尺度誤差與理解關聯只在 UMM-JEPA 上評估。&quot;,
+        &quot;timing&quot;: &quot;預訓練後的描述性及相關性分析。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 附錄 H.2–H.4、圖 7–9（L1236–1238、L1253–1272、L1287–1299）。第 23–27 層平均 token diversity 為 UMM-JEPA 0.486、Qwen-VL 0.370。64／128／256／512 尺度的平均預測誤差為 0.435／0.394／0.398／0.400。64 尺度答對組與答錯組分別為 0.419、0.465。512 尺度誤差由低至高三組的理解正確率為 69.6%、66.0%、63.3%。作者明示此關聯不能確立因果。&quot;,
+        &quot;missing&quot;: &quot;未用 token diversity 或預測誤差觸發重新預測、修改表徵、調整訓練或改變答案。分組僅供事後統計，缺控制決策、直接介入與介入成效。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;表 1 的預訓練 checkpoints、相同的 Honey-120K 理解 instruction tuning 資料及相同更新次數。&quot;,
+        &quot;output&quot;: &quot;微調後的 Text、Visual Understanding、Visual Specialty 三組平均與各 benchmark 分數。&quot;,
+        &quot;model&quot;: &quot;Qwen-EF、Qwen-VL、UMM-VQ、Show-o2 與 UMM-JEPA。&quot;,
+        &quot;timing&quot;: &quot;完成預訓練後進行理解任務 instruction tuning，與生成端的 rendering 訓練分開評估。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.6、表 5、附錄 C、E.2、表 7（L543–561、L1010–1013、L1107–1111、L1115–1141）。微調後 UMM-JEPA 的 Text／VisU／VisS 為 62.76／54.15／58.39，Qwen-VL 為 60.63／51.99／54.74。ChartQA 的差距由預訓練後 15.44 分縮至 0.04 分，RefCOCO 由 13.91 分縮至 2.41 分。&quot;,
+        &quot;missing&quot;: &quot;此對照驗證預訓練優勢能否延續至下游微調，未依 probe 或其他診斷讀數選擇微調資料、參數或訓練方式。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;預訓練與生成流程具實際任務成效，但缺合格的獨立讀數驅動控制決策。另有合格的 linear probe 與內部統計讀數，但作者僅用於分析，未據以修改受評估模型、選擇介入位置或改變交付結果。既定的視覺證據破壞實驗也未以診斷結果決定後續介入。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;pi&quot;,
+      &quot;U&quot;,
+      &quot;E&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.05&quot;,
+        &quot;relation&quot;: &quot;讀數元件相符&quot;,
+        &quot;reason&quot;: &quot;§4.4、附錄 H.1 在凍結的模型最終層 visual-token hidden states 上，以 COCO 類別及 instance identity 標籤訓練 linear heads，分別判讀物件遮罩與同物件分組。讀數僅用於評估。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;診斷統計相符&quot;,
+        &quot;reason&quot;: &quot;附錄 H.2 以逐層 visual tokens 的平均成對 cosine 計算 token diversity。此統計未決定後續模型改動。附錄 H.3 的預測誤差另涉及 frozen teacher 目標，不能據此將主要特徵監督直接認定為合格讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.08&quot;,
+        &quot;relation&quot;: &quot;因果量測方式相近&quot;,
+        &quot;reason&quot;: &quot;§4.4、附錄 G.3 量測不同層界線後阻斷 text-to-vision attention 的影響，可供定位視覺資訊使用的深度。原文未依量測結果選擇正式介入位置或決定後續寫入。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/attention&quot;,
+        &quot;relation&quot;: &quot;診斷作用位置相符&quot;,
+        &quot;reason&quot;: &quot;逐層介入直接改變 decoder 的 attention scores，保留其他 attention 路徑與 DeepStack。該操作用於因果診斷。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/scale / mask / reweight&quot;,
+        &quot;relation&quot;: &quot;診斷操作相符&quot;,
+        &quot;reason&quot;: &quot;附錄 G.3 在預設層界線之後遮罩指定 attention 連結，未由模型讀數選出遮罩對象。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/input / context&quot;,
+        &quot;relation&quot;: &quot;診斷作用位置相符&quot;,
+        &quot;reason&quot;: &quot;附錄 G.1–G.2 以錯置影像及隨機遮蔽影像區塊改變視覺輸入，量測理解表現變化。一次擾動多個區塊只得到整體結果，未形成逐元素歸因。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/loss term&quot;,
+        &quot;relation&quot;: &quot;訓練作用位置相符&quot;,
+        &quot;reason&quot;: &quot;§3.3 式（6）將 representation prediction 及 auxiliary reconstruction 納入聯合訓練目標。依 G06，未經讀數篩選或 steering 的一般特徵監督不足以成立正式的 mech.02。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/clamp / overwrite&quot;,
+        &quot;relation&quot;: &quot;操作形式相近&quot;,
+        &quot;reason&quot;: &quot;§3.4 與附錄 C 將第一輪預測的視覺條件放回 conditioning sequence，以供第二輪訓練使用。該流程依預設排程與生成預測執行，缺獨立的診斷讀數及其控制決策。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 5,
+        &quot;line_end&quot;: 5,
+        &quot;quote&quot;: &quot;UMM-JEPA: Generative Pretraining via Masked Next-Scale&quot;
+      },
+      {
+        &quot;line_start&quot;: 6,
+        &quot;line_end&quot;: 6,
+        &quot;quote&quot;: &quot;Representation Prediction for Unified Multimodal Models&quot;
+      },
+      {
+        &quot;line_start&quot;: 57,
+        &quot;line_end&quot;: 57,
+        &quot;quote&quot;: &quot;arXiv:2611.18668v1  [cs.CV]  26 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 211,
+        &quot;line_end&quot;: 211,
+        &quot;quote&quot;: &quot;Representation targets. Let zk denote the frozen SigLIP2 (layer 23) representation of the ground-truth&quot;
+      },
+      {
+        &quot;line_start&quot;: 213,
+        &quot;line_end&quot;: 213,
+        &quot;quote&quot;: &quot;teacher encoder is frozen and applied independently to clean target images.&quot;
+      },
+      {
+        &quot;line_start&quot;: 221,
+        &quot;line_end&quot;: 221,
+        &quot;quote&quot;: &quot;they are never obtained by feeding back the model’s preceding predictions.&quot;
+      },
+      {
+        &quot;line_start&quot;: 234,
+        &quot;line_end&quot;: 234,
+        &quot;quote&quot;: &quot;mappingsusingteacher-forcedvisualcontext,whereasinferencecomposesthesamemappingsrecursively&quot;
+      },
+      {
+        &quot;line_start&quot;: 236,
+        &quot;line_end&quot;: 236,
+        &quot;quote&quot;: &quot;Duringtraining,visualstatesarerandomlymaskedtoexposethemodeltobothmissing-context&quot;
+      },
+      {
+        &quot;line_start&quot;: 245,
+        &quot;line_end&quot;: 245,
+        &quot;quote&quot;: &quot;L = LLM + λrep Lrep + λrec Lrec. (6)&quot;
+      },
+      {
+        &quot;line_start&quot;: 297,
+        &quot;line_end&quot;: 297,
+        &quot;quote&quot;: &quot;original visual tokens; the reconstruction uses the same progressive representation objective and acts&quot;
+      },
+      {
+        &quot;line_start&quot;: 332,
+        &quot;line_end&quot;: 332,
+        &quot;quote&quot;: &quot;scale visual conditions without gradient updates, and the resulting one-step estimates are spliced back&quot;
+      },
+      {
+        &quot;line_start&quot;: 334,
+        &quot;line_end&quot;: 334,
+        &quot;quote&quot;: &quot;this model-predicted context and evaluates the diffusion velocity objective, and only this second-pass&quot;
+      },
+      {
+        &quot;line_start&quot;: 354,
+        &quot;line_end&quot;: 354,
+        &quot;quote&quot;: &quot;UMM-JEPA reaches a 16-benchmark visual mean of 51.71 and a text mean of 61.29, compared with&quot;
+      },
+      {
+        &quot;line_start&quot;: 355,
+        &quot;line_end&quot;: 355,
+        &quot;quote&quot;: &quot;46.36 and 59.16 for Qwen-VL (Table 1).&quot;
+      },
+      {
+        &quot;line_start&quot;: 419,
+        &quot;line_end&quot;: 419,
+        &quot;quote&quot;: &quot;Qwen-VL data-matched ✓ × × – × 58.90 47.27 45.65&quot;
+      },
+      {
+        &quot;line_start&quot;: 422,
+        &quot;line_end&quot;: 422,
+        &quot;quote&quot;: &quot;UMM-JEPA-core (w/o Recon) ✓ ✓ ✓ ✓ × 59.89 48.55 52.62&quot;
+      },
+      {
+        &quot;line_start&quot;: 423,
+        &quot;line_end&quot;: 423,
+        &quot;quote&quot;: &quot;UMM-JEPA ✓ ✓ ✓ ✓ ✓ 61.29 48.97 53.84&quot;
+      },
+      {
+        &quot;line_start&quot;: 433,
+        &quot;line_end&quot;: 433,
+        &quot;quote&quot;: &quot;in attention, data, and training trajectory, so they compare two complete systems.&quot;
+      },
+      {
+        &quot;line_start&quot;: 434,
+        &quot;line_end&quot;: 434,
+        &quot;quote&quot;: &quot;the same 300 items and teacher-forced gold-answer scoring.&quot;
+      },
+      {
+        &quot;line_start&quot;: 439,
+        &quot;line_end&quot;: 439,
+        &quot;quote&quot;: &quot;Qwen-VL 22.97 61.28&quot;
+      },
+      {
+        &quot;line_start&quot;: 440,
+        &quot;line_end&quot;: 440,
+        &quot;quote&quot;: &quot;Qwen-VL data-matched 23.21 61.89&quot;
+      },
+      {
+        &quot;line_start&quot;: 443,
+        &quot;line_end&quot;: 443,
+        &quot;quote&quot;: &quot;UMM-JEPA 27.58 68.06&quot;
+      },
+      {
+        &quot;line_start&quot;: 505,
+        &quot;line_end&quot;: 505,
+        &quot;quote&quot;: &quot;count, drops accuracy by 24.3 points for UMM-JEPA and 20.7 for Qwen-VL, and raises gold-answer&quot;
+      },
+      {
+        &quot;line_start&quot;: 506,
+        &quot;line_end&quot;: 506,
+        &quot;quote&quot;: &quot;NLL by 0.472 and 0.424, respectively (Figure 4a,b).&quot;
+      },
+      {
+        &quot;line_start&quot;: 537,
+        &quot;line_end&quot;: 537,
+        &quot;quote&quot;: &quot;Qwen-VL conn.+LoRA+SFT 70.5 72.41&quot;
+      },
+      {
+        &quot;line_start&quot;: 538,
+        &quot;line_end&quot;: 538,
+        &quot;quote&quot;: &quot;UMM-JEPA conn.+LoRA+SFT 81.2 83.75&quot;
+      },
+      {
+        &quot;line_start&quot;: 551,
+        &quot;line_end&quot;: 551,
+        &quot;quote&quot;: &quot;Qwen-VL 60.63 51.99 54.74&quot;
+      },
+      {
+        &quot;line_start&quot;: 554,
+        &quot;line_end&quot;: 554,
+        &quot;quote&quot;: &quot;UMM-JEPA 62.76 54.15 58.39&quot;
+      },
+      {
+        &quot;line_start&quot;: 949,
+        &quot;line_end&quot;: 949,
+        &quot;quote&quot;: &quot;(pfeedback = 0) and is then ramped to pfeedback = 0.8, starting at step 6,000 over approximately 1,000 steps.&quot;
+      },
+      {
+        &quot;line_start&quot;: 959,
+        &quot;line_end&quot;: 959,
+        &quot;quote&quot;: &quot;computation; the resulting one-step x0 estimates are spliced back into the conditioning sequence as visual&quot;
+      },
+      {
+        &quot;line_start&quot;: 1197,
+        &quot;line_end&quot;: 1197,
+        &quot;quote&quot;: &quot;&gt; k, on the same 300 items (uncut accuracy 65.0 for Qwen-VL, 66.3 for UMM-JEPA).&quot;
+      },
+      {
+        &quot;line_start&quot;: 1199,
+        &quot;line_end&quot;: 1199,
+        &quot;quote&quot;: &quot;Qwen-VL 19.7 18.3 14.3 0.0 −1.0 −0.7&quot;
+      },
+      {
+        &quot;line_start&quot;: 1200,
+        &quot;line_end&quot;: 1200,
+        &quot;quote&quot;: &quot;UMM-JEPA 22.7 22.3 19.7 2.7 0.3 0.7&quot;
+      },
+      {
+        &quot;line_start&quot;: 1212,
+        &quot;line_end&quot;: 1212,
+        &quot;quote&quot;: &quot;visual evidence: at 50% corruption its accuracy falls by 7.3 points, whereas Qwen-VL falls by 2.3.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1218,
+        &quot;line_end&quot;: 1218,
+        &quot;quote&quot;: &quot;scores from text queries to visual keys are set to −∞&quot;
+      },
+      {
+        &quot;line_start&quot;: 1240,
+        &quot;line_end&quot;: 1240,
+        &quot;quote&quot;: &quot;The LLM and the visual front end are frozen and only the linear heads are trained.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1254,
+        &quot;line_end&quot;: 1254,
+        &quot;quote&quot;: &quot;For each layer, token diversity = 1− mean pairwise cosine among visual tokens&quot;
+      },
+      {
+        &quot;line_start&quot;: 1255,
+        &quot;line_end&quot;: 1255,
+        &quot;quote&quot;: &quot;UMM-JEPAreaches0.486versus0.370forQwen-VL(Figure7)&quot;
+      },
+      {
+        &quot;line_start&quot;: 1288,
+        &quot;line_end&quot;: 1288,
+        &quot;quote&quot;: &quot;the item was answered correctly: mean 0.435 / 0.394 / 0.398 / 0.400&quot;
+      },
+      {
+        &quot;line_start&quot;: 1270,
+        &quot;line_end&quot;: 1270,
+        &quot;quote&quot;: &quot;from 69.6 to 66.0 to 63.3 with increasing prediction error&quot;
+      },
+      {
+        &quot;line_start&quot;: 1272,
+        &quot;line_end&quot;: 1272,
+        &quot;quote&quot;: &quot;establish that better prediction causes better understanding.&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。原文標示 arXiv:2611.18668v1，版本日期為 2026 年 10 月 26 日，首頁另列 2026 年 11 月 17 日，首次公開年份符合門檻，未見正式出版資訊。§3.2–3.3 的主要預訓練設定直接以 frozen SigLIP2 的特徵作為預測與重建目標，遮罩隨機產生，未依獨立讀數篩選或調整監督目標，依 G05、G06 記 criterion-1。§3.2 的遞迴推論與 §3.4 的 prediction feedback 依既定生成流程重用預測結果，未以獨立的 interpretability readout 決定介入。§4.4 的 linear probes、錯置影像、attention cut 與附錄的 patch corruption、token diversity、prediction error 分析均有量化結果，但讀數未用於後續模型控制，依 G02、G10 記 criterion-2。主要實驗雖驗證理解與生成表現改善，仍缺同一設定中由合格讀數驅動介入的連結。保留可重用的 probe、診斷介入及受控評測元件。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2611.18668v1&quot;,
+    &quot;source_sha256&quot;: &quot;9654ee3fa02f181a16cb278ba13bc58771d5774c73200f8e12f64113162c705f&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2611.18668v1&quot;,
+    &quot;research_purpose&quot;: &quot;研究統一多模態模型的生成式預訓練如何改善視覺理解，檢驗直接預測連續感知表徵的效果，並透過資料量匹配、生成目標比較、linear probes 與視覺證據介入，分析模型的物件結構表徵及視覺資訊使用方式。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

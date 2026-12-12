@@ -2,8 +2,333 @@
   &quot;id&quot;: &quot;2611.19360&quot;,
   &quot;title&quot;: &quot;Leakage-aware calibrated decision-level fusion for mental-health text classification&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2611.19360&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2611.19360&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;跨 tokenizer 的詞級 Integrated Gradients 歸因、成員間 attribution diversity、依歸因差異選詞的反事實刪除驗證，以及 class-specific CI、cross-fitted 融合校準與 augmentation-lineage 稽核。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;三個已部署分類器的輸入 embedding、各自預測類別的 logit、zero embedding baseline，以及各 tokenizer 的字元位置。&quot;,
+        &quot;output&quot;: &quot;跨 WordPiece 與 byte-pair encoding 對齊的詞級 IG 向量，以及 1 減去三組成員配對平均 cosine similarity 所得的 attribution diversity。&quot;,
+        &quot;model&quot;: &quot;文字分類模型 MentalBERT s43、MentalRoBERTa s43、RoBERTa-base s42。&quot;,
+        &quot;timing&quot;: &quot;完成模型選擇及部署後，於測試資料進行事後歸因分析。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.6 式（8）、§4.4、§6.1、表 15、圖 8a（L444–467、L684–688、L1157–1181、L1190–1203）。採用 20 個 interpolation points，分析 1,575 篇貼文。all-correct 組平均 diversity 為 0.401（n = 1,250），fusion-rescued 組為 0.904（n = 122），差值 +0.503，permutation p = 0.0001。限定預測相同類別的成員配對後，兩組分別為 0.401 與 0.610，差值 +0.209，p = 0.0001。Top-20-word Jaccard distance 的差值為 +0.011，p = 0.33。&quot;,
+        &quot;missing&quot;: &quot;讀數本身符合 read.01。本文未將 attribution diversity 用於主要融合的成員選擇、權重調整或信心校準，尚缺由此讀數改善交付預測的驗證。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;詞級 IG 歸因、三個成員的預測及測試標籤。fusion-rescued 組限定恰有一個錯誤成員且至少具有 15 個對齊詞的貼文。&quot;,
+        &quot;output&quot;: &quot;依歸因差異、共同歸因或隨機規則各選五個詞，刪除後重新分類，計算融合決策仍然正確的比例。&quot;,
+        &quot;model&quot;: &quot;已部署的三成員文字分類 ensemble，直接修改其共用文字輸入。&quot;,
+        &quot;timing&quot;: &quot;測試階段的反事實診斷，每種刪除條件分別重新評分。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §6.2、表 16、圖 8b（L1204–1232、L1266–1273）。fusion-rescued 組（n = 98）未刪詞、隨機刪詞、刪除 consensus words、刪除 divergent words 的正確保留比例依序為 1.000、0.884、0.857、0.418。all-correct 對照組（n = 282）依序為 1.000、0.983、0.979、0.812。隨機條件取三次抽樣平均。divergent 與 random 的 paired 差值分別為 0.47 和 0.17，兩者 p 均為 0.0001。遭破壞的 57 個 rescue 中有 52 個轉為原先錯誤成員的預測類別。&quot;,
+        &quot;missing&quot;: &quot;依 G10，這是單向破壞及歸因必要性檢驗。fusion-rescued 組另須使用測試真值辨認正確與錯誤成員。作者亦指出刪詞會改變上下文，無法單獨確認 attribution divergence 的因果作用。§6.3（L1280–1281）明示模型端 attribution regularization 尚未實作。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;12 個 encoder 在驗證集各類別的最終分類結果與 proxy labels，組成每對模型各自分類正確的樣本集合。&quot;,
+        &quot;output&quot;: &quot;逐類別 CI、跨類別與成員配對平均的 CI(S)，以及用於預測融合增益的統計分析與同分決勝規則。&quot;,
+        &quot;model&quot;: &quot;Bio-ClinicalBERT、MentalBERT、MentalRoBERTa、RoBERTa-base 各三個 seeds，共 12 個文字分類模型。&quot;,
+        &quot;timing&quot;: &quot;訓練完成後由驗證集計算 CI，在獨立測試集量測融合增益，另於五輪 cross-fitted 選擇中檢驗不同容許差距。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.4 式（4）至（6）、§4.4、§5.2–5.3、圖 4、表 7（L377–431、L644–667、L744–805、L829–863）。66 對模型與四類別構成 264 筆觀察。以測試集該類別表現較佳的成員為增益基準，整體 Pearson r = 0.05，depression 為 0.50，suicidal ideation 為 0.68，anxiety 為 −0.20，schizophrenia 為 0.16。表 7 的預設精確同分條件下，CI 改變選擇的次數為 0/5，使用與未使用 CI 的平均測試 macro-F1 均為 0.8420。容許差距 0.001、0.002、0.005 時分別改變 2/5、3/5、4/5 次，使用 CI 後的平均測試 macro-F1 分別為 0.8425、0.8413、0.8388，未使用 CI 均為 0.8420。&quot;,
+        &quot;missing&quot;: &quot;依 G04，CI 的輸入限於最終分類正確集合，缺合格內部讀數。預設設定亦未實際由 CI 決定所選 ensemble。非零容許差距屬探索性對照，未顯示一致的選擇效益。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;各 encoder 的最終 logits 或機率向量、驗證標籤與驗證 macro-F1。&quot;,
+        &quot;output&quot;: &quot;成員 temperature、三成員 ensemble、均勻平均的分類機率及融合後重新校準的機率。另比較 learned per-class weights。&quot;,
+        &quot;model&quot;: &quot;四個 encoder 家族、每家族三個 seeds。部署組合為 MentalBERT s43、MentalRoBERTa s43、RoBERTa-base s42。&quot;,
+        &quot;timing&quot;: &quot;訓練後用五折 cross-fitting 分開擬合成員 temperature、選擇組合及擬合融合後 temperature，推論時使用選定組合。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2–3.5、§4.4、§5.3–5.6、表 8、10–12、圖 7（L335–373、L432–443、L614–628、L835–848、L864–874、L886–914、L1015–1025、L1056–1067、L1088–1106）。五輪測試 macro-F1 平均值與標準差為 0.8420±0.0044，ECE 從 0.0071±0.0017 降至 0.0043±0.0009。表 12 在 22,380 篇 lineage-disjoint 測試貼文上，部署組合相對驗證集選出的 MentalRoBERTa s44，macro-F1 為 0.8436 對 0.8225，差值 +0.0211，95% paired bootstrap 區間 [+0.0071, +0.0366]。MCC 為 0.7791 對 0.7648。部署組合的 T⋆ = 0.886，15-bin ECE 從 0.0063 降至 0.0033，argmax 全數不變。十二成員均勻融合的 macro-F1 為 0.8478。learned per-class weights 只在五輪中的兩輪優於均勻融合，未採為部署規則。&quot;,
+        &quot;missing&quot;: &quot;融合與校準有可觀察的分類及信心改善，但所有選擇與擬合均取決於最終輸出或任務指標，依 G04 缺合格讀數。整體 macro-F1 增益中有 71% 來自僅 75 篇測試貼文的 schizophrenia 類別，限定其他三類時增益為 +0.008 [+0.003, +0.014]。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;五個公開資料來源合併的 262,276 筆文字，包括 149,195 篇原始貼文及 113,081 筆 augmentation 衍生資料。&quot;,
+        &quot;output&quot;: &quot;MinHash–LSH 近重複標記、以同類 TF–IDF cosine similarity 推定的原文與衍生資料關係、lineage-disjoint 資料切分及額外語義近重複稽核。&quot;,
+        &quot;model&quot;: &quot;文字資料處理流程，下游為四個 transformer encoder 家族。語義稽核使用現成 all-MiniLM-L6-v2。&quot;,
+        &quot;timing&quot;: &quot;主要資料切分與篩選在訓練前完成，殘餘近重複稽核另用於測試集敏感度分析。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.1–4.2、表 2–4、圖 2、§7.5（L469–498、L502–553、L573–597、L1333–1341）。隨機切分測試集 26,228 筆中，7,622 筆（29.1%）遭 lexical audit 標記，13,164 筆（50.2%）與訓練資料具有推定 lineage 關係。lexical audit 保留的 18,606 筆中仍有 5,588 筆（30.0%）具有此關係。重新切分後訓練、驗證、測試集分別為 183,758、22,379、22,380 筆。合併 lexical 與 semantic audit 後的嚴格測試子集含 22,181 筆，部署組合 macro-F1 為 0.8440，完整測試集為 0.8436。&quot;,
+        &quot;missing&quot;: &quot;lexical 與 lineage 判定使用資料本身的統計，現成外部 sentence encoder 只用於額外稽核，依 G05 缺同系統內部讀數。原文與衍生資料關係由相似度推定，缺少真實 parent ID。主資料集也缺少作者、討論串與時間資訊，無法排除所有跨切分依賴。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;lineage-disjoint 測試貼文、預先指定的平台詞彙與類別名稱，以及外部 SDCNL 語料。&quot;,
+        &quot;output&quot;: &quot;固定詞表遮蔽與自然子集的分類結果，以及外部二分類的 macro-F1、ECE 和 CI 遷移分析。&quot;,
+        &quot;model&quot;: &quot;已部署的三成員 ensemble、個別 encoder 與 TF–IDF logistic regression 基準。&quot;,
+        &quot;timing&quot;: &quot;主要訓練完成後進行 artifact controls 與 zero-shot 外部評測，外部 temperature 使用獨立驗證切分重新擬合。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.4、§5.7–5.8、表 13–14（L668–683、L1107–1154）。表 13 的原始測試集 macro-F1 為 0.844，遮蔽 Reddit meta-vocabulary 為 0.845，再遮蔽類別名稱為 0.753，自然未提及類別名稱的子集為 0.792，TF–IDF logistic regression 為 0.748。外部 SDCNL 排除近重複後分成作者互斥的 892 篇驗證貼文與 916 篇測試貼文。表 14 三成員組合的二分類 macro-F1 為 0.723 [0.693, 0.750]，外部驗證選出的 MentalBERT s43 為 0.699 [0.668, 0.727]。外部 T⋆ = 1.50，ECE 從 0.066 降至 0.033。外部 CI 與增益的 r = 0.05，僅有 12 筆 pair–class 觀察。&quot;,
+        &quot;missing&quot;: &quot;固定詞表遮蔽未由模型歸因決定，屬診斷對照。外部校準仍只使用最終輸出。外部資料只涵蓋同一平台的兩個類別，CI 遷移結果證據不足，亦未驗證跨平台或臨床效度。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;主要融合流程缺少合格的內部讀數。IG 實驗已有讀數、選詞、輸入介入與量化對照，但只檢驗既有正確預測受破壞的程度，且部分選詞依賴測試真值。尚缺不依賴測試真值的讀數驅動介入，以及同一設定下改善任務表現或展示合格可控性的證據。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;pi&quot;,
+      &quot;E&quot;,
+      &quot;scope&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.01&quot;,
+        &quot;relation&quot;: &quot;讀數相符&quot;,
+        &quot;reason&quot;: &quot;§3.6 式（8）對各成員預測類別的 logit 計算輸入 embedding 的 Integrated Gradients，再依字元位置彙整為詞級歸因。§6.2 實際使用這些歸因選詞。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§6.2 依正確與錯誤成員的詞級歸因差異排序，選出五個 divergent words，另設 consensus words 與 random words 對照。fusion-rescued 組的成員正誤判定依賴測試真值。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/input / context&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;反事實實驗直接修改貼文文字，再由三個已部署的 encoder 重新分類，操作位於模型輸入端。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/drop input tokens&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§6.2 在重新分類前刪除五個選定詞。刪除單位是跨 tokenizer 對齊的詞，對應輸入 token 移除。依 G10，此項操作只作診斷驗證。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;僅概念相近&quot;,
+        &quot;reason&quot;: &quot;CI 採用驗證集最終分類正確集合的 Jaccard distance，沒有讀取 encoder 內部狀態。依 G04 不符合 read.10。詞級 attribution diversity 的來源則為 IG，保留 read.01 的歸因類別。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.11&quot;,
+        &quot;relation&quot;: &quot;用途相近&quot;,
+        &quot;reason&quot;: &quot;兩階段 temperature scaling 用於改善信心校準，實際輸入是成員最終 logits 或融合後的機率分布，缺少 read.11 所要求的內部不確定性訊號。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/select / filter data&quot;,
+        &quot;relation&quot;: &quot;操作部分相符&quot;,
+        &quot;reason&quot;: &quot;§4.2 依推定的 augmentation lineage 決定哪些衍生資料能納入訓練集。判定根據同類原文的 TF–IDF cosine similarity，缺少受控分類模型的合格讀數。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Leakage-Aware Calibrated Decision-Level Fusion for&quot;
+      },
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;Mental-Health Text Classification&quot;
+      },
+      {
+        &quot;line_start&quot;: 49,
+        &quot;line_end&quot;: 49,
+        &quot;quote&quot;: &quot;arXiv:2611.19360v1  [cs.CL]  14 Nov 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 352,
+        &quot;line_end&quot;: 352,
+        &quot;quote&quot;: &quot;adjusts confidence without changing hard predictions.&quot;
+      },
+      {
+        &quot;line_start&quot;: 358,
+        &quot;line_end&quot;: 358,
+        &quot;quote&quot;: &quot;the final selected system uses uniform averaging.&quot;
+      },
+      {
+        &quot;line_start&quot;: 392,
+        &quot;line_end&quot;: 392,
+        &quot;quote&quot;: &quot;Equation (5) is exactly the Jaccard distance between the two correctness sets&quot;
+      },
+      {
+        &quot;line_start&quot;: 420,
+        &quot;line_end&quot;: 420,
+        &quot;quote&quot;: &quot;it is never decisive under the protocol used here&quot;
+      },
+      {
+        &quot;line_start&quot;: 446,
+        &quot;line_end&quot;: 446,
+        &quot;quote&quot;: &quot;the Integrated-Gradients attribution [39] of token ℓ for predicted class ˆy is&quot;
+      },
+      {
+        &quot;line_start&quot;: 465,
+        &quot;line_end&quot;: 465,
+        &quot;quote&quot;: &quot;character offsets fall inside each whitespace-delimited word, yielding a word-level attribution vector&quot;
+      },
+      {
+        &quot;line_start&quot;: 513,
+        &quot;line_end&quot;: 513,
+        &quot;quote&quot;: &quot;was recovered as the original post of the same class with the highest TF–IDF cosine similarity.&quot;
+      },
+      {
+        &quot;line_start&quot;: 541,
+        &quot;line_end&quot;: 541,
+        &quot;quote&quot;: &quot;Total 26,228 7,622 (29.1%) 13,164 (50.2%) 5,588 (30%)&quot;
+      },
+      {
+        &quot;line_start&quot;: 545,
+        &quot;line_end&quot;: 545,
+        &quot;quote&quot;: &quot;the validation or test partition were discarded.&quot;
+      },
+      {
+        &quot;line_start&quot;: 585,
+        &quot;line_end&quot;: 585,
+        &quot;quote&quot;: &quot;test post and every original training post was embedded with a sentence encoder (all-MiniLM-L6-v2, mean&quot;
+      },
+      {
+        &quot;line_start&quot;: 789,
+        &quot;line_end&quot;: 789,
+        &quot;quote&quot;: &quot;positive and exclude zero (r = 0.50, [0.19, 0.79]; r = 0.68, [0.51, 0.85])&quot;
+      },
+      {
+        &quot;line_start&quot;: 853,
+        &quot;line_end&quot;: 853,
+        &quot;quote&quot;: &quot;by validation macro-F1 alone.&quot;
+      },
+      {
+        &quot;line_start&quot;: 860,
+        &quot;line_end&quot;: 860,
+        &quot;quote&quot;: &quot;0 (exact) 1.0 0/5 0.8420 0.8420&quot;
+      },
+      {
+        &quot;line_start&quot;: 861,
+        &quot;line_end&quot;: 861,
+        &quot;quote&quot;: &quot;0.001 1.8 2/5 0.8420 0.8425&quot;
+      },
+      {
+        &quot;line_start&quot;: 862,
+        &quot;line_end&quot;: 862,
+        &quot;quote&quot;: &quot;0.002 3.0 3/5 0.8420 0.8413&quot;
+      },
+      {
+        &quot;line_start&quot;: 863,
+        &quot;line_end&quot;: 863,
+        &quot;quote&quot;: &quot;0.005 11.4 4/5 0.8420 0.8388&quot;
+      },
+      {
+        &quot;line_start&quot;: 874,
+        &quot;line_end&quot;: 874,
+        &quot;quote&quot;: &quot;Mean± s.d. 0.902± 0.035 0.8420± 0.0044 0.0071± 0.0017→ 0.0043± 0.0009&quot;
+      },
+      {
+        &quot;line_start&quot;: 898,
+        &quot;line_end&quot;: 898,
+        &quot;quote&quot;: &quot;validation fold they exceed uniform averaging in only two of five rotations&quot;
+      },
+      {
+        &quot;line_start&quot;: 912,
+        &quot;line_end&quot;: 912,
+        &quot;quote&quot;: &quot;Diverse triad 0.8436 [0.8231, 0.8625] 0.7791 0.89 0.0063→ 0.0033&quot;
+      },
+      {
+        &quot;line_start&quot;: 913,
+        &quot;line_end&quot;: 913,
+        &quot;quote&quot;: &quot;All twelve, uniform 0.8478 [0.8278, 0.8667] 0.7852 0.83 0.0120→ 0.0028&quot;
+      },
+      {
+        &quot;line_start&quot;: 1017,
+        &quot;line_end&quot;: 1017,
+        &quot;quote&quot;: &quot;Applying T⋆ leaves every arg-max decision unchanged and reduces&quot;
+      },
+      {
+        &quot;line_start&quot;: 1095,
+        &quot;line_end&quot;: 1095,
+        &quot;quote&quot;: &quot;Macro-F1 0.8225 [0.8012, 0.8429] 0.8436 [0.8231, 0.8625] +0.0211 [+0.0071, +0.0366]&quot;
+      },
+      {
+        &quot;line_start&quot;: 1126,
+        &quot;line_end&quot;: 1126,
+        &quot;quote&quot;: &quot;+ condition names masked (45.4% of posts) 0.753 0.800 0.711 0.537 0.965&quot;
+      },
+      {
+        &quot;line_start&quot;: 1153,
+        &quot;line_end&quot;: 1153,
+        &quot;quote&quot;: &quot;Diverse triad 0.723 [0.693, 0.750] 0.727 0.718 0.066→ 0.033 1.50&quot;
+      },
+      {
+        &quot;line_start&quot;: 1166,
+        &quot;line_end&quot;: 1166,
+        &quot;quote&quot;: &quot;For each post, the attribution-diversity score is 1 minus the mean pairwise cosine similarity of the three&quot;
+      },
+      {
+        &quot;line_start&quot;: 1193,
+        &quot;line_end&quot;: 1193,
+        &quot;quote&quot;: &quot;All member pairs 0.401 (n = 1,250) 0.904 (n = 122) +0.503 0.0001&quot;
+      },
+      {
+        &quot;line_start&quot;: 1194,
+        &quot;line_end&quot;: 1194,
+        &quot;quote&quot;: &quot;Same-target pairs only 0.401 (n = 1,250) 0.610 (n = 115) +0.209 0.0001&quot;
+      },
+      {
+        &quot;line_start&quot;: 1206,
+        &quot;line_end&quot;: 1206,
+        &quot;quote&quot;: &quot;For each of the 98 rescued cases with exactly one incorrect member&quot;
+      },
+      {
+        &quot;line_start&quot;: 1208,
+        &quot;line_end&quot;: 1208,
+        &quot;quote&quot;: &quot;were re-scored: (i) the five divergent words with the largest difference between the mean attribution of the&quot;
+      },
+      {
+        &quot;line_start&quot;: 1209,
+        &quot;line_end&quot;: 1209,
+        &quot;quote&quot;: &quot;two correct members and the attribution of the incorrect member&quot;
+      },
+      {
+        &quot;line_start&quot;: 1222,
+        &quot;line_end&quot;: 1222,
+        &quot;quote&quot;: &quot;not isolate attribution divergence as the cause: the selected words may also be the most informative ones,&quot;
+      },
+      {
+        &quot;line_start&quot;: 1226,
+        &quot;line_end&quot;: 1226,
+        &quot;quote&quot;: &quot;Words removed Fusion-rescued (n = 98) All-correct (n = 282)&quot;
+      },
+      {
+        &quot;line_start&quot;: 1227,
+        &quot;line_end&quot;: 1227,
+        &quot;quote&quot;: &quot;None 1.000 1.000&quot;
+      },
+      {
+        &quot;line_start&quot;: 1228,
+        &quot;line_end&quot;: 1228,
+        &quot;quote&quot;: &quot;Five random 0.884 0.983&quot;
+      },
+      {
+        &quot;line_start&quot;: 1229,
+        &quot;line_end&quot;: 1229,
+        &quot;quote&quot;: &quot;Five consensus 0.857 0.979&quot;
+      },
+      {
+        &quot;line_start&quot;: 1230,
+        &quot;line_end&quot;: 1230,
+        &quot;quote&quot;: &quot;Five divergent 0.418 0.812&quot;
+      },
+      {
+        &quot;line_start&quot;: 1231,
+        &quot;line_end&quot;: 1231,
+        &quot;quote&quot;: &quot;Divergent vs. random, paired ∆ (p) 0.47 (0.0001) 0.17 (0.0001)&quot;
+      },
+      {
+        &quot;line_start&quot;: 1281,
+        &quot;line_end&quot;: 1281,
+        &quot;quote&quot;: &quot;pattern on another through attribution regularization [35] would test sufficiency and remains future work.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1327,
+        &quot;line_end&quot;: 1327,
+        &quot;quote&quot;: &quot;not clinical diagnosis [13, 6, 9].&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致，arXiv:2611.19360v1 首次公開於 2026-11-14，符合年份門檻。所附原文未確認正式出版資訊。主要融合及校準設定只使用最終預測、驗證集 macro-F1 與 negative log-likelihood，依 G04 屬 criterion-1。Complementarity Index（CI）由最終分類正確集合計算，表 7 證實預設設定未曾啟動 CI 的同分決勝規則。§6 的 Integrated Gradients（IG）提供合格的 read.01，並實際決定刪除哪些輸入詞，但表 16 僅以單向破壞既有正確判斷驗證歸因，而且 fusion-rescued 組的選詞須先知道哪些成員答對。依 G10、B01 屬 criterion-2，故以此作為頂層排除代號。作者明列模型端 attribution regularization 為未來工作。全文沒有合格的正式 loop，但歸因、反事實對照、融合校準及資料洩漏稽核均具可重用價值。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2611.19360v1&quot;,
+    &quot;source_sha256&quot;: &quot;268702154d539edce63d6f997024fe23190d4c0b57aaddfc85dbbb064f4c9d5f&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2611.19360v1&quot;,
+    &quot;research_purpose&quot;: &quot;研究具有 proxy labels 的心理健康社群文字分類，評估資料洩漏、異質 transformer 的分類互補性與融合後的信心校準，並以詞級歸因及反事實刪除分析融合成功的原因。研究結果適用於社群文字分類，未驗證臨床診斷效度。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

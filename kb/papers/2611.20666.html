@@ -2,8 +2,234 @@
   &quot;id&quot;: &quot;2611.20666&quot;,
   &quot;title&quot;: &quot;Conditional Diffusion Models for Amortized Bayesian System Identification&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2611.20666&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2611.20666&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;以 HMM 結構限制 attention 的 Markov mask、依推論任務指定觀測變數的 conditioning mask、固定或隨機寬度的視窗訓練，以及跨序列長度的 posterior 準確度與取樣效率評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;已知 HMM factorization、參數、hidden states、觀測值、已知輸入及各 token 的時間索引。&quot;,
+        &quot;output&quot;: &quot;對稱的 Markov attention mask 與 RoPE 相對時間編碼。狀態 token 可直接參照相鄰狀態、當步觀測、輸入及全域參數。&quot;,
+        &quot;model&quot;: &quot;以 Simformer 改造的 conditional diffusion transformer，具有 8 層、4 個 attention heads、96 維 token 及 384 維 feed-forward 層。&quot;,
+        &quot;timing&quot;: &quot;依已知系統結構事先定義連結規則，在訓練及推論的 attention 計算中套用。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.1–4.2、圖 2、§5.1、§5.3、圖 6A–B（L392–437、L456–461、L528–530、L760–789）。在 lrw 與 dw 上，固定不使用 windowing，交叉比較 Markov／dense attention 和 RoPE／GFE／無時間編碼，共六種組合，每種重複三次。部署長度由 T = 50 增至 250 時，Markov mask 下各時間編碼的狀態 sW1 近乎不變，dense attention 下則增加，使用 RoPE 時增幅最小。圖 6 報告 95% t-intervals。&quot;,
+        &quot;missing&quot;: &quot;連結由已知 HMM 依賴關係決定，未讀取模型的 attention 分數或其他內部統計來選擇連結。圖 6 驗證架構效果，沒有驗證讀數驅動的遮罩決策。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;模擬軌跡中的參數、狀態、觀測與已知輸入，以及指定哪些變數可觀測的 conditioning mask。&quot;,
+        &quot;output&quot;: &quot;同一模型對不同條件產生 posterior samples，可用於 joint inference、state smoothing、parameter inference 和缺失觀測重建。&quot;,
+        &quot;model&quot;: &quot;以 masked transformer 作為 score network 的 conditional diffusion sampler。&quot;,
+        &quot;timing&quot;: &quot;訓練時隨機產生 conditioning mask。推論時依任務指定條件，再執行反向 diffusion 取樣。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1–3.2、§5.1–5.3、圖 4A、4C、4D、圖 6C（L248–260、L276–287、L542–551、L590–600、L620–638、L794–802）。預設訓練設定讓每個變數以 0.2 機率獨立成為觀測值，對照為四種任務遮罩加隨機遮罩的五種等機率混合。兩者在 joint inference 的兩個部署長度均呈現重疊的區間。lv 案例移除連續 15 筆觀測後，同一模型的重建 posterior band 涵蓋真實軌跡。joint inference 的狀態 posterior 與 PMMH 相符，參數 posterior 的位置相近但較寬。圖 4 的區間來自每筆紀錄 2,000 個 posterior samples，A、C 為 90% credible intervals，D 為 95% predictive intervals。&quot;,
+        &quot;missing&quot;: &quot;conditioning mask 來自隨機取樣或外部任務規格。learned score 是取樣所需的模型輸出，沒有額外的內部診斷讀數決定介入。§5.2 僅示範 joint inference 與重建，未另報 state smoothing 或 parameter inference 的獨立結果。作者明示其他任務是否受益於五種遮罩混合仍待測試。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;長度 Ttrain = 50 的模擬軌跡、預設視窗寬度或每個 batch 的隨機寬度。&quot;,
+        &quot;output&quot;: &quot;供模型訓練的連續軌跡片段，以及可直接部署於完整紀錄的模型。&quot;,
+        &quot;model&quot;: &quot;採 Markov mask 與 RoPE 的 Simformer，於 lrw、dw、clg 比較視窗設定。&quot;,
+        &quot;timing&quot;: &quot;離線訓練期間擷取視窗。部署後使用完整紀錄，不重新訓練。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.3、圖 3、§5.1、§5.4、圖 7（L449–477、L528–542、L820–848）。固定寬度為 2、9、17、21、29、33、41、50，寬度 50 對應不切視窗。混合設定每個 batch 從 17 至 50 的整數均勻取樣。在相同訓練預算、T = 50 的評測中，三個系統的狀態準確度自寬度 9 起趨於平穩。參數準確度在 dw、clg 改善至寬度約 17–21，在 lrw 改善至 41。混合設定約與最佳固定寬度相當。圖 7 報告五次重複的 95% t-intervals。&quot;,
+        &quot;missing&quot;: &quot;視窗寬度來自預設集合或隨機分布。下限 17 由架構的 receptive field 決定，沒有依內部診斷讀數挑選軌跡或調整取樣比例。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Linear random walk（lrw）、Double well（dw）、Controlled linear-Gaussian（clg）與 Lotka–Volterra（lv）的模擬觀測紀錄、模型 posterior samples 與各系統的 reference posterior。&quot;,
+        &quot;output&quot;: &quot;分別衡量狀態和參數的 sliced Wasserstein distance（sW1）、跨紀錄長度的誤差變化，以及每 1,000 個 effective samples 的取樣秒數。&quot;,
+        &quot;model&quot;: &quot;本文 conditional diffusion model、採 dense attention 與 GFE 且不使用 windowing 的 Simformer baseline，以及 PMMH。lrw 使用閉式參考解，dw 使用 grid-filter，clg 使用 exact grid，lv 使用 PMMH。&quot;,
+        &quot;timing&quot;: &quot;訓練完成後，於不同紀錄長度進行離線評測。取樣時間在單張 NVIDIA L40S 上量測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5.1–5.3、圖 4B、圖 5A–C（L507–527、L595–619、L677–721）。一般設定每個系統使用十筆固定測試紀錄，每種設定重新訓練五次，每筆抽取 500 個 posterior samples，以 128 個隨機投影計算 sW1，報告五次訓練的 95% t-intervals。圖 5 比較 T = 50、100、250。lrw 的 Simformer baseline 狀態誤差增至十倍以上，本文方法在圖 5 所列系統維持狀態準確度。lrw、dw 的參數誤差從 T = 50 至 250 約增為兩倍。lv 的圖 4B 則顯示狀態誤差約增加一半，參數誤差未增加。圖 5C 的 lrw 每 1,000 個 effective samples，T = 50 時本文方法為 7 秒、PMMH 為 94 秒，T = 250 時分別為 43 秒及 760 秒。T = 250 時本文方法約為 Simformer baseline 的三倍速度。PMMH 的樣本數已校正自相關。圖 5A 顯示即使採最大訓練預算，本文方法的參數誤差仍約為 PMMH 的二至五倍。&quot;,
+        &quot;missing&quot;: &quot;已有跨模型、跨紀錄長度的準確度與效率對照，也有參數 posterior 未隨較長紀錄充分收縮的負結果。這些指標均用於事後評估，沒有回饋至模型以選定介入，因此無法構成正式 loop。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;缺少由模型內部計算取得、實際決定 attention 連結、conditioning mask、視窗選擇或其他介入的合格 interpretability readout。已發表的消融比較驗證架構設計與訓練設定的效果，未驗證讀數驅動的控制。HMM 的 hidden states 是待推論的系統變數，本文未將其估計結果用於後續控制決策。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;pi&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;M2/attention&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;§4.1 的 Markov mask 限制 transformer 中各 token 可直接參照的對象。連結由已知 HMM 結構指定，未由內部讀數選定。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/scale / mask / reweight&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;Markov mask 對 attention 施加結構化遮罩。依 G06，固定套用的架構算子仍缺獨立診斷與選擇決策。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/input / context&quot;,
+        &quot;relation&quot;: &quot;作用位置相近&quot;,
+        &quot;reason&quot;: &quot;§3.2、圖 2 與 §5.2 的 conditioning mask 在輸入 token 中標示已觀測及待推論變數，依任務切換條件。這是外部指定的推論條件，未由模型讀數觸發。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/training data&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;§4.3 的 windowed training 改變每次訓練所見的模擬軌跡片段。視窗寬度由預設值或隨機分布決定，缺少依讀數選取資料的程序。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.10&quot;,
+        &quot;relation&quot;: &quot;相鄰但不符合&quot;,
+        &quot;reason&quot;: &quot;本文使用 attention 與相對時間資訊，但未量測 attention 重要度、激活統計或其他內部統計來決定遮罩。已知 Markov 結構與序列位置不符合 read.10。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.11&quot;,
+        &quot;relation&quot;: &quot;用途相近但不符合&quot;,
+        &quot;reason&quot;: &quot;本文估計系統狀態與參數的 posterior，並呈現 credible intervals。這些是 Bayesian system identification 的任務結果，未由中間層訊號估計當次輸出的可靠性並據以介入。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Conditional Diffusion Models for&quot;
+      },
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;Amortized Bayesian System Identification&quot;
+      },
+      {
+        &quot;line_start&quot;: 75,
+        &quot;line_end&quot;: 75,
+        &quot;quote&quot;: &quot;This work has been submitted to IFAC for possible publication.&quot;
+      },
+      {
+        &quot;line_start&quot;: 76,
+        &quot;line_end&quot;: 76,
+        &quot;quote&quot;: &quot;arXiv:2611.20666v1  [cs.LG]  16 Nov 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 251,
+        &quot;line_end&quot;: 251,
+        &quot;quote&quot;: &quot;can be trained by denoising score matching&quot;
+      },
+      {
+        &quot;line_start&quot;: 260,
+        &quot;line_end&quot;: 260,
+        &quot;quote&quot;: &quot;from a = A to 0 with the learned score.&quot;
+      },
+      {
+        &quot;line_start&quot;: 392,
+        &quot;line_end&quot;: 392,
+        &quot;quote&quot;: &quot;The Markov mask encodes the dependencies of&quot;
+      },
+      {
+        &quot;line_start&quot;: 407,
+        &quot;line_end&quot;: 407,
+        &quot;quote&quot;: &quot;restrict attention to exactly these links (Fig. 2) and call&quot;
+      },
+      {
+        &quot;line_start&quot;: 435,
+        &quot;line_end&quot;: 435,
+        &quot;quote&quot;: &quot;we encode the time t of each token with rotary position&quot;
+      },
+      {
+        &quot;line_start&quot;: 467,
+        &quot;line_end&quot;: 467,
+        &quot;quote&quot;: &quot;with the width either fixed or drawn anew for each batch,&quot;
+      },
+      {
+        &quot;line_start&quot;: 536,
+        &quot;line_end&quot;: 536,
+        &quot;quote&quot;: &quot;It draws the width |W | ∼ U {17, . . . , 50} anew for each&quot;
+      },
+      {
+        &quot;line_start&quot;: 547,
+        &quot;line_end&quot;: 547,
+        &quot;quote&quot;: &quot;0.2, with a mixture of five masks, one per task in (3)&quot;
+      },
+      {
+        &quot;line_start&quot;: 615,
+        &quot;line_end&quot;: 615,
+        &quot;quote&quot;: &quot;distance sW1 (Bonneel et al., 2015), which averages the&quot;
+      },
+      {
+        &quot;line_start&quot;: 625,
+        &quot;line_end&quot;: 625,
+        &quot;quote&quot;: &quot;and reconstruction, with 15 consecutive measurements&quot;
+      },
+      {
+        &quot;line_start&quot;: 633,
+        &quot;line_end&quot;: 633,
+        &quot;quote&quot;: &quot;posterior band that contains the true trajectory (C). State&quot;
+      },
+      {
+        &quot;line_start&quot;: 638,
+        &quot;line_end&quot;: 638,
+        &quot;quote&quot;: &quot;changes the conditioning mask (Sec. 3.2), whereas PMMH&quot;
+      },
+      {
+        &quot;line_start&quot;: 694,
+        &quot;line_end&quot;: 694,
+        &quot;quote&quot;: &quot;uses dense attention and GFE, is trained without window-&quot;
+      },
+      {
+        &quot;line_start&quot;: 704,
+        &quot;line_end&quot;: 704,
+        &quot;quote&quot;: &quot;more than tenfold on lrw. On the parameters, our model&quot;
+      },
+      {
+        &quot;line_start&quot;: 710,
+        &quot;line_end&quot;: 710,
+        &quot;quote&quot;: &quot;therefore roughly doubles from T = 50 to T = 250 on lrw&quot;
+      },
+      {
+        &quot;line_start&quot;: 714,
+        &quot;line_end&quot;: 714,
+        &quot;quote&quot;: &quot;samples more than ten times faster, needing 7 s instead of&quot;
+      },
+      {
+        &quot;line_start&quot;: 715,
+        &quot;line_end&quot;: 715,
+        &quot;quote&quot;: &quot;94 s at T = 50 and 43 s instead of 760 s at T = 250 per&quot;
+      },
+      {
+        &quot;line_start&quot;: 716,
+        &quot;line_end&quot;: 716,
+        &quot;quote&quot;: &quot;1000 effective samples on lrw (C). It is also about three&quot;
+      },
+      {
+        &quot;line_start&quot;: 773,
+        &quot;line_end&quot;: 773,
+        &quot;quote&quot;: &quot;by training all combinations of attention mask (Markov,&quot;
+      },
+      {
+        &quot;line_start&quot;: 782,
+        &quot;line_end&quot;: 782,
+        &quot;quote&quot;: &quot;nearly constant for all encodings (B). In this ablation,&quot;
+      },
+      {
+        &quot;line_start&quot;: 796,
+        &quot;line_end&quot;: 796,
+        &quot;quote&quot;: &quot;and the random mask yield overlapping intervals at both&quot;
+      },
+      {
+        &quot;line_start&quot;: 832,
+        &quot;line_end&quot;: 832,
+        &quot;quote&quot;: &quot;windows: from |W | = 9 on, their accuracy is flat on&quot;
+      },
+      {
+        &quot;line_start&quot;: 847,
+        &quot;line_end&quot;: 847,
+        &quot;quote&quot;: &quot;the mixed scheme is about as accurate as the most accurate&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。原文標示 arXiv:2611.20666v1，首次公開日為 2026-11-16，符合年份門檻。首頁僅表示已投稿 IFAC，尚無正式出版證據。§4.1 的 Markov mask 直接由已知 HMM factorization 決定，§4.2 的 RoPE 依時間位置運算，§4.3 的訓練視窗採固定或隨機寬度，§5.1 的 conditioning mask 由隨機取樣或指定任務決定。這些設定均未以模型內部診斷讀數決定介入。§3.1 的 learned score 是 diffusion model 的任務輸出，反向取樣屬原生推論程序。§5.2–5.4 雖有任務結果、運算時間及架構消融，仍未建立合格的 interpretability readout 與介入決策之間的連結。依 G04、G06、G11 記 criterion-1。Markov attention、可切換的 conditioning mask、視窗訓練及長序列評測具有具體可重用價值，因此列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2611.20666v1&quot;,
+    &quot;source_sha256&quot;: &quot;2380901f065afe1c1fd4c87b5ccdbafedf96cc9809d52b9f3e4f938c947fac17&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2611.20666v1&quot;,
+    &quot;research_purpose&quot;: &quot;以 conditional diffusion model 實現 amortized Bayesian system identification，使同一個訓練完成的模型能快速處理不同長度的觀測紀錄及不同推論任務，並評估 Markov mask、時間編碼和訓練視窗寬度對狀態與參數推論準確度的影響。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.10.html">查有 read.10 · 模型內部統計量 的正式 loop</a></p><p><a href="../class-read.11.html">查有 read.11 · 由內部訊號估計不確定性 的正式 loop</a></p></main></html>

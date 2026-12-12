@@ -2,8 +2,275 @@
   &quot;id&quot;: &quot;2611.19198&quot;,
   &quot;title&quot;: &quot;Self-Calibrating Vision-Agent-Action: Deploying Pick-and-Place to New Robot Cells without Demonstrations or Fine-Tuning&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2611.19198&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2611.19198&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;VAA 的機器人工作站自我校準、RGB-D 抓取規劃、閉環 servo、失敗重試、跨指令校準重用，以及 LIBERO-spatial 與 LIBERO-Goal 的跨環境評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;機器人的動作指令、實測 TCP 位移、夾爪開合寬度、穩定時間、指尖影像、proprioception、桌面平坦度與接觸量測。&quot;,
+        &quot;output&quot;: &quot;工作站專屬的 command map J、夾爪可用開口與穩定時間、相機 intrinsics、相機姿態、徑向畸變參數 k1 及桌面高度。&quot;,
+        &quot;model&quot;: &quot;VAA 的顯式工作站幾何模型與控制器，使用模擬機器人及 RGB-D 感測。&quot;,
+        &quot;timing&quot;: &quot;每個工作站首次執行任務之前校準，後續依 drift check 決定是否更新。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §IV-A、圖 2、式 (2)、§VI-A–B、表 III（L150–155、L260–291、L397–407、L415–440）。完整系統成功 50/60，沿用訓練環境校準為 22/60，取消鏡頭畸變估計為 32/60，兩項未校正的 exact McNemar p 值均小於 0.001。沿用舊校準在 90° 座標框架組為 0/20，完整系統為 19/20。PGC 夾爪組則分別為 17/20 與 15/20。使用 simulator 提供的相機及座標框架真值為 44/60，p = 0.07。&quot;,
+        &quot;missing&quot;: &quot;校準輸入是外部運動與幾何量測。未見從模型內部取得合格 readout 再決定校準介入的證據。沿用舊校準同時替換 command map 與相機估計，無法單獨歸因兩者的效果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;RGB-D 物件候選、自然語言指令、目標物件的三維點、實測夾爪開口與工作站幾何。&quot;,
+        &quot;output&quot;: &quot;物件標籤、目標物件與放置目的地、可行抓取位置及 TCP 目標。&quot;,
+        &quot;model&quot;: &quot;預訓練 Qwen3.8 27B VLM、Qwen3 30B instruct LLM、geometric resolver 與 depth-based grasp planner。RGB-only 消融以 Depth Anything V2 (Large) 取代實測深度。&quot;,
+        &quot;timing&quot;: &quot;每次指令執行期間，先完成物件辨識及指令解析，再規劃抓取與移動。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §IV-B、§VI-C、表 III（L292–302、L403–408、L415–418、L456–462）。完整系統成功 50/60，RGB-only 為 20/60，未校正的 exact McNemar p &lt; 0.001。PGC、90° 座標框架、F07 三組分別從 15/20、19/20、16/20 降至 8/20、11/20、1/20。該消融同時改變校準、感知及抓取階段的深度來源。&quot;,
+        &quot;missing&quot;: &quot;原文只交代 VLM 的物件標記及 LLM 的任務選擇功能，沒有合格內部訊號或中介生成讀數驅動介入的證據。RGB-only 消融也未隔離語義模型讀數本身的效果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;校準後的 command map、預期 TCP 位移、機器人當下觀測與放置結果。&quot;,
+        &quot;output&quot;: &quot;控制動作、放置成功判定及失敗後的重試決定。&quot;,
+        &quot;model&quot;: &quot;VAA 的 closed-loop servo、結果驗證與重試控制器。&quot;,
+        &quot;timing&quot;: &quot;模擬任務執行期間持續控制，並在放置後驗證結果。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §IV-C、§VI-D、表 III、§VIII、圖 7（L303–310、L403–414、L463–468、L535–546）。完整系統與取消 real-time re-reading 均成功 50/60，未校正的 exact McNemar p = 1.00。取消 workspace exploration 為 43/60，p = 0.09。取消 touch check 為 44/60，p = 0.03，經 Holm correction 後未達顯著。18 個主要工作站共 92 次失敗，其中 41 次經修正後仍偏離目標、19 次重新抓取失敗、27 次初次抓取失敗、5 次屬其他原因。&quot;,
+        &quot;missing&quot;: &quot;已確認環境回饋與動作介入，但未確認合格的模型內部讀數。取消 real-time re-reading 的實驗也未顯示整體成功次數改善。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;既有工作站校準模型、後續任務的 drift check 結果，以及前一指令留下的物件狀態。&quot;,
+        &quot;output&quot;: &quot;重用或重新校準的決定，以及兩步指令的實際完成結果。&quot;,
+        &quot;model&quot;: &quot;VAA 的跨指令校準管理與 LIBERO-Goal 模擬控制系統。&quot;,
+        &quot;timing&quot;: &quot;首次校準後，在後續各條任務鏈開始前檢查漂移，兩步指令之間保留物件狀態。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §VII、表 IV、圖 6（L441–455、L469–480、L492–522）。首次校準耗用 2.2–6.5 千個 simulator steps，後續每條任務鏈的 drift check 為 64–86 steps。76 條後續任務鏈有 74 條重用校準，訓練環境與 90° 座標框架工作站各重新校準一次。三個變更工作站中，VAA 第一步成功 57/60，完整任務鏈成功 54/60。SmolVLA、X-VLA、π0.5、VLA-JEPA 各完成 0/60，合計 0/240。訓練環境中 VAA 完成 16/20，四個對照各為 0/20。完成判定要求釋放物件、返回起始姿態並經過 250 個 physics steps 後仍符合目標。&quot;,
+        &quot;missing&quot;: &quot;drift check 的分支已實際執行，但原文未提供其使用合格模型內部讀數的證據，也未以相同 VAA 系統單獨對照每次重新校準與重用校準的任務鏈成功率。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;LIBERO-spatial 的 10 項任務、每項 2 個初始狀態，以及硬體、相機、外觀和座標框架改變的模擬工作站。&quot;,
+        &quot;output&quot;: &quot;各工作站的任務成功率、因素效果、跨環境遷移結果與失敗分析。&quot;,
+        &quot;model&quot;: &quot;Frozen VAA、refined VAA，以及 X-VLA、π0.5、π0、GR00T N1.7、OpenVLA、SmolVLA、τ0、VLA-JEPA 八個已發布的 VLA。&quot;,
+        &quot;timing&quot;: &quot;先進行 30 個變更設計工作站的因素診斷，再比較涉及夾爪或座標框架變更的 18 個工作站、5 個開發工作站及額外失敗案例。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §III、§V、表 I–II、§VIII（L188–214、L234–258、L311–315、L351–371、L384–396、L547–554）。18 個主要工作站中，Frozen VAA 成功 230/360（64%），refined VAA 為 268/360（74%），整體最佳已發布基線 X-VLA 為 76/360（21%），表 I 所列差距為 53 個百分點。5 個開發工作站中，Frozen VAA 為 44/100、refined VAA 為 68/100，最佳基線 GR00T N1.7 為 10/100。額外 Robotiq 2F-85 測試中 VAA 為 0/20，VLA 為 0–6/20，此組未計入 18 個工作站總數。&quot;,
+        &quot;missing&quot;: &quot;因素診斷使用外部任務成功率，原文將其定位為工作站量測的設計動機。Frozen VAA 與 refined VAA 均未呈現合格模型內部讀數。VAA 使用 RGB-D 與 proprioception，VLA 基線未取得實測深度。refined VAA 的開發期間已可取得 frozen 版本的設計工作站結果，故跨方法差距無法單獨歸因於校準或讀數。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;實驗已驗證環境量測驅動控制及任務成功率，但缺少從受控模型自身或合格同系統組件取得的 interpretability readout。原文也未證明 VLM 或 LLM 的內部概念、表徵、不確定性或中間推理診斷實際決定控制介入。環境重觀測與校準參數本身不足以補足此缺口。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;形式相近，讀數來源不符&quot;,
+        &quot;reason&quot;: &quot;§IV-A 的 command map 與相機參數具有可解釋的數值形式，但計算依據是外部動作與感測結果。依 G04，環境狀態轉移及幾何量測不能直接視為模型內部統計量。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.13&quot;,
+        &quot;relation&quot;: &quot;用途相近，定義未滿足&quot;,
+        &quot;reason&quot;: &quot;夾爪開口、物件深度與工作站幾何具有明確物理語義。原文將其描述為外部量測與幾何估計，未建立模型架構內建概念層或原型讀數驅動控制的證據。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.09&quot;,
+        &quot;relation&quot;: &quot;相鄰元件&quot;,
+        &quot;reason&quot;: &quot;§IV-B 的 VLM 標記物件候選，LLM 選擇目標與目的地。原文未交代符合 G08 的模型中間表徵解碼、答案前生成的中介感官描述或空間座標 token 如何驅動後續控制。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1:conditional routing&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§IV-C 與 §VII 的 drift check 決定重用既有校準或重新校準，放置驗證也能決定是否重試。控制分支有實際執行結果，但未取得合格內部讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/continuous output correction&quot;,
+        &quot;label_zh&quot;: &quot;連續輸出修正&quot;,
+        &quot;description_zh&quot;: &quot;依讀數直接修正模型或決策系統產生的連續動作或回歸值，作用位置對應 M2 的 output selection，機制為 mech.06。&quot;,
+        &quot;relation&quot;: &quot;操作相近&quot;,
+        &quot;reason&quot;: &quot;§IV-A、§IV-C 以量測的 command map 轉換預期 TCP 位移並執行閉環 servo，具有連續控制輸出修正的功能。原文未建立合格模型讀數決定修正量的連結。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/output selection&quot;,
+        &quot;label_zh&quot;: &quot;輸出選擇&quot;,
+        &quot;description_zh&quot;: &quot;推論時直接決定交付的輸出，包括選取候選結果、提早結束、拒答及修正連續控制輸出。&quot;,
+        &quot;relation&quot;: &quot;作用位置相近&quot;,
+        &quot;reason&quot;: &quot;VAA 直接產生影響模擬環境的控制動作，作用位置可對照 G03 的控制輸出及 B17 的連續輸出修正。由於缺少合格讀數，不據此建立正式 mech.06 設定。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;Self-Calibrating Vision-Agent-Action: Deploying&quot;
+      },
+      {
+        &quot;line_start&quot;: 112,
+        &quot;line_end&quot;: 112,
+        &quot;quote&quot;: &quot;arXiv:2611.19198v1  [cs.RO]  14 Nov 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 188,
+        &quot;line_end&quot;: 188,
+        &quot;quote&quot;: &quot;All experiments are in simulation.&quot;
+      },
+      {
+        &quot;line_start&quot;: 212,
+        &quot;line_end&quot;: 212,
+        &quot;quote&quot;: &quot;VAA uses a third-person RGB-D camera and proprioception;&quot;
+      },
+      {
+        &quot;line_start&quot;: 266,
+        &quot;line_end&quot;: 266,
+        &quot;quote&quot;: &quot;small motions through the available action channels and mea-&quot;
+      },
+      {
+        &quot;line_start&quot;: 267,
+        &quot;line_end&quot;: 267,
+        &quot;quote&quot;: &quot;sures the resulting TCP displacement:&quot;
+      },
+      {
+        &quot;line_start&quot;: 268,
+        &quot;line_end&quot;: 268,
+        &quot;quote&quot;: &quot;∆xTCP ≈ J∆u, (2)&quot;
+      },
+      {
+        &quot;line_start&quot;: 274,
+        &quot;line_end&quot;: 274,
+        &quot;quote&quot;: &quot;VAA also measures open and closed fingertip widths and&quot;
+      },
+      {
+        &quot;line_start&quot;: 285,
+        &quot;line_end&quot;: 285,
+        &quot;quote&quot;: &quot;VAA estimates radial distortion k1 using table flatness&quot;
+      },
+      {
+        &quot;line_start&quot;: 293,
+        &quot;line_end&quot;: 293,
+        &quot;quote&quot;: &quot;RGB-D observations provide object proposals. A pre-trained&quot;
+      },
+      {
+        &quot;line_start&quot;: 294,
+        &quot;line_end&quot;: 294,
+        &quot;quote&quot;: &quot;VLM (Qwen3.8, 27B) labels the proposals, and a pre-trained&quot;
+      },
+      {
+        &quot;line_start&quot;: 295,
+        &quot;line_end&quot;: 295,
+        &quot;quote&quot;: &quot;text LLM (Qwen3, 30B instruct) interprets the instruction to&quot;
+      },
+      {
+        &quot;line_start&quot;: 296,
+        &quot;line_end&quot;: 296,
+        &quot;quote&quot;: &quot;select a target and destination; both run locally without fine-&quot;
+      },
+      {
+        &quot;line_start&quot;: 299,
+        &quot;line_end&quot;: 299,
+        &quot;quote&quot;: &quot;The grasp planner uses the target’s own three-dimensional&quot;
+      },
+      {
+        &quot;line_start&quot;: 304,
+        &quot;line_end&quot;: 304,
+        &quot;quote&quot;: &quot;A closed-loop servo executes motion through the calibrated&quot;
+      },
+      {
+        &quot;line_start&quot;: 307,
+        &quot;line_end&quot;: 307,
+        &quot;quote&quot;: &quot;observed outcome and can retry.&quot;
+      },
+      {
+        &quot;line_start&quot;: 308,
+        &quot;line_end&quot;: 308,
+        &quot;quote&quot;: &quot;After initial calibration, a short drift check determines&quot;
+      },
+      {
+        &quot;line_start&quot;: 309,
+        &quot;line_end&quot;: 309,
+        &quot;quote&quot;: &quot;whether to reuse the cell model or recalibrate, separating cell&quot;
+      },
+      {
+        &quot;line_start&quot;: 356,
+        &quot;line_end&quot;: 356,
+        &quot;quote&quot;: &quot;Change Cells X-VLA π0.5 π0 GR00T N1.7 OpenVLA SmolVLA τ0 VLA-JEPA VAA (frozen) VAA ∆&quot;
+      },
+      {
+        &quot;line_start&quot;: 361,
+        &quot;line_end&quot;: 361,
+        &quot;quote&quot;: &quot;All gripper or frame changes 18 21 0 4 12 1 0 2 0 64 74 +53&quot;
+      },
+      {
+        &quot;line_start&quot;: 362,
+        &quot;line_end&quot;: 362,
+        &quot;quote&quot;: &quot;76/360 (21%) for X-VLA, the strongest VLA by aggregate&quot;
+      },
+      {
+        &quot;line_start&quot;: 396,
+        &quot;line_end&quot;: 396,
+        &quot;quote&quot;: &quot;Changed cells (total) 0/100 0/100 9/100 10/100 0/100 1/100 8/100 0/100 44/100 68/100 +58&quot;
+      },
+      {
+        &quot;line_start&quot;: 404,
+        &quot;line_end&quot;: 404,
+        &quot;quote&quot;: &quot;Full system 15 19 16 50/60&quot;
+      },
+      {
+        &quot;line_start&quot;: 406,
+        &quot;line_end&quot;: 406,
+        &quot;quote&quot;: &quot;Training-setup calibration reused 17 0 5 22/60 −28 &lt;0.001&quot;
+      },
+      {
+        &quot;line_start&quot;: 407,
+        &quot;line_end&quot;: 407,
+        &quot;quote&quot;: &quot;No lens estimate (k1=0) 15 16 1 32/60 −18 &lt;0.001&quot;
+      },
+      {
+        &quot;line_start&quot;: 408,
+        &quot;line_end&quot;: 408,
+        &quot;quote&quot;: &quot;RGB only (monocular depth) 8 11 1 20/60 −30 &lt;0.001&quot;
+      },
+      {
+        &quot;line_start&quot;: 414,
+        &quot;line_end&quot;: 414,
+        &quot;quote&quot;: &quot;No real-time re-reading 17 18 15 50/60 0 1.00&quot;
+      },
+      {
+        &quot;line_start&quot;: 455,
+        &quot;line_end&quot;: 455,
+        &quot;quote&quot;: &quot;Changed cells 0 / 0 1 / 0 0 / 0 0 / 0 57 / 54&quot;
+      },
+      {
+        &quot;line_start&quot;: 509,
+        &quot;line_end&quot;: 509,
+        &quot;quote&quot;: &quot;complete 0/240 chains (4 VLAs × 60 chains). VAA achieves&quot;
+      },
+      {
+        &quot;line_start&quot;: 510,
+        &quot;line_end&quot;: 510,
+        &quot;quote&quot;: &quot;57/60 step 1 successes and completes 54/60 chains in the&quot;
+      },
+      {
+        &quot;line_start&quot;: 518,
+        &quot;line_end&quot;: 518,
+        &quot;quote&quot;: &quot;before each later chain. The check reuses the cell model in 74&quot;
+      },
+      {
+        &quot;line_start&quot;: 519,
+        &quot;line_end&quot;: 519,
+        &quot;quote&quot;: &quot;of the 76 later chains and triggers one recalibration each in&quot;
+      },
+      {
+        &quot;line_start&quot;: 552,
+        &quot;line_end&quot;: 552,
+        &quot;quote&quot;: &quot;jaw model. VAA achieves 0/20 successes in this cell, compared&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致，arXiv:2611.19198v1 首次公開於 2026-11-14，符合年份門檻。所附原文未確認正式出版資訊。§IV 的 VAA 確實利用校準結果控制機器人，並透過 servo、放置驗證、重試及 drift check 形成環境回饋。惟 command map、夾爪狀態、相機幾何、鏡頭畸變及物件深度均來自機器人運動、感測器觀測或環境幾何估計。依 G04，這些量測缺少合格的模型內部 interpretability readout。預訓練 VLM 與 LLM 負責物件標記和指令解析，原文未呈現模型內部讀數、中間推理評讀或符合 G08 的中介生成讀數介入。G03 的實體或模擬控制閉環仍須具備合格讀數。Frozen VAA、refined VAA、跨指令校準重用與各項消融均未建立此連結。研究提供可重用的校準、控制、成對消融與跨環境評測方法，因此列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2611.19198v1&quot;,
+    &quot;source_sha256&quot;: &quot;602bd7891571ac5603df1e7d7b482f819bd2d455303e20827a57ad60af6cceed&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2611.19198v1&quot;,
+    &quot;research_purpose&quot;: &quot;研究如何在沒有機器人示範或 fine-tuning 的情況下，將 pick-and-place 系統部署至夾爪、座標框架與相機條件改變的模擬工作站，並評估自我校準、實測深度及跨指令校準重用對遷移成功率的影響。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

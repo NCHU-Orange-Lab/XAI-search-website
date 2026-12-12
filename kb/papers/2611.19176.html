@@ -2,8 +2,308 @@
   &quot;id&quot;: &quot;2611.19176&quot;,
   &quot;title&quot;: &quot;A Bag of Concepts? Testing Role-Filler Binding in the Verbalizable Workspace&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2611.19176&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2611.19176&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;以 J-lens／R-lens 分析 verbalizable workspace 的角色資訊，結合 ridge probe、非線性 probe、difference-of-means、LRE-gradient、雙向 ROLE_PUSH、逐樣本稀疏子空間移除，以及控制實體身分、介入強度與子空間秩的比較設計。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;三組主要實體配對、四種句法結構，以及 agent／patient 與第一／第二位置交叉形成的四句一組刺激資料。&quot;,
+        &quot;output&quot;: &quot;每個模型 600 組、2400 句的角色辨識測試資料，以及與方向估計資料分離的評測設計。&quot;,
+        &quot;model&quot;: &quot;Qwen3.6-27B、Gemma-3-12B、Gemma-3-27B-IT，英文文字模態。&quot;,
+        &quot;timing&quot;: &quot;方向估計與主實驗之前建構資料，推論時以角色問題取得候選實體的 next-token 機率。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3–4（L175–187、L330–343、L353–362）與附錄 F（L679–714）。主要資料涵蓋 doctor/nurse、teacher/student、driver/passenger。每個實體配對與句法結構組合有 50 組刺激。另有 Qwen 六組配對的穩健性測試。方向估計與評測資料在模板與實體層級分離。&quot;,
+        &quot;missing&quot;: &quot;此資料與測量設計本身不構成讀數驅動的模型介入。原文未測試真實監控場景中的處置效果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;指定層的 entity token 或 sentence-final token 激活、J-lens dictionary，以及角色標籤。&quot;,
+        &quot;output&quot;: &quot;完整 residual stream、稀疏 J-space、orthogonal remainder、同秩隨機子空間的角色預測與準確率。&quot;,
+        &quot;model&quot;: &quot;三個受測語言模型，主讀取層依序為 Qwen3.6-27B L48、Gemma-3-12B L36、Gemma-3-27B-IT L46。使用 ridge、quadratic 與 random-Fourier-features probe。&quot;,
+        &quot;timing&quot;: &quot;離線抽取激活及擬合 probe，於保留資料上驗證可解碼性。J-space probing 的稀疏上限為 16。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3、§5.1 表 1 與附錄 A–C、E（L188–213、L363–367、L391–401、L577–587、L596–634、L656–660）。表 1 的句末位置 within-pair accuracy，依 Qwen3.6-27B、Gemma-3-12B、Gemma-3-27B-IT 順序，完整 residual stream 為 0.989、0.975、0.978，orthogonal remainder 為 0.984、0.949、0.974，同秩隨機子空間為 0.643、0.589、0.590，J-space 為 0.587、0.573、0.574，機會值為 0.50。附錄 C 表 4 的 entity token 跨配對 J-space accuracy 為 0.524、0.514、0.510，同秩隨機對照為 0.713、0.613、0.575。非線性 probe 與 ridge penalty 調整未使 J-space 超過隨機對照。&quot;,
+        &quot;missing&quot;: &quot;probe 的角色預測僅用於診斷，沒有依其結果選擇介入、改變預測或調整交付輸出。表 1 的 within-pair 結果與表 4 的跨配對結果不可混用。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;獨立方向估計資料中，特定實體分別擔任 agent 與 patient 時的內部激活。&quot;,
+        &quot;output&quot;: &quot;按實體與位置估計的單位平均差方向，以及方向穩定性檢查結果。&quot;,
+        &quot;model&quot;: &quot;difference-of-means 角色方向估計器。§4 與附錄 E 明列 Qwen3.6-27B 的估計及校準設定。&quot;,
+        &quot;timing&quot;: &quot;離線估計角色方向及校準係數，推論時於指定 residual stream 位置施加正負方向介入。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3、§4、§5.2 與附錄 E（L214–218、L240–258、L365–369、L406–408、L654–655、L661–663）。Qwen 的 difference-of-means 每個角色使用 24 個 exemplars，entity token 校準係數為 8。句末位置方向穩定性的平均 cosine similarity 為 0.580–0.679，低於 0.8 門檻，比較結果未呈現 readout displacement。&quot;,
+        &quot;missing&quot;: &quot;原文未報此設定造成的離散答案變化或生成行為比率。句末方向未通過穩定性門檻，不能將其結果解讀為已確立的角色控制。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;角色問題下兩個候選實體 token 的 logit 差對指定位置內部激活的梯度，以及獨立方向估計資料。&quot;,
+        &quot;output&quot;: &quot;LRE-gradient 角色方向、雙向 ROLE_PUSH 後的 log-odds 位移，以及扣除無介入基準的 binding score。&quot;,
+        &quot;model&quot;: &quot;Qwen3.6-27B、Gemma-3-12B、Gemma-3-27B-IT 的單層 residual stream。對照包括 non-participant、random direction、shuffled-label／隨機梯度符號與 no-edit。&quot;,
+        &quot;timing&quot;: &quot;先離線估計並校準固定方向，再於推論時對同組各句分別施加正負向量。方向與強度不依測試句的真實角色決定。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3 式（1）–（2）、§5.2 表 2 與附錄 E（L219–258、L265–282、L403–422、L661–663）。三個模型兩個位置的 LRE 方向穩定性為 0.967–0.999。Gemma-3-12B 比較中，agent-push、patient-push 與同強度隨機方向分別造成 +0.94、−0.99、−0.01 log-odds 位移。表 2 的 Gemma-3-27B-IT entity token 在 c 為 64、128、256 時，displacement 分別為 0.328、0.645、1.255，pooled mean 分別為 −0.0134、−0.0568、−0.1809，non-participant 對照為 −0.0161、−0.0561、−0.2161，比值為 0.83、1.01、0.84，所有結果均落在 null band 內。Qwen3.6-27B 在 c = 4 時為 −0.0006，對照 −0.0046。Gemma-3-12B 在 c = 256 時為 −0.0140，對照 −0.0308。三個模型的 binding 結果均無法與對照區分。&quot;,
+        &quot;missing&quot;: &quot;§3 與附錄 F 明示 readout 取自兩個 token 的機率及 log-odds。雖有雙向且可逆的連續位移，未報 argmax flip rate、實際生成答案比率或其他符合 G10 的任務行為指標。binding score 的 null 結果屬診斷性證據。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;兩個 token 的 J-lens components 及對應實體的輸出機率。&quot;,
+        &quot;output&quot;: &quot;identity-swap 後的 counterpart-probability shift 與介入強度校準判定。&quot;,
+        &quot;model&quot;: &quot;Qwen3.6-27B、Gemma-3-12B、Gemma-3-27B-IT 的 J-lens 表徵。&quot;,
+        &quot;timing&quot;: &quot;推論期進行獨立的介入強度檢查，與角色方向介入分開評估。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3、§4、§5.2 與 §6（L261–264、L368–371、L422–424、L458–461、L486–492）。三個模型的 counterpart-probability shifts 依序為 0.0012、0.0048、0.0001，均低於 0.05 門檻。作者改採完整交換，並指出校準失敗限制了 steering null 的解釋。&quot;,
+        &quot;missing&quot;: &quot;此設定只檢查介入工具強度，未通過校準，也未驗證角色指派的離散行為控制。作者提出的 opposite-role residual positive control 屬後續構想，本文未實作。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;逐句 residual stream 激活，以及 matching pursuit 選出的至多 10 個活躍 J-lens directions。另以同秩隨機子空間及無介入條件作對照。&quot;,
+        &quot;output&quot;: &quot;移除所選子空間投影後的角色準確率、binding 與 recall 的相對 margin 損失，以及 binding-specific deficit。&quot;,
+        &quot;model&quot;: &quot;三個語言模型的 entity token 與 sentence-final token。Gemma-3-27B-IT 另比較原始 J-lens、matched J-lens 與 R-lens。&quot;,
+        &quot;timing&quot;: &quot;推論期逐刺激選取活躍方向，於單一讀取層移除投影，再測量任務損害。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3 式（3）、§5.3 表 3 與附錄 A、D、E（L313–328、L425–448、L577–587、L635–648、L664–667）。表 3 的 Gemma-3-27B-IT entity token 角色準確率由 0.990 降至 0.740，binding-specific deficit 為 +0.275，95% CI [0.262, 0.288]，同秩隨機對照為 +0.006，概念準確率維持 0.920。句末位置 deficit 為 −0.001。Qwen3.6-27B entity token 準確率由 0.790 降至 0.768，deficit 為 +0.014，隨機對照為 −0.009。Gemma-3-12B entity token 準確率由 0.883 降至 0.736，deficit 為 +0.273，隨機對照為 +0.101，但未通過難度匹配條件。Qwen 句末位置也未通過該條件。附錄 D 的三種 lens 在 Gemma-3-27B-IT entity token 上分別得到 0.275、0.299、0.280 的 binding-specific deficit，與未扣除 recall 影響的 0.284、0.334、0.297 有別。&quot;,
+        &quot;missing&quot;: &quot;表 3 已提供離散任務準確率，但介入只檢驗移除 workspace 是否破壞 binding，屬 G10 的單向破壞性診斷。未展示依讀數修復、改善或雙向控制角色指派的結果。Gemma-3-27B-IT 的模型規模與 instruction tuning 效應仍無法分離。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;逐組刺激的 binding score、無介入基準、同強度方向對照、同秩隨機子空間，以及 binding 與 recall 的基準準確率。&quot;,
+        &quot;output&quot;: &quot;以 bootstrap CI、sign-flip permutation、Holm-Bonferroni correction、null band 與難度匹配條件判定介入證據的有效性。&quot;,
+        &quot;model&quot;: &quot;跨三個語言模型的配對統計評估程序。&quot;,
+        &quot;timing&quot;: &quot;介入後離線分析，以刺激組為重抽樣及置換單位。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3、§4、§5.2–5.3 與附錄 E（L292–312、L323–328、L374–380、L415–435、L665–675）。bootstrap 與 permutation 各使用 10,000 次重抽樣，α = 0.05，信賴區間為 95%。binding-specific deficit 的因果參與門檻為 0.05，binding 與 recall 基準準確率的差距容許值為 0.02。ROLE_PUSH 的 pooled mean 未超出對照範圍，只有 Gemma-3-27B-IT 的 entity token ablation 呈現符合條件的特定損害。附錄 E 註明 Qwen 僅完成五個 seeds 中的三個。&quot;,
+        &quot;missing&quot;: &quot;統計程序可重用於檢驗讀數及介入的特異性，但不能補足 ROLE_PUSH 缺少離散行為結果，或將診斷性的單向 ablation 視為正式控制。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;ROLE_PUSH 缺少同一設定下的離散答案翻轉率、實際生成任務指標或行為比率。ablation 已量測角色準確率，但只驗證移除後的單向損害，未示範讀數驅動的改善或雙向行為控制。probe 預測未用於後續介入，identity-swap 亦未通過強度檢查。研究未實作或評估實際 runtime alignment monitor 的處置效果。&quot;,
+    &quot;missing&quot;: [
+      &quot;E&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.05&quot;,
+        &quot;relation&quot;: &quot;讀數元件相符&quot;,
+        &quot;reason&quot;: &quot;§3 以帶有 bias 的閉式 ridge regression，從模型內部激活預測正負角色標籤。其準確率用於驗證角色資訊是否可解碼，未參與介入決策。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.06&quot;,
+        &quot;relation&quot;: &quot;讀數元件相符&quot;,
+        &quot;reason&quot;: &quot;§3 與附錄 B 的 quadratic probe 及 random-Fourier-features probe 使用非線性特徵判讀激活，作為 probe 表達能力的穩健性檢查。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.07&quot;,
+        &quot;relation&quot;: &quot;讀數元件相符&quot;,
+        &quot;reason&quot;: &quot;§3 與附錄 A 以 matching pursuit 從 J-lens dictionary 取得稀疏非負表示，依逐樣本選出的活躍 atoms 決定 ablation 子空間。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.04&quot;,
+        &quot;relation&quot;: &quot;讀數元件相符&quot;,
+        &quot;reason&quot;: &quot;difference-of-means 以 agent 與 patient 兩組激活的平均差形成角色方向，未擬合分類器參數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.01&quot;,
+        &quot;relation&quot;: &quot;讀數元件相符&quot;,
+        &quot;reason&quot;: &quot;LRE-gradient 對指定位置的內部激活計算兩個答案 token 的 logit 差梯度，再跨樣本平均並正規化為角色方向。其讀數包含內部梯度，未僅依賴最終輸出分布。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;附錄 A 依 dictionary atom 與剩餘激活的內積逐步挑選活躍方向，所選集合決定診斷性 ablation 的作用範圍。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/add / subtract vector&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3 的 ROLE_PUSH 在指定層與 token 位置沿事先估計的角色方向加入正負向量。介入操作符合 mech.05，但結果未達 G10 的輸出控制要求。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/projection removal&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3 將 residual stream 在所選 lens directions 張成之子空間上的投影歸零，直接對應 projection removal。本文只用此操作檢驗因果必要性。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/forward activation&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;ROLE_PUSH、identity-swap 與子空間移除均作用於推論期指定層的 residual stream，直接改變前向激活。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/clamp / overwrite&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;identity-swap 交換兩個 token 的 J-lens components，作為介入強度檢查。未通過預先設定的強度門檻。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;A Bag of Concepts? Testing Role-Filler Binding in the&quot;
+      },
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;Verbalizable Workspace&quot;
+      },
+      {
+        &quot;line_start&quot;: 51,
+        &quot;line_end&quot;: 51,
+        &quot;quote&quot;: &quot;40th Conference on Neural Information Processing Systems (NeurIPS 2026). Workshop: Interpretability as a Science.&quot;
+      },
+      {
+        &quot;line_start&quot;: 52,
+        &quot;line_end&quot;: 52,
+        &quot;quote&quot;: &quot;arXiv:2611.19176v1  [cs.CL]  14 Nov 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 174,
+        &quot;line_end&quot;: 174,
+        &quot;quote&quot;: &quot;decodability, an intervention test with a binding-score metric, and an ablation test for causal necessity.&quot;
+      },
+      {
+        &quot;line_start&quot;: 187,
+        &quot;line_end&quot;: 187,
+        &quot;quote&quot;: &quot;convert to log-odds. Every subsequent measurement is built upon these two probabilities.&quot;
+      },
+      {
+        &quot;line_start&quot;: 202,
+        &quot;line_end&quot;: 202,
+        &quot;quote&quot;: &quot;The probe is closed-form ridge regression to ±1 role labels, with a bias term.&quot;
+      },
+      {
+        &quot;line_start&quot;: 217,
+        &quot;line_end&quot;: 217,
+        &quot;quote&quot;: &quot;The difference-of-means estimator subtracts the mean activation under the patient role from the mean&quot;
+      },
+      {
+        &quot;line_start&quot;: 221,
+        &quot;line_end&quot;: 221,
+        &quot;quote&quot;: &quot;of the readout ∂(zentity − zother)/∂h at the site token&quot;
+      },
+      {
+        &quot;line_start&quot;: 245,
+        &quot;line_end&quot;: 245,
+        &quot;quote&quot;: &quot;adds h ← h + s · c · rentity, where rentity is the unit-vector direction&quot;
+      },
+      {
+        &quot;line_start&quot;: 247,
+        &quot;line_end&quot;: 247,
+        &quot;quote&quot;: &quot;negative push. The same (r, c) applies to each cell in the family, never conditioned on the sentence’s&quot;
+      },
+      {
+        &quot;line_start&quot;: 249,
+        &quot;line_end&quot;: 249,
+        &quot;quote&quot;: &quot;We compare the real push (ROLE_PUSH) against three strength-matched controls&quot;
+      },
+      {
+        &quot;line_start&quot;: 275,
+        &quot;line_end&quot;: 275,
+        &quot;quote&quot;: &quot;The binding score measures the role-dependent, edit-induced shift in the log-odds&quot;
+      },
+      {
+        &quot;line_start&quot;: 315,
+        &quot;line_end&quot;: 315,
+        &quot;quote&quot;: &quot;we zero the projection of the residual stream onto the span of the most active J-lens vectors&quot;
+      },
+      {
+        &quot;line_start&quot;: 356,
+        &quot;line_end&quot;: 356,
+        &quot;quote&quot;: &quot;600 families and 2400 sentences per model.&quot;
+      },
+      {
+        &quot;line_start&quot;: 391,
+        &quot;line_end&quot;: 391,
+        &quot;quote&quot;: &quot;Table 1: Within-pair role decoding accuracy at the sentence-final position. Chance is 0.50.&quot;
+      },
+      {
+        &quot;line_start&quot;: 393,
+        &quot;line_end&quot;: 393,
+        &quot;quote&quot;: &quot;Full residual stream 0.989 0.975 0.978&quot;
+      },
+      {
+        &quot;line_start&quot;: 395,
+        &quot;line_end&quot;: 395,
+        &quot;quote&quot;: &quot;Random subspace (matched rank) 0.643 0.589 0.590&quot;
+      },
+      {
+        &quot;line_start&quot;: 396,
+        &quot;line_end&quot;: 396,
+        &quot;quote&quot;: &quot;J-space 0.587 0.573 0.574&quot;
+      },
+      {
+        &quot;line_start&quot;: 405,
+        &quot;line_end&quot;: 405,
+        &quot;quote&quot;: &quot;moves the readout by +0.94 log-odds under agent-push, −0.99 under patient-push, and −0.01 under&quot;
+      },
+      {
+        &quot;line_start&quot;: 407,
+        &quot;line_end&quot;: 407,
+        &quot;quote&quot;: &quot;sentence-final site ran from 0.580 to 0.679, below our 0.8 threshold&quot;
+      },
+      {
+        &quot;line_start&quot;: 411,
+        &quot;line_end&quot;: 411,
+        &quot;quote&quot;: &quot;c Displacement Pooled mean Non-participant control Ratio&quot;
+      },
+      {
+        &quot;line_start&quot;: 414,
+        &quot;line_end&quot;: 414,
+        &quot;quote&quot;: &quot;256 1.255 −0.1809 −0.2161 0.84&quot;
+      },
+      {
+        &quot;line_start&quot;: 418,
+        &quot;line_end&quot;: 418,
+        &quot;quote&quot;: &quot;stays inside the null band throughout.&quot;
+      },
+      {
+        &quot;line_start&quot;: 423,
+        &quot;line_end&quot;: 423,
+        &quot;quote&quot;: &quot;0.0012 on Qwen3.6-27B, 0.0048 on Gemma-3-12B, and 0.0001 on Gemma-3-27B-IT&quot;
+      },
+      {
+        &quot;line_start&quot;: 442,
+        &quot;line_end&quot;: 442,
+        &quot;quote&quot;: &quot;Model Site Role acc. no edit Role acc. abl. J Deficit (J) Same, random Edit mag. ratio&quot;
+      },
+      {
+        &quot;line_start&quot;: 446,
+        &quot;line_end&quot;: 446,
+        &quot;quote&quot;: &quot;Gemma-3-12B † entity 0.883 0.736 +0.273 +0.101 0.94&quot;
+      },
+      {
+        &quot;line_start&quot;: 448,
+        &quot;line_end&quot;: 448,
+        &quot;quote&quot;: &quot;Gemma-3-27B-IT entity 0.990 0.740 +0.275 +0.006 0.94&quot;
+      },
+      {
+        &quot;line_start&quot;: 462,
+        &quot;line_end&quot;: 462,
+        &quot;quote&quot;: &quot;Ablating J-space on Gemma-3-27B-IT at the entity token damages&quot;
+      },
+      {
+        &quot;line_start&quot;: 587,
+        &quot;line_end&quot;: 587,
+        &quot;quote&quot;: &quot;ablation) or when maxw v⊤ w ρk−1 ≤ 0. The J-space component is VK a.&quot;
+      },
+      {
+        &quot;line_start&quot;: 643,
+        &quot;line_end&quot;: 643,
+        &quot;quote&quot;: &quot;Matched J-lens from the R-lens release (Blank et al. [2026]): 0.334 (0.299 binding-specific).&quot;
+      },
+      {
+        &quot;line_start&quot;: 644,
+        &quot;line_end&quot;: 644,
+        &quot;quote&quot;: &quot;R-lens itself (Blank et al. [2026]): 0.297 (0.280 binding-specific).&quot;
+      },
+      {
+        &quot;line_start&quot;: 704,
+        &quot;line_end&quot;: 704,
+        &quot;quote&quot;: &quot;take the next-token distribution over the full vocabulary, and keep only P (doctor)&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁確認 arXiv:2611.19176v1 首次公開於 2026-11-14，並標示 NeurIPS 2026 Workshop: Interpretability as a Science，符合年份門檻。本文包含三類實驗。第一，linear probe 與 nonlinear probe 僅驗證角色資訊的可解碼性，未據其預測介入模型。第二，difference-of-means 與 LRE-gradient 皆提供可重用的方向估計方法，ROLE_PUSH 也確實雙向改動 residual stream，但 §5.2 的主要效果僅以兩個候選 token 的 log-odds 位移及其衍生的 binding score 衡量，未報介入造成的離散答案翻轉率或生成行為比率。第三，J-space ablation 雖在表 3 報告角色準確率，研究目的為檢驗因果必要性，僅觀察單向移除造成的損害，符合 B01 與 G10 的 pure diagnosis。identity-swap 是介入強度檢查，三個模型均未達校準門檻。依 G10，這些設定均不足以建立正式控制迴路。本文提供具體的方向估計、稀疏表徵讀取、介入及對照設計，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2611.19176v1&quot;,
+    &quot;source_sha256&quot;: &quot;c23b1a0989705dcd2acee7095e18863983c4bb484b60e72357bb85f48baeb62a&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2611.19176v1&quot;,
+    &quot;research_purpose&quot;: &quot;分析 verbalizable workspace 是否保留 role-filler binding，區分模型能報告的角色資訊與實際用於角色指派的內部表徵，並評估 workspace-lens 作為 runtime alignment monitoring 基礎的限制。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>
