@@ -2,15 +2,49 @@
   &quot;id&quot;: &quot;2507.06029&quot;,
   &quot;title&quot;: &quot;Feature-Guided Neighbor Selection for Non-Expert Evaluation of Model Predictions&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2507.06029&quot;,
-  &quot;status&quot;: &quot;待規則裁定&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
   &quot;source_note&quot;: &quot;&quot;,
   &quot;review&quot;: {
     &quot;id&quot;: &quot;2507.06029&quot;,
-    &quot;status&quot;: &quot;rule_pending&quot;,
-    &quot;component&quot;: &quot;FGNS 結合 LIME 局部超像素歸因與作者所述的 SAGE 全域重要度，選出各類別的代表性遮罩。CNN 完成預測後，系統依候選影像在遮罩內距離該預測類別原型的程度排序，展示損失最低的三張鄰例。原型由該類訓練影像的逐像素中位數取得。&quot;,
-    &quot;gap&quot;: &quot;原文明示實驗使用靜態解釋，並將互動環境列為後續研究。所供證據顯示使用者判斷有改善，未顯示判斷被用於接受、拒絕或修正模型預測，也未顯示回寫分類器。§3.3 對候選池同時描述預測類別的全體訓練實例與 COLE-HP 候選檢索，未釐清 FGNS 排序前是否另有初篩。&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;FGNS 結合 LIME 局部 superpixel 歸因與作者所述的 SAGE 全域重要度，選出各類別的代表性 mask。CNN 完成預測後，系統依候選影像在 mask 範圍內與預測類別 prototype 的距離排序，展示 loss 最低的三張鄰例。prototype 由該類訓練影像的逐像素中位數取得。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;Kannada-MNIST 的類別標籤、每類抽取的 1,000 張訓練影像及已訓練 CNN 的預測信心。&quot;,
+        &quot;output&quot;: &quot;各類別的代表性二值 feature mask 字典。LIME 使用 500 次擾動取得重要 superpixel，依出現頻率與空間重疊彙整，再由 SAGE 重要度篩選。K-means 設為 k = 7，每群保留最高分 mask，移除 IoU ≥ 0.8 的冗餘 mask。&quot;,
+        &quot;model&quot;: &quot;影像模態的 CNN，搭配 LIME 與作者所述的 SAGE 特徵歸因程序。&quot;,
+        &quot;timing&quot;: &quot;CNN 訓練完成後，在測試案例的解釋生成之前，按類別離線建構。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §3.1、圖 1、演算法 1（第 154–157、207–224、251–273 行）說明個別 superpixel 的擾動、全域重要度估計、分群及篩選。完整 FGNS 的案例代表性與使用者效果見 §4.1–4.2。&quot;,
+        &quot;missing&quot;: &quot;未單獨比較移除 LIME 或 SAGE 後的效果。歸因結果只用於建立解釋案例的排序依據，沒有用來修改 CNN 或處置其預測。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;CNN 的既有預測類別、該類訓練影像、逐像素中位數形成的 prototype，以及 LIME 與 SAGE 選出的 feature mask。&quot;,
+        &quot;output&quot;: &quot;依公式 2 計算候選影像在各 mask 範圍內與 prototype 的平方 L2 距離加權總和，使用 k = 7、ρ = 1.0，選出 loss 最低的三張訓練影像，與查詢影像並列呈現。&quot;,
+        &quot;model&quot;: &quot;Kannada-MNIST 的 CNN–k-NN twin system。CNN 負責分類，k-NN 模組負責提供解釋案例，FGNS 改變案例排序。&quot;,
+        &quot;timing&quot;: &quot;推論時，在 CNN 已完成預測之後、受試者評分之前。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §3.2–3.4、公式 1–2、圖 2–3（第 235–250、274–306、310–327 行）。原文明示選出的三張鄰例供使用者進行視覺比較。§4.1 與圖 4 量測此排序產生的案例距離。&quot;,
+        &quot;missing&quot;: &quot;§3.3 未明確交代公式 2 的排序是否先經 COLE-HP 初篩。選出的鄰例僅供解釋，沒有取代 CNN 的分類結果或觸發預測處置。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;50 個正確分類與 50 個誤分類的平衡測試案例、FGNS 與傳統 k-NN 選出的鄰例、查詢影像及預測類別 prototype。&quot;,
+        &quot;output&quot;: &quot;鄰例到查詢影像及 prototype 的 L2 距離，以及鄰例到 prototype 距離的標準差與變異數。&quot;,
+        &quot;model&quot;: &quot;Kannada-MNIST 影像分類系統的 FGNS 與 k-NN 解釋方法。&quot;,
+        &quot;timing&quot;: &quot;完成鄰例選擇後，離線評估解釋案例的代表性與一致性。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §4.1、圖 4a–4b（第 338–379、396–402 行）。FGNS／k-NN 到查詢影像的平均 L2 距離為 6.87／4.92，t(298) = 23.82，p &lt; .001。到預測類別 prototype 的平均 L2 距離為 4.14／5.55，t(298) = −19.37，p &lt; .001。後者的標準差為 0.73／1.03，變異數為 0.53／1.05。FGNS 選出的鄰例更接近類別 prototype，與查詢影像的距離較遠。&quot;,
+        &quot;missing&quot;: &quot;這些指標驗證解釋案例的幾何代表性與一致性，未量測 CNN 分類結果或實際系統處置的改善。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;98 名受試者隨機分派至 FGNS 或 COLE-HP 傳統 k-NN 解釋組。Kannada-MNIST 使用 1、2、4、5、6、7 六個數字類別，共 36 題，正確分類與誤分類各 18 題，每題呈現查詢影像及三張鄰例。&quot;,
+        &quot;output&quot;: &quot;五點 Likert scale 的分類正確性評分、True Judgments 與 False Judgments 比例、每題反應時間、解釋有用性評分，以及 DARPA 信任與滿意度問卷結果。&quot;,
+        &quot;model&quot;: &quot;CNN–k-NN twin system 的靜態解釋介面。受試者為不具相關領域知識的非專家。&quot;,
+        &quot;timing&quot;: &quot;模型完成預測及案例選擇後，受試者逐題評分，最後填寫信任及滿意度問卷。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §4.2、圖 5、表 1（第 380–393、403–481、484–540、576–598 行）。FGNS／k-NN 的誤分類正確性評分為 2.49／2.83，正確分類為 4.33／4.35，解釋類型與分類正誤的交互作用 p = .003。True Judgments 比例為 0.70／0.65，False Judgments 比例為 0.17／0.21，依原文分列，解釋類型與判斷類型的交互作用 p = .008。平均反應時間為每題 12.93／15.68 秒，解釋類型主效應 p = .028。有用性評分的解釋類型與分類正誤交互作用未達顯著，p = .521。信任與滿意度的組間比較亦未達顯著，分別為 p = .153 與 p = .993。&quot;,
+        &quot;missing&quot;: &quot;§4.2 的程序止於受試者評分及問卷，§5.1 與 §6.1（第 628–633、644–651 行）明示靜態解釋的限制，並將互動與實際決策支援列為後續研究。未實作依人工評分接受、拒絕或修正預測的流程，也沒有模型回寫及其任務效果。依 G03 不構成正式 human-in-the-loop system。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;讀數只改變呈現給人的解釋案例。實驗記錄受試者的判斷、反應時間與問卷評分，沒有將人工判斷用於實際預測處置或模型更新，亦未驗證由此產生的模型任務效果。作者明示採用靜態解釋，將互動環境列為後續研究。另有一項實作細節未明，§3.3 同時描述對預測類別的全部訓練實例排序及使用 COLE-HP 檢索候選，未釐清 FGNS 排序前是否另有初篩。&quot;,
     &quot;missing&quot;: [
       &quot;scope&quot;
     ],
@@ -18,24 +52,24 @@
       {
         &quot;target&quot;: &quot;read.01&quot;,
         &quot;relation&quot;: &quot;讀數定義相符&quot;,
-        &quot;reason&quot;: &quot;LIME 以超像素擾動估計局部貢獻。演算法 1 所述的全域步驟中和個別超像素並量測類別樣本的預測信心變化。&quot;
+        &quot;reason&quot;: &quot;§3.1 與演算法 1 使用 LIME 擾動個別 superpixel 估計局部貢獻。作者稱為 SAGE 的全域步驟亦逐一中和 superpixel，量測類別樣本的預測信心變化，符合 perturbation attribution。&quot;
       },
       {
         &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
         &quot;relation&quot;: &quot;決策定義相符&quot;,
-        &quot;reason&quot;: &quot;局部及全域重要度決定保留哪些遮罩，遮罩加權的原型距離再決定展示案例的排名。&quot;
+        &quot;reason&quot;: &quot;局部及全域重要度決定保留哪些 mask，接著依公式 2 的特徵加權 prototype 距離排序，選出 loss 最低的三張鄰例。&quot;
       },
       {
         &quot;target&quot;: &quot;U2/select candidate&quot;,
-        &quot;relation&quot;: &quot;操作相符，作用範圍待裁定&quot;,
-        &quot;reason&quot;: &quot;系統選出三張鄰例作為人機介面的解釋輸出。受試者據此判定 CNN 的分類是否正確。&quot;
+        &quot;relation&quot;: &quot;操作相近，作用範圍不符&quot;,
+        &quot;reason&quot;: &quot;FGNS 選擇三張供使用者閱讀的解釋案例。CNN 已完成分類，案例選擇未改變交付的分類結果，因此不構成 mech.06 的候選預測選擇。&quot;
       },
       {
         &quot;target&quot;: &quot;M3/human-in-the-loop system&quot;,
         &quot;label_zh&quot;: &quot;人在迴路中的系統&quot;,
-        &quot;description_zh&quot;: &quot;由模型與人共同執行任務，並以其互動中的狀態或決策作為受影響的系統狀態。&quot;,
-        &quot;relation&quot;: &quot;作用範圍待裁定&quot;,
-        &quot;reason&quot;: &quot;觀察到的效果位於非專家的判斷與反應時間。實驗沒有將人工評分用於處置預測或更新模型。&quot;
+        &quot;description_zh&quot;: &quot;由模型與人共同執行任務，人的判斷實際改變模型狀態、交付預測或系統對預測的處置。僅供閱讀的解釋案例與未用於實際處置的人工評分不屬此類。&quot;,
+        &quot;relation&quot;: &quot;作用範圍不符&quot;,
+        &quot;reason&quot;: &quot;§4.2 的人工判斷僅用於評估解釋效果，§5.1 明示採用靜態解釋。依 G03，人工評分沒有改變系統處置或模型狀態，不符合正式受控對象的定義。&quot;
       }
     ],
     &quot;roles&quot;: [
@@ -48,9 +82,24 @@
     ],
     &quot;evidence&quot;: [
       {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Feature-Guided Neighbor Selection for Non-Expert Evaluation of Model&quot;
+      },
+      {
+        &quot;line_start&quot;: 49,
+        &quot;line_end&quot;: 49,
+        &quot;quote&quot;: &quot;Accepted at IJCAI 2025 Workshop on User-Aligned Assess-&quot;
+      },
+      {
         &quot;line_start&quot;: 95,
         &quot;line_end&quot;: 95,
         &quot;quote&quot;: &quot;arXiv:2507.06029v2  [cs.AI]  26 Aug 2025&quot;
+      },
+      {
+        &quot;line_start&quot;: 200,
+        &quot;line_end&quot;: 200,
+        &quot;quote&quot;: &quot;Rather than retraining the model, FGNS re-ranks the neigh-&quot;
       },
       {
         &quot;line_start&quot;: 223,
@@ -58,9 +107,59 @@
         &quot;quote&quot;: &quot;mask is selected per cluster based on SAGE score&quot;
       },
       {
+        &quot;line_start&quot;: 237,
+        &quot;line_end&quot;: 237,
+        &quot;quote&quot;: &quot;taking the pixel-wise median across all training instances:&quot;
+      },
+      {
+        &quot;line_start&quot;: 243,
+        &quot;line_end&quot;: 243,
+        &quot;quote&quot;: &quot;all training instances in class c using a feature-based distance&quot;
+      },
+      {
+        &quot;line_start&quot;: 258,
+        &quot;line_end&quot;: 258,
+        &quot;quote&quot;: &quot;Apply LIME with 500 perturbations and fixed seg-&quot;
+      },
+      {
+        &quot;line_start&quot;: 263,
+        &quot;line_end&quot;: 263,
+        &quot;quote&quot;: &quot;Estimate global importance using SAGE: neutralize&quot;
+      },
+      {
+        &quot;line_start&quot;: 264,
+        &quot;line_end&quot;: 264,
+        &quot;quote&quot;: &quot;each superpixel and measure change in prediction con-&quot;
+      },
+      {
+        &quot;line_start&quot;: 277,
+        &quot;line_end&quot;: 277,
+        &quot;quote&quot;: &quot;prediction and a k-NN for explanation, following the COLE-&quot;
+      },
+      {
+        &quot;line_start&quot;: 279,
+        &quot;line_end&quot;: 279,
+        &quot;quote&quot;: &quot;made, the k-NN module retrieves candidate neighbors from&quot;
+      },
+      {
         &quot;line_start&quot;: 298,
         &quot;line_end&quot;: 298,
-        &quot;quote&quot;: &quot;FGNS selects the three lowest-loss training instances&quot;
+        &quot;quote&quot;: &quot;FGNS selects the three lowest-loss training instances as&quot;
+      },
+      {
+        &quot;line_start&quot;: 299,
+        &quot;line_end&quot;: 299,
+        &quot;quote&quot;: &quot;neighbors and presents them alongside the query image.&quot;
+      },
+      {
+        &quot;line_start&quot;: 351,
+        &quot;line_end&quot;: 351,
+        &quot;quote&quot;: &quot;(M = 6.87, IQR = 1.52) than k-NN neighbors (M = 4.92,&quot;
+      },
+      {
+        &quot;line_start&quot;: 357,
+        &quot;line_end&quot;: 357,
+        &quot;quote&quot;: &quot;(M = 4.14, IQR = 1.21) than those from k-NN (M = 5.55,&quot;
       },
       {
         &quot;line_start&quot;: 385,
@@ -68,9 +167,34 @@
         &quot;quote&quot;: &quot;their correctness using only the query image and three nearest&quot;
       },
       {
+        &quot;line_start&quot;: 388,
+        &quot;line_end&quot;: 388,
+        &quot;quote&quot;: &quot;We recruited 98 participants through Prolific, targeting native&quot;
+      },
+      {
+        &quot;line_start&quot;: 391,
+        &quot;line_end&quot;: 391,
+        &quot;quote&quot;: &quot;received traditional k-NN explanations from the COLE-HP&quot;
+      },
+      {
+        &quot;line_start&quot;: 409,
+        &quot;line_end&quot;: 409,
+        &quot;quote&quot;: &quot;The test set comprised 36 instances evenly split between cor-&quot;
+      },
+      {
+        &quot;line_start&quot;: 426,
+        &quot;line_end&quot;: 426,
+        &quot;quote&quot;: &quot;bors) and rated agreement with the model’s prediction and&quot;
+      },
+      {
         &quot;line_start&quot;: 476,
         &quot;line_end&quot;: 476,
         &quot;quote&quot;: &quot;Judgments (M = 0.70, SD = 0.11) compared to k-NN users&quot;
+      },
+      {
+        &quot;line_start&quot;: 477,
+        &quot;line_end&quot;: 477,
+        &quot;quote&quot;: &quot;(M = 0.65, SD = 0.12), and they made fewer False Judg-&quot;
       },
       {
         &quot;line_start&quot;: 503,
@@ -78,16 +202,46 @@
         &quot;quote&quot;: &quot;sponded faster overall (M = 12.93s per item) than k-NN&quot;
       },
       {
+        &quot;line_start&quot;: 504,
+        &quot;line_end&quot;: 504,
+        &quot;quote&quot;: &quot;users (M = 15.68s per item), suggesting that more represen-&quot;
+      },
+      {
+        &quot;line_start&quot;: 578,
+        &quot;line_end&quot;: 578,
+        &quot;quote&quot;: &quot;Correctness Rating Explanation × Classification F (1, 98) = 9.11 0.003 0.085&quot;
+      },
+      {
+        &quot;line_start&quot;: 579,
+        &quot;line_end&quot;: 579,
+        &quot;quote&quot;: &quot;Judgment Accuracy Explanation × Judgment Type F (1, 98) = 7.35 0.008 0.070&quot;
+      },
+      {
+        &quot;line_start&quot;: 585,
+        &quot;line_end&quot;: 585,
+        &quot;quote&quot;: &quot;Explanation Type F (1, 93) = 4.99 0.028 0.051&quot;
+      },
+      {
+        &quot;line_start&quot;: 630,
+        &quot;line_end&quot;: 630,
+        &quot;quote&quot;: &quot;Finally, our evaluation used static ex-&quot;
+      },
+      {
         &quot;line_start&quot;: 631,
         &quot;line_end&quot;: 631,
         &quot;quote&quot;: &quot;future work could explore FGNS in interactive or&quot;
+      },
+      {
+        &quot;line_start&quot;: 649,
+        &quot;line_end&quot;: 649,
+        &quot;quote&quot;: &quot;real-world decision support settings such as clinical triage or&quot;
       }
     ],
-    &quot;reason&quot;: &quot;書目題名與正文行 3–4 相符。所供 v2 於 2025-08-26 公開，首頁記載獲 IJCAI 2025 工作坊接受。首次公開的確切日期及正式出版資訊未由所供原文確認。FGNS 以 CNN 的特徵歸因決定呈現給使用者的三張鄰例，隨機分派實驗量得非專家判斷表現改善。正式資格取決於現行規則是否將這類靜態人機評估中的人工判斷視為受控的任務輸出。&quot;,
+    &quot;reason&quot;: &quot;書目題名與正文第 3–4 行一致，作者為 Courtney Ford 與 Mark T. Keane。書目所載首次公開年為 2025，正文首頁確認所讀版本為 2025-08-26 的 arXiv v2，並記載獲 IJCAI 2025 Workshop on User-Aligned Assessment of Adaptive AI Systems 接受，符合年份門檻。所附原文未確認首次公開的確切日期及正式出版資訊。FGNS 使用 CNN 的特徵歸因決定呈現給使用者的三張鄰例，隨機分派實驗證實非專家的判斷準確度與速度有所改善。§3.3–3.4、§4.2 與 §5.1 顯示，實驗採用靜態解釋，受試者的評分未用於接受、拒絕或修正模型預測，也未回寫分類器。依個案裁定 #076 與 G03，人工判斷改善不足以構成模型控制迴路，記為 criterion-2。保留可重用的歸因、案例排序、解釋呈現與使用者評測元件。&quot;,
     &quot;source_url&quot;: &quot;https://arxiv.org/abs/2507.06029v2&quot;,
     &quot;source_sha256&quot;: &quot;158e54db643a8bf9b507dcecc3349c3a06fe263b5471896150c0f67b5ce4073e&quot;,
     &quot;source_version&quot;: &quot;https://arxiv.org/abs/2507.06029v2&quot;,
-    &quot;research_purpose&quot;: &quot;利用具類別代表性的鄰例，協助不熟悉 Kannada 數字的使用者辨識 CNN 誤分類並縮短判斷時間。§4.1、圖 4 的 100 個平衡測試案例中，FGNS／COLE-HP k-NN 到預測類別原型的平均 L2 距離為 4.14／5.55，到查詢影像為 6.87／4.92，兩項比較皆 p&lt;.001。§4.2、圖 5、表 1 的 98 人隨機分派實驗使用 36 題，正誤各半。FGNS／k-NN 的誤分類正確性評分為 2.49／2.83，正確分類為 4.33／4.35，採五點量尺，解釋類型與分類正誤的交互作用 p=.003。正確判斷比例為 0.70／0.65，錯誤判斷比例為 0.17／0.21，依原文分列。平均反應時間為 12.93／15.68 秒每題，解釋類型主效應 p=.028。有用性與分類正誤的交互作用 p=.521，信任及滿意度的組間比較分別為 p=.153 與 p=.993。&quot;,
+    &quot;research_purpose&quot;: &quot;利用具類別代表性的鄰例，協助不熟悉 Kannada 數字的使用者辨識 CNN 誤分類並縮短判斷時間，同時評估案例代表性、解釋有用性、信任與滿意度。研究目的為改善非專家對模型預測的理解與評估。&quot;,
     &quot;proposals&quot;: []
   }
 }</pre><p><a href="../class-read.01.html">查有 read.01 · 梯度或擾動歸因 的正式 loop</a></p></main></html>
