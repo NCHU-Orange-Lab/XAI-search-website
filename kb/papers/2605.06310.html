@@ -2,51 +2,73 @@
   &quot;id&quot;: &quot;2605.06310&quot;,
   &quot;title&quot;: &quot;Perceive, Route and Modulate: Dynamic Pattern Recalibration for Time Series Forecasting&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2605.06310&quot;,
-  &quot;status&quot;: &quot;待規則裁定&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
   &quot;source_note&quot;: &quot;&quot;,
   &quot;review&quot;: {
     &quot;id&quot;: &quot;2605.06310&quot;,
-    &quot;status&quot;: &quot;rule_pending&quot;,
-    &quot;component&quot;: &quot;backbone-agnostic 的 token-level 特徵 recalibration adapter（Perceive-Route-Modulate）、對 modulation basis 的 orthogonal regularization，以及 12 個 time series forecasting benchmark 上的消融與 MoE 對照。&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;可跨 backbone 使用的 Perceive-Route-Modulate adapter、modulation basis 的 orthogonal regularization，以及時間序列預測的跨架構比較、設計消融與 MoE 對照。&quot;,
     &quot;components&quot;: [
       {
-        &quot;input&quot;: &quot;各 token 的隱藏狀態經兩個 depthwise 1D convolution（k=3、7）取得的局部 context，再經 MLP 壓縮。&quot;,
-        &quot;output&quot;: &quot;對 K 個可學 pattern centroid 的 soft-routing 分布，組合成 modulation vector，以 h⊙(1+γm) 重新調整隱藏狀態。&quot;,
-        &quot;model&quot;: &quot;時間序列預測模型：DPRNet（patch-based MLP）及七種 backbone（attention、convolution、MLP、GNN）。&quot;,
-        &quot;timing&quot;: &quot;訓練與推論的每次前向，逐 token 計算。&quot;,
-        &quot;verified&quot;: &quot;arXiv v1 §3.2（L277–316）式 4–6；表 4（L573–582）的 Discrete Routing 與 w/o M-Scale 消融，以及表 5（L583–590）與 MoE Top-K 的比較。&quot;,
-        &quot;missing&quot;: &quot;routing 由預測 loss 端到端學得，沒有 interpretability 讀數參與決定。&quot;
+        &quot;input&quot;: &quot;各 temporal token 的隱藏狀態。預設以兩個 depthwise 1D convolution（k = 3、7）取得局部 context，再經 MLP 壓縮。PatchTST、TimeFilter 與 WPMixer 的 adapter 實作採 k = 1。&quot;,
+        &quot;output&quot;: &quot;對 K 個可學 pattern centroids 的 soft-routing 分布，據此加權組合 modulation basis，產生 modulation vector，透過 h⊙(1+γm) 重新調整隱藏狀態。&quot;,
+        &quot;model&quot;: &quot;時間序列預測模型 DPRNet（patch-based MLP），以及 Informer、Crossformer、TimesNet、PatchTST、TimeMixer、TimeFilter、WPMixer 七種 backbone。&quot;,
+        &quot;timing&quot;: &quot;訓練與推論的前向計算中逐 token 執行。DPRNet 在 DPR Block 中套用，外接 adapter 則在預測頭前的後段表徵或各尺度分支中套用。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1–3.2 式 3–6（L273–316）、附錄 B 演算法 1（L1142–1162）、附錄 C 表 9（L1163–1193）。§4.4 表 4（L573–582）中，完整 DPR 在 ETTh1、ILI、Exchange Rate 的 MSE 分別為 0.382、4.593、0.237，Discrete Routing 為 0.385、4.721、0.238，w/o M-Scale 為 0.397、5.129、0.266。三組資料的完整 DPR 均有較低 MSE。&quot;,
+        &quot;missing&quot;: &quot;router 依預測任務端到端學習，沒有獨立的 interpretability readout 參與調整決策。逐 token 的 routing 分布也未另行彙總成控制介入的統計量。&quot;
       },
       {
-        &quot;input&quot;: &quot;modulation basis 權重 M 的列正規化 Gram matrix。&quot;,
-        &quot;output&quot;: &quot;Lorth 正則項，以 λorth 加權併入總 loss。&quot;,
+        &quot;input&quot;: &quot;可學 modulation basis 權重矩陣 M，經逐列 L2 normalization 後計算 Gram matrix。&quot;,
+        &quot;output&quot;: &quot;以 Gram matrix 偏離單位矩陣的程度構成 Lorth，乘以 λorth 後加入總 loss。&quot;,
         &quot;model&quot;: &quot;DPR adapter 的 modulation basis。&quot;,
-        &quot;timing&quot;: &quot;僅訓練期。&quot;,
-        &quot;verified&quot;: &quot;arXiv v1 §3.2（L317–323）式 7；表 4 w/o Ortho 在 ETTh1、ILI、Exchange Rate 的 MSE 分別為 0.388、4.661、0.242，完整 DPR 為 0.382、4.593、0.237。&quot;,
-        &quot;missing&quot;: &quot;是否算合格讀數待規則裁定。&quot;
+        &quot;timing&quot;: &quot;僅訓練期。表 8 的預設 λorth 為 10−4，adapter 實驗另搜尋 0、10−4、10−3。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2 式 7（L317–323）、§4 實作設定（L429–433）、附錄 B 表 8（L1127–1133）、附錄 D.2（L1214–1226）。§4.4 表 4（L573–582）中，w/o Ortho 在 ETTh1、ILI、Exchange Rate 的 MSE 分別為 0.388、4.661、0.242，完整 DPR 為 0.382、4.593、0.237，Baseline 為 0.394、4.736、0.269。完整 DPR 相對 Baseline 的 MSE 改善幅度分別為 3.0%、3.0%、11.9%。&quot;,
+        &quot;missing&quot;: &quot;此項只依可學權重計算，與輸入無關。依個案裁定 #215 與 G06，屬一般權重正則化，無法提供合格的 read.10。消融結果支持正則項的預測效益，未建立讀數驅動的訓練 loop。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;12 個時間序列 benchmark 的歷史觀測、各預測長度的真值，以及 DPRNet、原始 backbone、加入 DPR 的 backbone 與 MoE 對照模型的預測。&quot;,
+        &quot;output&quot;: &quot;各模型的 MSE、MAE、跨預測長度平均結果、adapter 的 Win／Tie／Lose，以及部分設定的參數量與訓練、推論時間。&quot;,
+        &quot;model&quot;: &quot;DPRNet 與八個主要比較模型。adapter 比較涵蓋七種 backbone。MoE 對照使用相同 DPRNet backbone，配置 8 個 experts 與 Top-1、Top-2、Top-4 routing。&quot;,
+        &quot;timing&quot;: &quot;模型訓練完成後，在各資料集的測試切分與指定預測長度上評測。另量測每個 epoch 的訓練時間與推論時間。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.1–4.4 表 2–5（L434–510、L573–608）、附錄 E 表 10–11（L1289–1444）。表 2 的 COVID19 跨預測長度平均 MSE／MAE 為 DPRNet 0.804／0.366、PatchTST 0.839／0.362、WPMixer 0.839／0.363，DPRNet 的 MSE 較低但 MAE 較高。表 3 的 10 個資料集與 7 種 backbone 共 70 組比較中，作者報告 61 組改善。表 5 的 ETTh1（H = 96）中，DPRNet、w/o DPR、MoE-Top1 的 MSE 分別為 0.392、0.405、0.411，每個 epoch 的訓練時間分別為 29.90、15.84、62.62 秒，推論時間分別為 8.60、5.07、18.68 秒。&quot;,
+        &quot;missing&quot;: &quot;上述對照已量測實際預測結果與運算成本，但主方法缺合格讀數。MoE 僅為架構替換對照，圖 7（L730–790）僅定性呈現 routing 分布與波動的關係，均未建立獨立讀數驅動的介入。&quot;
       }
     ],
-    &quot;gap&quot;: &quot;主機制的 routing 為端到端學得的映射，沒有 interpretability 讀數參與決定。唯一的內部統計是權重 Gram matrix 的正則化 loss，是否算 T11 的合格讀數待使用者裁定。&quot;,
+    &quot;gap&quot;: &quot;DPR 已實際改變隱藏狀態並量測預測效果，但 routing 決策完全由端到端學得的映射產生，缺少獨立的 interpretability readout。與輸入無關的 Gram matrix 正則項依 G06 不構成合格讀數。&quot;,
     &quot;missing&quot;: [
       &quot;R&quot;
     ],
     &quot;mapping&quot;: [
       {
-        &quot;target&quot;: &quot;R1/read.10&quot;,
-        &quot;relation&quot;: &quot;待裁定&quot;,
-        &quot;reason&quot;: &quot;式 7 的 Lorth 由 basis 權重算出 Gram matrix 偏離單位矩陣的程度並加入總 loss；屬權重層級、與輸入無關的正則項，是否落入 T11 的內部統計讀數待裁定。&quot;
+        &quot;target&quot;: &quot;pi2/learned controller&quot;,
+        &quot;label_zh&quot;: &quot;學得的控制器&quot;,
+        &quot;description_zh&quot;: &quot;透過訓練學得控制決策的映射，依輸入訊號決定介入的對象、方式或強度。控制器本身的輸出是否構成合格的 interpretability readout，須另依其監督目標及輸入訊號判定。&quot;,
+        &quot;relation&quot;: &quot;控制器相符&quot;,
+        &quot;reason&quot;: &quot;§3.2 式 4–5 以 depthwise convolution、MLP、可學 pattern centroids 與 temperature 產生逐 token 的 routing 分布。這些參數由預測任務端到端學習，未另以讀數目標標籤監督。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/scale / mask / reweight&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.2 式 6 以 routing 分布加權組合 modulation basis，再透過 residual Hadamard product 逐維縮放隱藏狀態。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/forward activation&quot;,
+        &quot;label_zh&quot;: &quot;前向激活&quot;,
+        &quot;description_zh&quot;: &quot;模型執行前向計算時，直接受到介入改動的中間激活或隱藏表徵。&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;DPRNet 在 DPR Block 的前向計算中調整隱藏表徵。外接 adapter 則作用於各 backbone 的後段隱藏表徵，位置詳見附錄 C 表 9。&quot;
       },
       {
         &quot;target&quot;: &quot;M2/loss term&quot;,
         &quot;relation&quot;: &quot;操作相符&quot;,
-        &quot;reason&quot;: &quot;§3.2 的總目標為 Lpred + λorth·Lorth，正則項以 loss term 形式影響訓練。&quot;
+        &quot;reason&quot;: &quot;§3.2 式 7 將 modulation basis 的 orthogonal penalty 加入訓練目標。此項只依權重計算，依 G06 不具合格讀數資格。&quot;
       },
       {
-        &quot;target&quot;: &quot;criterion-4&quot;,
-        &quot;relation&quot;: &quot;主機制相符&quot;,
-        &quot;reason&quot;: &quot;router 與 modulation basis 只以預測 loss 端到端訓練，沒有讀數目標標籤，對應 π2 learned controller 的相鄰類別。&quot;
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;不符合&quot;,
+        &quot;reason&quot;: &quot;式 5 的 cosine similarity 位於端到端學得的 router 內，未另以獨立診斷統計驅動介入。式 7 的 Gram matrix 僅用於通用權重正則化。圖 7 所呈現的 routing 變化也未作為額外控制訊號。&quot;
       }
     ],
     &quot;roles&quot;: [
@@ -58,8 +80,18 @@
     &quot;evidence&quot;: [
       {
         &quot;line_start&quot;: 3,
-        &quot;line_end&quot;: 4,
+        &quot;line_end&quot;: 3,
         &quot;quote&quot;: &quot;Perceive, Route and Modulate: Dynamic Pattern&quot;
+      },
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;Recalibration for Time Series Forecasting&quot;
+      },
+      {
+        &quot;line_start&quot;: 45,
+        &quot;line_end&quot;: 45,
+        &quot;quote&quot;: &quot;Preprint.&quot;
       },
       {
         &quot;line_start&quot;: 46,
@@ -67,9 +99,34 @@
         &quot;quote&quot;: &quot;arXiv:2605.06310v1  [cs.LG]  7 May 2026&quot;
       },
       {
+        &quot;line_start&quot;: 284,
+        &quot;line_end&quot;: 284,
+        &quot;quote&quot;: &quot;parallel depthwise convolutions with diverse receptive fields (e.g., kernels k1 = 3, k2 = 7):&quot;
+      },
+      {
+        &quot;line_start&quot;: 292,
+        &quot;line_end&quot;: 292,
+        &quot;quote&quot;: &quot;The perceived context zb,ℓ ∈ R2d is compressed via an MLP to a&quot;
+      },
+      {
+        &quot;line_start&quot;: 294,
+        &quot;line_end&quot;: 294,
+        &quot;quote&quot;: &quot;We introduce K learnable pattern centroids&quot;
+      },
+      {
         &quot;line_start&quot;: 295,
         &quot;line_end&quot;: 295,
         &quot;quote&quot;: &quot;The soft-routing probability vector πb,ℓ ∈ ∆K−1 is computed via scaled cosine similarity:&quot;
+      },
+      {
+        &quot;line_start&quot;: 301,
+        &quot;line_end&quot;: 301,
+        &quot;quote&quot;: &quot;τ is a learnable temperature scale.&quot;
+      },
+      {
+        &quot;line_start&quot;: 308,
+        &quot;line_end&quot;: 308,
+        &quot;quote&quot;: &quot;recalibrating the hidden state through a Hadamard modulation:&quot;
       },
       {
         &quot;line_start&quot;: 313,
@@ -79,7 +136,12 @@
       {
         &quot;line_start&quot;: 319,
         &quot;line_end&quot;: 319,
-        &quot;quote&quot;: &quot;matrix M toward orthogonality&quot;
+        &quot;quote&quot;: &quot;Let ˆM denote the row-wise L2-normalized basis and G = ˆM ˆM⊤&quot;
+      },
+      {
+        &quot;line_start&quot;: 321,
+        &quot;line_end&quot;: 321,
+        &quot;quote&quot;: &quot;Lorth = 1 K ∥G − IK ∥2 F (7)&quot;
       },
       {
         &quot;line_start&quot;: 322,
@@ -87,9 +149,39 @@
         &quot;quote&quot;: &quot;The total objective is Ltotal = Lpred + λorthLorth.&quot;
       },
       {
+        &quot;line_start&quot;: 435,
+        &quot;line_end&quot;: 435,
+        &quot;quote&quot;: &quot;We benchmark DPRNet against eight state-of-the-art models across all 12&quot;
+      },
+      {
+        &quot;line_start&quot;: 476,
+        &quot;line_end&quot;: 476,
+        &quot;quote&quot;: &quot;COVID19 1.9170.632 1.4010.476 1.0670.538 0.8390.362 0.9020.379 0.9300.401 0.9080.394 0.8390.363 0.8040.366&quot;
+      },
+      {
+        &quot;line_start&quot;: 509,
+        &quot;line_end&quot;: 509,
+        &quot;quote&quot;: &quot;DPR Win / Tie / Lose 10 / 0 / 0 10 / 0 / 0 9 / 0 / 1 7 / 0 / 3 9 / 1 / 0 8 / 0 / 2 8 / 2 / 0&quot;
+      },
+      {
+        &quot;line_start&quot;: 510,
+        &quot;line_end&quot;: 510,
+        &quot;quote&quot;: &quot;DPR improves 61 of 70 backbone-dataset pairs (Table 3)&quot;
+      },
+      {
+        &quot;line_start&quot;: 577,
+        &quot;line_end&quot;: 577,
+        &quot;quote&quot;: &quot;Baseline - - - - 0.3940.404 - 4.7361.480 - 0.2690.349 -&quot;
+      },
+      {
         &quot;line_start&quot;: 579,
         &quot;line_end&quot;: 579,
         &quot;quote&quot;: &quot;w/o Ortho ✓ ✗ ✓ Soft 0.3880.401 ↑1.5% 4.6611.448 ↑1.6% 0.2420.338 ↑10.0%&quot;
+      },
+      {
+        &quot;line_start&quot;: 581,
+        &quot;line_end&quot;: 581,
+        &quot;quote&quot;: &quot;Discrete Routing ✓ ✓ ✓ ✗ Hard 0.3850.399 ↑2.3% 4.7211.458 ↑0.3% 0.2380.335 ↑11.5%&quot;
       },
       {
         &quot;line_start&quot;: 582,
@@ -97,16 +189,51 @@
         &quot;quote&quot;: &quot;DPR (Ours) ✓ ✓ ✓ ✓ Soft 0.3820.397 ↑3.0% 4.5931.428 ↑3.0% 0.2370.335 ↑11.9%&quot;
       },
       {
-        &quot;line_start&quot;: 599,
-        &quot;line_end&quot;: 599,
-        &quot;quote&quot;: &quot;Orthogonal regularization offers a smaller but consistent gain&quot;
+        &quot;line_start&quot;: 583,
+        &quot;line_end&quot;: 583,
+        &quot;quote&quot;: &quot;Table 5: DPR vs. MoE Routing. Identical DPRNet backbone.&quot;
+      },
+      {
+        &quot;line_start&quot;: 586,
+        &quot;line_end&quot;: 586,
+        &quot;quote&quot;: &quot;Model DPRNet w/o DPR MoE-Top1 MoE-Top2 MoE-Top4&quot;
+      },
+      {
+        &quot;line_start&quot;: 590,
+        &quot;line_end&quot;: 590,
+        &quot;quote&quot;: &quot;ETTh1 (H=96) 0.3920.394 29.90 / 8.60 0.4050.398 ↓3.4% 15.84 / 5.07 0.4110.403 ↓4.8% 62.62 / 18.68&quot;
+      },
+      {
+        &quot;line_start&quot;: 735,
+        &quot;line_end&quot;: 735,
+        &quot;quote&quot;: &quot;redistributes to transient-response bases, detecting regime boundaries without supervision.&quot;
+      },
+      {
+        &quot;line_start&quot;: 788,
+        &quot;line_end&quot;: 788,
+        &quot;quote&quot;: &quot;Figure 7: Qualitative Evaluation.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1164,
+        &quot;line_end&quot;: 1164,
+        &quot;quote&quot;: &quot;We insert it at each backbone’s late-stage hidden representation, before the&quot;
+      },
+      {
+        &quot;line_start&quot;: 1192,
+        &quot;line_end&quot;: 1192,
+        &quot;quote&quot;: &quot;k = 1 for patch-like backbones (PatchTST, TimeFilter, WPMixer) as a task-specific choice, while&quot;
+      },
+      {
+        &quot;line_start&quot;: 1214,
+        &quot;line_end&quot;: 1214,
+        &quot;quote&quot;: &quot;The regularizer Lorth penalizes Gram-matrix&quot;
       }
     ],
-    &quot;reason&quot;: &quot;書目題名與正文首頁一致，首頁標示 arXiv:2605.06310v1，首次公開日為 2026-05-07，符合年份門檻；未見正式出版資訊。DPR 以 depthwise convolution 與 MLP 從隱藏狀態算出局部 context，經可學溫度的 cosine similarity 與 softmax 得到 routing 分布，再組合可學 basis 成 modulation vector，以 Hadamard product 重新調整隱藏狀態（§3.2，式 4–6）。router、basis 與 γ 全部只以預測 loss 端到端訓練，原始激活只作為學得映射的輸入，依 RULEPACK 3 節「學出的打分元件」(2) 屬 π2 learned controller，不是讀數；單看此主機制應為相鄰、不收。唯一可能的讀數是式 7 的 orthogonal penalty：以 modulation basis 權重的 Gram matrix 與單位矩陣之差作為 loss 項，表 4 的 w/o Ortho 消融顯示移除後三個資料集 MSE 皆變差。依 T11 字面，來自模型內部計算（含權重）並以數值進入 loss 的內部統計算合格讀數（read.10），但此項是與輸入無關的標準權重正則化，規則未明示此類是否適用，故列待裁定。&quot;,
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2605.06310v1，首次公開日為 2026-05-07，符合年份門檻。所附版本為預印本，未見正式出版資訊。DPRNet 與七種 backbone 的 DPR adapter 均透過端到端學得的 router，從局部隱藏表徵產生 soft-routing 分布，再組合可學 modulation basis，逐 token 調整特徵。依個案裁定 #215、G06 與 G07，式 7 的 orthogonal penalty 僅由可學權重的 Gram matrix 計算，屬與輸入無關的權重正則化，不構成 read.10。式 4–6 的 router 未使用獨立的 interpretability readout 或性質標籤監督，亦未以跨樣本或跨 token 的 routing 統計決定介入。圖 7 為事後視覺化，表 5 的 MoE 為對照設定。全篇無合格 loop，依個案裁定及 U03 記 criterion-4。DPR adapter、orthogonal regularization 與跨架構評測均有可重用價值，列為候選。&quot;,
     &quot;source_url&quot;: &quot;https://arxiv.org/abs/2605.06310v1&quot;,
     &quot;source_sha256&quot;: &quot;7edd2815782dcea1fc63f1cd85a3088efc369fd183eea344a0ac1fa1c4e09912&quot;,
     &quot;source_version&quot;: &quot;https://arxiv.org/abs/2605.06310v1&quot;,
-    &quot;research_purpose&quot;: &quot;改善多變量 time series forecasting，使模型依局部時序型態逐 token 調整特徵響應，並以 adapter 形式套用到多種 backbone。&quot;,
+    &quot;research_purpose&quot;: &quot;改善時間序列預測模型對局部時序型態變化的適應能力，透過逐 token 的連續特徵調整降低預測誤差，並評估其跨架構適用性、參數成本與運算效率。&quot;,
     &quot;proposals&quot;: []
   }
 }</pre></main></html>
