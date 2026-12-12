@@ -2,56 +2,85 @@
   &quot;id&quot;: &quot;2604.20316&quot;,
   &quot;title&quot;: &quot;R2IF: Aligning Reasoning with Decisions via Composite Rewards for Interpretable LLM Function Calling&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2604.20316&quot;,
-  &quot;status&quot;: &quot;待規則裁定&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
   &quot;source_note&quot;: &quot;&quot;,
   &quot;review&quot;: {
     &quot;id&quot;: &quot;2604.20316&quot;,
-    &quot;status&quot;: &quot;rule_pending&quot;,
-    &quot;component&quot;: &quot;Chain-of-Thought Effectiveness Reward（以 student model 續寫成功率差衡量 CoT 效用）、SMV 參數層級獎勵、Average CoT Effectiveness（ACE）評測指標，以及 BFCL／ACEBench 上的消融結果。&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;Chain-of-Thought Effectiveness Reward（CER）的續寫成功率差、Specification–Modification–Value（SMV）參數層級獎勵、GRPO 複合獎勵訓練、Average CoT Effectiveness（ACE）評測，以及 BFCL／ACEBench 的基線與消融比較。&quot;,
     &quot;components&quot;: [
       {
-        &quot;input&quot;: &quot;policy 在 rollout 中產生的 &lt;reason&gt; CoT 前綴、查詢 Q 與工具集 T。&quot;,
-        &quot;output&quot;: &quot;student model 以該前綴續寫多次的 tool-call 成功率 v(R|Q,T)，減去預先計算的 baseline 成功率 vbase(Q,T)，得 Rcer。&quot;,
-        &quot;model&quot;: &quot;文字模態。student evaluator 為以 faithfulness-enhancing 方法微調的 Llama3.2-3B；policy 為 Qwen2.5-1.5B/3B/7B-Instruct 與 Llama3.2-3B。&quot;,
-        &quot;timing&quot;: &quot;GRPO 訓練中逐 rollout 計算；baseline 成功率逐訓練樣本預先計算。&quot;,
-        &quot;verified&quot;: &quot;arXiv v2 §3.1、§3.1.2、附錄 B（L319–323、L357–387、L952–982）。表 5（L728–741）中 Llama3.2-3B 移除 CER 後 BFCL Overall 由 72.21 降為 68.35，ACEBench Overall 由 72.90 降為 70.60；Qwen2.5-7B 的 BFCL Overall 由 72.14 降為 71.84。&quot;,
-        &quot;missing&quot;: &quot;判斷由 ground truth 確定性比對完成，是否屬合格讀數待規則裁定。&quot;
+        &quot;input&quot;: &quot;policy 在 rollout 中產生的 CoT 前綴、查詢 Q、工具集 T、ground-truth action list，以及逐訓練樣本預先計算的 student model 基準成功率。&quot;,
+        &quot;output&quot;: &quot;student model 在固定 CoT 前綴下多次續寫 tool call 的成功率 v(R|Q,T)，減去基準成功率 vbase(Q,T)，得到 CER 獎勵 Rcer。&quot;,
+        &quot;model&quot;: &quot;文字模態。student evaluator 為經 faithfulness-enhancing 方法微調的 Llama3.2-3B。policy 涵蓋 Qwen2.5-1.5B／3B／7B-Instruct 與 Llama3.2-3B-Instruct。&quot;,
+        &quot;timing&quot;: &quot;訓練前逐樣本建立基準成功率，GRPO 訓練期間逐 rollout 計算 CER。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §3.1.2、§4.4、表 5、附錄 B.1–B.2（L357–387、L691–700、L728–741、L952–1014）。表 5 中，Llama3.2-3B-Instruct 移除 CER 後，BFCL Overall accuracy 由 72.21% 降至 68.35%，ACEBench Overall accuracy 由 72.90% 降至 70.60%。Qwen2.5-7B-Instruct 的對應數值由 72.14% 降至 71.84%、由 77.17% 降至 76.57%。附錄 B 以 200 筆樣本比較 student model，並檢驗 CER 排序對取樣設定的穩定性。&quot;,
+        &quot;missing&quot;: &quot;依個案 #204 與 G08，student model 僅生成候選動作，正誤由 ground truth 確定性比對決定。CER 缺少對 CoT 的語義評估或診斷，不能歸入 read.12。&quot;
       },
       {
-        &quot;input&quot;: &quot;各方法產生的 CoT 與測試案例。&quot;,
-        &quot;output&quot;: &quot;ACE：測試集上 Rcer 的平均值。&quot;,
-        &quot;model&quot;: &quot;同上 student evaluator。&quot;,
-        &quot;timing&quot;: &quot;訓練後評測。&quot;,
-        &quot;verified&quot;: &quot;§4.2、表 4（L510–524、L704–727）。Llama3.2-3B 的 R2IF 在 BFCL Overall 的 ACE 為 0.05，Raw 為 -0.20。&quot;,
-        &quot;missing&quot;: &quot;評測指標本身不驅動介入。&quot;
+        &quot;input&quot;: &quot;policy 生成的推理文字、預測 tool call、ground-truth tool call，以及 LLM 依查詢、工具文件與標準答案產生的參數層級參考標註。&quot;,
+        &quot;output&quot;: &quot;Rbinary 由格式有效性與 tool-call 正確性相乘，最終彙總時權重為 3。Rsmv 對完全匹配的呼叫計算 specification、modification 與 value 三項分數，再依參數及呼叫彙總。無須呼叫工具時，以推理和參考理由的相似度評分。&quot;,
+        &quot;model&quot;: &quot;四個受訓的文字 policy 模型。另以 LLM 產生 SMV 參考文件，原文未指明該標註模型的名稱。&quot;,
+        &quot;timing&quot;: &quot;預先建立參考標註，訓練期間對各 rollout 進行格式檢查、答案比對及參數層級評分。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §3.1.1、§3.1.3、表 5、附錄 G.2（L328–356、L390–467、L728–741、L1143–1152）。Llama3.2-3B-Instruct 移除 SMV 後，BFCL Overall accuracy 由 72.21% 降至 69.26%，ACEBench Overall accuracy 由 72.90% 降至 72.40%。ACEBench Irrelevant accuracy 則由 94.00% 升至 98.00%。&quot;,
+        &quot;missing&quot;: &quot;Rbinary 來自格式及最終動作正誤。SMV 以外部參考標註、確定性比對和固定相似度門檻計分。原文未提供由同系統內部表徵取得合格讀數的證據，產生參考標註的 LLM 亦未直接評讀 policy 的中間推理。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;ToolACE 的 2,500 筆平衡訓練樣本、policy 產生的多個 rollout，以及 Rbinary、Rcer、Rsmv 組成的複合獎勵。&quot;,
+        &quot;output&quot;: &quot;經組內獎勵標準化得到的 advantage，以及利用 GRPO 更新後的 function-calling policy。&quot;,
+        &quot;model&quot;: &quot;Qwen2.5-1.5B／3B／7B-Instruct、Llama3.2-3B-Instruct，使用 Verl 執行 GRPO。&quot;,
+        &quot;timing&quot;: &quot;SFT warm-start 後進行 RL 訓練。附錄表 15 記載每組 5 個 rollout、共 9 個 epochs。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §2、§3.1、§4.1–4.4、表 2、表 3、表 5、附錄 F.2（L275–306、L311–337、L469–493、L525–567、L644–669、L728–741、L1120–1135）。表 2 的 Llama3.2-3B-Instruct 在 BFCL Overall accuracy 為 R2IF 72.21%、Raw 37.59%、SFT 56.41%、Binary Reward 64.26%、ToolRL 66.26%，相對 Raw 提升 34.62 個百分點。表 3 的 ACEBench Overall accuracy 分別為 72.90%、25.43%、51.93%、69.83%、64.23%。表 2 的 Qwen2.5-1.5B-Instruct 則為 R2IF 54.39%，低於 Binary Reward 的 56.72%。&quot;,
+        &quot;missing&quot;: &quot;已驗證複合獎勵進入訓練目標、參數更新與任務表現，但三項獎勵均未提供合格 interpretability readout。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;各方法在 BFCL 與 ACEBench 測試案例產生的 CoT，以及 student model 有無該前綴時的成功率。&quot;,
+        &quot;output&quot;: &quot;Average CoT Effectiveness（ACE），即各測試案例 CER 的平均值，用於衡量推理前綴對 tool-call 正確率的影響。&quot;,
+        &quot;model&quot;: &quot;Llama3.2-3B student evaluator。表 4 列出 Qwen2.5-1.5B-Instruct、Qwen2.5-3B-Instruct 與 Llama3.2-3B-Instruct 的評測結果。&quot;,
+        &quot;timing&quot;: &quot;訓練後，使用先前任務評測產生的 CoT 進行離線評估。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §4.2–4.3、表 4（L510–524、L606–625、L704–727）。Llama3.2-3B-Instruct 的 BFCL Overall ACE 為 R2IF 0.05、Raw −0.20、SFT −0.08、Binary Reward −0.12、ToolRL −0.18。ACEBench Overall ACE 為 R2IF −0.28、Raw −0.44。ACE 是成功率差的平均值，表中未以百分比表示。表 4 未列 Qwen2.5-7B-Instruct 的 ACE 數值。&quot;,
+        &quot;missing&quot;: &quot;ACE 沿用 CER 的確定性結果評分，且測試階段的 ACE 僅用於評估，未驅動後續模型介入。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Llama3.2-3B 在 Raw、Binary Reward、ToolRL 與 R2IF 設定下生成的推理內容。&quot;,
+        &quot;output&quot;: &quot;人工評定的 Predictability、Comprehensibility、Interpretability 與 Faithfulness 分數。&quot;,
+        &quot;model&quot;: &quot;Llama3.2-3B，另由 8 位評估者各自評估 5 項任務。&quot;,
+        &quot;timing&quot;: &quot;訓練完成後的補充人工評測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 附錄 E、表 13（L1081–1107）。Interpretability 分數為 R2IF 4.800、ToolRL 2.900、Binary 2.575、Raw 2.875。Faithfulness 分數依同一順序為 4.775、2.650、2.275、2.775。作者報告 R2IF 與其他方法的成對比較均達 p &lt; 0.05。&quot;,
+        &quot;missing&quot;: &quot;人工評讀只提供事後驗證，未據以調整 policy、更新獎勵或改變當次交付的 tool call，不能補足主要訓練流程缺少的讀數連結。&quot;
       }
     ],
-    &quot;gap&quot;: &quot;loop 的訓練與消融證據齊全；唯一待定的是 student model 續寫成功率差能否算合格 interpretability readout（read.12 或依 S14 判為 criterion-1）。&quot;,
+    &quot;gap&quot;: &quot;訓練獎勵、policy 參數更新及任務成效已有原文證據。CER 的分數來自最終 tool call 的正確率差，SMV 依參考標註與固定規則計分，缺少直接參與介入決定的合格 interpretability readout。附錄的人工評讀未用於訓練或改變交付輸出。&quot;,
     &quot;missing&quot;: [
       &quot;R&quot;
     ],
     &quot;mapping&quot;: [
       {
         &quot;target&quot;: &quot;read.12&quot;,
-        &quot;relation&quot;: &quot;待裁定&quot;,
-        &quot;reason&quot;: &quot;§3.1.2 由另一個模型實例讀 policy 的 CoT 前綴並續寫 tool call；判斷由續寫結果與 ground truth 的確定性比對完成，與 S14 句排除情形相近。&quot;
+        &quot;relation&quot;: &quot;用途相近，未符合定義&quot;,
+        &quot;reason&quot;: &quot;§3.1.2 的 student model 以 CoT 為條件續寫 tool call，最終由 ground truth 比對決定成功與否。依個案 #204、G08 與 S14，這種 rollout-based process reward 未提供模型對中間推理的語義診斷。附錄 E 雖有人工評讀，但僅用於事後驗證。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M1/generated text / CoT&quot;,
+        &quot;relation&quot;: &quot;輸入形式相符&quot;,
+        &quot;reason&quot;: &quot;CER 使用 policy 生成的 CoT 前綴，SMV 使用從 CoT 解析出的參數推理片段。讀取文字的形式相符，後續評分方式未達合格讀數條件。&quot;
       },
       {
         &quot;target&quot;: &quot;pi1/becomes objective&quot;,
         &quot;relation&quot;: &quot;操作相符&quot;,
-        &quot;reason&quot;: &quot;§3.1 的總獎勵 R = Rbinary + Rcer + Rsmv，Rcer 的數值直接出現在 GRPO 獎勵算式中。&quot;
+        &quot;reason&quot;: &quot;§3.1 將 Rbinary、Rcer、Rsmv 合併成逐 rollout 的獎勵，經組內標準化計算 advantage，參與 GRPO 最佳化。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/reward / preference signal&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.1 的直接作用位置是 GRPO 使用的 reward。CER 與 SMV 共同改變 rollout 的獎勵及後續 advantage，符合 RL 獎勵訊號的寫入位置。&quot;
       },
       {
         &quot;target&quot;: &quot;U2/gradient update&quot;,
         &quot;relation&quot;: &quot;操作相符&quot;,
-        &quot;reason&quot;: &quot;§4.2 以 Verl 執行 GRPO 訓練，依獎勵更新 policy 模型參數。&quot;
-      },
-      {
-        &quot;target&quot;: &quot;M2/loss term&quot;,
-        &quot;relation&quot;: &quot;操作相符&quot;,
-        &quot;reason&quot;: &quot;Rcer 作為獎勵項之一進入訓練目標。&quot;
+        &quot;reason&quot;: &quot;§2、§4.2 與附錄 F.2 說明使用 Verl 執行 GRPO，透過 policy optimization 更新模型參數。&quot;
       }
     ],
     &quot;roles&quot;: [
@@ -65,6 +94,11 @@
     &quot;evidence&quot;: [
       {
         &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;R2IF: Aligning Reasoning with Decisions via Composite Rewards for&quot;
+      },
+      {
+        &quot;line_start&quot;: 4,
         &quot;line_end&quot;: 4,
         &quot;quote&quot;: &quot;Interpretable LLM Function Calling&quot;
       },
@@ -74,19 +108,54 @@
         &quot;quote&quot;: &quot;arXiv:2604.20316v2  [cs.LG]  2 Jun 2026&quot;
       },
       {
+        &quot;line_start&quot;: 284,
+        &quot;line_end&quot;: 284,
+        &quot;quote&quot;: &quot;We normalize rewards within each group.&quot;
+      },
+      {
         &quot;line_start&quot;: 319,
         &quot;line_end&quot;: 319,
         &quot;quote&quot;: &quot;R = Rbinary + Rcer + Rsmv,&quot;
       },
       {
-        &quot;line_start&quot;: 371,
-        &quot;line_end&quot;: 375,
+        &quot;line_start&quot;: 332,
+        &quot;line_end&quot;: 332,
+        &quot;quote&quot;: &quot;Rbinary = Rformat · Rcorrectness,&quot;
+      },
+      {
+        &quot;line_start&quot;: 336,
+        &quot;line_end&quot;: 336,
+        &quot;quote&quot;: &quot;is weighted by 3 to avoid the optimization focus&quot;
+      },
+      {
+        &quot;line_start&quot;: 351,
+        &quot;line_end&quot;: 351,
+        &quot;quote&quot;: &quot;1, if A = A∗&quot;
+      },
+      {
+        &quot;line_start&quot;: 366,
+        &quot;line_end&quot;: 366,
+        &quot;quote&quot;: &quot;a precomputed success rate as the baseline&quot;
+      },
+      {
+        &quot;line_start&quot;: 373,
+        &quot;line_end&quot;: 373,
         &quot;quote&quot;: &quot;the student model sample multiple continuations&quot;
       },
       {
-        &quot;line_start&quot;: 376,
-        &quot;line_end&quot;: 380,
-        &quot;quote&quot;: &quot;evaluated with the same&quot;
+        &quot;line_start&quot;: 374,
+        &quot;line_end&quot;: 374,
+        &quot;quote&quot;: &quot;conditioned on the fixed prefix&quot;
+      },
+      {
+        &quot;line_start&quot;: 377,
+        &quot;line_end&quot;: 377,
+        &quot;quote&quot;: &quot;action sequence, which is evaluated with the same&quot;
+      },
+      {
+        &quot;line_start&quot;: 378,
+        &quot;line_end&quot;: 378,
+        &quot;quote&quot;: &quot;ground truth. Finally, the success rate over these&quot;
       },
       {
         &quot;line_start&quot;: 383,
@@ -94,9 +163,74 @@
         &quot;quote&quot;: &quot;Rcer = v(R | Q, T ) − vbase(Q, T ). (1)&quot;
       },
       {
-        &quot;line_start&quot;: 735,
-        &quot;line_end&quot;: 735,
-        &quot;quote&quot;: &quot;wo-cer 68.35 66.63 48.60 89.82 70.60 72.30 39.50 100.00&quot;
+        &quot;line_start&quot;: 422,
+        &quot;line_end&quot;: 422,
+        &quot;quote&quot;: &quot;the exact-match set, where (i, j) ∈ M iff ai = a∗ j&quot;
+      },
+      {
+        &quot;line_start&quot;: 445,
+        &quot;line_end&quot;: 445,
+        &quot;quote&quot;: &quot;rsem(p, t) = I[sim(Rp, t) ≥ τ ] · sim(Rp, t). (4)&quot;
+      },
+      {
+        &quot;line_start&quot;: 477,
+        &quot;line_end&quot;: 477,
+        &quot;quote&quot;: &quot;set of 2,500 samples in total.&quot;
+      },
+      {
+        &quot;line_start&quot;: 506,
+        &quot;line_end&quot;: 506,
+        &quot;quote&quot;: &quot;Accuracy is the standard exact-match metric for&quot;
+      },
+      {
+        &quot;line_start&quot;: 523,
+        &quot;line_end&quot;: 523,
+        &quot;quote&quot;: &quot;as the mean CER over all N cases:&quot;
+      },
+      {
+        &quot;line_start&quot;: 540,
+        &quot;line_end&quot;: 540,
+        &quot;quote&quot;: &quot;Binary Reward 33.25 38.41 98.51 56.72&quot;
+      },
+      {
+        &quot;line_start&quot;: 542,
+        &quot;line_end&quot;: 542,
+        &quot;quote&quot;: &quot;R2IF 29.38 37.62 96.17 54.39&quot;
+      },
+      {
+        &quot;line_start&quot;: 556,
+        &quot;line_end&quot;: 556,
+        &quot;quote&quot;: &quot;Raw 40.50 18.19 54.08 37.59&quot;
+      },
+      {
+        &quot;line_start&quot;: 559,
+        &quot;line_end&quot;: 559,
+        &quot;quote&quot;: &quot;ToolRL 68.13 45.00 85.65 66.26&quot;
+      },
+      {
+        &quot;line_start&quot;: 560,
+        &quot;line_end&quot;: 560,
+        &quot;quote&quot;: &quot;R2IF 69.44 56.23 90.95 72.21&quot;
+      },
+      {
+        &quot;line_start&quot;: 667,
+        &quot;line_end&quot;: 667,
+        &quot;quote&quot;: &quot;Binary Reward 72.00 47.50 90.00 69.83&quot;
+      },
+      {
+        &quot;line_start&quot;: 669,
+        &quot;line_end&quot;: 669,
+        &quot;quote&quot;: &quot;R2IF 73.70 51.00 94.00 72.90&quot;
+      },
+      {
+        &quot;line_start&quot;: 723,
+        &quot;line_end&quot;: 723,
+        &quot;quote&quot;: &quot;Raw -0.20 -0.42 -0.27 0.09 -0.44 -0.67 -0.71 0.07&quot;
+      },
+      {
+        &quot;line_start&quot;: 727,
+        &quot;line_end&quot;: 727,
+        &quot;quote&quot;: &quot;R2IF 0.05 -0.05 0.07 0.14 -0.28 -0.38 -0.66 0.21&quot;
       },
       {
         &quot;line_start&quot;: 733,
@@ -104,21 +238,56 @@
         &quot;quote&quot;: &quot;R2IF 72.21 69.44 56.23 90.95 72.90 73.70 51.00 94.00&quot;
       },
       {
-        &quot;line_start&quot;: 981,
-        &quot;line_end&quot;: 982,
-        &quot;quote&quot;: &quot;We therefore&quot;
+        &quot;line_start&quot;: 734,
+        &quot;line_end&quot;: 734,
+        &quot;quote&quot;: &quot;wo-smv 69.26 67.69 52.54 87.55 72.40 73.70 45.50 98.00&quot;
       },
       {
-        &quot;line_start&quot;: 727,
-        &quot;line_end&quot;: 727,
-        &quot;quote&quot;: &quot;R2IF 0.05 -0.05 0.07 0.14 -0.28 -0.38 -0.66 0.21&quot;
+        &quot;line_start&quot;: 735,
+        &quot;line_end&quot;: 735,
+        &quot;quote&quot;: &quot;wo-cer 68.35 66.63 48.60 89.82 70.60 72.30 39.50 100.00&quot;
+      },
+      {
+        &quot;line_start&quot;: 738,
+        &quot;line_end&quot;: 738,
+        &quot;quote&quot;: &quot;R2IF 72.14 59.50 63.33 93.59 77.17 78.00 57.50 96.00&quot;
+      },
+      {
+        &quot;line_start&quot;: 740,
+        &quot;line_end&quot;: 740,
+        &quot;quote&quot;: &quot;wo-cer 71.84 58.63 61.81 95.08 76.57 78.70 55.00 96.00&quot;
+      },
+      {
+        &quot;line_start&quot;: 969,
+        &quot;line_end&quot;: 969,
+        &quot;quote&quot;: &quot;Llama3.2-3B 53.68 75.00&quot;
+      },
+      {
+        &quot;line_start&quot;: 982,
+        &quot;line_end&quot;: 982,
+        &quot;quote&quot;: &quot;adopt it as the student evaluator in our experiments.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1097,
+        &quot;line_end&quot;: 1097,
+        &quot;quote&quot;: &quot;Interpretability 4.800 2.900 2.575 2.875&quot;
+      },
+      {
+        &quot;line_start&quot;: 1125,
+        &quot;line_end&quot;: 1125,
+        &quot;quote&quot;: &quot;Table 15: Configuration for GRPO training&quot;
+      },
+      {
+        &quot;line_start&quot;: 1146,
+        &quot;line_end&quot;: 1146,
+        &quot;quote&quot;: &quot;model is used to generate SMV annotations as the&quot;
       }
     ],
-    &quot;reason&quot;: &quot;書目題名與正文首頁一致。原文頁邊標示 arXiv:2604.20316v2，日期 2 Jun 2026，編號顯示首次公開於 2026 年，符合年份門檻；正式出版資訊未獲確認。R2IF 以 GRPO 訓練 function-calling 模型，獎勵為 Rbinary、Rcer、Rsmv 三項相加。Rbinary 與 Rsmv 由格式、ground truth 比對及參數層級規則計算，不讀模型內部狀態。Rcer 由另一個微調過的 student model（Llama3.2-3B）以 policy 產生的 CoT 為固定前綴續寫多次，以 ground truth 比對續寫結果的成功率，再減去預先計算的 baseline 成功率。依 read.12，另一個模型讀 CoT 並給判斷可算讀數；但依 S14 句，判斷由確定性規則完成時不屬 read.12。本文 student model 讀 CoT 後產生 tool call，正誤由 ground truth 比對決定，介於兩者之間，現行條文未明定，因此列待規則裁定。若認定為 read.12，此設定為 Rcer 進入訓練獎勵（pi1 becomes objective）、經 GRPO 更新 policy 權重，表 5 有移除 CER 的消融。&quot;,
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。書目與 arXiv 編號確認首次公開年為 2026 年，正文標示 arXiv:2604.20316v2，日期為 2026 年 6 月 2 日，符合年份門檻。所附原文未確認正式出版資訊。依個案 #204、G08 與 S14，Rcer 的 student model 僅以 policy 產生的 CoT 前綴為條件進行 Monte Carlo rollout，續寫 tool call，再由 ground truth 確定性比對計算成功率差。student model 未對 CoT 提供語義評估或診斷，因此 Rcer 不屬於 read.12。Rbinary 依格式與最終答案正確性計分，Rsmv 依參考標註、參數比對及固定相似度門檻計分，均未建立其他合格的內部讀數。三項獎勵共同用於 GRPO 訓練，表 2、表 3 與表 5 已驗證任務表現及元件消融效果。附錄 E 的人工評讀僅供事後評估，未回寫模型。全篇缺合格 interpretability readout，依 criterion-1 排除於正式統計，保留可重用的獎勵設計、訓練流程及評測元件。&quot;,
     &quot;source_url&quot;: &quot;https://arxiv.org/abs/2604.20316v2&quot;,
     &quot;source_sha256&quot;: &quot;0b1d1adf79d600f7ff19bd32eb72482e1fa694f51ca3b872e0620b39c7293a1f&quot;,
     &quot;source_version&quot;: &quot;https://arxiv.org/abs/2604.20316v2&quot;,
-    &quot;research_purpose&quot;: &quot;以結合格式／正確性、CoT 效用與參數層級對齊的複合獎勵進行 RL 訓練，讓 LLM function calling 的推理過程與 tool-call 決定一致，並提升呼叫正確率。&quot;,
+    &quot;research_purpose&quot;: &quot;結合格式與正確性約束、CoT 效用及參數層級對齊獎勵進行 RL 訓練，使 LLM function calling 的推理過程與 tool-call 決定一致，提升呼叫正確率與推理可解釋性。&quot;,
     &quot;proposals&quot;: []
   }
 }</pre><p><a href="../class-read.12.html">查有 read.12 · 評讀模型推理或內部輸出 的正式 loop</a></p></main></html>

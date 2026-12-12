@@ -2,48 +2,95 @@
   &quot;id&quot;: &quot;2604.21139&quot;,
   &quot;title&quot;: &quot;Slot Machines: How LLMs Keep Track of Multiple Entities&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2604.21139&quot;,
-  &quot;status&quot;: &quot;待規則裁定&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
   &quot;source_note&quot;: &quot;&quot;,
   &quot;review&quot;: {
     &quot;id&quot;: &quot;2604.21139&quot;,
-    &quot;status&quot;: &quot;rule_pending&quot;,
-    &quot;component&quot;: &quot;multi-slot probing（同一 token 的 current/prior-entity 解碼）、由條件平均激活構成的 prior/current-entity 對比 steering 向量、entity induction 與 conflict detection 的 patching/steering 評測，以及雙重綁定句法的行為評測。&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;multi-slot probing、由條件平均激活形成的 prior/current-entity 對比 steering 向量、entity induction 與 explicit retrieval 的 activation patching、conflict detection 的雙向 steering 診斷，以及雙重綁定句法的行為評測。&quot;,
     &quot;components&quot;: [
       {
-        &quot;input&quot;: &quot;Qwen3-32B trait token 的 residual stream 激活（1,000 個 list prompt）&quot;,
-        &quot;output&quot;: &quot;prior/current-entity 對比 steering 向量&quot;,
-        &quot;model&quot;: &quot;Qwen3-32B&quot;,
-        &quot;timing&quot;: &quot;inference&quot;,
-        &quot;verified&quot;: &quot;正反向 steering 對 yes/no logit 的差異（圖 6）&quot;,
-        &quot;missing&quot;: &quot;答案比率或任務指標；控制或改善的判定待裁定&quot;
+        &quot;input&quot;: &quot;10,000 個 list prompts，每個包含八個 entity、每個 entity 四句描述，trait 共 15 類。主要分析讀取 Qwen3-32B 第 45 層各句句點 token 的 residual stream 激活。&quot;,
+        &quot;output&quot;: &quot;各 entity 在每個有效 token 位置的 trait 預測分布、slot routing 機率，以及 current-entity 與 prior-entity 表徵的分化結果。&quot;,
+        &quot;model&quot;: &quot;以 Qwen3-32B 為主，另比較 Qwen3-0.6B、Llama-3.3-70B-Instruct。multi-slot probe 由共享線性分類器與各 entity 的 routing layer 組成。&quot;,
+        &quot;timing&quot;: &quot;離線抽取激活，以 prompt 為單位進行 80/20 訓練與測試切分，另行訓練及評估 probe。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2、圖 2–4、附錄 A–C、表 A1（L113–141、L156–225、L226–252、L750–764、L791–801）。Qwen3-32B 的 list 設定中，1、2、4、5 slots 的整體 probe 準確率分別為 29.7%、47.0%、56.3%、57.9%，逐 token 與 entity 獨立訓練的 linear probe 為 50.3%。conversation 設定的 5 slots 準確率為 56.8%。兩個主要 slot 的權重相關係數為 r = .11，表徵結構的二階相關係數為 r = .34。&quot;,
+        &quot;missing&quot;: &quot;probe 僅驗證可解碼性與表徵結構，未以其預測或 routing 機率決定底層模型的介入，依 G02 屬工具建構。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;1,000 個隨機指定 trait 的 list prompts 所得 residual stream 激活，以及 200 次 conflict detection 試驗中相鄰 entity 的 trait 條件。&quot;,
+        &quot;output&quot;: &quot;依 prior/current-entity 的條件平均激活差形成 steering 向量，以 λ = 0.1 縮放後進行正反向介入，量測 yes/no next-token logit 效應。&quot;,
+        &quot;model&quot;: &quot;Qwen3-32B。介入位置為 trait token 的 MLP 輸入或 K/V。§3.2.1 記載 MLP 輸入位於 LayerNorm 後，圖 6 圖說則記載位於 LayerNorm 前，原文兩處不一致。&quot;,
+        &quot;timing&quot;: &quot;離線估計 trait 方向，推論時依目標 prompt 的 trait 組合形成對比向量，在各層套用 steering。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2.1–3.2.2、式 2–4、圖 6、附錄 D 圖 A4（L363–366、L378–418、L427–446、L906–920）。prior-entity 的 MLP 正向 steering 提高衝突傾向，反向 steering 降低衝突傾向，K/V 介入未誘發相同效果。current-entity 的正反向 steering 均提高 yes token 的 logit，作者指出可能反映兩方向皆造成能力退化。圖 6 比較正反向 logit 效應差，圖 A4 分別呈現兩個方向的 yes/no logit 效應。&quot;,
+        &quot;missing&quot;: &quot;未報離散 argmax 答案翻轉率、實際 yes/no 答案比率或介入後任務準確率。依個案 #205 與 G10，連續 logit 位移屬 pure diagnosis，無法構成正式輸出控制證據。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;200 次 sequence retrieval 試驗的配對 source/target prompts，以及相應 entity 的 K、V 或兩者激活。&quot;,
+        &quot;output&quot;: &quot;不同 entity 位置及 K/V patching 條件下，source 與 target 正確姓名的 next-token logit 變化差。&quot;,
+        &quot;model&quot;: &quot;Qwen3-32B，涵蓋各層指定 entity 句子的四個 token。&quot;,
+        &quot;timing&quot;: &quot;推論期以 source prompt 激活覆寫 target prompt 的對應激活，再量測輸出分布變化。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1、圖 5（L314–345、L349–358）。current-entity 與 prior-entity patching 均影響序列檢索的姓名 logits，prior-entity 的 key patching 效應大於 value patching，支持其參與相鄰 entity 順序推論。&quot;,
+        &quot;missing&quot;: &quot;因果診斷僅報姓名 logits 的相對變化，未報實際姓名翻轉率或任務準確率，也未將定位結果用於後續控制。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;trait presence detection 與 name-trait binding retrieval 各 200 次試驗的配對 prompts，分別取 current-entity 或 prior-entity 位置的激活。&quot;,
+        &quot;output&quot;: &quot;trait 是否存在的 yes/no logit 變化，以及姓名檢索結果朝 source prompt 答案移動的程度。&quot;,
+        &quot;model&quot;: &quot;Qwen3-32B 的 entity token 激活。&quot;,
+        &quot;timing&quot;: &quot;推論期進行 source-to-target activation patching，比較兩類 slot 對明確事實檢索的作用。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.1–4.2、圖 7–8（L459–481、L485–493、L499–539）。trait presence detection 中，current-entity patching 提高 yes logit，prior-entity patching 的效果接近零。name-trait binding retrieval 同樣顯示 current-entity 表徵影響姓名檢索，prior-entity 表徵未呈現相應效果。§6 註腳 2（L663–664）另述 prior-entity steering 未改變完整清單複述，未提供量化結果。&quot;,
+        &quot;missing&quot;: &quot;未報 patching 後的離散答案翻轉率或生成任務指標。prior-entity 的負結果屬探索性機制診斷，完整清單複述亦僅有文字敘述。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;400 個雙主詞共用單一受詞的 prompts，包含 100 種句型變化及各四種 assistant prefills，另設 separated 與 flipped 對照條件。&quot;,
+        &quot;output&quot;: &quot;模型實際生成的下一個 token 在兩個候選受詞中的選答準確率，排除非候選受詞的生成結果。&quot;,
+        &quot;model&quot;: &quot;多個開放權重與閉源文字模型，包括 Qwen3-32B、Qwen3-235B-A22B-Instruct、DeepSeek-R1、GLM-4.7、Llama-3.3-70B-Instruct、Claude Opus-4.5 與 Gemini-3-Pro。&quot;,
+        &quot;timing&quot;: &quot;獨立行為評測，temperature 為零，每個 prompt 取樣一次。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5.1–5.2、圖 9、附錄 E 圖 A5（L554–582、L586–612、L924–931）。納入報告的模型至少有 79% 的 prompts 生成有效候選 token。Qwen3-32B 在主要句型的準確率僅略高於機率水準，Claude Opus-4.5 與 Gemini-3-Pro 表現最穩定。兩種對照條件的表現均較佳。作者指出僅正確編碼一組綁定、另一組隨機猜測也可能達到 75% 準確率。&quot;,
+        &quot;missing&quot;: &quot;句型由實驗設計預先指定，未依模型內部讀數決定介入。這組實際生成準確率無法證明 §3–4 的 steering 或 patching 具有離散輸出控制效果。&quot;
       }
     ],
-    &quot;gap&quot;: &quot;steering 的效果只以 yes/no logit 差報告，未見答案比率或任務指標；是否滿足 U06 的輸出控制要求待使用者裁定。&quot;,
+    &quot;gap&quot;: &quot;§3.2 已實作讀數驅動的 activation steering，但僅量測未解碼的 yes/no logit 差，缺少同一介入設定下的離散答案翻轉率、生成行為比率或任務準確率。其餘 patching 實驗亦缺合格的輸出控制證據。§5 的生成準確率來自獨立的句法評測，不能補足 steering 或 patching 的效果證據。&quot;,
     &quot;missing&quot;: [
-      &quot;pi&quot;,
       &quot;E&quot;
     ],
     &quot;mapping&quot;: [
       {
-        &quot;target&quot;: &quot;read.04&quot;,
+        &quot;target&quot;: &quot;R1/read.04&quot;,
         &quot;relation&quot;: &quot;操作相符&quot;,
-        &quot;reason&quot;: &quot;式 2–3 以前一個或當下 entity 具某 trait 為條件取 residual stream 平均激活，式 4 取兩方向差作為 steering 向量。&quot;
+        &quot;reason&quot;: &quot;§3.2.1 式 2–4 依 preceding entity 或 current entity 的 trait 標籤分組，計算 residual stream 條件平均激活，再取兩個 trait 方向的差形成 steering 向量。&quot;
       },
       {
         &quot;target&quot;: &quot;U2/add / subtract vector&quot;,
         &quot;relation&quot;: &quot;操作相符&quot;,
-        &quot;reason&quot;: &quot;§3.2.1 將 λ=0.1 縮放的對比向量加到 trait token 的 MLP 輸入或 K/V。&quot;
+        &quot;reason&quot;: &quot;§3.2.1 在 trait token 的 MLP 輸入或 K/V 加入以 λ = 0.1 縮放的對比向量，並比較其反向介入。&quot;
       },
       {
         &quot;target&quot;: &quot;R1/read.08&quot;,
         &quot;relation&quot;: &quot;用途相近&quot;,
-        &quot;reason&quot;: &quot;§3.1 與 §4 的 activation patching 用於定位哪個 slot 影響輸出，屬因果定位的分析，未用於改進模型。&quot;
+        &quot;reason&quot;: &quot;§3.1、§4.1 與 §4.2 使用 activation patching 比較 current-entity 與 prior-entity 表徵的因果效應，所得效應未用於決定後續模型改動。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/clamp / overwrite&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;各 patching 實驗將 source prompt 的指定激活覆寫到 target prompt 對應位置，供因果診斷使用。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.05&quot;,
+        &quot;relation&quot;: &quot;部分相符&quot;,
+        &quot;reason&quot;: &quot;§2.1.2 的各 slot 使用以 trait 標籤訓練的線性分類器，附錄 A 另有逐 token、逐 entity 的獨立 linear probe。完整 multi-slot probe 還包含共同訓練的 routing layer，且 probe 預測未驅動底層模型介入。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.06&quot;,
+        &quot;relation&quot;: &quot;部分相符&quot;,
+        &quot;reason&quot;: &quot;完整 multi-slot probe 透過學得的 routing 權重組合多個線性分類器的 logits，形成對 residual stream 的非線性判讀。其訓練與評測屬解釋工具建構。&quot;
       }
     ],
     &quot;roles&quot;: [
       &quot;R&quot;,
+      &quot;π&quot;,
       &quot;U&quot;,
       &quot;M&quot;,
       &quot;E&quot;,
@@ -52,6 +99,11 @@
     &quot;evidence&quot;: [
       {
         &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Slot Machines:&quot;
+      },
+      {
+        &quot;line_start&quot;: 4,
         &quot;line_end&quot;: 4,
         &quot;quote&quot;: &quot;How LLMs Keep Track of Multiple Entities&quot;
       },
@@ -66,9 +118,49 @@
         &quot;quote&quot;: &quot;introduce a multi-slot probing approach&quot;
       },
       {
+        &quot;line_start&quot;: 156,
+        &quot;line_end&quot;: 156,
+        &quot;quote&quot;: &quot;We used a mixture-of-experts architecture (Figure 2)&quot;
+      },
+      {
+        &quot;line_start&quot;: 192,
+        &quot;line_end&quot;: 192,
+        &quot;quote&quot;: &quot;shared slots and routing weights are optimized jointly to minimize prediction error across all token positions.&quot;
+      },
+      {
+        &quot;line_start&quot;: 246,
+        &quot;line_end&quot;: 246,
+        &quot;quote&quot;: &quot;Their weights are uncorrelated (r =.11)&quot;
+      },
+      {
+        &quot;line_start&quot;: 334,
+        &quot;line_end&quot;: 334,
+        &quot;quote&quot;: &quot;We measured the effects on the next-token logit&quot;
+      },
+      {
+        &quot;line_start&quot;: 344,
+        &quot;line_end&quot;: 344,
+        &quot;quote&quot;: &quot;larger when patching key vectors than value vectors&quot;
+      },
+      {
+        &quot;line_start&quot;: 363,
+        &quot;line_end&quot;: 363,
+        &quot;quote&quot;: &quot;For 200 trials, we prepared prompts&quot;
+      },
+      {
+        &quot;line_start&quot;: 388,
+        &quot;line_end&quot;: 388,
+        &quot;quote&quot;: &quot;1,000 list prompts with randomly assigned traits.&quot;
+      },
+      {
         &quot;line_start&quot;: 392,
         &quot;line_end&quot;: 392,
         &quot;quote&quot;: &quot;vprior(x) = Ep,i[ hp,i |xp,i−1 =x ].&quot;
+      },
+      {
+        &quot;line_start&quot;: 394,
+        &quot;line_end&quot;: 394,
+        &quot;quote&quot;: &quot;vcurr(x) = Ep,i[ hp,i |xp,i =x ].&quot;
       },
       {
         &quot;line_start&quot;: 397,
@@ -76,26 +168,126 @@
         &quot;quote&quot;: &quot;∆prior = λ ( vprior(¯x2) − vprior(x1) )&quot;
       },
       {
+        &quot;line_start&quot;: 402,
+        &quot;line_end&quot;: 402,
+        &quot;quote&quot;: &quot;We used λ = 0.1 to scale down the contrast vectors to 0.1x&quot;
+      },
+      {
         &quot;line_start&quot;: 404,
-        &quot;line_end&quot;: 405,
+        &quot;line_end&quot;: 404,
         &quot;quote&quot;: &quot;we compared steering at two locations: the MLP layer&quot;
       },
       {
+        &quot;line_start&quot;: 405,
+        &quot;line_end&quot;: 405,
+        &quot;quote&quot;: &quot;input (after LayerNorm) or at the model’s key and value vectors.&quot;
+      },
+      {
+        &quot;line_start&quot;: 432,
+        &quot;line_end&quot;: 432,
+        &quot;quote&quot;: &quot;on MLP layers decreased the probability of reporting a conflict.&quot;
+      },
+      {
+        &quot;line_start&quot;: 433,
+        &quot;line_end&quot;: 433,
+        &quot;quote&quot;: &quot;steering on tokens’ key and value vectors did not induce conflict&quot;
+      },
+      {
+        &quot;line_start&quot;: 442,
+        &quot;line_end&quot;: 442,
+        &quot;quote&quot;: &quot;token’s MLP layer input, before the LayerNorm, or the K and V values of the trait token.&quot;
+      },
+      {
         &quot;line_start&quot;: 444,
-        &quot;line_end&quot;: 445,
+        &quot;line_end&quot;: 444,
         &quot;quote&quot;: &quot;The bar graph heights reflect the difference in logit effects&quot;
       },
       {
-        &quot;line_start&quot;: 334,
-        &quot;line_end&quot;: 334,
-        &quot;quote&quot;: &quot;We measured the effects on the next-token logit&quot;
+        &quot;line_start&quot;: 445,
+        &quot;line_end&quot;: 445,
+        &quot;quote&quot;: &quot;between steering positively or negatively&quot;
+      },
+      {
+        &quot;line_start&quot;: 474,
+        &quot;line_end&quot;: 474,
+        &quot;quote&quot;: &quot;“yes” and “no” logits.&quot;
+      },
+      {
+        &quot;line_start&quot;: 479,
+        &quot;line_end&quot;: 479,
+        &quot;quote&quot;: &quot;representation (Bob’s tokens) had virtually zero impact.&quot;
+      },
+      {
+        &quot;line_start&quot;: 524,
+        &quot;line_end&quot;: 524,
+        &quot;quote&quot;: &quot;The patching experiment suggests that the model makes use of the current-entity slot, but not the&quot;
+      },
+      {
+        &quot;line_start&quot;: 539,
+        &quot;line_end&quot;: 539,
+        &quot;quote&quot;: &quot;be closer to what the correct answer would be on the source prompt.&quot;
+      },
+      {
+        &quot;line_start&quot;: 561,
+        &quot;line_end&quot;: 561,
+        &quot;quote&quot;: &quot;We prepared 400 prompts like&quot;
+      },
+      {
+        &quot;line_start&quot;: 563,
+        &quot;line_end&quot;: 563,
+        &quot;quote&quot;: &quot;Our analyses focused on models’ accuracy in selecting the correct object in their&quot;
+      },
+      {
+        &quot;line_start&quot;: 597,
+        &quot;line_end&quot;: 597,
+        &quot;quote&quot;: &quot;Models performed better in both control conditions (Figure 9).&quot;
+      },
+      {
+        &quot;line_start&quot;: 664,
+        &quot;line_end&quot;: 664,
+        &quot;quote&quot;: &quot;steering with prior-entity directions has no effect&quot;
+      },
+      {
+        &quot;line_start&quot;: 762,
+        &quot;line_end&quot;: 762,
+        &quot;quote&quot;: &quot;overall accuracy here is 50.3%&quot;
+      },
+      {
+        &quot;line_start&quot;: 797,
+        &quot;line_end&quot;: 797,
+        &quot;quote&quot;: &quot;1 Slot 2 Slots 3 Slots 4 Slots 5 Slots 6 Slots 7 Slots&quot;
+      },
+      {
+        &quot;line_start&quot;: 798,
+        &quot;line_end&quot;: 798,
+        &quot;quote&quot;: &quot;Qwen3-32B 29.7% 47.0% 54.2% 56.3% 57.9% 57.6% 58.2%&quot;
+      },
+      {
+        &quot;line_start&quot;: 801,
+        &quot;line_end&quot;: 801,
+        &quot;quote&quot;: &quot;Qwen3-32B (conversation) 29.2% 46.9% 53.9% 56.4% 56.8% 56.5% 56.5%&quot;
+      },
+      {
+        &quot;line_start&quot;: 916,
+        &quot;line_end&quot;: 916,
+        &quot;quote&quot;: &quot;Bar height corresponds to the difference between the steering effects on the “ yes”&quot;
+      },
+      {
+        &quot;line_start&quot;: 918,
+        &quot;line_end&quot;: 918,
+        &quot;quote&quot;: &quot;detection and negative steering downregulates conflict detection.&quot;
+      },
+      {
+        &quot;line_start&quot;: 919,
+        &quot;line_end&quot;: 919,
+        &quot;quote&quot;: &quot;directions upregulate “ yes” tokens&quot;
       }
     ],
-    &quot;reason&quot;: &quot;書目題名與正文首頁一致，首頁標示 arXiv:2604.21139v1（2026-04-22），符合年份門檻。論文以 Qwen3-32B 為主，用 multi-slot probing 分析 current-entity 與 prior-entity slot，並以 patching 與 activation steering 檢驗兩種 slot 的功能。§3.2 conflict detection 實驗以群組條件平均激活的對比方向（式 2–4，對應 read.04）在推論時加到 trait token 的 MLP 輸入或 K/V，測量 yes/no logit 的變化；作者定位為定位機制的診斷實驗。依 B01 的 T01 句，診斷實驗若量到讀數驅動介入造成的輸出控制即屬可控性示範；但 U06 句要求量到實際輸出的任務指標、行為比率或生成品質，只量分布距離視為 pure diagnosis。本實驗只報正反向 steering 的 yes/no logit 差（圖 6），未報答案比率或生成內容，logit 差屬於哪一類規則未明，故列待裁定。§3.1、§4 的 patching 以來源 prompt 的激活覆寫目標 prompt，屬為驗證因果的 patching 後只量測，依 B01 不構成 loop。§5 為行為評測，無介入。&quot;,
+    &quot;reason&quot;: &quot;書目題名《Slot Machines: How LLMs Keep Track of Multiple Entities》與正文首頁一致。arXiv:2604.21139v1 首次公開日為 2026-04-22，符合年份門檻，所附原文未確認正式出版資訊。§3.2 的 conflict detection 實驗以條件平均激活形成 read.04 對比向量，在推論時對 MLP 輸入或 K/V 進行 activation steering。圖 6 與附錄圖 A4 僅報告正反向 steering 對 yes/no next-token logits 的連續影響，未報離散答案翻轉率、答案比率或任務準確率。依個案 #205、G10、B01 與 U06，屬 pure diagnosis，記 exclude = criterion-2。§3.1、§4.1 與 §4.2 的 activation patching 同樣用於診斷 slot 的因果功能，未提供符合門檻的離散輸出控制結果。§2 的 multi-slot probing 僅驗證表徵可解碼性，§5 雖有實際生成準確率，卻沒有由內部讀數驅動的介入。全篇無合格 loop，保留可重用的讀數、介入與評測元件，列為候選。&quot;,
     &quot;source_url&quot;: &quot;https://arxiv.org/abs/2604.21139v1&quot;,
     &quot;source_sha256&quot;: &quot;232bd6fc3077425dfc8f7e88f8f3b9ddd6399a009aec5a4fc7906452c3167449&quot;,
     &quot;source_version&quot;: &quot;https://arxiv.org/abs/2604.21139v1&quot;,
-    &quot;research_purpose&quot;: &quot;分析 LLM 如何在單一 token 位置同時表示多個 entity 的綁定資訊，區分模型激活中可解碼的資訊與模型實際使用的資訊。&quot;,
+    &quot;research_purpose&quot;: &quot;分析 LLM 如何在單一 token 位置同時表示多個 entity 的綁定資訊，區分激活中可解碼的資訊與模型實際用於關係推論、明確事實檢索及句法理解的資訊。&quot;,
     &quot;proposals&quot;: []
   }
-}</pre><p><a href="../class-read.04.html">查有 read.04 · 群組對比方向 的正式 loop</a></p></main></html>
+}</pre></main></html>
