@@ -2,31 +2,81 @@
   &quot;id&quot;: &quot;2609.14764&quot;,
   &quot;title&quot;: &quot;CCMAN: Cognitive Instability-Aware Cross-Modal Attention Network for Interpretable Temporal Biomarkers of Verbal Fluency Speech&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2609.14764&quot;,
-  &quot;status&quot;: &quot;待規則裁定&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
   &quot;source_note&quot;: &quot;&quot;,
   &quot;review&quot;: {
     &quot;id&quot;: &quot;2609.14764&quot;,
-    &quot;status&quot;: &quot;rule_pending&quot;,
-    &quot;component&quot;: &quot;CCMAN 訓練 loss 中的 cross-modal attention entropy regularisation，以及表 III 的逐步消融評測。&quot;,
-    &quot;gap&quot;: &quot;需裁定以 attention entropy 作一般正則項的訓練 loss 是否算合格讀數；若算，另需確認表 III 的 +Entropy 消融是否對應該正則項。&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;CCMAN 的 cross-modal attention entropy regularisation、雙向 cross-attention 與 gated multimodal fusion、逐步消融評測，以及 temporal speech biomarker 的統計分析。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;CCMAN 雙向 cross-attention 的注意力分布及其 entropy。&quot;,
+        &quot;output&quot;: &quot;衡量跨模態對齊分散度的統計量，以及權重為 0.01 的 entropy regularisation 項。&quot;,
+        &quot;model&quot;: &quot;CCMAN 語音多模態分類器，包含 semantic、acoustic 與 auxiliary features 的投影、雙向 cross-attention、Transformer encoder、projection head 與 classification head。&quot;,
+        &quot;timing&quot;: &quot;預訓練時使用複合訓練目標並訓練完整架構。PFT 階段凍結 modality projections、雙向 cross-attention 與 Transformer encoder，只更新 projection head 與 classification head。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §I、圖 1、§IV-B–D、表 II（L89–93、L103–107、L245–259、L277–292、L323–332、L403–413）說明 entropy 的計算目的、訓練權重及可訓練範圍。預訓練使用 Focal Loss、Supervised Contrastive Loss 與 entropy regularisation。PFT 的 cross-attention 已凍結，不能將該階段的分類增益直接歸因於 entropy 對 cross-attention 參數的更新。&quot;,
+        &quot;missing&quot;: &quot;依個案裁定 #381 與 G06，缺合格的 interpretability readout。原文未設定特定注意力定位目標，也未依獨立診斷訊號選擇正則化位置或介入對象。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;逐詞對齊的 semantic embeddings、acoustic embeddings、linguistic descriptors、pause features 與 semantic drift，以及整段錄音的 drift mean、drift variance 和 pause variance。&quot;,
+        &quot;output&quot;: &quot;經雙向 cross-attention、learned sigmoid gate、Transformer encoder 與 masked mean pooling 整合的表徵，以及二元或三類認知狀態預測。&quot;,
+        &quot;model&quot;: &quot;CCMAN，結合 Sentence-BERT、Word2Vec 或 FastText 的語義特徵與 Wav2Vec 2.0 的聲學特徵。&quot;,
+        &quot;timing&quot;: &quot;資料前處理與模型前向計算期間。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §IV-A–B（L210–242、L253–271）列出逐詞特徵、semantic drift 的計算方式、融合公式及 global instability statistics 的串接位置。表 III（L347–392）比較 Base、+Drift、+CrossAttn、+Entropy 與 +TF。&quot;,
+        &quot;missing&quot;: &quot;semantic drift 與 pause statistics 作為分類特徵，learned sigmoid gate 執行模型內建融合。原文未顯示獨立 interpretability readout 決定其介入，也未提供符合 G07 的 gate 性質監督證據。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;CognoMemory 的 semantic 與 phonemic verbal fluency 錄音、診斷標籤，以及逐步加入模型元件的各組設定。完整資料包含 843 名參與者及 165.44 小時語音，其中預訓練為 137.30 小時，微調為 28.14 小時。&quot;,
+        &quot;output&quot;: &quot;五折受試者層級 cross-validation 的 Macro F1、Precision 與 Recall，以及 PROCESS-2 的外部評測結果。&quot;,
+        &quot;model&quot;: &quot;CCMAN 各逐步消融設定，對照 static XGBoost、LLM 文字基線及 temporal XGBoost。&quot;,
+        &quot;timing&quot;: &quot;訓練完成後以受試者層級切分評測，另於獨立 PROCESS-2 benchmark 驗證。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 表 I、表 III、§IV-D、§V（L166–182、L335–413、L428–456）。表 III 的 Macro F1 為跨折平均值±標準差。依 +CrossAttn、+Entropy、+TF 的順序，semantic 二元分類為 0.78±0.02、0.79±0.02、0.81±0.02，semantic 三類分類為 0.54±0.02、0.56±0.02、0.59±0.02，phonemic 二元分類為 0.74±0.02、0.75±0.02、0.77±0.02，phonemic 三類分類為 0.50±0.02、0.51±0.02、0.53±0.02。四組最佳 static LLM 基線的 Macro F1 依序為 0.75±0.03、0.50±0.03、0.72±0.03、0.46±0.03。PROCESS-2 的表 III 以 SFT、PFT 標列二元及三類 Macro F1，分別為 0.75、0.56 與 0.76、0.59。§V 將相同兩組數字分別描述為 semantic 與 phonemic 任務，與表頭及 §IV-C 對 SFT、PFT 的定義不一致，因此保留原文兩種標示，不將兩種分組直接等同。&quot;,
+        &quot;missing&quot;: &quot;逐步消融已量測分類表現，但 +Entropy 與 +CrossAttn 的比較屬設計元件消融，不能證明合格讀數驅動的控制效果。PROCESS-2 未獨立報告 entropy 正則項的消融結果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;最佳 semantic fluency 三類分類模型的測試折資料，包括 semantic drift variance、pause variance、drift mean、attention entropy、gate 與時間斜率。&quot;,
+        &quot;output&quot;: &quot;群組差異、attention entropy 與 semantic drift variance 的相關性，以及各項 temporal slope 的統計檢定。&quot;,
+        &quot;model&quot;: &quot;CCMAN 的 semantic fluency 三類分類設定，分析 HC、MCI 與 dementia 三組。&quot;,
+        &quot;timing&quot;: &quot;模型評測完成後，跨測試折彙整並進行事後統計分析。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §VI-A–B、圖 2、表 IV–V（L463–485、L504–509、L539–550、L556–583）。圖 2 顯示 semantic drift variance 與 attention entropy 的 Spearman 相關係數為 −0.37，FDR 校正後 p = 2.69×10⁻¹⁰。表 IV 的 drift variance 與 pause variance 群組差異達顯著，FDR 校正後 p 分別為 2.68×10⁻⁴、3.05×10⁻⁴，drift mean 為 0.12。表 V 僅 pause slope 的群組差異達顯著，F = 3.82、FDR 校正後 p = 0.01。entropy slope 為 F = 0.39、FDR 校正後 p = 0.76。&quot;,
+        &quot;missing&quot;: &quot;相關性及群組差異提供診斷證據，未據此選擇模型元件、調整訓練或改寫預測，也未量測由這些分析驅動的介入效果。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;訓練目標與分類結果均有原文證據，但一般性 attention entropy regularisation 不符合 G06 的合格讀數條件。事後觀察到的 attention entropy 與 semantic drift variance 關聯也未用於決定介入，缺少由獨立 interpretability readout 驅動模型改動的連結。&quot;,
     &quot;missing&quot;: [
       &quot;R&quot;,
-      &quot;scope&quot;
+      &quot;pi&quot;
     ],
     &quot;mapping&quot;: [
       {
+        &quot;target&quot;: &quot;read.10&quot;,
+        &quot;relation&quot;: &quot;統計量定義相近，控制用途不符合&quot;,
+        &quot;reason&quot;: &quot;§IV-B 的 attention entropy 描述模型內部 cross-attention 的分散程度，形式上屬內部統計量。依個案裁定 #381 與 G06，其作為通用正則項的用途不構成合格 interpretability readout。圖 2 的相關分析可作診斷元件參考。&quot;
+      },
+      {
         &quot;target&quot;: &quot;read.11&quot;,
-        &quot;relation&quot;: &quot;用途相近&quot;,
-        &quot;reason&quot;: &quot;attention entropy 由中間層 cross-attention 算出，但原文用途是量化跨模態對齊分散度並作正則，未表示這次輸出的不確定度。&quot;
+        &quot;relation&quot;: &quot;不符合&quot;,
+        &quot;reason&quot;: &quot;§IV-B 明示 entropy 衡量跨模態對齊分散度，未用於估計當次分類輸出的信心或不確定性。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/loss term&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;圖 1、§IV-C 與 §IV-D 將 entropy regularisation 與 Focal Loss、Supervised Contrastive Loss 納入複合訓練目標。此處只對照正則項的作用位置，不成立正式 mech.02 迴路。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/becomes objective&quot;,
+        &quot;relation&quot;: &quot;運算形式相近&quot;,
+        &quot;reason&quot;: &quot;§IV-D 的 entropy regularisation 以固定權重 0.01 進入訓練目標。依 G06，通用正則項缺少合格讀數及其驅動的獨立控制決策。&quot;
       }
     ],
     &quot;roles&quot;: [
       &quot;R&quot;,
       &quot;U&quot;,
       &quot;M&quot;,
-      &quot;E&quot;
+      &quot;E&quot;,
+      &quot;V&quot;
     ],
     &quot;evidence&quot;: [
       {
@@ -40,26 +90,126 @@
         &quot;quote&quot;: &quot;arXiv:2609.14764v1  [cs.SD]  13 Sep 2026&quot;
       },
       {
+        &quot;line_start&quot;: 91,
+        &quot;line_end&quot;: 91,
+        &quot;quote&quot;: &quot;contributions of semantic drift, cross-modal attention, and&quot;
+      },
+      {
+        &quot;line_start&quot;: 92,
+        &quot;line_end&quot;: 92,
+        &quot;quote&quot;: &quot;entropy regularisation, demonstrating consistent performance&quot;
+      },
+      {
+        &quot;line_start&quot;: 106,
+        &quot;line_end&quot;: 106,
+        &quot;quote&quot;: &quot;drift and pause statistics, is used to optimise CCMAN using focal loss, supervised contrastive loss, and entropy regularisation,&quot;
+      },
+      {
+        &quot;line_start&quot;: 248,
+        &quot;line_end&quot;: 248,
+        &quot;quote&quot;: &quot;Bidirectional cross-attention Yes Frozen No&quot;
+      },
+      {
         &quot;line_start&quot;: 256,
+        &quot;line_end&quot;: 256,
+        &quot;quote&quot;: &quot;with padding-aware masking. Attention entropy is computed&quot;
+      },
+      {
+        &quot;line_start&quot;: 257,
         &quot;line_end&quot;: 257,
         &quot;quote&quot;: &quot;to quantify cross-modal alignment dispersion.&quot;
       },
       {
-        &quot;line_start&quot;: 408,
-        &quot;line_end&quot;: 409,
-        &quot;quote&quot;: &quot;Cross-modal attention entropy&quot;
+        &quot;line_start&quot;: 258,
+        &quot;line_end&quot;: 258,
+        &quot;quote&quot;: &quot;Fusion is performed using a learned sigmoid gate:&quot;
+      },
+      {
+        &quot;line_start&quot;: 283,
+        &quot;line_end&quot;: 283,
+        &quot;quote&quot;: &quot;Loss, and entropy regularisation; Section IV-D), enabling the&quot;
+      },
+      {
+        &quot;line_start&quot;: 335,
+        &quot;line_end&quot;: 335,
+        &quot;quote&quot;: &quot;Classification performance (Macro F1, Precision, and Recall; mean ± standard deviation across cross-validation&quot;
+      },
+      {
+        &quot;line_start&quot;: 350,
+        &quot;line_end&quot;: 350,
+        &quot;quote&quot;: &quot;+ CrossAttn 0.78±0.02 0.78±0.02 0.79±0.02&quot;
       },
       {
         &quot;line_start&quot;: 351,
         &quot;line_end&quot;: 351,
         &quot;quote&quot;: &quot;+ Entropy 0.79±0.02 0.80±0.02 0.80±0.02&quot;
+      },
+      {
+        &quot;line_start&quot;: 363,
+        &quot;line_end&quot;: 363,
+        &quot;quote&quot;: &quot;+ CrossAttn 0.54±0.02 0.55±0.02 0.55±0.02&quot;
+      },
+      {
+        &quot;line_start&quot;: 364,
+        &quot;line_end&quot;: 364,
+        &quot;quote&quot;: &quot;+ Entropy 0.56±0.02 0.57±0.02 0.57±0.02&quot;
+      },
+      {
+        &quot;line_start&quot;: 377,
+        &quot;line_end&quot;: 377,
+        &quot;quote&quot;: &quot;+ CrossAttn 0.74±0.02 0.75±0.02 0.75±0.02&quot;
+      },
+      {
+        &quot;line_start&quot;: 378,
+        &quot;line_end&quot;: 378,
+        &quot;quote&quot;: &quot;+ Entropy 0.75±0.02 0.75±0.02 0.76±0.02&quot;
+      },
+      {
+        &quot;line_start&quot;: 390,
+        &quot;line_end&quot;: 390,
+        &quot;quote&quot;: &quot;+ CrossAttn 0.50±0.02 0.50±0.02 0.50±0.02&quot;
+      },
+      {
+        &quot;line_start&quot;: 391,
+        &quot;line_end&quot;: 391,
+        &quot;quote&quot;: &quot;+ Entropy 0.51±0.02 0.50±0.01 0.52±0.01&quot;
+      },
+      {
+        &quot;line_start&quot;: 408,
+        &quot;line_end&quot;: 408,
+        &quot;quote&quot;: &quot;Cross-modal attention entropy&quot;
+      },
+      {
+        &quot;line_start&quot;: 409,
+        &quot;line_end&quot;: 409,
+        &quot;quote&quot;: &quot;regularisation (weight = 0.01) promotes informative align-&quot;
+      },
+      {
+        &quot;line_start&quot;: 539,
+        &quot;line_end&quot;: 539,
+        &quot;quote&quot;: &quot;Spearman  = -0.37&quot;
+      },
+      {
+        &quot;line_start&quot;: 540,
+        &quot;line_end&quot;: 540,
+        &quot;quote&quot;: &quot;FDR corr. p = 2.69e-10&quot;
+      },
+      {
+        &quot;line_start&quot;: 541,
+        &quot;line_end&quot;: 541,
+        &quot;quote&quot;: &quot;Drift Variance vs Attention Entropy&quot;
+      },
+      {
+        &quot;line_start&quot;: 582,
+        &quot;line_end&quot;: 582,
+        &quot;quote&quot;: &quot;Entropy 0.39 0.76 0.00 → 0.00 → 0.00&quot;
       }
     ],
-    &quot;reason&quot;: &quot;書目題名與正文首頁一致，首頁標示 arXiv:2609.14764v1，首次公開日 2026-09-13，符合年份門檻；未見正式出版或撤稿資訊。CCMAN 是以語音判別 HC、MCI、dementia 的多模態分類器，主要貢獻為分類效能與 temporal speech biomarker 的統計分析，這些分析不決定任何介入。唯一可能的讀數迴圈是 §IV-D 訓練時加入的 cross-modal attention entropy regularisation（weight = 0.01）：由模型自身 cross-attention 算出的 entropy 進入訓練 loss，表 III 有逐步加入的 +Entropy 消融。現行規則列出注意力可作讀數來源、loss 可作改變方式，但未明定一般性 attention entropy 正則項是否屬 interpretability readout（read.11 限表示這次輸出不確定度的量），也無法從原文確認表 III 的 +Entropy 是否即此正則項，因此送使用者裁定。&quot;,
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2609.14764v1，首次公開日為 2026-09-13，符合年份門檻。所附原文未見正式出版或撤稿資訊。依個案裁定 #381 與 G06，§IV-B、§IV-D 的 cross-modal attention entropy 用於衡量跨模態對齊分散度，並以固定權重 0.01 納入訓練目標，屬通用 attention entropy regularizer，缺少指定定位目標或獨立診斷決策，故記 criterion-1。§I、圖 1、§IV-D 與表 III 的逐步消融相互支持，+Entropy 對應論文提出的 entropy regularisation，四種分類設定均有量化結果，但這些結果不使一般正則項成為合格讀數。learned sigmoid gate 屬模型內建融合運算，semantic drift 與 pause statistics 是輸入特徵及統計分析對象，§VI 的事後分析也未據以改變模型或輸出。保留正則化、逐步消融及 temporal speech biomarker 分析作為候選元件。&quot;,
     &quot;source_url&quot;: &quot;https://arxiv.org/abs/2609.14764&quot;,
     &quot;source_sha256&quot;: &quot;726175860b6612f99f9254516994057ad8daba1747e02b64a36c5ef051cf2f22&quot;,
     &quot;source_version&quot;: &quot;sha256:726175860b6612f99f9254516994057ad8daba1747e02b64a36c5ef051cf2f22&quot;,
-    &quot;research_purpose&quot;: &quot;以語言流暢度測驗語音早期偵測認知退化，並找出可解釋的 temporal speech biomarker。&quot;,
+    &quot;research_purpose&quot;: &quot;利用 semantic 與 phonemic verbal fluency 語音進行認知退化早期偵測，比較 HC、MCI 與 dementia 的分類表現，並分析 semantic drift、pause dynamics 與跨模態注意力所反映的 temporal speech biomarkers。&quot;,
     &quot;proposals&quot;: []
   }
-}</pre><p><a href="../class-read.11.html">查有 read.11 · 由內部訊號估計不確定性 的正式 loop</a></p></main></html>
+}</pre><p><a href="../class-read.10.html">查有 read.10 · 模型內部統計量 的正式 loop</a></p><p><a href="../class-read.11.html">查有 read.11 · 由內部訊號估計不確定性 的正式 loop</a></p></main></html>
