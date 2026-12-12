@@ -2,8 +2,192 @@
   &quot;id&quot;: &quot;2611.09955&quot;,
   &quot;title&quot;: &quot;RadAI: Gaze-Intention Fusion Pipeline for Attention-Guided Educational Videos in Chest X-Ray Interpretation&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2611.09955&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2611.09955&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;預測眼動序列與診斷意圖的時間對齊、依停留時間加權的區域定位、分段旁白影片製作，以及以解剖區域和隨機時間區間為對照的評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;胸部 X 光影像及自由文字放射科報告。&quot;,
+        &quot;output&quot;: &quot;固定數量且有順序的 fixation，每個 fixation 包含空間座標及相對停留時間。&quot;,
+        &quot;model&quot;: &quot;MedGaze，使用既有 EGD-CXR checkpoint 的 vision-language 模型。&quot;,
+        &quot;timing&quot;: &quot;推論時，於意圖對齊及影片製作之前。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §II-C、§III-A（L151–167、L217–223）。Gaussian output heads 產生位置及停留時間預測。實驗沿用公開模型，未修改、重新訓練或微調。§IV（L318–325）說明模型訓練資料來自單一放射科醫師。&quot;,
+        &quot;missing&quot;: &quot;只有眼動預測的最終任務輸出，缺少用於後續介入的模型內部讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;TGID 所需的眼動紀錄及報告、MedGaze 預測的 fixation 序列，以及報告口述時間範圍。&quot;,
+        &quot;output&quot;: &quot;診斷發現與時間區間配對，以及對應各診斷發現的 fixation 分段。&quot;,
+        &quot;model&quot;: &quot;既有 TGID 模組與 RadAI 的時間對齊程序。&quot;,
+        &quot;timing&quot;: &quot;眼動預測後、區域定位前。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §II-D、§III-A（L170–184、L217–223）。將預測停留時間累積並縮放至報告口述時間範圍，依診斷區間選取 fixation。主實驗的意圖區間取自對應實錄眼動影片的 TGID 預測。§III-B（L257–263）比較預測區間、隨機區間及真實報告時間。&quot;,
+        &quot;missing&quot;: &quot;TGID 提供既有模型的任務預測，未見內部讀數。摘要及結論所述僅需影像與報告的完整流程，缺少不使用實錄眼動影片之同條件評測證據。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;各診斷分段中的 fixation 座標與停留時間。&quot;,
+        &quot;output&quot;: &quot;正規化至 [0, 1] 的 intensity map，以及代表該診斷發現的高強度影像區域。&quot;,
+        &quot;model&quot;: &quot;既有 RE 程序，對預測眼動序列進行空間彙整。&quot;,
+        &quot;timing&quot;: &quot;完成時間分段後，逐診斷發現計算。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §II-E（L185–194）。各 fixation 以停留時間加權的二維 Gaussian 累積成圖，解析度為 512 × 512，標準差 σ = 150 pixels。§III-B、表 I（L229–264）評估所呈現眼動與解剖區域的一致性。&quot;,
+        &quot;missing&quot;: &quot;區域圖來自預測眼動的後處理，未讀取神經網路內部 attention，亦未將選定區域回寫模型。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;診斷標籤、分段 fixation、intensity map、胸部 X 光影像及固定文字模板。&quot;,
+        &quot;output&quot;: &quot;含區域疊圖、移動視線標記、文字說明及合成語音的分段教學影片。&quot;,
+        &quot;model&quot;: &quot;OpenCV 進行影片繪製，gTTS 合成旁白。&quot;,
+        &quot;timing&quot;: &quot;區域定位完成後，依報告順序組合影片。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §II-F、§III-A、§III-C、圖 2（L195–214、L217–228、L265–274、L277–280）。每段取預測停留時間總和與旁白時長的較大值。97 個案例產生 347 個旁白片段，每部影片含 2 至 5 段，解析度 512 × 512，播放速率 30 frames per second。平均片段時長 8.2 秒，平均影片時長 31.9 秒，旁白 Flesch-Kincaid grade level 為 13.5，無聲時間低於總時長的 1%。&quot;,
+        &quot;missing&quot;: &quot;已實際產生影片，但呈現規則未依合格模型內部讀數改變模型計算或決策。作者明示旁白採固定模板，未重現專家的診斷推理。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;EGD-CXR 測試切分的 97 個案例、具有 ground-truth annotation 的旁白片段、ChestX-Det 產生的相關解剖區域，以及三種時間區間指派條件。&quot;,
+        &quot;output&quot;: &quot;停留時間加權眼動多數落入目標解剖區域的片段成功率，以及各診斷發現的 AOI area。&quot;,
+        &quot;model&quot;: &quot;RadAI 影片內容評測，ChestX-Det segmentation model 提供解剖區域參照。&quot;,
+        &quot;timing&quot;: &quot;影片產生後進行離線評測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §III-A–B、表 I（L217–264）。347 個旁白片段中，表 I 納入 230 個具對應標註的片段，整體 AOI area 為影像面積的 0.255。預測區間成功率為 60%，同一 scanpath 的隨機區間為 46%，真實報告時間為 57%。表 I 分項成功率為 Edema 100%（n=32）、Pneumonia 92%（n=12）、Lung Opacity 88%（n=33）、Pneumothorax 85%（n=13）、Atelectasis 67%（n=21）、Cardiomegaly 43%（n=49）、Effusion 29%（n=70）。&quot;,
+        &quot;missing&quot;: &quot;對照驗證時間對齊對教材解剖位置一致性的貢獻，未驗證合格內部讀數的因果作用。§IV–V（L306–316、L359–363）明示未進行學習者對照研究，因此無法據此判定教材是否改善搜尋行為或偵測表現。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;缺少來自受控模型或合格同系統組件的內部 interpretability readout，以及由該讀數驅動模型介入的證據。實驗已量測影片所呈現的眼動與解剖區域是否一致，但未驗證模型內部讀數介入的效果。作者亦明示未評估學習者的搜尋行為或偵測表現。實驗使用實錄眼動影片的 TGID 預測，尚不足以確認僅以胸部 X 光影像及報告即可重現完整評測結果。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;U&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;運算形式相近，讀數來源不符&quot;,
+        &quot;reason&quot;: &quot;§II-C–E 將預測 fixation 的座標與停留時間彙整成 intensity map。這些數值來自 MedGaze 的 Gaussian output heads，並非模型內部 attention 或 activation 統計。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.09&quot;,
+        &quot;relation&quot;: &quot;空間定位用途相近，定義不符&quot;,
+        &quot;reason&quot;: &quot;MedGaze 直接輸出眼動座標及停留時間，未見從中間表示解碼出的座標 token 驅動同一生成模型的後續取圖或控制，不適用 G08。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;部分相符&quot;,
+        &quot;reason&quot;: &quot;§II-D 依重新縮放的累積時間，選出落在各診斷區間內的 fixation，供後續區域計算及影片呈現。選擇依據來自既有模型的任務輸出。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/select visual region&quot;,
+        &quot;relation&quot;: &quot;區域選取功能相近&quot;,
+        &quot;reason&quot;: &quot;§II-E–F 依 intensity map 的高強度區域標示對應解剖位置，供教學影片呈現。原文未顯示選出的區域被送回受控模型作為新的推論輸入，因此不構成正式 mech.07 介入。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/attention&quot;,
+        &quot;relation&quot;: &quot;名稱相近，作用位置不符&quot;,
+        &quot;reason&quot;: &quot;影片中的 attention heatmap 表示預測的人類視線分布。RadAI 將其疊加於影像，未直接改寫模型前向計算中的 attention 分數或權重。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;RadAI: Gaze-Intention Fusion Pipeline for&quot;
+      },
+      {
+        &quot;line_start&quot;: 101,
+        &quot;line_end&quot;: 101,
+        &quot;quote&quot;: &quot;arXiv:2611.09955v1  [cs.CV]  24 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 141,
+        &quot;line_end&quot;: 141,
+        &quot;quote&quot;: &quot;The first three stages build on existing&quot;
+      },
+      {
+        &quot;line_start&quot;: 160,
+        &quot;line_end&quot;: 160,
+        &quot;quote&quot;: &quot;are decoded through Gaussian output heads over position&quot;
+      },
+      {
+        &quot;line_start&quot;: 163,
+        &quot;line_end&quot;: 163,
+        &quot;quote&quot;: &quot;without modification or retraining.&quot;
+      },
+      {
+        &quot;line_start&quot;: 174,
+        &quot;line_end&quot;: 174,
+        &quot;quote&quot;: &quot;Its output is a list of (finding, interval) pairs&quot;
+      },
+      {
+        &quot;line_start&quot;: 181,
+        &quot;line_end&quot;: 181,
+        &quot;quote&quot;: &quot;is then mapped to the set of predicted fixations whose rescaled&quot;
+      },
+      {
+        &quot;line_start&quot;: 190,
+        &quot;line_end&quot;: 190,
+        &quot;quote&quot;: &quot;centered at its coordinates and weighted by its dwell time.&quot;
+      },
+      {
+        &quot;line_start&quot;: 198,
+        &quot;line_end&quot;: 198,
+        &quot;quote&quot;: &quot;mapping the accumulated intensity map and alpha-blending it&quot;
+      },
+      {
+        &quot;line_start&quot;: 221,
+        &quot;line_end&quot;: 221,
+        &quot;quote&quot;: &quot;retraining or fine-tuning, and intention intervals are taken&quot;
+      },
+      {
+        &quot;line_start&quot;: 222,
+        &quot;line_end&quot;: 222,
+        &quot;quote&quot;: &quot;from TGID predictions on the corresponding recorded gaze&quot;
+      },
+      {
+        &quot;line_start&quot;: 227,
+        &quot;line_end&quot;: 227,
+        &quot;quote&quot;: &quot;the 97 cases, RadAI produced 347 narrated segments, between&quot;
+      },
+      {
+        &quot;line_start&quot;: 237,
+        &quot;line_end&quot;: 237,
+        &quot;quote&quot;: &quot;dwell-weighted gaze falls inside that structure.&quot;
+      },
+      {
+        &quot;line_start&quot;: 254,
+        &quot;line_end&quot;: 254,
+        &quot;quote&quot;: &quot;Overall 230 0.255 60%&quot;
+      },
+      {
+        &quot;line_start&quot;: 259,
+        &quot;line_end&quot;: 259,
+        &quot;quote&quot;: &quot;in 60% of segments. Random assignment succeeds in 46%,&quot;
+      },
+      {
+        &quot;line_start&quot;: 261,
+        &quot;line_end&quot;: 261,
+        &quot;quote&quot;: &quot;the true report timing succeeds in 57%&quot;
+      },
+      {
+        &quot;line_start&quot;: 306,
+        &quot;line_end&quot;: 306,
+        &quot;quote&quot;: &quot;These results characterize what the framework produces,&quot;
+      },
+      {
+        &quot;line_start&quot;: 316,
+        &quot;line_end&quot;: 316,
+        &quot;quote&quot;: &quot;recorded EMME [6], which is outside the scope of this work.&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2611.09955v1，日期為 2026-10-24，符合年份門檻。首頁另有 IEEE 2026 版權標示，但所附資料不足以確認正式出版場次及日期。RadAI 使用現成 MedGaze 的最終 fixation 座標與停留時間，以及 TGID 預測的診斷發現和時間區間，決定教學影片的分段、區域標示及旁白。§III-A 明載實驗使用既有 MedGaze checkpoint，未重新訓練或微調，TGID 的預測則取自相應的實錄眼動影片。這些訊號是既有模型的任務輸出，未見讀取模型內部 attention、activation 或其他合格 interpretability readout。依 G04、G05 與 G11，不符合正式收錄條件。影片製作流程及解剖區域對照評測具有可重用價值，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2611.09955&quot;,
+    &quot;source_sha256&quot;: &quot;ed90fc83191da0fe1f99732e62d69943dbf21b2a63cd4df17a7662c79dd2e887&quot;,
+    &quot;source_version&quot;: &quot;sha256:ed90fc83191da0fe1f99732e62d69943dbf21b2a63cd4df17a7662c79dd2e887&quot;,
+    &quot;research_purpose&quot;: &quot;將預測的放射科醫師眼動序列與診斷意圖結合，製作附區域標示及語音旁白的 EMME 式胸部 X 光判讀教材，降低逐案例收集專家眼動紀錄的需求，並評估影片所示搜尋位置與診斷發現相關解剖區域的一致性。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

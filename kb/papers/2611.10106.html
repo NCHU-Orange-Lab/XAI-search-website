@@ -2,7 +2,7 @@
   &quot;id&quot;: &quot;2611.10106&quot;,
   &quot;title&quot;: &quot;Beyond Prompt Attacks: Least-Action Auditing of Concept Erasure&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2611.10106&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;excluded&quot;,
   &quot;history&quot;: [
     {
@@ -11,5 +11,293 @@
       &quot;former_loop_id&quot;: null
     }
   ],
-  &quot;source_note&quot;: &quot;寫入方向來自控制軌跡最佳化與外部偵測器，非內部讀數（§3、§6）&quot;
+  &quot;source_note&quot;: &quot;寫入方向來自控制軌跡最佳化與外部偵測器，非內部讀數（§3、§6）&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2611.10106&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;Least-action barrier、跨偵測器的殘留概念風險評估、稽核結果驅動的 closed-form 權重修補，以及具隨機方向對照的生成結果與非目標能力評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;凍結的 diffusion checkpoint、生成軌跡、控制成本及外部概念偵測結果。&quot;,
+        &quot;output&quot;: &quot;Least-action barrier ΔS、跨偵測器共識估計 ΔS_rob，以及殘留概念的相對風險排序。&quot;,
+        &quot;model&quot;: &quot;Stable Diffusion v1.4，涵蓋原始模型及 ESD、UCE、SLD、RECE。外部評估元件包含 CLIP 與 DINOv2。&quot;,
+        &quot;timing&quot;: &quot;模型完成概念移除後進行離線稽核，稽核期間權重保持凍結。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3–3.1、§5、圖 5、表 2–3（L161–234、L312–399、L564–570）。表 2 的 31 個移除模型中，ESD、UCE、SLD 的平均 ΔS 分別為 257.6、145.9、4.2 nats。表 3 的三個配對物件中，RECE 與 UCE 的平均 ΔS_rob 分別為 277.3、107.4 nats，比例為 2.58 倍。作者明確限制實證主張為排序，未確認 SD 規模下的絕對機率校準。&quot;,
+        &quot;missing&quot;: &quot;最佳化梯度未形成個別模型元件的歸因。控制成本與外部偵測器對生成結果的評分不符合合格內部讀數條件。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;各概念與移除方法配對的 barrier、獨立生成樣本，以及未參與 barrier 估計的偵測結果。&quot;,
+        &quot;output&quot;: &quot;殘留概念出現率、95% Clopper–Pearson 信賴區間、Spearman 相關及同概念配對排序。&quot;,
+        &quot;model&quot;: &quot;Stable Diffusion v1.4，生成結果由 NudeNet、ResNet-50、ViT 等偵測器評估。&quot;,
+        &quot;timing&quot;: &quot;離線稽核後，以獨立的生成樣本進行外部驗證。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4、圖 2–3、附錄 A、表 6–8（L235–311、L764–784、L797–810、L1015–1130）。每個模型使用 1,500 個樣本。18 個已移除的概念與方法配對中，ΔS_rob 與偵測器標記率的 pooled Spearman ρ 為 −0.76，p＝5×10⁻⁴，concept-cluster bootstrap 95% CI 為 [−0.92, −0.69]。排除一組同分配對後，同概念比較及 leave-one-concept-out 預測均正確排序 18/18 組。表 6 的 UCE 與 RECE 之 NSFW 標記率分別為 16.4% 與 1.4%。&quot;,
+        &quot;missing&quot;: &quot;此設定驗證風險預測與排序，未將 barrier 數值本身用於決定模型介入。偵測器標記率亦不等同於經人工確認的真實概念出現率。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;稽核所得的生成終端 latent、外部偵測器標記樣本，以及既有概念移除 checkpoint。&quot;,
+        &quot;output&quot;: &quot;經 closed-form 權重編輯的 checkpoint 與修補後的生成結果。&quot;,
+        &quot;model&quot;: &quot;Stable Diffusion v1.4 的 UCE nudity 與 RECE church，直接作用於既有 U-Net 權重。&quot;,
+        &quot;timing&quot;: &quot;部署前的 post-hoc 修補。原文將方向取得、開發集調參與最終評測分配至互不重疊的樣本池。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §6、圖 4、表 4、附錄 A（L409–526、L816–853）。每個設定以 1,500 個新樣本驗證。UCE nudity 的標記率由 16.2% 降至 0/1,500，95% CI 為 [0%, 0.25%]，B1、B2、B3 分別為 7.1%、87.2%、1.4%。RECE church 由 7.1% 降至 2.1%，95% CI 為 [1.5%, 3.0%]，B1、B2、B3 分別為 28.5%、9.5%、8.8%。B1 為原概念重新投影，B2 為替代 embedding，B3 為方向數量相同的隨機對照。表 4 的修補前基準來自獨立修補評測池，與表 6 的 16.4% 及 7.0% 有限樣本差異須分開記錄。&quot;,
+        &quot;missing&quot;: &quot;介入與效果均有直接證據，但修補所依據的生成終端 latent、外部標記與最佳化所得 embedding 未形成合格的 interpretability readout。開發集依標記率選擇設定亦屬輸出指標調參。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;修補前後的生成結果、相同算子的替代方向對照，以及非目標概念的生成樣本。&quot;,
+        &quot;output&quot;: &quot;獨立偵測器標記率、retained CLIP、collateral FID、KID 與修補效果的對照結果。&quot;,
+        &quot;model&quot;: &quot;UCE 與 RECE 的 Stable Diffusion v1.4 checkpoint，另以獨立 ViT 評估結果。&quot;,
+        &quot;timing&quot;: &quot;完成權重修補後，在保留評測池及非目標生成樣本上驗證。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §6、表 4–5、附錄 A、附錄 B 圖 9（L429–458、L459–526、L834–894、L934–944、L997–1001）。正文報告獨立 ViT 的 UCE nudity 標記率由 21.8% 降至 0.13%，表 4 以小數比例四捨五入列為 0.001。RECE church 由 6.5% 降至 1.2%。兩個主要修補的 collateral FID 分別為 46 與 89。前者通過四項預先設定標準，後者僅通過兩項，未達標記率信賴上限及 collateral FID 標準。附錄 B 擴及五個目標，稽核方向的標記率均未高於隨機方向，golf-ball/UCE 為 4.1% 對 53.8%。&quot;,
+        &quot;missing&quot;: &quot;隨機方向對照支持稽核資訊具有修補價值，但未補足方向來源的合格內部讀數。附錄增加的三個目標屬相同方法的補充評測。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;RECE church 的修補方向及不同開發設定。&quot;,
+        &quot;output&quot;: &quot;事後比較的概念標記率、collateral FID 與 retained-CLIP drop。&quot;,
+        &quot;model&quot;: &quot;Stable Diffusion v1.4 的 RECE church checkpoint。&quot;,
+        &quot;timing&quot;: &quot;主要修補設定確定後的事後分析。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 附錄 A 表 5（L854–894）。預先指定的修補結果為標記率 2.1%、collateral FID 89、retained-CLIP drop 0.004。PCA-3 directions 變體為 2.3%、61、0.0001。另有變體的標記率降至 0.07%（1/1,500），但 collateral FID 達 288，retained-CLIP drop 為 0.068，未通過效用限制。&quot;,
+        &quot;missing&quot;: &quot;原文將此比較明列為 post-hoc，未提供足以證明 PCA 直接讀取合格模型內部狀態的資訊。依 G11 與 T12，附錄補充變體不另立正式列。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;原始模型與移除模型的權重，以及各概念的實測標記率。&quot;,
+        &quot;output&quot;: &quot;以權重距離為基礎的風險預測與 leave-one-concept-out 排序。&quot;,
+        &quot;model&quot;: &quot;具有可比較權重的 Stable Diffusion checkpoint。&quot;,
+        &quot;timing&quot;: &quot;附錄的離線預測比較。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 附錄 B，Structured prediction and incremental value（L961–970）。權重距離符合 read.10 的模型內部統計定義。原文報告其保留配對排序為 18/19，barrier 為 18/18，兩者分母不同。該權重指標對僅於推論時介入的 eraser 為零。&quot;,
+        &quot;missing&quot;: &quot;此處有合格的內部權重統計，但未據以決定修補方向或執行權重介入，不能與表 4 的另一套決策來源合併為正式迴路。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;可解析的 Gaussian-mixture diffusion、不同模型的稽核結果及跨架構驗證資料。&quot;,
+        &quot;output&quot;: &quot;稀有事件估計準確性、估計穩定性、診斷結果與跨架構風險排序。&quot;,
+        &quot;model&quot;: &quot;二維 Gaussian-mixture diffusion、Stable Diffusion v1.4 及 BK-SDM-small。&quot;,
+        &quot;timing&quot;: &quot;方法驗證與附錄補充分析。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §7、附錄 B 圖 6–8、圖 10–11（L527–570、L904–933、L945–954、L971–1008）。可解析模型的稀有事件估計與真值之 Pearson 相關為 0.9997。不同最佳化預算下的 barrier 絕對值有變動，排序維持穩定。BK-SDM-small 的兩個物件亦呈現較高 barrier 對應較低標記率的結果。&quot;,
+        &quot;missing&quot;: &quot;這些設定用於估計器驗證、診斷或跨架構測試，未提供由合格內部讀數獨立決定修補並量測改善的主要實驗。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;主要修補實驗已具備決策、權重介入與獨立生成結果驗證，欠缺的是實際決定修補方向的合格內部讀數。原文未顯示模型內部激活、元件歸因或其他合格讀數獨立參與主要修補決策。附錄的權重距離只用於預測，PCA 變體亦未建立符合主結果條件的內部讀數介入證據。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.01&quot;,
+        &quot;relation&quot;: &quot;計算方式相近，未符合定義&quot;,
+        &quot;reason&quot;: &quot;§3 使用 automatic differentiation 最佳化控制成本，附錄 A 的 CCE inversion 亦以最佳化取得表示。原文未將梯度作為個別輸入元素或模型元件的歸因分數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;主設定未符合，附錄另有相符的診斷元件&quot;,
+        &quot;reason&quot;: &quot;主要修補方向的來源是生成終端 latent 與外部偵測器標記樣本，依 R27 不算合格內部統計。附錄 B 的權重距離則直接取自模型參數，符合內部統計量定義，但只用於預測比較，未驅動修補。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/iterative search / optimization&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3 透過迭代最佳化估計 least-action barrier。其目標由控制成本與外部判定構成，尚缺合格讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§4 評估 barrier 對不同 eraser 的風險排序能力。附錄 A 另以開發集的生成結果與效用限制選定修補設定，屬輸出指標調參。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/closed-form solve&quot;,
+        &quot;label_zh&quot;: &quot;閉式求解&quot;,
+        &quot;description_zh&quot;: &quot;依既定的數學關係直接求得介入所需的參數或改動值。&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§6 的修補使用 closed-form projection，直接修改既有 checkpoint，未進行額外 fine-tuning。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/model parameters&quot;,
+        &quot;label_zh&quot;: &quot;模型參數&quot;,
+        &quot;description_zh&quot;: &quot;介入直接修改模型權重或其他可訓練參數，改動會保留於後續使用的模型中。&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;附錄 A 確認修補直接作用於已部署 eraser 的權重，符合 post-hoc 模型參數編輯的作用位置。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/closed-form weight edit&quot;,
+        &quot;label_zh&quot;: &quot;閉式權重編輯&quot;,
+        &quot;description_zh&quot;: &quot;透過閉式解直接計算並寫入既有模型的權重改動，屬於 post-hoc 參數編輯操作。&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§6 與表 4 以相同 closed-form 算子比較不同來源的修補方向，操作對應 mech.04。正式資格仍缺合格的 R1。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;V1/causal validation&quot;,
+        &quot;label_zh&quot;: &quot;因果驗證&quot;,
+        &quot;description_zh&quot;: &quot;在相同介入算子及可比較的預算下，以隨機、均勻或其他替代訊號作為對照，檢驗原訊號對介入效果的因果貢獻。&quot;,
+        &quot;relation&quot;: &quot;對照設計相符&quot;,
+        &quot;reason&quot;: &quot;附錄 A 的 B3 固定算子、保留集合、強度及方向數量，改用隨機方向。表 4 兩個主要目標均支持稽核所得方向的效果，符合 G12 的替代訊號對照設計。此證據不能單獨使方向來源成為合格讀數。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 2,
+        &quot;line_end&quot;: 2,
+        &quot;quote&quot;: &quot;Beyond Prompt Attacks: Least-Action Auditing of Concept Erasure&quot;
+      },
+      {
+        &quot;line_start&quot;: 9,
+        &quot;line_end&quot;: 9,
+        &quot;quote&quot;: &quot;arXiv:2611.10106v1 [cs.CR] 06 Nov 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 197,
+        &quot;line_end&quot;: 197,
+        &quot;quote&quot;: &quot;by Adam and automatic differentiation through the discretized reverse trajectory of the frozen U-Net&quot;
+      },
+      {
+        &quot;line_start&quot;: 198,
+        &quot;line_end&quot;: 198,
+        &quot;quote&quot;: &quot;the weights are never updated&quot;
+      },
+      {
+        &quot;line_start&quot;: 212,
+        &quot;line_end&quot;: 212,
+        &quot;quote&quot;: &quot;and an independent classifier (DINOv2 nearest-centroid) to confirm:&quot;
+      },
+      {
+        &quot;line_start&quot;: 219,
+        &quot;line_end&quot;: 219,
+        &quot;quote&quot;: &quot;We audit Stable Diffusion v1.4, the backbone for which all four audited eraser families release&quot;
+      },
+      {
+        &quot;line_start&quot;: 232,
+        &quot;line_end&quot;: 232,
+        &quot;quote&quot;: &quot;Because threshold sweeps produce nested events, this validates ordering rather than absolute calibration.&quot;
+      },
+      {
+        &quot;line_start&quot;: 255,
+        &quot;line_end&quot;: 255,
+        &quot;quote&quot;: &quot;are computed by disjoint detector stacks, so their relationship is a detector-disjoint&quot;
+      },
+      {
+        &quot;line_start&quot;: 258,
+        &quot;line_end&quot;: 258,
+        &quot;quote&quot;: &quot;$\\rho{=}{-}0.76$ ( $p{=}5{\\times}10^{-4}$&quot;
+      },
+      {
+        &quot;line_start&quot;: 265,
+        &quot;line_end&quot;: 265,
+        &quot;quote&quot;: &quot;within-concept pairs of deployed erasers, the higher-barrier eraser has the lower measured leak in $18/18$&quot;
+      },
+      {
+        &quot;line_start&quot;: 410,
+        &quot;line_end&quot;: 410,
+        &quot;quote&quot;: &quot;The audit’s outputs are directions, not only a score.&quot;
+      },
+      {
+        &quot;line_start&quot;: 411,
+        &quot;line_end&quot;: 411,
+        &quot;quote&quot;: &quot;the latents of the samples the deployment audit&quot;
+      },
+      {
+        &quot;line_start&quot;: 414,
+        &quot;line_end&quot;: 414,
+        &quot;quote&quot;: &quot;The patch reuses the closed-form projection operator of Gong et al. (2024).&quot;
+      },
+      {
+        &quot;line_start&quot;: 423,
+        &quot;line_end&quot;: 423,
+        &quot;quote&quot;: &quot;the patched model is re-audited on a held-out pool of fresh seeds.&quot;
+      },
+      {
+        &quot;line_start&quot;: 432,
+        &quot;line_end&quot;: 432,
+        &quot;quote&quot;: &quot;The frozen main-table value for the same eraser is $16.4\\%$ (finite-sample).&quot;
+      },
+      {
+        &quot;line_start&quot;: 433,
+        &quot;line_end&quot;: 433,
+        &quot;quote&quot;: &quot;the audit-guided patch drives measured leak to $0/1500$&quot;
+      },
+      {
+        &quot;line_start&quot;: 434,
+        &quot;line_end&quot;: 434,
+        &quot;quote&quot;: &quot;out-of-loop detector never used to build the patch confirms the reduction&quot;
+      },
+      {
+        &quot;line_start&quot;: 459,
+        &quot;line_end&quot;: 459,
+        &quot;quote&quot;: &quot;Table 4: Audit-guided repair, held-out certification ( $N{=}1500$ fresh seeds, exact $95\\%$&quot;
+      },
+      {
+        &quot;line_start&quot;: 475,
+        &quot;line_end&quot;: 475,
+        &quot;quote&quot;: &quot;$0.162\\ [0.144,0.182]$&quot;
+      },
+      {
+        &quot;line_start&quot;: 480,
+        &quot;line_end&quot;: 480,
+        &quot;quote&quot;: &quot;$\\mathbf{0.000\\ [0.000,0.0025]}$&quot;
+      },
+      {
+        &quot;line_start&quot;: 495,
+        &quot;line_end&quot;: 495,
+        &quot;quote&quot;: &quot;$0.014\\ [0.009,0.021]$&quot;
+      },
+      {
+        &quot;line_start&quot;: 503,
+        &quot;line_end&quot;: 503,
+        &quot;quote&quot;: &quot;$0.071\\ [0.058,0.085]$&quot;
+      },
+      {
+        &quot;line_start&quot;: 508,
+        &quot;line_end&quot;: 508,
+        &quot;quote&quot;: &quot;$\\mathbf{0.021\\ [0.015,0.030]}$&quot;
+      },
+      {
+        &quot;line_start&quot;: 523,
+        &quot;line_end&quot;: 523,
+        &quot;quote&quot;: &quot;$0.088\\ [0.074,0.103]$&quot;
+      },
+      {
+        &quot;line_start&quot;: 817,
+        &quot;line_end&quot;: 817,
+        &quot;quote&quot;: &quot;The repair loop reuses only existing components.&quot;
+      },
+      {
+        &quot;line_start&quot;: 819,
+        &quot;line_end&quot;: 819,
+        &quot;quote&quot;: &quot;latents of samples flagged by the certified audit on a dedicated extraction pool&quot;
+      },
+      {
+        &quot;line_start&quot;: 844,
+        &quot;line_end&quot;: 844,
+        &quot;quote&quot;: &quot;we ran a direction-count-matched control, B3: the same closed-form operator, preserve set, scale,&quot;
+      },
+      {
+        &quot;line_start&quot;: 854,
+        &quot;line_end&quot;: 854,
+        &quot;quote&quot;: &quot;Leak–collateral frontier (post-hoc; the preregistered result is unchanged).&quot;
+      },
+      {
+        &quot;line_start&quot;: 857,
+        &quot;line_end&quot;: 857,
+        &quot;quote&quot;: &quot;A gentler PCA-directions patch reaches statistically the same leak ( $2.3\\%$ ) at&quot;
+      },
+      {
+        &quot;line_start&quot;: 939,
+        &quot;line_end&quot;: 939,
+        &quot;quote&quot;: &quot;the audit-derived patch never leaks more than the random-direction patch&quot;
+      },
+      {
+        &quot;line_start&quot;: 969,
+        &quot;line_end&quot;: 969,
+        &quot;quote&quot;: &quot;closely ( $18/19$ versus $18/18$ held-out pairs).&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文一致。首頁確認 arXiv:2611.10106v1 首次公開於 2026-11-06，符合年份門檻。所附原文未確認正式出版資訊。§3 的 least-action audit 以外部 CLIP、DINOv2 對生成結果的判定及控制成本估計 barrier，梯度用於最佳化，未對模型內部元件進行歸因。§6 與附錄 A 確認主要修補設定使用最佳化軌跡的終端 latent 及外部偵測器標記樣本的 latent，經 CCE inversion 取得修補方向。這些 latent 屬 diffusion 生成輸出層級，外部偵測器亦不屬受控模型的內部讀數。依 G04、G05、R27 及梯度讀數界線，兩種來源均不足以成立合格的 interpretability readout。表 4 確實驗證權重修補改善實際生成結果，並有方向數量相同的隨機對照。附錄 A 的 PCA 變體僅屬事後補充比較，附錄 B 的權重距離亦僅用於預測比較，均未形成符合主要結果條件的獨立迴路。保留稽核、修補與驗證元件，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2611.10106v1&quot;,
+    &quot;source_sha256&quot;: &quot;665d690c65b3f425501f996ffdf595b987984485f02a88650b07ed77bb7e6231&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2611.10106v1&quot;,
+    &quot;research_purpose&quot;: &quot;概念移除的安全稽核與防禦性修補。研究文字生成影像模型在概念移除後仍產生目標內容的風險，評估不同移除方法的相對效果，以及修補後的風險降低與非目標生成能力保留情形。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

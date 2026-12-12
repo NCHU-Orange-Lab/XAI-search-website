@@ -2,8 +2,310 @@
   &quot;id&quot;: &quot;2611.12478&quot;,
   &quot;title&quot;: &quot;AuDiR: Diagnosing Audio Reasoning with Rule and Percept Interventions&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2611.12478&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2611.12478&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;AuDiR 的四條件音訊推理 benchmark、規則與 percept text 輸入介入、音訊移除對照、首次答對條件診斷、Knowledge-recall probe，以及答案來源與聲學觀測分離的資料驗證程序。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;音訊 A、四選一問題與固定已知條件 Q、任務家族共用規則 K，以及由外部聲學量測程序產生的題目專屬 percept text P。&quot;,
+        &quot;output&quot;: &quot;四組預先建立的輸入，分別為 Base（A + Q）、+Knowledge（A + Q + K）、+Percept（A + Q + K + P）及 No audio（Q + K）。&quot;,
+        &quot;model&quot;: &quot;Gemini-3.8-flash，透過支援音訊的 API 接收音訊及文字，輸出文字答案。&quot;,
+        &quot;timing&quot;: &quot;資料建構階段先產生四組輸入。推論時每題每條件獨立執行一次，temperature 為 0，使用單一 user turn。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §III-B–C、表 II、§IV-C4–5、§V-A–C（L248–262、L290–317、L778–790、L833–841、L991–1028）。表 VIII（L1032–1042）顯示全部 201 題的 Base 正確率為 29.3%，加入規則為 31.3%，再加入 percept text 為 98.5%。相對前一條件分別增加 2.0 與 67.2 個百分點。&quot;,
+        &quot;missing&quot;: &quot;規則及聲學觀測文字均由外部提供，模型沒有產生用於決定介入的內部讀數。四條件固定執行，未實作依診斷訊號選擇提示的 controller。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;條件②的音訊、問題及規則，以及僅移除音訊、其餘文字完全相同的條件④。&quot;,
+        &quot;output&quot;: &quot;移除音訊後的整體正確率、95% Wilson interval，以及與四選一機猜率的比較。&quot;,
+        &quot;model&quot;: &quot;Gemini-3.8-flash 的音訊與純文字輸入對照。&quot;,
+        &quot;timing&quot;: &quot;獨立推論完成後彙總。條件④是額外對照，不參與前三種條件的首次答對分類。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §III-C、§IV-C7、§V-B、§V-D、表 VIII（L302–317、L867–877、L1010–1014、L1032–1042、L1049–1057）。條件②正確率為 31.3%，95% Wilson interval 為 [25%, 38%]。條件④為 23.9%，95% Wilson interval 為 [19%, 30%]，包含 25.0% 的機猜率。條件②是直接移除音訊的基準，條件③與④同時相差音訊及 percept text。&quot;,
+        &quot;missing&quot;: &quot;音訊擾動結果沒有驅動後續模型介入。作者明示尚未實作具統計驗證的逐題排除機制，整體結果也無法證明個別題目沒有文字捷徑。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;同一題在條件①至③的最終選項正誤，以及獨立記錄的參考答案。&quot;,
+        &quot;output&quot;: &quot;依首次答對條件指派 Capable、Missing knowledge、Failed perception、Failed application 四種互斥行為標籤。&quot;,
+        &quot;model&quot;: &quot;Gemini-3.8-flash 的最終文字回答，由固定規則解析選項並比對參考答案。&quot;,
+        &quot;timing&quot;: &quot;全部診斷條件推論完成後進行事後分類。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §III-D、圖 2(b)、§V-C、§VI-A、表 X（L318–325、L351–361、L675–698、L1027–1028、L1043–1048、L1095–1109、L1120–1138）。201 題中，59 題（29.3%）在 Base 答對，20 題（10.0%）首次於加入規則後答對，122 題（60.7%）首次於加入 percept text 後答對，三種條件均答錯者為 0 題。條件③仍有 3 題答錯。16 題由條件①答對轉為條件②答錯，18 題在任一相鄰條件出現由對轉錯。&quot;,
+        &quot;missing&quot;: &quot;診斷依賴最終答案與測試題參考答案比對，未評分中間推理文字。分類未回寫模型或決定實際交付答案，且行為標籤無法唯一定位內部失敗原因。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;每個任務家族一個規則回憶問題，不提供音訊、選項或參考規則。評分階段另提供模型完成的回答與家族參考規則。&quot;,
+        &quot;output&quot;: &quot;規則回憶結果分為 equivalent、partial、different，並依分組比較提供規則前後的正確率。&quot;,
+        &quot;model&quot;: &quot;Gemini-3.8-flash 同時作為回答者與另一次獨立呼叫的評分者。&quot;,
+        &quot;timing&quot;: &quot;獨立的家族層級 Knowledge-recall probe，評分後與主實驗結果進行關聯分析。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §V-E、表 IX（L1067–1094、L1110–1117）。equivalent 組含 10 個家族、107 題，正確率由 25.2% 變為 25.2%，原表差值為 +0.0 個百分點。partial 組含 5 個家族、58 題，由 20.7% 升至 32.8%，差值為 +12.1 個百分點。different 組含 3 個家族、36 題，由 55.6% 降至 47.2%，原表差值為 -8.3 個百分點。三組加入 percept text 後的正確率依序為 97.2%、100.0%、100.0%。&quot;,
+        &quot;missing&quot;: &quot;評讀的是獨立問題的最終回答，未讀取主實驗的中間推理或模型表徵。評分未用於決定是否提供規則。作者明示缺少獨立人工評分驗證及重複量測。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;9 個來源的音訊、聲學觀測、任務規則、參考答案及其來源紀錄，包含實際錄音、受控轉換錄音及一題標記污染風險的 MMAR 案例。&quot;,
+        &quot;output&quot;: &quot;AuDiR benchmark 的 201 道四選一題、18 個任務家族、各條件 prompt、來源與污染風險標記，以及聲學觀測和答案的一致性檢查紀錄。&quot;,
+        &quot;model&quot;: &quot;音訊推理 benchmark，主要評測模型為 Gemini-3.8-flash。資料建構使用外部聲學量測程序及參考資料。&quot;,
+        &quot;timing&quot;: &quot;模型評測前建立題目及進行資料驗證，評測後按任務家族與感知類型彙總結果。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §III-E–F、§IV-A–C、表 III–VI、§VI-B–C、表 XI、§VII（L373–404、L522–538、L542–645、L778–810、L867–884、L1142–1193、L1205–1243）。201 題包含 95 題絕對估計、60 題分類及 46 題比較或比值，48 題來自受控轉換。聲學觀測檢查紀錄涵蓋 189 題，12 題心率題缺紀錄。規則套用有 129 題一致、0 題不一致、60 題不適用。重新量測有 79 題一致、18 題不一致、92 題不適用。工具比較有 43 題一致、5 題不一致、141 題不適用。另有 93 題參考數值與答案區間一致、0 題不一致、108 題未納入該項數值檢查。表 XI 排除一題標記污染風險的案例，整體結果仍包含該題。&quot;,
+        &quot;missing&quot;: &quot;資料建構依外部量測、參考來源及題目設計條件進行，缺少模型讀數驅動的訓練資料或模型介入。作者明示參考來源獨立性仍待查證，尚未完成系統性人工聆聽研究、標籤穩定性測試及其他模型的完整評測。資料與程式碼的發布仍在規劃中。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;主要介入由預設實驗條件決定，缺少合格 interpretability readout 驅動介入的決策。音訊移除的效應未用於後續模型處置，Knowledge-recall probe 也未據以選擇輸入條件。已量測不同輸入下的實際答題正確率，但未驗證依讀數決定介入的控制效果。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;pi&quot;,
+      &quot;U&quot;,
+      &quot;E&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.01&quot;,
+        &quot;relation&quot;: &quot;診斷元件相符&quot;,
+        &quot;reason&quot;: &quot;§III-C 與 §V-B 將條件④相對於條件②移除單一音訊模態，其餘文字保持一致，可對照模態擾動歸因。§V-D 僅報告整體正確率與機猜率比較，未以此效應決定後續介入。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.12&quot;,
+        &quot;relation&quot;: &quot;用途相近但不符合定義&quot;,
+        &quot;reason&quot;: &quot;§V-E 使用同一模型的獨立呼叫評讀規則回憶回答。評讀對象是獨立提問的完整回答，且結果只供事後分組，依 G08 不構成中間推理評讀。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/input / context&quot;,
+        &quot;relation&quot;: &quot;操作位置相符&quot;,
+        &quot;reason&quot;: &quot;表 II 與 §V-B 直接改變送入 Gemini-3.8-flash 的文字及音訊內容。這些輸入由 benchmark 預先建立，缺少讀數驅動的寫入決策。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/re-prompt&quot;,
+        &quot;relation&quot;: &quot;操作形式相符&quot;,
+        &quot;reason&quot;: &quot;條件②加入任務共用規則，條件③再加入題目專屬的聲學觀測文字。各條件均獨立推論，未依前一次結果觸發重新提示。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/conditional routing&quot;,
+        &quot;relation&quot;: &quot;僅診斷分類形式相近&quot;,
+        &quot;reason&quot;: &quot;§III-D 與圖 2(b) 按前三種條件中首次答對的位置指派診斷標籤。四種條件實際均執行，分類結果不決定下一次模型呼叫或交付答案。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;AuDiR: Diagnosing Audio Reasoning&quot;
+      },
+      {
+        &quot;line_start&quot;: 5,
+        &quot;line_end&quot;: 5,
+        &quot;quote&quot;: &quot;with Rule and Percept Interventions&quot;
+      },
+      {
+        &quot;line_start&quot;: 103,
+        &quot;line_end&quot;: 103,
+        &quot;quote&quot;: &quot;arXiv:2611.12478v1  [cs.AI]  9 Nov 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 71,
+        &quot;line_end&quot;: 71,
+        &quot;quote&quot;: &quot;The protocol records responses to four controlled inputs for&quot;
+      },
+      {
+        &quot;line_start&quot;: 295,
+        &quot;line_end&quot;: 295,
+        &quot;quote&quot;: &quot;① Base A + Q No supplied rule or percept&quot;
+      },
+      {
+        &quot;line_start&quot;: 296,
+        &quot;line_end&quot;: 296,
+        &quot;quote&quot;: &quot;② +Knowledge A + Q + K Rule supplied&quot;
+      },
+      {
+        &quot;line_start&quot;: 297,
+        &quot;line_end&quot;: 297,
+        &quot;quote&quot;: &quot;③ +Percept A + Q + K + P Observations also supplied&quot;
+      },
+      {
+        &quot;line_start&quot;: 298,
+        &quot;line_end&quot;: 298,
+        &quot;quote&quot;: &quot;④ No audio Q + K Audio-necessity control&quot;
+      },
+      {
+        &quot;line_start&quot;: 304,
+        &quot;line_end&quot;: 304,
+        &quot;quote&quot;: &quot;separate inference run, with the same question, choices and&quot;
+      },
+      {
+        &quot;line_start&quot;: 312,
+        &quot;line_end&quot;: 312,
+        &quot;quote&quot;: &quot;②; comparing ③ with ④ changes both audio and percept text.&quot;
+      },
+      {
+        &quot;line_start&quot;: 356,
+        &quot;line_end&quot;: 356,
+        &quot;quote&quot;: &quot;assignment. The labels summarize responses to interventions;&quot;
+      },
+      {
+        &quot;line_start&quot;: 357,
+        &quot;line_end&quot;: 357,
+        &quot;quote&quot;: &quot;they do not establish a unique internal cause or identify a&quot;
+      },
+      {
+        &quot;line_start&quot;: 390,
+        &quot;line_end&quot;: 390,
+        &quot;quote&quot;: &quot;manuscript does not constitute a released dataset.&quot;
+      },
+      {
+        &quot;line_start&quot;: 584,
+        &quot;line_end&quot;: 584,
+        &quot;quote&quot;: &quot;Total 18 201&quot;
+      },
+      {
+        &quot;line_start&quot;: 779,
+        &quot;line_end&quot;: 779,
+        &quot;quote&quot;: &quot;tence is produced by a measurement routine written for the&quot;
+      },
+      {
+        &quot;line_start&quot;: 795,
+        &quot;line_end&quot;: 795,
+        &quot;quote&quot;: &quot;check records cover 189 of 201 current items; the 12 heart-rate&quot;
+      },
+      {
+        &quot;line_start&quot;: 833,
+        &quot;line_end&quot;: 833,
+        &quot;quote&quot;: &quot;5) Rule authoring: The knowledge string is written once&quot;
+      },
+      {
+        &quot;line_start&quot;: 871,
+        &quot;line_end&quot;: 871,
+        &quot;quote&quot;: &quot;reports aggregate no-audio accuracy and does not perform a&quot;
+      },
+      {
+        &quot;line_start&quot;: 872,
+        &quot;line_end&quot;: 872,
+        &quot;quote&quot;: &quot;statistically validated per-item rejection test.&quot;
+      },
+      {
+        &quot;line_start&quot;: 993,
+        &quot;line_end&quot;: 993,
+        &quot;quote&quot;: &quot;We report a preliminary evaluation of Gemini-3.8-flash,&quot;
+      },
+      {
+        &quot;line_start&quot;: 999,
+        &quot;line_end&quot;: 999,
+        &quot;quote&quot;: &quot;answer, without access to model weights or intermediate&quot;
+      },
+      {
+        &quot;line_start&quot;: 1010,
+        &quot;line_end&quot;: 1010,
+        &quot;quote&quot;: &quot;the rule. Condition ④ is byte-identical to ② with the audio&quot;
+      },
+      {
+        &quot;line_start&quot;: 1021,
+        &quot;line_end&quot;: 1021,
+        &quot;quote&quot;: &quot;We use temperature 0 and one response per item and&quot;
+      },
+      {
+        &quot;line_start&quot;: 1033,
+        &quot;line_end&quot;: 1033,
+        &quot;quote&quot;: &quot;BASELINE CHECK ON 201 ITEMS. BRACKETS ARE 95% WILSON&quot;
+      },
+      {
+        &quot;line_start&quot;: 1038,
+        &quot;line_end&quot;: 1038,
+        &quot;quote&quot;: &quot;① 29.3 [23, 36]&quot;
+      },
+      {
+        &quot;line_start&quot;: 1039,
+        &quot;line_end&quot;: 1039,
+        &quot;quote&quot;: &quot;② 31.3 [25, 38]&quot;
+      },
+      {
+        &quot;line_start&quot;: 1040,
+        &quot;line_end&quot;: 1040,
+        &quot;quote&quot;: &quot;③ 98.5 [96, 99]&quot;
+      },
+      {
+        &quot;line_start&quot;: 1041,
+        &quot;line_end&quot;: 1041,
+        &quot;quote&quot;: &quot;④ 23.9 [19, 30]&quot;
+      },
+      {
+        &quot;line_start&quot;: 1042,
+        &quot;line_end&quot;: 1042,
+        &quot;quote&quot;: &quot;Chance 25.0&quot;
+      },
+      {
+        &quot;line_start&quot;: 1045,
+        &quot;line_end&quot;: 1045,
+        &quot;quote&quot;: &quot;the reasoning text is not scored. We report accuracy with&quot;
+      },
+      {
+        &quot;line_start&quot;: 1073,
+        &quot;line_end&quot;: 1073,
+        &quot;quote&quot;: &quot;the reference rule. A separate call to the same model, Gem-&quot;
+      },
+      {
+        &quot;line_start&quot;: 1092,
+        &quot;line_end&quot;: 1092,
+        &quot;quote&quot;: &quot;states the same rule 10 107 25.2 25.2 +0.0 97.2&quot;
+      },
+      {
+        &quot;line_start&quot;: 1093,
+        &quot;line_end&quot;: 1093,
+        &quot;quote&quot;: &quot;states it incompletely 5 58 20.7 32.8 +12.1 100.0&quot;
+      },
+      {
+        &quot;line_start&quot;: 1094,
+        &quot;line_end&quot;: 1094,
+        &quot;quote&quot;: &quot;states a different rule 3 36 55.6 47.2 -8.3 100.0&quot;
+      },
+      {
+        &quot;line_start&quot;: 1105,
+        &quot;line_end&quot;: 1105,
+        &quot;quote&quot;: &quot;① Capable 59 29.3&quot;
+      },
+      {
+        &quot;line_start&quot;: 1106,
+        &quot;line_end&quot;: 1106,
+        &quot;quote&quot;: &quot;② Missing knowledge 20 10.0&quot;
+      },
+      {
+        &quot;line_start&quot;: 1107,
+        &quot;line_end&quot;: 1107,
+        &quot;quote&quot;: &quot;③ Failed perception 122 60.7&quot;
+      },
+      {
+        &quot;line_start&quot;: 1108,
+        &quot;line_end&quot;: 1108,
+        &quot;quote&quot;: &quot;Failed application 0 0.0&quot;
+      },
+      {
+        &quot;line_start&quot;: 1132,
+        &quot;line_end&quot;: 1132,
+        &quot;quote&quot;: &quot;are correct under ① but incorrect under ②; 18 show a&quot;
+      },
+      {
+        &quot;line_start&quot;: 1201,
+        &quot;line_end&quot;: 1201,
+        &quot;quote&quot;: &quot;Attribution is behavioural.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1241,
+        &quot;line_end&quot;: 1241,
+        &quot;quote&quot;: &quot;Release status. Data and code packaging is proposed.&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2611.12478v1，首次公開日為 2026-11-09，符合年份門檻。所附原文未確認正式出版資訊。AuDiR 對每題分別執行四種預先設定的輸入條件，並以最終答案的正誤進行事後診斷。規則由作者預先撰寫，percept text 由外部聲學量測程序產生，兩者均未依受測模型的內部讀數決定。移除音訊的對照可提供模態擾動歸因證據，但結果只用於整體評測，未驅動後續介入。Knowledge-recall probe 由同一模型另一次呼叫評分完整回答，依 G08 不屬合格的中間推理評讀，且評分只用於分組分析。依 G04、G08、G10 與 B01，全文沒有合格的讀數驅動迴路。四條件 benchmark、輸入介入、行為診斷與驗證方法均可重用，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2611.12478&quot;,
+    &quot;source_sha256&quot;: &quot;8a04884433ff9a0caa2ecc76948bdce7300d43623c58b6743463a26deda03a6b&quot;,
+    &quot;source_version&quot;: &quot;sha256:8a04884433ff9a0caa2ecc76948bdce7300d43623c58b6743463a26deda03a6b&quot;,
+    &quot;research_purpose&quot;: &quot;建立可透過受控輸入比較分析音訊推理失敗型態的 benchmark，區分規則知識、聲學感知與規則應用相關的行為表現，並檢驗缺少音訊時的答題能力、規則回憶與題目參考答案的可靠性。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

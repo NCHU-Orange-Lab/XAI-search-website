@@ -2,8 +2,327 @@
   &quot;id&quot;: &quot;2611.12935&quot;,
   &quot;title&quot;: &quot;Train on prefill, monitor at decode: Using sparse autoencoders for topic monitoring&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2611.12935&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2611.12935&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;TopicScope 提供逐 token 的 SAE 特徵讀取、三種靜態特徵選擇規則、動態特徵選擇、三種非線性主題 probe、七主題合成語料，以及 prefill 至 decode 的遷移評測、擾動測試與特徵依賴診斷。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;由 GPT-5.6 Luna 生成及檢查的單輪 prompt–response 配對，涵蓋七個商業主題，並標記 prompt 與 response 的主題區段。&quot;,
+        &quot;output&quot;: &quot;10,000 筆合成對話與逐 token 主題標籤，含明示、輕度及無明顯標記的主題轉換。&quot;,
+        &quot;model&quot;: &quot;Simula 合成資料流程、GPT-5.6 Luna，以及使用資料的 Gemma 3 1B、4B 主題偵測器。&quot;,
+        &quot;timing&quot;: &quot;偵測器訓練前產生資料並切分。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.1–4.3、表 1、圖 2–3（L207–208、L234–248、L266–279、L322–324）。訓練、驗證、測試分別為 7,000、1,500、1,500 筆，合計 8.85M tokens，其中標記的 response tokens 為 8.2M、prompt tokens 為 515K。每筆平均涵蓋 2.65 個主題。&quot;,
+        &quot;missing&quot;: &quot;資料用於建構與評估偵測器。未依 Gemma 的內部讀數調整被評估生成模型的訓練資料或訓練程序。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Gemma 3 1B 第 16–25 層或 4B 第 24–33 層的 residual stream，經各層 Gemma Scope 2 SAE 編碼，每層有 16,384 個特徵。&quot;,
+        &quot;output&quot;: &quot;Summation 依累計 activation、F-statistic 依主題群組差異、Group lasso 依線性 probe 選出固定特徵，提供逐 token 偵測器輸入。&quot;,
+        &quot;model&quot;: &quot;凍結的 Gemma 3 1B、4B 與 Gemma Scope 2 SAE，後接 GRU、ConvNeXt 或 Transformer。&quot;,
+        &quot;timing&quot;: &quot;訓練切分上離線決定特徵集合，prefill 與 decode 共用。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.4–4.5、§5.1、表 2、附錄 C 表 10（L280–288、L325–337、L356–379、L907–920）。Gemma 3 4B 的 GRU 在 Summation、F-statistic、Group lasso 下，prefill macro-F1 分別為 87.4%、96.4%、96.3%，overlap 分別為 77.7%、93.1%、92.9%。每層選取預算為 150。表 6 將靜態輸入寬度統列為 1,500，表 10 另載 Group lasso 的實際寬度為 1B 的 1,438 與 4B 的 1,489。&quot;,
+        &quot;missing&quot;: &quot;選取規則只改變偵測器接收的特徵。沒有依偵測結果改變 Gemma 的模型狀態、生成決策或交付內容。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;各 token 在最後十層的 SAE activation。&quot;,
+        &quot;output&quot;: &quot;Dynamic 在每層選取當下 token 的 top-K 特徵，依特徵身分寫入固定欄位。表 10 記載輸入寬度約 54,000，每個 token 約有 1,380 個非零值。&quot;,
+        &quot;model&quot;: &quot;Gemma 3 1B、4B 與三種非線性主題偵測器。&quot;,
+        &quot;timing&quot;: &quot;prefill 與 decode 期間逐 token 選取。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.4、§5.1、圖 4、表 2、表 6、附錄 C 表 10（L328–329、L346–348、L356–370、L535–540、L917–920）。Dynamic ConvNeXt 在 1B 的 macro-F1 為 97.3%、overlap 為 94.8%，NoSAE 分別為 96.7%、93.6%。4B 的 Dynamic ConvNeXt 分別為 97.1%、94.5%，NoSAE 為 97.5%、95.1%。&quot;,
+        &quot;missing&quot;: &quot;動態選取的寫入面限於外接偵測器輸入。逐 token 重算特徵未形成對生成模型的回饋控制。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;四種 SAE 特徵設定或 NoSAE 的原始 hidden states，以及訓練資料的逐 token 主題標籤。&quot;,
+        &quot;output&quot;: &quot;GRU、ConvNeXt、causal Transformer encoder 各自輸出七個主題的 logits，為每個 token 指派一個主題。&quot;,
+        &quot;model&quot;: &quot;三種非線性 probe，分別搭配 Gemma 3 1B 與 4B。NoSAE 為直接讀取原始 hidden states 的基線。&quot;,
+        &quot;timing&quot;: &quot;以 prefill 表徵訓練 15 epochs，依驗證集 macro-F1 選 checkpoint，於 decode 不再重新訓練。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.1、§4.5、§5.1–5.2、表 2–3、附錄 C 表 9（L213–215、L332–342、L352–370、L382–411、L878–906）。表 3 的 Gemma 3 4B Group lasso 設定中，GRU、ConvNeXt、Transformer 的 purity 分別為 96.7%、92.5%、94.0%，full coverage 分別為 84.1%、82.1%、69.9%。NoSAE 對應的 purity 為 95.3%、95.1%、88.3%，full coverage 為 85.8%、82.6%、80.8%。&quot;,
+        &quot;missing&quot;: &quot;偵測器的標籤未驅動下游處置。訓練只作用於 probe，依 G02 與 T15 不成立正式訓練迴路。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;移除主題標籤的 1,000 筆測試 prompt、Gemma 自行生成的回應，以及相同 prompt 的 teacher 回應。&quot;,
+        &quot;output&quot;: &quot;以 purity、coverage、full coverage 衡量偵測器指派的主題與 prompt 所要求主題的一致程度。某一要求主題至少取得十分之一的 response tokens 才算涵蓋。&quot;,
+        &quot;model&quot;: &quot;Gemma 3 1B、4B 與同一組已訓練的主題偵測器。&quot;,
+        &quot;timing&quot;: &quot;decode 遷移評測，另以 teacher 回應作為參照。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5.2、表 3–4（L382–393、L397–435）。表 4 的 Gemma 3 4B Summation GRU 在 teacher 與 Gemma 回應的 purity 分別為 96.3%、69.4%，full coverage 分別為 94.6%、49.5%。表 3 改用 F-statistic 後，Gemma 回應的對應結果為 95.3%、82.2%。這些數字比較監測結果，無法區分所有偵測錯誤與生成偏題情形。&quot;,
+        &quot;missing&quot;: &quot;作者明示生成文字缺逐 token 真值標籤，主題切換位置留待後續驗證。另未量測由監測結果介入生成後的主題遵循率。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;保留測試回應及其原始版本，分別施以插入離題短文、移除主題、重排段落、同主題段落替換。&quot;,
+        &quot;output&quot;: &quot;macro-F1 變化、被移除主題的錯誤標記比例、以偵測信心區分原有與插入 token 的 AUROC。&quot;,
+        &quot;model&quot;: &quot;Gemma 3 1B、4B 的 GRU、ConvNeXt、Transformer 偵測器，涵蓋 Dynamic 及兩種依標籤選取的靜態設定。&quot;,
+        &quot;timing&quot;: &quot;訓練完成後，將修改過的回應重新送入凍結的 backbone，與未修改版本比較。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5.3、圖 5–7、表 5（L436–445、L478–497、L520–531、L570）。圖 5 的 Dynamic 設定最大 macro-F1 降幅為 5.0 個百分點，發生在 Gemma 3 1B Transformer 的段落重排。ConvNeXt 最大降幅為 1.1 個百分點。表 5 的 Dynamic ConvNeXt 在 1B、4B 的 AUROC 為 53.7%、50.9%，接近 50% 的機會水準。Group lasso ConvNeXt 分別為 91.7%、80.6%。&quot;,
+        &quot;missing&quot;: &quot;擾動由評測設計預先指定，沒有由主題讀數觸發。作者明示目前未設獨立 off-topic 類別，亦未完成 NoSAE 的同類擾動比較。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;靜態 SAE、Dynamic 與 NoSAE 的不同偵測器輸入寬度，搭配相同架構的偵測器。&quot;,
+        &quot;output&quot;: &quot;偵測器參數量、分類表現及靜態 SAE 推論所需的 encoder 參數量。&quot;,
+        &quot;model&quot;: &quot;Gemma 3 1B、4B 上的 GRU、ConvNeXt 與 Transformer 主題偵測器。&quot;,
+        &quot;timing&quot;: &quot;分別訓練後比較 prefill、decode 表現及部署規模。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5.4、表 2–3、表 6（L532–541、L571–581）。依 GRU、ConvNeXt、Transformer 順序，靜態 SAE 偵測器參數量為 2.1M、3.6M、1.4M，4B NoSAE 為 20.7M、9.7M、7.6M，Dynamic 為 42.5M、17.0M、14.9M。4B ConvNeXt 的 NoSAE macro-F1 為 97.5%，F-statistic 與 Group lasso 均為 95.5%。靜態 SAE 所需 encoder 參數在 1B、4B 分別為 1.73M、3.84M，完整十個 SAE 分別為 378M、839M。&quot;,
+        &quot;missing&quot;: &quot;參數節省發生於監測工具。未以讀數壓縮或改變受監測生成模型，也未驗證控制後的生成品質。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;已訓練偵測器的分層輸入特徵，以及正確主題 logit 對輸入特徵的梯度。&quot;,
+        &quot;output&quot;: &quot;各層 knockout 的 overlap 降幅、gradient-times-input 特徵排名，以及兩種方法的跨層排名相關。&quot;,
+        &quot;model&quot;: &quot;Gemma 3 1B、4B 上的三種偵測器。最差單層 knockout 涵蓋全部五種輸入設定，主要歸因對照涵蓋三種靜態 SAE 選取規則。&quot;,
+        &quot;timing&quot;: &quot;訓練後於測試集進行診斷。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 附錄 B、圖 8–10（L800–819、L823–850、L854–877）。圖 8 中，Gemma 3 4B Summation GRU 的最重要單層歸零後 overlap 降低 32.5 個百分點，F-statistic GRU 為 1.2 個百分點。最重要層中，歸零最高歸因的十個特徵使 overlap 降低 0.1–10.3 個百分點，最低歸因的十個特徵最多降低 0.16 個百分點。全部 18 組比較均為高歸因組降幅較大。圖 10 的 Summation、F-statistic、Group lasso 平均排名相關分別為 +0.10、+0.34、+0.63。&quot;,
+        &quot;missing&quot;: &quot;這些消融只驗證偵測器的依賴程度及歸因保真度。未依定位結果改善被監測模型或實際控制生成輸出，依 G10 與 B01 保留為診斷元件。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;欠缺由主題標籤或偵測信心驅動的生成控制決策、對被監測模型或交付輸出的實際介入，以及同一設定下介入前後的任務成效比較。作者另明示 decode 生成文字缺逐 token 真值標籤，尚未驗證主題切換位置。這些限制不妨礙判定本文為偵測工具研究。&quot;,
+    &quot;missing&quot;: [
+      &quot;pi&quot;,
+      &quot;U&quot;,
+      &quot;E&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.07&quot;,
+        &quot;relation&quot;: &quot;讀數元件相符&quot;,
+        &quot;reason&quot;: &quot;§4.4 以 Gemma Scope 2 SAE 將 Gemma 3 的 residual stream 編碼為稀疏特徵。四種 SAE 設定均以這些特徵作為偵測器輸入。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;靜態選取的打分元件相符&quot;,
+        &quot;reason&quot;: &quot;Summation 依訓練 token 的累計 activation 排序 SAE 特徵。依被打分對象優先規則，SAE 特徵對應 read.07，累計統計為輔助打分方法。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.04&quot;,
+        &quot;relation&quot;: &quot;靜態選取的打分元件相符&quot;,
+        &quot;reason&quot;: &quot;F-statistic 比較七個有標籤主題群組的特徵平均 activation 與群組內離散程度，屬未擬合分類參數的群組鑑別統計，用於替 SAE 特徵打分。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.05&quot;,
+        &quot;relation&quot;: &quot;靜態選取的打分元件相符&quot;,
+        &quot;reason&quot;: &quot;Group lasso 以七個主題的標籤擬合線性 probe，使用 sparse group-lasso penalty 選擇 SAE 特徵。此線性 probe 與後續逐 token 的非線性偵測器功能不同。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.06&quot;,
+        &quot;relation&quot;: &quot;讀數元件相符&quot;,
+        &quot;reason&quot;: &quot;GRU、ConvNeXt 與 causal Transformer encoder 均以逐 token 主題標籤監督，包含學得的非線性隱藏層。若以其分類結果作為當下控制訊號，對應 read.06，SAE 輸入另對應 read.07。本文只驗證分類與監測。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;工具內部操作相符&quot;,
+        &quot;reason&quot;: &quot;靜態設定依訓練資料選定特徵，Dynamic 逐 token 選擇各層 activation 最高的特徵。選擇結果只決定偵測器輸入，未決定被監測模型的生成介入。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.08&quot;,
+        &quot;relation&quot;: &quot;附錄診斷元件相符&quot;,
+        &quot;reason&quot;: &quot;附錄 B 逐層將偵測器輸入的特徵區塊歸零，依 overlap 降幅定位偵測器最依賴的來源層，供後續診斷使用。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.01&quot;,
+        &quot;relation&quot;: &quot;附錄歸因方法相符&quot;,
+        &quot;reason&quot;: &quot;附錄 B 以 gradient-times-input 計算各輸入特徵對正確主題 logit 的貢獻。對 SAE 特徵進行歸因時，依被打分對象優先規則，read.07 為特徵類別，read.01 為歸因方法。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/ablate&quot;,
+        &quot;relation&quot;: &quot;僅診斷操作相符&quot;,
+        &quot;reason&quot;: &quot;附錄 B 比較移除高歸因與低歸因特徵後的偵測器 overlap。該操作只檢驗特徵依賴與歸因保真度，依 G10 不構成正式控制介入。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Train on prefill, monitor at decode:&quot;
+      },
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;Using sparse autoencoders for topic monitoring&quot;
+      },
+      {
+        &quot;line_start&quot;: 38,
+        &quot;line_end&quot;: 38,
+        &quot;quote&quot;: &quot;arXiv:2611.12935v1  [cs.AI]  6 Nov 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 210,
+        &quot;line_end&quot;: 210,
+        &quot;quote&quot;: &quot;and we read the residual stream at its last N layers.&quot;
+      },
+      {
+        &quot;line_start&quot;: 214,
+        &quot;line_end&quot;: 214,
+        &quot;quote&quot;: &quot;M writes its own response, and the same detector, unchanged, labels each token as it is generated.&quot;
+      },
+      {
+        &quot;line_start&quot;: 215,
+        &quot;line_end&quot;: 215,
+        &quot;quote&quot;: &quot;Only the detector is trained; the LLM and the SAEs stay frozen.&quot;
+      },
+      {
+        &quot;line_start&quot;: 270,
+        &quot;line_end&quot;: 270,
+        &quot;quote&quot;: &quot;Train / validation / test 7,000 / 1,500 / 1,500&quot;
+      },
+      {
+        &quot;line_start&quot;: 282,
+        &quot;line_end&quot;: 282,
+        &quot;quote&quot;: &quot;last N = 10 layers (16–25 for 1B and 24–33 for 4B) to extract features from the residual stream.&quot;
+      },
+      {
+        &quot;line_start&quot;: 287,
+        &quot;line_end&quot;: 287,
+        &quot;quote&quot;: &quot;Summation keeps the K features with the largest summed activation over the training tokens.&quot;
+      },
+      {
+        &quot;line_start&quot;: 288,
+        &quot;line_end&quot;: 288,
+        &quot;quote&quot;: &quot;F-statistic keeps the K features whose mean activation differs most between topics relative to their&quot;
+      },
+      {
+        &quot;line_start&quot;: 326,
+        &quot;line_end&quot;: 326,
+        &quot;quote&quot;: &quot;Group lasso fits a linear probe from all m features to the seven topics with a sparse group-lasso&quot;
+      },
+      {
+        &quot;line_start&quot;: 328,
+        &quot;line_end&quot;: 328,
+        &quot;quote&quot;: &quot;Dynamic selection keeps the top-K features of each token at every layer&quot;
+      },
+      {
+        &quot;line_start&quot;: 330,
+        &quot;line_end&quot;: 330,
+        &quot;quote&quot;: &quot;NoSAE, our baseline, bypasses the SAE altogether and sends the hidden states of the N layers to the&quot;
+      },
+      {
+        &quot;line_start&quot;: 365,
+        &quot;line_end&quot;: 365,
+        &quot;quote&quot;: &quot;Summation 87.4 92.4 91.8 77.7 86.0 85.0&quot;
+      },
+      {
+        &quot;line_start&quot;: 366,
+        &quot;line_end&quot;: 366,
+        &quot;quote&quot;: &quot;F-statistic 96.4 95.5 95.0 93.1 91.5 90.5&quot;
+      },
+      {
+        &quot;line_start&quot;: 367,
+        &quot;line_end&quot;: 367,
+        &quot;quote&quot;: &quot;Group lasso 96.3 95.5 94.9 92.9 91.4 90.3&quot;
+      },
+      {
+        &quot;line_start&quot;: 368,
+        &quot;line_end&quot;: 368,
+        &quot;quote&quot;: &quot;Dynamic 92.4 97.1 94.0 86.0 94.5 88.7&quot;
+      },
+      {
+        &quot;line_start&quot;: 369,
+        &quot;line_end&quot;: 369,
+        &quot;quote&quot;: &quot;NoSAE 96.3 97.5 94.9 92.9 95.1 90.4&quot;
+      },
+      {
+        &quot;line_start&quot;: 384,
+        &quot;line_end&quot;: 384,
+        &quot;quote&quot;: &quot;1,000 test prompts with the topic tags removed. These responses have no per-token labels&quot;
+      },
+      {
+        &quot;line_start&quot;: 406,
+        &quot;line_end&quot;: 406,
+        &quot;quote&quot;: &quot;Summation 69.4 75.8 90.2 49.5 33.7 69.1&quot;
+      },
+      {
+        &quot;line_start&quot;: 407,
+        &quot;line_end&quot;: 407,
+        &quot;quote&quot;: &quot;F-statistic 95.3 90.4 96.3 82.2 81.0 76.7&quot;
+      },
+      {
+        &quot;line_start&quot;: 408,
+        &quot;line_end&quot;: 408,
+        &quot;quote&quot;: &quot;Group lasso 96.7 92.5 94.0 84.1 82.1 69.9&quot;
+      },
+      {
+        &quot;line_start&quot;: 409,
+        &quot;line_end&quot;: 409,
+        &quot;quote&quot;: &quot;Dynamic 94.2 94.5 94.2 77.2 80.3 73.0&quot;
+      },
+      {
+        &quot;line_start&quot;: 410,
+        &quot;line_end&quot;: 410,
+        &quot;quote&quot;: &quot;NoSAE 95.3 95.1 88.3 85.8 82.6 80.8&quot;
+      },
+      {
+        &quot;line_start&quot;: 434,
+        &quot;line_end&quot;: 434,
+        &quot;quote&quot;: &quot;The measures do not test where a detector places a topic switch, only which topics it uses.&quot;
+      },
+      {
+        &quot;line_start&quot;: 445,
+        &quot;line_end&quot;: 445,
+        &quot;quote&quot;: &quot;Substitution of a passage with another on the same topic from a different record, as a control&quot;
+      },
+      {
+        &quot;line_start&quot;: 479,
+        &quot;line_end&quot;: 479,
+        &quot;quote&quot;: &quot;No perturbation reduces macro-F1 by more than 5 points (Figure 5)&quot;
+      },
+      {
+        &quot;line_start&quot;: 493,
+        &quot;line_end&quot;: 493,
+        &quot;quote&quot;: &quot;Dynamic 90.7 53.7 82.2 87.0 50.9 84.7&quot;
+      },
+      {
+        &quot;line_start&quot;: 494,
+        &quot;line_end&quot;: 494,
+        &quot;quote&quot;: &quot;Table 5: AUROC (%) of detector confidence separating real tokens from inserted ones (50 = chance).&quot;
+      },
+      {
+        &quot;line_start&quot;: 536,
+        &quot;line_end&quot;: 536,
+        &quot;quote&quot;: &quot;Static SAE (Summation, F-statistic, Group lasso) 1,500 2.1M 3.6M 1.4M&quot;
+      },
+      {
+        &quot;line_start&quot;: 538,
+        &quot;line_end&quot;: 538,
+        &quot;quote&quot;: &quot;NoSAE, Gemma 3 4B 25,600 20.7M 9.7M 7.6M&quot;
+      },
+      {
+        &quot;line_start&quot;: 539,
+        &quot;line_end&quot;: 539,
+        &quot;quote&quot;: &quot;Dynamic ∼54,000 42.5M 17.0M 14.9M&quot;
+      },
+      {
+        &quot;line_start&quot;: 803,
+        &quot;line_end&quot;: 803,
+        &quot;quote&quot;: &quot;In layer knockout, we zero one layer’s block of input features&quot;
+      },
+      {
+        &quot;line_start&quot;: 807,
+        &quot;line_end&quot;: 807,
+        &quot;quote&quot;: &quot;In attribution, we compute gradient-times-input [40] for the correct-topic logit at each response token&quot;
+      },
+      {
+        &quot;line_start&quot;: 860,
+        &quot;line_end&quot;: 860,
+        &quot;quote&quot;: &quot;features of the most important layer costs 0.1 to 10.3 overlap points, against at most 0.16 for the ten&quot;
+      },
+      {
+        &quot;line_start&quot;: 916,
+        &quot;line_end&quot;: 916,
+        &quot;quote&quot;: &quot;Static width (Group lasso) 1,438 1,489&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目與正文題名一致。首頁確認 arXiv:2611.12935v1 首次公開於 2026 年 11 月 6 日，符合年份門檻。所附資料未確認正式出版資訊。TopicScope 在 Gemma 3 1B 與 4B 的內部表徵上訓練逐 token 主題偵測器。Summation、F-statistic、Group lasso、Dynamic 四種 SAE 特徵設定及 NoSAE 基線，分別搭配 GRU、ConvNeXt、Transformer，均只產生主題標籤。§4.1 明示只有偵測器接受訓練，LLM 與 SAE 均保持凍結。§5 的主要結果衡量偵測表現、跨階段遷移、擾動穩健性及偵測器大小，未以主題讀數改變 Gemma 的生成或交付內容。附錄 B 的 layer knockout 與 feature attribution 僅驗證偵測器依賴哪些特徵。依 G02、G10、T15、T21 與 B01，列為具可重用讀數及驗證元件的候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2611.12935v1&quot;,
+    &quot;source_sha256&quot;: &quot;205b9019644f4f7bbd524e8306fbbc66ed2905371e3882ab6fcdaa5737e4de46&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2611.12935v1&quot;,
+    &quot;research_purpose&quot;: &quot;研究如何利用生成模型自身的 SAE 特徵，在 prefill 階段訓練小型逐 token 主題偵測器，於 decode 階段即時追蹤回應中的主題變化，並評估特徵選擇、偵測器架構、文字擾動及模型規模對監測準確度與參數需求的影響。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

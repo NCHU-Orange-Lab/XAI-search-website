@@ -2,7 +2,7 @@
   &quot;id&quot;: &quot;2611.10908&quot;,
   &quot;title&quot;: &quot;Beyond Real or Fake: A Dual-Channel Authenticity and Reasoning Protocol for Photographic Assessment&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2611.10908&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;excluded&quot;,
   &quot;history&quot;: [
     {
@@ -11,5 +11,290 @@
       &quot;former_loop_id&quot;: null
     }
   ],
-  &quot;source_note&quot;: &quot;讀數來自獨立的外部 encoder 相似度、非被改動 VLM 的內部計算，§3.4；2026-12-01 使用者裁定 U04（選項 A）：為產生證據另建的外部 encoder 系統（含作者自訓的 camera encoder 與現成 SigLIP2）不屬被改動 VLM 的同一系統，其讀數 → exclude = criterion-1，維持排除，未改動其他欄位。&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;讀數來自獨立的外部 encoder 相似度、非被改動 VLM 的內部計算，§3.4；2026-12-01 使用者裁定 U04（選項 A）：為產生證據另建的外部 encoder 系統（含作者自訓的 camera encoder 與現成 SigLIP2）不屬被改動 VLM 的同一系統，其讀數 → exclude = criterion-1，維持排除，未改動其他欄位。&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2611.10908&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;2CAP 的 camera encoder、雙通道影像相似度與 patch-level saliency map、四類分類的可靠度加權融合、frozen VLM 的 OGR 二階段評估流程，以及影像修改辨識、定位與模擬政策審查的評測設計。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;相機拍攝影像、同一影像的輕度變換、同相機影像及配對或非配對的編輯影像。&quot;,
+        &quot;output&quot;: &quot;128 維 unit-norm camera embedding，可供影像配對相似度計算，另提供分類使用的 patch-token 表徵。&quot;,
+        &quot;model&quot;: &quot;2CAP camera encoder，沿用 AIDE 的 DCT、SRM 與雙分支 ResNet-50，改採 InfoNCE contrastive learning。&quot;,
+        &quot;timing&quot;: &quot;Stage A 預訓練，之後凍結供 Q1 與 Q2 使用。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §3.2、圖 2、Appendix A.1 表 3、Appendix C.2–C.3 表 6（L53–67、L947–976、L1172–1173、L1240–1241、L1244–1284）。預訓練使用 80,465 組配對、32,242 筆非配對相機影像及 15,000 筆非配對編輯影像，共 208,172 筆影像紀錄，未確認去重後的影像數。表 1 的 camera-only 設定在四類測試集得到 macro-AUC 0.939、macro-F1 0.775。&quot;,
+        &quot;missing&quot;: &quot;InfoNCE 是 encoder 本身的表徵學習目標。原文沒有證實其預訓練由獨立診斷讀數控制。該 encoder 在 Q2 的用途為對外產生影像證據，未建立與受控 VLM 的合格同系統關係。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;單張影像的 camera 與 SigLIP2 patch-token 表徵，經投影、雙向 cross-attention 及通道 pooling 後形成兩個 256 維向量。&quot;,
+        &quot;output&quot;: &quot;兩個逐影像 reliability weights、加權融合向量，以及 camera-captured、retouched、tampered、fully synthetic 四類預測。&quot;,
+        &quot;model&quot;: &quot;2CAP Q1 分類器，兩個凍結 encoder 搭配雙向 cross-attention、兩層 gating MLP 與分類頭。&quot;,
+        &quot;timing&quot;: &quot;Stage B 以四類 cross-entropy 訓練 fusion module，推論時逐影像加權。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §3.3、§4.2、表 1、圖 3、Appendix C.2 表 5（L68–85、L131–142、L316–409、L1176–1243）。六種設定共用 9,877 張訓練影像、2,451 張驗證影像及 3,200 張測試影像，每類測試影像 800 張。依 macro-AUC／macro-F1 順序，完整 2CAP 為 0.982／0.906，semantic-only 為 0.938／0.781，camera-only 為 0.939／0.775，Concat + MLP 為 0.977／0.890，Addition + MLP 為 0.978／0.888，固定等權重 Cross-Attn 為 0.983／0.908。單一 seed 的配對初始化對照未證明 learned gate 有額外效益。完整方法在 GP 的 retouching F1 為 0.964，D3 為 0.868，但兩者的下游訓練資料及預算不同。&quot;,
+        &quot;missing&quot;: &quot;gating MLP 使用 pooling 後的原始向量，僅由分類任務監督。圖 3 的權重分布是事後描述，沒有另行監督的可靠度 probe 或直接參與控制的獨立統計。依 G07 缺合格讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;待評估影像及相應可信參考影像的兩種 global embedding，另含 SigLIP2 的 27×27 patch features。&quot;,
+        &quot;output&quot;: &quot;相機與語義通道各一個 cosine similarity，以及顯示待評估影像中弱匹配區域的 directed saliency map。&quot;,
+        &quot;model&quot;: &quot;作者訓練的 128 維 camera encoder 與凍結的 768 維 SigLIP2 ViT-base，獨立於受控 GPT-4o 與 Gemini VLM。&quot;,
+        &quot;timing&quot;: &quot;Q2 推論時依每組影像預先計算，供 OGR 的 Refine 階段使用。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §3.4 式 (4)–(5)、§4.3 圖 3、Appendix C.2、C.4 Algorithm 2、Appendix D.9 表 14（L86–101、L413、L1172–1175、L1285–1323、L1765–2003）。移除任一通道相似度均使四個 VLM 的平均 ChgType accuracy 下降。分數反映 learned feature similarity，不能直接解讀為真實性機率。原文亦指出 directed saliency map 可能漏掉物件移除或重複物件的變化。&quot;,
+        &quot;missing&quot;: &quot;相似度和 saliency 的計算具有 read.10 的形式，但原文將其定位為 frozen VLM 無法自行計算的外部證據。依 G05、U04，缺少合格的同系統讀數來源。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;影像配對、Pass 1 的修改類型、描述及 bounding box，以及兩項通道相似度與 saliency map。&quot;,
+        &quot;output&quot;: &quot;由 frozen VLM 確認或修訂的結構化影像修改評估、解釋及位置資訊。&quot;,
+        &quot;model&quot;: &quot;GPT-4o-mini、GPT-4o、Gemini 2.5 Flash、Gemini 2.5 Pro，均未接受本研究的 forensic instruction tuning。&quot;,
+        &quot;timing&quot;: &quot;推論時先完成視覺評估，再透過 OGR 的第二階段提供補充 context，由 VLM 判斷證據是否與原評估衝突並產生最終結果。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §3.4 Algorithm 1、§4.3 表 2、Appendix C.4 Algorithm 2、C.5（L101–112、L410–515、L1285–1364）。400 組影像包含 102 組 benign augmentation、100 組 retouching、198 組 tampering。ChgType 為三類正確率，以下均為百分比，報告三次執行的平均值與標準差。Baseline 至 +OGR 分別為 GPT-4o-mini 66.1±0.5 至 72.1±0.5、GPT-4o 84.4±0.3 至 89.8±0.2、Gemini 2.5 Flash 71.0±1.0 至 78.7±2.6、Gemini 2.5 Pro 73.1±0.8 至 77.8±0.6。四者的 object Recall、Hit 與 localization proxy IoU 均提高。依相同模型順序，Rev 為 76.4±0.3%、15.2±0.8%、36.8±1.1%、16.8±1.7%，只表示修訂頻率，不能解讀為錯誤修正率。&quot;,
+        &quot;missing&quot;: &quot;已驗證 context 介入與最終輸出成效。缺口在於外部 encoder 證據的來源，以及 Pass 1 提供的是已完成的初步任務答案，未展示符合 G08 的中間推理評讀或依生成座標啟動後續感知操作。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;相同的 400 組影像、完整 OGR，以及分別移除 semantic score、camera score 或 heatmap 的三個消融設定。&quot;,
+        &quot;output&quot;: &quot;各項外部證據對 ChgType、object Recall、Hit、localization proxy IoU 與 Rev 的比較結果。&quot;,
+        &quot;model&quot;: &quot;四個 frozen VLM，共用 OGR 流程。&quot;,
+        &quot;timing&quot;: &quot;推論期元件消融，每個設定執行三次。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 Appendix D.9 表 14（L1765–2003）。依完整 OGR、w/o semantic、w/o camera、w/o heatmap 的順序，ChgType 平均正確率分別為 GPT-4o-mini 72.1%、67.2%、69.8%、72.7%，GPT-4o 89.8%、85.7%、87.0%、87.4%，Gemini 2.5 Flash 78.7%、77.6%、74.4%、75.2%，Gemini 2.5 Pro 77.8%、77.4%、76.2%、76.2%。GPT-4o-mini 移除 heatmap 後 ChgType 提高，但 proxy IoU 從 36.1±1.5% 降至 34.3±1.2%。Gemini 2.5 Flash 移除 heatmap 後 proxy IoU 從 70.0±1.7% 降至 62.0±0.3%。&quot;,
+        &quot;missing&quot;: &quot;消融支持部分外部證據的實際效用，但各組均未引入合格的 VLM 內部讀數。表 14 亦未提供 policy-review 指標或單獨比較相同二階段流程下完全移除外部證據的設定。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Baseline 或 +OGR 的結構化影像修改描述，以及 400 組人工標記的模擬政策判定，其中 365 組接受、35 組拒絕。&quot;,
+        &quot;output&quot;: &quot;逐影像配對的接受或拒絕結果，以及 accuracy、以拒絕為正類的 precision 和 recall。&quot;,
+        &quot;model&quot;: &quot;四個 frozen VLM 產生描述，後接同一個固定規則的 mock policy checker。&quot;,
+        &quot;timing&quot;: &quot;影像證據生成完成後進行下游評估。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §4.3 表 2、Appendix C.6（L418–516、L1365–1408）。全部接受的基準 accuracy 為 91.25%。GPT-4o 的 Baseline 至 +OGR accuracy 從 97.8% 提高至 98.2%，拒絕 recall 從 88.6% 提高至 94.3%。GPT-4o-mini 的拒絕 recall 從 51.4% 提高至 71.4%，precision 從 94.7% 降至 83.3%。四個模型的 accuracy 與拒絕 recall 均提高。政策欄位為單獨的點估計，未提供跨次執行的不確定性。&quot;,
+        &quot;missing&quot;: &quot;checker 使用完成的 VLM 描述與確定性規則，依 G08 不構成 read.12。結果限於指定的模擬政策及整體流程，未驗證一般政策遵循或內部讀數驅動的拒答。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;同來源場景的四類影像、傳統影像處理對照、具人工 bounding box 的影像配對，以及 OGR 錯誤案例。&quot;,
+        &quot;output&quot;: &quot;來源混淆、跨處理流程泛化、定位評測限制及修訂失敗的診斷結果。&quot;,
+        &quot;model&quot;: &quot;凍結的 2CAP 四類分類器、單通道消融模型及 OGR 影像評估流程。&quot;,
+        &quot;timing&quot;: &quot;主實驗後的附錄診斷與失敗分析。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 Appendix D.2–D.6 表 8–12、Appendix E.2 圖 15（L1425–1696、L2012–2027）。表 8 的傳統 OpenCV 處理影像有 81.2%–92.7% 被判為 retouched，不能據此認定 GenAI 來源。表 11 使用 100 組原始場景、共 400 張影像，完整模型 accuracy 46.25%，semantic-only 44.50%，差異 1.75 個百分點，配對 bootstrap 95% 區間為 −0.75 至 4.50 個百分點。完整模型的 camera 與 tampered recall 僅 4% 與 8%。表 12 在選出的 50 組 SAGI-D tampered 配對上，與人工框比較的平均 IoU 從 0.500 提高至 0.597。圖 15 顯示第二階段可能產生或延續 hallucination。&quot;,
+        &quot;missing&quot;: &quot;這些結果屬診斷或補充驗證。表 12 只選擇 VLM 已產生 bounding box 的影像配對，未直接驗證正文的文字定位 proxy。作者另明示 Appendix A.5 的額外來源控制尚無結果，Appendix E.2 的 hallucination detector 留待未來研究，不能視為已實作的讀數介入。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;Q1 缺少獨立於四類任務訓練的合格讀數。Q2 已量測外部證據介入後的實際輸出改善，但缺少來自受控 VLM 或其合格同系統組件的 interpretability readout，也未展示對中間推理過程的語義診斷。固定 policy checker 無法補足此缺口。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;read.10&quot;,
+        &quot;relation&quot;: &quot;計算形式相近，來源不符&quot;,
+        &quot;reason&quot;: &quot;§3.4 式 (4)–(5) 使用 global embedding 的 cosine similarity 與 patch matching 統計。這些計算形式接近 internal statistics，但產生證據的兩個 encoder 均位於受控 VLM 外部。§4.3 明示分數獨立於 Q1 的 fusion classifier，亦無證據顯示其為受控 VLM 內建的模態 encoder。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.12&quot;,
+        &quot;relation&quot;: &quot;相鄰但不符合&quot;,
+        &quot;reason&quot;: &quot;§3.4 的 Refine 階段由 VLM 讀取自己的完整初步答案與外部證據，決定是否修訂。原文未提供對 CoT、工具軌跡或其他中間推理過程進行評讀的證據，故不符合 G08。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M1/generated text / CoT&quot;,
+        &quot;relation&quot;: &quot;部分相符&quot;,
+        &quot;reason&quot;: &quot;Algorithm 2 將第一階段生成的 draft 傳入 Refine。可對照生成文字的讀取面，但該文字是初步任務答案，未證實包含合格的中間推理讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/scale / mask / reweight&quot;,
+        &quot;relation&quot;: &quot;操作相符，讀數不符&quot;,
+        &quot;reason&quot;: &quot;§3.3 式 (3) 依每張影像的兩個 learned reliability weights 加權融合通道向量。Appendix C.2 確認 gating MLP 僅隨四類分類任務訓練，未提供獨立的讀數監督或另算的診斷統計。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/input / context&quot;,
+        &quot;relation&quot;: &quot;直接作用位置相符&quot;,
+        &quot;reason&quot;: &quot;§3.4 與 Algorithm 1 將初步評估、兩項相似度及 saliency map 提供給 frozen VLM，直接改變第二階段的 context。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/re-prompt&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;OGR 在完成初步影像評估後再次呼叫 VLM，要求其參照補充證據重新評估。此操作可對照 mech.07，但其外部證據來源未通過正式讀數條件。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/abstain / refuse / defer&quot;,
+        &quot;relation&quot;: &quot;下游決策用途相近&quot;,
+        &quot;reason&quot;: &quot;§4.3 與 Appendix C.6 的 mock policy checker 依結構化描述作出接受或拒絕判定。這是影像審查結果，沒有依合格內部讀數觸發 VLM 拒答或轉交。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 9,
+        &quot;line_end&quot;: 9,
+        &quot;quote&quot;: &quot;arXiv:2611.10908v2 [cs.CV] 14 Nov 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 11,
+        &quot;line_end&quot;: 11,
+        &quot;quote&quot;: &quot;A Dual-Channel Authenticity and Reasoning Protocol for Photographic Assessment&quot;
+      },
+      {
+        &quot;line_start&quot;: 52,
+        &quot;line_end&quot;: 52,
+        &quot;quote&quot;: &quot;we build two applications, evaluated independently&quot;
+      },
+      {
+        &quot;line_start&quot;: 57,
+        &quot;line_end&quot;: 57,
+        &quot;quote&quot;: &quot;we train with InfoNCE contrastive learning over camera-camera positives and paired or unpaired camera-edit negatives&quot;
+      },
+      {
+        &quot;line_start&quot;: 70,
+        &quot;line_end&quot;: 70,
+        &quot;quote&quot;: &quot;We distinguish the token features used for classification from the global embeddings used for pairwise cosine scores.&quot;
+      },
+      {
+        &quot;line_start&quot;: 76,
+        &quot;line_end&quot;: 76,
+        &quot;quote&quot;: &quot;A two-layer gating MLP takes the concatenated channel vectors and produces two logits&quot;
+      },
+      {
+        &quot;line_start&quot;: 85,
+        &quot;line_end&quot;: 85,
+        &quot;quote&quot;: &quot;is trained with four-class cross-entropy&quot;
+      },
+      {
+        &quot;line_start&quot;: 93,
+        &quot;line_end&quot;: 93,
+        &quot;quote&quot;: &quot;These are learned feature similarities, not probabilities of authenticity or direct measurements of retained sensor information.&quot;
+      },
+      {
+        &quot;line_start&quot;: 100,
+        &quot;line_end&quot;: 100,
+        &quot;quote&quot;: &quot;Channel scores quantify evidence the VLM cannot directly compute&quot;
+      },
+      {
+        &quot;line_start&quot;: 101,
+        &quot;line_end&quot;: 101,
+        &quot;quote&quot;: &quot;the VLM receives its own Pass-1 output together with the channel scores and saliency map&quot;
+      },
+      {
+        &quot;line_start&quot;: 101,
+        &quot;line_end&quot;: 101,
+        &quot;quote&quot;: &quot;The VLM is not forced to agree with the scores; it performs independent reasoning and can confirm, refine, or override.&quot;
+      },
+      {
+        &quot;line_start&quot;: 108,
+        &quot;line_end&quot;: 108,
+        &quot;quote&quot;: &quot;Generate: VLM outputs initial assessment: change type, description, bounding box&quot;
+      },
+      {
+        &quot;line_start&quot;: 135,
+        &quot;line_end&quot;: 135,
+        &quot;quote&quot;: &quot;the method and baseline rows share the test population but not the exact downstream training population or adaptation budget.&quot;
+      },
+      {
+        &quot;line_start&quot;: 141,
+        &quot;line_end&quot;: 141,
+        &quot;quote&quot;: &quot;Cross-attention with fixed equal channel weights reaches .983 / .908, slightly above the reliability-gated model (.982 / .906).&quot;
+      },
+      {
+        &quot;line_start&quot;: 408,
+        &quot;line_end&quot;: 408,
+        &quot;quote&quot;: &quot;These are descriptive diagnostics, not calibrated uncertainty or causal feature attributions.&quot;
+      },
+      {
+        &quot;line_start&quot;: 413,
+        &quot;line_end&quot;: 413,
+        &quot;quote&quot;: &quot;These scores are raw cosine similarities computed from the pretrained encoders alone, with no fusion module or learned weights involved&quot;
+      },
+      {
+        &quot;line_start&quot;: 418,
+        &quot;line_end&quot;: 418,
+        &quot;quote&quot;: &quot;We evaluate 400 query-reference pairs: 102 benign camera-derived augmentations, 100 retouched pairs, and 198 tampered pairs.&quot;
+      },
+      {
+        &quot;line_start&quot;: 418,
+        &quot;line_end&quot;: 418,
+        &quot;quote&quot;: &quot;the baseline receives the image pair without forensic feedback&quot;
+      },
+      {
+        &quot;line_start&quot;: 419,
+        &quot;line_end&quot;: 419,
+        &quot;quote&quot;: &quot;Baseline versus +OGR on 400 pairs. All values are percentages.&quot;
+      },
+      {
+        &quot;line_start&quot;: 515,
+        &quot;line_end&quot;: 515,
+        &quot;quote&quot;: &quot;OGR improves ChgType, object Recall and Hit, and localization proxy IoU for all four models&quot;
+      },
+      {
+        &quot;line_start&quot;: 515,
+        &quot;line_end&quot;: 515,
+        &quot;quote&quot;: &quot;GPT-4o and Gemini 2.5 Pro show smaller gains (+5.4 and +4.7 points)&quot;
+      },
+      {
+        &quot;line_start&quot;: 516,
+        &quot;line_end&quot;: 516,
+        &quot;quote&quot;: &quot;We pass the structured VLM evidence to the same rule-based checker in both conditions.&quot;
+      },
+      {
+        &quot;line_start&quot;: 516,
+        &quot;line_end&quot;: 516,
+        &quot;quote&quot;: &quot;For GPT-4o-mini, rejection recall increases from 51.4% to 71.4%, while precision decreases from 94.7% to 83.3%&quot;
+      },
+      {
+        &quot;line_start&quot;: 1175,
+        &quot;line_end&quot;: 1175,
+        &quot;quote&quot;: &quot;We use frozen SigLIP2 [14] (ViT-base) to extract 768-d global semantic embeddings.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1243,
+        &quot;line_end&quot;: 1243,
+        &quot;quote&quot;: &quot;With both encoders frozen, we train only the fusion module&quot;
+      },
+      {
+        &quot;line_start&quot;: 1287,
+        &quot;line_end&quot;: 1287,
+        &quot;quote&quot;: &quot;Q2 compares global query/reference embeddings for cosine scores and semantic patch tokens for saliency; these signals guide the frozen VLM.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1327,
+        &quot;line_end&quot;: 1327,
+        &quot;quote&quot;: &quot;We measure three-class accuracy over tampered, retouched, and augmented.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1649,
+        &quot;line_end&quot;: 1649,
+        &quot;quote&quot;: &quot;The full model attains 46.25% accuracy, compared with 44.50% for semantic-only.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1696,
+        &quot;line_end&quot;: 1696,
+        &quot;quote&quot;: &quot;Table 12 reports higher agreement with mask-derived human boxes for OGR on the selected 50-pair subset (IoU .500 to .597).&quot;
+      },
+      {
+        &quot;line_start&quot;: 1766,
+        &quot;line_end&quot;: 1766,
+        &quot;quote&quot;: &quot;Each ablation retains OGR while removing the semantic score, camera score, or saliency heatmap.&quot;
+      },
+      {
+        &quot;line_start&quot;: 2003,
+        &quot;line_end&quot;: 2003,
+        &quot;quote&quot;: &quot;Removing either alignment score lowers mean ChgType accuracy for every model.&quot;
+      },
+      {
+        &quot;line_start&quot;: 2003,
+        &quot;line_end&quot;: 2003,
+        &quot;quote&quot;: &quot;Full OGR is not uniformly best across all ablations, and the differences vary by model and metric.&quot;
+      },
+      {
+        &quot;line_start&quot;: 2027,
+        &quot;line_end&quot;: 2027,
+        &quot;quote&quot;: &quot;Aggregate improvements on the 400-pair evaluation do not establish their prevalence in deployment or the frequency of hallucination&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文一致，書目所載首次公開年為 2026，首頁確認所讀版本為 2026 年 11 月 14 日的 arXiv v2，符合年份門檻。所附原文未提供正式出版資訊。2CAP 有兩項獨立評測的應用。Q1 的四類分類使用 cross-attention 與依任務 loss 訓練的 gating MLP，輸入為 pooling 後的通道表徵，缺少獨立的 interpretability readout，依 G07 屬 criterion-4。Q2 的 OGR 確實改變 frozen VLM 的輸入與最終評估結果，但回饋來自另行建構的 camera encoder 與現成 SigLIP2，兩者均在受控 VLM 外部產生影像證據，依 G05、U04 屬 criterion-1。Pass 1 已產出完整的修改類型、描述及 bounding box，Pass 2 重新評估這份答案，未見對中間推理過程的獨立評讀，亦未以座標驅動後續取圖，故不符合 G08 的 read.12 或 read.09。下游 policy checker 使用固定規則處理已生成的描述，也未增加合格讀數。依排除原因優先順序記 criterion-1。雙通道證據、OGR 介入流程、比較實驗及負結果具體可重用，依現行候選規則列為 candidate。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2611.10908v2&quot;,
+    &quot;source_sha256&quot;: &quot;83c3f2d2ad236b27d2bc771edd31d05ca7936b4d9eec52a975e52b658f934526&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2611.10908v2&quot;,
+    &quot;research_purpose&quot;: &quot;研究如何區分相機拍攝、GenAI 修圖、局部竄改及完全合成影像，並評估相機與語義證據能否改善 frozen VLM 對影像修改類型、物件及位置的判斷，以及結構化證據在模擬政策審查中的用途。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.10.html">查有 read.10 · 模型內部統計量 的正式 loop</a></p><p><a href="../class-read.12.html">查有 read.12 · 評讀模型推理或內部輸出 的正式 loop</a></p></main></html>

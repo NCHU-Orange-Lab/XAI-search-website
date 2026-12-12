@@ -2,8 +2,306 @@
   &quot;id&quot;: &quot;2611.12587&quot;,
   &quot;title&quot;: &quot;AgentOPSD: Turn-Level Credit Assignment via Recursive Belief Revision&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2611.12587&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2611.12587&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;AgentOPSD 將 self-teacher 與 student 的輸出機率差彙整為逐回合證據，透過遞迴 belief revision 分配 credit，以有界乘數調整 GRPO advantage，並在 ALFWorld 比較任務成功率及不同互動長度下的表現。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;由 student 取樣的各回合動作、互動歷史，以及從 SkillBank 以關鍵字配對取得的訓練期 skill context。&quot;,
+        &quot;output&quot;: &quot;同一動作在有無 skill context 下的逐 token 最終 log-probability 差，以及回合內加總的 evidence proxy。&quot;,
+        &quot;model&quot;: &quot;文字代理 Qwen2.5-3B-Instruct、Qwen2.5-7B-Instruct。self-teacher 與 student 共用 policy 參數。&quot;,
+        &quot;timing&quot;: &quot;訓練期間取得 on-policy trajectories 後重新評分，推論時不提供外部 skill。&quot;,
+        &quot;verified&quot;: &quot;arXiv:2611.12587v1 §2.2 式（4）至（7）（L321–364）、§3.1（L495–503）、附錄 A.1（L1268–1307）、附錄 B 演算法 1（L1415–1433）及附錄 H（L1713–1720）。作者推導在指定假設下，該機率差可近似 Bayes factor，並將它用於後續 credit assignment。&quot;,
+        &quot;missing&quot;: &quot;依 G04，最終輸出 log-probability 差不具合格讀數資格。整體 skill 條件的比較也未提供個別輸入元素的歸因或中間層表徵差。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;每組 trajectories 的終點成功比例、逐回合 evidence proxy、先前回合累積證據，以及 sequence-level advantage 的正負號。&quot;,
+        &quot;output&quot;: &quot;逐回合 belief state、相鄰回合的 belief revision，以及依終點結果定向的 credit。&quot;,
+        &quot;model&quot;: &quot;AgentOPSD 的固定遞迴計算，作用於 Qwen2.5 代理的 rollout 訓練訊號，沒有額外 learned critic。&quot;,
+        &quot;timing&quot;: &quot;完成 rollout 並取得 verifier 終點獎勵後，依回合順序回溯計算各回合貢獻，再進行 policy 更新。&quot;,
+        &quot;verified&quot;: &quot;arXiv:2611.12587v1 §2.3 式（8）至（10）（L365–436）、圖 2（L268–274）、附錄 B 演算法 1（L1420–1436）及表 3（L1543–1549）。主設定以群組成功比例初始化，證據衰減係數 γ=0.95。§3.3、表 2 的 Qwen2.5-7B 完整方法成功率為 89.1%，改用局部 gap 為 82.8%，移除終點方向為 80.5%，移除經驗初始成功率為 78.9%。&quot;,
+        &quot;missing&quot;: &quot;遞迴狀態完全來自輸出機率差及終點統計，缺合格內部讀數。原文將 belief state 定位為相對支持程度，未驗證它是校準後的成功機率。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;逐回合定向 credit、同一 trajectory 內的 credit 平均值及標準差，以及 GRPO 原始 sequence-level advantage。&quot;,
+        &quot;output&quot;: &quot;以有界正乘數重加權的逐回合 advantage，分配給該回合所有 response tokens，進入 clipped GRPO objective 更新 policy。&quot;,
+        &quot;model&quot;: &quot;Qwen2.5-3B-Instruct 與 Qwen2.5-7B-Instruct 的 RL 訓練目標，直接作用於 reward / preference signal。&quot;,
+        &quot;timing&quot;: &quot;每次訓練迭代完成回合評分後、policy-gradient update 之前。&quot;,
+        &quot;verified&quot;: &quot;arXiv:2611.12587v1 §2.4 式（11）至（12）（L437–484）、附錄 A.2（L1308–1341）、演算法 1（L1435–1443）、附錄 F 表 3–4（L1516–1562）。兩種模型共用 λ=0.5、b=0.2、γ=0.95、群組大小 8，訓練 150 步。作者證明乘數保留 advantage 正負號，並明示 self-teacher 訊號只透過重加權 advantage 進入目標，未另加 distillation loss。&quot;,
+        &quot;missing&quot;: &quot;介入、參數更新與下游任務效果均有原文證據。缺少合格 interpretability readout 作為重加權決策的來源。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;ALFWorld 六類家務任務、各方法訓練後的文字代理及環境回傳的任務完成結果。&quot;,
+        &quot;output&quot;: &quot;各類任務成功率、依樣本數加權的整體成功率，以及任務成功率對成功 episodes 平均回合數的 OLS slope。&quot;,
+        &quot;model&quot;: &quot;Qwen2.5-3B-Instruct、Qwen2.5-7B-Instruct。對照涵蓋 Vanilla、Skill-Prompt*、OPSD、GRPO、Skill-GRPO、Skill-GRPO*、GRPO+OPSD 及 StepOPSD。&quot;,
+        &quot;timing&quot;: &quot;訓練期間追蹤 validation 表現，並比較訓練後的各方法。AgentOPSD 評測時不使用外部 skill，星號基線保留 skill。&quot;,
+        &quot;verified&quot;: &quot;arXiv:2611.12587v1 §3.1–3.2、表 1（L485–585）、圖 1（L93–138）及附錄 C–E（L1447–1515）。六類任務為 Pick、Look、Clean、Heat、Cool、Pick2。3B 的整體成功率依序為 AgentOPSD 84.4%、GRPO 75.0%、GRPO+OPSD 81.2%、StepOPSD 73.4%。7B 分別為 89.1%、81.2%、80.4%、88.4%，另有 Skill-GRPO* 88.3%。7B 的 OLS slope 為 AgentOPSD 每增加一回合下降 0.54 個百分點，GRPO 下降 2.91 個百分點。首頁 L44–47 明示這些 ALFWorld 結果沿用較早的技術報告。&quot;,
+        &quot;missing&quot;: &quot;主要結果支持任務改善，但未驗證合格內部讀數的作用。§6 將評測範圍限定為 ALFWorld 與同一模型家族的兩個 checkpoints。圖 3–5 擷取文字另有 Search-QA、WebShop、Qwen3-1.7B 及 SABRE 標籤，與正文、圖說和附錄 C 的範圍不一致，未據此認定其他主實驗或獨立結果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Qwen2.5-7B 的完整 AgentOPSD 設定，以及分別改變 credit 粒度、遞迴方式、結果方向及初始 prior 的四項設定。&quot;,
+        &quot;output&quot;: &quot;各項設計變動後的 ALFWorld 成功率，用以比對各元件的作用。&quot;,
+        &quot;model&quot;: &quot;Qwen2.5-7B-Instruct，另於 §3.4 對兩種 Qwen2.5 規模進行超參數敏感度分析。&quot;,
+        &quot;timing&quot;: &quot;訓練方法的控制消融與超參數比較，分別評估訓練後的任務成功率。&quot;,
+        &quot;verified&quot;: &quot;arXiv:2611.12587v1 §3.3–3.4（L591–682）、表 2（L686–699）、附錄 B（L1400–1406）。完整設定為 89.1%，逐 token 評分為 85.9%，以局部 gap 取代遞迴 revision 為 82.8%，只保留 revision 絕對值為 80.5%，移除經驗 prior 為 78.9%。表 2 明示每次只移除或替換一項機制，其餘設定不變。逐 token 版本明列為粒度消融。&quot;,
+        &quot;missing&quot;: &quot;四項消融均沿用最終輸出差或終點統計，未引入合格模型內部讀數。超參數比較也未提供其他合格讀數驅動的主要介入設定。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;主要方法及表 2 的四項消融均未使用合格模型內部讀數。belief state 是由最終輸出機率差及群組成功率另外計算的累積量。原文已交代其如何改變訓練目標並量測下游任務效果，尚缺合格 interpretability readout 驅動同一介入的實驗。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.11&quot;,
+        &quot;relation&quot;: &quot;用途相近，讀數來源不符&quot;,
+        &quot;reason&quot;: &quot;§2.3 的 belief state 表示軌跡成功的相對支持程度。其來源只有最終 token log-probability 差與群組成功率，未由中間層或其他合格內部訊號估計不確定性。作者也明示該量未經成功機率校準。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.04&quot;,
+        &quot;relation&quot;: &quot;對比形式相近，讀數來源不符&quot;,
+        &quot;reason&quot;: &quot;§2.2 比較相同參數在有無 skill context 兩種條件下的最終輸出機率，未比較兩種條件的內部激活或權重向量。依 G04 不歸入 read.04。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.01&quot;,
+        &quot;relation&quot;: &quot;不符合歸因定義&quot;,
+        &quot;reason&quot;: &quot;式（4）至（6）改變整體 skill 條件，分數落在生成動作的 token 及回合，未對個別輸入元素的貢獻打分。依 T29 不構成輸入擾動歸因。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/becomes objective&quot;,
+        &quot;relation&quot;: &quot;決策操作相符&quot;,
+        &quot;reason&quot;: &quot;式（10）至（12）將逐回合 belief revision 轉成經標準化、限制範圍的乘數，所得 advantage 直接進入 policy optimization objective。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/reward / preference signal&quot;,
+        &quot;relation&quot;: &quot;寫入位置相符&quot;,
+        &quot;reason&quot;: &quot;§2.4 與演算法 1 直接改變 on-policy rollout 的逐回合 advantage，各 token 繼承所屬回合的值。依 B19，作用位置對應 RL 的 reward / preference signal。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/scale / mask / reweight&quot;,
+        &quot;relation&quot;: &quot;介入操作相符&quot;,
+        &quot;reason&quot;: &quot;式（11）以有界正乘數調整原始 sequence-level advantage 的大小並保留正負號，未排除整筆訓練樣本。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;AgentOPSD: Turn-Level Credit Assignment via Recursive Belief Revision&quot;
+      },
+      {
+        &quot;line_start&quot;: 90,
+        &quot;line_end&quot;: 90,
+        &quot;quote&quot;: &quot;arXiv:2611.12587v1  [cs.CL]  9 Nov 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 45,
+        &quot;line_end&quot;: 45,
+        &quot;quote&quot;: &quot;of our earlier technical report (arXiv:2608.05987v1).&quot;
+      },
+      {
+        &quot;line_start&quot;: 46,
+        &quot;line_end&quot;: 46,
+        &quot;quote&quot;: &quot;The ALFWorld results reported here are reproduced from that&quot;
+      },
+      {
+        &quot;line_start&quot;: 325,
+        &quot;line_end&quot;: 325,
+        &quot;quote&quot;: &quot;The two share the parameters θ and&quot;
+      },
+      {
+        &quot;line_start&quot;: 332,
+        &quot;line_end&quot;: 332,
+        &quot;quote&quot;: &quot;told apart only by the token context they receive:&quot;
+      },
+      {
+        &quot;line_start&quot;: 344,
+        &quot;line_end&quot;: 344,
+        &quot;quote&quot;: &quot;δk,t = log πθ(yk,t | h+ k,t)−log πθ(yk,t | hk,t). (5)&quot;
+      },
+      {
+        &quot;line_start&quot;: 352,
+        &quot;line_end&quot;: 352,
+        &quot;quote&quot;: &quot;δk,t = log πθ(ak | sk, c+) πθ(ak | sk) . (6)&quot;
+      },
+      {
+        &quot;line_start&quot;: 374,
+        &quot;line_end&quot;: 374,
+        &quot;quote&quot;: &quot;ck = γ ck−1 + ek,&quot;
+      },
+      {
+        &quot;line_start&quot;: 383,
+        &quot;line_end&quot;: 383,
+        &quot;quote&quot;: &quot;tories in a group of size G, namely ¯R = S/G,&quot;
+      },
+      {
+        &quot;line_start&quot;: 399,
+        &quot;line_end&quot;: 399,
+        &quot;quote&quot;: &quot;rather than as a calibrated probability of success.&quot;
+      },
+      {
+        &quot;line_start&quot;: 403,
+        &quot;line_end&quot;: 403,
+        &quot;quote&quot;: &quot;∆Bk = Bk − Bk−1 = σ(ℓk) − σ(ℓk−1),&quot;
+      },
+      {
+        &quot;line_start&quot;: 427,
+        &quot;line_end&quot;: 427,
+        &quot;quote&quot;: &quot;qk = sign(Aseq) ∆Bk. (10)&quot;
+      },
+      {
+        &quot;line_start&quot;: 464,
+        &quot;line_end&quot;: 464,
+        &quot;quote&quot;: &quot;Every token t inherits the advantage of its own&quot;
+      },
+      {
+        &quot;line_start&quot;: 500,
+        &quot;line_end&quot;: 500,
+        &quot;quote&quot;: &quot;training alone, and no external skill is consulted at&quot;
+      },
+      {
+        &quot;line_start&quot;: 513,
+        &quot;line_end&quot;: 513,
+        &quot;quote&quot;: &quot;Table 1: Results on ALFWorld. We report success rates (%) for each of the six task categories along with their&quot;
+      },
+      {
+        &quot;line_start&quot;: 514,
+        &quot;line_end&quot;: 514,
+        &quot;quote&quot;: &quot;sample-weighted average.&quot;
+      },
+      {
+        &quot;line_start&quot;: 523,
+        &quot;line_end&quot;: 523,
+        &quot;quote&quot;: &quot;GRPO 91.2 62.5 96.2 61.9 65.0 47.4 75.0&quot;
+      },
+      {
+        &quot;line_start&quot;: 526,
+        &quot;line_end&quot;: 526,
+        &quot;quote&quot;: &quot;GRPO+OPSD 100 82.4 85.7 75.0 70.0 60.0 81.2&quot;
+      },
+      {
+        &quot;line_start&quot;: 527,
+        &quot;line_end&quot;: 527,
+        &quot;quote&quot;: &quot;StepOPSD 82.4 66.7 82.6 52.2 73.7 75.0 73.4&quot;
+      },
+      {
+        &quot;line_start&quot;: 528,
+        &quot;line_end&quot;: 528,
+        &quot;quote&quot;: &quot;AgentOPSD 100 68.8 86.4 66.7 84.6 73.7 84.4&quot;
+      },
+      {
+        &quot;line_start&quot;: 533,
+        &quot;line_end&quot;: 533,
+        &quot;quote&quot;: &quot;GRPO 91.2 87.5 96.2 81.0 65.0 57.9 81.2&quot;
+      },
+      {
+        &quot;line_start&quot;: 535,
+        &quot;line_end&quot;: 535,
+        &quot;quote&quot;: &quot;Skill-GRPO* 100 83.3 96.4 83.3 75.0 78.9 88.3&quot;
+      },
+      {
+        &quot;line_start&quot;: 536,
+        &quot;line_end&quot;: 536,
+        &quot;quote&quot;: &quot;GRPO+OPSD 91.4 61.5 100 87.5 76.5 52.2 80.4&quot;
+      },
+      {
+        &quot;line_start&quot;: 537,
+        &quot;line_end&quot;: 537,
+        &quot;quote&quot;: &quot;StepOPSD 98.1 75.0 100 90.5 80.0 63.2 88.4&quot;
+      },
+      {
+        &quot;line_start&quot;: 538,
+        &quot;line_end&quot;: 538,
+        &quot;quote&quot;: &quot;AgentOPSD 91.2 87.5 100 90.5 75.0 84.2 89.1&quot;
+      },
+      {
+        &quot;line_start&quot;: 581,
+        &quot;line_end&quot;: 581,
+        &quot;quote&quot;: &quot;turns alike, sheds −2.91 points per turn, whereas&quot;
+      },
+      {
+        &quot;line_start&quot;: 585,
+        &quot;line_end&quot;: 585,
+        &quot;quote&quot;: &quot;AgentOPSD stays markedly flatter at −0.54.&quot;
+      },
+      {
+        &quot;line_start&quot;: 690,
+        &quot;line_end&quot;: 690,
+        &quot;quote&quot;: &quot;Turn-level granularity of credit score tokens individually rather than turns 85.9&quot;
+      },
+      {
+        &quot;line_start&quot;: 691,
+        &quot;line_end&quot;: 691,
+        &quot;quote&quot;: &quot;Recursive revision of the belief state (8) use the raw local gap ek in place of ∆Bk 82.8&quot;
+      },
+      {
+        &quot;line_start&quot;: 619,
+        &quot;line_end&quot;: 619,
+        &quot;quote&quot;: &quot;80.5. A magnitude reveals that the belief state has&quot;
+      },
+      {
+        &quot;line_start&quot;: 695,
+        &quot;line_end&quot;: 695,
+        &quot;quote&quot;: &quot;Anchor at the state prior B0 initialize without the empirical rate 78.9&quot;
+      },
+      {
+        &quot;line_start&quot;: 696,
+        &quot;line_end&quot;: 696,
+        &quot;quote&quot;: &quot;Table 2: Component-wise ablation of AgentOPSD on ALFWorld with Qwen2.5-7B; values denote success rate&quot;
+      },
+      {
+        &quot;line_start&quot;: 1019,
+        &quot;line_end&quot;: 1019,
+        &quot;quote&quot;: &quot;based embodied benchmark, ALFWorld, and to&quot;
+      },
+      {
+        &quot;line_start&quot;: 1406,
+        &quot;line_end&quot;: 1406,
+        &quot;quote&quot;: &quot;in Table 2 as the granularity ablation.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1432,
+        &quot;line_end&quot;: 1432,
+        &quot;quote&quot;: &quot;13: ek ← P t sg[log πθ(yk,t | s+ k ) − log πθ(yk,t | sk)]&quot;
+      },
+      {
+        &quot;line_start&quot;: 1437,
+        &quot;line_end&quot;: 1437,
+        &quot;quote&quot;: &quot;18: wk ← clip(1 + b zk, 1 − b, 1 + b) ▷ clip into a bounded multiplier&quot;
+      },
+      {
+        &quot;line_start&quot;: 1441,
+        &quot;line_end&quot;: 1441,
+        &quot;quote&quot;: &quot;22: optimize θ on the clipped GRPO objective LAgentOPSD(θ) using { eA} ▷ perform the&quot;
+      },
+      {
+        &quot;line_start&quot;: 1549,
+        &quot;line_end&quot;: 1549,
+        &quot;quote&quot;: &quot;AgentOPSD 10−6 8 0.2/0.24 0.01 0.5 0.2 0.95 KM&quot;
+      },
+      {
+        &quot;line_start&quot;: 1717,
+        &quot;line_end&quot;: 1717,
+        &quot;quote&quot;: &quot;during training and is left empty at inference. All&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致，arXiv:2611.12587v1 首次公開於 2026-11-09，符合年份門檻。首頁註明本文改寫自較早的技術報告 arXiv:2608.05987v1，ALFWorld 結果沿用該報告，未確認正式出版資訊。§2.2 式（4）至（6）及附錄 B 演算法 1 顯示，AgentOPSD 的 self-teacher 與 student 共用參數，僅改變 skill context，對相同動作計算最終 token log-probability 差。§2.3–2.4 再以群組成功率初始化 belief state，遞迴累積上述差值，依 belief revision 重加權 GRPO advantage。依 G04，配對最終 log-probability 差與軌跡終點統計不構成合格 interpretability readout。遞迴轉換未引入模型內部表徵，也沒有對個別輸入元素進行歸因。表 1 已驗證兩種模型規模的任務改善，表 2 已驗證多項設計差異，但各設定均缺合格讀數。逐回合 credit assignment、advantage 重加權及對照評測具重用價值，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2611.12587v1&quot;,
+    &quot;source_sha256&quot;: &quot;e021dcccf61a199c3098e535b73222e2dcc77c384cc2937cd5a7251c021a5114&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2611.12587v1&quot;,
+    &quot;research_purpose&quot;: &quot;改善長時間、多回合文字代理在稀疏終點獎勵下的 credit assignment，使訓練能區分對任務成功有不同貢獻的回合，並檢驗回合彙整、歷史證據、結果方向及初始成功率對任務表現的影響。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

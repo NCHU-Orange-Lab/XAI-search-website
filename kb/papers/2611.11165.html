@@ -2,8 +2,346 @@
   &quot;id&quot;: &quot;2611.11165&quot;,
   &quot;title&quot;: &quot;The Race Is Decided Early! A Kernel Law Predicts Lock-In in Majority-Vote Test-Time RL&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2611.11165&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2611.11165&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;以答案 logits 對 LoRA 參數的 Jacobian 建立 empirical kernel，利用 frozen-kernel chain、closed form 與 scope check 預測 lock-in，另提供 kernel 校準 learning rate、篩選訓練 run、設定訓練步數上限及分析跨題參數耦合的方法。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;各題十個答案字母的初始 logits、對 LoRA 參數的 Jacobian，以及 optimizer、group size 與 baseline 設定。&quot;,
+        &quot;output&quot;: &quot;SGD 的 K = JJ⊤、AdamW 的 K = JDJ⊤、前兩名答案差距的 kernel scale κ，以及反映其他答案影響的 spillover weights。共享參數設定另建立跨題 kernel blocks。&quot;,
+        &quot;model&quot;: &quot;Qwen2.5-1.5B-Instruct、Llama-3.2-1B-Instruct、Qwen2.5-7B-Instruct。所有 attention 與 MLP projections 使用 rank 32 LoRA。&quot;,
+        &quot;timing&quot;: &quot;訓練前逐題、逐 seed 計算。AdamW 的 kernel 另依 group size 重算。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2、§5.1、§6.1、附錄 F.2–F.3（L295–315、L389–423、L559–589、L2857–2888）。每個單題 kernel 由十次 backward passes 取得。附錄 F.2（L2867–2870）在 Qwen2.5-1.5B 的 float32 設定中，η 為 0.003、0.01、0.03、0.1、0.3 時，單步 logit 變化相對 kernel 預測的中位相對誤差依序為 0.066、0.010、0.0028、0.0049、0.016。bfloat16 對應為 120、37、14、6.6、2.1。&quot;,
+        &quot;missing&quot;: &quot;已驗證 kernel 對單步更新的近似程度。尚缺利用該讀數控制模型後的獨立任務效果比較。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;訓練前取得的 kernel、初始 logits、learning rate、group size 與 majority-vote 更新規則。&quot;,
+        &quot;output&quot;: &quot;Frozen-kernel chain 的 Pmc，以 Monte Carlo 模擬估計初始領先答案未能勝出的機率。可另取得各答案的勝出頻率及預測決定步數。&quot;,
+        &quot;model&quot;: &quot;三個文字模型各自的 LoRA 單題訓練，涵蓋 SGD、AdamW 與 standard-deviation baseline。&quot;,
+        &quot;timing&quot;: &quot;每個模型及設定開始訓練前固定預測。每個 run 使用 2,000 個 Monte Carlo 樣本。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §6.2、表 1、附錄 F.5、表 13–14（L590–609、L668–688、L2906–2949、L2973–2993）。以初始領先答案勝出為事件，Brier score 越低越好。相較依初始 logit gap、最大機率的對數及 entropy 建立的 two-fold cross-fitted logistic regression，Qwen-1.5B unseen 的 2,002 個評估 run 為 0.149，差值 −0.075。Llama-1B unseen 的 917 個為 0.143，差值 −0.084。Qwen-7B 的 418 個為 0.117，差值 −0.066。AdamW β1 = 0.9 的 600 個為 0.159，差值 −0.057。SGD standard-deviation baseline 的 602 個為 0.129，差值 −0.075。表 13 中三個模型的 Pmc calibration slope 等效性均未確立。&quot;,
+        &quot;missing&quot;: &quot;預測誤差改善已獲量化，未驗證依 Pmc 改變訓練策略後的任務結果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;各模型與 optimizer 在所有題目及 seed 上的 kernel scale κ，以及預設 G = 8、目標 effective step 中位數 0.1。&quot;,
+        &quot;output&quot;: &quot;設定共用 learning rate，使 η = lr κ 的中位數達到目標。部分 unseen 設定再採用三倍或三分之一的參考 learning rate。共享 AdamW 設定使用共享 kernel 的對角 blocks。&quot;,
+        &quot;model&quot;: &quot;三個語言模型的 LoRA 參數及 optimizer，作用於實際 majority-vote TTRL 更新。&quot;,
+        &quot;timing&quot;: &quot;各模型及 optimizer 在訓練前校準，之後依設定執行參數更新。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §6.1、附錄 F.2、F.4、表 14（L578–589、L2860–2866、L2889–2905、L2981–2993）。Qwen2.5-1.5B 的 SGD 參考 learning rate 為 3.52 × 10−5，Qwen2.5-7B 的設定為 1.475 × 10−5。表 14 中 Qwen-1.5B 三倍 learning rate 的 383 個評估 run，chain Brier score 為 0.143，三分之一 learning rate 的 316 個為 0.154。Llama-1B 三分之一 learning rate 的 339 個為 0.145。這些數字衡量預測誤差。&quot;,
+        &quot;missing&quot;: &quot;已確認 kernel 數值決定實際 learning rate。缺少 kernel 校準與未校準或替代校準策略的任務效果比較，無法從不同 learning rate 下的預測誤差推得校準造成的模型改善。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;候選題目與 seed 組合的 η、Pmc 預測的初始領先答案落敗機率，以及部分設定使用的答案正誤標籤。&quot;,
+        &quot;output&quot;: &quot;決定哪些 unseen 設定的單題訓練 run 實際執行。條件為 η ∈ [0.01, 1]，預測落敗機率介於 0.01 與 0.99。改變 G 的設定另納入初始第一名錯誤而第二名正確的題目。&quot;,
+        &quot;model&quot;: &quot;MMLU-Pro 的 Qwen2.5-1.5B-Instruct 與 Llama-3.2-1B-Instruct 單題 LoRA 訓練。&quot;,
+        &quot;timing&quot;: &quot;訓練前決定執行的實驗。獨立於附錄 F.5 將 η 限於 [0.01, 0.3] 的結果評估篩選。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 附錄 F.1、F.4–F.5、G.1（L2843–2852、L2890–2897、L2938–2947、L2973–2980）。每個模型先取 500 題。Qwen2.5-1.5B 的參考與五個 unseen 設定共 4,765 個 run、131 萬個訓練步，Llama-3.2-1B 共 2,631 個 run。Qwen-1.5B 初始第一名錯誤而第二名正確的題目中，G = 4、8、16、32 時第二名實際勝出比例依序為 0.192、0.150、0.147、0.118，chain 預測為 0.185、0.153、0.132、0.111。&quot;,
+        &quot;missing&quot;: &quot;實際篩選用於建構實驗樣本。未比較依 kernel 預測挑題與隨機挑題、全量訓練等策略的模型效果。額外依答案真值納入的分支亦不符合 G10 的獨立控制條件。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;各單題 run 由 frozen-kernel chain 預測的平均決定步數，以及訓練中最終答案分布的最大機率。&quot;,
+        &quot;output&quot;: &quot;將單題訓練上限設為預測平均決定步數的三倍，至少 50 步。任一字母機率先達 0.95 時停止。達上限仍未決定時，採當下最可能的字母計分。&quot;,
+        &quot;model&quot;: &quot;三個語言模型的單題 LoRA 訓練程序及其最終答案。&quot;,
+        &quot;timing&quot;: &quot;訓練前逐 run 設定上限，訓練期間逐步檢查停止條件。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 附錄 F.2、F.5、G.7、表 19（L2861–2866、L2932–2934、L3105–3112、L3128–3138）。實際決定步數與 chain 預測決定步數的比值分別為 Llama-1B 0.49、AdamW β1 = 0 0.60、Qwen-1.5B 0.65、SGD standard-deviation baseline 0.67、Qwen-7B 0.91。實際訓練通常比 frozen-kernel chain 預期更早決定答案。&quot;,
+        &quot;missing&quot;: &quot;原文未報觸及預測上限的 run 比例，也未量化該上限相較固定上限或無上限造成的答案變化、正確率或節省步數。表 19 比較實際與預測時間，無法辨識上限本身的介入效果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;初始 logits、kernel、effective step、group size，以及將兩個領先答案維持同分的 tied path。&quot;,
+        &quot;output&quot;: &quot;以 spillover 修正預測分界的 closed form Plin，並以 scope check 判斷是否改用 frozen-kernel chain。&quot;,
+        &quot;model&quot;: &quot;三個語言模型的 lock-in 分析工具，另以 scalar law Ptwo 為對照。&quot;,
+        &quot;timing&quot;: &quot;所需讀數可在訓練前取得。§6.3 說明 Plin 的程式於比較前固定，其實際預測並未在訓練前完成。附錄 F.6 說明 scope check 與積分程序。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5.4–5.5、§6.3–6.5、圖 3、表 2、附錄 F.6、G.3–G.4、表 16–17（L477–556、L610–620、L663–757、L2950–2967、L3039–3080）。表 2 中通過 scope check 的 Qwen-1.5B、Qwen-7B、Llama-1B、Qwen-1.5B optimizer 組，chain／Plin／scalar 的 Brier score 依序為 0.1443／0.1462／0.2434、0.1160／0.1177／0.1723、0.1388／0.1408／0.2687、0.1337／0.1357／0.2181。Plin 減 chain 的差值之 95% 區間均包含零。表 16 中 Qwen-1.5B 被標記且有至少三個接近選項的 153 個 run，Plin 比 chain 的 Brier score 高 0.33，95% 區間為 [0.19, 0.48]，第三個選項勝出的預測與觀察比例分別為 0.60、0.61。表 17 的 cubic offset 修正未改善實際結果的 Brier score。&quot;,
+        &quot;missing&quot;: &quot;scope check 的決策改變預測工具的使用方式，未改變受測模型的訓練或答案。依 G02 保留為分析元件。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;同一題組各成員的初始 logits、題內 kernel blocks 與跨題 kernel blocks。&quot;,
+        &quot;output&quot;: &quot;Coupled frozen-kernel chain 與加入跨題平均 spillover 的 shared closed form，預測共享 LoRA 參數時各題的 lock-in 機率。&quot;,
+        &quot;model&quot;: &quot;Qwen2.5-1.5B-Instruct 的共享參數題組，涵蓋 2、4、16、64 題及 SGD、AdamW 設定。&quot;,
+        &quot;timing&quot;: &quot;訓練前建立 coupled chain 預測，於共享參數訓練後比對實際結果。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §6.6、表 1、附錄 F.3–F.4、G.6、表 18（L684–688、L758–800、L2882–2888、L2902–2905、L3091–3104、L3117–3127）。表 1 中共享 16 與 64 題的 SGD 設定共 1,392 個評估成員，coupled chain 的 Brier score 為 0.083，相對 isolated chain 差值 −0.086。共享 64 題的 AdamW 設定共 896 個成員，分別為 0.086、−0.104。附錄 G.6 的 64 題 SGD 重訓中，初始領先答案實際勝出比例為 0.682，coupled chain 預測為 0.667，獨立訓練則為 0.834，isolated chain 預測為 0.827。表 18 的 719 個適用成員中，shared Plin 的 Brier score 為 0.0884，coupled chain 為 0.0805，isolated chain 為 0.1498，isolated law 為 0.1500。&quot;,
+        &quot;missing&quot;: &quot;共享參數確實改變答案勝出比例，但題組大小與共享方式是實驗設定。未見依 kernel 耦合讀數選擇題組、調整跨題更新或決定是否共享參數的控制實驗。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;相同題目與 seed 的配對訓練結果、不同 optimizer 與 baseline，以及訓練軌跡中的 logit gap 變化。&quot;,
+        &quot;output&quot;: &quot;Momentum 與 baseline 對領先答案勝率的實際影響，及 frozen-kernel 預測的失準程度。&quot;,
+        &quot;model&quot;: &quot;Qwen2.5-1.5B-Instruct 的 AdamW 與 SGD 訓練，以及其他模型的 kernel drift 評測。&quot;,
+        &quot;timing&quot;: &quot;訓練完成後分析配對結果與已儲存軌跡。加入 momentum 的額外 chain 在觀察結果後建立。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 附錄 G.5、G.7、表 19（L3081–3090、L3105–3112、L3128–3138）。1,500 組配對 run 中，加入 momentum 使初始領先答案勝出比例降低 0.023，區間為 [0.009, 0.035]，原 frozen-kernel 模型預測無變化。事後加入 momentum 的 chain 預測變化為 0.006。改用 standard-deviation baseline 後，勝出比例降低 0.008，區間為 [−0.003, 0.019]，預測降低 0.013。&quot;,
+        &quot;missing&quot;: &quot;配對比較驗證 optimizer 選項與預測模型的限制。原文未依 kernel 讀數選擇 momentum 或 baseline，亦未據訓練中的 kernel drift 回寫後續更新策略。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;已確認內部讀數及部分讀數驅動的訓練決定。欠缺同一設定下比較有無 kernel 校準、依預測選取訓練項目或設定步數上限後，實際答案品質、行為控制或訓練效率的量化結果。現有 Brier score、calibration slope 與勝出頻率比較主要驗證預測模型。依預測分配 exploration 或標籤仍為未驗證構想。&quot;,
+    &quot;missing&quot;: [
+      &quot;E&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;讀數元件相符&quot;,
+        &quot;reason&quot;: &quot;§3.2、附錄 F.3 由各答案 logit 對 LoRA 參數的 Jacobian 計算 Gram matrix、kernel scale 及跨題耦合統計。實際使用的是梯度向量間的內積與其衍生統計，未對個別參數進行重要度排序或歸因。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.11&quot;,
+        &quot;relation&quot;: &quot;用途相近&quot;,
+        &quot;reason&quot;: &quot;Pmc 與 Plin 估計初始領先答案在後續訓練中落敗的機率，可供判讀訓練結果的不確定性。預測目標是未來 lock-in 事件，與當次答案正確性的信心估計有所區別。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;部分操作相符&quot;,
+        &quot;reason&quot;: &quot;附錄 F.4 確認部分 unseen 設定依 effective step 及預測的領先答案落敗機率選取實際執行的訓練 run，另有依答案真值納入的例外。該選取用於安排預測驗證實驗。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/select / filter data&quot;,
+        &quot;relation&quot;: &quot;操作相近&quot;,
+        &quot;reason&quot;: &quot;部分單題訓練實驗按預測條件決定哪些題目與 seed 組合實際接受訓練。每個 run 各自訓練一題，未評估改變共同訓練資料組成後的模型表現。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/threshold gate&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;附錄 F.2 以 chain 預測的平均決定步數設定逐 run 的訓練上限，另以最終答案機率 0.95 為停止條件。僅前者涉及 kernel 預測。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/gradient update&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;附錄 F.2–F.4 確認在 kernel 校準的 learning rate 下，以 majority-vote policy gradient 更新 LoRA 參數。實驗未單獨驗證校準規則造成的控制效果。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1:conditional routing&quot;,
+        &quot;relation&quot;: &quot;分析工具內部操作相符&quot;,
+        &quot;reason&quot;: &quot;§6.4 依 tied path 是否維持前兩名領先，在 Plin 與 frozen-kernel chain 之間分流。此決定影響分析工具提供的預測，未據此改寫受測語言模型的答案。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/reward / preference signal&quot;,
+        &quot;relation&quot;: &quot;作用位置相近&quot;,
+        &quot;reason&quot;: &quot;§3.1 的 majority reward 直接參與訓練，但分數由抽樣答案的票數及是否符合多數答案決定。未見 kernel 讀數改寫該 reward 的實驗。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;The Race Is Decided Early!&quot;
+      },
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;A Kernel Law Predicts Lock-In in Majority-Vote Test-Time RL&quot;
+      },
+      {
+        &quot;line_start&quot;: 45,
+        &quot;line_end&quot;: 45,
+        &quot;quote&quot;: &quot;Preprint.&quot;
+      },
+      {
+        &quot;line_start&quot;: 89,
+        &quot;line_end&quot;: 89,
+        &quot;quote&quot;: &quot;arXiv:2611.11165v1  [cs.LG]  8 Nov 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 273,
+        &quot;line_end&quot;: 273,
+        &quot;quote&quot;: &quot;is 1 for the samples equal to L and 0 otherwise, and the&quot;
+      },
+      {
+        &quot;line_start&quot;: 311,
+        &quot;line_end&quot;: 311,
+        &quot;quote&quot;: &quot;κ = 1 2 e⊤Ke, η = lr κ. (3)&quot;
+      },
+      {
+        &quot;line_start&quot;: 498,
+        &quot;line_end&quot;: 498,
+        &quot;quote&quot;: &quot;Plin uses only the start logits, the kernel, the step and G.&quot;
+      },
+      {
+        &quot;line_start&quot;: 614,
+        &quot;line_end&quot;: 614,
+        &quot;quote&quot;: &quot;unlike those of the chain, were not computed before training.&quot;
+      },
+      {
+        &quot;line_start&quot;: 669,
+        &quot;line_end&quot;: 669,
+        &quot;quote&quot;: &quot;before training. Brier score for the event that the leader wins and&quot;
+      },
+      {
+        &quot;line_start&quot;: 670,
+        &quot;line_end&quot;: 670,
+        &quot;quote&quot;: &quot;its difference to a logistic model refitted on the outcomes, on the&quot;
+      },
+      {
+        &quot;line_start&quot;: 673,
+        &quot;line_end&quot;: 673,
+        &quot;quote&quot;: &quot;compare the coupled chain with the isolated chain on members of&quot;
+      },
+      {
+        &quot;line_start&quot;: 679,
+        &quot;line_end&quot;: 679,
+        &quot;quote&quot;: &quot;Qwen-1.5B, unseen 2,002 0.149 −0.075&quot;
+      },
+      {
+        &quot;line_start&quot;: 680,
+        &quot;line_end&quot;: 680,
+        &quot;quote&quot;: &quot;Llama-1B, unseen 917 0.143 −0.084&quot;
+      },
+      {
+        &quot;line_start&quot;: 681,
+        &quot;line_end&quot;: 681,
+        &quot;quote&quot;: &quot;Qwen-7B 418 0.117 −0.066&quot;
+      },
+      {
+        &quot;line_start&quot;: 684,
+        &quot;line_end&quot;: 684,
+        &quot;quote&quot;: &quot;shared, 16 and 64, SGD 1,392 0.083 −0.086&quot;
+      },
+      {
+        &quot;line_start&quot;: 685,
+        &quot;line_end&quot;: 685,
+        &quot;quote&quot;: &quot;shared, 64, AdamW 896 0.086 −0.104&quot;
+      },
+      {
+        &quot;line_start&quot;: 707,
+        &quot;line_end&quot;: 707,
+        &quot;quote&quot;: &quot;group runs slope chain Plin scalar&quot;
+      },
+      {
+        &quot;line_start&quot;: 708,
+        &quot;line_end&quot;: 708,
+        &quot;quote&quot;: &quot;Qwen-1.5B 2,256 1.07 .1443 .1462 .2434&quot;
+      },
+      {
+        &quot;line_start&quot;: 709,
+        &quot;line_end&quot;: 709,
+        &quot;quote&quot;: &quot;Qwen-7B 416 1.03 .1160 .1177 .1723&quot;
+      },
+      {
+        &quot;line_start&quot;: 710,
+        &quot;line_end&quot;: 710,
+        &quot;quote&quot;: &quot;Llama-1B 1,164 1.04 .1388 .1408 .2687&quot;
+      },
+      {
+        &quot;line_start&quot;: 711,
+        &quot;line_end&quot;: 711,
+        &quot;quote&quot;: &quot;Qwen-1.5B, opt. 1,674 1.06 .1337 .1357 .2181&quot;
+      },
+      {
+        &quot;line_start&quot;: 736,
+        &quot;line_end&quot;: 736,
+        &quot;quote&quot;: &quot;We therefore use Plin for the runs&quot;
+      },
+      {
+        &quot;line_start&quot;: 737,
+        &quot;line_end&quot;: 737,
+        &quot;quote&quot;: &quot;in scope and the chain for the flagged runs.&quot;
+      },
+      {
+        &quot;line_start&quot;: 834,
+        &quot;line_end&quot;: 834,
+        &quot;quote&quot;: &quot;still open, which could guide where to spend exploration or&quot;
+      },
+      {
+        &quot;line_start&quot;: 2858,
+        &quot;line_end&quot;: 2858,
+        &quot;quote&quot;: &quot;We use Qwen2.5-1.5B-Instruct, Llama-3.2-1B-Instruct and Qwen2.5-7B-Instruct&quot;
+      },
+      {
+        &quot;line_start&quot;: 2863,
+        &quot;line_end&quot;: 2863,
+        &quot;quote&quot;: &quot;A run stops at the first step at which a letter reaches the probability 0.95, or at a cap of three&quot;
+      },
+      {
+        &quot;line_start&quot;: 2864,
+        &quot;line_end&quot;: 2864,
+        &quot;quote&quot;: &quot;times the mean decision step that the chain predicts for the run, with a minimum of 50 steps.&quot;
+      },
+      {
+        &quot;line_start&quot;: 2872,
+        &quot;line_end&quot;: 2872,
+        &quot;quote&quot;: &quot;For every question and seed we computed the exact Jacobian J of the ten letter logits with respect to the LoRA parameters&quot;
+      },
+      {
+        &quot;line_start&quot;: 2873,
+        &quot;line_end&quot;: 2873,
+        &quot;quote&quot;: &quot;at the start, with ten backward passes, and the kernel K = J J ⊤.&quot;
+      },
+      {
+        &quot;line_start&quot;: 2890,
+        &quot;line_end&quot;: 2890,
+        &quot;quote&quot;: &quot;For each model and optimizer the learning rate was set before training so that the median of η = lr κ over all questions and&quot;
+      },
+      {
+        &quot;line_start&quot;: 2891,
+        &quot;line_end&quot;: 2891,
+        &quot;quote&quot;: &quot;seeds equals 0.1 at G = 8. For Qwen2.5-1.5B this gives lr = 3.52 × 10−5 for SGD.&quot;
+      },
+      {
+        &quot;line_start&quot;: 2893,
+        &quot;line_end&quot;: 2893,
+        &quot;quote&quot;: &quot;In the unseen settings we trained the runs whose prediction had η ∈ [0.01, 1] and a probability&quot;
+      },
+      {
+        &quot;line_start&quot;: 2894,
+        &quot;line_end&quot;: 2894,
+        &quot;quote&quot;: &quot;between 0.01 and 0.99 that the leader loses, and in the settings with another G also every run on a question with a wrong&quot;
+      },
+      {
+        &quot;line_start&quot;: 2907,
+        &quot;line_end&quot;: 2907,
+        &quot;quote&quot;: &quot;Before training the runs of each model and setting, we computed the frozen-kernel chain Pmc for every run, a Monte Carlo&quot;
+      },
+      {
+        &quot;line_start&quot;: 2921,
+        &quot;line_end&quot;: 2921,
+        &quot;quote&quot;: &quot;Qwen-1.5B, unseen slope of Pmc in [0.8, 1.25] 0.84 [0.75, 0.94] not established&quot;
+      },
+      {
+        &quot;line_start&quot;: 2943,
+        &quot;line_end&quot;: 2943,
+        &quot;quote&quot;: &quot;tested runs with two-fold cross-fitting by question.&quot;
+      },
+      {
+        &quot;line_start&quot;: 2956,
+        &quot;line_end&quot;: 2956,
+        &quot;quote&quot;: &quot;A run is in scope when the tied path of its kernel keeps the two leaders above every other letter.&quot;
+      },
+      {
+        &quot;line_start&quot;: 3050,
+        &quot;line_end&quot;: 3050,
+        &quot;quote&quot;: &quot;flagged three or more 153 +0.33 [0.19, 0.48] 0.60, 0.61&quot;
+      },
+      {
+        &quot;line_start&quot;: 3085,
+        &quot;line_end&quot;: 3085,
+        &quot;quote&quot;: &quot;lowered the frequency with which the leader wins by 0.023 [0.009, 0.035], while the frozen-kernel model predicts no change.&quot;
+      },
+      {
+        &quot;line_start&quot;: 3127,
+        &quot;line_end&quot;: 3127,
+        &quot;quote&quot;: &quot;64 719 1.06 0.33 3.59 0.87 0.96 0.0805 0.0884 0.1498 0.1500 89%&quot;
+      },
+      {
+        &quot;line_start&quot;: 3136,
+        &quot;line_end&quot;: 3136,
+        &quot;quote&quot;: &quot;Qwen-1.5B 1.28 0.90 to 1.09 1.30, then 2.60 0.65&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文一致。首頁確認 arXiv:2611.11165v1 於 2026-11-08 首次公開，符合年份門檻，所附版本為 preprint，未確認正式出版資訊。本文提出由 LoRA 參數的 Jacobian 建立 kernel，預測 majority-vote TTRL 最終鎖定的答案。附錄 F.2–F.5 確認 kernel 統計實際參與 learning rate 校準、部分實驗的訓練 run 篩選及訓練步數上限設定。然而表 1、表 2 與附錄主要結果評估 lock-in 預測能力，未驗證上述讀數驅動決定相對於其他控制策略所造成的任務改善或輸出控制。實際 majority reward 與機率停止門檻來自最終答案分布，依 G04 不構成獨立合格讀數。scope check 僅決定採用哪個 lock-in 預測方法，依 G02 屬分析工具自身的分流。依 T21、B01 與 G10，保留可重用的 kernel 診斷、訓練控制及評測元件，整篇列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2611.11165v1&quot;,
+    &quot;source_sha256&quot;: &quot;279fc913bf3f0a2cd80b10c31133c03fc38bb0e018b23b37948e752207a97f57&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2611.11165v1&quot;,
+    &quot;research_purpose&quot;: &quot;研究無標籤 majority-vote TTRL 如何在訓練初期決定最終鎖定的答案，量化抽樣雜訊、初始答案差距、kernel spillover 與共享參數的影響，並檢驗能否在訓練前預測各答案勝出的機率。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>
