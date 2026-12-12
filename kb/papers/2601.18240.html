@@ -2,28 +2,82 @@
   &quot;id&quot;: &quot;2601.18240&quot;,
   &quot;title&quot;: &quot;V-Loop: Visual Logical Loop Verification for Hallucination Detection in Medical Visual Question Answering&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2601.18240&quot;,
-  &quot;status&quot;: &quot;待規則裁定&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
   &quot;source_note&quot;: &quot;&quot;,
   &quot;review&quot;: {
     &quot;id&quot;: &quot;2601.18240&quot;,
-    &quot;status&quot;: &quot;rule_pending&quot;,
-    &quot;component&quot;: &quot;以 primary 前向的平均 text-to-image attention 作為讀數，固定比例加入 verification 前向的 attention，使 MLLM 依同一影像證據回答 verification question，用於醫學 VQA 的 hallucination detection。&quot;,
-    &quot;gap&quot;: &quot;介入只改變輔助 verification 前向的輸出，primary answer 不變；成效以偵測 AUC／AUG 衡量，是否屬可收錄的輸出改變待裁定。&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;以 primary VQA 的平均 text-to-image attention 引導輔助 verification VQA，搭配 verification question generation、語義一致性判定及 GREEN 標記的 hallucination detection 評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;Primary VQA 前向中，原始問題與生成答案的 text token 對各 image token 的 attention。&quot;,
+        &quot;output&quot;: &quot;跨所有 text token、attention head 與 layer 平均所得的單一 visual attention vector。&quot;,
+        &quot;model&quot;: &quot;MedGemma-4B-it、Lingshu-7B、InternVL3-8B 的 vision-language attention。&quot;,
+        &quot;timing&quot;: &quot;推論時生成 primary answer 的過程中記錄，在輔助 verification VQA 前彙總。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1、§3.4 式 (1) 與圖 3（L312–321、L402–405、L470–487）交代讀數來源與彙總方式。此讀數實際供後續 VAC 使用。&quot;,
+        &quot;missing&quot;: &quot;讀數已連結至輔助前向，缺少由此讀數決定 primary answer 修正或其他交付處置的環節。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;原始問題與 primary answer 提供的 semantic units，以及原始醫學影像。&quot;,
+        &quot;output&quot;: &quot;Logic-based verification 以答案的 semantic unit 為條件，反向詢問問題的 semantic unit。無法形成雙重 semantic units 時，rephrase-based verification 改寫原問題，並以 primary answer 為預期答案。&quot;,
+        &quot;model&quot;: &quot;預設由 DeepSeek-V3.2-Exp 產生 verification question，原 MLLM 回答。GPT-4o 與 Gemini-2.5-Flash 為輔助模型替換對照。&quot;,
+        &quot;timing&quot;: &quot;Primary answer 生成後、輔助 verification VQA 前。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.3、§4.1、§4.3、表 4 與圖 5（L339–386、L663–669、L725–731、L748–758、L810–817）。Lingshu-7B 在 VQA-RAD open-ended 上，DeepSeek-V3.2-Exp、GPT-4o、Gemini-2.5-Flash 的偵測 AUC／AUG 分別為 70.00%／56.47%、68.81%／58.35%、64.18%／50.41%。&quot;,
+        &quot;missing&quot;: &quot;兩種 verification question 生成策略均用於輔助檢查，未依驗證結果修改交付答案。原文亦未分別報告兩種策略各自的交付答案成效。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Primary VQA 的 aggregated visual attention vector 與 verification VQA 各層、各 head 的 text-to-image attention。&quot;,
+        &quot;output&quot;: &quot;依固定係數 α 加入原始 visual attention pattern，經 row-wise softmax 後取得重新加權的 verification attention，供 MLLM 生成 verification answer。&quot;,
+        &quot;model&quot;: &quot;同一 vision-language MLLM 的輔助 verification 前向，直接作用於 attention。&quot;,
+        &quot;timing&quot;: &quot;推論時回答 verification question 的前向計算期間，預設 α = 0.7。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.4 式 (2)、§4.1、§4.3、表 3 與圖 4（L488–506、L654–662、L700–713、L734–747、L867–877）。Lingshu-7B 的 open-ended 設定中，w/o VAC 與完整 V-Loop 相比，VQA-RAD 偵測 AUC 由 66.79% 升至 70.00%，AUG 由 56.24% 升至 56.47%。VQA-Med-2019 偵測 AUC 由 69.98% 升至 71.93%，AUG 由 64.16% 升至 66.33%。&quot;,
+        &quot;missing&quot;: &quot;消融驗證 VAC 對偵測指標的貢獻。介入發生於輔助 verification 前向，未改變 primary answer，亦未量測交付答案的改善。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Verification answer 與依 verification 策略取得的預期答案。&quot;,
+        &quot;output&quot;: &quot;介於 0 與 1 的語義相似度 s，以及依 s = 1.0 判定的一致性結果與 hallucination 標記。&quot;,
+        &quot;model&quot;: &quot;DeepSeek-V3.2-Exp 作為輔助 semantic evaluator，使用固定 prompt template 與 temperature 0.0。&quot;,
+        &quot;timing&quot;: &quot;Verification answer 生成後，作為 V-Loop 的最終偵測階段。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1、§3.5 式 (3) 與圖 5（L321–324、L510–529、L816–817）明確將語義不一致解讀為 primary answer 可能含 hallucination。表 1（L614–643）評估整體偵測能力。&quot;,
+        &quot;missing&quot;: &quot;流程止於偵測標記，未觸發拒答、攔截、答案替換或重新生成。依 S03 不構成交付輸出的控制。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;VQA-RAD、VQA-Med-2019、SLAKE 的測試問題、模型生成答案、資料集參考答案，以及各方法的偵測分數。&quot;,
+        &quot;output&quot;: &quot;GREEN 自動標記的 hallucination benchmark、偵測 AUC 與 AUG，以及 V-Loop 和 SE、RadFlag、VASE 的組合評測結果。&quot;,
+        &quot;model&quot;: &quot;MedGemma-4B-it、Lingshu-7B、InternVL3-8B，另由 GREEN 提供評測標記。&quot;,
+        &quot;timing&quot;: &quot;生成答案後建立評測標記，分別在 open-ended 與完整測試切分評估偵測結果。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.1–4.2、表 1–2（L532–596、L614–653、L670–682、L686–699、L714–719）。GREEN &lt; 1.0 標為含 hallucination。表 1 的 Lingshu-7B 在 VQA-RAD open-ended 上，V-Loop 的 AUC／AUG 為 70.00%／56.47%，RadFlag 為 51.90%／48.35%。同資料集完整切分的 AUC 分別為 50.04% 與 51.55%，V-Loop 未全面勝出。表 2 的 Lingshu-7B 在 VQA-Med-2019 open-ended 上，SE 加入 V-Loop 後 AUC／AUG 從 51.80%／39.39% 升至 72.51%／66.33%。&quot;,
+        &quot;missing&quot;: &quot;AUC 與 AUG 衡量既有答案的偵測及排序能力。各組合設定均未評估由偵測結果改變交付答案後的任務正確率或 hallucination 發生率。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;VAC 的直接介入限於輔助 verification 前向。方法在標記 primary answer 是否含 hallucination 後即結束，缺少由偵測結果驅動的交付答案介入，以及介入後實際交付結果的量化評測。&quot;,
     &quot;missing&quot;: [
+      &quot;U&quot;,
+      &quot;E&quot;,
       &quot;scope&quot;
     ],
     &quot;mapping&quot;: [
       {
-        &quot;target&quot;: &quot;read.10&quot;,
+        &quot;target&quot;: &quot;R1/read.10&quot;,
         &quot;relation&quot;: &quot;相符&quot;,
-        &quot;reason&quot;: &quot;式 (1) 對 primary 前向的 text-to-image attention 分數取平均，屬注意力分數的內部統計。&quot;
+        &quot;reason&quot;: &quot;§3.4 式 (1) 將 primary VQA 的 text-to-image attention 跨 text token、head 與 layer 取平均，形成每筆輸入的內部統計讀數。&quot;
       },
       {
         &quot;target&quot;: &quot;M2/attention&quot;,
-        &quot;relation&quot;: &quot;相符&quot;,
-        &quot;reason&quot;: &quot;式 (2) 將讀數乘 α 加入 verification 前向的 attention 權重並重新 softmax，對應 mech.05 的 scale / mask / reweight。&quot;
+        &quot;relation&quot;: &quot;輔助前向的作用位置相符&quot;,
+        &quot;reason&quot;: &quot;§3.4 式 (2) 直接修改 verification VQA 的 text-to-image attention。此位置僅供偵測器產生輔助回答，未改寫交付的 primary answer。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/scale / mask / reweight&quot;,
+        &quot;relation&quot;: &quot;輔助介入操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.4 將彙總讀數乘以係數 α，加入 verification attention 後執行 row-wise softmax，屬 attention reweighting。依個案裁定，此操作僅保留為候選元件。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/threshold gate&quot;,
+        &quot;relation&quot;: &quot;偵測判定相符&quot;,
+        &quot;reason&quot;: &quot;§3.5 式 (3) 僅在語義相似度 s = 1.0 時判為一致。門檻決定 hallucination 標記，未進一步控制交付答案。&quot;
       }
     ],
     &quot;roles&quot;: [
@@ -31,50 +85,166 @@
       &quot;π&quot;,
       &quot;U&quot;,
       &quot;M&quot;,
-      &quot;E&quot;
+      &quot;E&quot;,
+      &quot;V&quot;
     ],
     &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;V-Loop: Visual Logical Loop Verification for Hallucination Detection&quot;
+      },
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;in Medical Visual Question Answering&quot;
+      },
       {
         &quot;line_start&quot;: 111,
         &quot;line_end&quot;: 111,
         &quot;quote&quot;: &quot;arXiv:2601.18240v1  [cs.CV]  26 Jan 2026&quot;
       },
       {
-        &quot;line_start&quot;: 474,
+        &quot;line_start&quot;: 309,
+        &quot;line_end&quot;: 309,
+        &quot;quote&quot;: &quot;objective is to detect whether rpri contains hallucination.&quot;
+      },
+      {
+        &quot;line_start&quot;: 312,
+        &quot;line_end&quot;: 312,
+        &quot;quote&quot;: &quot;(1) Primary VQA: obtain rpri = M(qpri, vpri) and record&quot;
+      },
+      {
+        &quot;line_start&quot;: 364,
+        &quot;line_end&quot;: 364,
+        &quot;quote&quot;: &quot;we use Sr as the inquiry condition to re-query Sq&quot;
+      },
+      {
+        &quot;line_start&quot;: 385,
+        &quot;line_end&quot;: 385,
+        &quot;quote&quot;: &quot;one, i.e., rvri = rpri.&quot;
+      },
+      {
+        &quot;line_start&quot;: 475,
+        &quot;line_end&quot;: 475,
+        &quot;quote&quot;: &quot;these text-to-image attention weights across all Nt text&quot;
+      },
+      {
+        &quot;line_start&quot;: 476,
         &quot;line_end&quot;: 476,
-        &quot;quote&quot;: &quot;we aver-&quot;
+        &quot;quote&quot;: &quot;tokens, all H heads, and all L layers. This yields a single&quot;
       },
       {
         &quot;line_start&quot;: 492,
-        &quot;line_end&quot;: 493,
+        &quot;line_end&quot;: 492,
         &quot;quote&quot;: &quot;scale ¯At→v by a coefficient α before injecting&quot;
       },
       {
-        &quot;line_start&quot;: 498,
+        &quot;line_start&quot;: 493,
+        &quot;line_end&quot;: 493,
+        &quot;quote&quot;: &quot;it into the text-to-image attention component&quot;
+      },
+      {
+        &quot;line_start&quot;: 500,
         &quot;line_end&quot;: 500,
-        &quot;quote&quot;: &quot;we\napply a row-wise softmax operation&quot;
+        &quot;quote&quot;: &quot;apply a row-wise softmax operation to each row&quot;
       },
       {
-        &quot;line_start&quot;: 516,
+        &quot;line_start&quot;: 519,
         &quot;line_end&quot;: 519,
-        &quot;quote&quot;: &quot;If the two answers are se-&quot;
+        &quot;quote&quot;: &quot;match suggests the primary answer is hallucinated.&quot;
       },
       {
-        &quot;line_start&quot;: 734,
-        &quot;line_end&quot;: 735,
-        &quot;quote&quot;: &quot;the visual attention consistency constraint is&quot;
+        &quot;line_start&quot;: 526,
+        &quot;line_end&quot;: 526,
+        &quot;quote&quot;: &quot;A prediction is considered consistent only if s = 1.0.&quot;
+      },
+      {
+        &quot;line_start&quot;: 575,
+        &quot;line_end&quot;: 575,
+        &quot;quote&quot;: &quot;We treat samples with GREEN &lt; 1.0 as containing&quot;
+      },
+      {
+        &quot;line_start&quot;: 614,
+        &quot;line_end&quot;: 614,
+        &quot;quote&quot;: &quot;Table 1. Performance (AUC (%) and AUG (%)) of V-Loop and seven competing methods.&quot;
+      },
+      {
+        &quot;line_start&quot;: 634,
+        &quot;line_end&quot;: 634,
+        &quot;quote&quot;: &quot;RadFlag* [43] 51.90 48.35 51.55 59.29 55.24 40.67 55.91 42.77 53.29 75.05 52.52 75.44&quot;
+      },
+      {
+        &quot;line_start&quot;: 635,
+        &quot;line_end&quot;: 635,
+        &quot;quote&quot;: &quot;Ours 70.00 56.47 50.04 62.84 71.93 66.33 65.66 65.03 67.68 84.01 59.79 81.83&quot;
+      },
+      {
+        &quot;line_start&quot;: 659,
+        &quot;line_end&quot;: 659,
+        &quot;quote&quot;: &quot;tion reweighting coefficient is set to α = 0.7 unless other-&quot;
+      },
+      {
+        &quot;line_start&quot;: 686,
+        &quot;line_end&quot;: 686,
+        &quot;quote&quot;: &quot;Performance (AUC (%) and AUG (%)) of uncertainty-based methods and their V-Loop-enhanced variants on VQA-Med-2019.&quot;
+      },
+      {
+        &quot;line_start&quot;: 691,
+        &quot;line_end&quot;: 691,
+        &quot;quote&quot;: &quot;SE [14] 61.88 47.02 60.91 48.78 51.80 39.39 51.90 38.72 66.18 52.19 66.35 46.71&quot;
+      },
+      {
+        &quot;line_start&quot;: 692,
+        &quot;line_end&quot;: 692,
+        &quot;quote&quot;: &quot;+ Ours 69.02 51.93 66.07 53.77 72.51 66.33 66.01 65.62 75.60 58.99 74.14 57.67&quot;
+      },
+      {
+        &quot;line_start&quot;: 700,
+        &quot;line_end&quot;: 700,
+        &quot;quote&quot;: &quot;Table 3. Performance (AUC (%) and AUG (%)) of V-Loop and its&quot;
+      },
+      {
+        &quot;line_start&quot;: 702,
+        &quot;line_end&quot;: 702,
+        &quot;quote&quot;: &quot;2019 datasets with Lingshu-7B.&quot;
+      },
+      {
+        &quot;line_start&quot;: 706,
+        &quot;line_end&quot;: 706,
+        &quot;quote&quot;: &quot;VQG VAC AUC AUG AUC AUG&quot;
       },
       {
         &quot;line_start&quot;: 709,
+        &quot;line_end&quot;: 709,
+        &quot;quote&quot;: &quot;66.79↑ 56.24↑ 69.98↑ 64.16↑&quot;
+      },
+      {
+        &quot;line_start&quot;: 710,
         &quot;line_end&quot;: 710,
         &quot;quote&quot;: &quot;70.00↑ 56.47↑ 71.93↑ 66.33↑&quot;
+      },
+      {
+        &quot;line_start&quot;: 734,
+        &quot;line_end&quot;: 734,
+        &quot;quote&quot;: &quot;(ii) w/o VAC: the visual attention consistency constraint is&quot;
+      },
+      {
+        &quot;line_start&quot;: 735,
+        &quot;line_end&quot;: 735,
+        &quot;quote&quot;: &quot;disabled during answering the verification question.&quot;
+      },
+      {
+        &quot;line_start&quot;: 817,
+        &quot;line_end&quot;: 817,
+        &quot;quote&quot;: &quot;while mismatches indicate hallucination (middle/right).&quot;
       }
     ],
-    &quot;reason&quot;: &quot;書目題名與正文一致，正文首頁標示 arXiv v1 為 2026 年 1 月 26 日，符合年份門檻。§3.4 的 Visual Attention Consistency（VAC）在 primary VQA 前向中讀取 text-to-image attention，跨層、head 與 text token 平均成單一向量，再以係數 α 加入 verification VQA 前向各層的 attention 並重新 softmax，改變 verification answer。表 3 的 w/o VAC 消融顯示加入 VAC 後 hallucination detection 的 AUC／AUG 上升。讀數、固定規則決定與 attention 介入均有原文支持，但介入只作用於方法內部的輔助 verification 前向，交付給使用者的 primary answer 不被改變，評估量的是偵測器的 AUC／AUG。此情形是否符合收錄條件第 2 條（改變這次產生的內容，而非只偵測）與第 3 條（目的在改進模型），現行條文未明確涵蓋，交使用者裁定。&quot;,
+    &quot;reason&quot;: &quot;書目題名與正文一致。首頁標示 arXiv:2601.18240v1，首次公開日為 2026 年 1 月 26 日，符合年份門檻。所附原文未確認正式出版資訊。§3.4 的 Visual Attention Consistency（VAC）讀取 primary VQA 的 text-to-image attention，彙總後依固定係數介入輔助 verification VQA 的 attention。§3.5 將 verification answer 與預期答案的語義一致性用於標記 hallucination。表 3 顯示加入 VAC 後偵測指標改善，但 primary answer 維持不變，偵測結果亦未觸發拒答、修正或重新生成。表 2 的組合方法同樣只評估偵測效果。依個案裁定 #128、S03、G02 與 G10，記為 criterion-2，保留可重用的讀數、輔助介入及偵測評測元件，不建立正式列。&quot;,
     &quot;source_url&quot;: &quot;https://arxiv.org/abs/2601.18240v1&quot;,
     &quot;source_sha256&quot;: &quot;95cb9d53701a82985b7fefcd0e762f899bc135709d68ccec4e6e438db264dc37&quot;,
     &quot;source_version&quot;: &quot;https://arxiv.org/abs/2601.18240v1&quot;,
-    &quot;research_purpose&quot;: &quot;醫學 VQA 的 hallucination detection：以 training-free 方式檢查 MLLM 的特定答案是否有影像證據支持。&quot;,
+    &quot;research_purpose&quot;: &quot;以 training-free 的視覺與語義一致性驗證，偵測醫學 VQA 中特定生成答案是否缺乏影像證據支持，並評估與既有 uncertainty-based 方法結合後的偵測表現。&quot;,
     &quot;proposals&quot;: []
   }
-}</pre><p><a href="../class-read.10.html">查有 read.10 · 模型內部統計量 的正式 loop</a></p></main></html>
+}</pre></main></html>
