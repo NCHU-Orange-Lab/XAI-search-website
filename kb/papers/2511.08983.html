@@ -2,51 +2,85 @@
   &quot;id&quot;: &quot;2511.08983&quot;,
   &quot;title&quot;: &quot;SpiralThinker: Latent Reasoning through an Iterative Process with Text-Latent Interleaving&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2511.08983&quot;,
-  &quot;status&quot;: &quot;待規則裁定&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
   &quot;source_note&quot;: &quot;&quot;,
   &quot;review&quot;: {
     &quot;id&quot;: &quot;2511.08983&quot;,
-    &quot;status&quot;: &quot;rule_pending&quot;,
-    &quot;component&quot;: &quot;SpiralThinker：text–latent 交錯資料格式、latent adapter 迭代更新 latent 表徵、以 frozen explicit 模型 &lt;eot&gt; hidden state 為目標的 progressive alignment loss，以及 GSM8K-Aug、ProsQA、StrategyQA 評測與表 2 消融。&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;SpiralThinker 的 text–latent 交錯資料格式、latent adapter 迭代更新、progressive alignment loss，以及 GSM8K-Aug、ProsQA、StrategyQA 的準確率評測與消融實驗。&quot;,
     &quot;components&quot;: [
       {
-        &quot;input&quot;: &quot;frozen explicit 模型在 &lt;eot&gt; 的逐層 hidden state；implicit 模型在 &lt;eol&gt; 的逐層 hidden state&quot;,
-        &quot;output&quot;: &quot;progressive alignment loss&quot;,
-        &quot;model&quot;: &quot;Llama-3.2-1B 等 LLM&quot;,
-        &quot;timing&quot;: &quot;training&quot;,
-        &quot;verified&quot;: &quot;表 2 消融：加入 alignment 在 GSM8K-Aug、ProsQA、StrategyQA 均提升準確率&quot;,
-        &quot;missing&quot;: &quot;hidden-state 回歸目標是否屬合格讀數待裁定&quot;
+        &quot;input&quot;: &quot;frozen explicit 模型在 &lt;eot&gt; 位置的逐層 hidden state，以及 implicit 模型在對應 &lt;eol&gt; 位置的逐層 hidden state。&quot;,
+        &quot;output&quot;: &quot;以 frozen 模型逐層標準差正規化的 L1 alignment loss，依迭代序號進行 softmax 加權後形成 progressive alignment loss，再與 cross-entropy loss 合併。&quot;,
+        &quot;model&quot;: &quot;主要實驗採用 Llama-3.2-1B 與 LoRA。implicit 模型由完成 explicit reasoning 訓練的同一 backbone 初始化，explicit 模型保持凍結。&quot;,
+        &quot;timing&quot;: &quot;implicit reasoning 訓練期間，逐樣本、逐層及逐次迭代計算。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §3.2.4，式 (7)–(10)（L393–478），附錄 E 表 7（L1212–1213），λ 為 0.5。§5.2 表 2（L563–568）顯示，保留迭代並加入 alignment 後，GSM8K-Aug、ProsQA、StrategyQA 準確率分別由 45.72%、97.40%、58.08% 提升至 56.56%、99.40%、63.32%。&quot;,
+        &quot;missing&quot;: &quot;依個案 #109 與 G06，原始 hidden state 直接作為回歸目標屬一般 feature distillation。未使用合格讀數篩選重要特徵或 steer 教師，逐層尺度正規化亦不構成獨立讀數。&quot;
       },
       {
-        &quot;input&quot;: &quot;latent token 最終層 hidden state&quot;,
-        &quot;output&quot;: &quot;經 latent adapter 寫回的輸入 embedding&quot;,
-        &quot;model&quot;: &quot;同上&quot;,
-        &quot;timing&quot;: &quot;training 與 inference&quot;,
-        &quot;verified&quot;: &quot;表 2 迭代與 alignment 合用時效果最大&quot;,
-        &quot;missing&quot;: &quot;端到端學得映射，非讀數（T38）&quot;
+        &quot;input&quot;: &quot;每次 forward pass 中 latent token 所對應的最終層 hidden state，以及由 pretrained embedding matrix 算出的固定 target_rms。&quot;,
+        &quot;output&quot;: &quot;經 latent adapter 轉換並寫回原位置的 embedding，供下一次 forward pass 使用。&quot;,
+        &quot;model&quot;: &quot;Llama-3.2-1B 的 latent adapter，包含 residual MLP、SiLU、RMSNorm 與固定尺度調整。附錄 D.1 另評估 Qwen2.5-0.5B 與 Qwen2.5-1.5B。&quot;,
+        &quot;timing&quot;: &quot;訓練與推論期間，在每個 latent reasoning step 內執行預設次數的迭代。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §3.2.2–3.2.3，式 (2)–(6)（L329–392），§3.3（L496–510），§5.2 表 2（L563–598）。單獨加入迭代相對於兩個元件皆關閉的基準，三個資料集的準確率依序變動 +0.23、−0.60、−1.31 個百分點。迭代與 alignment 合用時依序提升 11.07、1.40、3.93 個百分點。&quot;,
+        &quot;missing&quot;: &quot;依 T38，原始 hidden state 僅作為端到端學得映射的輸入。固定 target_rms 用於維持 embedding 尺度，缺少獨立診斷或選擇讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;含逐步文字推理與最終答案的訓練序列，以及預設的 latent token 數量 N。&quot;,
+        &quot;output&quot;: &quot;以 N 個 &lt;latent&gt; token 替換奇數或偶數位置推理步驟的 text–latent 交錯序列，保留最終答案。&quot;,
+        &quot;model&quot;: &quot;SpiralThinker 的文字推理與 latent reasoning 資料格式。&quot;,
+        &quot;timing&quot;: &quot;implicit reasoning 訓練資料建構階段。推論時先加入 latent tokens，後續依學得的交錯格式生成。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §3.2.1（L314–328）、§3.3（L496–510）、附錄 A 表 3（L973–998）。§5.3 圖 3（L607–640）使用 accuracy 比較 N，GSM8K-Aug 與 ProsQA 採用 N=5，StrategyQA 採用 N=6。圖 4（L676、L696–721）中，softmax 加權設定分別採用 K=5、4、3。&quot;,
+        &quot;missing&quot;: &quot;資料替換位置由奇偶規則決定，N 與 K 依任務準確率掃描選定。原文 Limitations（L771–787）明示目前使用固定迭代次數，依難度、收斂程度或信心調整迭代與啟動時機屬未來研究。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;GSM8K-Aug 單一測試案例中，各次迭代的 latent representation 與詞表 token embeddings。&quot;,
+        &quot;output&quot;: &quot;各 latent representation 最相似的前三個 token，以及其跨迭代變化的定性描述。&quot;,
+        &quot;model&quot;: &quot;SpiralThinker 的 latent adapter 輸出與 token embedding 空間。&quot;,
+        &quot;timing&quot;: &quot;推論後的定性分析。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §5.4 與圖 5（L677–694、L722–747）展示部分 latent tokens 對應運算符號、中間數值及結束標記的變化。&quot;,
+        &quot;missing&quot;: &quot;此分析僅涵蓋單一案例，未將相似度或解碼所得 token 用於決定後續介入，也未量測由此讀數驅動的資料集層級輸出控制效果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;GSM8K-Aug、ProsQA、StrategyQA 的問題、生成答案、正確答案及各方法的運算統計。&quot;,
+        &quot;output&quot;: &quot;answer-level accuracy、元件消融結果、平均文字 token 數與 total forward count。&quot;,
+        &quot;model&quot;: &quot;主要比較使用 Llama-3.2-1B。表 1 對照 iCoT-KD、iCoT-SI、Token Assorted、Coconut、CODI、Pause Token，附錄 D.2 表 6 另對照 explicit reasoning 模型。&quot;,
+        &quot;timing&quot;: &quot;訓練完成後使用 greedy decoding 評估。StrategyQA 使用原 validation set 作為測試集。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §4.1–4.3、§5.1 表 1（L481–491、L508–557）與附錄 B（L1023–1031）。SpiralThinker 在 GSM8K-Aug、ProsQA、StrategyQA 的準確率依序為 56.56%、99.40%、63.32%，各資料集最佳 latent reasoning 基線依序為 Pause Token 53.37%、iCoT-SI 99.00%、iCoT-KD 62.88%。附錄 D.2 表 6（L1131–1187）中，explicit reasoning 的準確率依序為 62.02%、97.60%、64.19%，total forward count 依序為 30.56、44.71、77.14，SpiralThinker 則為 22.54、44.89、46.16。相較 explicit reasoning，SpiralThinker 在 GSM8K-Aug 與 StrategyQA 的準確率較低，ProsQA 的 total forward count 略高。&quot;,
+        &quot;missing&quot;: &quot;實驗已驗證完整方法的任務表現與運算量差異。表 2 為方法元件消融，未驗證由合格 interpretability readout 驅動的介入效果。&quot;
       }
     ],
-    &quot;gap&quot;: &quot;若 hidden-state 回歸目標不算讀數，則整篇沒有合格 readout（criterion-1），僅能列候選；若算 read.10，則可成為 π1 becomes objective、M2 loss term 的訓練期 loop。需使用者裁定。&quot;,
+    &quot;gap&quot;: &quot;訓練期的 hidden-state distillation 與推論期的 latent adapter 均缺少合格的 interpretability readout。事後分析所得的 token 相似度未用於決定寫入內容、位置、強度或停止時機。&quot;,
     &quot;missing&quot;: [
       &quot;R&quot;
     ],
     &quot;mapping&quot;: [
       {
         &quot;target&quot;: &quot;R1/read.10&quot;,
-        &quot;relation&quot;: &quot;待裁定&quot;,
-        &quot;reason&quot;: &quot;§3.2.4 讀 frozen explicit 模型逐層 &lt;eot&gt; hidden state 與逐層標準差，作為 loss 回歸目標與正規化；規則只明列原始激活拿來覆寫或內插屬 read.10。&quot;
+        &quot;relation&quot;: &quot;不符合&quot;,
+        &quot;reason&quot;: &quot;§3.2.4 的 frozen explicit 模型提供未經篩選或 steering 的原始 hidden state，逐層標準差只用於正規化回歸誤差。依個案 #109 與 G06，此類一般 feature distillation 不計為 read.10。&quot;
       },
       {
         &quot;target&quot;: &quot;pi1/becomes objective&quot;,
         &quot;relation&quot;: &quot;操作相符&quot;,
-        &quot;reason&quot;: &quot;式 (7)–(10) 把 hidden state 差值納入總訓練 loss。&quot;
+        &quot;reason&quot;: &quot;式 (7)–(10) 將逐層 hidden state 的 L1 差異依迭代權重彙總後納入訓練目標。此操作可供參考，但其蒸餾訊號不具合格讀數資格。&quot;
       },
       {
         &quot;target&quot;: &quot;M2/loss term&quot;,
         &quot;relation&quot;: &quot;操作相符&quot;,
-        &quot;reason&quot;: &quot;Ltotal = LCE + λ Lalign_prog，作用於 implicit 模型訓練。&quot;
+        &quot;reason&quot;: &quot;式 (10) 將 progressive alignment loss 加入 implicit 模型的 cross-entropy loss。教師未受讀數 steering，不適用 B20 的合成蒸餾目標分類。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/affine map / adapter / flow&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.2.2–3.2.3 將 latent token 的最終層 hidden state 經 residual MLP、RMSNorm 與固定尺度轉換後寫回對應的 embedding。依 T38，原始激活只作為學得映射的輸入，無獨立讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.09&quot;,
+        &quot;relation&quot;: &quot;僅定性分析用途相近&quot;,
+        &quot;reason&quot;: &quot;§5.4 與圖 5 根據 embedding 相似度找出各 latent representation 對應的前三個 token，供觀察推理過程。原文未將這項解碼結果用於控制後續推理。&quot;
       }
     ],
     &quot;roles&quot;: [
@@ -64,24 +98,84 @@
         &quot;quote&quot;: &quot;SpiralThinker: Latent Reasoning through an Iterative Process with&quot;
       },
       {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;Text–Latent Interleaving&quot;
+      },
+      {
         &quot;line_start&quot;: 89,
         &quot;line_end&quot;: 89,
         &quot;quote&quot;: &quot;arXiv:2511.08983v2  [cs.CL]  18 Apr 2026&quot;
       },
       {
+        &quot;line_start&quot;: 318,
+        &quot;line_end&quot;: 318,
+        &quot;quote&quot;: &quot;Specifically, every textual reasoning step at odd&quot;
+      },
+      {
+        &quot;line_start&quot;: 319,
+        &quot;line_end&quot;: 319,
+        &quot;quote&quot;: &quot;or even positions is replaced by N latent tokens&quot;
+      },
+      {
+        &quot;line_start&quot;: 349,
+        &quot;line_end&quot;: 349,
+        &quot;quote&quot;: &quot;The transformed states are then written back into&quot;
+      },
+      {
         &quot;line_start&quot;: 361,
-        &quot;line_end&quot;: 362,
+        &quot;line_end&quot;: 361,
         &quot;quote&quot;: &quot;we implement gϕ(·) as a lightweight adapter&quot;
       },
       {
+        &quot;line_start&quot;: 374,
+        &quot;line_end&quot;: 374,
+        &quot;quote&quot;: &quot;are learnable parameters,&quot;
+      },
+      {
+        &quot;line_start&quot;: 376,
+        &quot;line_end&quot;: 376,
+        &quot;quote&quot;: &quot;The fixed scalar factor target_rms is derived&quot;
+      },
+      {
         &quot;line_start&quot;: 403,
+        &quot;line_end&quot;: 403,
+        &quot;quote&quot;: &quot;states at &lt;eol&gt;, and use a frozen model trained un-&quot;
+      },
+      {
+        &quot;line_start&quot;: 405,
         &quot;line_end&quot;: 405,
-        &quot;quote&quot;: &quot;use a frozen model trained un-&quot;
+        &quot;quote&quot;: &quot;the corresponding &lt;eot&gt; hidden states for each tex-&quot;
+      },
+      {
+        &quot;line_start&quot;: 407,
+        &quot;line_end&quot;: 407,
+        &quot;quote&quot;: &quot;initialized from the same explicitly trained back-&quot;
+      },
+      {
+        &quot;line_start&quot;: 424,
+        &quot;line_end&quot;: 424,
+        &quot;quote&quot;: &quot;H(l) &lt;eol&gt; − H(l) &lt;eot&gt;&quot;
       },
       {
         &quot;line_start&quot;: 427,
-        &quot;line_end&quot;: 429,
+        &quot;line_end&quot;: 427,
         &quot;quote&quot;: &quot;where σ(l) is a per-layer normalization factor esti-&quot;
+      },
+      {
+        &quot;line_start&quot;: 429,
+        &quot;line_end&quot;: 429,
+        &quot;quote&quot;: &quot;wise standard deviation of hidden states across&quot;
+      },
+      {
+        &quot;line_start&quot;: 452,
+        &quot;line_end&quot;: 452,
+        &quot;quote&quot;: &quot;weighting schedule that emphasizes later iterations.&quot;
+      },
+      {
+        &quot;line_start&quot;: 455,
+        &quot;line_end&quot;: 455,
+        &quot;quote&quot;: &quot;iteration index:&quot;
       },
       {
         &quot;line_start&quot;: 478,
@@ -89,16 +183,111 @@
         &quot;quote&quot;: &quot;Ltotal = LCE + λ Lalign_prog (10)&quot;
       },
       {
+        &quot;line_start&quot;: 481,
+        &quot;line_end&quot;: 481,
+        &quot;quote&quot;: &quot;Methods GSM8K-Aug (%) ProsQA (%) StrategyQA (%)&quot;
+      },
+      {
+        &quot;line_start&quot;: 482,
+        &quot;line_end&quot;: 482,
+        &quot;quote&quot;: &quot;iCoT-KD (Deng et al., 2023) 24.11 98.00 62.88&quot;
+      },
+      {
+        &quot;line_start&quot;: 483,
+        &quot;line_end&quot;: 483,
+        &quot;quote&quot;: &quot;iCoT-SI (Deng et al., 2024) 29.72 99.00 60.69&quot;
+      },
+      {
+        &quot;line_start&quot;: 487,
+        &quot;line_end&quot;: 487,
+        &quot;quote&quot;: &quot;Pause Token (Goyal et al., 2024) 53.37 95.80 57.64&quot;
+      },
+      {
+        &quot;line_start&quot;: 488,
+        &quot;line_end&quot;: 488,
+        &quot;quote&quot;: &quot;SpiralThinker 56.56 99.40 63.32&quot;
+      },
+      {
+        &quot;line_start&quot;: 503,
+        &quot;line_end&quot;: 503,
+        &quot;quote&quot;: &quot;learns to autonomously insert N &lt;latent&gt; tokens&quot;
+      },
+      {
+        &quot;line_start&quot;: 534,
+        &quot;line_end&quot;: 534,
+        &quot;quote&quot;: &quot;We adopt Llama-3.2-1B (Grattafiori et al., 2024)&quot;
+      },
+      {
+        &quot;line_start&quot;: 563,
+        &quot;line_end&quot;: 563,
+        &quot;quote&quot;: &quot;Alignment Iteration GSM8K-Aug (%) ProsQA (%) StrategyQA (%)&quot;
+      },
+      {
+        &quot;line_start&quot;: 564,
+        &quot;line_end&quot;: 564,
+        &quot;quote&quot;: &quot;✗ ✗ 45.49 98.00 59.39&quot;
+      },
+      {
+        &quot;line_start&quot;: 565,
+        &quot;line_end&quot;: 565,
+        &quot;quote&quot;: &quot;✓ ✗ 48.67 (+3.18) 98.60 (+0.60) 61.14 (+1.75)&quot;
+      },
+      {
+        &quot;line_start&quot;: 566,
+        &quot;line_end&quot;: 566,
+        &quot;quote&quot;: &quot;✗ ✓ 45.72 (+0.23) 97.40 (-0.60) 58.08 (-1.31)&quot;
+      },
+      {
         &quot;line_start&quot;: 567,
         &quot;line_end&quot;: 567,
         &quot;quote&quot;: &quot;✓ ✓ 56.56 (+11.07) 99.40 (+1.40) 63.32 (+3.93)&quot;
+      },
+      {
+        &quot;line_start&quot;: 725,
+        &quot;line_end&quot;: 725,
+        &quot;quote&quot;: &quot;duct a qualitative analysis of the &lt;latent&gt; tokens.&quot;
+      },
+      {
+        &quot;line_start&quot;: 732,
+        &quot;line_end&quot;: 732,
+        &quot;quote&quot;: &quot;instance as a case study, we report the top three&quot;
+      },
+      {
+        &quot;line_start&quot;: 771,
+        &quot;line_end&quot;: 771,
+        &quot;quote&quot;: &quot;First, SpiralThinker currently applies a fixed&quot;
+      },
+      {
+        &quot;line_start&quot;: 772,
+        &quot;line_end&quot;: 772,
+        &quot;quote&quot;: &quot;number of iterations across all reasoning steps, re-&quot;
+      },
+      {
+        &quot;line_start&quot;: 1123,
+        &quot;line_end&quot;: 1123,
+        &quot;quote&quot;: &quot;not designed as a reasoning acceleration method.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1132,
+        &quot;line_end&quot;: 1132,
+        &quot;quote&quot;: &quot;GSM8K-Aug Explicit 62.02% 30.56 – 0.00 0 30.56 SpiralThinker 56.56% 13.99 54.22% 1.71 5 22.54&quot;
+      },
+      {
+        &quot;line_start&quot;: 1133,
+        &quot;line_end&quot;: 1133,
+        &quot;quote&quot;: &quot;ProsQA Explicit 97.60% 44.71 – 0.00 0 44.71 SpiralThinker 99.40% 33.57 24.92% 2.83 4 44.89&quot;
+      },
+      {
+        &quot;line_start&quot;: 1134,
+        &quot;line_end&quot;: 1134,
+        &quot;quote&quot;: &quot;StrategyQA Explicit 64.19% 77.14 – 0.00 0 77.14 SpiralThinker 63.32% 39.77 48.44% 2.13 3 46.16&quot;
       }
     ],
-    &quot;reason&quot;: &quot;書目題名與正文首頁一致，首頁標示 arXiv:2511.08983v2（2026-04-18），題名年份 2025，符合年份門檻。§3.2.2 的 iterative process 把 latent token 的最終層 hidden state 經端到端學得的 latent adapter 寫回輸入 embedding，屬原始激活只作為學得映射的輸入，依收錄條件第 4 條與 T38 句不構成讀數。§3.2.4 的 alignment objective 以 frozen explicit 模型（訓練起點的前身 checkpoint）在 &lt;eot&gt; 位置的逐層 hidden state 當回歸目標，將 implicit 模型 &lt;eol&gt; hidden state 的 L1 差納入 loss；σ(l) 是由 frozen 模型 hidden state 算出的逐層標準差。表 2 顯示加入 alignment objective 在三個資料集都提高準確率。現行規則把另一模型的原始激活「拿來覆寫或內插」記 read.10，B20 把被 steer 教師的激活回歸目標記為 training data，但沒有明文規定未經 steer、未經打分的教師或前身 checkpoint 原始 hidden state 直接作為逐樣本 loss 回歸目標（一般 hidden-state distillation）是否算 interpretability readout。此分界屬規則歧義，交使用者裁定。&quot;,
+    &quot;reason&quot;: &quot;書目與正文首頁題名一致，作者為 Shengmin Piao 與 Sanghyun Park。書目所載首次公開年為 2025，正文首頁確認版本為 arXiv:2511.08983v2（2026-04-18），符合年份門檻。所附資料未確認正式出版資訊。依個案 #109 與 G06，§3.2.4 使用 frozen explicit 模型逐樣本的 &lt;eot&gt; hidden state 作為 implicit 模型 &lt;eol&gt; hidden state 的回歸目標，未經 interpretability readout 篩選或 steering，屬一般 feature distillation。逐層標準差僅用於尺度正規化，迭代權重依迭代序號設定，均不構成合格讀數。§3.2.2–3.2.3 的 latent adapter 以原始 hidden state 作為學得映射的輸入，依 T38 不構成獨立讀數。§5.4 的 token 相似度分析僅用於定性觀察，未驅動介入。表 1、表 2 已驗證推理準確率與方法元件的效果，但整篇缺少合格讀數驅動的 loop，依 criterion-1 列為候選。&quot;,
     &quot;source_url&quot;: &quot;https://arxiv.org/abs/2511.08983v2&quot;,
     &quot;source_sha256&quot;: &quot;1bb69eb117c38b0b976baad5c17bd9a80c34f9655ede7c5035104c68300742fc&quot;,
     &quot;source_version&quot;: &quot;https://arxiv.org/abs/2511.08983v2&quot;,
-    &quot;research_purpose&quot;: &quot;讓大型語言模型在 latent space 中以迭代方式穩定推理，並與文字推理步驟交錯，以提升數學、邏輯與常識推理準確率。&quot;,
+    &quot;research_purpose&quot;: &quot;透過迭代更新 latent representation、交錯文字與 latent 推理步驟，以及 progressive alignment objective，提升大型語言模型在數學、邏輯與常識推理任務上的準確率與推理穩定性。附錄 D.2 明確說明推理加速並非主要研究目的。&quot;,
     &quot;proposals&quot;: []
   }
 }</pre></main></html>
