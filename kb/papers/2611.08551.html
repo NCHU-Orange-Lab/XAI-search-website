@@ -2,8 +2,474 @@
   &quot;id&quot;: &quot;2611.08551&quot;,
   &quot;title&quot;: &quot;How Small Can We Go? Calibrating Activation-Cache Compression for SAE Training&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2611.08551&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2611.08551&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;SAE activation cache 壓縮與重訓校準方法、依通道統計分配精度的 codec、SAE 特徵配對與消融驗證、linear probe、difference-in-means steering 以及特徵穩定性預測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;同一模型位置的原始 activation cache、不同 codec 的重建資料，以及相同與不同 random seed 訓練的 SAE。GPT-2 small 第 6 層使用 20M OpenWebText tokens，Pythia-1.4B 第 8、16 層使用 10M Pile tokens。&quot;,
+        &quot;output&quot;: &quot;以 held-out fp32 tokens 上最佳配對 Pearson r &gt; 0.9 計算特徵保留率，再除以各位置的 reseeding floor。參考 SAE 的特徵須在超過 0.1% 的評估 tokens 上啟動。&quot;,
+        &quot;model&quot;: &quot;GPT-2 small 與 Pythia-1.4B 的 residual stream，以及分別訓練的 TopK SAE。兩者 k 均為 32，字典維度分別為 12,288、16,384。&quot;,
+        &quot;timing&quot;: &quot;先建立單一 master cache，再以相同 seed 和資料順序重新訓練 SAE，最後進行跨模型特徵配對與校準。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2、附錄 C–D（L70–117、L856–917、L926–934）。相同 seed 與相同資料的重訓上限為 100%。三組 seed 配對的 GPT-2 第 6 層基準為 23.0 ± 0.1%，Pythia 第 8、16 層分別為 15.7 ± 0.1%、18.4 ± 0.1%。校準需要四次額外訓練與兩次評估。附錄 F、表 6 顯示 GPT-2 的基準隨訓練量從 1× 的 23.0% 增至 3× 的 33.3% 與 10× 的 42.3%。&quot;,
+        &quot;missing&quot;: &quot;此方法建立 SAE 特徵穩定性的評測基準，未將校準結果用於經驗證的底層任務模型控制。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;模型 residual stream 的 activation cache、每個通道的平均絕對 activation、平均值與標準差，以及逐 token 的量化尺度。&quot;,
+        &quot;output&quot;: &quot;intN-oM 將平均絕對 activation 最大的 M 個通道保留為 fp16。std-intN 先逐通道標準化，rot-intN 再加入固定隨機正交旋轉。其他比較包括一般 intN、fp16、bf16、PCA-256 與 random projection。&quot;,
+        &quot;model&quot;: &quot;GPT-2 small、Pythia-1.4B 的離線 activation cache，以及讀取解碼後 fp32 資料的 SAE。&quot;,
+        &quot;timing&quot;: &quot;語言模型完成前向計算後、SAE 訓練前建立壓縮資料。訓練時由 loader 解碼。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4、附錄 D、表 1–4、18（L181–195、L329–386、L609–616、L926–934）。GPT-2 表 18 在相同 388 B/token 下，三個 seed 的特徵保留率平均值及半全距分別為 naïve int4 16.0 ± 0.3%、std-int4 38.0 ± 0.9%、rot-int4 37.7 ± 0.3%，相對 reseeding floor 分別為 0.69×、1.65×、1.64×。表 4 的 seed 0 naïve int4 為 15.6%，與三個 seed 的平均值分開解讀。表 2、3 的 Pythia 第 8、16 層 seed 0，rot-int4 分別保留 25.8%、26.1%，naïve int4 為 2.8%、0.8%。表 1 的 GPT-2 PCA-256 與 random projection 各為 512 B/token，保留率僅 7.8%、2.8%。&quot;,
+        &quot;missing&quot;: &quot;讀數驅動的通道選擇與標準化作用於 SAE 訓練資料。G02、T15 所要求的任務模型或交付預測改善未獲驗證。逐 token absmax 本身另受 G06 限制。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;同一 frozen fp32 SAE 在原始及壓縮 activation 上的特徵值，另取 cache 的相對 L2 距離、平均 cosine 與重訓後特徵保留率。&quot;,
+        &quot;output&quot;: &quot;逐特徵相關性、平均相關性、超過 r &gt; 0.9 的特徵比例，以及各種指標對 codec 排序的 Spearman ρ。&quot;,
+        &quot;model&quot;: &quot;GPT-2 small 第 6 層、Pythia-1.4B 第 8、16 層的 frozen TopK SAE。&quot;,
+        &quot;timing&quot;: &quot;固定 SAE 參數後，分別輸入原始與壓縮資料，並與重訓測試結果比較。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2、表 1、4、21（L119–122、L150–164、L329–352、L376–386、L638–645）。GPT-2 的 fp16 在 frozen SAE 上平均 r = 0.99997，100.0% 特徵超過門檻，同一設定重新訓練的 seed 0 保留率為 60.6%。GPT-2 共 15 個條件中，frozen r、相對 L2、cosine 與重訓結果排序的 Spearman ρ 分別為 0.982、0.979、0.982。Pythia 兩個位置各五個條件的三項排序相關均為 1.000。表 4 中 rot-int8 的 frozen r 從 0.99919 至 0.99924，但各位置重訓保留率分別為 53.8%、43.0%、38.4%。&quot;,
+        &quot;missing&quot;: &quot;此設定驗證讀數能否代表壓縮影響，未依 frozen SAE 讀數介入任務模型。跨位置的近似相關值亦無法直接換算特徵保留率。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;GPT-2 原始 fp32 cache、不同幅度的 isotropic noise、不同數量的單一 ulp 擾動，以及在不同訓練步驟加入的擾動。&quot;,
+        &quot;output&quot;: &quot;特徵保留率、frozen SAE 相關性、decoder 相對 Frobenius 距離與擾動到達時機的敏感度。&quot;,
+        &quot;model&quot;: &quot;GPT-2 small 第 6 層的 TopK SAE，主要比較使用 seed 0。&quot;,
+        &quot;timing&quot;: &quot;在 SAE 重訓前改動 cache，或在指定訓練步驟改動單一 batch，再對照未改動的訓練。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1、圖 1–2、表 14–16、30、附錄 E、J（L123–149、L530–586、L770–789、L935–962、L1149–1177）。表 14 的相同資料對照為 100.0%，單一 scalar 改動 1 ulp 保留 99.98%，約百萬分之一的數值改動 1 ulp 保留 70.5%，fp16 保留 60.6%，更換 seed 的基準為 23.0%。表 30 中相對幅度 10−7 的單一 batch 擾動在第 0 步保留 64.7%，第 4,000 步為 99.9%，每個 batch 都擾動為 66.0%。作者指出第 0 步同時影響 decoder bias 初始化，且該時間實驗僅一個 seed。&quot;,
+        &quot;missing&quot;: &quot;擾動由預設實驗條件指定，目的為診斷 SAE 訓練敏感度，未形成讀數驅動的任務模型介入。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;不同 activation cache 訓練的 linear probe、SST-2 與 AG News 標籤，以及 fp32 probe 和七次資料重切分的對照。&quot;,
+        &quot;output&quot;: &quot;相對 fp32 probe 的分類準確率變化及所學方向的 cosine。&quot;,
+        &quot;model&quot;: &quot;文字模型 activation 上另行擬合的 linear probe。&quot;,
+        &quot;timing&quot;: &quot;使用各 codec 的資料擬合 probe 後，對照原始資料的 probe 及重切分基準。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2、表 7、附錄 I（L165–169、L412–432、L1063–1071）。SST-2 的 naïve int4 準確率差為 −0.0608，方向 cosine 為 0.489，rot-int4 分別為 +0.0011、0.949。AG News 的 naïve int4 分別為 −0.0554、0.524，rot-int4 為 +0.0004、0.968。PCA-256 在 SST-2 的準確率差為 −0.0046，仍在重切分基準內，但方向 cosine 僅 0.500。int4-o16 在 SST-2 的方向 cosine 為 0.778，低於基準最小值 0.788。&quot;,
+        &quot;missing&quot;: &quot;probe 準確率與方向一致性用於評估壓縮對解釋工具的影響，未將 probe 預測用於改變下游任務模型輸出。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;SST-2、AG News 的不同 cache 所得 difference-in-means steering 方向，以及同一資料分成兩個不重疊子集所建立的變異基準。&quot;,
+        &quot;output&quot;: &quot;注入 residual stream 後的方向 cosine、介入效果 cosine 與 effect/floor 比值。&quot;,
+        &quot;model&quot;: &quot;語言模型的 residual stream，使用文字分類任務建立 steering 方向。&quot;,
+        &quot;timing&quot;: &quot;離線形成對比方向，於前向計算注入方向，再比較不同 cache 對 steering 效果的影響。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2、表 17、附錄 I（L165–169、L587–605、L1063–1071）。AG News 的 naïve int4 方向 cosine 為 0.7901，介入效果 cosine 為 0.8294，effect/floor 為 13.713，rot-int4 分別為 1.0000、1.0000、0.053。SST-2 的 naïve int4 分別為 0.8763、0.9702、2.354，rot-int4 為 0.9999、1.0000、0.056。naïve int4 在兩個任務各至少 399/400 次重抽樣比較未通過。PCA-256 平均通過，但在 AG News 的同尺度參考比較中有 51/400 次未通過。&quot;,
+        &quot;missing&quot;: &quot;實際向量介入已成立，但表 17 衡量壓縮後 steering 效果與參考效果的一致性，未提供離散預測翻轉率、生成行為比率或介入後任務改善。依 G10、U06 不成立正式控制示範。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;抽樣的 300 個 fp32 SAE 活躍特徵、各特徵 activation 最強的 32 筆 held-out 資料，以及重新訓練 SAE 中的最佳配對特徵。&quot;,
+        &quot;output&quot;: &quot;移除特徵貢獻後的 next-token log-probabilities 變化，及兩次變化的 cosine 超過 0.9 的比例。&quot;,
+        &quot;model&quot;: &quot;GPT-2 small 的 residual stream 與不同 cache 訓練的 SAE。&quot;,
+        &quot;timing&quot;: &quot;特徵配對完成後，使用另一批 held-out tokens 分別消融參考特徵及其配對特徵。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5、表 23、附錄 B（L239–245、L657–670、L793–799、L809–825）。相同資料重訓的相同效果比例為 100.0%，fp16 為 68.0%，std-int4 為 38.7%，naïve int4 為 12.7%。兩個 reseed 對照分別為 22.7%、23.3%，平均為 23.0%。std-int4 高於 reseed 平均 15.7 個百分點，95% CI 為 10.5 至 20.8 個百分點。這些數字是消融效果相似的特徵比例。&quot;,
+        &quot;missing&quot;: &quot;消融目的為檢驗特徵配對保真度，僅比較未解碼的 next-token log-probabilities 變化。未報離散預測翻轉率，也未使用消融結果進一步控制任務輸出。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;參考 SAE 特徵與重訓 SAE 中相關性最高的多個特徵、decoder 子空間及隨機配對對照。&quot;,
+        &quot;output&quot;: &quot;least-squares 重建後符合 R² &gt; 0.81 的特徵比例，以及未配對特徵的子空間解釋程度。&quot;,
+        &quot;model&quot;: &quot;GPT-2 small activation 上的原始與重新訓練 SAE。&quot;,
+        &quot;timing&quot;: &quot;SAE 訓練及配對完成後，以配對資料擬合映射，在另一批 held-out tokens 驗證。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 表 24、附錄 B（L671–685、L826–845）。使用四個相關性最高的特徵重建時，std-int4 的回復比例為 46.6 ± 0.8%，reseed 為 33.2 ± 0.4%，naïve int4 為 22.4%。只使用一個特徵時，三者分別為 37.9 ± 0.8%、22.9 ± 0.3%、15.6%。四個隨機特徵最多回復 0.12% 原先未配對的特徵。&quot;,
+        &quot;missing&quot;: &quot;映射僅用於分析 SAE 特徵能否由其他方向重建，未部署為任務模型的介入算子。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;fp32 SAE 的 firing rate、平均與峰值 activation、TopK margin、共同啟動及 decoder 幾何統計，以及特徵是否跨 seed 重現或在壓縮後保留的標籤。&quot;,
+        &quot;output&quot;: &quot;逐特徵穩定性與保留機率預測，以及 frozen SAE 特徵相關性下降的預測排序。&quot;,
+        &quot;model&quot;: &quot;GPT-2 small 第 6 層的 TopK SAE、logistic model 與使用量化誤差統計的 Gaussian 近似。&quot;,
+        &quot;timing&quot;: &quot;完成 SAE 訓練後，以 held-out tokens 計算統計量，再交叉驗證或跨設定測試。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 表 22、28–29、附錄 J（L646–653、L725–766、L1093–1148）。表 29 的 1×、k = 32 設定中，4,860 個活躍特徵有 15.9% 跨 seed 穩定，八項統計合用的交叉驗證 AUC 為 0.868，只用三項 activation 統計為 0.846，只用幾何統計為 0.829。以 seed 穩定性標籤擬合後，三項 activation 統計預測 fp16、rot-int4、std-int4 特徵保留的 AUC 分別為 0.832、0.841、0.830。表 28 的 11 種近似雜訊 codec 中，Gaussian 近似預測 frozen disagreement 的 Spearman ρ 中位數為 0.980。&quot;,
+        &quot;missing&quot;: &quot;這些分數只用於預測及解釋特徵穩定性，原文未展示據此調整壓縮策略、訓練資料或模型輸出後的任務結果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;GPT-2 的 TopK、JumpReLU SAE，不同訓練預算、資料重播與新文字資料，以及 fp16、bf16、int4 和旋轉量化等儲存設定。&quot;,
+        &quot;output&quot;: &quot;不同 SAE 架構與訓練條件下的特徵保留率、相同儲存空間的跨 seed 一致率、儲存成本與訓練吞吐量。&quot;,
+        &quot;model&quot;: &quot;GPT-2 small activation cache、TopK 與 JumpReLU SAE，以及 Apple M5、A100 上的資料載入與訓練流程。&quot;,
+        &quot;timing&quot;: &quot;在 cache 建立、SAE 訓練及訓練後評測階段分別比較精度、資料量、解碼位置及計算成本。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4–5、表 5、10–12、25–27、附錄 F–H（L206–251、L387–398、L459–502、L686–724、L979–1062）。JumpReLU 的 fp16、rot-int4、rot-int8 特徵保留率為 26.4%、26.1%、25.3%，接近 23.7–24.2% 的基準。naïve int4 的 L0 為 38.2，與 fp32 的 18.6 差異過大，作者排除該條件的可用性判定。表 10 的 1× 預算下，bf16 forward 三個 seed 保留 49.7–51.2%，rot-int8 storage 為 51.6–53.8%。表 26 的 3× 預算下，fp16 使用 20.0M tokens、30.7 GB，std-int4 使用 79.0M tokens、30.6 GB，對 fresh fp32 的跨 seed 一致率同為 32.6%。表 27 比較各格式最快的 A100 訓練設定，std-int4 相對 fp32 的本機磁碟與網路儲存吞吐量為 1.09×、1.04×，均低於預先設定的 1.10× 實質提升門檻。&quot;,
+        &quot;missing&quot;: &quot;架構、資料預算和吞吐量比較提供可重用的評測及負結果。解碼位置的比較在同一格式下產生 bit-identical 權重，依 G01 不構成新的模型控制。其他條件仍以 SAE 品質為評估終點。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;主要壓縮實驗的受影響對象是 SAE 解釋工具及其訓練資料，未驗證讀數驅動的改動能改善底層語言模型交付的任務結果。補充實驗雖實際介入 residual stream，結果僅涵蓋分布變化與效果相似度，缺符合 G10 的離散輸出控制或生成任務指標。&quot;,
+    &quot;missing&quot;: [
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;scope&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;部分設定相符&quot;,
+        &quot;reason&quot;: &quot;附錄 D 的 intN-oM 依校準樣本各通道的平均絕對 activation 排序，std-intN 與 rot-intN 使用逐通道平均值和標準差，PCA-256 使用單一資料集的主成分。這些統計可對照 read.10。單純以逐 token absmax 決定量化尺度的 intN 依 G06 不算合格讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;intN-oM 依通道平均絕對 activation 選出數值最大的 M 個通道，採用較高儲存精度。選擇結果作用於 SAE 訓練用的 cache。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/training data&quot;,
+        &quot;relation&quot;: &quot;寫入位置相近&quot;,
+        &quot;reason&quot;: &quot;codec 改變儲存後重新解碼的 activation 資料，SAE 使用 fp32 重建值訓練。受影響的是解釋工具所用資料，依 G02 不建立正式資料介入列。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.07&quot;,
+        &quot;relation&quot;: &quot;讀數相符&quot;,
+        &quot;reason&quot;: &quot;frozen-SAE test、重訓配對及附錄 B 的消融使用 SAE 稀疏字典特徵與其 activation，主要用途為測量特徵保留及功能一致性。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.08&quot;,
+        &quot;relation&quot;: &quot;驗證方法相符&quot;,
+        &quot;reason&quot;: &quot;附錄 B 以特徵消融量測其對 next-token log-probabilities 的影響，作為特徵配對的因果驗證。未將量測所得的因果分數用於後續控制決策。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/ablate&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;附錄 B 實際從 GPT-2 residual stream 移除指定 SAE 特徵的貢獻，並比較原始特徵與重新訓練特徵的效果。此操作屬保真度驗證。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.05&quot;,
+        &quot;relation&quot;: &quot;讀數工具相符&quot;,
+        &quot;reason&quot;: &quot;表 7 使用有標籤的 linear probe 比較不同 cache 產生的分類準確率與方向。表 22、29 另以 logistic model 預測特徵保留與跨 seed 穩定性。這些預測未用於後續模型控制。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.04&quot;,
+        &quot;relation&quot;: &quot;讀數相符&quot;,
+        &quot;reason&quot;: &quot;§3.2、表 17 與附錄 I 的 steering 採用 difference-in-means 方向，符合有標籤群組的對比方向定義。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/add / subtract vector&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;表 17 將對比方向注入 residual stream，實際改變前向計算。結果限於不同 codec 所得方向及介入效果的一致性。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/forward activation&quot;,
+        &quot;relation&quot;: &quot;補充實驗寫入位置相符&quot;,
+        &quot;reason&quot;: &quot;附錄 B 的 SAE 特徵消融與表 17 的 steering 均直接作用於 residual stream，可對照 mech.05。兩者均缺符合 G10 的任務輸出控制證據。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/threshold gate&quot;,
+        &quot;relation&quot;: &quot;僅評測判準相近&quot;,
+        &quot;reason&quot;: &quot;§2 以 codec 的特徵保留率是否高於同一位置的 reseeding floor 判定可用性。此門檻用於實驗結果判讀，原文未展示依該門檻觸發後續任務模型介入的流程。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;How Small Can We Go?&quot;
+      },
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;Calibrating Activation-Cache Compression for SAE&quot;
+      },
+      {
+        &quot;line_start&quot;: 6,
+        &quot;line_end&quot;: 6,
+        &quot;quote&quot;: &quot;Abraham Yeung&quot;
+      },
+      {
+        &quot;line_start&quot;: 45,
+        &quot;line_end&quot;: 45,
+        &quot;quote&quot;: &quot;40th Conference on Neural Information Processing Systems (NeurIPS 2026). Workshop: Interpretability as a Science.&quot;
+      },
+      {
+        &quot;line_start&quot;: 46,
+        &quot;line_end&quot;: 46,
+        &quot;quote&quot;: &quot;arXiv:2611.08551v1  [cs.LG]  5 Nov 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 14,
+        &quot;line_end&quot;: 14,
+        &quot;quote&quot;: &quot;we retrain an SAE on the compressed cache and see how many of the original&quot;
+      },
+      {
+        &quot;line_start&quot;: 74,
+        &quot;line_end&quot;: 74,
+        &quot;quote&quot;: &quot;measurement, building the bounds directly: retraining on identical bytes gives the upper bound, and&quot;
+      },
+      {
+        &quot;line_start&quot;: 75,
+        &quot;line_end&quot;: 75,
+        &quot;quote&quot;: &quot;retraining with a different seed gives the lower one.&quot;
+      },
+      {
+        &quot;line_start&quot;: 87,
+        &quot;line_end&quot;: 87,
+        &quot;quote&quot;: &quot;We use one fp32 master cache per site from a single forward pass on a model.&quot;
+      },
+      {
+        &quot;line_start&quot;: 96,
+        &quot;line_end&quot;: 96,
+        &quot;quote&quot;: &quot;Pearson r &gt; 0.9 on held-out fp32 tokens; we train TopK SAEs&quot;
+      },
+      {
+        &quot;line_start&quot;: 98,
+        &quot;line_end&quot;: 98,
+        &quot;quote&quot;: &quot;a 100% agreement on Apple M5 (MPS) and on an A100&quot;
+      },
+      {
+        &quot;line_start&quot;: 101,
+        &quot;line_end&quot;: 101,
+        &quot;quote&quot;: &quot;On GPT-2 small, we only retain 23.0 ± 0.1% of features over three seed pairs at&quot;
+      },
+      {
+        &quot;line_start&quot;: 121,
+        &quot;line_end&quot;: 121,
+        &quot;quote&quot;: &quot;0.99997, every feature above 0.9. Run the retraining test on those same fp16 bytes and only 60.6%&quot;
+      },
+      {
+        &quot;line_start&quot;: 155,
+        &quot;line_end&quot;: 155,
+        &quot;quote&quot;: &quot;Spearman ρ = 0.982 over 15 GPT-2 conditions, 1.000 at both Pythia sites&quot;
+      },
+      {
+        &quot;line_start&quot;: 166,
+        &quot;line_end&quot;: 166,
+        &quot;quote&quot;: &quot;probes and a causal steering test (difference-in-means vectors injected into the residual stream),&quot;
+      },
+      {
+        &quot;line_start&quot;: 237,
+        &quot;line_end&quot;: 237,
+        &quot;quote&quot;: &quot;Our compression verdicts concern activation caches for SAE training.&quot;
+      },
+      {
+        &quot;line_start&quot;: 243,
+        &quot;line_end&quot;: 243,
+        &quot;quote&quot;: &quot;The count cannot say whether these are the model’s own features, only which ones training&quot;
+      },
+      {
+        &quot;line_start&quot;: 329,
+        &quot;line_end&quot;: 329,
+        &quot;quote&quot;: &quot;Table 1: Full GPT-2 codec panel. ± rows are three-seed means (± half the range), bare cells seed&quot;
+      },
+      {
+        &quot;line_start&quot;: 350,
+        &quot;line_end&quot;: 350,
+        &quot;quote&quot;: &quot;pca256 512 7.8 0.3640 0.571 34.8 0.351 37.2&quot;
+      },
+      {
+        &quot;line_start&quot;: 351,
+        &quot;line_end&quot;: 351,
+        &quot;quote&quot;: &quot;rp256 512 2.8 0.8626 0.485 16.3 0.265 4.6&quot;
+      },
+      {
+        &quot;line_start&quot;: 361,
+        &quot;line_end&quot;: 361,
+        &quot;quote&quot;: &quot;rot-int4 25.8 1.64 [1.55, 1.73] 81.6&quot;
+      },
+      {
+        &quot;line_start&quot;: 362,
+        &quot;line_end&quot;: 362,
+        &quot;quote&quot;: &quot;int4 2.8 0.18 [0.15, 0.20] 13.7&quot;
+      },
+      {
+        &quot;line_start&quot;: 363,
+        &quot;line_end&quot;: 363,
+        &quot;quote&quot;: &quot;seed floor 15.7 ± 0.1 1.00× (def.)&quot;
+      },
+      {
+        &quot;line_start&quot;: 370,
+        &quot;line_end&quot;: 370,
+        &quot;quote&quot;: &quot;rot-int4 26.1 1.42 [1.35, 1.48] 83.0&quot;
+      },
+      {
+        &quot;line_start&quot;: 371,
+        &quot;line_end&quot;: 371,
+        &quot;quote&quot;: &quot;int4 0.8 0.05 [0.03, 0.06] 5.1&quot;
+      },
+      {
+        &quot;line_start&quot;: 372,
+        &quot;line_end&quot;: 372,
+        &quot;quote&quot;: &quot;seed floor 18.4 ± 0.1 1.00× (def.)&quot;
+      },
+      {
+        &quot;line_start&quot;: 391,
+        &quot;line_end&quot;: 391,
+        &quot;quote&quot;: &quot;and the naïve int4 run converged to L0 = 38.2 against fp32’s 18.6, so its row is shown but excluded&quot;
+      },
+      {
+        &quot;line_start&quot;: 425,
+        &quot;line_end&quot;: 425,
+        &quot;quote&quot;: &quot;sst2 int4 -0.0608 0.489&quot;
+      },
+      {
+        &quot;line_start&quot;: 431,
+        &quot;line_end&quot;: 431,
+        &quot;quote&quot;: &quot;ag_news int4 -0.0554 0.524&quot;
+      },
+      {
+        &quot;line_start&quot;: 460,
+        &quot;line_end&quot;: 460,
+        &quot;quote&quot;: &quot;Over three seeds the bf16 forward retains 49.7–51.2% against&quot;
+      },
+      {
+        &quot;line_start&quot;: 461,
+        &quot;line_end&quot;: 461,
+        &quot;quote&quot;: &quot;rot-int8’s 51.6–53.8, disjoint but with n = 3&quot;
+      },
+      {
+        &quot;line_start&quot;: 545,
+        &quot;line_end&quot;: 545,
+        &quot;quote&quot;: &quot;1 ulp on 10−6 of entries (∼15k) 1.59e-12 1.000000 70.5 —&quot;
+      },
+      {
+        &quot;line_start&quot;: 587,
+        &quot;line_end&quot;: 587,
+        &quot;quote&quot;: &quot;Table 17: The causal test: a difference-in-means steering vector injected into the residual stream,&quot;
+      },
+      {
+        &quot;line_start&quot;: 593,
+        &quot;line_end&quot;: 593,
+        &quot;quote&quot;: &quot;codec direction cos causal cos effect/floor&quot;
+      },
+      {
+        &quot;line_start&quot;: 597,
+        &quot;line_end&quot;: 597,
+        &quot;quote&quot;: &quot;rot-int4 1.0000 1.0000 0.053&quot;
+      },
+      {
+        &quot;line_start&quot;: 599,
+        &quot;line_end&quot;: 599,
+        &quot;quote&quot;: &quot;int4 0.7901 0.8294 13.713 FAIL&quot;
+      },
+      {
+        &quot;line_start&quot;: 603,
+        &quot;line_end&quot;: 603,
+        &quot;quote&quot;: &quot;rot-int4 0.9999 1.0000 0.056&quot;
+      },
+      {
+        &quot;line_start&quot;: 605,
+        &quot;line_end&quot;: 605,
+        &quot;quote&quot;: &quot;int4 0.8763 0.9702 2.354 FAIL&quot;
+      },
+      {
+        &quot;line_start&quot;: 614,
+        &quot;line_end&quot;: 614,
+        &quot;quote&quot;: &quot;naïve int4 388 0.4553 0.84005 16.0 ± 0.3 0.69×&quot;
+      },
+      {
+        &quot;line_start&quot;: 615,
+        &quot;line_end&quot;: 615,
+        &quot;quote&quot;: &quot;std-int4 (standardize only) 388 0.1033 0.98466 38.0 ± 0.9 1.65×&quot;
+      },
+      {
+        &quot;line_start&quot;: 616,
+        &quot;line_end&quot;: 616,
+        &quot;quote&quot;: &quot;rot-int4 (standardize + rotate) 388 0.0999 0.98536 37.7 ± 0.3 1.64×&quot;
+      },
+      {
+        &quot;line_start&quot;: 643,
+        &quot;line_end&quot;: 643,
+        &quot;quote&quot;: &quot;GPT-2 L6 15 0.982 0.979 0.982&quot;
+      },
+      {
+        &quot;line_start&quot;: 659,
+        &quot;line_end&quot;: 659,
+        &quot;quote&quot;: &quot;Same effect: cosine above 0.9 between the two changes in next-token&quot;
+      },
+      {
+        &quot;line_start&quot;: 667,
+        &quot;line_end&quot;: 667,
+        &quot;quote&quot;: &quot;std-int4 38.7 38.7 73.3 0.842 0.816 0.62&quot;
+      },
+      {
+        &quot;line_start&quot;: 668,
+        &quot;line_end&quot;: 668,
+        &quot;quote&quot;: &quot;naïve int4 15.7 12.7 46.8 0.651 0.584 0.38&quot;
+      },
+      {
+        &quot;line_start&quot;: 705,
+        &quot;line_end&quot;: 705,
+        &quot;quote&quot;: &quot;fp16, replayed 20.0 30.7 32.6 (32.0–33.0) 0.974&quot;
+      },
+      {
+        &quot;line_start&quot;: 706,
+        &quot;line_end&quot;: 706,
+        &quot;quote&quot;: &quot;std-int4, more text 79.0 30.6 32.6 (31.4–33.3) 0.974&quot;
+      },
+      {
+        &quot;line_start&quot;: 715,
+        &quot;line_end&quot;: 715,
+        &quot;quote&quot;: &quot;weights. Best std-int4 over best fp32: 1.09 from local disk, 1.04 from the network volume, under&quot;
+      },
+      {
+        &quot;line_start&quot;: 758,
+        &quot;line_end&quot;: 758,
+        &quot;quote&quot;: &quot;1×, k = 32 (fit) 15.9 0.846 0.829 0.868&quot;
+      },
+      {
+        &quot;line_start&quot;: 810,
+        &quot;line_end&quot;: 810,
+        &quot;quote&quot;: &quot;where it fires most strongly and remove its own contribution (its activation times its decoder direc-&quot;
+      },
+      {
+        &quot;line_start&quot;: 812,
+        &quot;line_end&quot;: 812,
+        &quot;quote&quot;: &quot;We record how next-token log-probabilities change where it fires, then&quot;
+      },
+      {
+        &quot;line_start&quot;: 816,
+        &quot;line_end&quot;: 816,
+        &quot;quote&quot;: &quot;a reseed and 12.7% for naïve int4: a lead over reseeding of 15.7 pp (95% CI 10.5 to 20.8, bootstrap&quot;
+      },
+      {
+        &quot;line_start&quot;: 891,
+        &quot;line_end&quot;: 891,
+        &quot;quote&quot;: &quot;Steps 2–5 are the whole cost of the calibration: four training runs and two evaluation passes, inde-&quot;
+      },
+      {
+        &quot;line_start&quot;: 927,
+        &quot;line_end&quot;: 927,
+        &quot;quote&quot;: &quot;maximum scale per token. intN-oM first removes the M channels with the largest mean absolute&quot;
+      },
+      {
+        &quot;line_start&quot;: 928,
+        &quot;line_end&quot;: 928,
+        &quot;quote&quot;: &quot;activation on a fitting sample and stores them in fp16. std-intN standardizes each channel with&quot;
+      },
+      {
+        &quot;line_start&quot;: 929,
+        &quot;line_end&quot;: 929,
+        &quot;quote&quot;: &quot;a mean and standard deviation fitted on a sample of the cache, then quantizes per token as intN&quot;
+      },
+      {
+        &quot;line_start&quot;: 931,
+        &quot;line_end&quot;: 931,
+        &quot;quote&quot;: &quot;Gaussian matrix before quantizing. Decoding inverts every step, so the SAE always trains on fp32&quot;
+      },
+      {
+        &quot;line_start&quot;: 1132,
+        &quot;line_end&quot;: 1132,
+        &quot;quote&quot;: &quot;reaches a cross-validated AUC of 0.868 on the 1×, k = 32 SAE, where 15.9% of the 4,860 alive&quot;
+      },
+      {
+        &quot;line_start&quot;: 1164,
+        &quot;line_end&quot;: 1164,
+        &quot;quote&quot;: &quot;batch at step 0 ends at 64.7% agreement, against 66.0% when every batch carries it, and with nearly&quot;
+      },
+      {
+        &quot;line_start&quot;: 1215,
+        &quot;line_end&quot;: 1215,
+        &quot;quote&quot;: &quot;OpenWebText [22] and the Pile [23]; the probe and steering tasks are SST-2 [24] and AG News [25].&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目與正文題名一致，作者為 Abraham Yeung。首頁確認 arXiv:2611.08551v1 首次公開於 2026-11-05，符合年份門檻，並標示 NeurIPS 2026 Workshop: Interpretability as a Science，未另確認正式出版紀錄。主研究比較 activation cache 壓縮對 frozen SAE 與重新訓練 SAE 的影響，並以相同資料重訓及更換 random seed 建立校準基準。部分 codec 確實依模型內部統計決定通道處理，但直接改動的是解釋工具的訓練資料，主要評估 SAE 特徵保留率、重建品質與儲存成本，依 G02、T15 不成立正式 loop。附錄 B 的特徵消融僅驗證配對特徵對 next-token log-probabilities 的影響是否相似。附錄 I 的 steering 比較僅報方向與介入效果的 cosine 及相對基準，未報離散預測翻轉率、生成行為或任務改善，依 G10、U06 屬診斷。linear probe 與特徵穩定性預測也未驅動經驗證的下游介入。全文具可重用的讀數、壓縮方法及校準實驗，因此列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2611.08551v1&quot;,
+    &quot;source_sha256&quot;: &quot;fe9eaa9f52bf991c2fa0c7cebc578e8beebf8aa1f7db663ee47fe9a634d0dd80&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2611.08551v1&quot;,
+    &quot;research_purpose&quot;: &quot;研究如何降低 SAE 訓練所需 activation cache 的儲存成本，區分壓縮造成的特徵變化與訓練本身的 seed 不穩定性，並檢驗 frozen SAE、重新訓練、linear probe 與 steering 等評測能否可靠判斷壓縮造成的資訊損失。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

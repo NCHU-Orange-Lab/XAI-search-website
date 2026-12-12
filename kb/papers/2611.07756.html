@@ -2,8 +2,269 @@
   &quot;id&quot;: &quot;2611.07756&quot;,
   &quot;title&quot;: &quot;Scaling Laws for SAE Training Data&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2611.07756&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2611.07756&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;固定 SAE 訓練預算下的 activation buffer 配置與 replay 規則、依 dictionary size 調整 repetition scale 的 scaling law，以及以 EV 和 SAEBench 檢驗資料多樣性與解釋工具品質的評測設計。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;FineWeb 文字經 Llama-3.1 8B 第 15 層取得的 residual stream activations。主實驗固定平均 sparsity k = 32，dictionary size 為 16k、32k、64k、128k，總訓練預算為 128M、640M、1.28B tokens，各自測試八種 unique activation 比例。&quot;,
+        &quot;output&quot;: &quot;不同 activation 多樣性及 replay 次數下的 BatchTopK SAE、held-out EV 曲線與 saturation interval。&quot;,
+        &quot;model&quot;: &quot;文字模態的 Llama-3.1 8B 與外接 BatchTopK SAE。&quot;,
+        &quot;timing&quot;: &quot;先擷取固定層的 activations，再以不同 buffer 大小訓練 SAE，最後在與訓練 buffer 無重疊的 held-out activations 上評估。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3、§4.1–4.3、圖 1–2、表 1（L66–69、L83–86、L108–121、L129–153、L186–205、L217–231）。96 組主要實驗固定各曲線的總訓練 token 數。128M 預算下，unique activations 從 1M 增至 128M 時，16k dictionary 的 EV 從 0.5801 升至 0.6393，32k 從 0.5870 升至 0.6610，64k 從 0.5860 升至 0.6648。小型 buffer 的額外 replay 無法完全補足資料多樣性。&quot;,
+        &quot;missing&quot;: &quot;底層語言模型的 activations 僅用於訓練 SAE。未由 SAE features 決定改寫底層模型的參數、內部狀態、輸入或輸出。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;固定 dictionary size 與訓練預算下，各個已測試 buffer 的 held-out EV，以及預設絕對容許差距 ϵ = 0.005。&quot;,
+        &quot;output&quot;: &quot;選出 EV 與同曲線最佳觀測值相差不超過 0.005 的最小已測試 buffer，依總呈現次數除以 buffer 大小決定 replay epochs 及相對儲存縮減倍數。&quot;,
+        &quot;model&quot;: &quot;Llama-3.1 8B 第 15 層的 BatchTopK SAE 訓練流程。&quot;,
+        &quot;timing&quot;: &quot;依 pilot sweep 或 fitted law 離線選擇訓練配置，之後在固定 buffer 上重複訓練。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.2、§5、表 1、附錄 D 表 8（L145–149、L202–205、L457–483、L636–651）。表 8 採 saturation interval 下端點。依 16k、32k、64k、128k 順序，128M 預算的建議 buffer 為 8M、16M、16M、16M，儲存縮減 16×、8×、8×、8×。640M 預算為 20M、40M、80M、80M，縮減 32×、16×、8×、8×。1.28B 預算為 20M、40M、80M、160M，縮減 64×、32×、16×、8×。對照為保存全部 activations。1.28B 預算的完整資料需 9.54 TiB，16k 與 128k 的建議 buffer 分別需 152.6 GiB 與 1.19 TiB。表 1 的區間另含下一個較大測試點，因此部分區間下限為 4×，與表 8 依最小合格 buffer 計算的 8–64× 適用條件不同。&quot;,
+        &quot;missing&quot;: &quot;EV 是 SAE 重建品質指標，依實驗掃描決定 buffer 超參數。尚缺合格讀數驅動的任務模型介入。§5 明示未量測 end-to-end runtime，儲存縮減倍數不能直接當作實測加速倍數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Llama-3.1 8B 第 5、15、25 層，以及 Qwen3-1.7B、Qwen3-4B、Qwen3-8B 各自接近中間層的 activations。另以 Llama-3.1 8B 第 15 層比較三種 SAE activation functions。&quot;,
+        &quot;output&quot;: &quot;跨層、跨模型與跨 SAE gate 的 EV 曲線、品質平臺及 saturation threshold。&quot;,
+        &quot;model&quot;: &quot;Llama-3.1 8B 搭配 BatchTopK，Qwen3 各尺寸搭配 TopK。另比較 BatchTopK、TopK、JumpReLU。&quot;,
+        &quot;timing&quot;: &quot;固定 dictionary size 與總預算，分別訓練各種 SAE 後驗證 saturation pattern。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.4–4.5、圖 3、表 2（L173–176、L209–216、L232–256、L299–304）。D = 32k、Ntotal = 1.28B 時，Llama 第 5、15、25 層的 plateau EV 分別為 0.713、0.681、0.697。Qwen3-8B 至 Qwen3-1.7B 的 plateau EV 範圍為 0.743 至 0.796。D = 32k、Ntotal = 640M 的 gate 比較中，BatchTopK、TopK、JumpReLU 的 plateau EV 分別為 0.6803、0.6807、0.7634，皆於 40M unique activations 達到平臺，對應 16× 儲存縮減。前兩者 k = 32，JumpReLU 的平均 L0 ≈ 100，無法將其較高 EV 單獨歸因於 gate。&quot;,
+        &quot;missing&quot;: &quot;只驗證 SAE 品質平臺的跨設定一致性。Qwen3 實驗同時改變底層模型與 SAE activation function。未驗證 SAE 讀數對任何底層任務模型輸出的控制。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Llama-3.1 8B 第 15 層、640M tokens 預算的 24 個 BatchTopK SAE checkpoints，涵蓋 16k、32k、64k 三種 dictionary size，各八種 buffer 大小。&quot;,
+        &quot;output&quot;: &quot;SAEBench 的 reconstruction MSE、feature absorption fraction、AutoInterp score 與 sparse probing accuracy，以及各指標的 saturation threshold。&quot;,
+        &quot;model&quot;: &quot;BatchTopK SAE、SAEBench 評測工具與既有 AutoInterp 評估方法。&quot;,
+        &quot;timing&quot;: &quot;SAE 訓練完成後，對不同 buffer 設定的 checkpoints 進行事後評估。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.6、圖 4、附錄 C 表 7（L288–298、L305–320、L334–335、L621–632）。依 16k、32k、64k 順序，EV 選出的 buffer 為 20M、40M、80M。其他指標以距各自最佳值不超過觀測範圍 5% 為準，MSE 的 threshold 為 80M、80M、80M，feature absorption 為 80M、40M、80M，AutoInterp 為 40M、160M、160M，sparse probing 為 20M、20M、20M。Sparse probing accuracy 變化很小，32k 與 64k 的 absorption fraction 隨多樣性增加而上升，顯示重建與 disentanglement 須分別評估。&quot;,
+        &quot;missing&quot;: &quot;AutoInterp 與 sparse probing 只用於工具品質驗證。未將評估結果或 probe 預測接入任務模型的控制決策，也未評估介入後的交付輸出。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;FineMath-3plus 與 Stack-Edu Python 的同領域訓練及 held-out activations。固定 Llama-3.1 8B 第 15 層、BatchTopK、D = 32k、k = 32、640M 總呈現次數。&quot;,
+        &quot;output&quot;: &quot;各領域不同 buffer 大小的 EV，以及不同 EV tolerance 下的最低合格 buffer 與相對儲存縮減倍數。&quot;,
+        &quot;model&quot;: &quot;文字與程式碼模態的 Llama-3.1 8B、BatchTopK SAE。&quot;,
+        &quot;timing&quot;: &quot;更換 activation 資料來源後重新訓練 SAE，依同領域無 replay 基準評估並選擇 buffer。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.7–4.8、表 3–4、附錄 E 表 9（L324–349、L652–668）。表 3 以各領域 640M 無 replay 實驗為對照。ϵ = 0.005 時，FineMath-3plus 的 80M buffer EV 為 0.6649，對照為 0.6673，儲存縮減 8×。Stack-Edu Python 的 40M buffer EV 為 0.7119，對照為 0.7155，縮減 16×。表 4 中，ϵ 分別為 0.0025、0.005、0.010 時，FineMath 選擇 80M、80M、40M，Python 選擇 80M、40M、20M。附錄表 9 的跨寬度實驗另以各曲線最佳 final EV 為基準。&quot;,
+        &quot;missing&quot;: &quot;僅證實特定資料領域的 SAE 儲存與重建取捨。未證實 FineWeb 的 fitted coefficients 可直接移植，也未測試底層模型的數學或程式碼任務表現是否改變。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;主實驗 96 筆觀測的 dictionary size、unique activation 數量、總訓練預算、repetition count 與實測 EV。&quot;,
+        &quot;output&quot;: &quot;以 effective activation count 預測 EV 的 scaling law、依 dictionary size 變化的 repetition scale，以及預測的 saturation interval。&quot;,
+        &quot;model&quot;: &quot;針對 Llama-3.1 8B 第 15 層 BatchTopK SAE 建立的經驗性回歸模型，另以其他層與模型驗證曲線形狀。&quot;,
+        &quot;timing&quot;: &quot;完成訓練網格後離線擬合，另保留特定預算或 dictionary size 進行預測驗證。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.9–4.12、圖 5、表 5、附錄 B 表 6（L350–364、L401–435、L439–456、L610–620）。相較固定 R∗ 模型的 ∆AIC = 0，允許 R∗ 隨 dictionary size 變化的模型為 −77.3，主要網格 RMSE 為 4.8×10−3 EV。12 組設定中有 6 組預測與觀測平臺區間一致，其餘 6 組預測高一個網格間距。保留 640M 預算的 test RMSE 為 3.1×10−3 EV。保留 128k dictionary 時，1.28B 預算的外推較準確，低預算下準確度下降。跨層與模型重新擬合 level parameters 後，RMSE 至多為 0.9×10−3 EV。&quot;,
+        &quot;missing&quot;: &quot;此模型預測 SAE 訓練配置與重建效能，未以底層任務模型的合格 interpretability readout 為監督目標。未驗證由預測結果驅動的任務模型介入。主網格每個設定只有一次訓練，未提供跨 random seeds 的誤差範圍或信賴區間（L720–725）。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;已驗證 buffer 大小與 replay 次數對 SAE 重建、可解釋性及儲存需求的影響。尚缺將 SAE features 或其他合格內部讀數用於決定底層任務模型介入的環節，也未量測此類介入對實際交付預測、生成行為或任務表現的影響。作者將 adaptive buffer refreshing 列為未來工作，未驗證動態更新流程。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;pi&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.07&quot;,
+        &quot;relation&quot;: &quot;工具元件相符&quot;,
+        &quot;reason&quot;: &quot;BatchTopK、TopK 與 JumpReLU SAE 提供 sparse dictionary features，可作為 read.07 的讀數工具。本文訓練及評估這些工具，未使用其 features 驅動底層任務模型的介入。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;僅讀取來源相近&quot;,
+        &quot;reason&quot;: &quot;§3 取得語言模型 residual stream activations 作為 SAE 訓練資料。實際決定 buffer 大小的是不同訓練設定的 held-out EV 或其擬合結果，未以個別 activation 的內部統計量決定是否選取該樣本。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;決策形式相符&quot;,
+        &quot;reason&quot;: &quot;§3、§4.2 與 §5 依 EV 容許差距，從已測試的 buffer 大小中選擇最小合格值。此選擇用於 SAE 訓練配置，依 T22 不構成獨立的 interpretability readout。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/training data&quot;,
+        &quot;relation&quot;: &quot;作用位置相近&quot;,
+        &quot;reason&quot;: &quot;調整的是 SAE 訓練所用的 unique activations 數量及重複呈現次數。依 G02 與 T15，這項改動只作用於解釋工具的訓練資料，未寫入底層任務模型的訓練資料。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/set sampling weights&quot;,
+        &quot;relation&quot;: &quot;操作部分相近&quot;,
+        &quot;reason&quot;: &quot;固定總呈現次數後，buffer 大小決定每個 activation 的平均重複使用次數。本文未根據個別樣本的重要度配置不同取樣權重，也未將此規則用於被解釋語言模型的訓練。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Scaling Laws for SAE Training Data&quot;
+      },
+      {
+        &quot;line_start&quot;: 50,
+        &quot;line_end&quot;: 50,
+        &quot;quote&quot;: &quot;40th Conference on Neural Information Processing Systems (NeurIPS 2026).&quot;
+      },
+      {
+        &quot;line_start&quot;: 51,
+        &quot;line_end&quot;: 51,
+        &quot;quote&quot;: &quot;arXiv:2611.07756v1  [cs.LG]  5 Nov 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 130,
+        &quot;line_end&quot;: 130,
+        &quot;quote&quot;: &quot;The main experiments use residual stream activations from layer 15&quot;
+      },
+      {
+        &quot;line_start&quot;: 134,
+        &quot;line_end&quot;: 134,
+        &quot;quote&quot;: &quot;The main grid trains BatchTopK sparse autoencoders&quot;
+      },
+      {
+        &quot;line_start&quot;: 145,
+        &quot;line_end&quot;: 145,
+        &quot;quote&quot;: &quot;We evaluate each SAE on held-out activations excluded from every training buffer and&quot;
+      },
+      {
+        &quot;line_start&quot;: 147,
+        &quot;line_end&quot;: 147,
+        &quot;quote&quot;: &quot;is the smallest tested buffer whose EV is within ϵ = 0.005 of the maximum observed EV for that&quot;
+      },
+      {
+        &quot;line_start&quot;: 192,
+        &quot;line_end&quot;: 192,
+        &quot;quote&quot;: &quot;the unique activation count from 1M to the full 128M budget improves EV from 0.5801 to 0.6393 for&quot;
+      },
+      {
+        &quot;line_start&quot;: 214,
+        &quot;line_end&quot;: 214,
+        &quot;quote&quot;: &quot;BatchTopK average k = 32 0.6803 40M 16×&quot;
+      },
+      {
+        &quot;line_start&quot;: 215,
+        &quot;line_end&quot;: 215,
+        &quot;quote&quot;: &quot;TopK k = 32 0.6807 40M 16×&quot;
+      },
+      {
+        &quot;line_start&quot;: 216,
+        &quot;line_end&quot;: 216,
+        &quot;quote&quot;: &quot;JumpReLU L0 ≈ 100 0.7634 40M 16×&quot;
+      },
+      {
+        &quot;line_start&quot;: 306,
+        &quot;line_end&quot;: 306,
+        &quot;quote&quot;: &quot;To check the downstream effects of choosing a buffer by EV, we evaluate 24 checkpoints from the&quot;
+      },
+      {
+        &quot;line_start&quot;: 315,
+        &quot;line_end&quot;: 315,
+        &quot;quote&quot;: &quot;Sparse probing accuracy is nearly flat.&quot;
+      },
+      {
+        &quot;line_start&quot;: 316,
+        &quot;line_end&quot;: 316,
+        &quot;quote&quot;: &quot;lower values are better, does not improve monotonically with diversity: the 32k and 64k curves rise.&quot;
+      },
+      {
+        &quot;line_start&quot;: 325,
+        &quot;line_end&quot;: 325,
+        &quot;quote&quot;: &quot;The reference is each domain’s 640M run without replay.&quot;
+      },
+      {
+        &quot;line_start&quot;: 327,
+        &quot;line_end&quot;: 327,
+        &quot;quote&quot;: &quot;FineMath-3plus 0.6312 0.6523 0.6608 0.6649 0.6673 80M / 8×&quot;
+      },
+      {
+        &quot;line_start&quot;: 328,
+        &quot;line_end&quot;: 328,
+        &quot;quote&quot;: &quot;Stack-Edu Python 0.7013 0.7081 0.7119 0.7143 0.7155 40M / 16×&quot;
+      },
+      {
+        &quot;line_start&quot;: 420,
+        &quot;line_end&quot;: 420,
+        &quot;quote&quot;: &quot;Allowing the repetition scale to depend on dictionary size reduces the fit error to RMSE = 4.8×10−3&quot;
+      },
+      {
+        &quot;line_start&quot;: 446,
+        &quot;line_end&quot;: 446,
+        &quot;quote&quot;: &quot;predictions for the intermediate 640M budget with test RMSE 3.1 × 10−3 EV.&quot;
+      },
+      {
+        &quot;line_start&quot;: 482,
+        &quot;line_end&quot;: 482,
+        &quot;quote&quot;: &quot;pilot sweep or the fitted law. Set Ubuf to the smallest buffer on the plateau and train for Ntotal/Ubuf&quot;
+      },
+      {
+        &quot;line_start&quot;: 495,
+        &quot;line_end&quot;: 495,
+        &quot;quote&quot;: &quot;measure end-to-end runtime.&quot;
+      },
+      {
+        &quot;line_start&quot;: 512,
+        &quot;line_end&quot;: 512,
+        &quot;quote&quot;: &quot;examine adaptive buffer refreshing and fits that account for sparsity.&quot;
+      },
+      {
+        &quot;line_start&quot;: 619,
+        &quot;line_end&quot;: 619,
+        &quot;quote&quot;: &quot;Const. R∗ 0.738 0.387 0.688 0.432 0.466 13.7 — 0&quot;
+      },
+      {
+        &quot;line_start&quot;: 620,
+        &quot;line_end&quot;: 620,
+        &quot;quote&quot;: &quot;Extended R∗(D) 0.760 0.328 0.486 0.440 0.477 103.3 0.526 −77.3&quot;
+      },
+      {
+        &quot;line_start&quot;: 628,
+        &quot;line_end&quot;: 628,
+        &quot;quote&quot;: &quot;Explained variance (main) 20M 40M 80M&quot;
+      },
+      {
+        &quot;line_start&quot;: 631,
+        &quot;line_end&quot;: 631,
+        &quot;quote&quot;: &quot;Automated interpretability score 40M 160M 160M&quot;
+      },
+      {
+        &quot;line_start&quot;: 632,
+        &quot;line_end&quot;: 632,
+        &quot;quote&quot;: &quot;SAE sparse probing accuracy 20M 20M 20M&quot;
+      },
+      {
+        &quot;line_start&quot;: 648,
+        &quot;line_end&quot;: 648,
+        &quot;quote&quot;: &quot;1.28B 16k 20M 64 64×&quot;
+      },
+      {
+        &quot;line_start&quot;: 651,
+        &quot;line_end&quot;: 651,
+        &quot;quote&quot;: &quot;1.28B 128k 160M 8 8×&quot;
+      },
+      {
+        &quot;line_start&quot;: 724,
+        &quot;line_end&quot;: 724,
+        &quot;quote&quot;: &quot;The main grid uses single training runs. We do not report error bars or&quot;
+      },
+      {
+        &quot;line_start&quot;: 746,
+        &quot;line_end&quot;: 746,
+        &quot;quote&quot;: &quot;sparse autoencoder training and does not introduce a deployed system or direct application&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文一致。首頁確認 arXiv:2611.07756v1 首次公開於 2026-11-05，並標示 NeurIPS 2026，符合年份門檻。本文以 Llama-3.1 8B 與 Qwen3 的內部 activations 訓練 SAE，透過固定訓練預算下的 buffer sweep，依 held-out explained variance（EV）選擇達到品質平臺的最小 buffer，再重複使用其中的 activations。主要實驗、跨層與跨模型驗證、三種 SAE activation functions、數學與程式碼資料實驗，以及 scaling law 驗證，均以 SAE 工具的訓練效率、重建品質或可解釋性為評估對象。SAEBench 的 sparse probing 與 AutoInterp 亦僅用於評估，未據以改變底層語言模型或其交付預測。依 G02、T15 與 T21，屬解釋工具建構及評估，記 criterion-2。另依 T22，透過掃描 buffer 大小取得的 EV 平臺屬訓練超參數選擇，不能單獨構成合格讀數。本文提供可重用的 SAE 訓練資料配置規則、scaling law 與量化評測，因此列為候選。B06 不作排除依據。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2611.07756v1&quot;,
+    &quot;source_sha256&quot;: &quot;0036060218410bd652e0f516c5ebea16afe206aa9fccfc9ae5d013672b201cc6&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2611.07756v1&quot;,
+    &quot;research_purpose&quot;: &quot;研究固定 SAE 訓練預算下，unique activations 的多樣性與 replay 次數如何影響重建品質及可解釋性，建立可估計最低 activation 儲存需求的 scaling law，並檢驗其跨模型、層、SAE 架構及資料領域的適用範圍。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

@@ -2,8 +2,365 @@
   &quot;id&quot;: &quot;2611.07876&quot;,
   &quot;title&quot;: &quot;Which Signals of Code Correctness Survive Distribution Shift? Hidden-State and Causal Predictors of Program and Verdict Correctness&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2611.07876&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2611.07876&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;程式正確性與模型判斷正確性的 hidden-state predictors、DAS 因果定位與 interchange intervention、counterfactual simulation、value probe、LAT、EigenScore，以及跨 benchmark、跨程式語言與同題候選排序的評測方法。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;Judging pass 中 Yes、No 的最終輸出機率，以及模型實際選擇的 verdict。&quot;,
+        &quot;output&quot;: &quot;以 Yes 的機率預測 program correctness，以模型所選 verdict 的機率預測 verdict correctness。&quot;,
+        &quot;model&quot;: &quot;Qwen3-Coder-30B-A3B-Instruct 與 gpt-oss-20b，文字及程式碼模態。&quot;,
+        &quot;timing&quot;: &quot;候選生成完成後，於單次 judging pass 取得分數。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §III-A、§IV-A、§VI-A、§VI-C，表 II、IV（L192–205、L261–271、L589–607、L807–827）。跨語言的 verdict correctness AUROC 分別為 Qwen3-Coder 0.643、gpt-oss 0.536，program correctness AUROC 分別為 0.755、0.691。&quot;,
+        &quot;missing&quot;: &quot;依 G04，僅使用最終輸出機率，缺合格內部讀數。未實際以信心分數控制測試、候選選擇或輸出修正。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;同題多個候選在生成最後一個 token 時的最後一層 hidden state。LCB 與各語言資料集每題使用五個非空候選，BCB 使用十個。&quot;,
+        &quot;output&quot;: &quot;由 regularized covariance 的正規化 log-determinant 取得 EigenScore，再取負值作為題目可解性的預測分數。&quot;,
+        &quot;model&quot;: &quot;Qwen3-Coder-30B-A3B-Instruct 與 gpt-oss-20b 的生成模型內部表示。&quot;,
+        &quot;timing&quot;: &quot;同題多次生成完成後彙總，無須正確性標籤訓練。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §IV-B、§VI-D，表 VI（L272–291、L936–973、L976–1005）。目標為至少半數候選通過測試。Qwen3-Coder 在 LCB 的 EigenScore AUROC 為 0.504，Confidence 為 0.877。跨語言時兩者為 0.528、0.775。gpt-oss 在 BCB 的 EigenScore 為 0.518，Confidence 為 0.678。相同取樣成本下，一致性讀數未呈現穩定優勢。&quot;,
+        &quot;missing&quot;: &quot;EigenScore 僅提供題目層級分數，原文明示無法排序同題候選。未驗證依分數調度驗證資源或改變實際輸出的效果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Judging prompt 最後一個 token 在指定層的完整 hidden state，以及 program correctness 或 verdict correctness 標籤。&quot;,
+        &quot;output&quot;: &quot;由 logistic regression 取得正類機率。&quot;,
+        &quot;model&quot;: &quot;Qwen3-Coder-30B-A3B-Instruct 與 gpt-oss-20b，各自擬合 linear probe。&quot;,
+        &quot;timing&quot;: &quot;以每類 512 個候選訓練，於 in-distribution 資料選層，再於判斷時讀取。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §IV-C、§V-B、§VI-A、§VI-C，表 II、III、IV（L292–304、L525–527、L546–556、L589–607、L645–660、L807–827）。跨語言時，verdict correctness AUROC 在兩個模型均為 0.668，in-distribution 分別為 0.761、0.774。program correctness AUROC 從 0.878、0.859 降至 0.790、0.693。&quot;,
+        &quot;missing&quot;: &quot;已驗證預測及泛化效果，未以 probe 分數觸發修正、轉交、測試或候選交付。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;同一訓練題目中通過及未通過測試的候選，在 LAT 專用 stimulus prompt 下取得的 hidden-state 配對差向量。&quot;,
+        &quot;output&quot;: &quot;以 PCA 第一主成分建立 correctness direction，依候選在該方向上的投影評分。&quot;,
+        &quot;model&quot;: &quot;Qwen3-Coder-30B-A3B-Instruct 與 gpt-oss-20b 的內部表示。&quot;,
+        &quot;timing&quot;: &quot;離線擬合方向及選層，推論時逐候選取投影。僅評估 program correctness。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §IV-C、§V-B、§VI-C，表 IV（L305–321、L528–530、L807–827、L851–868）。Qwen3-Coder 的 in-distribution 與跨語言 AUROC 為 0.807、0.799，Confidence 為 0.759、0.755。gpt-oss 的 LAT 分別為 0.760、0.666，Confidence 為 0.696、0.691。&quot;,
+        &quot;missing&quot;: &quot;對比方向僅用於 correctness prediction，未用於 steering、候選交付或追加驗證。文中改採 judging pass 的初步比較亦未形成控制設定。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;模型判斷正確的訓練候選所形成的 base 與 source 配對，以及指定層最後一個 prompt token 的 hidden state。&quot;,
+        &quot;output&quot;: &quot;DAS 學得六維正交子空間。Interchange intervention 以 source 在該子空間的座標覆寫 base 對應座標，量測介入後判斷符合 source 判斷的 IIA。&quot;,
+        &quot;model&quot;: &quot;凍結的 Qwen3-Coder-30B-A3B-Instruct 與 gpt-oss-20b，以及逐層擬合的 DAS 子空間。&quot;,
+        &quot;timing&quot;: &quot;離線進行子空間定位及驗證。每層使用 1,024 個判斷正確的訓練候選組成配對，最多使用 20,480 組配對，以訓練 IIA 作為 early stopping 依據。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §IV-D、式（1）、圖 1、§V-B、§VI-B、圖 4（L332–365、L387–405、L530–535、L767–775、L797–806、L828–839）。gpt-oss 的 L11、L13 有 0.54–0.64 的 IIA，跨語言預測 AUROC 為 0.56–0.68，隨機子空間為 0.52–0.55。L17–L21 的 IIA 升至 0.91–0.95，但預測 AUROC 僅 0.52–0.58，與隨機子空間相近。Qwen3-Coder 的 L39–L43 有 0.95 的 IIA，仍保有預測資訊。&quot;,
+        &quot;missing&quot;: &quot;IIA 同時計入原判斷相異時的翻轉與原判斷相同時的維持，未分別提供 Yes→No、No→Yes 的離散翻轉率。此設定用於定位及驗證讀數工具，未依定位結果實施並評估獨立的任務控制。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;待評候選在 DAS 子空間內的 hidden state，以及固定的 16 個判斷正確之訓練候選作為 bases。&quot;,
+        &quot;output&quot;: &quot;Counterfactual simulation 對各 base 執行 interchange intervention，將介入後 Yes 或來源 verdict 的機率跨 bases 平均，分別估計 program correctness、verdict correctness。&quot;,
+        &quot;model&quot;: &quot;Qwen3-Coder-30B-A3B-Instruct 與 gpt-oss-20b，各由同一模型生成候選、作出判斷及提供內部表示。&quot;,
+        &quot;timing&quot;: &quot;每個候選完成 judging pass 後，額外執行 16 次輔助前向計算。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §IV-D、式（2）–（3）、§VI-A–C，表 II、IV（L406–423、L539–540、L589–607、L776–787、L807–827）。跨語言的 verdict correctness AUROC 在 Qwen3-Coder 為 0.728，與 value probe 的 0.728 相同，Confidence 為 0.643。gpt-oss 分別為 0.691、0.646、0.536。Qwen3-Coder 的 program correctness AUROC 為 0.806，value probe 為 0.810，Confidence 為 0.755。§VI-B 指出額外介入相較直接讀取子空間未帶來顯著改善。&quot;,
+        &quot;missing&quot;: &quot;輔助前向介入產生的是預測分數，未用該分數改變待評候選的交付結果。比較指標為 correctness AUROC，未量測分數驅動之選答、驗證或修正的任務成效。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;待評候選在 DAS 六維子空間的投影。verdict 目標使用模型判斷正確的訓練候選及其 Yes／No 標籤，program 目標使用全部訓練候選及測試結果。&quot;,
+        &quot;output&quot;: &quot;Value probe 以 logistic regression 判讀子空間。verdict 目標使用預測機率與 0.5 的絕對差，program 目標使用 Yes 的預測機率。&quot;,
+        &quot;model&quot;: &quot;Qwen3-Coder-30B-A3B-Instruct 與 gpt-oss-20b 的 DAS 子空間及外接 linear probe。&quot;,
+        &quot;timing&quot;: &quot;離線擬合子空間與分類器，推論只讀取 judging pass 的投影，不須額外執行 interchange intervention。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §IV-D、§VI-A–C，表 II–IV、圖 4（L424–442、L589–607、L626–641、L645–660、L767–796、L807–827）。Qwen3-Coder 跨語言的 verdict correctness AUROC 為 0.728，完整 hidden-state probe 為 0.668，Confidence 為 0.643。相較各語言配對中最佳非因果方法，平均差為 0.042 ± 0.021，採配對比較的 95% 區間。選定層的學得子空間 AUROC 為 0.70–0.75，同層三個隨機六維子空間為 0.48–0.61。gpt-oss 跨語言為 0.646，低於完整 probe 的 0.668。Qwen3-Coder 從 LCB 轉至 BCB 時為 0.485，低於 Confidence 的 0.552。&quot;,
+        &quot;missing&quot;: &quot;隨機子空間對照支持部分模型的讀數預測效用，尚未驗證讀數驅動的交付決策或模型改善。選層依 held-out prediction，沒有以 IIA 作為後續任務介入決策。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;重播模型生成過程時，最後一個程式碼 token 或最後一個 prompt token 的 hidden state，以及 program correctness 標籤。&quot;,
+        &quot;output&quot;: &quot;Generation probe 的逐候選正確性機率，並比較只讀題目、已讀完整程式與獨立 judging pass 的預測能力。&quot;,
+        &quot;model&quot;: &quot;Qwen3-Coder-30B-A3B-Instruct 與 gpt-oss-20b 的生成過程及線性分類器。&quot;,
+        &quot;timing&quot;: &quot;離線逐 token 重播生成過程，在指定位置取值，使用與 judging-pass probe 相同的候選及標籤擬合。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §V-B、§VI-C、表 V（L541–544、L893–918、L919–935）。Qwen3-Coder 的 judging pass、最後程式碼 token、最後 prompt token 在 in-distribution 的 pooled AUROC 依序為 0.886、0.895、0.891，跨語言為 0.779、0.795、0.755。gpt-oss 對應的跨語言數值為 0.704、0.673、0.669。表 V 使用相同候選比較不同讀取位置，與表 IV 的彙總設定分開解讀。&quot;,
+        &quot;missing&quot;: &quot;僅比較讀取位置與預測能力，未在生成期間依分數執行 early exit、重新生成或其他介入。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;LiveCodeBench、BigCodeBench，以及涵蓋 Python、C++、Java 的 454 道 LiveCodeBench 題目，搭配模型生成候選、測試結果、模型判斷及各預測器分數。&quot;,
+        &quot;output&quot;: &quot;Pooled AUROC、within-problem AUROC、題目層級 AUROC，以及跨語言與跨 benchmark 的配對比較。&quot;,
+        &quot;model&quot;: &quot;Qwen3-Coder-30B-A3B-Instruct 與 gpt-oss-20b，分別生成並判斷自己的程式候選。&quot;,
+        &quot;timing&quot;: &quot;依題目切分訓練、驗證與測試資料，比例為 60/20/20。跨語言實驗合併驗證與測試集評估。採三組測試題目互斥的 partitions，並以 2,000 次 problem-clustered bootstrap 比較方法。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §V-A–C、§VI-A、§VI-C–D、圖 3、表 I–VI（L448–524、L557–588、L685–703、L725–737、L878–892、L919–1005）。跨語言的 program correctness 在兩個模型及各方法的 within-problem AUROC 為 0.58–0.64，pooled AUROC 為 0.67–0.81。Qwen3-Coder 的 Confidence 在同題比較達 0.629。跨語言的 verdict correctness 在 Qwen3-Coder 各受訓方法的 within-problem AUROC 僅 0.616–0.618。結果顯示 pooled AUROC 包含辨識題目難度的貢獻。&quot;,
+        &quot;missing&quot;: &quot;評測設計可區分題目難度辨識與同題候選排序，但未報告依預測分數實際選定候選後的通過率、追加驗證後的判斷正確率或驗證成本。§IX（L1099–1102）明列觸發測試與更強判斷模型為未來工作。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;尚缺以 correctness readout 實際觸發驗證、選擇交付候選、修正判斷或改變生成的控制決策，以及相應的任務成效比較。DAS 已量測介入後符合來源判斷的比例，但缺少將原判斷相異的樣本分開統計之雙向翻轉率。現有 AUROC 與 IIA 無法直接證明讀數驅動的交付結果改善。&quot;,
+    &quot;missing&quot;: [
+      &quot;pi&quot;,
+      &quot;U&quot;,
+      &quot;E&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.05&quot;,
+        &quot;relation&quot;: &quot;讀數相符&quot;,
+        &quot;reason&quot;: &quot;§IV-C、§IV-D 與 §V-B 的 correctness probe、value probe 及 generation probe 均以標籤擬合 logistic regression，分別判讀完整 hidden state、DAS 子空間投影或生成過程的 hidden state。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.04&quot;,
+        &quot;relation&quot;: &quot;讀數相符&quot;,
+        &quot;reason&quot;: &quot;§IV-C 的 LAT 在同題通過與未通過測試的候選之間計算 hidden-state 差向量，再以 PCA 取得第一主成分及投影分數，符合有標籤群組的對比方向。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;讀數相符&quot;,
+        &quot;reason&quot;: &quot;§IV-B 的 EigenScore 使用多個候選生成末端 hidden states 的 regularized covariance 與正規化 log-determinant，產生題目層級的一致性統計。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.08&quot;,
+        &quot;relation&quot;: &quot;因果定位元件相符&quot;,
+        &quot;reason&quot;: &quot;§IV-D 透過 interchange intervention 檢驗子空間對模型判斷的因果作用，counterfactual simulation 再從介入後的判斷機率取得預測分數。§VI-B 指出正式預測層位依 held-out prediction 選定，未以 IIA 決定後續任務介入。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/clamp / overwrite&quot;,
+        &quot;relation&quot;: &quot;診斷操作相符&quot;,
+        &quot;reason&quot;: &quot;式（1）在指定層以來源樣本的子空間座標覆寫基底樣本的對應座標，保留其餘表示。該操作用於因果定位及預測器計分，未據以改寫待評候選本身的交付判斷。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/forward activation&quot;,
+        &quot;relation&quot;: &quot;診斷作用位置相符&quot;,
+        &quot;reason&quot;: &quot;§IV-D 與圖 1 的 interchange intervention 直接作用於模型前向計算中的 hidden state，後續層從修改後的表示繼續運算。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.11&quot;,
+        &quot;relation&quot;: &quot;用途相近&quot;,
+        &quot;reason&quot;: &quot;本文包含模型判斷可信度估計。以 logistic regression 取得的信心依優先規則歸 read.05，EigenScore 衡量題目層級的跨候選一致性，Confidence 則僅取最終輸出機率，均不另編為逐單位驅動介入的 read.11。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Which Signals of Code Correctness Survive&quot;
+      },
+      {
+        &quot;line_start&quot;: 5,
+        &quot;line_end&quot;: 5,
+        &quot;quote&quot;: &quot;Predictors of Program and Verdict Correctness&quot;
+      },
+      {
+        &quot;line_start&quot;: 94,
+        &quot;line_end&quot;: 94,
+        &quot;quote&quot;: &quot;arXiv:2611.07876v1  [cs.SE]  5 Nov 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 188,
+        &quot;line_end&quot;: 188,
+        &quot;quote&quot;: &quot;labels for training and evaluation, never to make a prediction.&quot;
+      },
+      {
+        &quot;line_start&quot;: 250,
+        &quot;line_end&quot;: 250,
+        &quot;quote&quot;: &quot;We compare six predictors from four families&quot;
+      },
+      {
+        &quot;line_start&quot;: 266,
+        &quot;line_end&quot;: 266,
+        &quot;quote&quot;: &quot;of Yes, pM(Yes | x, c), following Kadavath et al. [25].&quot;
+      },
+      {
+        &quot;line_start&quot;: 281,
+        &quot;line_end&quot;: 281,
+        &quot;quote&quot;: &quot;computes the log-determinant of their regularized covariance&quot;
+      },
+      {
+        &quot;line_start&quot;: 299,
+        &quot;line_end&quot;: 299,
+        &quot;quote&quot;: &quot;logistic regressors trained on hℓ with correctness labels&quot;
+      },
+      {
+        &quot;line_start&quot;: 309,
+        &quot;line_end&quot;: 309,
+        &quot;quote&quot;: &quot;analysis (PCA) to these difference vectors.&quot;
+      },
+      {
+        &quot;line_start&quot;: 350,
+        &quot;line_end&quot;: 350,
+        &quot;quote&quot;: &quot;The intervention replaces the component of the base&quot;
+      },
+      {
+        &quot;line_start&quot;: 364,
+        &quot;line_end&quot;: 364,
+        &quot;quote&quot;: &quot;With the LLM frozen, R is trained so that the intervened&quot;
+      },
+      {
+        &quot;line_start&quot;: 399,
+        &quot;line_end&quot;: 399,
+        &quot;quote&quot;: &quot;differ, the intervention must flip the base’s answer&quot;
+      },
+      {
+        &quot;line_start&quot;: 400,
+        &quot;line_end&quot;: 400,
+        &quot;quote&quot;: &quot;they agree, it must leave it unchanged.&quot;
+      },
+      {
+        &quot;line_start&quot;: 402,
+        &quot;line_end&quot;: 402,
+        &quot;quote&quot;: &quot;interchange intervention accuracy (IIA)&quot;
+      },
+      {
+        &quot;line_start&quot;: 412,
+        &quot;line_end&quot;: 412,
+        &quot;quote&quot;: &quot;fix a set B of B=16 correctly judged training candidates as&quot;
+      },
+      {
+        &quot;line_start&quot;: 425,
+        &quot;line_end&quot;: 425,
+        &quot;quote&quot;: &quot;space R for probing instead of intervening on it&quot;
+      },
+      {
+        &quot;line_start&quot;: 453,
+        &quot;line_end&quot;: 453,
+        &quot;quote&quot;: &quot;hidden states come from the same model.&quot;
+      },
+      {
+        &quot;line_start&quot;: 530,
+        &quot;line_end&quot;: 530,
+        &quot;quote&quot;: &quot;DAS learns a k=6-dimensional&quot;
+      },
+      {
+        &quot;line_start&quot;: 599,
+        &quot;line_end&quot;: 599,
+        &quot;quote&quot;: &quot;Confidence .672 .552 .555 .669 .644 .643 −.001&quot;
+      },
+      {
+        &quot;line_start&quot;: 600,
+        &quot;line_end&quot;: 600,
+        &quot;quote&quot;: &quot;Probe .699 .480 .639 .516 .761 .668 −.093&quot;
+      },
+      {
+        &quot;line_start&quot;: 601,
+        &quot;line_end&quot;: 601,
+        &quot;quote&quot;: &quot;Counterf. sim. .692 .453 .560 .680 .759 .728 −.031&quot;
+      },
+      {
+        &quot;line_start&quot;: 602,
+        &quot;line_end&quot;: 602,
+        &quot;quote&quot;: &quot;Value probe .740 .485 .579 .695 .758 .728 −.031&quot;
+      },
+      {
+        &quot;line_start&quot;: 607,
+        &quot;line_end&quot;: 607,
+        &quot;quote&quot;: &quot;Value probe .695 .599 .600 .605 .713 .646 −.067&quot;
+      },
+      {
+        &quot;line_start&quot;: 632,
+        &quot;line_end&quot;: 632,
+        &quot;quote&quot;: &quot;causal method of each pair by 0.042 ± 0.021&quot;
+      },
+      {
+        &quot;line_start&quot;: 769,
+        &quot;line_end&quot;: 769,
+        &quot;quote&quot;: &quot;three random 6-dimensional subspaces at the same layer&quot;
+      },
+      {
+        &quot;line_start&quot;: 785,
+        &quot;line_end&quot;: 785,
+        &quot;quote&quot;: &quot;The intervention thus brings no significant&quot;
+      },
+      {
+        &quot;line_start&quot;: 786,
+        &quot;line_end&quot;: 786,
+        &quot;quote&quot;: &quot;improvement over reading the subspace&quot;
+      },
+      {
+        &quot;line_start&quot;: 793,
+        &quot;line_end&quot;: 793,
+        &quot;quote&quot;: &quot;0.70–0.75 under shift for Qwen3-Coder, random subspaces&quot;
+      },
+      {
+        &quot;line_start&quot;: 794,
+        &quot;line_end&quot;: 794,
+        &quot;quote&quot;: &quot;0.48–0.61, no better than the probe on the full hidden state&quot;
+      },
+      {
+        &quot;line_start&quot;: 819,
+        &quot;line_end&quot;: 819,
+        &quot;quote&quot;: &quot;LAT .844 .580 .590 .731 .807 .799 −.009&quot;
+      },
+      {
+        &quot;line_start&quot;: 820,
+        &quot;line_end&quot;: 820,
+        &quot;quote&quot;: &quot;Counterf. sim. .839 .644 .635 .813 .848 .806 −.042&quot;
+      },
+      {
+        &quot;line_start&quot;: 821,
+        &quot;line_end&quot;: 821,
+        &quot;quote&quot;: &quot;Value probe .838 .642 .664 .815 .861 .810 −.051&quot;
+      },
+      {
+        &quot;line_start&quot;: 828,
+        &quot;line_end&quot;: 828,
+        &quot;quote&quot;: &quot;succeeds (IIA 0.91–0.95), it falls to 0.52–0.58&quot;
+      },
+      {
+        &quot;line_start&quot;: 831,
+        &quot;line_end&quot;: 831,
+        &quot;quote&quot;: &quot;apart, and layers are chosen by held-out prediction instead&quot;
+      },
+      {
+        &quot;line_start&quot;: 884,
+        &quot;line_end&quot;: 884,
+        &quot;quote&quot;: &quot;within-problem AUROC lies at 0.58–0.64 for all methods&quot;
+      },
+      {
+        &quot;line_start&quot;: 885,
+        &quot;line_end&quot;: 885,
+        &quot;quote&quot;: &quot;and both models, against a pooled AUROC of 0.67–0.81.&quot;
+      },
+      {
+        &quot;line_start&quot;: 929,
+        &quot;line_end&quot;: 929,
+        &quot;quote&quot;: &quot;Judging pass .886 .553 .779 .540&quot;
+      },
+      {
+        &quot;line_start&quot;: 930,
+        &quot;line_end&quot;: 930,
+        &quot;quote&quot;: &quot;Generation, last code token .895 .620 .795 .627&quot;
+      },
+      {
+        &quot;line_start&quot;: 931,
+        &quot;line_end&quot;: 931,
+        &quot;quote&quot;: &quot;Generation, last prompt token .891 .514 .755 .531&quot;
+      },
+      {
+        &quot;line_start&quot;: 988,
+        &quot;line_end&quot;: 988,
+        &quot;quote&quot;: &quot;EigenScore .504 .658 .658 .504 .528 .528&quot;
+      },
+      {
+        &quot;line_start&quot;: 989,
+        &quot;line_end&quot;: 989,
+        &quot;quote&quot;: &quot;Confidence .877↑ .670 .671 .872↑ .774↑ .775↑&quot;
+      },
+      {
+        &quot;line_start&quot;: 995,
+        &quot;line_end&quot;: 995,
+        &quot;quote&quot;: &quot;EigenScore .660 .518 .518 .660 .586 .586&quot;
+      },
+      {
+        &quot;line_start&quot;: 1100,
+        &quot;line_end&quot;: 1100,
+        &quot;quote&quot;: &quot;work should test whether these signals can gate test execution&quot;
+      },
+      {
+        &quot;line_start&quot;: 1101,
+        &quot;line_end&quot;: 1101,
+        &quot;quote&quot;: &quot;and stronger judges in agentic settings&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名、作者與正文首頁相符。arXiv:2611.07876v1 首次公開於 2026-11-05，符合年份門檻，所附原文未確認正式出版資訊。本文比較六種 correctness predictors，主要結果衡量預測能力與 distribution shift 下的泛化表現。Confidence 僅使用最終輸出機率，依 G04 不具合格讀數。EigenScore、correctness probe、LAT、value probe 與 generation probe 提供可重用的內部讀數，但未以預測分數實際決定候選交付、追加驗證或修改模型判斷。Counterfactual simulation 確實改寫輔助樣本的 hidden state，但介入用於建構預測分數。DAS 的 interchange intervention accuracy（IIA）合併統計判斷相異時的翻轉及判斷相同時的維持，未單獨報告雙向離散翻轉率，亦未驗證讀數驅動的交付決策。依 G02、G10、B01 與 S03，保留讀數、診斷介入及比較實驗為候選元件。§IX 明列以訊號觸發測試或更強判斷模型為未來工作，故整篇依 criterion-2 不立正式列。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2611.07876&quot;,
+    &quot;source_sha256&quot;: &quot;d3452cba83447e32c719d9c5945d5463b8027bcdb91b0d19b4e650b0018424bf&quot;,
+    &quot;source_version&quot;: &quot;sha256:d3452cba83447e32c719d9c5945d5463b8027bcdb91b0d19b4e650b0018424bf&quot;,
+    &quot;research_purpose&quot;: &quot;評估不執行測試即可取得的程式正確性與模型判斷可靠性訊號，研究其跨 benchmark、跨程式語言的泛化能力，並檢驗因果定位子空間、介入操作及題目難度對預測表現的影響。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>
