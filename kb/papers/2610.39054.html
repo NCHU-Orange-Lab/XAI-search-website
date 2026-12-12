@@ -2,8 +2,281 @@
   &quot;id&quot;: &quot;2610.39054&quot;,
   &quot;title&quot;: &quot;Robotic Data Inoculation&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.39054&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.39054&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;DI 的人機共同控制資料收集、online RL residual policy、人工修正軌跡資料集、BC 與 BFN 下游政策評測，以及依任務階段量測人工修正程度的方法。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;當下的雙腕 RGB 影像、機器人 proprioceptive state、先前執行的動作及人工即時操作指令。影像使用 frozen pre-trained ResNet-18 編碼。&quot;,
+        &quot;output&quot;: &quot;受幅度限制的 residual action，與人工指令結合成實際執行的連續控制指令。&quot;,
+        &quot;model&quot;: &quot;Franka Emika Panda 機械手臂、Robotiq gripper、兩部腕部攝影機，以及 DI residual policy。&quot;,
+        &quot;timing&quot;: &quot;資料收集期間以 10 Hz 控制，每 0.5 秒預測一次擾動，同一擾動維持五個控制步，人工持續觀察並修正。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4（L165–171、L227–245）、§5（L279–283、L311–317）、附錄 A（L584–588）。Algorithm 1（L252–263）確認實際執行修改後的指令並重新觀測環境。圖 3（L379–389、L403–404）顯示 DI 初期成功率較低，後期提高，擾動幅度隨資料收集進展下降。&quot;,
+        &quot;missing&quot;: &quot;環境觀測及影像編碼直接作為 learned controller 的輸入，沒有獨立的內部性質診斷、歸因或不確定性讀數決定擾動。依 G03、G07，實體重觀測與人工修正本身不足以成立正式 loop。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;持續累積的觀測、人工指令、實際執行動作、後續觀測及任務回饋。&quot;,
+        &quot;output&quot;: &quot;更新後的 critic、residual policy 與模仿人工指令的 BC flow policy。&quot;,
+        &quot;model&quot;: &quot;以 TD learning 訓練的 critic Qϕ、residual policy πθ、BC flow policy πβ。&quot;,
+        &quot;timing&quot;: &quot;與實體資料收集同步進行的非同步 online RL 訓練，模型權重定期更新至執行端。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4 式（2）至（4）（L182–186、L199–226）、Algorithm 1（L264–275）、附錄 A（L585–587）。critic 預測實際擾動後動作的價值，BC flow policy 近似後續人工指令，residual policy 的目標包含 Q-value 與擾動幅度懲罰。L246–247 明示未採用直接取軌跡中下一筆人工指令的替代方案。&quot;,
+        &quot;missing&quot;: &quot;critic 的最終 Q-value 與環境任務回饋屬一般 RL 訓練訊號。作者未以獨立的 interpretability readout 選擇更新位置、改寫訓練目標或控制 residual policy。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;DI 改變機器人執行行為後取得的狀態轉移，以及操作者對偏離狀態提供的後續修正指令。&quot;,
+        &quot;output&quot;: &quot;包含正常示範、偏離狀態及恢復行為的訓練資料集。&quot;,
+        &quot;model&quot;: &quot;DI 人機共同控制系統及下游 BC、offline RL 政策。&quot;,
+        &quot;timing&quot;: &quot;下游政策訓練前收集資料，收集期間持續更新 residual policy。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4 Algorithm 1（L252–275）、§5（L300–306、L319–333）、§6 Q1、圖 2（L337–353、L377–378）。三位操作者執行資料收集，t-cube 共 9 個 seeds，cable、keycap 各 5 個 seeds。Clean 使用未修改的人工指令，Random 使用均勻隨機擾動，DI 使用學得的 residual action。附錄 C 表 1–4（L617–662）驗證各資料集實際訓練出的下游政策表現。&quot;,
+        &quot;missing&quot;: &quot;資料分布確實受到介入影響，但決定採集哪些偏離與恢復軌跡的訊號缺合格內部讀數。沒有證據顯示模型內部診斷被用來 steer 資料生成。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;分別由 Clean、Random、DI 收集的示範資料及人工操作指令。&quot;,
+        &quot;output&quot;: &quot;以 flow matching 訓練的 BC policy，以及三項實體操作任務的成功率。&quot;,
+        &quot;model&quot;: &quot;採用 action chunking 的 BC policy，每個 chunk 包含五個動作。&quot;,
+        &quot;timing&quot;: &quot;資料收集完成後，針對每個 seed 分別訓練政策，每個政策評估 20 次 rollout。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5（L311–331）、§6 Q1 圖 2（L337–353、L377–378）、附錄 C 表 1–4（L617–662）。以下為成功比例的平均值 ± standard error，依 Clean、Random、DI 排列。cable 分別為 0.37 ± 0.06、0.48 ± 0.09、0.66 ± 0.04。t-cube 分別為 0.38 ± 0.04、0.40 ± 0.05、0.50 ± 0.03。keycap 分別為 0.63 ± 0.09、0.69 ± 0.06、0.72 ± 0.05。DI 在三項 BC 評測的平均成功率均最高。&quot;,
+        &quot;missing&quot;: &quot;BC 直接模仿人工指令。下游訓練與推論均未呈現獨立 interpretability readout 驅動的介入，資料收集階段也缺合格讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;三種資料收集方法各自產生的訓練資料，以及 BC policy 提出的四個候選動作與其預測 Q-value。&quot;,
+        &quot;output&quot;: &quot;由 BFN 選出的最高 Q-value 動作，以及下游 offline RL 政策的任務成功率。&quot;,
+        &quot;model&quot;: &quot;沿用 Q-chunking 的 BFN、BC policy 與 learned Q-function。&quot;,
+        &quot;timing&quot;: &quot;完成資料收集與 offline RL 訓練後，在推論時執行 best-of-N 候選選擇。每個 seed 評估 20 次 rollout。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4（L243–245）、§5（L329–333）、§6 Q1 圖 2（L337–353、L377–378）、附錄 C 表 1–4（L617–662）。以下為成功比例的平均值 ± standard error，依 Clean、Random、DI 排列。cable 分別為 0.35 ± 0.07、0.56 ± 0.04、0.67 ± 0.06。t-cube 分別為 0.42 ± 0.06、0.42 ± 0.03、0.59 ± 0.02。keycap 分別為 0.81 ± 0.06、0.67 ± 0.09、0.84 ± 0.06。DI 在三項 offline RL 評測的平均成功率均最高。&quot;,
+        &quot;missing&quot;: &quot;候選排序只取 critic 最終 Q-value，依 G04 不符合內部讀數要求。BFN 亦屬沿用的下游評測方法，本文未提出或驗證其內部讀數改良。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;資料收集期間各方法實際記錄的成功 episode 數及全部 episode 數，以及隨收集進度變化的擾動幅度。&quot;,
+        &quot;output&quot;: &quot;整段資料收集的成功率，以及不同收集進度的成功率與 residual action magnitude 變化。&quot;,
+        &quot;model&quot;: &quot;Clean、Random、DI 三種實體機器人資料收集系統。&quot;,
+        &quot;timing&quot;: &quot;資料收集期間記錄，完成後彙整比較。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §6 Q2、圖 3（L354–357、L379–389、L403–404）、附錄 C 表 5（L663–668）。依 Clean、Random、DI 排列，cable 為 252/260（96.9%）、233/244（95.5%）、178/189（94.2%）。t-cube 為 432/749（57.7%）、311/686（45.3%）、361/663（54.4%）。keycap 為 113/118（95.8%）、122/123（99.2%）、110/117（94.0%）。圖 3 報告 DI 後期成功率超過對照，但表 5 的全程彙總成功率在三項任務均低於 Clean。兩者的統計時間範圍不同。&quot;,
+        &quot;missing&quot;: &quot;這些成功率與擾動幅度用於評估收集過程。原文未將其作為模型內部讀數驅動新的介入決策。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;t-cube 軌跡中的 residual action、人工操作指令及後續五個控制步的人工指令變化。&quot;,
+        &quot;output&quot;: &quot;人工修正強度、各任務階段的修正量及其占總修正量的比例。&quot;,
+        &quot;model&quot;: &quot;DI 與 Random 的實體機器人操作軌跡，涵蓋 approach、grasp、transport、place/release、retreat 五個階段。&quot;,
+        &quot;timing&quot;: &quot;資料收集後進行軌跡分析。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §6 Q3、圖 4（L405–412、L417–454）。作者依人工指令變化與 residual action 的反向程度量測修正強度，再加權各階段的擾動量。DI 的修正主要集中於最容易失敗的 place/release 階段，Random 則有較多修正發生在 retreat 階段。圖 4 所附文字沒有逐階段精確百分比。&quot;,
+        &quot;missing&quot;: &quot;修正量由已執行的控制指令與人工反應計算，屬事後行為統計。原文未將該統計回饋至 residual policy、資料選擇或下游政策訓練，也未驗證依此統計介入的任務效果。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;DI 已實際改變機器人執行指令、收集人工修正資料，並量測下游政策成功率，但介入由任務回饋訓練的 residual policy 直接產生。原文未以合格的模型內部讀數決定擾動、資料收集或候選動作選擇。人工修正統計僅供事後分析，沒有回寫至介入決策。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;pi2/learned controller&quot;,
+        &quot;label_zh&quot;: &quot;學得的控制器&quot;,
+        &quot;description_zh&quot;: &quot;透過訓練學得決策規則的控制器，依輸入訊號產生介入決定或調整介入幅度。控制器本身的學習目標與其是否使用合格的 interpretability readout 須分別判定。&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§4 式（3）至（4）及 Algorithm 1 顯示 residual policy 透過 online RL 最大化任務回饋，並對擾動幅度施加懲罰。依 G07，這類 learned controller 本身不構成合格讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/continuous output correction&quot;,
+        &quot;label_zh&quot;: &quot;連續輸出修正&quot;,
+        &quot;description_zh&quot;: &quot;直接改寫連續動作或回歸輸出值，包括對原有連續控制指令施加修正量。正式分類依 B17 對應至 output selection。&quot;,
+        &quot;relation&quot;: &quot;操作相近&quot;,
+        &quot;reason&quot;: &quot;§4 將 residual policy 產生的連續擾動加入人工控制指令，改變實際執行的動作。操作與連續輸出修正相近，但原始指令由人提供，且擾動缺少合格讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/training data&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;Algorithm 1 將觀測、人工指令、實際執行指令、後續觀測與回饋記入資料集，供下游 BC 與 offline RL 訓練。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/augment data&quot;,
+        &quot;relation&quot;: &quot;功能相近&quot;,
+        &quot;reason&quot;: &quot;DI 透過改變資料收集期間的機器人行為，取得額外的偏離狀態與人工修正示範。缺少由 interpretability readout 決定資料生成內容的環節，不能據此成立 B20。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§5 的 BFN 依預測 Q-value 比較四個候選動作，選取最高者。分數來自 critic 的最終輸出，依 G04 不構成合格內部讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/select candidate&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;BFN 從 BC policy 提出的四個候選動作中選出一個執行。這是沿用的下游 offline RL 評測方法，依 G11 不另立正式列。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Robotic Data Inoculation&quot;
+      },
+      {
+        &quot;line_start&quot;: 48,
+        &quot;line_end&quot;: 48,
+        &quot;quote&quot;: &quot;arXiv:2610.39054v1  [cs.RO]  28 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 167,
+        &quot;line_end&quot;: 167,
+        &quot;quote&quot;: &quot;At each step, an inoculative policy πθ takes the current observation ot and the teleoperator’s&quot;
+      },
+      {
+        &quot;line_start&quot;: 169,
+        &quot;line_end&quot;: 169,
+        &quot;quote&quot;: &quot;the executed command ˜at ← at + α∆t deviates from the teleoperator’s by at most α in L∞-norm.&quot;
+      },
+      {
+        &quot;line_start&quot;: 182,
+        &quot;line_end&quot;: 182,
+        &quot;quote&quot;: &quot;we train our inoculative policy using standard TD-based off-policy RL&quot;
+      },
+      {
+        &quot;line_start&quot;: 185,
+        &quot;line_end&quot;: 185,
+        &quot;quote&quot;: &quot;the incoming data stream to maximize task success rate&quot;
+      },
+      {
+        &quot;line_start&quot;: 215,
+        &quot;line_end&quot;: 215,
+        &quot;quote&quot;: &quot;behavior-cloning (BC) flow model πβ that imitates the human teleoperation commands&quot;
+      },
+      {
+        &quot;line_start&quot;: 224,
+        &quot;line_end&quot;: 224,
+        &quot;quote&quot;: &quot;Qϕ(o, a + α∆) − λ∥∆∥2 2&quot;
+      },
+      {
+        &quot;line_start&quot;: 235,
+        &quot;line_end&quot;: 235,
+        &quot;quote&quot;: &quot;using frozen pre-trained ResNet-18 following Luo et al. [14]&quot;
+      },
+      {
+        &quot;line_start&quot;: 254,
+        &quot;line_end&quot;: 254,
+        &quot;quote&quot;: &quot;Output: Inoculated demonstration dataset D&quot;
+      },
+      {
+        &quot;line_start&quot;: 263,
+        &quot;line_end&quot;: 263,
+        &quot;quote&quot;: &quot;D ← D ∪ {(ot, at, ˜at, ot+1, rt)}&quot;
+      },
+      {
+        &quot;line_start&quot;: 318,
+        &quot;line_end&quot;: 318,
+        &quot;quote&quot;: &quot;data collection, and measure success rate over 20 rollouts.&quot;
+      },
+      {
+        &quot;line_start&quot;: 322,
+        &quot;line_end&quot;: 322,
+        &quot;quote&quot;: &quot;second, random, adds uniform random noise to the control command from the teleoperator before&quot;
+      },
+      {
+        &quot;line_start&quot;: 332,
+        &quot;line_end&quot;: 332,
+        &quot;quote&quot;: &quot;the BC policy proposes N = 4 candidate actions, and the action with&quot;
+      },
+      {
+        &quot;line_start&quot;: 333,
+        &quot;line_end&quot;: 333,
+        &quot;quote&quot;: &quot;the highest predicted Q-value is selected.&quot;
+      },
+      {
+        &quot;line_start&quot;: 346,
+        &quot;line_end&quot;: 346,
+        &quot;quote&quot;: &quot;improves policy success rate on cable and t-cube, and is similar or slightly better on keycap.&quot;
+      },
+      {
+        &quot;line_start&quot;: 377,
+        &quot;line_end&quot;: 377,
+        &quot;quote&quot;: &quot;Figure 2: Task success rates. The results for {t-cube/cable/keycap} are averaged over {9/5/5}&quot;
+      },
+      {
+        &quot;line_start&quot;: 403,
+        &quot;line_end&quot;: 403,
+        &quot;quote&quot;: &quot;Figure 3: Success rate over the course of data collection. DI starts at a lower success rate when the&quot;
+      },
+      {
+        &quot;line_start&quot;: 421,
+        &quot;line_end&quot;: 421,
+        &quot;quote&quot;: &quot;the human teleoperation command at, the chunked corrective direction is ∆a = at+H − at.&quot;
+      },
+      {
+        &quot;line_start&quot;: 438,
+        &quot;line_end&quot;: 438,
+        &quot;quote&quot;: &quot;happens during the place/release phase, the most difficult and central phase of t-cube.&quot;
+      },
+      {
+        &quot;line_start&quot;: 441,
+        &quot;line_end&quot;: 441,
+        &quot;quote&quot;: &quot;In contrast, many corrective demonstration for random data collection happen during the retreat phase,&quot;
+      },
+      {
+        &quot;line_start&quot;: 618,
+        &quot;line_end&quot;: 618,
+        &quot;quote&quot;: &quot;Table 1: Task success rates (mean ± standard error).&quot;
+      },
+      {
+        &quot;line_start&quot;: 620,
+        &quot;line_end&quot;: 620,
+        &quot;quote&quot;: &quot;cable t-cube keycap&quot;
+      },
+      {
+        &quot;line_start&quot;: 621,
+        &quot;line_end&quot;: 621,
+        &quot;quote&quot;: &quot;BC RL BC RL BC RL&quot;
+      },
+      {
+        &quot;line_start&quot;: 622,
+        &quot;line_end&quot;: 622,
+        &quot;quote&quot;: &quot;Clean 0.37 ± 0.06 0.35 ± 0.07 0.38 ± 0.04 0.42 ± 0.06 0.63 ± 0.09 0.81 ± 0.06&quot;
+      },
+      {
+        &quot;line_start&quot;: 623,
+        &quot;line_end&quot;: 623,
+        &quot;quote&quot;: &quot;Random 0.48 ± 0.09 0.56 ± 0.04 0.40 ± 0.05 0.42 ± 0.03 0.69 ± 0.06 0.67 ± 0.09&quot;
+      },
+      {
+        &quot;line_start&quot;: 624,
+        &quot;line_end&quot;: 624,
+        &quot;quote&quot;: &quot;Ours 0.66 ± 0.04 0.67 ± 0.06 0.50 ± 0.03 0.59 ± 0.02 0.72 ± 0.05 0.84 ± 0.06&quot;
+      },
+      {
+        &quot;line_start&quot;: 663,
+        &quot;line_end&quot;: 663,
+        &quot;quote&quot;: &quot;Table 5: Success rates during data collection, computed from the recorded episodes.&quot;
+      },
+      {
+        &quot;line_start&quot;: 666,
+        &quot;line_end&quot;: 666,
+        &quot;quote&quot;: &quot;Clean 252/260 (96.9%) 432/749 (57.7%) 113/118 (95.8%)&quot;
+      },
+      {
+        &quot;line_start&quot;: 667,
+        &quot;line_end&quot;: 667,
+        &quot;quote&quot;: &quot;Random 233/244 (95.5%) 311/686 (45.3%) 122/123 (99.2%)&quot;
+      },
+      {
+        &quot;line_start&quot;: 668,
+        &quot;line_end&quot;: 668,
+        &quot;quote&quot;: &quot;Ours 178/189 (94.2%) 361/663 (54.4%) 110/117 (94.0%)&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名 Robotic Data Inoculation 與正文首頁一致。arXiv:2610.39054v1 首次公開於 2026-10-28，符合年份門檻。所附原文未確認正式出版資訊。§4 與 Algorithm 1 顯示 Data Inoculation（DI）以環境觀測及人工操作指令為輸入，由 online RL 訓練的 residual policy 直接產生擾動。其 critic 以任務回饋進行 TD learning，沒有獨立的 interpretability readout 參與介入決策。下游 BC 直接模仿人工指令，offline RL 的 BFN 則依 critic 最終 Q-value 選擇候選動作。依 G04、G07 及 U03，優先記 criterion-1。§6 Q3 的人工修正程度是事後軌跡分析，未用於控制資料收集。雖有實體控制閉環及人工修正，仍缺 G03 要求的合格內部讀數。資料收集方法、人工修正量測及下游實驗均具重用價值，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.39054v1&quot;,
+    &quot;source_sha256&quot;: &quot;fd3b19de5fca19d1a5cc8f4ca32d4c7328f44aaf497b8774c14acb493348a404&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2610.39054v1&quot;,
+    &quot;research_purpose&quot;: &quot;改善真實機器人示範資料對偏離狀態及恢復行為的涵蓋程度，研究由 online RL 學得的擾動與人工持續修正，能否提升後續 BC 與 offline RL 政策在精密操作任務中的成功率。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

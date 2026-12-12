@@ -2,8 +2,334 @@
   &quot;id&quot;: &quot;2610.38566&quot;,
   &quot;title&quot;: &quot;Co-Evolving Policy and Rubric via Capability Awareness for Open-Ended Generation&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.38566&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.38566&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;CoCA 的雙組 rollout 能力診斷、逐項 rubric 難度校準、frontier 選擇與 distillation gate、條件式聯合訓練，以及跨模型、跨評審與等量 rollout 預算的比較實驗。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;同一查詢及其原始 rubric，由相同 pre-update policy 分別產生 Normal 與 Guided 兩組完整回答。預設每組各 4 筆，固定 judge 對每個回答及每項 criterion 給予二元判定。&quot;,
+        &quot;output&quot;: &quot;依 criterion 權重正負轉換為目標達成指標，計算兩組達成率，分類為 Saturated、Learnable、Too-Hard、Discriminative 或 Regressive。&quot;,
+        &quot;model&quot;: &quot;文字生成 policy 為 Qwen3-4B、Qwen3-8B 或 Gemma-3-4B-it。固定 judge 為 DeepSeek-V3.2。&quot;,
+        &quot;timing&quot;: &quot;每個訓練步驟更新參數之前，逐查詢取樣並重新診斷。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1 式（4）至（6）、§4.1、附錄表 9、圖 12（L347–383、L530–533、L1271–1276、L1826–1835）。正文圖 3 與表 5（L690–706、L751–766）驗證能力狀態分布與轉移。Qwen3-8B 的 Learnable 轉為 Saturated 比例，RaR 為 6.96%，CoCA 為 14.02%。Saturated 轉為其他狀態的退化比例則由 RaR 的 8.95% 增至 CoCA 的 12.48%，顯示部分退化指標未改善。&quot;,
+        &quot;missing&quot;: &quot;judge 僅評讀完整回答，兩組達成率是外部評分的彙總。缺少符合 G08 的中間過程評讀或符合 read.04 的內部表徵對比。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;逐項能力狀態、原始 rubric、兩組完整回答及既有二元判定。&quot;,
+        &quot;output&quot;: &quot;提高 Saturated 項目的要求，降低 Too-Hard 項目的要求，其餘項目維持原樣。只重新評判經修改的項目，重建兩組 reward，保留原始評分意圖、正負方向及權重。&quot;,
+        &quot;model&quot;: &quot;DeepSeek-V3.2 同時擔任固定 judge 與 rewriter，重建的 reward 供被訓練 policy 使用。&quot;,
+        &quot;timing&quot;: &quot;當輪取樣及初始診斷後、frontier 選擇與 policy 更新前。後續再次處理相同查詢時由原始 rubric 重新開始。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2 式（7）至（8）、附錄 B（L384–417、L1162–1166）。表 4（L605–625）顯示 Qwen3-8B 僅啟用 rubric calibration 時，HealthBench-Hard 從 RaR 的 41.88 分升至 46.30 分，LLMEval-Med 則從 49.93 分降至 48.73 分。附錄表 16（L1501–1508）在相同 query-only 回答組上比較校準前後，Qwen3-8B 的組內 reward 非零變異覆蓋率由 74.78% 增至 85.27%，原先零變異的組別有 42.06% 恢復變異。附錄表 15（L1471–1496）以 Qwen3.7-max 評估改寫，三個資料集的原始意圖保留率為 94.13% 至 98.37%。&quot;,
+        &quot;missing&quot;: &quot;實際 reward 介入與效果均有證據，但決定改寫哪些 criterion 的訊號完全來自完整回答評分，缺合格內部讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Learnable 項目集合、兩組重新計算的 reward、各 Guided 回答的目標達成指標，以及 frontier margin δ。&quot;,
+        &quot;output&quot;: &quot;選出最高 reward 的 Normal 回答作為 Current Frontier。Guided 回答須滿足全部 Learnable 項目才能參選 Guided Frontier。兩個必要集合均非空且 Guided Frontier 的 reward 嚴格高於 Current Frontier 加上 δ 時，開啟 distillation gate，否則採用 Guided GRPO。&quot;,
+        &quot;model&quot;: &quot;以固定規則控制 Qwen3-4B、Qwen3-8B 與 Gemma-3-4B-it 的輔助訓練分支。&quot;,
+        &quot;timing&quot;: &quot;每個訓練步驟完成 reward 重建後，逐查詢選擇 frontier 與訓練分支。預設 δ 為 0。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.3 式（9）至（12）、演算法 1、附錄表 9（L418–451、L1103–1110、L1271–1276）。附錄 D.4 表 13（L1352–1372）比較 Guided GRPO 持續啟用與動態 gate。Qwen3-8B 的 HealthBench-Hard 由 45.40 分升至 46.86 分，LLMEval-Med 由 50.82 分升至 52.77 分。三個 backbone 在這兩項評測均改善。&quot;,
+        &quot;missing&quot;: &quot;已驗證分支選擇的作用，但 gate 的依據為外部 criterion 判定及完整回答 reward 差。沒有合格 interpretability readout 參與分支選擇。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;開啟 gate 的查詢、Learnable 子集合、Guided Frontier 回答，以及 Current Frontier 的各 token 前綴。&quot;,
+        &quot;output&quot;: &quot;同一 policy 分別以含額外資訊及僅含查詢的 context 計算 teacher、student 的 next-token distributions，透過 forward KL 產生逐 token 監督。Guided Frontier 作為 teacher context，Current Frontier 提供對齊軌跡。&quot;,
+        &quot;model&quot;: &quot;Qwen3-4B、Qwen3-8B、Gemma-3-4B-it 的共享參數 self-teacher 與 student，teacher distribution 停止梯度回傳。&quot;,
+        &quot;timing&quot;: &quot;訓練期間 gate 開啟時執行。預設保留 teacher 的 top-128 tokens 及一個剩餘機率質量區間，Frontier-OPSD loss 權重為 0.001。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.3 式（13）至（14）、附錄表 9（L452–460、L1271–1276）。附錄 D.3 表 12（L1329–1351）在 Qwen3-8B 上比較三種 distillation 設定。HealthBench-Hard／LLMEval-Med 的分數依序為 off-policy 軌跡搭配 Learnable Rubric 的 42.02／48.13、on-policy 軌跡搭配 Learnable Rubric 的 43.82／51.57，以及 on-policy 軌跡另加 off-policy 示範的 46.86／52.77。&quot;,
+        &quot;missing&quot;: &quot;teacher 與 student 共用 policy，但蒸餾比較的是最終 next-token distributions。前綴僅供 teacher forcing，未經中間推理評讀。依 G04、G08，缺合格讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;兩組獨立標準化的 advantage、逐查詢 gate、Normal GRPO、Guided GRPO 與 Frontier-OPSD 的 loss。&quot;,
+        &quot;output&quot;: &quot;所有查詢都執行 Normal GRPO。gate 開啟時加入 Frontier-OPSD，關閉時加入 Guided GRPO。透過聯合 loss 更新全部 policy 參數，後續步驟再由更新後的 policy 取樣。&quot;,
+        &quot;model&quot;: &quot;Qwen3-4B、Qwen3-8B、Gemma-3-4B-it，採用 AdamW 進行 full-parameter fine-tuning。&quot;,
+        &quot;timing&quot;: &quot;每個 mini-batch 彙總 loss 後更新參數，反覆至訓練預算耗盡。預設 Guided GRPO loss 權重為 0.1。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.4 式（15）至（16）、演算法 1、附錄 C.2（L461–479、L1083–1122、L1221–1231、L1245–1252、L1271–1276）。表 4（L605–628）顯示 Qwen3-8B 完整方法的 HealthBench-Hard／LLMEval-Med 為 46.86／52.77 分，移除 rubric calibration 為 43.11／50.97 分，移除 Frontier-OPSD 為 44.47／52.62 分，移除 Guided GRPO 為 45.01／51.12 分，三項均移除的 RaR 為 41.88／49.93 分。附錄表 14（L1380–1406）另驗證 GSPO、DAPO、CISPO 搭配 CoCA 的效果。&quot;,
+        &quot;missing&quot;: &quot;參數更新、重新取樣及回饋關係完整。用於控制更新的診斷仍全部來自最終回答評分，改換 GRPO 變體也未引入合格讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;三個主要 backbone 的開放式生成結果，以及 HealthBench-Hard、RaR-Medicine、LLMEval-Med、ResearchQA、RaR-Science、CPsyCoun、HeartBench 七項評測資料。另有 OOD 指令遵循評測、替代 judge 與 rollout 預算對照。&quot;,
+        &quot;output&quot;: &quot;跨資料集平均分數、各任務分數、能力狀態轉移、OOD 泛化結果、替代 judge 評分與訓練成本。&quot;,
+        &quot;model&quot;: &quot;主要實驗涵蓋 Qwen3-4B、Qwen3-8B、Gemma-3-4B-it。附錄另評估 Qwen3-14B。&quot;,
+        &quot;timing&quot;: &quot;訓練中追蹤能力狀態與成本，訓練後以保留資料及跨資料集任務評估生成結果。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.1–4.3 表 1–3（L483–533、L537–565、L567–604）、§5 圖 4（L745–773）、附錄表 7、10、11 與圖 6（L1168–1220、L1280–1328、L1438–1470）。表 1 採 0–100 分量尺，依 Qwen3-4B、Qwen3-8B、Gemma-3-4B-it 順序，CoCA 七項平均為 61.87、66.41、56.08 分，RaR 為 59.36、63.98、52.98 分，分別提高 2.51、2.43、3.10 分。表 3 在 Qwen3-8B 醫療領域改用 Qwen3.7-Flash、Kimi-K2.5、GLM-5 評分，CoCA 平均為 58.26、44.91、49.72 分，RaR 為 55.21、42.20、45.72 分。附錄表 10 在每題同為 8 筆 rollout 時，Qwen3-8B 醫療三項平均為 CoCA 55.00 分、RaR 53.60 分。圖 4 與圖 6 顯示 CoCA 第 250 步為 42.19%，耗時 22.50 小時，RaR 第 500 步為 41.88%，耗時 25.03 小時。完整 500 步的 CoCA 耗時為 51.37 小時。這些時間均不含評估及 checkpoint 儲存。&quot;,
+        &quot;missing&quot;: &quot;生成品質、泛化與成本已有量化對照。這些結果支持完整訓練方法的效果，無法補足決策端缺少合格 interpretability readout 的問題。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;缺少直接參與 rubric 校準、frontier 選擇或訓練分支決定的合格 interpretability readout。原文已實作訓練介入並量測生成任務改善，但決策訊號來自完整回答的外部評分及其彙總統計，self-distillation 另使用最終輸出分布。未見評讀中間推理過程、讀取內部表徵或其他合格模型內部訊號的設定。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.12&quot;,
+        &quot;relation&quot;: &quot;用途相近，未符合定義&quot;,
+        &quot;reason&quot;: &quot;§3.1 使用固定 LLM judge 提供逐項語義判定，但附錄 H 圖 12 明定評分對象為最後一則完整回答。依 G08，未評讀中間推理過程，故不成立。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.04&quot;,
+        &quot;relation&quot;: &quot;對比形式相近，未符合定義&quot;,
+        &quot;reason&quot;: &quot;§3.1 式（4）至（6）比較同一 policy 在 query-only 與 rubric-conditioned 條件下的目標達成率。比較對象是完整回答的外部評分，沒有取得兩種條件下的內部激活差或表徵方向。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1:conditional routing&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.1 式（6）依五種能力狀態決定 rubric 處理方式。§3.4 式（16）依 gate 選擇 Frontier-Guided OPSD 或 Guided GRPO，兩個分支均保留 Normal GRPO。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.3 式（9）至（11）選出 reward 最高的 Normal 回答，並從滿足全部 Learnable 條件的 Guided 回答中選出 reward 最高者，供訓練使用。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/threshold gate&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.3 式（12）要求 Learnable 集合及合格 Guided 回答集合均非空，且 frontier reward 差嚴格大於 δ。附錄表 9 的預設 δ 為 0。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/reward / preference signal&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;§3.2 式（7）至（8）重新評判改寫過的 rubric 項目並重建兩組 reward。附錄 B 明確指出改寫僅作用於當輪 reward，不延續至後續輪次。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/loss term&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;§3.3–3.4 的 forward KL 與條件式 GRPO loss 共同構成訓練目標。分支選擇確實影響參數最佳化，但缺合格讀數驅動。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/gradient update&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;演算法 1 第 42 步以聯合 loss 更新 policy，附錄 C.2 確認採用 full-parameter fine-tuning 與 AdamW。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Co-Evolving Policy and Rubric via Capability Awareness for&quot;
+      },
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;Open-Ended Generation&quot;
+      },
+      {
+        &quot;line_start&quot;: 46,
+        &quot;line_end&quot;: 46,
+        &quot;quote&quot;: &quot;arXiv:2610.38566v1  [cs.AI]  28 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 349,
+        &quot;line_end&quot;: 349,
+        &quot;quote&quot;: &quot;sample KN query-only responses and KG rubric-conditioned responses from the same pre-update policy&quot;
+      },
+      {
+        &quot;line_start&quot;: 353,
+        &quot;line_end&quot;: 353,
+        &quot;quote&quot;: &quot;A fixed judge Jϕ then evaluates each response against each criterion.&quot;
+      },
+      {
+        &quot;line_start&quot;: 367,
+        &quot;line_end&quot;: 367,
+        &quot;quote&quot;: &quot;measures the empirical target-achievement rate within group v.&quot;
+      },
+      {
+        &quot;line_start&quot;: 382,
+        &quot;line_end&quot;: 382,
+        &quot;quote&quot;: &quot;This policy-relative diagnosis routes each criterion to rubric&quot;
+      },
+      {
+        &quot;line_start&quot;: 388,
+        &quot;line_end&quot;: 388,
+        &quot;quote&quot;: &quot;and weaken a Too-Hard criterion to expand this set toward a reachable intermediate target.&quot;
+      },
+      {
+        &quot;line_start&quot;: 405,
+        &quot;line_end&quot;: 405,
+        &quot;quote&quot;: &quot;rejudge the modified criterion–response pairs in both the Normal and Guided Groups while reusing all&quot;
+      },
+      {
+        &quot;line_start&quot;: 413,
+        &quot;line_end&quot;: 413,
+        &quot;quote&quot;: &quot;Aggregating these verdicts into the reward in Eq. 1 gives the reconstructed reward for each group:&quot;
+      },
+      {
+        &quot;line_start&quot;: 430,
+        &quot;line_end&quot;: 430,
+        &quot;quote&quot;: &quot;a Guided response is eligible only if it achieves every Learnable criterion.&quot;
+      },
+      {
+        &quot;line_start&quot;: 450,
+        &quot;line_end&quot;: 450,
+        &quot;quote&quot;: &quot;This gate admits only Guided Frontiers that satisfy all&quot;
+      },
+      {
+        &quot;line_start&quot;: 451,
+        &quot;line_end&quot;: 451,
+        &quot;quote&quot;: &quot;Learnable targets and strictly improve the full-rubric reward.&quot;
+      },
+      {
+        &quot;line_start&quot;: 454,
+        &quot;line_end&quot;: 454,
+        &quot;quote&quot;: &quot;Both share the current policy πθ and are teacher-forced along the Current Frontier:&quot;
+      },
+      {
+        &quot;line_start&quot;: 456,
+        &quot;line_end&quot;: 456,
+        &quot;quote&quot;: &quot;We then minimize the forward KL divergence at each response position&quot;
+      },
+      {
+        &quot;line_start&quot;: 458,
+        &quot;line_end&quot;: 458,
+        &quot;quote&quot;: &quot;provides context rather than an imitation target&quot;
+      },
+      {
+        &quot;line_start&quot;: 468,
+        &quot;line_end&quot;: 468,
+        &quot;quote&quot;: &quot;Normal GRPO remains active for every query, whereas Guided GRPO is masked by 1 − g(x)&quot;
+      },
+      {
+        &quot;line_start&quot;: 478,
+        &quot;line_end&quot;: 478,
+        &quot;quote&quot;: &quot;stronger rubric-conditioned rollouts, which refresh capability diagnosis, recalibrate the rubric, and supply&quot;
+      },
+      {
+        &quot;line_start&quot;: 485,
+        &quot;line_end&quot;: 485,
+        &quot;quote&quot;: &quot;normalized to 0 ∼ 100.&quot;
+      },
+      {
+        &quot;line_start&quot;: 491,
+        &quot;line_end&quot;: 491,
+        &quot;quote&quot;: &quot;RaR 37.12 56.03 42.58 78.42 73.81 77.41 50.14 59.36&quot;
+      },
+      {
+        &quot;line_start&quot;: 495,
+        &quot;line_end&quot;: 495,
+        &quot;quote&quot;: &quot;CoCA (Ours) 41.01 56.33 46.48 79.96 76.56 84.48 48.27 61.87&quot;
+      },
+      {
+        &quot;line_start&quot;: 498,
+        &quot;line_end&quot;: 498,
+        &quot;quote&quot;: &quot;RaR 41.88 64.29 49.93 81.14 78.63 83.71 48.25 63.98&quot;
+      },
+      {
+        &quot;line_start&quot;: 502,
+        &quot;line_end&quot;: 502,
+        &quot;quote&quot;: &quot;CoCA (Ours) 46.86 65.37 52.77 81.55 79.16 86.49 52.67 66.41&quot;
+      },
+      {
+        &quot;line_start&quot;: 505,
+        &quot;line_end&quot;: 505,
+        &quot;quote&quot;: &quot;RaR 48.26 48.69 23.69 74.33 52.86 73.55 49.47 52.98&quot;
+      },
+      {
+        &quot;line_start&quot;: 509,
+        &quot;line_end&quot;: 509,
+        &quot;quote&quot;: &quot;CoCA (Ours) 52.71 52.01 26.54 75.97 53.13 83.39 48.81 56.08&quot;
+      },
+      {
+        &quot;line_start&quot;: 532,
+        &quot;line_end&quot;: 532,
+        &quot;quote&quot;: &quot;DeepSeek-V3.2 (Liu et al., 2025a) serves as the fixed criterion-level judge and rewrite model.&quot;
+      },
+      {
+        &quot;line_start&quot;: 608,
+        &quot;line_end&quot;: 608,
+        &quot;quote&quot;: &quot;× × × 41.88 49.93&quot;
+      },
+      {
+        &quot;line_start&quot;: 609,
+        &quot;line_end&quot;: 609,
+        &quot;quote&quot;: &quot;✓ × × 46.30 48.73&quot;
+      },
+      {
+        &quot;line_start&quot;: 614,
+        &quot;line_end&quot;: 614,
+        &quot;quote&quot;: &quot;✓ ✓ ✓ 46.86 52.77&quot;
+      },
+      {
+        &quot;line_start&quot;: 702,
+        &quot;line_end&quot;: 702,
+        &quot;quote&quot;: &quot;Learnable =⇒ Saturated 8.10 9.83 6.96 14.02 13.84 15.76&quot;
+      },
+      {
+        &quot;line_start&quot;: 706,
+        &quot;line_end&quot;: 706,
+        &quot;quote&quot;: &quot;Degradation ↓ Saturated =⇒ Others 12.86 12.21 8.95 12.48 13.33 12.50&quot;
+      },
+      {
+        &quot;line_start&quot;: 1121,
+        &quot;line_end&quot;: 1121,
+        &quot;quote&quot;: &quot;θ ← OptimizerStep(θ, ∇θ LB /|B|)&quot;
+      },
+      {
+        &quot;line_start&quot;: 1165,
+        &quot;line_end&quot;: 1165,
+        &quot;quote&quot;: &quot;rewritten criteria serve only to reconstruct rewards for the current rollout groups and are not carried over&quot;
+      },
+      {
+        &quot;line_start&quot;: 1166,
+        &quot;line_end&quot;: 1166,
+        &quot;quote&quot;: &quot;each revisit to a query starts from its original rubric.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1273,
+        &quot;line_end&quot;: 1273,
+        &quot;quote&quot;: &quot;Frontier Margin δ 0&quot;
+      },
+      {
+        &quot;line_start&quot;: 1291,
+        &quot;line_end&quot;: 1291,
+        &quot;quote&quot;: &quot;8 – 8 45.51 64.92 50.37 53.60&quot;
+      },
+      {
+        &quot;line_start&quot;: 1303,
+        &quot;line_end&quot;: 1303,
+        &quot;quote&quot;: &quot;4 4 8 46.86 65.37 52.77 55.00&quot;
+      },
+      {
+        &quot;line_start&quot;: 1358,
+        &quot;line_end&quot;: 1358,
+        &quot;quote&quot;: &quot;Qwen3-8B × 45.40 50.82 ✓ 46.86 52.77&quot;
+      },
+      {
+        &quot;line_start&quot;: 1507,
+        &quot;line_end&quot;: 1507,
+        &quot;quote&quot;: &quot;Qwen3-8B 13.68 74.78 → 85.27 42.06&quot;
+      },
+      {
+        &quot;line_start&quot;: 1620,
+        &quot;line_end&quot;: 1620,
+        &quot;quote&quot;: &quot;capability diagnosis and frontier selection rely on finite rollout groups and LLM judgments&quot;
+      },
+      {
+        &quot;line_start&quot;: 1827,
+        &quot;line_end&quot;: 1827,
+        &quot;quote&quot;: &quot;score the last turn (i.e., the last assistant response) on how well it follows EACH rubric item&quot;
+      },
+      {
+        &quot;line_start&quot;: 1890,
+        &quot;line_end&quot;: 1890,
+        &quot;quote&quot;: &quot;Figure 12: Prompt template used by the rubric judge to evaluate each response against every rubric&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。原文標示 arXiv:2610.38566v1，首次公開日期為 2026-10-28，符合年份門檻。所附來源未確認正式出版資訊。CoCA 確實依逐項能力診斷調整 rubric、重建 reward，並在 Frontier-Guided OPSD 與 Guided GRPO 之間選擇訓練分支，透過更新後的 policy 重新取樣形成訓練回饋。惟 §3.1、§4.1 與附錄 H 圖 12 明確顯示，診斷來自固定外部 DeepSeek-V3.2 對兩組完整回答的逐項判定，評讀對象是最後一則回答。依 G08，這類最終回答評分不屬 read.12。兩組達成率的對比也沒有使用內部激活，無法歸入 read.04。§3.3 的 self-distillation 使用同一 policy 在不同 context 下的最終 next-token distributions，依 G04 不構成合格內部讀數。各訓練分支與附錄變體均未補足此缺口。論文提供可重用的能力診斷、條件式訓練決策、reward 重建及量化驗證元件，因此列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.38566v1&quot;,
+    &quot;source_sha256&quot;: &quot;5265079dda5baa23061404fae2166b2f8c92690beb21600bade11c59cf563ac2&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2610.38566v1&quot;,
+    &quot;research_purpose&quot;: &quot;改善開放式文字生成的 rubric-based reinforcement learning，使評分條件難度隨 policy 能力變化，維持 reward 的鑑別力，並將 rubric 引導下展現的能力轉移至僅提供查詢的生成情境。另評估跨領域泛化、能力退化、取樣預算與訓練成本。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

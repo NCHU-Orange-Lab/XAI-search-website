@@ -2,8 +2,285 @@
   &quot;id&quot;: &quot;2610.37074&quot;,
   &quot;title&quot;: &quot;Systematic Morphometric Brain Autoencoding for Representation Learning in Neurodegenerative Diseases&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.37074&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.37074&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;SYMBA 的解剖限制遮罩、漸進式 masking curriculum、masked-region 3D MS-SSIM reconstruction loss、frozen linear probing，以及 ADNI 與 AIBL 的跨資料集評測與設計消融。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;經空間標準化的 T1-weighted MRI gray matter density maps、各 patch 的腦組織覆蓋率、左右半球位置、隨機幾何形狀與訓練進度。&quot;,
+        &quot;output&quot;: &quot;符合組織覆蓋率門檻的候選 patch、左右對稱的 binary mask，以及遮罩後的 3D MRI。每個 batch 隨機選用 cube、sphere 或 diamond。&quot;,
+        &quot;model&quot;: &quot;SYMBA 的 3D ResNet-50 encoder 與五層 transposed convolution decoder，遮罩作用於 encoder 前的影像輸入。&quot;,
+        &quot;timing&quot;: &quot;self-supervised pretraining 期間逐 batch 產生遮罩。共訓練 600 epochs，遮罩比例由 30% 增至 75%，前 300 epochs 的尺度為 16，後 300 epochs 為 32。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2.1–2.2、圖 1–2、式（1）及（4）–（13）、§3.2、§3.5.2 表 6（L143–156、L169–229、L381–395、L577–606）。表 6 的 ADNI Sex 任務中，完整 Shapes+Anatomical 的 AUROC 為 0.94 ± 0.01，移除 shapes 後的 Anatomical 為 0.89 ± 0.02，BACC 分別為 0.86 ± 0.02 與 0.81 ± 0.02。AIBL AD vs CN 的 AUROC 則為完整設定 0.88 ± 0.09、僅保留 Shapes 0.90 ± 0.08，顯示附加解剖限制的效益未涵蓋所有任務。&quot;,
+        &quot;missing&quot;: &quot;遮罩決策完全由輸入組織資訊、解剖規則、隨機抽樣及預設進度決定。未使用內部 activation、attribution 或 probe 分數挑選區域或調整難度。表 6 驗證的是設計元件的效果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;decoder 重建影像、原始參考影像、被遮罩區域與腦組織範圍。&quot;,
+        &quot;output&quot;: &quot;限於被遮罩腦組織的四尺度 3D MS-SSIM reconstruction loss，用於更新 autoencoder 參數。&quot;,
+        &quot;model&quot;: &quot;SYMBA 3D convolutional autoencoder，視覺模態。&quot;,
+        &quot;timing&quot;: &quot;預訓練期間計算 reconstruction loss，排除背景及未遮罩區域。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2.3、§3.2、§3.5.3 表 7（L233–260、L393–395、L607–642）。ADNI AD vs CN 的 AUROC 為 MS-SSIM 0.94 ± 0.03、MSE 0.93 ± 0.02、SSIM 0.93 ± 0.03、SSIM+L1 0.92 ± 0.02。ADNI Amyloid 的 AUROC 為 MSE 0.71 ± 0.04、MS-SSIM 0.70 ± 0.04。AIBL 3-Class 的 AUROC 為 SSIM 0.75 ± 0.05、MS-SSIM 0.71 ± 0.08。各 loss 的相對表現隨任務而異。&quot;,
+        &quot;missing&quot;: &quot;MS-SSIM 量測重建輸出與參考影像的相似度，沒有讀取模型內部狀態形成另一項診斷分數。loss 的適用區域由外部遮罩決定，缺少合格讀數進入訓練目標的連結。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;固定 encoder 產生的 2,048 維 global embedding，以及各下游任務的標籤。&quot;,
+        &quot;output&quot;: &quot;由 linear logistic regression classifier 產生 AD vs CN、sMCI vs pMCI、3-Class、Amyloid 或 Sex 的分類預測及其評測指標。&quot;,
+        &quot;model&quot;: &quot;SYMBA 的 frozen 3D ResNet-50 encoder。對照為 BrainSegFounder、BrainIAC、BrainMorph、AnatCL 的 frozen encoder。&quot;,
+        &quot;timing&quot;: &quot;預訓練完成後移除 decoder，固定 encoder，分別訓練下游 linear classifier。以內層交叉驗證選擇 L2 regularization 超參數。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2.4、§3.2–3.3、表 3、§4.2（L261–274、L381–401、L409–445、L697–712）。ADNI AD vs CN 的 BACC 為 SYMBA 0.87 ± 0.04、BrainMorph 0.82 ± 0.03，AUROC 分別為 0.94 ± 0.03、0.90 ± 0.03。ADNI sMCI vs pMCI 的 AUROC 為 SYMBA 0.78 ± 0.08、AnatCL 0.75 ± 0.07，該對照未標示顯著差異。AIBL AD vs CN 的 AUROC 為 SYMBA 0.88 ± 0.09、BrainMorph 0.86 ± 0.06。&quot;,
+        &quot;missing&quot;: &quot;linear probe 僅作下游分類及表徵品質評測。原文明確固定 encoder，未將分類器輸出用於後續介入或修正，也未驗證由此產生的額外輸出改變。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;七個預訓練 cohort 的 6,953 筆 T1-weighted MRI，以及保留供下游評測的 ADNI 和 AIBL。少量標註實驗採用 1%、2%、8%、25%、50%、75%、100% 的訓練資料比例。&quot;,
+        &quot;output&quot;: &quot;跨 cohort 的 BACC、AUROC、不同標註比例的 AUROC 曲線，以及與其他預訓練模型和從隨機初始化進行完整監督訓練的比較。&quot;,
+        &quot;model&quot;: &quot;SYMBA、四個既有 neuroimaging foundation models，以及相同 backbone 的 No Pretraining 監督基線。&quot;,
+        &quot;timing&quot;: &quot;預訓練後進行獨立下游評測。少量標註實驗固定測試切分，各訓練資料比例每 fold 重複抽樣 10 次。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1–3.4、表 1–3、圖 3、§4.2、§5（L278–317、L325–376、L396–401、L409–496、L713–725、L819–824）。作者報告使用六筆標註訓練樣本時，AD 分類 AUROC 接近 0.90。ADNI sMCI vs pMCI 在中等以上標註量時，完整監督基線超越 SYMBA，直到使用全部訓練資料仍維持領先。摘要 L26–27 寫九個預訓練 cohort，§3.1 與表 1 可核對為七個預訓練 cohort 加兩個下游 cohort。§3.2 寫外層 5-fold、內層 3-fold，表 3–7 圖說則寫 10-fold。摘要 L30–31 的 0.930、0.772 與表 3 的 0.94、0.78 有差異，主結果採表 3。§3.3 L423 與 §3.4 L494 對 BrainMorph 是否接觸過 AIBL 的說法互相衝突，無法確認該基線的資料重疊情形。&quot;,
+        &quot;missing&quot;: &quot;這些結果驗證預訓練表徵的可轉移性及標註效率，未比較同一模型在啟用與停用讀數驅動介入下的任務結果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;不同 autoencoder 架構、self-supervised pretraining 目標、遮罩限制及 reconstruction loss 的實驗設定，另有兩筆隨機選出的 held-out MRI 重建案例。&quot;,
+        &quot;output&quot;: &quot;架構與訓練設計的消融比較，以及原始影像、遮罩影像、重建影像和差異圖。&quot;,
+        &quot;model&quot;: &quot;UNet L、ResNet M、ResNet L，以及表 5 統一使用的 ResNet-Small。預訓練比較涵蓋 SimCLR、BrainIAC、MAE 和 SYMBA。&quot;,
+        &quot;timing&quot;: &quot;各設定完成相應預訓練後進行 linear probing。表 4 標示 Epoch 200，圖 4 使用最終 SYMBA 模型、75% 遮罩比例與 patch size 16。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.5.1–3.6、表 4–7、圖 4（L497–659）。表 4 的 ADNI AD vs CN AUROC 為 UNet L 0.91 ± 0.03、ResNet M 0.91 ± 0.04、ResNet L 0.94 ± 0.03。AIBL AD vs CN 則依序為 0.91 ± 0.06、0.90 ± 0.06、0.88 ± 0.09。表 5 在 ResNet-Small 上比較 ADNI AD vs CN，SYMBA、MAE、SimCLR、BrainIAC 的 AUROC 分別為 0.91 ± 0.03、0.87 ± 0.04、0.87 ± 0.04、0.83 ± 0.04。圖 4 僅提供兩筆重建結果的定性觀察。&quot;,
+        &quot;missing&quot;: &quot;架構與預訓練方法的比較屬設計消融，未將消融響應轉為元件歸因並驅動後續寫入，故不構成 read.08。圖 4 亦未提供資料集層級的重建品質量化或讀數驅動控制效果。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;預訓練缺少由模型內部讀數驅動的遮罩選擇、難度調整或 loss 決策。下游分類雖使用 encoder embedding，但未將 probe 的判讀結果用於另一項模型介入，也未量測此類介入的效果。原文已明確交代實際採用的固定排程與 frozen encoder 評測流程，足以判定現有設定未形成合格 loop。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;pi&quot;,
+      &quot;U&quot;,
+      &quot;E&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.05&quot;,
+        &quot;relation&quot;: &quot;讀數方法形式相近&quot;,
+        &quot;reason&quot;: &quot;§2.4 在固定 encoder 的 embedding 上，以標籤擬合 linear logistic regression classifier，具備 linear probing 的形式。其輸出直接用於下游任務分類與表徵評測，未提供獨立的介入決策訊號。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/threshold gate&quot;,
+        &quot;relation&quot;: &quot;操作相近，訊號來源不符&quot;,
+        &quot;reason&quot;: &quot;§2.2 式（7）以腦組織覆蓋率至少 0.20 篩選可遮罩的 patch。該比例來自輸入影像的組織範圍，未讀取受訓模型的內部狀態。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/scale / mask / reweight&quot;,
+        &quot;relation&quot;: &quot;遮罩操作相近&quot;,
+        &quot;reason&quot;: &quot;§2.1–2.2 以 binary mask 對訓練輸入的 voxel 做逐元素乘法。遮罩由解剖條件、隨機抽樣及排程決定，未建立由模型讀數控制的寫入。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/input / context&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;§2.1 式（1）直接改變進入 encoder 前的 MRI 輸入，屬訓練期輸入改動。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/loss term&quot;,
+        &quot;relation&quot;: &quot;作用位置相符，缺合格讀數&quot;,
+        &quot;reason&quot;: &quot;§2.3 將 reconstruction loss 限於被遮罩的腦組織區域，使用 MS-SSIM 比較重建結果與參考影像。未以模型內部診斷訊號決定 loss 的位置、權重或內容。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Systematic Morphometric Brain Autoencoding for Representation&quot;
+      },
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;Learning in Neurodegenerative Diseases&quot;
+      },
+      {
+        &quot;line_start&quot;: 44,
+        &quot;line_end&quot;: 44,
+        &quot;quote&quot;: &quot;arXiv:2610.37074v1  [cs.CV]  27 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 156,
+        &quot;line_end&quot;: 156,
+        &quot;quote&quot;: &quot;˜xn = xn ⊙ mn, (1)&quot;
+      },
+      {
+        &quot;line_start&quot;: 182,
+        &quot;line_end&quot;: 182,
+        &quot;quote&quot;: &quot;Ωbrain = {v ∈ Ω : x(v) &gt; 0}, (4)&quot;
+      },
+      {
+        &quot;line_start&quot;: 193,
+        &quot;line_end&quot;: 193,
+        &quot;quote&quot;: &quot;Pvalid,L = {Pj ∈ P : τ L j ≥ 0.20}, (7)&quot;
+      },
+      {
+        &quot;line_start&quot;: 201,
+        &quot;line_end&quot;: 201,
+        &quot;quote&quot;: &quot;For each batch during training, a geometric profile g ∈ {cube, sphere, diamond} is selected&quot;
+      },
+      {
+        &quot;line_start&quot;: 202,
+        &quot;line_end&quot;: 202,
+        &quot;quote&quot;: &quot;uniformly at random.&quot;
+      },
+      {
+        &quot;line_start&quot;: 221,
+        &quot;line_end&quot;: 221,
+        &quot;quote&quot;: &quot;M (t) = Mmin + αt, s(t) = smin + βt, (13)&quot;
+      },
+      {
+        &quot;line_start&quot;: 235,
+        &quot;line_end&quot;: 235,
+        &quot;quote&quot;: &quot;SYMBA computes the reconstruction loss exclusively over the voxels removed by the masking&quot;
+      },
+      {
+        &quot;line_start&quot;: 240,
+        &quot;line_end&quot;: 240,
+        &quot;quote&quot;: &quot;compare the reconstructed and reference masked regions.&quot;
+      },
+      {
+        &quot;line_start&quot;: 267,
+        &quot;line_end&quot;: 267,
+        &quot;quote&quot;: &quot;To evaluate the quality of the learned representations, we adopt a frozen linear probing protocol.&quot;
+      },
+      {
+        &quot;line_start&quot;: 268,
+        &quot;line_end&quot;: 268,
+        &quot;quote&quot;: &quot;Specifically, the encoder parameters remain fixed, and a linear logistic regression classifier is trained&quot;
+      },
+      {
+        &quot;line_start&quot;: 292,
+        &quot;line_end&quot;: 292,
+        &quot;quote&quot;: &quot;6,953 T1-weighted scans collected from seven independent cohorts&quot;
+      },
+      {
+        &quot;line_start&quot;: 382,
+        &quot;line_end&quot;: 382,
+        &quot;quote&quot;: &quot;comprising [3,4,6,3] bottleneck blocks and producing a 2048-dimensional global embedding.&quot;
+      },
+      {
+        &quot;line_start&quot;: 387,
+        &quot;line_end&quot;: 387,
+        &quot;quote&quot;: &quot;increased progressively from 30% to 75%, while the characteristic scale transitioned from s(t) = 16&quot;
+      },
+      {
+        &quot;line_start&quot;: 388,
+        &quot;line_end&quot;: 388,
+        &quot;quote&quot;: &quot;during the first 300 epochs to s(t) = 32 during the remaining 300 epochs.&quot;
+      },
+      {
+        &quot;line_start&quot;: 397,
+        &quot;line_end&quot;: 397,
+        &quot;quote&quot;: &quot;final performance measures we defined a 5-fold partition (outer loop)&quot;
+      },
+      {
+        &quot;line_start&quot;: 429,
+        &quot;line_end&quot;: 429,
+        &quot;quote&quot;: &quot;Results were reported as mean ± standard deviation across 10 cross-validation folds.&quot;
+      },
+      {
+        &quot;line_start&quot;: 437,
+        &quot;line_end&quot;: 437,
+        &quot;quote&quot;: &quot;BrainMorph 0.82* ± 0.03 0.66* ± 0.07 0.53* ± 0.04 0.63 ± 0.05&quot;
+      },
+      {
+        &quot;line_start&quot;: 439,
+        &quot;line_end&quot;: 439,
+        &quot;quote&quot;: &quot;SYMBA 0.87 ± 0.04 0.71 ± 0.06 0.59 ± 0.03 0.65 ± 0.03 0.86 ± 0.02&quot;
+      },
+      {
+        &quot;line_start&quot;: 439,
+        &quot;line_end&quot;: 439,
+        &quot;quote&quot;: &quot;0.94 ± 0.03 0.78 ± 0.08 0.74 ± 0.02 0.70 ± 0.04 0.94 ± 0.01 0.88 ± 0.09 0.71 ± 0.08 0.92 ± 0.03&quot;
+      },
+      {
+        &quot;line_start&quot;: 441,
+        &quot;line_end&quot;: 441,
+        &quot;quote&quot;: &quot;BACC, 0.90 to 0.94 AUROC) while simultaneously obtaining the highest performance on the sMCI&quot;
+      },
+      {
+        &quot;line_start&quot;: 473,
+        &quot;line_end&quot;: 473,
+        &quot;quote&quot;: &quot;it overtook SYMBA once a moderate amount of labelled data became available and stayed ahead&quot;
+      },
+      {
+        &quot;line_start&quot;: 549,
+        &quot;line_end&quot;: 549,
+        &quot;quote&quot;: &quot;Table 5 used a smaller backbone architecture (ResNet-Small).&quot;
+      },
+      {
+        &quot;line_start&quot;: 572,
+        &quot;line_end&quot;: 572,
+        &quot;quote&quot;: &quot;MAE 0.80* ± 0.06 0.66 ± 0.07 0.52* ± 0.05 0.62 ± 0.03 0.77* ± 0.03&quot;
+      },
+      {
+        &quot;line_start&quot;: 573,
+        &quot;line_end&quot;: 573,
+        &quot;quote&quot;: &quot;SYMBA 0.84 ± 0.04 0.71 ± 0.07 0.56 ± 0.05 0.62 ± 0.04 0.83 ± 0.03&quot;
+      },
+      {
+        &quot;line_start&quot;: 585,
+        &quot;line_end&quot;: 585,
+        &quot;quote&quot;: &quot;dropped from 0.94 to 0.89*, BACC from 0.86 to 0.81*) and ADNI 3-Class classification (AUROC&quot;
+      },
+      {
+        &quot;line_start&quot;: 593,
+        &quot;line_end&quot;: 593,
+        &quot;quote&quot;: &quot;AD vs CN AUROC of 0.90 vs 0.88 for the full model).&quot;
+      },
+      {
+        &quot;line_start&quot;: 613,
+        &quot;line_end&quot;: 613,
+        &quot;quote&quot;: &quot;transferability. No single loss achieved the highest performance on every downstream task&quot;
+      },
+      {
+        &quot;line_start&quot;: 630,
+        &quot;line_end&quot;: 630,
+        &quot;quote&quot;: &quot;0.93* ± 0.02 0.78 ± 0.06 0.72* ± 0.03 0.71 ± 0.04 0.93 ± 0.02&quot;
+      },
+      {
+        &quot;line_start&quot;: 633,
+        &quot;line_end&quot;: 633,
+        &quot;quote&quot;: &quot;0.94 ± 0.03 0.78 ± 0.08 0.74 ± 0.02 0.70 ± 0.04 0.94 ± 0.01&quot;
+      },
+      {
+        &quot;line_start&quot;: 645,
+        &quot;line_end&quot;: 645,
+        &quot;quote&quot;: &quot;tion process, Figure 4 shows two representative reconstructions obtained using the final SYMBA&quot;
+      },
+      {
+        &quot;line_start&quot;: 711,
+        &quot;line_end&quot;: 711,
+        &quot;quote&quot;: &quot;training. Nevertheless, this protocol evaluates linear accessibility of downstream information rather&quot;
+      },
+      {
+        &quot;line_start&quot;: 820,
+        &quot;line_end&quot;: 820,
+        &quot;quote&quot;: &quot;SYMBA achieved an AUROC close to 0.90 for Alzheimer’s disease&quot;
+      },
+      {
+        &quot;line_start&quot;: 821,
+        &quot;line_end&quot;: 821,
+        &quot;quote&quot;: &quot;classification using only six training samples (1% of the training data)&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致，arXiv:2610.37074v1 首次公開於 2026-10-27，符合年份門檻。所附原文未載正式出版資訊。SYMBA 的預訓練依輸入 MRI 的組織覆蓋率、解剖先驗、隨機幾何形狀及預設訓練排程決定遮罩，MS-SSIM 則直接比較重建影像與參考影像。這些設定均未使用模型內部的 interpretability readout 決定介入，依 criterion-1 排除。下游 frozen linear probing 使用固定 encoder 的 embedding 訓練任務分類器，僅評估表徵的預測能力，未依 probe 結果進一步改變模型或輸出，亦符合 criterion-2 的純評測情形。表 4–7 的設計消融與圖 4 的定性重建分析未形成其他合格 loop。本文提供可重用的遮罩操作、表徵評測流程、跨資料集 benchmark 與負結果，因此保留為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.37074v1&quot;,
+    &quot;source_sha256&quot;: &quot;a64bc19d7208f60e4537697e0f48566a7a15864c34731e1bd7263cb38c25e741&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2610.37074v1&quot;,
+    &quot;research_purpose&quot;: &quot;研究解剖先驗、結構重建目標與漸進式遮罩能否改善結構性腦部 MRI 的 self-supervised representation learning，並評估其在神經退化性疾病分類、疾病進展預測、跨資料集泛化及少量標註情境中的表現。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

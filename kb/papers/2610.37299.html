@@ -2,8 +2,270 @@
   &quot;id&quot;: &quot;2610.37299&quot;,
   &quot;title&quot;: &quot;Structured Representation Probing for Risk Anticipation in End-to-End Autonomous Driving&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.37299&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.37299&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;Structured Representation Probe（SRP）的線性風險讀數、cardinality-normalized log-mean-exp（LME）pooling、事件類型輔助監督、警報門檻，以及跨 driving policy 與跨路線的預警評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;凍結的 driving policy 在每個控制步產生的 actor、ego、map 內部表徵，以及由實際失敗事件建立的時間窗標籤。&quot;,
+        &quot;output&quot;: &quot;各來源的線性風險讀數、通用風險分數，以及供輔助監督與診斷使用的三類事件分數。&quot;,
+        &quot;model&quot;: &quot;DriveTransformer、UniAD、VAD 的結構化內部表徵，外接 SRP。各 driving policy 分別擬合 probe。&quot;,
+        &quot;timing&quot;: &quot;離線訓練 probe，線上逐控制步讀取凍結模型的當前表徵。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §3.1–3.3、圖 2、式（1）–（13）、附錄 C 與 Algorithm S1（L143–156、L179–195、L198–220、L231–292、L977–989、L1008–1027）。來源各自使用線性投影，通用分數經固定 LME pooling 與 sigmoid 取得。表 2（L356–366）顯示 DriveTransformer 完整 SRP 的 PR-AUC 為 0.261、ROC-AUC 為 0.833，只使用通用監督時分別為 0.224、0.793。&quot;,
+        &quot;missing&quot;: &quot;原文明確指出訓練只更新讀數工具。未將風險讀數用於更新 driving policy 或改變其當次控制輸出。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;SRP 的逐步通用風險分數及警報門檻。&quot;,
+        &quot;output&quot;: &quot;是否發出警報的二元判定。&quot;,
+        &quot;model&quot;: &quot;三種凍結 driving policy 外接的 SRP 監測器。輔助事件分類頭不參與線上警報決定。&quot;,
+        &quot;timing&quot;: &quot;推論時逐控制步判定。線上設定沿用來源驗證集門檻，主結果的診斷設定則在各評估集選定門檻。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §3.3、§4.2、附錄 A、C.1（L288–292、L404–408、L437–443、L860–886、L1044–1052）。表 1（L341–355）在測試集 frame-level FPR≤5% 的診斷條件下，DriveTransformer 的 SRP 與 Temporal Consistency（TC）分別取得 event recall 0.497、0.505，pLead 0.701、0.633 秒。表 S1（L900–914）固定驗證集門檻後，SRP 與 TC 的實測 FPR 分別為 5.20%、4.30%，event recall 為 0.437、0.601，pLead 為 0.619、0.705 秒。固定門檻下 TC 在此模型的事件涵蓋率與提前時間均較佳。&quot;,
+        &quot;missing&quot;: &quot;Algorithm S1 的線上流程止於發出警報。未實作由警報決定的駕駛控制介入，也未評估人員接收警報後是否改變系統處置。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;DriveTransformer 的不同表徵來源組合、輔助監督設定、讀數架構及 pooling 方式。&quot;,
+        &quot;output&quot;: &quot;讀數設計的比較結果、各來源對預警表現的貢獻，以及固定 probe 對輸入來源的依賴程度。&quot;,
+        &quot;model&quot;: &quot;DriveTransformer 搭配完整 SRP、來源刪減變體、Generic only、Flat-LME、Pooled-Linear、Pooled-MLP，以及不同 pooling 變體。&quot;,
+        &quot;timing&quot;: &quot;重新訓練後比較預警表現，另於推論時對固定 probe 進行來源刪除診斷。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §4.3–4.4、表 2、圖 4、附錄 D.5 與表 S5（L356–366、L444–492、L548–558、L1164–1168、L1190–1214）。表 2 移除 ego 並重訓後，event recall 由完整設定的 0.497 降至 0.310。移除 actor 後則為 0.506，pLead 為 0.712 秒，高於完整設定的 0.701 秒。圖 4(b) 的 LME 相較 mean pooling，PR-AUC 從 0.251 提高至 0.261，pLead 從 0.664 提高至 0.701 秒。表 S5 在新版 Bench2Drive 固定 probe 並刪除 ego 後，PR-AUC 從 0.363 降至 0.217，event recall 從 0.681 降至 0.411。兩組來源實驗使用不同資料集，後者另為各設定重選診斷門檻。&quot;,
+        &quot;missing&quot;: &quot;這些操作只改變 probe 的輸入、訓練或讀數架構。作者明定固定 probe 的刪除實驗屬依賴性診斷，未建立對駕駛行為的因果介入效果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Bench2Drive 原始 220 條路線的模擬紀錄、失敗事件、各監測器逐步分數及不同事件時間窗。&quot;,
+        &quot;output&quot;: &quot;frame-level PR-AUC、ROC-AUC、frame recall、event recall、pLead，以及固定門檻下的實測 FPR。&quot;,
+        &quot;model&quot;: &quot;DriveTransformer、UniAD、VAD 搭配 SRP，對照 TC、Task-Aware Risk（TAR）、TRFD 及其 logistic regression 變體。&quot;,
+        &quot;timing&quot;: &quot;原始路線依訓練、驗證、測試分為 132、44、44 條。主要評測時間窗為 2 秒，另比較不同時間窗。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §4.1–4.3、表 1、附錄 A–B、D.1 與表 S1–S3（L305–337、L341–355、L367–387、L417–443、L493–506、L887–914、L918–951、L1063–1079、L1093–1104）。表 1 的 SRP／TC ROC-AUC 在 DriveTransformer 為 0.833／0.715，UniAD 為 0.868／0.751，VAD 為 0.853／0.810。VAD 的 TAR event recall 為 0.739，高於 SRP 的 0.713。表 S2 的 DriveTransformer TC（LR）event recall 為 0.528，高於 SRP 的 0.497。frame-level AUC 包含事件發生當步，event recall 與 pLead 只計事件發生前的合格警報，每條正例路線取首個相應事件，漏報的提前時間計為零。&quot;,
+        &quot;missing&quot;: &quot;所有指標均評估讀數或警報品質。未比較警報介入前後的實際失敗事件發生率或駕駛任務表現，無法據此判定駕駛安全改善。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;原始 Bench2Drive 路線訓練完成的 probe、固定的特徵統計、新版 Bench2Drive 的 220 條路線及 CARLA Leaderboard 2.0（LB2）的 20 條驗證路線。&quot;,
+        &quot;output&quot;: &quot;跨路線的預警辨識能力、事件涵蓋率、提前時間及門檻移轉表現。&quot;,
+        &quot;model&quot;: &quot;固定參數的 DriveTransformer、UniAD、VAD 及各自的 SRP。&quot;,
+        &quot;timing&quot;: &quot;跨資料集推論，分別以目標集重新選定診斷門檻及沿用來源驗證集門檻評測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §4.4、表 3–4（L516–547、L562–579）。表 3 在新版 Bench2Drive 的 ROC-AUC 範圍為 0.807–0.923，在 LB2 為 0.769–0.878。LB2 的 UniAD 取得最高 PR-AUC 0.380，event recall 卻最低，為 0.444。表 4 固定來源驗證集門檻後，新版 Bench2Drive 的實測 FPR 為 2.66%–6.36%，LB2 為 2.78%–5.56%。LB2 的 UniAD event recall 為 0.500，pLead 為 0.728 秒。&quot;,
+        &quot;missing&quot;: &quot;跨路線驗證涵蓋讀數泛化與門檻移轉，未驗證警報觸發介入後的控制效果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;三種 driving policy 已提供的結構化表徵與通用風險讀數運算。&quot;,
+        &quot;output&quot;: &quot;probe 參數量、通用讀數 FLOPs、延遲及相對於 driving policy 執行時間的額外成本。&quot;,
+        &quot;model&quot;: &quot;DriveTransformer、UniAD、VAD 外接 SRP，延遲在 NVIDIA A100 GPU 上量測。&quot;,
+        &quot;timing&quot;: &quot;推論階段單獨量測通用風險分數的計算成本。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §4.6、表 5、§5 與附錄 C.1（L589–610、L628–631、L1053–1061）。DriveTransformer 為 2.3K 參數、0.220M FLOPs、6.47 ms（2.67%），UniAD 為 0.8K 參數、0.328M FLOPs、1.89 ms（0.20%），VAD 為 0.8K 參數、0.412M FLOPs、3.37 ms（1.58%）。FLOPs 排除 driving policy 與輔助分類頭。&quot;,
+        &quot;missing&quot;: &quot;量測範圍未涵蓋完整系統整合與警報回應，不能據此推定整體控制延遲或安全效益。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;原文明確限定 SRP 只發出警報，未改變 driving policy、駕駛計畫或控制輸出。缺少由警報觸發的實際介入，以及介入後的駕駛任務或安全結果比較。Bench2Drive 的 closed-loop execution 提供觀測資料與事件標籤，沒有形成由 SRP 警報驅動的控制回饋。&quot;,
+    &quot;missing&quot;: [
+      &quot;U&quot;,
+      &quot;E&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.05&quot;,
+        &quot;relation&quot;: &quot;相符&quot;,
+        &quot;reason&quot;: &quot;§3.2–3.3 的主要讀數在 actor、ego、map 內部表徵上分別擬合線性風險方向與偏置，以實際失敗事件的時間窗標籤監督。線性投影後使用固定的 LME pooling 與 sigmoid，供線上警報使用。依 G07 歸為 trained probe。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.06&quot;,
+        &quot;relation&quot;: &quot;僅對照元件相符&quot;,
+        &quot;reason&quot;: &quot;§4.3 圖 4(a) 的 Pooled-MLP 使用具有 16 個隱藏單元的非線性分類器，符合 nonlinear probe。該設定用於比較讀數設計，未介入駕駛輸出。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/threshold gate&quot;,
+        &quot;relation&quot;: &quot;決策操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.3、圖 2 與 Algorithm S1 以通用風險分數判定是否發出警報。線上使用驗證集選定的門檻，主表另使用測試集選定的診斷門檻。已驗證警報判定，尚無後續控制操作。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/loss term&quot;,
+        &quot;relation&quot;: &quot;僅工具訓練相近&quot;,
+        &quot;reason&quot;: &quot;式（13）的 weighted binary cross-entropy 與事件類型輔助 loss 僅更新 probe 的風險方向及輔助分類頭。附錄 C 明定 driving policy 與 exporter 保持固定，依 G02、T15 不構成被評估駕駛模型的訓練介入。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;SRP: Anticipating Driving Failures from Structured Policy Representations&quot;
+      },
+      {
+        &quot;line_start&quot;: 78,
+        &quot;line_end&quot;: 78,
+        &quot;quote&quot;: &quot;arXiv:2610.37299v2  [cs.LG]  1 Dec 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 149,
+        &quot;line_end&quot;: 149,
+        &quot;quote&quot;: &quot;SRP reads from this interface without modifying fθ and&quot;
+      },
+      {
+        &quot;line_start&quot;: 179,
+        &quot;line_end&quot;: 179,
+        &quot;quote&quot;: &quot;Frozen-policy actor, ego, and map tokens yield element logits.&quot;
+      },
+      {
+        &quot;line_start&quot;: 190,
+        &quot;line_end&quot;: 190,
+        &quot;quote&quot;: &quot;Each evidence source is assigned its own risk direction.&quot;
+      },
+      {
+        &quot;line_start&quot;: 283,
+        &quot;line_end&quot;: 283,
+        &quot;quote&quot;: &quot;SRP is trained with weighted binary cross-entropy:&quot;
+      },
+      {
+        &quot;line_start&quot;: 299,
+        &quot;line_end&quot;: 299,
+        &quot;quote&quot;: &quot;evaluation-set-selected diagnostic thresholds&quot;
+      },
+      {
+        &quot;line_start&quot;: 341,
+        &quot;line_end&quot;: 341,
+        &quot;quote&quot;: &quot;Runtime-monitor comparison on Bench2Drive test routes (2-s windows).&quot;
+      },
+      {
+        &quot;line_start&quot;: 343,
+        &quot;line_end&quot;: 343,
+        &quot;quote&quot;: &quot;Model Method PR-AUC ROC-AUC RF @5%FPR RE @5%FPR pLead@5%FPR (s)&quot;
+      },
+      {
+        &quot;line_start&quot;: 344,
+        &quot;line_end&quot;: 344,
+        &quot;quote&quot;: &quot;DriveTransformer Temporal Consistency 0.127 0.715 0.145 0.505 0.633&quot;
+      },
+      {
+        &quot;line_start&quot;: 347,
+        &quot;line_end&quot;: 347,
+        &quot;quote&quot;: &quot;DriveTransformer Ours 0.261 0.833 0.300 0.497 0.701&quot;
+      },
+      {
+        &quot;line_start&quot;: 351,
+        &quot;line_end&quot;: 351,
+        &quot;quote&quot;: &quot;UniAD Ours 0.339 0.868 0.439 0.725 1.124&quot;
+      },
+      {
+        &quot;line_start&quot;: 355,
+        &quot;line_end&quot;: 355,
+        &quot;quote&quot;: &quot;VAD Ours 0.320 0.853 0.559 0.713 1.229&quot;
+      },
+      {
+        &quot;line_start&quot;: 365,
+        &quot;line_end&quot;: 365,
+        &quot;quote&quot;: &quot;Generic only ✓ ✓ ✓ – 0.224 0.793 0.248 0.424 0.561&quot;
+      },
+      {
+        &quot;line_start&quot;: 366,
+        &quot;line_end&quot;: 366,
+        &quot;quote&quot;: &quot;Full ✓ ✓ ✓ ✓ 0.261 0.833 0.300 0.497 0.701&quot;
+      },
+      {
+        &quot;line_start&quot;: 490,
+        &quot;line_end&quot;: 490,
+        &quot;quote&quot;: &quot;the three choices (Figure 4(b)), increasing them from 0.251&quot;
+      },
+      {
+        &quot;line_start&quot;: 491,
+        &quot;line_end&quot;: 491,
+        &quot;quote&quot;: &quot;to 0.261 and from 0.664 to 0.701 seconds relative to mean&quot;
+      },
+      {
+        &quot;line_start&quot;: 565,
+        &quot;line_end&quot;: 565,
+        &quot;quote&quot;: &quot;Bench2Drive (new) DriveTransformer 0.363 0.807 0.360 0.681 1.029&quot;
+      },
+      {
+        &quot;line_start&quot;: 570,
+        &quot;line_end&quot;: 570,
+        &quot;quote&quot;: &quot;LB2 VAD 0.371 0.878 0.513 0.765 1.406&quot;
+      },
+      {
+        &quot;line_start&quot;: 578,
+        &quot;line_end&quot;: 578,
+        &quot;quote&quot;: &quot;LB2 UniAD 5.56 0.500 0.728&quot;
+      },
+      {
+        &quot;line_start&quot;: 603,
+        &quot;line_end&quot;: 603,
+        &quot;quote&quot;: &quot;DriveTransformer 2.3K 0.220M 6.47 ms (2.67%)&quot;
+      },
+      {
+        &quot;line_start&quot;: 614,
+        &quot;line_end&quot;: 614,
+        &quot;quote&quot;: &quot;reuses policy computation without changing driving outputs&quot;
+      },
+      {
+        &quot;line_start&quot;: 623,
+        &quot;line_end&quot;: 623,
+        &quot;quote&quot;: &quot;Source scores and auxiliary heads are diagnostic&quot;
+      },
+      {
+        &quot;line_start&quot;: 631,
+        &quot;line_end&quot;: 631,
+        &quot;quote&quot;: &quot;full integration and do not establish safety certification.&quot;
+      },
+      {
+        &quot;line_start&quot;: 903,
+        &quot;line_end&quot;: 903,
+        &quot;quote&quot;: &quot;DriveTransformer Temporal Consistency 0.127 0.715 4.30 0.126 0.601 0.705&quot;
+      },
+      {
+        &quot;line_start&quot;: 906,
+        &quot;line_end&quot;: 906,
+        &quot;quote&quot;: &quot;DriveTransformer SRP 0.261 0.833 5.20 0.256 0.437 0.619&quot;
+      },
+      {
+        &quot;line_start&quot;: 921,
+        &quot;line_end&quot;: 921,
+        &quot;quote&quot;: &quot;DriveTransformer TC (LR) 0.231 0.791 0.242 0.528 0.687&quot;
+      },
+      {
+        &quot;line_start&quot;: 989,
+        &quot;line_end&quot;: 989,
+        &quot;quote&quot;: &quot;driving policy and exporter fixed.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1026,
+        &quot;line_end&quot;: 1026,
+        &quot;quote&quot;: &quot;14: Issue an alert if rt ≥ ϑ&quot;
+      },
+      {
+        &quot;line_start&quot;: 1052,
+        &quot;line_end&quot;: 1052,
+        &quot;quote&quot;: &quot;outputs. The driving policy remains unchanged.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1205,
+        &quot;line_end&quot;: 1205,
+        &quot;quote&quot;: &quot;Full 0.363 0.807 0.360 0.681 1.029&quot;
+      },
+      {
+        &quot;line_start&quot;: 1207,
+        &quot;line_end&quot;: 1207,
+        &quot;quote&quot;: &quot;× ego 0.217 0.716 0.205 0.411 0.606&quot;
+      },
+      {
+        &quot;line_start&quot;: 1210,
+        &quot;line_end&quot;: 1210,
+        &quot;quote&quot;: &quot;diagnostic, not causal attribution or fixed-threshold robust-&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名為 Structured Representation Probing for Risk Anticipation in End-to-End Autonomous Driving，正文及補充材料題名為 SRP: Anticipating Driving Failures from Structured Policy Representations。兩者題名不同，但正文首頁的 arXiv 編號與所附書目一致，研究內容亦相符，可確認為同一編號的 v2。書目首次公開年為 2026，正文標示 v2 日期為 2026-12-01，符合年份門檻。所附資料未確認 v1 確切日期及正式出版資訊。SRP 從凍結的 driving policy 取得內部表徵，以具事件標籤的線性 probe 產生風險分數，並依門檻發出警報。§5 及附錄 C.1 明確指出 driving policy 與駕駛輸出維持不變。所有主要比較、消融及跨路線評測均衡量預警品質，未驗證警報引發的控制介入或駕駛結果改善。依 G02、G03、T15 與 T21，屬具可重用讀數及預警決策的偵測研究，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.37299v2&quot;,
+    &quot;source_sha256&quot;: &quot;cfefc931c46ed6dcdd1aad61dad9b172b30156a5ad4fd34af9d6e879b36601f3&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2610.37299v2&quot;,
+    &quot;research_purpose&quot;: &quot;自動駕駛安全監測與失敗預警。研究凍結的端到端 driving policy 內部表徵能否提前辨識即將發生的駕駛失敗，並評估預警辨識能力、提前時間、跨路線泛化及額外運算成本。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

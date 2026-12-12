@@ -2,8 +2,312 @@
   &quot;id&quot;: &quot;2610.37728&quot;,
   &quot;title&quot;: &quot;Beyond Similarity Search: Knowledge Graph Metadata Enrichment for Enterprise Retrieval-Augmented Generation&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.37728&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.37728&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;GraphRAG 的實體識別與固定關係展開、查詢執行結果觸發的單次修復、Vector RAG 的候選排序，以及 SEC EDGAR 跨文件問答 benchmark、引用正確性與錯誤類型評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;自然語言問題、SEC EDGAR 的公司與人員識別碼、申報文件 metadata、結構化關係及 Item 1A 原文。&quot;,
+        &quot;output&quot;: &quot;依實體識別碼展開的 graph facts、具 accession number 的原文片段，以及附引用的回答。&quot;,
+        &quot;model&quot;: &quot;文字模態。deepseek-v4-flash 搭配 Neo4j knowledge graph 與 PostgreSQL。&quot;,
+        &quot;timing&quot;: &quot;推論期先生成查詢與關鍵詞，再由固定程序展開關係、取得原文，最後生成回答。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.3、§4.3、圖 4、附錄 B.3（L336–361、L520–579、L761–780、L1800–1906）交代資料來源及兩階段檢索。§6.1、表 3–4（L817–851、L1004–1025）顯示 GraphRAG 的 60 次作答有 50 次通過，20 題中有 16 題三次均通過。T3 通過 14/15，Text-to-SQL 與 Vector RAG 均為 0/15。T4 通過 15/15，兩個對照分別為 14/15、6/15。&quot;,
+        &quot;missing&quot;: &quot;實體識別與關係展開依外部資料及固定規則執行。生成的 Cypher 和關鍵詞屬檢索任務輸出，未見對中間推理的獨立評讀或其他合格內部讀數。完整架構的比較也未獨立估計固定展開步驟的效果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;自然語言問題、固定 relational schema、模型生成的 SQL 與資料庫回傳結果。&quot;,
+        &quot;output&quot;: &quot;查詢結果組成的回答 context，以及依結果生成的答案與引用。&quot;,
+        &quot;model&quot;: &quot;文字模態。deepseek-v4-flash 與 PostgreSQL。&quot;,
+        &quot;timing&quot;: &quot;推論期，先生成並執行查詢，再以查詢結果生成回答。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.1、§6.1–6.2、§7.4、表 3–4（L383–404、L467–480、L825–864、L978–997、L1004–1025）。Text-to-SQL 通過 36/60，10/20 題三次均通過。T2 通過 15/15，優於 GraphRAG 的 6/15 與 Vector RAG 的 0/15。T3 通過 0/15，全部六次 confident falsehoods 均發生於此組，涉及同姓人物的身分混淆。&quot;,
+        &quot;missing&quot;: &quot;查詢生成與結果回填屬一般檢索流程，未使用合格讀數選擇查詢或修正答案。本文將此架構定位為 baseline。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;問題與 508,714 個 Item 1A chunks 的 384 維 embedding。&quot;,
+        &quot;output&quot;: &quot;依 cosine similarity 選出的八個 chunks，組成最多 9,000 字元的 context，供模型生成回答。&quot;,
+        &quot;model&quot;: &quot;文字模態。現成 all-MiniLM-L6-v2、HNSW 與 deepseek-v4-flash。&quot;,
+        &quot;timing&quot;: &quot;建置索引時產生文件 embedding，推論時編碼問題並檢索，再進行一次回答生成。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.2、§6.1–6.2、§7.1、表 3–4（L481–519、L825–864、L898–930、L1004–1025）。Vector RAG 通過 9/60，3/20 題三次均通過。T1 通過 3/15，GraphRAG 為 15/15，Text-to-SQL 為 7/15。表 3 記錄 Vector RAG 有 39 次明確拒答、12 次答案正確但欠缺引用、0 次 confident falsehoods。&quot;,
+        &quot;missing&quot;: &quot;依 G05，直接取用外部 encoder 進行文件排序不構成合格讀數。§7.1 明示固定 k 與 encoder 長度限制使實驗無法充分區分 embedding 的一般限制與此檢索設定的限制。加入 CIK filter 的替代方案列為未來工作，未完成評測。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;SQL 或 Cypher 的執行例外、回傳筆數，以及 GraphRAG 第一階段回傳欄位是否包含公司 CIK。&quot;,
+        &quot;output&quot;: &quot;依失敗條件決定是否將錯誤資訊交回模型，最多改寫查詢一次。&quot;,
+        &quot;model&quot;: &quot;Text-to-SQL 與 GraphRAG 的 deepseek-v4-flash 查詢生成流程及外部資料庫。&quot;,
+        &quot;timing&quot;: &quot;推論期，第一次查詢執行後、回答生成前。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.3–4.4、§5.5、§6.4、表 5（L580–600、L804–811、L883–894、L1085–1092）。表 5 記錄 GraphRAG 使用修復 19/60 次，Text-to-SQL 為 5/60 次，Vector RAG 無修復路徑。GraphRAG 的 T1、T2、T3、T4 分別為 1/15、9/15、0/15、9/15。作者指出零筆結果的觸發條件使 GraphRAG 較容易獲得修復機會。&quot;,
+        &quot;missing&quot;: &quot;決策依據是外部執行狀態與固定欄位檢查，未見合格的內部讀數或獨立語義評讀。表 5 僅報使用頻率，未報修復前後的通過率。表 5 圖說及圖 7 圖說稱 T4 全部 15 次需要修復，與表內 9/15 不一致。§8（L1221–1226）另記 GraphRAG 34/60、Text-to-SQL 7/60，與表 5 及 §1 的 19/60、5/60 不一致，採表 5 的逐類數字。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;SEC EDGAR 的十二個月 XBRL feeds、結構化申報資料與風險因素文字，搭配四類共 20 題及相應的實體、關鍵詞與引用條件。&quot;,
+        &quot;output&quot;: &quot;可比較單文件語義問答、結構化彙總、跨文件多步關係問答及實體識別的 benchmark。&quot;,
+        &quot;model&quot;: &quot;三種文字檢索架構共用 deepseek-v4-flash，temperature 為 0，關閉 reasoning。&quot;,
+        &quot;timing&quot;: &quot;建置資料與題目後，每個架構對每題獨立作答三次，共評分 180 次。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1–3.3、表 1、§4.5、§5.1–5.4、表 9（L262–276、L362–379、L601–615、L630–667、L719–724、L1767–1799）。表 1 記錄 167,050 份 filings、10,511 家公司、508,714 個 embedded chunks、430,257 個 graph nodes、561,144 條 edges。§3.1 與表 1 確認 feeds 為 2025-09 至 2026-08。T3 以姓氏在風險段落中未出現及同姓識別碼歧義選題，另保留一位姓氏唯一者作為對照。&quot;,
+        &quot;missing&quot;: &quot;此元件可驗證問答表現，未建立 interpretability readout 與介入的連結。摘要稱資料涵蓋一季，與 §3.1、表 1 及 §8 的十二個月不一致。附錄 B.1（L1674–1676）另載 2022 年 1 月的 schema 說明，不能據此替代主實驗語料期間。§8 指出題目由 graph 作者編寫，且只涵蓋單一語料與主要模型。表 9 的部分題文以省略號截斷，所附版本無法完整還原全部題目。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;最終答案、必要實體、禁止實體、主題關鍵詞及有效 accession numbers。&quot;,
+        &quot;output&quot;: &quot;各次作答的通過、confident falsehood、正確但未引用、拒答或其他失敗標記，以及三次皆通過的題數、token 成本與延遲。&quot;,
+        &quot;model&quot;: &quot;三種架構共用的 deterministic scorer。&quot;,
+        &quot;timing&quot;: &quot;回答生成後的離線評測及重新評分。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5.3–5.4、§6.2–6.3、表 3、圖 6、§9.2（L668–724、L784–791、L852–882、L1004–1018、L1068–1081、L1327–1333）。表 3 按 Text-to-SQL、Vector RAG、GraphRAG 順序列出總 token 數 144,068、118,185、520,929，每次通過所需 token 數 4,001、13,131、10,418，平均延遲 10.0、1.3、4.6 秒。§5.3、圖 4 與結論均確認採程式評分。更正 ground truth 後使用既有答案重新評分。&quot;,
+        &quot;missing&quot;: &quot;評分只檢查最終答案，未驅動後續模型介入。摘要稱使用 LLM judge，與 §5.3、圖 4 及結論相反，採方法與實作描述。§6.3 及圖 6 圖說稱 GraphRAG 每次通過成本最高，但表 3 與圖 6b 的數值顯示 Vector RAG 最高。圖 5 圖說的 Vector RAG 拒答 45 次及 Text-to-SQL 未引用 16 次，與表 3 及 §6.2 的 39 次及 10 次不一致。表 4 圖說稱 GraphRAG 在 T4 落敗，與表內及 §6.1 的 15/15 相反。§8 將 T3 寫為 15/15，採表 4、§6.1 及結論一致的 14/15。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;固定 GraphRAG 流程與一題代表性的 T3 多步問答。&quot;,
+        &quot;output&quot;: &quot;三個模型各一次作答的通過、失敗或拒答結果。&quot;,
+        &quot;model&quot;: &quot;DeepSeek V4 Flash、Claude Haiku 4.5、Amazon Nova 2 Lite。&quot;,
+        &quot;timing&quot;: &quot;主實驗後的探索性跨模型比較。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §7.5、表 7（L1140–1152、L1209–1215）。DeepSeek V4 Flash 通過，Claude Haiku 4.5 失敗，Amazon Nova 2 Lite 拒答。作者明示每個模型僅測一題一次。&quot;,
+        &quot;missing&quot;: &quot;依 G10、G11 僅保留探索性結果。沒有完整資料集的跨模型比較，也未驗證合格讀數驅動的介入。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;主實驗已量測不同檢索架構交付答案的表現，但沒有合格的 interpretability readout 驅動檢索或修復決策。查詢修復只報使用次數，未提供同一架構開啟與關閉修復的任務成效對照。評分規則僅用於事後評測。跨模型測試限單題單次，未完成完整 benchmark。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§4.2 的 Vector RAG 依 cosine similarity 排序並取前八個 chunks。其分數來自現成外部 encoder，依 G05 僅保留排序元件。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/trigger retrieval&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§4.1–4.3 的三種架構均查詢外部資料來源並將結果交給生成模型。GraphRAG 使用穩定識別碼取得關聯資料及原文，對應推論期檢索操作，但缺少合格讀數決定檢索的證據。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/input / context&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;SQL 結果、Vector RAG 的文字片段、GraphRAG 的關係資料與原文均直接組成回答模型的 context。依 B17 可對照 mech.07 的寫入位置。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/threshold gate&quot;,
+        &quot;relation&quot;: &quot;部分相符&quot;,
+        &quot;reason&quot;: &quot;§4.4 以查詢結果筆數為零或執行例外決定是否修復。§4.3 另有 CIK 欄位存在性檢查。這些條件可重用於失敗處理，但訊號來自外部資料庫與固定規則。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/re-prompt&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;查詢失敗時將錯誤資訊交回模型，允許一次查詢改寫。原文未報告由合格內部讀數決定是否改寫的設定。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.10&quot;,
+        &quot;relation&quot;: &quot;計算形式相近，來源不符&quot;,
+        &quot;reason&quot;: &quot;Vector RAG 計算 embedding 的 cosine similarity，但 all-MiniLM-L6-v2 是直接取用的外部 sentence encoder，僅處理查詢與文件，未見符合 G05 同系統條件的證據。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.12&quot;,
+        &quot;relation&quot;: &quot;不符合&quot;,
+        &quot;reason&quot;: &quot;§4.3–4.4 的修復觸發由確定性條件完成，模型負責改寫查詢。§5.3 的評分亦為最終答案的規則檢查。兩者均未呈現 G08 要求的中間推理語義評讀。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Beyond Similarity Search:&quot;
+      },
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;Knowledge Graph Metadata Enrichment for Enterprise&quot;
+      },
+      {
+        &quot;line_start&quot;: 5,
+        &quot;line_end&quot;: 5,
+        &quot;quote&quot;: &quot;Retrieval-Augmented Generation&quot;
+      },
+      {
+        &quot;line_start&quot;: 83,
+        &quot;line_end&quot;: 83,
+        &quot;quote&quot;: &quot;arXiv:2610.37728v1  [cs.IR]  27 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 112,
+        &quot;line_end&quot;: 112,
+        &quot;quote&quot;: &quot;ments and diagnosed failure modes, not a new algorithm.&quot;
+      },
+      {
+        &quot;line_start&quot;: 368,
+        &quot;line_end&quot;: 368,
+        &quot;quote&quot;: &quot;Item 1A chunks embedded 508,714&quot;
+      },
+      {
+        &quot;line_start&quot;: 386,
+        &quot;line_end&quot;: 386,
+        &quot;quote&quot;: &quot;a SQL query; the query is executed; the resulting rows are&quot;
+      },
+      {
+        &quot;line_start&quot;: 482,
+        &quot;line_end&quot;: 482,
+        &quot;quote&quot;: &quot;The question is embedded and the 𝑘=8 nearest chunks&quot;
+      },
+      {
+        &quot;line_start&quot;: 483,
+        &quot;line_end&quot;: 483,
+        &quot;quote&quot;: &quot;are retrieved by cosine similarity from an HNSW index&quot;
+      },
+      {
+        &quot;line_start&quot;: 494,
+        &quot;line_end&quot;: 494,
+        &quot;quote&quot;: &quot;The encoder is all-MiniLM-L6-v2, a six-layer 22.7M-&quot;
+      },
+      {
+        &quot;line_start&quot;: 523,
+        &quot;line_end&quot;: 523,
+        &quot;quote&quot;: &quot;1. Identify. The model writes a Cypher query whose job&quot;
+      },
+      {
+        &quot;line_start&quot;: 528,
+        &quot;line_end&quot;: 528,
+        &quot;quote&quot;: &quot;2. Expand (deterministic). The system, not the model, ex-&quot;
+      },
+      {
+        &quot;line_start&quot;: 532,
+        &quot;line_end&quot;: 532,
+        &quot;quote&quot;: &quot;traversal are used to select section text by primary key,&quot;
+      },
+      {
+        &quot;line_start&quot;: 545,
+        &quot;line_end&quot;: 545,
+        &quot;quote&quot;: &quot;4. Answer. The model receives the graph facts and the&quot;
+      },
+      {
+        &quot;line_start&quot;: 582,
+        &quot;line_end&quot;: 582,
+        &quot;quote&quot;: &quot;returns rows but none of the returned columns is a company&quot;
+      },
+      {
+        &quot;line_start&quot;: 583,
+        &quot;line_end&quot;: 583,
+        &quot;quote&quot;: &quot;CIK, the repair fires, because stage 2 cannot expand entities&quot;
+      },
+      {
+        &quot;line_start&quot;: 597,
+        &quot;line_end&quot;: 597,
+        &quot;quote&quot;: &quot;tempt, triggered when a query raises an exception or returns&quot;
+      },
+      {
+        &quot;line_start&quot;: 598,
+        &quot;line_end&quot;: 598,
+        &quot;quote&quot;: &quot;zero rows: the model sees the error text and rewrites once.&quot;
+      },
+      {
+        &quot;line_start&quot;: 605,
+        &quot;line_end&quot;: 605,
+        &quot;quote&quot;: &quot;configuration is deepseek-v4-flash at temperature 0 with&quot;
+      },
+      {
+        &quot;line_start&quot;: 669,
+        &quot;line_end&quot;: 669,
+        &quot;quote&quot;: &quot;Scoring is a deterministic function of the answer text. There&quot;
+      },
+      {
+        &quot;line_start&quot;: 670,
+        &quot;line_end&quot;: 670,
+        &quot;quote&quot;: &quot;is no LLM judge, for the reason given in Section 2. An&quot;
+      },
+      {
+        &quot;line_start&quot;: 721,
+        &quot;line_end&quot;: 721,
+        &quot;quote&quot;: &quot;giving 20× 3× 3 = 180 scored attempts. The three attempts&quot;
+      },
+      {
+        &quot;line_start&quot;: 1004,
+        &quot;line_end&quot;: 1004,
+        &quot;quote&quot;: &quot;Text-to-SQL Vector RAG GraphRAG&quot;
+      },
+      {
+        &quot;line_start&quot;: 1005,
+        &quot;line_end&quot;: 1005,
+        &quot;quote&quot;: &quot;Questions solved on all 3 attempts 10/20 3/20 16/20&quot;
+      },
+      {
+        &quot;line_start&quot;: 1007,
+        &quot;line_end&quot;: 1007,
+        &quot;quote&quot;: &quot;Attempts passed (of 60) 36 9 50&quot;
+      },
+      {
+        &quot;line_start&quot;: 1008,
+        &quot;line_end&quot;: 1008,
+        &quot;quote&quot;: &quot;Confident falsehoods 6 0 0&quot;
+      },
+      {
+        &quot;line_start&quot;: 1014,
+        &quot;line_end&quot;: 1014,
+        &quot;quote&quot;: &quot;Total tokens 144,068 118,185 520,929&quot;
+      },
+      {
+        &quot;line_start&quot;: 1015,
+        &quot;line_end&quot;: 1015,
+        &quot;quote&quot;: &quot;Tokens per passing attempt 4,001 13,131 10,418&quot;
+      },
+      {
+        &quot;line_start&quot;: 1021,
+        &quot;line_end&quot;: 1021,
+        &quot;quote&quot;: &quot;T1 single-document semantic 1/5 7/15 1/5 3/15 5/5 15/15&quot;
+      },
+      {
+        &quot;line_start&quot;: 1022,
+        &quot;line_end&quot;: 1022,
+        &quot;quote&quot;: &quot;T2 structured aggregation 5/5 15/15 0/5 0/15 2/5 6/15&quot;
+      },
+      {
+        &quot;line_start&quot;: 1023,
+        &quot;line_end&quot;: 1023,
+        &quot;quote&quot;: &quot;T3 multi-hop relational + text 0/5 0/15 0/5 0/15 4/5 14/15&quot;
+      },
+      {
+        &quot;line_start&quot;: 1024,
+        &quot;line_end&quot;: 1024,
+        &quot;quote&quot;: &quot;T4 cross-document entity resolution 4/5 14/15 2/5 6/15 5/5 15/15&quot;
+      },
+      {
+        &quot;line_start&quot;: 1086,
+        &quot;line_end&quot;: 1086,
+        &quot;quote&quot;: &quot;Text-to-SQL 5/60 3/15 1/15 0/15 1/15&quot;
+      },
+      {
+        &quot;line_start&quot;: 1088,
+        &quot;line_end&quot;: 1088,
+        &quot;quote&quot;: &quot;GraphRAG 19/60 1/15 9/15 0/15 9/15&quot;
+      },
+      {
+        &quot;line_start&quot;: 1147,
+        &quot;line_end&quot;: 1147,
+        &quot;quote&quot;: &quot;This is a probe and not a measurement — one question,&quot;
+      },
+      {
+        &quot;line_start&quot;: 1173,
+        &quot;line_end&quot;: 1173,
+        &quot;quote&quot;: &quot;The questions were written by the author of the graph.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1357,
+        &quot;line_end&quot;: 1357,
+        &quot;quote&quot;: &quot;scored programmatically rather than by an LLM. GraphRAG&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。作者為 Fakabbir Amin，首頁標示 arXiv:2610.37728v1，首次公開日為 2026-10-27，符合年份門檻。稿首另署 September 2026，未提供正式出版資訊。本文比較 GraphRAG、Text-to-SQL 與 Vector RAG 三種檢索架構。GraphRAG 依生成的 Cypher 查詢、外部資料庫中的實體識別碼與固定查詢規則取得證據。Text-to-SQL 與 GraphRAG 均依查詢執行例外或零筆結果觸發改寫，GraphRAG 另檢查回傳欄位是否包含公司 CIK。這些決策依據屬外部執行結果與確定性規則，未見模型對中間推理進行獨立語義診斷，依 G04、G08 不具合格讀數。Vector RAG 直接使用現成 all-MiniLM-L6-v2 對外部文件與問題計算相似度，依 G05 不具合格讀數。§5.3 明確指出評分為最終答案的確定性檢查，亦未回寫回答流程。三種設定均不符合 criterion-1。本文提供可重用的檢索與修復機制、實體識別 benchmark、量化對照及失敗分析，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.37728&quot;,
+    &quot;source_sha256&quot;: &quot;c24c24c0f8f35a1db42480076cb3db01d6f90a8607afe176b0acb7048884093b&quot;,
+    &quot;source_version&quot;: &quot;sha256:c24c24c0f8f35a1db42480076cb3db01d6f90a8607afe176b0acb7048884093b&quot;,
+    &quot;research_purpose&quot;: &quot;評估企業文件檢索中，利用 knowledge graph 分離動態 metadata、解析實體身分及保留 provenance，能否改善跨文件問答與引用正確性，並比較不同問題類型下的回答表現、錯誤風險、token 成本及延遲。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.10.html">查有 read.10 · 模型內部統計量 的正式 loop</a></p><p><a href="../class-read.12.html">查有 read.12 · 評讀模型推理或內部輸出 的正式 loop</a></p></main></html>
