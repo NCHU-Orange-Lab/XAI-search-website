@@ -2,8 +2,284 @@
   &quot;id&quot;: &quot;2610.09328&quot;,
   &quot;title&quot;: &quot;Visual Jev Rewards: Reference-Bound Verification for Multi-Subject Image Generation&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.09328&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.09328&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;Reference-bound atomic questions、具身分條件的二元標註資料、Visual Jev verifier、逐題機率聚合的 GRPO reward，以及生成品質與人工偏好評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;文字 prompt、依序排列的參考影像，以及供條件判定使用的候選影像。&quot;,
+        &quot;output&quot;: &quot;固定的 reference-bound atomic questions 與二元標籤。涉及指定主體的問題須同時滿足身分及對應的屬性、動作或關係條件，才標為正例。&quot;,
+        &quot;model&quot;: &quot;GPT-5.4 負責離線問題建構及初始標註，搭配一致性檢查與人工驗證。&quot;,
+        &quot;timing&quot;: &quot;候選生成前依任務輸入建立問題。取得候選影像後進行答案標註，確認的標籤用於 verifier 訓練。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2–3.4、§4.1，式 2–4（L196–287、L361–372）。二元驗證資料共 3,972 筆，訓練、開發、校準、測試分別為 2,477、360、199、936 筆。GRPO 使用 MICo-150K 的 200 個任務、549 張參考影像及 1,634 個固定問題。&quot;,
+        &quot;missing&quot;: &quot;問題建構取自外部任務輸入，標註取自完整候選影像，未使用生成模型內部讀數決定資料內容。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;候選影像、參考影像、單一 reference-bound question 與經確認的二元標籤。&quot;,
+        &quot;output&quot;: &quot;由既有 language-model output head 的 Yes／No logits 正規化所得的逐題 Yes 機率。&quot;,
+        &quot;model&quot;: &quot;Qwen3.5-4B Visual Jev verifier，以 LoRA 及 BCE 訓練。另比較未微調模型、Answer-token SFT 與 BCE + Brier。&quot;,
+        &quot;timing&quot;: &quot;先訓練 verifier，再依開發集 balanced accuracy 選定 checkpoint，固定後用於離線評分及生成器訓練。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.4、§4.2、§5.2，式 5–6、表 2（L272–312、L373–382、L475–499、L508–519）。936 筆測試資料中，未微調模型的 accuracy、balanced accuracy、negative-class recall、Brier score 分別為 82.05%、84.14%、94.67%、0.1332。固定更新 544 次後，Answer-token SFT 分別為 96.05%、96.04%、96.00%、0.0356，BCE 為 96.15%、96.04%、95.47%、0.0356，BCE + Brier 為 95.73%、95.60%、94.93%、0.0391。實際用於 reward 的 BCE checkpoint 為第 136 次更新，測試 balanced accuracy 為 95.24%，其餘三項未報告。&quot;,
+        &quot;missing&quot;: &quot;依 G04、G07，微調完整 verifier 後讀取最終答案機率不構成內部 probe 讀數。表 2 驗證 verifier 本身的分類及機率預測品質，依 G02 不建立獨立正式列。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;同一任務下每張生成影像的逐題 Yes 機率及同組候選影像的 reward。&quot;,
+        &quot;output&quot;: &quot;每張影像一個介於 0 與 1 的算術平均 reward，據以計算 group-relative advantages 並更新生成器 LoRA。&quot;,
+        &quot;model&quot;: &quot;固定的 Qwen3.5-4B Visual Jev verifier 與 Qwen-Image-Edit-2511 影像生成器。直接評分對照使用 Qwen3.5-27B。&quot;,
+        &quot;timing&quot;: &quot;GRPO 訓練期間對新生成的候選影像評分，每組 12 張候選影像，共更新生成器 30 次。固定問題集合及 verifier 參數。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 圖 1、§3.5–3.6、§4.2–4.3、§5.1，式 7–10、表 1、圖 2（L86–89、L313–358、L383–425、L432–474）。在人工篩選的 897 個 MICo-Bench 任務上，GPT-5.4 評估的 PQ×SC 綜合分數範圍為 0–100。官方權重基準為 41.78，直接 27B reward 的 GRPO 為 51.84，Visual Jev 的 GRPO 為 52.50，較官方權重增加 10.72 分。作者依未四捨五入的平均值報告相較直接 27B 約增加 0.67 分。HOI 分數依序為 37.81、49.71、51.46，De&amp;Re 則為 40.70、49.75、49.66。每種 GRPO 方法僅執行一次，未證實兩種 reward 的差異具有統計顯著性。&quot;,
+        &quot;missing&quot;: &quot;已驗證 reward 進入訓練並改變生成結果，但所有逐題分數均來自 verifier 最終輸出，依 G04 缺少合格讀數。完整系統比較也未分離身分條件、verifier 微調、問題分解及聚合規則的個別效果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;相同的固定候選影像、Visual Jev atomic mean、直接 4B 與 27B 評分，以及盲測人工排序。&quot;,
+        &quot;output&quot;: &quot;候選排序、strict preference agreement、Top-1 credit 與最高排名候選的 severe identity risk。&quot;,
+        &quot;model&quot;: &quot;Visual Jev、直接評分的 Qwen3.5-4B 與 Qwen3.5-27B。&quot;,
+        &quot;timing&quot;: &quot;生成完成後進行離線候選評分及人工偏好比較。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.3、§5.3，表 3、圖 3（L391–404、L503–507、L520–550）。21 個有效任務與 126 組嚴格偏好配對中，依 agreement、Top-1、risk 的順序，直接 4B 為 59.13%、32.54%、46.03%，直接 27B 為 60.32%、39.29%、45.24%，Visual Jev 為 63.49%、42.86%、47.62%。Visual Jev 相較 27B 與 4B 的 agreement 差異之 95% paired bootstrap 信賴區間分別為 [−8.33, 16.67] 與 [−2.38, 11.51] 個百分點，均包含零。排除所有候選均不可接受的任務後，Visual Jev 的 Top-1 為 33.33%，直接 27B 為 37.50%。&quot;,
+        &quot;missing&quot;: &quot;缺少合格內部讀數及依該讀數改變實際交付輸出的證據。此處驗證固定候選的離線排序，且 Visual Jev 未降低嚴重身分錯誤風險。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;固定候選影像的逐題 Yes 機率、問題類別及人工偏好排序。&quot;,
+        &quot;output&quot;: &quot;Atomic mean、category mean、category/worst-category mixture 三種聚合分數及各自的偏好一致率。&quot;,
+        &quot;model&quot;: &quot;固定的 Qwen3.5-4B Visual Jev verifier。混合規則使用 0.75 倍 category mean 加 0.25 倍 worst-category mean。&quot;,
+        &quot;timing&quot;: &quot;離線開發與驗證階段比較聚合方式，在開發階段選定 atomic mean 後固定用於 GRPO。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5.4、表 4（L554–578）。開發集包含 8 個有效任務與 48 組嚴格偏好配對，驗證集包含 21 個有效任務與 126 組配對。Atomic mean 的開發及驗證一致率為 68.75%、63.49%，category mean 為 68.75%、65.08%，混合規則為 66.67%、65.08%。開發集前兩者同分，作者依預定順序選用 atomic mean。&quot;,
+        &quot;missing&quot;: &quot;三種聚合方式均使用最終答案機率。作者明載另兩種規則僅提供次要離線結果，未用於 GRPO，故缺少其各自對生成器更新與生成品質的驗證。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;官方 Qwen-Image-Edit-2511 與兩種 GRPO 生成器在相同 897 個人工篩選任務上的生成影像。&quot;,
+        &quot;output&quot;: &quot;GPT-5.4 的 naturalness、freedom from artifacts、instruction following、subject similarity 四項評分，以及 PQ×SC 綜合分數。&quot;,
+        &quot;model&quot;: &quot;GPT-5.4 擔任下游影像品質評估者。&quot;,
+        &quot;timing&quot;: &quot;生成器訓練結束後進行共同測試集評估。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.3、§5.1、§7，式 9–10、表 1（L405–425、L432–474、L598–620）。四項原始分數各為 0–10，分別以幾何平均形成 PQ 與 SC，再相乘得到 0–100 分的綜合指標。表 1 的 Object、Human、HOI、De&amp;Re 分數，官方基準依序為 41.19、51.05、37.81、40.70，直接 27B reward 為 49.82、60.90、49.71、49.75，Visual Jev 為 50.26、61.24、51.46、49.66。&quot;,
+        &quot;missing&quot;: &quot;此評估只衡量最終生成影像，未提供內部讀數。作者指出 GPT-5.4 同時參與問題建構、標註及下游評估，仍缺訓練後生成器的獨立人工評估。所用指標並非 MICo-Bench 官方評測程序，結果限於人工篩選的子集。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;主方法已有 reward 驅動的生成器更新及生成品質量化結果，但 reward 僅由 verifier 最終答案機率構成，缺少合格的 interpretability readout。離線評測也未提供由模型內部讀數驅動的介入結果。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;pi1/becomes objective&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.5–3.6 將逐題 Yes 機率平均為每張影像的 reward，再依群組內 reward 差異計算 relative advantages，直接用於 GRPO。訊號來源仍受 G04 限制。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/reward / preference signal&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;Visual Jev 的算術平均分數直接構成生成器訓練的 reward，對應 mech.02 的寫入位置。生成器 LoRA 更新是此訓練目標的下游效果。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/gradient update&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.6 與圖 1 說明 GRPO 依 reward 更新 Qwen-Image-Edit-2511 的 LoRA，問題集合及 verifier 參數維持固定。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;離線評測相符&quot;,
+        &quot;reason&quot;: &quot;§5.3–5.4 依候選影像的聚合分數排序，並與人工偏好比較。此設定使用最終答案機率，且屬固定候選的離線評測。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.05&quot;,
+        &quot;relation&quot;: &quot;監督目的相近，讀取方式不符&quot;,
+        &quot;reason&quot;: &quot;§3.4 使用具明確視覺條件的二元標籤訓練 verifier，但訓練更新 LoRA 並保留既有 language-model output head，未在生成器或 verifier 的內部激活上另行擬合線性 probe。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.12&quot;,
+        &quot;relation&quot;: &quot;評讀用途相近，對象不符&quot;,
+        &quot;reason&quot;: &quot;verifier 判斷完整候選影像是否滿足指定身分與語義條件。依 G08，僅評讀最終生成影像不屬中間推理或內部輸出的語義診斷。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Visual Jev Rewards: Reference-Bound Verification&quot;
+      },
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;for Multi-Subject Image Generation&quot;
+      },
+      {
+        &quot;line_start&quot;: 83,
+        &quot;line_end&quot;: 83,
+        &quot;quote&quot;: &quot;arXiv:2610.09328v1  [cs.CV]  7 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 197,
+        &quot;line_end&quot;: 197,
+        &quot;quote&quot;: &quot;We use GPT-5.4 to construct questions offline from the&quot;
+      },
+      {
+        &quot;line_start&quot;: 234,
+        &quot;line_end&quot;: 234,
+        &quot;quote&quot;: &quot;Correct reference identity is part of the condition being&quot;
+      },
+      {
+        &quot;line_start&quot;: 288,
+        &quot;line_end&quot;: 288,
+        &quot;quote&quot;: &quot;the verifier reads the Yes and No logits&quot;
+      },
+      {
+        &quot;line_start&quot;: 295,
+        &quot;line_end&quot;: 295,
+        &quot;quote&quot;: &quot;without generating a free-form rationale.&quot;
+      },
+      {
+        &quot;line_start&quot;: 309,
+        &quot;line_end&quot;: 309,
+        &quot;quote&quot;: &quot;model’s language-model output head for answer readout.&quot;
+      },
+      {
+        &quot;line_start&quot;: 315,
+        &quot;line_end&quot;: 315,
+        &quot;quote&quot;: &quot;We use their arithmetic mean as&quot;
+      },
+      {
+        &quot;line_start&quot;: 353,
+        &quot;line_end&quot;: 353,
+        &quot;quote&quot;: &quot;The questions and verifier parameters remain fixed, while&quot;
+      },
+      {
+        &quot;line_start&quot;: 354,
+        &quot;line_end&quot;: 354,
+        &quot;quote&quot;: &quot;the generator LoRA is updated.&quot;
+      },
+      {
+        &quot;line_start&quot;: 357,
+        &quot;line_end&quot;: 357,
+        &quot;quote&quot;: &quot;verifier supplies one scalar reward per image, from which&quot;
+      },
+      {
+        &quot;line_start&quot;: 387,
+        &quot;line_end&quot;: 387,
+        &quot;quote&quot;: &quot;The direct-reward control uses Qwen3.5-27B&quot;
+      },
+      {
+        &quot;line_start&quot;: 456,
+        &quot;line_end&quot;: 456,
+        &quot;quote&quot;: &quot;complete 30 updates. GPT-5.4 evaluates PQ×SC on a 0–100 scale.&quot;
+      },
+      {
+        &quot;line_start&quot;: 459,
+        &quot;line_end&quot;: 459,
+        &quot;quote&quot;: &quot;Model Object Human HOI De&amp;Re Overall&quot;
+      },
+      {
+        &quot;line_start&quot;: 460,
+        &quot;line_end&quot;: 460,
+        &quot;quote&quot;: &quot;Baseline 41.19 51.05 37.81 40.70 41.78&quot;
+      },
+      {
+        &quot;line_start&quot;: 461,
+        &quot;line_end&quot;: 461,
+        &quot;quote&quot;: &quot;GRPO (27B) 49.82 60.90 49.71 49.75 51.84&quot;
+      },
+      {
+        &quot;line_start&quot;: 462,
+        &quot;line_end&quot;: 462,
+        &quot;quote&quot;: &quot;GRPO (Visual Jev) 50.26 61.24 51.46 49.66 52.50&quot;
+      },
+      {
+        &quot;line_start&quot;: 515,
+        &quot;line_end&quot;: 515,
+        &quot;quote&quot;: &quot;Untuned Qwen3.5-4B 82.05 84.14 94.67 0.1332&quot;
+      },
+      {
+        &quot;line_start&quot;: 516,
+        &quot;line_end&quot;: 516,
+        &quot;quote&quot;: &quot;Answer-token SFT 96.05 96.04 96.00 0.0356&quot;
+      },
+      {
+        &quot;line_start&quot;: 517,
+        &quot;line_end&quot;: 517,
+        &quot;quote&quot;: &quot;BCE 96.15 96.04 95.47 0.0356&quot;
+      },
+      {
+        &quot;line_start&quot;: 518,
+        &quot;line_end&quot;: 518,
+        &quot;quote&quot;: &quot;BCE + Brier 95.73 95.60 94.93 0.0391&quot;
+      },
+      {
+        &quot;line_start&quot;: 519,
+        &quot;line_end&quot;: 519,
+        &quot;quote&quot;: &quot;BCE (reward, 136) – 95.24 – –&quot;
+      },
+      {
+        &quot;line_start&quot;: 533,
+        &quot;line_end&quot;: 533,
+        &quot;quote&quot;: &quot;Scoring method Agreement↑ Top-1↑ Risk↓&quot;
+      },
+      {
+        &quot;line_start&quot;: 534,
+        &quot;line_end&quot;: 534,
+        &quot;quote&quot;: &quot;Direct Qwen3.5-4B 59.13 32.54 46.03&quot;
+      },
+      {
+        &quot;line_start&quot;: 535,
+        &quot;line_end&quot;: 535,
+        &quot;quote&quot;: &quot;Direct Qwen3.5-27B 60.32 39.29 45.24&quot;
+      },
+      {
+        &quot;line_start&quot;: 536,
+        &quot;line_end&quot;: 536,
+        &quot;quote&quot;: &quot;Visual Jev atomic mean 63.49 42.86 47.62&quot;
+      },
+      {
+        &quot;line_start&quot;: 560,
+        &quot;line_end&quot;: 560,
+        &quot;quote&quot;: &quot;Atomic mean (selected) 68.75 63.49&quot;
+      },
+      {
+        &quot;line_start&quot;: 561,
+        &quot;line_end&quot;: 561,
+        &quot;quote&quot;: &quot;Category mean 68.75 65.08&quot;
+      },
+      {
+        &quot;line_start&quot;: 562,
+        &quot;line_end&quot;: 562,
+        &quot;quote&quot;: &quot;Category/worst-category mixture 66.67 65.08&quot;
+      },
+      {
+        &quot;line_start&quot;: 571,
+        &quot;line_end&quot;: 571,
+        &quot;quote&quot;: &quot;uses the atomic mean frozen during development.&quot;
+      },
+      {
+        &quot;line_start&quot;: 600,
+        &quot;line_end&quot;: 600,
+        &quot;quote&quot;: &quot;The GRPO comparison uses one run per method and 30&quot;
+      },
+      {
+        &quot;line_start&quot;: 602,
+        &quot;line_end&quot;: 602,
+        &quot;quote&quot;: &quot;Preference-agreement confidence intervals cross zero,&quot;
+      },
+      {
+        &quot;line_start&quot;: 617,
+        &quot;line_end&quot;: 617,
+        &quot;quote&quot;: &quot;benchmark examples, which limits conclusions about the full&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。arXiv:2610.09328v1 首次公開於 2026-10-07，符合年份門檻。所附原文未確認正式出版資訊。§3.4–3.6 明載 Visual Jev 使用專為本方法訓練的 Qwen3.5-4B verifier，從既有 language-model output head 取得 Yes／No logits，將正規化後的 Yes 機率取算術平均，作為 GRPO reward 更新影像生成器的 LoRA。雖然 verifier 符合 G05 的同系統組件條件，但實際訊號完全來自最終輸出機率，依 G04 不構成合格讀數。verifier 評讀的是已生成的完整影像，依 G08 亦不屬 read.12。表 1 確實量到生成品質改善，但無法補足讀數資格。表 2 為 verifier 訓練與驗證，表 3–4 為離線偏好及 reward 聚合評測，均未形成其他合格 loop。其 reference-bound 標註、reward 聚合、GRPO 訓練及評測設計具有可重用價值，因此列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.09328v1&quot;,
+    &quot;source_sha256&quot;: &quot;38cf0991b19976c39670ead99efc41467ff04229b9da2f5966d07517dc1fccf3&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2610.09328v1&quot;,
+    &quot;research_purpose&quot;: &quot;研究多主體影像生成中，將參考主體身分納入屬性、動作與關係的判定條件，能否提供有效的 GRPO reward，並評估生成品質、視覺條件判定準確率、人工偏好一致性及不同 reward 聚合方式的效果。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.05.html">查有 read.05 · 用標籤判讀模型表徵 的正式 loop</a></p><p><a href="../class-read.12.html">查有 read.12 · 評讀模型推理或內部輸出 的正式 loop</a></p></main></html>

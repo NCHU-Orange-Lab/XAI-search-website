@@ -2,8 +2,254 @@
   &quot;id&quot;: &quot;2610.10768&quot;,
   &quot;title&quot;: &quot;Strategic Investment Decision Making for Value Creation in Energy Transition: A Reinforcement Learning Approach&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.10768&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.10768&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;能源轉型的多目標 Sequential Decision Making 模擬環境、DQN 投資配置策略、具限制條件的 reward，以及共用隨機情境的 benchmark 與 Pareto 分析。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;年度、油氣產量、再生能源發電量與裝置容量、CO₂ 排放量、碳排放社會成本、油價、電價、前期投資比例、可用預算及再生能源競爭優勢指數。&quot;,
+        &quot;output&quot;: &quot;依年度投資配置更新的環境狀態、當期 reward，以及涵蓋 25 年的模擬軌跡。&quot;,
+        &quot;model&quot;: &quot;自建的能源轉型隨機模擬環境，採用 OpenAI Gym 介面，以概念性能源公司為研究對象。&quot;,
+        &quot;timing&quot;: &quot;2025–2049 年逐年決策，2026–2050 年觀察決策結果。&quot;,
+        &quot;verified&quot;: &quot;所附 arXiv:2610.10768 全文，Simulation Environment、圖 1、式 1–18、State Space（L160–215、L217–478、L620–640）。環境整合投資影響的生產與財務變數，以及獨立演變的能源價格和技術風險。圖 9（L823–871、L902–905）報告 1,000 次模擬的平均值與 P10–P90 範圍。RL 策略下，2050 年再生能源年發電量約為 27,000 GWh，2035、2040、2045、2050 年的 CO₂ 減量比例分別約為 24%、58%、81%、100%。&quot;,
+        &quot;missing&quot;: &quot;環境狀態用作 DQN 輸入，沒有從 DQN 內部計算取得合格讀數。作者亦明示此為模擬研究，未進行真實企業部署。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;經固定範圍 min–max normalization 的環境狀態，以及 231 個離散投資配置方案。&quot;,
+        &quot;output&quot;: &quot;各配置的最終 Q-values 與每年選定的單一投資配置。三個部門的投資比例合計為 1，各比例的離散間距為 0.05。&quot;,
+        &quot;model&quot;: &quot;PyTorch DQN，三個 fully connected hidden layers 分別有 256、128、64 個 ReLU 單元，最終輸出層有 231 個節點。&quot;,
+        &quot;timing&quot;: &quot;訓練期間每年依 ε-greedy 選擇動作，評測期間採 pure exploitation。&quot;,
+        &quot;verified&quot;: &quot;所附 arXiv:2610.10768 全文，Action Space、DQN Architecture and Integrated Diagram、圖 3–4、圖 6–8（L639–647、L687–725、L757–816）。早期油氣投資約占年度預算 70%，後期再生能源投資超過 60%，CCS 投資約穩定在 30%。圖 8 說明固定策略在相同狀態下具有確定的決策結果，跨情境差異來自環境軌跡。&quot;,
+        &quot;missing&quot;: &quot;圖 3 確認決策分數是網路最終輸出。正文未以 hidden layer activation、歸因或模型內部不確定性決定動作。依 G04，不能將最終 Q-values 當作 interpretability readout。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;正規化後的獲利、碳排放社會成本與競爭優勢，以及排放里程碑和投資比例變動限制。訓練另使用 replay buffer 內的環境轉移樣本與 target network 的最終 Q-values。&quot;,
+        &quot;output&quot;: &quot;三項目標權重分別為 0.55、0.2、0.25 的單一 reward，違反每項排放里程碑或每個部門年度配置變動達 0.15 時各施加 0.25 的處罰。依 TD error 更新主網路，並對 target network 執行 soft update。&quot;,
+        &quot;model&quot;: &quot;DQN 主網路與 target network，使用 Adam optimizer。&quot;,
+        &quot;timing&quot;: &quot;每個年度互動步更新，訓練共 30,000 個 episodes，每次從容量 100,000 的 replay buffer 隨機取樣 256 筆經驗。&quot;,
+        &quot;verified&quot;: &quot;所附 arXiv:2610.10768 全文，式 23–24、Reward Structure、圖 4–5（L609–615、L664–685、L714–742、L750）。learning rate 為 0.00005，discount factor 為 0.95。圖 5 的訓練總 reward 收斂至約 10.8。表 1 的 11.26 來自訓練期間選出的最佳策略在 1,000 個情境中採 pure exploitation 的評測，兩者評估條件不同。&quot;,
+        &quot;missing&quot;: &quot;reward 及處罰來自研究者指定的目標和環境結果。TD error 用於一般任務最佳化，未提供獨立的內部讀數來決定 reward、資料選取或參數更新。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;DQN 策略與七個 benchmark 策略，以及使用固定 random seeds 產生且各策略共用的 1,000 個 Monte Carlo 情境。&quot;,
+        &quot;output&quot;: &quot;25 年累積 reward 的跨情境平均值，分為 Combined Reward、Profit Reward、CO2 Reduction Reward 與 CA Reward。&quot;,
+        &quot;model&quot;: &quot;能源轉型模擬環境中的 DQN、Greedy、Equal、Early Transition、Late Transition 與三種單一部門投資策略。&quot;,
+        &quot;timing&quot;: &quot;訓練完成後評測，所有策略採相同的 1,000 個情境。&quot;,
+        &quot;verified&quot;: &quot;所附 arXiv:2610.10768 全文，Comparison with Benchmark Decision Policies、表 1（L872–894、L915–938）。依表頭順序，四項累積 reward 的平均值為 RL（11.26、9.85、14.75、11.63）、Greedy（8.78、9.46、14.37、3.93）、Equal（9.38、8.59、15.08、8.55）、Early Transition（8.93、9.59、14.05、8.94）、Late Transition（6.82、15.49、1.53、0.0）、Only Oil &amp; Gas（8.14、16.35、0.74、0.0）、Only Renewable Energies（9.91、7.9、18.38、8.55）、Only CO2 Reduction（6.69、3.41、24.05、0.0）。這些數字為 reward 分數，並非美元或排放噸數。RL 的 Combined Reward 最高，七個 benchmark 中以 Only Renewable Energies 的 9.91 最高。單項 Profit Reward 與 CO2 Reduction Reward 則分別由 Only Oil &amp; Gas 和 Only CO2 Reduction 取得最高值。&quot;,
+        &quot;missing&quot;: &quot;表 1 驗證完整 RL 策略相對於人工規則的模擬表現，未比較有無合格內部讀數的介入效果，也未證明全域最適性。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;三項目標合計為 1、以 0.25 為間距的十五組 reward 權重，以及各組重新訓練所得的最佳 DQN 策略。&quot;,
+        &quot;output&quot;: &quot;25 年累積 NPV、累積 CO₂ 排放量與最終年度 CA 市占率的兩兩比較，以及不同排放區間的減量成本。&quot;,
+        &quot;model&quot;: &quot;同一能源轉型模擬環境中的十五組 DQN 訓練設定。&quot;,
+        &quot;timing&quot;: &quot;各組權重分別訓練，之後在 1,000 個情境上評測並進行 Pareto 分析。&quot;,
+        &quot;verified&quot;: &quot;所附 arXiv:2610.10768 全文，Multi-Objective Trade-offs and Pareto Front Analysis、圖 10（L950–996）。作者估計每減少 100 萬噸 CO₂，平均約犧牲 5,700 萬美元 NPV。高排放區間約為 4,400 萬美元，低排放區間約為 1.1 億美元。圖 10b 的 CA 市占率在部分設定中升至約 0.19%，其後約在 0.20% 趨於平緩。&quot;,
+        &quot;missing&quot;: &quot;十五組權重是預先設定的目標偏好。Pareto 分析使用模擬結果進行事後比較，未以模型內部讀數決定權重或後續介入。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;研究者對問題界定、替代方案、資訊、價值、推理及實際執行承諾的評估。&quot;,
+        &quot;output&quot;: &quot;Decision Quality chain 六項指示性評分，依序為 80%、50%、60%、85%、80%、40%。&quot;,
+        &quot;model&quot;: &quot;整體能源轉型決策框架的事後評估。&quot;,
+        &quot;timing&quot;: &quot;完成模擬及策略比較後。&quot;,
+        &quot;verified&quot;: &quot;所附 arXiv:2610.10768 全文，Decision Quality of the Proposed Framework、圖 11（L997–1004、L1011–1067）。作者說明評分屬指示性評估，並指出決策框架由研究者自行界定，沒有實際決策者參與，也未進入真實部署。&quot;,
+        &quot;missing&quot;: &quot;評分未用於改寫模型、調整訓練或改變交付動作，未形成 Human-in-the-Loop 控制。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;訓練及推論均缺少獨立的 interpretability readout。現有決策依據是環境觀測與 DQN 最終 Q-values，尚未驗證以模型內部表徵、歸因或內部不確定性讀數決定介入所產生的效果。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;圖 4 的 exploitation 選擇主網路 Q-value 最高的投資配置，評測時完全採用此選擇方式。排序依據來自最終輸出層，未符合正式讀數要求。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/select candidate&quot;,
+        &quot;relation&quot;: &quot;操作相近&quot;,
+        &quot;reason&quot;: &quot;每年從 231 個離散投資配置中選取一個作為控制動作。此為 DQN 的原生動作選擇，尚無獨立讀數驅動的輸出介入。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/reward / preference signal&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;式 24 將三項環境目標與兩類限制條件整合為訓練 reward。權重由 swing weighting 決定，處罰依模擬環境結果計算，未使用模型內部讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/gradient update&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;式 23 與圖 4 顯示主網路依 TD error 更新權重。這是一般 DQN 訓練程序，缺少 interpretability readout 對更新的額外控制。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.11&quot;,
+        &quot;relation&quot;: &quot;用途相近但不符合定義&quot;,
+        &quot;reason&quot;: &quot;圖 8 與圖 9 的 P10–P90 範圍描述隨機環境造成的跨情境結果變異，未從模型內部訊號估計當次決策的信心，也未據此觸發介入。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 5,
+        &quot;line_end&quot;: 5,
+        &quot;quote&quot;: &quot;Strategic Investment Decision Making for Value Creation in&quot;
+      },
+      {
+        &quot;line_start&quot;: 6,
+        &quot;line_end&quot;: 6,
+        &quot;quote&quot;: &quot;Energy Transition: A Reinforcement Learning Approach&quot;
+      },
+      {
+        &quot;line_start&quot;: 185,
+        &quot;line_end&quot;: 185,
+        &quot;quote&quot;: &quot;influences the state of the following year. The model therefore comprises 25 sequential decisions, taken&quot;
+      },
+      {
+        &quot;line_start&quot;: 621,
+        &quot;line_end&quot;: 621,
+        &quot;quote&quot;: &quot;The states in our framework consist of several variables that represent the status of the environment,&quot;
+      },
+      {
+        &quot;line_start&quot;: 643,
+        &quot;line_end&quot;: 643,
+        &quot;quote&quot;: &quot;Investment shares are discretized in increments of 0.05 from 0 to 1, resulting in 231 distinct&quot;
+      },
+      {
+        &quot;line_start&quot;: 664,
+        &quot;line_end&quot;: 664,
+        &quot;quote&quot;: &quot;we combine the three objectives into a single reward function with multiple criteria.&quot;
+      },
+      {
+        &quot;line_start&quot;: 692,
+        &quot;line_end&quot;: 692,
+        &quot;quote&quot;: &quot;The final output layer has&quot;
+      },
+      {
+        &quot;line_start&quot;: 693,
+        &quot;line_end&quot;: 693,
+        &quot;quote&quot;: &quot;the same number of nodes as the action space, 231, corresponding to the Q-values for each possible&quot;
+      },
+      {
+        &quot;line_start&quot;: 708,
+        &quot;line_end&quot;: 708,
+        &quot;quote&quot;: &quot;The agent selects a random action with probability ε (exploration), or the action with the highest&quot;
+      },
+      {
+        &quot;line_start&quot;: 709,
+        &quot;line_end&quot;: 709,
+        &quot;quote&quot;: &quot;Q-value from the main Q-network with probability 1-ε (exploitation).&quot;
+      },
+      {
+        &quot;line_start&quot;: 715,
+        &quot;line_end&quot;: 715,
+        &quot;quote&quot;: &quot;and the immediate reward calculated from the single reward function (Eq. 24).&quot;
+      },
+      {
+        &quot;line_start&quot;: 721,
+        &quot;line_end&quot;: 721,
+        &quot;quote&quot;: &quot;computed using the target network and is used to adjust the weights of the main Q-network using the&quot;
+      },
+      {
+        &quot;line_start&quot;: 742,
+        &quot;line_end&quot;: 742,
+        &quot;quote&quot;: &quot;training, evaluated in pure exploitation mode over the 1,000 realizations.&quot;
+      },
+      {
+        &quot;line_start&quot;: 809,
+        &quot;line_end&quot;: 809,
+        &quot;quote&quot;: &quot;environment. For a given state, the policy itself is deterministic and produces a consistent decision;&quot;
+      },
+      {
+        &quot;line_start&quot;: 850,
+        &quot;line_end&quot;: 850,
+        &quot;quote&quot;: &quot;24%, 58%, 81%, and 100% by 2035, 2040, 2045, and 2050 respectively, exceeding all defined&quot;
+      },
+      {
+        &quot;line_start&quot;: 877,
+        &quot;line_end&quot;: 877,
+        &quot;quote&quot;: &quot;under the identical 1000 realizations.&quot;
+      },
+      {
+        &quot;line_start&quot;: 916,
+        &quot;line_end&quot;: 916,
+        &quot;quote&quot;: &quot;decision policy based on the cumulative reward averaged across 1,000 Monte Carlo simulated&quot;
+      },
+      {
+        &quot;line_start&quot;: 930,
+        &quot;line_end&quot;: 930,
+        &quot;quote&quot;: &quot;Strategy Combined Reward Profit Reward CO2 Reduction Reward CA Reward&quot;
+      },
+      {
+        &quot;line_start&quot;: 931,
+        &quot;line_end&quot;: 931,
+        &quot;quote&quot;: &quot;RL 11.26 9.85 14.75 11.63&quot;
+      },
+      {
+        &quot;line_start&quot;: 932,
+        &quot;line_end&quot;: 932,
+        &quot;quote&quot;: &quot;Greedy 8.78 9.46 14.37 3.93&quot;
+      },
+      {
+        &quot;line_start&quot;: 933,
+        &quot;line_end&quot;: 933,
+        &quot;quote&quot;: &quot;Equal 9.38 8.59 15.08 8.55&quot;
+      },
+      {
+        &quot;line_start&quot;: 934,
+        &quot;line_end&quot;: 934,
+        &quot;quote&quot;: &quot;Early Transition 8.93 9.59 14.05 8.94&quot;
+      },
+      {
+        &quot;line_start&quot;: 935,
+        &quot;line_end&quot;: 935,
+        &quot;quote&quot;: &quot;Late Transition 6.82 15.49 1.53 0.0&quot;
+      },
+      {
+        &quot;line_start&quot;: 936,
+        &quot;line_end&quot;: 936,
+        &quot;quote&quot;: &quot;Only Oil &amp; Gas 8.14 16.35 0.74 0.0&quot;
+      },
+      {
+        &quot;line_start&quot;: 937,
+        &quot;line_end&quot;: 937,
+        &quot;quote&quot;: &quot;Only Renewable Energies 9.91 7.9 18.38 8.55&quot;
+      },
+      {
+        &quot;line_start&quot;: 938,
+        &quot;line_end&quot;: 938,
+        &quot;quote&quot;: &quot;Only CO2 Reduction 6.69 3.41 24.05 0.0&quot;
+      },
+      {
+        &quot;line_start&quot;: 950,
+        &quot;line_end&quot;: 950,
+        &quot;quote&quot;: &quot;For the Pareto front analysis, we trained the DQN agent fifteen times, each with a different set of weights&quot;
+      },
+      {
+        &quot;line_start&quot;: 973,
+        &quot;line_end&quot;: 973,
+        &quot;quote&quot;: &quot;On average, reducing one million tons of CO₂ sacrifices roughly 57 million&quot;
+      },
+      {
+        &quot;line_start&quot;: 1062,
+        &quot;line_end&quot;: 1062,
+        &quot;quote&quot;: &quot;policy but stops short of real-world implementation. No actual decision maker is involved, and&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。書目所載首次公開年為 2026，符合年份門檻。所附正文未標示 arXiv 版本號、首次公開確切日期或正式出版資訊。本文以 DQN 學習能源轉型的年度投資配置策略。訓練以環境回傳的 reward 和兩個網路的最終 Q-values 計算 TD error，評測時依最終 Q-values 選擇投資方案。作者雖稱各方案的 Q-values 具有可解釋性，但圖 3 明確將其定位於最終輸出層。環境狀態、投資結果與 reward 均未提供合格的模型內部讀數。圖 10 的十五組權重設定由研究者預先指定，圖 11 的 Decision Quality 評分也未回寫模型。依 G04 判定為 criterion-1，未符合 G03 所要求的內部讀數條件。自建模擬環境、多目標 reward、決策策略及量化 benchmark 具有具體可重用價值，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.10768&quot;,
+    &quot;source_sha256&quot;: &quot;f20d8f7ff7fcf00afa24c90bdd755258cef4594e8b43473688371131fef7f95f&quot;,
+    &quot;source_version&quot;: &quot;sha256:f20d8f7ff7fcf00afa24c90bdd755258cef4594e8b43473688371131fef7f95f&quot;,
+    &quot;research_purpose&quot;: &quot;研究能源公司如何在能源價格、生產量與技術成熟度具有不確定性的情況下，透過 Reinforcement Learning 動態分配油氣、再生能源及 CO₂ 減量投資，兼顧獲利、碳排放社會成本與再生能源市場競爭優勢，並分析不同目標權重下的長期取捨。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.11.html">查有 read.11 · 由內部訊號估計不確定性 的正式 loop</a></p></main></html>

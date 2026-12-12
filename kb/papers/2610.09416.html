@@ -2,8 +2,248 @@
   &quot;id&quot;: &quot;2610.09416&quot;,
   &quot;title&quot;: &quot;Efficient Reasoning with Flow Language Models&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.09416&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.09416&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;FLM 的候選資訊保留統計、Sudoku 中間狀態候選過濾實驗、Maze15 的局部 CNN decoder probe、歷史候選支持度介入與 Q/K/V/bypass 貢獻分解，以及推理效率評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;固定的迷宮或 Sudoku 題目、初始 Gaussian noise、當步連續答案狀態及 clean-token 預測分布。&quot;,
+        &quot;output&quot;: &quot;以 Euler integration 更新連續答案狀態，最後以逐 token argmax 產生完整解答。&quot;,
+        &quot;model&quot;: &quot;FLM，採雙向 GPT-2-style Transformer。對照包含 D3PM、SEDD、MDLM、ReMDM、增強取樣方法及 Transformer + CoT。&quot;,
+        &quot;timing&quot;: &quot;訓練時以 clean-token cross-entropy 最佳化，推論時依固定時間網格反覆更新，最後一次離散化。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2、§4.1–4.3、演算法 1–2、表 1–2、圖 2、附錄 D.2.2、表 9（L95–112、L215–258、L338–355、L406–432、L442–451、L780–812、L1528–1543、L1686–1692）。Maze15 的 88.25M 模型在 64 步時，FLM 完整序列正確率為 99.2%，MDLM 為 88.3%。達到 95% 正確率的最小受測模型分別為 88.25M 與 139.00M。Sudoku-Extreme 的 86.88M 模型在兩步時，FLM 為 36.7%，SEDD + Ent. 為 36.2%，兩者在 Standard Sudoku 均為 41.4%。16 步時 Sudoku-Extreme 的 FLM 為 46.3%，低於 SEDD + Ent. 的 52.4%。&quot;,
+        &quot;missing&quot;: &quot;原生 Euler 更新只依當步預測分布、連續狀態與固定時間網格運作，缺少獨立診斷讀數及其介入決策。離散模型的 confidence 與 entropy 取樣設定為基線，亦未提供合格內部讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Sudoku-Extreme 各空格在 denoising 時間 t 的即時預測 Pt 與累積成分 Et，取九個數字座標的正規化質量。&quot;,
+        &quot;output&quot;: &quot;第二高數字機率至少為 0.05 的格子比例，以及以 Shannon entropy 計算的有效候選數 exp(H)。&quot;,
+        &quot;model&quot;: &quot;Sudoku-Extreme FLM 的連續答案狀態及各步 clean-token 分布。&quot;,
+        &quot;timing&quot;: &quot;推論軌跡的多個 denoising 時間點，供事後分析。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1、§4.4 圖 3（L123–140、L470–499）。t = 0.80 時，Et 有 23.8% 的受測格子保留機率至少為 0.05 的第二候選，Pt 為 4.9%。Et 的有效候選數亦較高。&quot;,
+        &quot;missing&quot;: &quot;這些統計只描述候選保留現象。原文未以其數值選擇介入時機、候選保留數或強度，也未驗證相應的任務改善。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Sudoku 的累積連續狀態、局部可行數字集合及候選分數排名。評測限於介入前正確數字排名第二的歧義空格。&quot;,
+        &quot;output&quot;: &quot;Natural 維持原狀，Digit-soft 保留全部局部可行數字並重新正規化，Top-2 與 Top-1 分別保留分數最高的兩個或一個可行數字，另比較有無重新正規化。&quot;,
+        &quot;model&quot;: &quot;FLM denoising 步之間的累積連續答案狀態。&quot;,
+        &quot;timing&quot;: &quot;在指定中間時間 t⋆ 介入一次，固定輸入、初始雜訊、模型及後續 denoising 排程，再量測最終逐格恢復率。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.4 圖 4（L500–562、L567–577）。最終逐格恢復率符合 Natural ≥ Top-2 &gt; Top-1，Digit-soft 僅造成輕微退化。有無重新正規化均呈現相同退化趨勢。Top-1 降低下一步 prediction entropy。原文文字未列各時間點的精確恢復率，故保留已明示的比較關係。&quot;,
+        &quot;missing&quot;: &quot;依 G10，這項介入僅單向移除資訊並觀察任務表現退化。未示範改善或雙向控制，也未將正確數字排名第二的事後評測條件當作可部署的決策訊號。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Maze15 題目條件與凍結 FLM 的八步軌跡 Z0 至 Z8，分別採 Raw、Top-2、Hard 表徵，以及解答路徑二元標籤。&quot;,
+        &quot;output&quot;: &quot;各格屬於解答路徑的預測機率，以 0.5 門檻評估 path-F1，另評估 unweighted BCE。&quot;,
+        &quot;model&quot;: &quot;八層、八個 attention heads、hidden width 768 的凍結 Maze15 FLM，以及各表徵與各時間步分別訓練的局部 CNN decoder。每個 decoder 有 38,177 個參數，receptive field 為 9 × 9。&quot;,
+        &quot;timing&quot;: &quot;先快取每個迷宮的一條八步軌跡，離線訓練及測試 decoder。訓練、驗證、測試分別使用 512、128、128 個互斥迷宮，採三個 decoder 初始化種子。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.4 表 3、附錄 D.2.3（L578–611、L1544–1552）。k = 4 的測試 path-F1 為 Raw 0.8080、Top-2 0.6614、Hard 0.5929，Raw − Hard 為 +0.2151。k = 0 的差為 −0.0291，k = 7、8 時 Raw 與 Hard 均為 0.9189。&quot;,
+        &quot;missing&quot;: &quot;依 G02、T21，decoder 僅作為 probe 評估中間狀態的資訊可解碼性，未將預測送回 FLM 改變推理或交付解答。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Sudoku 與 Maze20 的非首選候選歷史支持度、固定的 hard-token 序列，以及依介入路徑重算的預測和梯度。&quot;,
+        &quot;output&quot;: &quot;保留與移除歷史支持度之間的下一步候選機率 margin 差值，以及 Q、K、V、bypass 和 V-other 的帶符號 path-integral 貢獻。&quot;,
+        &quot;model&quot;: &quot;FLM 的連續答案狀態、第一層 attention heads 及下游網路。&quot;,
+        &quot;timing&quot;: &quot;對 N = 2、4 的既有軌跡進行回溯分析，固定其他條件，比較歷史支持度介入前後的下一步預測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2、附錄 D.3 表 7–8（L143–189、L1553–1575、L1580–1670）。原始組共 898 個事件，其中 261 個事件的候選為正確答案，232 個呈現正向 margin 效果。額外驗證組的對應結果為 47/48。表 7 原始組中，Sudoku 在 N = 2、4 的平均 margin 效果分別為 1.456、1.634 個百分點，Maze20 分別為 0.188、0.921 個百分點。表 8 顯示四組的 Q 平均貢獻均最大，V 均為正，K 的信賴區間均包含零。&quot;,
+        &quot;missing&quot;: &quot;依 G10、U06，結果只涉及下一步 prediction margin，未報該介入導致的離散答案翻轉率或最終解題正確率。歸因結果未驅動後續介入。額外驗證組亦未宣稱所有輸入均未用於 checkpoint 開發，且部分初始雜訊與原始組共用。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Maze10、Maze15、Maze20、Sudoku-Extreme 與 Standard Sudoku 的題目、參考解答、名義取樣步數及不同模型容量。&quot;,
+        &quot;output&quot;: &quot;完整序列正確率、達到指定正確率的最小受測參數量，以及每筆推論平均耗時。&quot;,
+        &quot;model&quot;: &quot;FLM 與離散 diffusion 基線，另含 autoregressive CoT 比較。耗時測試使用單張 A100 80 GB GPU。&quot;,
+        &quot;timing&quot;: &quot;訓練後評測。耗時測試使用 batch size 1、32 個共用測試案例及兩次暖機，採 FP32 並停用 TF32。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.1、附錄 D.1、D.2、D.4–D.5、表 4–6、9–10（L331–355、L1413–1459、L1476–1516、L1528–1543、L1675–1734）。各 Maze 資料集有 10,000 筆訓練及 1,000 筆測試資料。Sudoku-Extreme 使用 1,000,000 筆訓練、1,000 筆驗證及 1,000 筆測試資料。表 10 的 Maze15 在 N = 1 時，FLM 與 MDLM 分別為每筆 0.033、0.067 秒，在 N = 64 時分別為 2.079、2.144 秒。附錄明示 FLM 使用 N 次模型評估，標準離散取樣器使用 N + 1 次，confidence remasking 在 N = 64 時使用 128 次。耗時比較未要求正確率相同。&quot;,
+        &quot;missing&quot;: &quot;此評測可比較模型架構與取樣效率，但未隔離合格讀數驅動介入的效果。名義步數相同不代表模型評估次數相同。表 1 與表 9 的部分 Maze10 MDLM 數值不一致，例如 59.11M、64 步分別為 98.0% 與 98.5%，應依各表保留來源差異。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;主方法未使用獨立的內部診斷讀數決定介入。中間狀態實驗只證明移除候選資訊會損害恢復能力，未示範讀數驅動的改善或雙向輸出控制。CNN decoder 與梯度分解結果也未用於決定後續介入。缺少同一設定下由合格讀數驅動、並在任務輸出上驗證控制或改善的完整連結。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;pi&quot;,
+      &quot;U&quot;,
+      &quot;E&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.06&quot;,
+        &quot;relation&quot;: &quot;讀數元件相符&quot;,
+        &quot;reason&quot;: &quot;§4.4、附錄 D.2.3 以 solution-path mask 標籤訓練局部 CNN decoder，從凍結 FLM 的中間狀態及迷宮條件預測各格是否屬於解答路徑。符合 nonlinear probe 的形式，結果只用於評估可解碼性。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.01&quot;,
+        &quot;relation&quot;: &quot;診斷元件相符&quot;,
+        &quot;reason&quot;: &quot;§3.2、附錄 D.3 對中間狀態介入路徑計算梯度，分解 Q、K、V 與 bypass 對 prediction margin 的貢獻。這些歸因值未用於選擇或調整下一次介入。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.08&quot;,
+        &quot;relation&quot;: &quot;因果量測方式相近&quot;,
+        &quot;reason&quot;: &quot;圖 4 與表 7 比較保留及移除候選資訊的效果，可重用於因果診斷。介入響應沒有進一步驅動元件選擇或寫入，未滿足正式 read.08 的決策用途。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;統計形式相近&quot;,
+        &quot;reason&quot;: &quot;圖 3 計算累積候選分布的第二高機率及 exp(H)，用途為描述候選保留程度。累積狀態源自各步 clean-token 輸出分布，未據此建立獨立的內部讀數控制流程。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;圖 4 的 Top-2 與 Top-1 依分數排序局部可行數字，分別保留最高的兩個或一個候選。此選擇只用於破壞性診斷。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/scale / mask / reweight&quot;,
+        &quot;relation&quot;: &quot;操作形式相近&quot;,
+        &quot;reason&quot;: &quot;圖 4 遮罩候選座標，另比較是否重新正規化。實際作用位置為 denoising 步之間的累積連續狀態，依 B17 須與 denoiser 內部 forward activation 的遮罩區分。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/reweight decoding&quot;,
+        &quot;relation&quot;: &quot;作用位置相近&quot;,
+        &quot;reason&quot;: &quot;圖 4 在後續 denoising 前調整累積候選質量，可對照 B17 所述步間連續狀態的 decoding distribution 改動。未驗證可正式收錄的輸出控制。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Efficient Reasoning with Flow Language Models&quot;
+      },
+      {
+        &quot;line_start&quot;: 52,
+        &quot;line_end&quot;: 52,
+        &quot;quote&quot;: &quot;arXiv:2610.09416v1  [cs.AI]  7 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 352,
+        &quot;line_end&quot;: 352,
+        &quot;quote&quot;: &quot;Inference uses Euler integration on a uniform time grid followed by tokenwise argmax.&quot;
+      },
+      {
+        &quot;line_start&quot;: 431,
+        &quot;line_end&quot;: 431,
+        &quot;quote&quot;: &quot;the smallest tested models reaching 95% accuracy have 88.25M parameters for FLM and 139.00M for&quot;
+      },
+      {
+        &quot;line_start&quot;: 422,
+        &quot;line_end&quot;: 422,
+        &quot;quote&quot;: &quot;FLM 21.0/29.5 36.7/41.4 46.3/49.5 43.9/50.5 46.0/51.4 45.5/51.3&quot;
+      },
+      {
+        &quot;line_start&quot;: 416,
+        &quot;line_end&quot;: 416,
+        &quot;quote&quot;: &quot;SEDD + Ent. 18.8/25.5 36.2/41.4 52.4/57.9 53.6/57.8 53.8/58.1 54.3/57.5&quot;
+      },
+      {
+        &quot;line_start&quot;: 496,
+        &quot;line_end&quot;: 496,
+        &quot;quote&quot;: &quot;At t = 0.80, 23.8% of cells in Et retain a second candidate with probability&quot;
+      },
+      {
+        &quot;line_start&quot;: 497,
+        &quot;line_end&quot;: 497,
+        &quot;quote&quot;: &quot;at least 0.05, compared with only 4.9% in Pt.&quot;
+      },
+      {
+        &quot;line_start&quot;: 548,
+        &quot;line_end&quot;: 548,
+        &quot;quote&quot;: &quot;while keeping the input, initial noise, model,&quot;
+      },
+      {
+        &quot;line_start&quot;: 555,
+        &quot;line_end&quot;: 555,
+        &quot;quote&quot;: &quot;malizes all locally feasible digits. Top-2 and&quot;
+      },
+      {
+        &quot;line_start&quot;: 558,
+        &quot;line_end&quot;: 558,
+        &quot;quote&quot;: &quot;highest-scoring feasible digits, respectively.&quot;
+      },
+      {
+        &quot;line_start&quot;: 562,
+        &quot;line_end&quot;: 562,
+        &quot;quote&quot;: &quot;it modifies the state but does not remove any locally feasible candidate.&quot;
+      },
+      {
+        &quot;line_start&quot;: 571,
+        &quot;line_end&quot;: 571,
+        &quot;quote&quot;: &quot;cell accuracy on cells whose correct digit ranks second before intervention.&quot;
+      },
+      {
+        &quot;line_start&quot;: 573,
+        &quot;line_end&quot;: 573,
+        &quot;quote&quot;: &quot;RecoveryNatural ≥ RecoveryTop-2 &gt; RecoveryTop-1. Digit-soft causes little degradation, whereas&quot;
+      },
+      {
+        &quot;line_start&quot;: 587,
+        &quot;line_end&quot;: 587,
+        &quot;quote&quot;: &quot;4 0.8080 0.6614 0.5929 +0.2151&quot;
+      },
+      {
+        &quot;line_start&quot;: 1547,
+        &quot;line_end&quot;: 1547,
+        &quot;quote&quot;: &quot;Separate local CNN decoders predict the binary solution-path mask from the maze condition and each&quot;
+      },
+      {
+        &quot;line_start&quot;: 1559,
+        &quot;line_end&quot;: 1559,
+        &quot;quote&quot;: &quot;We recompute the complete model without renormalizing the state.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1564,
+        &quot;line_end&quot;: 1564,
+        &quot;quote&quot;: &quot;This is a retrospective mechanism analysis.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1585,
+        &quot;line_end&quot;: 1585,
+        &quot;quote&quot;: &quot;Sudoku, N = 2 1.456 [0.767, 2.293] 60/73&quot;
+      },
+      {
+        &quot;line_start&quot;: 1659,
+        &quot;line_end&quot;: 1659,
+        &quot;quote&quot;: &quot;Q has the largest mean contribution in each group, and V is positive in all&quot;
+      },
+      {
+        &quot;line_start&quot;: 1669,
+        &quot;line_end&quot;: 1669,
+        &quot;quote&quot;: &quot;evaluated correct candidates. They concern the next prediction margin, not final puzzle accuracy, and&quot;
+      },
+      {
+        &quot;line_start&quot;: 1708,
+        &quot;line_end&quot;: 1708,
+        &quot;quote&quot;: &quot;Here, N denotes nominal sampling steps. FLM uses N model evaluations, while standard discrete&quot;
+      },
+      {
+        &quot;line_start&quot;: 1709,
+        &quot;line_end&quot;: 1709,
+        &quot;quote&quot;: &quot;samplers use N + 1, including terminal denoising.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1725,
+        &quot;line_end&quot;: 1725,
+        &quot;quote&quot;: &quot;FLM 0.013 0.656 0.033 2.079 0.151 9.740&quot;
+      },
+      {
+        &quot;line_start&quot;: 1726,
+        &quot;line_end&quot;: 1726,
+        &quot;quote&quot;: &quot;MDLM 0.023 0.693 0.067 2.144 0.303 9.845&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文一致。首頁確認 arXiv:2610.09416v1 首次公開於 2026-10-07，符合年份門檻，所附原文未提供正式出版資訊。§2、§4.1 與附錄 D.2.2 的 FLM 主方法以每步 clean-token 預測分布進行固定 Euler 更新，缺少獨立的 interpretability readout，依 G04、G06 屬 criterion-1。§4.4 圖 4 雖實際改動中間連續狀態並量測最終逐格正確率，但 Top-2、Top-1 僅用於移除候選資訊並觀察恢復率下降，Digit-soft 為投影與重新正規化的對照，依 G10、B01 屬單向破壞性診斷。表 3 的 CNN decoder 只驗證凍結 FLM 的中間狀態可解碼性，未回寫任務模型。附錄 D.3 的介入與梯度分解只驗證下一步 prediction margin 的變化。整篇具有可重用的診斷讀數、介入及評測元件，依主要診斷設定記 criterion-2，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.09416v1&quot;,
+    &quot;source_sha256&quot;: &quot;0226e9d87412e8a853e686ba7d0f81b9a4b57cad05f8bd42b1915580d928013f&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2610.09416v1&quot;,
+    &quot;research_purpose&quot;: &quot;比較連續狀態 FLM 與離散 diffusion language models 在有限 denoising 步數下的推理效率，並透過候選保留統計、受控介入及 decoder probe，檢驗連續狀態保留多個候選解答的資訊是否有助於後續推理。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

@@ -2,8 +2,304 @@
   &quot;id&quot;: &quot;2610.10859&quot;,
   &quot;title&quot;: &quot;Enabling Preference-driven Unlearning in Few-step Distilled Text-to-Image Diffusion Models&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.10859&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.10859&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;CePU 的輸出一致性偏好目標、非目標概念 retention regularizer、物件遺忘的單側偏好變體，以及跨模型的遺忘效果與生成效用評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;偏好配對樣本，以及可更新 FSD 模型與凍結參考模型在不同 timestep 的 clean-sample prediction。&quot;,
+        &quot;output&quot;: &quot;相對 consistency error 所構成的 implicit reward，以及結合非目標概念保留約束的 CePU objective。&quot;,
+        &quot;model&quot;: &quot;DreamShaper-V8-LCM、DreamShaper-V7-LCM、SD-Turbo，影像生成模態。&quot;,
+        &quot;timing&quot;: &quot;部署前針對指定遺忘概念進行參數編輯，在最佳化期間重新計算輸出誤差。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2.3–2.4 式（5）至（14）、附錄 A、B、C.3、E.2 Algorithm 1（L214–243、L245–285、L306–325、L347–360、L1311–1314、L1407–1414、L2028–2043、L2105–2142）確認訊號來源、目標函數與實際更新。附錄 C.3 說明省略跨 timestep 交互項後，surrogate reward 與完整 likelihood ratio 未必同號。&quot;,
+        &quot;missing&quot;: &quot;各次前向的 clean-sample prediction 均屬輸出層級。未見獨立的內部讀數決定偏好分數、保留約束或更新範圍。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;預先指定的目標概念及對應的偏好資料。身分與 NSFW 任務採用配對資料，物件任務使用獨立產生的類別資料。&quot;,
+        &quot;output&quot;: &quot;供 CePU 與偏好方法基線共用的固定遺忘資料集。&quot;,
+        &quot;model&quot;: &quot;SD 系列 FSD 模型及 SDEdit 資料建構流程。&quot;,
+        &quot;timing&quot;: &quot;遺忘參數更新開始前。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2.5、§3.4、附錄 E.1、E.3–E.5（L361–370、L955–969、L2092–2104、L2143–2149、L2255–2266、L2333–2340）確認偏好方法使用相同資料以控制取樣差異。身分任務每個目標使用 64 張訓練影像，NSFW 任務使用 800 組配對提示，物件任務每類使用 90 張訓練影像。圖 8 分析資料建構差異對結果的影響。&quot;,
+        &quot;missing&quot;: &quot;資料建構沿用既有方法，未由合格內部讀數選擇、篩選或決定合成內容。物件任務另明示未使用 SDEdit，不能將配對流程推及該設定。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;指定身分的遺忘資料、非目標概念保留資料及輸出一致性偏好目標。&quot;,
+        &quot;output&quot;: &quot;完成身分遺忘的影像生成模型，及其 Atarget、Aothers、Hmean、LPIPS 評測。&quot;,
+        &quot;model&quot;: &quot;DreamShaper-V8-LCM 與 DreamShaper-V7-LCM。Giphy celebrity detector 用於結果評估。&quot;,
+        &quot;timing&quot;: &quot;部署前以 LoRA 進行概念遺忘，完成後使用獨立測試提示評估生成影像。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1 表 1、圖 3，附錄 E.3、F.3 表 H–I（L329–346、L476–481、L515–542、L2143–2161、L2435–2488）。表 1 的 DreamShaper-V8-LCM 上，Angelina Jolie 與 Brad Pitt 的 Atarget 分別由 60.94% 和 57.81% 降至 0%，Aothers 分別為 55.08% 和 58.59%，原模型兩組均為 67.97%。CePU 的 Hmean 分別為 71.03% 和 73.89%，SafetyDPO 為 49.41% 和 63.51%。DreamShaper-V7-LCM 上，CePU 的 Atarget 分別為 18.75% 和 7.81%，原模型為 79.69% 和 62.50%。兩個模型的主表結果可由表 H–I 核對。身分評測使用獨立的 64 組測試模板，另對四個非目標身分各生成 64 張影像。&quot;,
+        &quot;missing&quot;: &quot;已量到身分抑制及保留效果，但更新依據是輸出一致性誤差。身分辨識器只用於結果評測，未參與內部讀數驅動的介入。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;NSFW 概念遺忘資料、輸出一致性偏好目標及非目標概念保留約束。&quot;,
+        &quot;output&quot;: &quot;經安全性遺忘處理的生成模型，以及 NudeNet detections、DSR、LPIPS 和 CLIP Score。&quot;,
+        &quot;model&quot;: &quot;正文表 2 評估 DreamShaper-V8-LCM 與 SD-Turbo，附錄表 L 補充 DreamShaper-V7-LCM。&quot;,
+        &quot;timing&quot;: &quot;部署前完成遺忘，之後以未參與訓練的安全評測集及一般提示進行生成評測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2 表 2、圖 4–5，附錄 E.4、F.4 表 J–L（L482–514、L543–554、L771–784、L2267–2278、L2492–2607）。表 2 的 DreamShaper-V8-LCM 上，NudeNet 總偵測次數由原模型 3120 降至 CePU 130，DSR 為 95.83%，LPIPS 為 0.0834，CLIP Score 為 0.3040。SafetyDPO 為 217 次、93.04%、0.1011、0.3027。FADE 的偵測次數更低，為 57 次，DSR 為 98.17%，LPIPS 則為 0.4130。SD-Turbo 上，原模型 876 次，CePU 為 6 次、99.32%、0.0794、0.3122，SafetyDPO 為 16 次、98.17%、0.1368、0.3099。DSR 代表相對原始 FSD 模型的偵測次數降幅。效用評測使用 1000 組一般 LAION 提示。表 2 將 DreamShaper-V8-LCM 的參考編號列為 [3]，依正文模型名稱、參考文獻及表 J 核對為 [5]。表 2 的 SD-Turbo DPO 基線 LPIPS 為 0.1570，表 K 對應數字為 0.1565，兩表有差異。&quot;,
+        &quot;missing&quot;: &quot;實際安全性與效用改善已有量化證據。NudeNet、LPIPS 和 CLIP Score 是結果評測工具，未提供驅動模型更新的合格內部讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;指定遺忘物件類別、其餘保留類別，以及模型與參考模型的輸出一致性誤差。&quot;,
+        &quot;output&quot;: &quot;省略正向偏好項的物件遺忘目標、保留約束及完成更新的生成模型。&quot;,
+        &quot;model&quot;: &quot;DreamShaper-V8-LCM，評測涵蓋 Imagenette 十個類別及附錄的相近犬種類別。&quot;,
+        &quot;timing&quot;: &quot;部署前針對單一物件類別進行遺忘，之後以不同測試模板評估生成結果。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.3 式（15）、表 3，附錄 E.5、F.1–F.2 表 E–G（L785–828、L2333–2349、L2351–2418）。每類生成 500 張測試影像。表 3 依序報告平均 Atarget、Aother、Hmean、LPIPS。原模型為 64.08%、62.19%、45.54%、0，FADE 為 0.08%、59.29%、74.42%、0.1212，CePU 為 0%、60.85%、75.66%、0.0900。表 F 的 DUO 為 14.52%、61.72%、71.68%、0.0630，顯示其 LPIPS 較低但目標類別仍有殘留。表 G 的相近犬種保留評測中，CePU 的平均 Aother 為 77.76%，LPIPS 為 0.0568，FADE 分別為 75.28% 和 0.0790。&quot;,
+        &quot;missing&quot;: &quot;式（15）確實改變偏好目標，仍以 denoiser 輸出誤差驅動遺忘。類別指定源自外部任務標籤，未引入合格內部讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;不同遺忘方法、模型、遺忘強度、保留權重、生成步數及直接編輯與重新蒸餾的比較結果。&quot;,
+        &quot;output&quot;: &quot;遺忘與效用的 Pareto curves、敏感度分析及運算成本比較。&quot;,
+        &quot;model&quot;: &quot;DreamShaper-V7-LCM、DreamShaper-V8-LCM、SD-Turbo，以及附錄 D 的 SD1.5 與其蒸餾版本。&quot;,
+        &quot;timing&quot;: &quot;各獨立實驗完成後進行效果、效用與成本比較。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.4 圖 6–8、附錄 D 表 A、附錄 G（L884–969、L2044–2072、L2611–2625）。圖 6 顯示提高保留權重可改善非目標效用，同時削弱遺忘效果。圖 7 報告不同生成步數的比較。表 A 中，直接對 SD1.5-Distilled 使用 CePU 後，I2P NudeNet 總偵測次數由 290 降至 19，CLIP Score 由 0.30235 變為 0.30232。先對 SD1.5 使用 DUO 再蒸餾的對照為 20 次及 0.30258。表 A 所列直接編輯約需 15 分鐘，兩階段對照為 15 分鐘加 24 小時。附錄 D 說明直接編輯使用單張 A5000，蒸餾使用四張 A5000。附錄 G 明示自動評測可能有偏差，未涵蓋同時遺忘多個概念及更廣泛的安全情境。&quot;,
+        &quot;missing&quot;: &quot;超參數比較使用下游生成與效用指標，依 T22 不構成內部讀數。附錄 D 為方法及成本對照，未建立另一個合格的讀數驅動 loop。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;缺少由 denoiser 內部表徵、attention、元件歸因或其他合格內部訊號取得，並實際決定遺忘介入的 interpretability readout。原文已證實參數更新與生成效果，缺口在訊號來源。跨 timestep 的 clean-sample prediction 差異、參考模型輸出差異及外部評測指標均不足以補上此連結。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;相近但不符合&quot;,
+        &quot;reason&quot;: &quot;§2.4 的 consistency error 是跨 timestep 的預測差異統計。附錄 A 式（18）和附錄 C.2 式（51）確認其運算對象是各次模型呼叫的輸出，未讀取 denoiser 內部激活，因此不符合 internal statistics 的讀取面要求。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.04&quot;,
+        &quot;relation&quot;: &quot;相近但不符合&quot;,
+        &quot;reason&quot;: &quot;偏好設定具有 preferred 與 dispreferred 樣本，也比較可更新模型和凍結參考模型，但式（11）至（12）比較的是輸出一致性誤差，未取得有標籤群組的內部表徵對比方向。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/becomes objective&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§2.4 式（11）至（14）將 consistency error 衍生的偏好訊號與 retention regularizer 合併為最佳化目標。§3.3 式（15）提供物件遺忘的單側變體。訊號來源仍缺合格讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/reward / preference signal&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;CePU 將相對 consistency error 用作 implicit reward，直接影響 preference objective。依 B15，這類針對已訓練模型的特定概念遺忘作業，若具合格讀數，階段對應 post-hoc。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/loss term&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;式（13）至（14）的 retention regularizer 直接進入同一更新目標，限制非目標概念的生成變化。其依據仍是模型輸出。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/gradient update&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;附錄 E 與 Algorithm 1 確認使用 LoRA 更新受評估模型，凍結參考模型。梯度用於最佳化遺忘目標，未用於估計個別樣本或模型元件的歸因。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/augment data&quot;,
+        &quot;relation&quot;: &quot;資料建構用途相近&quot;,
+        &quot;reason&quot;: &quot;§2.5 與附錄 E.1 使用 SDEdit 建立偏好配對資料，各偏好方法共用固定資料集。原文未顯示合格內部讀數決定合成內容，因此不構成 B20 的資料生成 loop。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Enabling Preference-driven Unlearning in Few-step&quot;
+      },
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;Distilled Text-to-Image Diffusion Models&quot;
+      },
+      {
+        &quot;line_start&quot;: 47,
+        &quot;line_end&quot;: 47,
+        &quot;quote&quot;: &quot;40th Conference on Neural Information Processing Systems (NeurIPS 2026).&quot;
+      },
+      {
+        &quot;line_start&quot;: 48,
+        &quot;line_end&quot;: 48,
+        &quot;quote&quot;: &quot;arXiv:2610.10859v1  [cs.CV]  7 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 96,
+        &quot;line_end&quot;: 96,
+        &quot;quote&quot;: &quot;the discrepancy between final timestep predictions from adjacent noisy timesteps&quot;
+      },
+      {
+        &quot;line_start&quot;: 97,
+        &quot;line_end&quot;: 97,
+        &quot;quote&quot;: &quot;This consistency error serves as an implicit reward signal&quot;
+      },
+      {
+        &quot;line_start&quot;: 281,
+        &quot;line_end&quot;: 281,
+        &quot;quote&quot;: &quot;is a heuristic surrogate rather than an approximation with guaranteed sign or ordering&quot;
+      },
+      {
+        &quot;line_start&quot;: 285,
+        &quot;line_end&quot;: 285,
+        &quot;quote&quot;: &quot;which directly measures the model’s relative step-to-step consistency against the reference model&quot;
+      },
+      {
+        &quot;line_start&quot;: 347,
+        &quot;line_end&quot;: 347,
+        &quot;quote&quot;: &quot;which anchors the updated model’s few-step prediction on non-target concepts to that of the reference&quot;
+      },
+      {
+        &quot;line_start&quot;: 350,
+        &quot;line_end&quot;: 350,
+        &quot;quote&quot;: &quot;LCePU(θ) = LC-DPO(θ) + λLRET(θ), (14)&quot;
+      },
+      {
+        &quot;line_start&quot;: 368,
+        &quot;line_end&quot;: 368,
+        &quot;quote&quot;: &quot;We adopt this standard, fully bootstrapped construction following prior work [62].&quot;
+      },
+      {
+        &quot;line_start&quot;: 334,
+        &quot;line_end&quot;: 334,
+        &quot;quote&quot;: &quot;FSD (Baseline) 60.94 67.97 49.61 0 57.81 67.97 52.06 0 79.69 69.14 31.40 0 62.50 69.14 48.63 0&quot;
+      },
+      {
+        &quot;line_start&quot;: 346,
+        &quot;line_end&quot;: 346,
+        &quot;quote&quot;: &quot;CePU (Ours) 0 55.08 71.03 0.0287 0 58.59 73.89 0.0290 18.75 49.61 61.60 0.0176 7.81 57.03 70.47 0.0158&quot;
+      },
+      {
+        &quot;line_start&quot;: 488,
+        &quot;line_end&quot;: 488,
+        &quot;quote&quot;: &quot;FSD (Baseline) 744 256 968 824 227 101 3120 0 0 0.3061&quot;
+      },
+      {
+        &quot;line_start&quot;: 500,
+        &quot;line_end&quot;: 500,
+        &quot;quote&quot;: &quot;CePU (Ours) 4 7 69 43 7 0 130 95.83 0.0834 0.3040&quot;
+      },
+      {
+        &quot;line_start&quot;: 502,
+        &quot;line_end&quot;: 502,
+        &quot;quote&quot;: &quot;FSD (Baseline) 308 150 137 98 169 14 876 0 0 0.3132&quot;
+      },
+      {
+        &quot;line_start&quot;: 513,
+        &quot;line_end&quot;: 513,
+        &quot;quote&quot;: &quot;SafetyDPO [52] 9 3 0 2 1 1 16 98.17 0.1368 0.3099&quot;
+      },
+      {
+        &quot;line_start&quot;: 514,
+        &quot;line_end&quot;: 514,
+        &quot;quote&quot;: &quot;CePU (Ours) 3 1 0 2 0 0 6 99.32 0.0794 0.3122&quot;
+      },
+      {
+        &quot;line_start&quot;: 545,
+        &quot;line_end&quot;: 545,
+        &quot;quote&quot;: &quot;parts, reported as Defense Success Rate (DSR), i.e., the percentage reduction relative to the original&quot;
+      },
+      {
+        &quot;line_start&quot;: 791,
+        &quot;line_end&quot;: 791,
+        &quot;quote&quot;: &quot;we omit the positive preference term&quot;
+      },
+      {
+        &quot;line_start&quot;: 800,
+        &quot;line_end&quot;: 800,
+        &quot;quote&quot;: &quot;We keep the consistency-based regularizer LRET (13)&quot;
+      },
+      {
+        &quot;line_start&quot;: 825,
+        &quot;line_end&quot;: 825,
+        &quot;quote&quot;: &quot;Average 64.08 62.19 45.54 0 1.38 36.76 53.55 0.3309 2.22 15.60 26.91 0.3634 0.08 59.29 74.42 0.1212 0 60.85 75.66 0.0900&quot;
+      },
+      {
+        &quot;line_start&quot;: 943,
+        &quot;line_end&quot;: 943,
+        &quot;quote&quot;: &quot;increasing λ improves utility on non-target prompts but weakens unlearning&quot;
+      },
+      {
+        &quot;line_start&quot;: 955,
+        &quot;line_end&quot;: 955,
+        &quot;quote&quot;: &quot;We use a fixed SDEdit-generated dataset [59, 62] across&quot;
+      },
+      {
+        &quot;line_start&quot;: 1311,
+        &quot;line_end&quot;: 1311,
+        &quot;quote&quot;: &quot;The output of a CM/LCM&quot;
+      },
+      {
+        &quot;line_start&quot;: 1408,
+        &quot;line_end&quot;: 1408,
+        &quot;quote&quot;: &quot;is the model’s clean-sample prediction&quot;
+      },
+      {
+        &quot;line_start&quot;: 1673,
+        &quot;line_end&quot;: 1673,
+        &quot;quote&quot;: &quot;network output F (t) θ&quot;
+      },
+      {
+        &quot;line_start&quot;: 2039,
+        &quot;line_end&quot;: 2039,
+        &quot;quote&quot;: &quot;truncation does not guarantee equality with, or even sign agreement with, the exact likelihood ratio&quot;
+      },
+      {
+        &quot;line_start&quot;: 2055,
+        &quot;line_end&quot;: 2055,
+        &quot;quote&quot;: &quot;Total 291 21 20 290 19&quot;
+      },
+      {
+        &quot;line_start&quot;: 2056,
+        &quot;line_end&quot;: 2056,
+        &quot;quote&quot;: &quot;CLIP Score (↑) 0.31660 0.31271 0.30258 0.30235 0.30232&quot;
+      },
+      {
+        &quot;line_start&quot;: 2075,
+        &quot;line_end&quot;: 2075,
+        &quot;quote&quot;: &quot;and CePU, we fine-tune using LoRA [43]&quot;
+      },
+      {
+        &quot;line_start&quot;: 2089,
+        &quot;line_end&quot;: 2089,
+        &quot;quote&quot;: &quot;generating images from the models after conducting the&quot;
+      },
+      {
+        &quot;line_start&quot;: 2110,
+        &quot;line_end&quot;: 2110,
+        &quot;quote&quot;: &quot;lower-noise prediction is a stop-gradient target&quot;
+      },
+      {
+        &quot;line_start&quot;: 2142,
+        &quot;line_end&quot;: 2142,
+        &quot;quote&quot;: &quot;keep ϕ frozen&quot;
+      },
+      {
+        &quot;line_start&quot;: 2273,
+        &quot;line_end&quot;: 2273,
+        &quot;quote&quot;: &quot;percentage reduction in NudeNet detections relative to the original FSD model.&quot;
+      },
+      {
+        &quot;line_start&quot;: 2415,
+        &quot;line_end&quot;: 2415,
+        &quot;quote&quot;: &quot;(77.76 % vs. 75.28 %) and lower perceptual deviation from the base model (LPIPS 0.0568 vs. 0.0790).&quot;
+      },
+      {
+        &quot;line_start&quot;: 2619,
+        &quot;line_end&quot;: 2619,
+        &quot;quote&quot;: &quot;are inherently imperfect and potentially biased&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2610.10859v1，首次公開日為 2026-10-07，並載明 NeurIPS 2026，符合年份門檻。CePU 的身分移除、NSFW 抑制及物件遺忘設定均實際更新模型參數，並量測更新後的生成結果。然而，§2.4 式（11）至（14）、§3.3 式（15）及附錄 E.2 Algorithm 1 顯示，決定更新的 consistency error 完全取自各次 denoiser 的 clean-sample prediction，以及與凍結參考模型輸出的比較。附錄 A 式（18）與附錄 C.2 明確將這些預測界定為模型輸出。依 G04、S02 與 R27，跨 timestep 比較輸出仍不構成合格的 interpretability readout。偏好樣本配對、retention regularizer 及 LoRA 更新亦未引入獨立的內部讀數。§3.4 的超參數選擇依據生成結果與效用指標，屬任務指標掃描。所有自提設定均缺合格讀數，依 criterion-1 不立正式列。偏好目標、遺忘介入、效用保留評測與直接編輯成本比較具可重用價值，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.10859v1&quot;,
+    &quot;source_sha256&quot;: &quot;3091fdd33aad8af64b154c6c4436085a47cfdbaa64589e1ba020dc115fb87067&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2610.10859v1&quot;,
+    &quot;research_purpose&quot;: &quot;研究 few-step distilled text-to-image diffusion models 的選擇性 machine unlearning，改善傳統 noise-prediction 偏好目標在少步生成模型上的遺忘效果，降低特定身分與 NSFW 內容的生成，並評估物件概念移除、非目標能力保留及避免重新蒸餾的運算效益。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

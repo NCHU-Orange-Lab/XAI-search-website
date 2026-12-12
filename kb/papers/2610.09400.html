@@ -2,8 +2,332 @@
   &quot;id&quot;: &quot;2610.09400&quot;,
   &quot;title&quot;: &quot;TutorLoop: Regulating Student Learning Behaviors via Sensor-in-the-Loop Generative Feedback&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.09400&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.09400&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;TutorLoop 的 gaze-based 認知狀態估計、PPO 回饋決策、LLM 訊息改寫、EduAgent 模擬訓練環境，以及四組隨機分派的學習成效評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;WebGazer 取得的學生 gaze 座標、螢幕尺寸、時間戳記及教材顯示區域。&quot;,
+        &quot;output&quot;: &quot;每秒更新的 attention 與 workload。前者為教材主要區域內的 gaze point 比例，後者以 gaze entropy 估計。另記錄切換投影片的行為供評估。&quot;,
+        &quot;model&quot;: &quot;WebGazer 與 TutorLoop 的外部感測流程，模態為 webcam 影像及 gaze 時間序列。&quot;,
+        &quot;timing&quot;: &quot;學習期間以一秒為統計區間，持續取得學生狀態。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1、圖 2、§4.4.1（L278–309、L345–351、L641–653）明確界定感測來源與計算方式。active engagement 僅供後續評估。相對變化以提供回饋前的首個 30 秒區間為基準。&quot;,
+        &quot;missing&quot;: &quot;兩項決策訊號均為學生外部行為的統計，缺少來自受控模型內部計算的 interpretability readout。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;EduAgent 資料集的課程材料、學生行為範例、模擬認知狀態及回饋動作。&quot;,
+        &quot;output&quot;: &quot;模擬學生的後續認知狀態、以個人初始值為基準的 reward，以及完成訓練的 PPO policy。&quot;,
+        &quot;model&quot;: &quot;採用類似 EduAgent 架構的 LLM-based student simulator，搭配 PPO 的 MLP policy。&quot;,
+        &quot;timing&quot;: &quot;部署前在模擬環境進行約 10,000 個訓練步驟，轉移至真人新任務後不再更新 DRL 模型。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2.2、§3.3.3–3.3.5、式（1）、§4.2、§4.5.1（L217–224、L446–474、L559–565、L845–850）。reward 鼓勵提高相對 attention 並降低相對 workload。正文另說明 Full 訓練納入 LLM 改寫的回饋，DRL Only 訓練僅依賴學生模擬器。&quot;,
+        &quot;missing&quot;: &quot;模擬學生提供的是環境狀態，未呈現讀取 simulator 或 policy 內部表徵來決定 reward 或參數更新的機制。§3.3.5 僅留下未完成的描述，無法確認更細部的模擬流程。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;最近五個認知狀態單位，每個單位包含正規化至 0–1 的 attention 與 workload。&quot;,
+        &quot;output&quot;: &quot;提醒專注、建議放鬆、鼓勵或不提供回饋四種離散動作之一。&quot;,
+        &quot;model&quot;: &quot;TutorLoop 的 PPO MLP policy，作為 learned controller。&quot;,
+        &quot;timing&quot;: &quot;模擬訓練期間反覆決策。真人學習期間每 30 秒決定回饋，提供訊息時顯示 10 秒。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2–3.3.1、§4.4、圖 6(h,l)、表 7–8（L364–399、L641–644、L659–664、L830–850、L1359–1372）。Full 的 feedback presence ratio 為 0.140，分母為 600 秒學習時間。DRL Only 相對 Full 的差值為 0.183，Full 相對 TutorUp 的差值為 −0.137，兩項比較均為 p &lt; .001。&quot;,
+        &quot;missing&quot;: &quot;控制器由環境 reward 訓練，輸入為外部觀測。沒有獨立模型內部讀數參與動作選擇。實際反覆調節的是學生的認知狀態。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;DRL 指定的回饋類型、預設文字、學生近期認知狀態序列及先前回饋紀錄。&quot;,
+        &quot;output&quot;: &quot;保留原有動作意圖、依學生狀態調整情境及語氣的文字回饋。&quot;,
+        &quot;model&quot;: &quot;TutorLoop 的 LLM tutor、Feedback Tone Translator 與回饋歷史記憶模組。原文未指明 tutor 的具體 LLM 型號。&quot;,
+        &quot;timing&quot;: &quot;DRL 選定回饋動作後、向學生顯示訊息前，依序進行文字改寫、情境化及語氣調整。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 圖 3、§3.4、§4.2、§4.5.2、表 12、14、16（L406–441、L475–514、L583–592、L867–877、L1401–1403、L1415–1417、L1429–1431）。DRL Only 相對 Full 的 detail hit ratio 差值為 −0.061（p = .002）、semantic similarity 差值為 −0.039（p = .006）、lexical similarity 差值為 −0.019（p = .049）。兩組訓練條件亦有差異，因此比較無法單獨識別部署時文字改寫的效果。&quot;,
+        &quot;missing&quot;: &quot;文字改寫遵循預設指令及外部學生狀態，未呈現對模型中間推理的獨立評讀或診斷，也未以合格內部讀數決定記憶寫入或改寫動作。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;無回饋的 Control、以 RAG 檢索相似模擬學生並迭代生成回饋的 TutorUp、直接交付預設文字的 DRL Only，以及整合 DRL 與 LLM 的 Full。&quot;,
+        &quot;output&quot;: &quot;四組在學生行為、回饋呈現時間與學習結果上的比較。&quot;,
+        &quot;model&quot;: &quot;真人自學實驗中的 TutorLoop 及三組對照。Control 48 人、TutorUp 46 人、DRL Only 46 人、Full 47 人。&quot;,
+        &quot;timing&quot;: &quot;隨機分派後進行 10 分鐘自學與 5 分鐘回憶測驗。測驗期間所有組別均不提供回饋。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.1–4.5、圖 4–6、附錄 A 表 1–16（L518–538、L544–592、L611–635、L640–684、L795–881、L1316–1431）。共招募 192 人，排除 5 名遭遇技術問題者，最終 187 人。Full 的相對 attention 為 0.739，Control 相對 Full 的差值為 −0.392（p = .013）。Full 的相對 workload 為 0.102，Control 相對 Full 的差值為 0.066（p = .094）。Full 的 slide switch ratio 為 0.092，Control 相對 Full 的差值為 −0.006（p = .475）。後兩項與 Control 的差異未達統計顯著。&quot;,
+        &quot;missing&quot;: &quot;TutorUp 與 DRL Only 為明示基線，Control 未提供介入。各組比較驗證學生行為與回饋策略的效果，未驗證模型內部讀數的控制作用。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;學生對十個地球科學概念及三十項細節的自由回憶文字、教材原文及學習行為紀錄。&quot;,
+        &quot;output&quot;: &quot;concept hit ratio、detail hit ratio、semantic similarity、lexical similarity，以及行為與 semantic similarity 的相關分析。&quot;,
+        &quot;model&quot;: &quot;真人學習成效評測。semantic similarity 使用 OpenAI text-embedding-small 的 embedding 與 cosine similarity，其餘指標依回憶內容或文字重疊計算。&quot;,
+        &quot;timing&quot;: &quot;回饋介入完成後評估短期回憶表現，另分析學習期間的行為紀錄。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.4.4–4.4.7、§4.5.2–4.5.3、圖 6(a–d,m–p)、表 9–16（L665–679、L768–795、L855–914、L1373–1431）。Full 的 concept hit ratio 為 0.662、detail hit ratio 為 0.448、semantic similarity 為 0.284、lexical similarity 為 0.151。Control 相對 Full 的差值依序為 −0.053（p = .031）、−0.089（p &lt; .001）、−0.051（p &lt; .001）、−0.021（p = .029）。concept hit ratio 以 10 個概念為分母，detail hit ratio 以 30 項細節為分母。Full 與 DRL Only、TutorUp 的 concept hit ratio 差異均未達顯著（分別為 p = .090、.135）。圖 6 顯示 attention 與 semantic similarity 的相關為 r = 0.017（p = .814），workload 為 r = −0.168（p = .022）。&quot;,
+        &quot;missing&quot;: &quot;外部 embedding 僅用於事後評估，未回饋至模型決策。所量測的主要終點為學生短期回憶能力，缺少合格模型內部讀數驅動介入的效果驗證。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;訓練與部署使用的 attention、workload 均源自學生或模擬環境，缺少直接參與控制決策的模型內部讀數。雖然系統實際改變回饋內容與交付時機，主要調節對象及成效指標仍是學生行為與學習表現，未建立合格內部讀數驅動計算模型介入的完整連結。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;scope&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;統計形式相近，讀數來源不符&quot;,
+        &quot;reason&quot;: &quot;§3.1 計算教材區域內的 gaze point 比例及 gaze entropy。兩項統計描述學生的外部行為，與模型內部 attention 或 activation 統計的來源不同，依 G04 不構成 read.10。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi2/learned controller&quot;,
+        &quot;label_zh&quot;: &quot;學得的控制器&quot;,
+        &quot;description_zh&quot;: &quot;透過訓練取得決策規則的控制器，依輸入訊號決定介入動作、時機或強度。控制器的訓練方式與輸入訊號是否符合 interpretability readout 的定義分別判定。&quot;,
+        &quot;relation&quot;: &quot;控制器相符&quot;,
+        &quot;reason&quot;: &quot;§3.3 使用 PPO 訓練 MLP policy，依最近五個認知狀態單位選擇四種回饋動作。其訓練目標來自環境 reward，沒有獨立的 interpretability readout。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1:conditional routing&quot;,
+        &quot;relation&quot;: &quot;功能相近&quot;,
+        &quot;reason&quot;: &quot;決策會分流至提醒專注、放鬆、鼓勵或不提供回饋四個分支。分流依據為外部認知狀態序列。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/reward / preference signal&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;§3.3.3 式（1）以 attention 與 workload 相對於個人初始值的變化定義 PPO reward。該 reward 用於訓練 policy，但其來源屬環境統計。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/input / context&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;§3.4 將回饋動作、學生認知狀態歷史及先前訊息提供給 LLM tutor，改變後續文字生成的 context。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/re-prompt&quot;,
+        &quot;relation&quot;: &quot;操作相近&quot;,
+        &quot;reason&quot;: &quot;圖 3 與 §3.4 的多階段提示依序調整回饋措辭、情境及語氣。原文未呈現合格模型讀數驅動這些提示改動。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;TutorLoop: Regulating Student Learning Behaviors via&quot;
+      },
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;Sensor-in-the-Loop Generative Feedback&quot;
+      },
+      {
+        &quot;line_start&quot;: 56,
+        &quot;line_end&quot;: 56,
+        &quot;quote&quot;: &quot;ACM ISBN xxxxx&quot;
+      },
+      {
+        &quot;line_start&quot;: 67,
+        &quot;line_end&quot;: 67,
+        &quot;quote&quot;: &quot;ACM, New York, NY, USA, 14 pages. https://doi.org/xx.xxx/xxx.xxx&quot;
+      },
+      {
+        &quot;line_start&quot;: 84,
+        &quot;line_end&quot;: 84,
+        &quot;quote&quot;: &quot;arXiv:2610.09400v1  [cs.HC]  7 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 282,
+        &quot;line_end&quot;: 282,
+        &quot;quote&quot;: &quot;the open-source JavaScript library WebGazer [43] for eye tracking&quot;
+      },
+      {
+        &quot;line_start&quot;: 297,
+        &quot;line_end&quot;: 297,
+        &quot;quote&quot;: &quot;we compute the percentage of gaze points falling within the&quot;
+      },
+      {
+        &quot;line_start&quot;: 302,
+        &quot;line_end&quot;: 302,
+        &quot;quote&quot;: &quot;load using gaze entropy within each one-second interval&quot;
+      },
+      {
+        &quot;line_start&quot;: 349,
+        &quot;line_end&quot;: 349,
+        &quot;quote&quot;: &quot;is only recorded for later evaluation. We exclude it from model&quot;
+      },
+      {
+        &quot;line_start&quot;: 391,
+        &quot;line_end&quot;: 391,
+        &quot;quote&quot;: &quot;Real or simulated students constitute the environment with which&quot;
+      },
+      {
+        &quot;line_start&quot;: 394,
+        &quot;line_end&quot;: 394,
+        &quot;quote&quot;: &quot;sequence of five units that define the observation space.&quot;
+      },
+      {
+        &quot;line_start&quot;: 399,
+        &quot;line_end&quot;: 399,
+        &quot;quote&quot;: &quot;is therefore defined as a discrete set of four feedback types.&quot;
+      },
+      {
+        &quot;line_start&quot;: 448,
+        &quot;line_end&quot;: 448,
+        &quot;quote&quot;: &quot;terms of relative changes in attention (Δ𝑅𝑎 ) and workload (Δ𝑅𝑤 ),&quot;
+      },
+      {
+        &quot;line_start&quot;: 453,
+        &quot;line_end&quot;: 453,
+        &quot;quote&quot;: &quot;We employ Proximal Policy Optimization&quot;
+      },
+      {
+        &quot;line_start&quot;: 454,
+        &quot;line_end&quot;: 454,
+        &quot;quote&quot;: &quot;(PPO) [54] with a multilayer perceptron (MLP) policy for model&quot;
+      },
+      {
+        &quot;line_start&quot;: 459,
+        &quot;line_end&quot;: 459,
+        &quot;quote&quot;: &quot;[69], until convergence at approximately 10,000 steps.&quot;
+      },
+      {
+        &quot;line_start&quot;: 463,
+        &quot;line_end&quot;: 463,
+        &quot;quote&quot;: &quot;novel tasks, the DRL model is not retrained.&quot;
+      },
+      {
+        &quot;line_start&quot;: 502,
+        &quot;line_end&quot;: 502,
+        &quot;quote&quot;: &quot;feedback are jointly input, and the LLM contextualizes the message&quot;
+      },
+      {
+        &quot;line_start&quot;: 505,
+        &quot;line_end&quot;: 505,
+        &quot;quote&quot;: &quot;which prompts the LLM to diversify tone while distinguishing it&quot;
+      },
+      {
+        &quot;line_start&quot;: 514,
+        &quot;line_end&quot;: 514,
+        &quot;quote&quot;: &quot;past cognitive state histories to contextualize feedback.&quot;
+      },
+      {
+        &quot;line_start&quot;: 553,
+        &quot;line_end&quot;: 553,
+        &quot;quote&quot;: &quot;We adopted a between-subjects design with four groups: Control,&quot;
+      },
+      {
+        &quot;line_start&quot;: 565,
+        &quot;line_end&quot;: 565,
+        &quot;quote&quot;: &quot;serve as baselines, following prior work [4, 42].&quot;
+      },
+      {
+        &quot;line_start&quot;: 587,
+        &quot;line_end&quot;: 587,
+        &quot;quote&quot;: &quot;an ablation study to assess the added value of the LLM tutor by&quot;
+      },
+      {
+        &quot;line_start&quot;: 618,
+        &quot;line_end&quot;: 618,
+        &quot;quote&quot;: &quot;final sample of 187 (Control: 𝑁 = 48, TutorUp: 𝑁 = 46, DRL Only:&quot;
+      },
+      {
+        &quot;line_start&quot;: 619,
+        &quot;line_end&quot;: 619,
+        &quot;quote&quot;: &quot;𝑁 = 46, Full: 𝑁 = 47).&quot;
+      },
+      {
+        &quot;line_start&quot;: 643,
+        &quot;line_end&quot;: 643,
+        &quot;quote&quot;: &quot;once every 30 seconds (an interval block) and displayed for 10&quot;
+      },
+      {
+        &quot;line_start&quot;: 846,
+        &quot;line_end&quot;: 846,
+        &quot;quote&quot;: &quot;(PPO), the Full model incorporates LLM-refined feedback during&quot;
+      },
+      {
+        &quot;line_start&quot;: 847,
+        &quot;line_end&quot;: 847,
+        &quot;quote&quot;: &quot;training, whereas DRL Only relies solely on a student simulator.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1326,
+        &quot;line_end&quot;: 1326,
+        &quot;quote&quot;: &quot;Control vs Full -0.392 0.159 -2.471 0.013 -0.703 -0.081&quot;
+      },
+      {
+        &quot;line_start&quot;: 1340,
+        &quot;line_end&quot;: 1340,
+        &quot;quote&quot;: &quot;Control vs Full 0.066 0.039 1.674 0.094 -0.011 0.143&quot;
+      },
+      {
+        &quot;line_start&quot;: 1342,
+        &quot;line_end&quot;: 1342,
+        &quot;quote&quot;: &quot;DRL Only vs Full 0.188 0.049 3.801 0.000 0.091 0.285&quot;
+      },
+      {
+        &quot;line_start&quot;: 1354,
+        &quot;line_end&quot;: 1354,
+        &quot;quote&quot;: &quot;Control vs Full -0.006 0.008 -0.714 0.475 -0.022 0.010&quot;
+      },
+      {
+        &quot;line_start&quot;: 1361,
+        &quot;line_end&quot;: 1361,
+        &quot;quote&quot;: &quot;Intercept 0.140 0.001 152.196 0.000 0.138 0.142&quot;
+      },
+      {
+        &quot;line_start&quot;: 1370,
+        &quot;line_end&quot;: 1370,
+        &quot;quote&quot;: &quot;DRL Only vs Full 0.183 0.003 62.697 0.000 0.177 0.188&quot;
+      },
+      {
+        &quot;line_start&quot;: 1372,
+        &quot;line_end&quot;: 1372,
+        &quot;quote&quot;: &quot;Full vs TutorUp -0.137 0.004 -32.302 0.000 -0.145 -0.129&quot;
+      },
+      {
+        &quot;line_start&quot;: 1375,
+        &quot;line_end&quot;: 1375,
+        &quot;quote&quot;: &quot;Intercept 0.662 0.006 111.460 0.000 0.650 0.673&quot;
+      },
+      {
+        &quot;line_start&quot;: 1382,
+        &quot;line_end&quot;: 1382,
+        &quot;quote&quot;: &quot;Control vs Full -0.053 0.025 -2.153 0.031 -0.102 -0.005&quot;
+      },
+      {
+        &quot;line_start&quot;: 1392,
+        &quot;line_end&quot;: 1392,
+        &quot;quote&quot;: &quot;Intercept 0.448 0.001 356.892 0.000 0.445 0.450&quot;
+      },
+      {
+        &quot;line_start&quot;: 1399,
+        &quot;line_end&quot;: 1399,
+        &quot;quote&quot;: &quot;Control vs Full -0.089 0.020 -4.416 0.000 -0.129 -0.050&quot;
+      },
+      {
+        &quot;line_start&quot;: 1406,
+        &quot;line_end&quot;: 1406,
+        &quot;quote&quot;: &quot;Intercept 0.284 0.003 94.678 0.000 0.278 0.290&quot;
+      },
+      {
+        &quot;line_start&quot;: 1413,
+        &quot;line_end&quot;: 1413,
+        &quot;quote&quot;: &quot;Control vs Full -0.051 0.013 -4.052 0.000 -0.075 -0.026&quot;
+      },
+      {
+        &quot;line_start&quot;: 1420,
+        &quot;line_end&quot;: 1420,
+        &quot;quote&quot;: &quot;Intercept 0.151 0.000 340.990 0.000 0.150 0.152&quot;
+      },
+      {
+        &quot;line_start&quot;: 1427,
+        &quot;line_end&quot;: 1427,
+        &quot;quote&quot;: &quot;Control vs Full -0.021 0.010 -2.186 0.029 -0.040 -0.002&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。arXiv:2610.09400v1 首次公開於 2026-10-07，符合年份門檻。首頁的 2023 年 ACM 引用格式伴隨未填妥的 ISBN、DOI 與會議模板，無法據此確認正式出版年份。§3.1、§3.3 明確指出，Full 設定以學生的 gaze 資料或模擬學生產生的認知狀態作為環境觀測，PPO 依此選擇回饋類型。訓練 reward 同樣來自環境觀測的相對變化。依 G04、G07，這些訊號缺少合格的模型內部 interpretability readout，優先記 criterion-1。§3.4 的 LLM tutor 依指定動作、學生狀態歷史及既有訊息調整措辭，未呈現對模型中間推理的語義診斷。實際調節目標為學生行為與認知狀態，亦受 G01 限制。DRL Only、TutorUp 與 Control 均為明示的對照設定。本文提供可重用的控制器、回饋生成流程、模擬訓練環境及量化對照，因此保留為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.09400v1&quot;,
+    &quot;source_sha256&quot;: &quot;84b208d6ca2f9d0233c8200bfba19869665fcd6fb9f44b08db82d4caa712d069&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2610.09400v1&quot;,
+    &quot;research_purpose&quot;: &quot;研究以學生即時 gaze 資料估計 attention 與 workload，結合 DRL 的長期回饋決策及 LLM 的個人化文字生成，能否在不重新訓練 policy 的情況下轉移至新的自學任務，改善學生的專注、認知負荷、參與程度及短期記憶表現，並減少不必要的回饋。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

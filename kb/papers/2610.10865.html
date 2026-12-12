@@ -2,8 +2,312 @@
   &quot;id&quot;: &quot;2610.10865&quot;,
   &quot;title&quot;: &quot;Disentangling Linguistic and Paralinguistic Information with Routed Sparse Autoencoders&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.10865&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.10865&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;Routed TopK SAE、依平均活動量配置 route quota 的控制規則、具屬性監督的 cross-factor adversaries、雙向 route swap，以及跨模型與跨語料的獨立 probe 評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;凍結的 SPEAR XLarge 或 WavLM Large 所產生的 frame-level representations，各層先經 parameter-free LayerNorm，再等權平均。&quot;,
+        &quot;output&quot;: &quot;TopK SAE 的稀疏表示 zt、重建表示，以及由互補 masks 分出的 linguistic route zL 與 paralinguistic route zP。&quot;,
+        &quot;model&quot;: &quot;語音模態。外接線性 TopK SAE，dictionary width 為 5120，TopK 為 256，AuxK budget 為 64，AuxK weight 為 1/32。&quot;,
+        &quot;timing&quot;: &quot;在凍結的 speech encoder 上訓練 SAE，評測時凍結表徵模型。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2.1–2.2、§3.1、§4.1、表 1（L95–154、L201–211、L279–301）。LibriSpeech 的 reconstruction-only SPEAR 之 reconstruction MSE 為 0.066、PER 為 6.00%、SID accuracy 為 99.6%。WavLM 對應數值為 0.043、6.84%、100.0%。單靠稀疏重建仍保留兩類資訊。&quot;,
+        &quot;missing&quot;: &quot;SAE 是外接的表徵分析工具，未提出將重建結果寫回受評估底層模型並量測交付任務結果的設定。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;SAE latent units、預先指定的 route membership 與各 route 的固定活動預算。&quot;,
+        &quot;output&quot;: &quot;固定配置 4096/1024 個 linguistic／paralinguistic units，分別保留 240/16 個活動單元。&quot;,
+        &quot;model&quot;: &quot;SPEAR XLarge 與 WavLM Large 上的 Fixed routing SAE。&quot;,
+        &quot;timing&quot;: &quot;由前導驗證實驗選定配置，整個訓練期間維持固定。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2.2、§3.1、表 1（L147–149、L207–211、L284–287、L294–297）。LibriSpeech 上，SPEAR 的 zL／zP PER 分別為 10.02%／99.60%，SID accuracy 為 6.2%／99.8%。WavLM 的 zL／zP PER 為 10.68%／94.81%，SID accuracy 為 0.8%／99.6%。&quot;,
+        &quot;missing&quot;: &quot;Fixed routing 的預算由驗證表現的取捨選定，依 T22 不構成獨立的 interpretability readout。其餘屬性監督及介入仍限於 SAE 工具。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;以 straight-through hard Gumbel–Softmax 學得的全域 route assignments，以及 20 個抽樣訓練 batches 的平均活動分配。&quot;,
+        &quot;output&quot;: &quot;凍結 route assignments，依實測平均活動分配決定 kL、kP，後續分別執行各 route 的 TopK selection。&quot;,
+        &quot;model&quot;: &quot;SPEAR XLarge 與 WavLM Large 上的 Quota-freeze routing SAE。&quot;,
+        &quot;timing&quot;: &quot;先以全域 TopK 訓練至第 4,000 步，再依活動統計設定配額並繼續訓練。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2.2、§3.1、表 1（L134–154、L212–217、L288–291、L298–301）。LibriSpeech 上，SPEAR 的 zL／zP PER 為 8.94%／80.26%，SID accuracy 為 0.6%／99.8%，reconstruction MSE 為 0.163，Fixed 為 0.179。WavLM 的 zL／zP PER 為 9.40%／80.84%，SID accuracy 為 14.8%／99.8%，reconstruction MSE 為 0.108，Fixed 為 0.113。&quot;,
+        &quot;missing&quot;: &quot;內部讀數確實決定後續配額，但受控結構僅屬 SAE。原文未報各設定凍結後的實際配額數值，也未驗證此配額控制對交付任務模型的效果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;zL、zP 及 transcript-derived phone targets、speaker identity、emotion labels、frame-level log-F0 與 mean-centred log-energy。&quot;,
+        &quot;output&quot;: &quot;各 route 的 task losses 與相反屬性的 adversarial losses，透過 GRL 影響 SAE 表徵的訓練。&quot;,
+        &quot;model&quot;: &quot;Fixed 與 Quota-freeze SAE 上的 task heads、phone adversary、speaker adversary、emotion adversary 及 prosody adversary。&quot;,
+        &quot;timing&quot;: &quot;SAE 訓練期間聯合最佳化。評測另用參數獨立的 post hoc probes。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2.3、§3.2、§4.3、表 3（L155–188、L222–229、L324–343）。SPEAR Fixed 完整模型相較 No adversaries，zL SID accuracy 從 99.8% 降至 6.2%，zP PER 從 66.64% 升至 99.60%，同時 zL PER 從 4.49% 升至 10.02%。Freeze 完整模型相較 No adversaries，zL SID accuracy 從 99.8% 降至 0.6%，zP PER 從 12.36% 升至 80.26%，zL PER 從 4.75% 升至 8.94%。表 3 的完整模型 zP SID accuracy 為 Fixed 98.6%、Freeze 99.6%，與表 1 的 99.8%、99.8% 不一致，兩表分別保留原值。&quot;,
+        &quot;missing&quot;: &quot;G07 支持具屬性標籤的 adversaries 作為 probe 元件，但原文未充分說明各 head 架構。訓練與消融主要驗證 SAE 的資訊可恢復程度，未驗證對底層模型交付預測的控制。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;固定的 250 組 held-out recipient–donor 語句配對，配對者的 speaker identity 不同，長度差至多 10%。使用各自的 zL 與 zP。&quot;,
+        &quot;output&quot;: &quot;P-swap 保留 recipient zL 並換入 donor zP。L-swap 保留 recipient zP 並換入 donor zL。組合後由凍結的 SAE decoder 產生重建 SPEAR features。&quot;,
+        &quot;model&quot;: &quot;SPEAR 的 Fixed 與 Quota-freeze SAE，以及在獨立、未交換的重建資料上擬合的 phone 與 speaker evaluators。&quot;,
+        &quot;timing&quot;: &quot;表徵模型凍結後，在 held-out 語句上進行控制實驗。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2、§4.2、表 2（L237–254、L303–310、L316–323）。依 Fixed／Freeze 順序，P-swap 的 recipient phone retention 為 99.57%／99.16%，donor-speaker match 為 98.00%／97.20%。L-swap 的 phone replacement 為 94.26%／94.12%，recipient-speaker match 為 96.00%／96.80%，donor-phone retention 為 99.10%／98.84%。兩種交換均量到選擇性表徵控制。&quot;,
+        &quot;missing&quot;: &quot;表 2 的量化結果來自重建特徵上的獨立評估器。未報將交換後的特徵交由實際部署的語音辨識或語音生成系統產生任務輸出的結果。依 G02 保留為表徵介入驗證。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;LibriSpeech train-clean-100、dev-clean、test-clean 與 MSP-Podcast，以及不同 encoder、routing 配置和獨立 probe 的評測資料。&quot;,
+        &quot;output&quot;: &quot;PER、SID accuracy、emotion UAR、F0 correlation、energy correlation、reconstruction MSE，以及跨語料的資訊保留與抑制結果。&quot;,
+        &quot;model&quot;: &quot;SPEAR XLarge、WavLM Large、reconstruction-only SAE、Fixed SAE、Quota-freeze SAE 與 Eta-WavLM 對照。&quot;,
+        &quot;timing&quot;: &quot;分別在各語料訓練及評估，另將 LibriSpeech 訓練的 SPEAR SAE 凍結後遷移至 MSP-Podcast，只重新訓練指定 probes。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1–3.2、§4.1、表 1（L191–200、L218–236、L257–276、L279–302、L311–315）。跨語料評測使用 51,017 筆語句與 700 名 speakers。Fixed 的 zL／zP PER 為 43.92%／99.72%，SID accuracy 為 12.82%／82.71%。Quota-freeze 的 zL／zP PER 為 44.56%／90.38%，SID accuracy 為 3.00%／82.29%。表 1 的 LibriSpeech Eta-WavLM 對照中，Raw WavLM 與 affine residual 的 PER 分別為 6.08%、7.25%，SID accuracy 分別為 97.35%、95.41%。&quot;,
+        &quot;missing&quot;: &quot;跨語料結果支持 SAE route 分工的可遷移性。評估終點仍是表徵上的 probe 表現。Eta-WavLM 為沿用的比較方法，依 G11 不另立正式設定。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;已驗證 SAE 內部的讀數、配額決定、訓練介入及表徵交換效果。尚缺將這些介入作用於交付任務預測的模型，以及量測介入後實際任務輸出或生成內容的證據。表 2 的離散比率來自重建表徵上的獨立評估器，尚未跨越 G02 的工具建構邊界。&quot;,
+    &quot;missing&quot;: [
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;scope&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.07&quot;,
+        &quot;relation&quot;: &quot;元件相符&quot;,
+        &quot;reason&quot;: &quot;§2.1–2.2 的 TopK SAE 產生稀疏 latent features，並將其分為 linguistic 與 paralinguistic routes。§3.2 的交換實驗直接使用這些特徵。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;元件相符&quot;,
+        &quot;reason&quot;: &quot;§2.2、§3.1 的 quota-freeze 使用 20 個訓練 batches 的平均活動分配決定兩條 route 的後續預算，符合內部統計量的計算形式。統計對象為 SAE 自身的稀疏特徵。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.05&quot;,
+        &quot;relation&quot;: &quot;部分相符&quot;,
+        &quot;reason&quot;: &quot;§2.3 的 adversaries 以明確的 phone、speaker、emotion 與 prosody 標籤監督，符合 G07 的 probe 資格。原文未充分交代各 adversarial head 的線性或非線性架構，無法確定全部屬於 read.05。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.06&quot;,
+        &quot;relation&quot;: &quot;可能相符&quot;,
+        &quot;reason&quot;: &quot;若 adversarial head 包含學得的非線性隱藏層，則符合 read.06。§2.3 僅提供 loss 與 GRL 的運算，無法確認這項架構條件。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/becomes objective&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§2.3 式（15）至（19）將 cross-factor adversarial losses 納入 SAE 的聯合訓練目標。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/loss term&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;訓練期的 adversarial losses 直接影響 SAE 與 routing 的最佳化。受影響的是表徵工具，底層 speech encoder 保持凍結。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§2.2 的 quota-freeze 在配置固定配額後，於各 route 內分別執行 TopK selection。Fixed routing 的成員與預算則由預先設定決定。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/scale / mask / reweight&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;式（6）以互補 masks 將 SAE latent activations 分配至兩條 route。該操作直接作用於 SAE 的表徵。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/clamp / overwrite&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.2 的 route swap 使用 donor 對應 route 的特徵替換 recipient 的特徵，保留另一條 route，再經凍結的 SAE decoder 重建。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;DISENTANGLING LINGUISTIC AND PARALINGUISTIC INFORMATION WITH ROUTED&quot;
+      },
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;SPARSE AUTOENCODERS&quot;
+      },
+      {
+        &quot;line_start&quot;: 88,
+        &quot;line_end&quot;: 88,
+        &quot;quote&quot;: &quot;arXiv:2610.10865v1  [cs.CL]  7 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 83,
+        &quot;line_end&quot;: 83,
+        &quot;quote&quot;: &quot;We start with a frozen SSL speech encoder that acts as a&quot;
+      },
+      {
+        &quot;line_start&quot;: 103,
+        &quot;line_end&quot;: 103,
+        &quot;quote&quot;: &quot;zt = TopK(st; k), (2)&quot;
+      },
+      {
+        &quot;line_start&quot;: 128,
+        &quot;line_end&quot;: 128,
+        &quot;quote&quot;: &quot;zL = mL ⊙ zt, zP = mP ⊙ zt, (6)&quot;
+      },
+      {
+        &quot;line_start&quot;: 147,
+        &quot;line_end&quot;: 147,
+        &quot;quote&quot;: &quot;Fixed routing predetermines unit membership and applies&quot;
+      },
+      {
+        &quot;line_start&quot;: 152,
+        &quot;line_end&quot;: 152,
+        &quot;quote&quot;: &quot;assignments are fixed, and their mean activity is converted&quot;
+      },
+      {
+        &quot;line_start&quot;: 154,
+        &quot;line_end&quot;: 154,
+        &quot;quote&quot;: &quot;ues with separate TopK selection within each route.&quot;
+      },
+      {
+        &quot;line_start&quot;: 171,
+        &quot;line_end&quot;: 171,
+        &quot;quote&quot;: &quot;speaker, emotion, and prosody adversaries act on zL.&quot;
+      },
+      {
+        &quot;line_start&quot;: 185,
+        &quot;line_end&quot;: 185,
+        &quot;quote&quot;: &quot;Ltrain = λreconLrecon + λAuxKLAuxK + Ltask + Ladv, (19)&quot;
+      },
+      {
+        &quot;line_start&quot;: 213,
+        &quot;line_end&quot;: 213,
+        &quot;quote&quot;: &quot;til step 4,000 and the mean active split over 20 sampled&quot;
+      },
+      {
+        &quot;line_start&quot;: 214,
+        &quot;line_end&quot;: 214,
+        &quot;quote&quot;: &quot;training batches sets the post-freeze budgets.&quot;
+      },
+      {
+        &quot;line_start&quot;: 222,
+        &quot;line_end&quot;: 222,
+        &quot;quote&quot;: &quot;All probes are trained post hoc on frozen representations, with&quot;
+      },
+      {
+        &quot;line_start&quot;: 223,
+        &quot;line_end&quot;: 223,
+        &quot;quote&quot;: &quot;parameters entirely separate from the SAE, routing masks,&quot;
+      },
+      {
+        &quot;line_start&quot;: 237,
+        &quot;line_end&quot;: 237,
+        &quot;quote&quot;: &quot;For controlled intervention, we use a fixed manifest of 250&quot;
+      },
+      {
+        &quot;line_start&quot;: 242,
+        &quot;line_end&quot;: 242,
+        &quot;quote&quot;: &quot;frames. A P -route swap combines the recipient’s zL with the&quot;
+      },
+      {
+        &quot;line_start&quot;: 245,
+        &quot;line_end&quot;: 245,
+        &quot;quote&quot;: &quot;code is passed through the frozen SAE decoder, producing&quot;
+      },
+      {
+        &quot;line_start&quot;: 247,
+        &quot;line_end&quot;: 247,
+        &quot;quote&quot;: &quot;count. Independent phone and speaker evaluators, fitted only&quot;
+      },
+      {
+        &quot;line_start&quot;: 248,
+        &quot;line_end&quot;: 248,
+        &quot;quote&quot;: &quot;on disjoint unswapped reconstructions, operate on ˆh.&quot;
+      },
+      {
+        &quot;line_start&quot;: 279,
+        &quot;line_end&quot;: 279,
+        &quot;quote&quot;: &quot;Table 1. Independent probes across encoders and corpora.&quot;
+      },
+      {
+        &quot;line_start&quot;: 283,
+        &quot;line_end&quot;: 283,
+        &quot;quote&quot;: &quot;Recon-only zt 0.066 6.00 99.6 0.075 32.37 61.74 65.25 0.578 0.944&quot;
+      },
+      {
+        &quot;line_start&quot;: 286,
+        &quot;line_end&quot;: 286,
+        &quot;quote&quot;: &quot;zL 10.02 6.2 30.58 20.67 51.71 0.118 0.781&quot;
+      },
+      {
+        &quot;line_start&quot;: 290,
+        &quot;line_end&quot;: 290,
+        &quot;quote&quot;: &quot;zL 8.94 0.6 35.01 32.29 60.26 0.236 0.833&quot;
+      },
+      {
+        &quot;line_start&quot;: 303,
+        &quot;line_end&quot;: 303,
+        &quot;quote&quot;: &quot;Table 2. Controlled route interventions on the fixed 250-pair&quot;
+      },
+      {
+        &quot;line_start&quot;: 305,
+        &quot;line_end&quot;: 305,
+        &quot;quote&quot;: &quot;Outcome Fixed Freeze&quot;
+      },
+      {
+        &quot;line_start&quot;: 306,
+        &quot;line_end&quot;: 306,
+        &quot;quote&quot;: &quot;P -swap phone retention 99.57 99.16&quot;
+      },
+      {
+        &quot;line_start&quot;: 307,
+        &quot;line_end&quot;: 307,
+        &quot;quote&quot;: &quot;P -swap donor-speaker match 98.00 97.20&quot;
+      },
+      {
+        &quot;line_start&quot;: 308,
+        &quot;line_end&quot;: 308,
+        &quot;quote&quot;: &quot;L-swap phone replacement 94.26 94.12&quot;
+      },
+      {
+        &quot;line_start&quot;: 309,
+        &quot;line_end&quot;: 309,
+        &quot;quote&quot;: &quot;L-swap recipient-speaker match 96.00 96.80&quot;
+      },
+      {
+        &quot;line_start&quot;: 310,
+        &quot;line_end&quot;: 310,
+        &quot;quote&quot;: &quot;L-swap donor-phone retention 99.10 98.84&quot;
+      },
+      {
+        &quot;line_start&quot;: 330,
+        &quot;line_end&quot;: 330,
+        &quot;quote&quot;: &quot;Table 3. Ablations of the adversarial objectives on SPEAR.&quot;
+      },
+      {
+        &quot;line_start&quot;: 334,
+        &quot;line_end&quot;: 334,
+        &quot;quote&quot;: &quot;Fixed Full model 10.02 99.60 6.2 98.6&quot;
+      },
+      {
+        &quot;line_start&quot;: 335,
+        &quot;line_end&quot;: 335,
+        &quot;quote&quot;: &quot;No adversaries 4.49 66.64 99.8 100.0&quot;
+      },
+      {
+        &quot;line_start&quot;: 338,
+        &quot;line_end&quot;: 338,
+        &quot;quote&quot;: &quot;Freeze Full model 8.94 80.26 0.6 99.6&quot;
+      },
+      {
+        &quot;line_start&quot;: 339,
+        &quot;line_end&quot;: 339,
+        &quot;quote&quot;: &quot;No adversaries 4.75 12.36 99.8 100.0&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。arXiv:2610.10865v1 首次公開於 2026 年 10 月 7 日，符合年份門檻。所附原文未載正式出版資訊。Fixed routing 與 quota-freeze routing 均在凍結的 SPEAR、WavLM 上訓練外接 SAE。Quota-freeze 確實依 SAE 內部活動統計決定後續配額，兩種設定亦使用具屬性標籤的 adversary 與 GRL。表 2 另以 250 組語句配對量化 route swap 後的 phone 與 speaker 轉移。然而，介入僅作用於 SAE 及其重建表徵，結果由另外訓練的 independent probes 或 evaluators 評估。原文未將介入後的表徵送回底層語音模型，也未評估由受控系統實際交付的語音辨識結果或生成語音。依 G02、T15 與 criterion-2，屬可重用的解釋工具建構及表徵控制驗證，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.10865v1&quot;,
+    &quot;source_sha256&quot;: &quot;b92d35cde3361f574d5feabc9b97fb605c2d8b264869e9b693925902b2819333&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2610.10865v1&quot;,
+    &quot;research_purpose&quot;: &quot;研究如何以具監督訊號的 Routed TopK SAE，分離自監督語音表徵中的 linguistic 與 paralinguistic information，並檢驗各 route 對 phone、speaker identity、emotion 與 prosody 的保留、抑制、跨語料遷移及選擇性控制能力。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

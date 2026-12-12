@@ -2,8 +2,288 @@
   &quot;id&quot;: &quot;2610.08892&quot;,
   &quot;title&quot;: &quot;Hybrid++: The Bridge between PDE Models and Deep Learning for Gamma Noise Removal&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.08892&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.08892&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;具明確數學作用的 PDE 初始化與三階段 reaction-diffusion 模型、SE attention 通道重加權、已知 noise level 條件化、FoE 降噪與運算成本評測，以及真實 SAR 影像的失敗案例。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;含 multiplicative gamma noise 的灰階影像、Gaussian-smoothed estimate、影像強度與空間梯度。&quot;,
+        &quot;output&quot;: &quot;可訓練 PDE 初始化產生初始影像估計，後續三個 reaction-diffusion stages 依序更新，輸出復原影像。&quot;,
+        &quot;model&quot;: &quot;Hybrid++，以 TNRD 為基礎的灰階影像復原模型，具有可訓練的 PDE 參數、64 通道 multiscale filter banks、nonlinear influence function 與 data-fidelity reaction term。&quot;,
+        &quot;timing&quot;: &quot;訓練時以 backpropagation 學習 PDE 及各階段參數，推論時依序執行初始化與三次更新。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §3.2–3.4、§3.7，圖 1、公式 2、5（L86–108、L113–152、L209–214）交代初始化及更新方式。§8 表 4（L393–411）顯示 Base TNRD 加入 PDE 初始化後，L=1 的 PSNR 從 18.55 提升至 20.09 dB，SSIM 從 0.324 提升至 0.411。L=10 的 PSNR 從 23.17 提升至 23.99 dB，SSIM 從 0.628 提升至 0.680。&quot;,
+        &quot;missing&quot;: &quot;影像強度與梯度直接參與原生 PDE 運算。未見獨立 interpretability readout 據以選擇更新位置、啟動介入或改變更新策略。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;外部已知的 gamma distribution 參數 L，以 1/√L 表示 noise strength。&quot;,
+        &quot;output&quot;: &quot;三層 MLP 產生 64 維 noise embedding，於每個階段加到 64 通道 filter responses。&quot;,
+        &quot;model&quot;: &quot;Hybrid++ 的 noise-conditioned MLP，結構為 1→32→64→64。&quot;,
+        &quot;timing&quot;: &quot;訓練時學習條件映射，推論時同一模型依已知 noise level 處理 L=1 與 L=10。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §3.5、公式 3（L153–170）明載條件來源與向量作用位置。§5.1 表 2（L279–290、L307–314）報告單一 Hybrid++ 模型在兩種 noise level 下的完整結果。TNRD 與 DnCNN 分別為不同 noise level 訓練模型。&quot;,
+        &quot;missing&quot;: &quot;條件來自外部已知的 noise level，沒有從受控模型內部估計噪聲或不確定性的合格讀數。未提供獨立移除 noise embedding 的量化對照。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;各階段的 64 通道 feature map，經 global average pooling 取得通道描述量。&quot;,
+        &quot;output&quot;: &quot;SE block 以 64→16→64 的學得映射與 sigmoid 產生通道權重，重加權後再產生單通道 spatial diffusion map。&quot;,
+        &quot;model&quot;: &quot;Hybrid++ 的四層 SE-attention influence function。&quot;,
+        &quot;timing&quot;: &quot;每個 reaction-diffusion stage 的前向計算。權重隨影像改變，同一影像內的各空間位置共用權重。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §3.6、公式 4（L171–197）明載權重計算與作用位置。圖 2（L196–208）僅展示解析曲線，作者明示曲線未由實際學得的 influence functions 擷取。§8 表 4（L393–407）在 Base TNRD 將 nonlinear influence 替換為 identity，L=1 的 PSNR 由 18.55 降至 10.46 dB，L=10 由 23.17 降至 17.63 dB。&quot;,
+        &quot;missing&quot;: &quot;依 G06、G07，固定 pooling 後接端到端學得的 SE 通道縮放屬內建運算。表 4 的 nonlinear influence 消融針對 Base TNRD，無法單獨驗證 Hybrid++ 的 SE 權重或獨立解釋讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;FoE 訓練影像、乾淨參考影像、預設的 stage 順序與 MSE loss。&quot;,
+        &quot;output&quot;: &quot;先逐階段訓練並凍結先前 stages，再解凍所有 stages、PDE 與 noise embedding 參數共同最佳化。&quot;,
+        &quot;model&quot;: &quot;Hybrid++ 的兩階段訓練流程。&quot;,
+        &quot;timing&quot;: &quot;第一階段依序訓練三個 stages，各設定 100 epochs，early stopping patience 為 10。第二階段聯合訓練 50 epochs。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §3.8（L219–235）確認兩階段均採 MSE。§5.4 圖 5（L323–334）顯示逐階段訓練期間，Stage 1 的 validation loss 降幅最大，Stage 2 進一步小幅下降，Stage 3 接近平坦。作者明示該曲線無法證明增加深度不會改善表現。&quot;,
+        &quot;missing&quot;: &quot;凍結及解凍依預定訓練流程執行。validation loss 軌跡屬訓練分析，未見合格內部讀數決定參數子集或後續訓練策略。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;FoE 的 400 張 180×180 灰階影像，依 80%／10%／10% 分割，測試集為 40 張。以 L=1 與 L=10 模擬 multiplicative gamma noise。&quot;,
+        &quot;output&quot;: &quot;逐張影像計算並平均的 PSNR（dB）與 SSIM，以及各模型的參數量、GMAC 和推論延遲中位數。&quot;,
+        &quot;model&quot;: &quot;Hybrid++、BM3D、PDE Baseline、作者重新實作的 TNRD、DnCNN 與 Uformer-T。運算成本表未列 BM3D。&quot;,
+        &quot;timing&quot;: &quot;訓練完成後在保留測試集評估復原品質，另以 batch 1、FP32 在 NVIDIA A100-SXM4-40GB MIG 測量運算成本。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §4.1–4.3、§5.1 表 2（L236–270、L277–290、L307–315）。依 L=1／L=10 順序，Hybrid++ 的 PSNR 為 20.86／25.02 dB，SSIM 為 0.463／0.692。BM3D 為 12.67／24.64 dB、0.384／0.755，PDE Baseline 為 17.66／23.07 dB、0.422／0.651，TNRD 為 18.55／23.17 dB、0.324／0.628，DnCNN 為 21.09／25.94 dB、0.484／0.761，Uformer-T 為 21.97／26.65 dB、0.540／0.776。§7 表 3（L364–389）在 180×180 下，Hybrid++ 為 44,408 個參數、1.033 GMAC、15.55 ms，DnCNN 為 556,097 個參數、17.953 GMAC、6.83 ms，Uformer-T 為 5,290,987 個參數、11.212 GMAC、36.14 ms。Hybrid++ 的參數與 GMAC 較少，但延遲高於 DnCNN。表 4 的 PDE Baseline 在 L=1 記為 17.65 dB、0.421，與表 2 略有出入，主結果採表 2。&quot;,
+        &quot;missing&quot;: &quot;完整模型比較已驗證降噪品質與運算成本，但各模型同時具有多項架構差異，缺少由合格讀數驅動介入的同設定對照。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Base TNRD 的 nonlinear influence、filter 數量、stage 數量及 PDE 初始化變體。&quot;,
+        &quot;output&quot;: &quot;不同架構設計下的 PSNR 與 SSIM，供分析各設計對降噪表現的影響。&quot;,
+        &quot;model&quot;: &quot;Base TNRD、其架構消融變體、PDE Baseline、PDE initialization + Base TNRD 與完整 Hybrid++。&quot;,
+        &quot;timing&quot;: &quot;架構設計與實驗評估階段。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §8 表 4（L390–416）。依 L=1／L=10 順序，Base TNRD 的 PSNR 為 18.55／23.17 dB。減少 filters 至 4 個後為 16.91／21.99 dB，SSIM 為 0.245／0.559。減少 stages 至 3 個後為 17.06／22.24 dB，SSIM 為 0.289／0.578。完整 Hybrid++ 為 20.86／25.02 dB、0.463／0.692。&quot;,
+        &quot;missing&quot;: &quot;消融結果用於說明設計動機，未見依量化效應定位元件並執行後續介入。依 G09、G11，不能據此建立 read.08 或 L0 正式迴路。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Sentinel-1&amp;2 資料集中的真實 SAR 影像，缺少乾淨參考影像。&quot;,
+        &quot;output&quot;: &quot;真實 SAR 降噪的定性比較，以及過度平滑、飽和與細節流失的失敗案例。&quot;,
+        &quot;model&quot;: &quot;以模擬 gamma noise 訓練的 Hybrid++，圖 7 另展示 DnCNN 輸出。&quot;,
+        &quot;timing&quot;: &quot;模型訓練完成後的跨資料分布定性評估。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §5.5 圖 6（L335–345）、§9 圖 7（L417–425、L430–431）。作者觀察到部分 Hybrid++ 輸出出現過度平滑、接近飽和及細節流失，並明示無法建立量化排名。&quot;,
+        &quot;missing&quot;: &quot;缺少乾淨參考影像及 reference-free 量化驗證，也未實作依失敗診斷調整模型的介入。依 G10，定性案例不足以建立正式控制效果。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;論文已量測完整模型的降噪成效，但未提供獨立於原生架構運算的合格 interpretability readout，也未展示依該讀數決定介入的實驗。現有消融無法驗證特定解釋讀數對控制決策的貢獻。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;pi&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;計算形式相近，未符合正式定義&quot;,
+        &quot;reason&quot;: &quot;§3.6 的 global average pooling 提供通道描述量，§3.7 也使用平滑影像估計所得的強度權重。前者僅作為學得映射的輸入，後者屬原生 reaction-diffusion 算子。依 G06、G07，兩者均缺少獨立診斷或選擇決策。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.13&quot;,
+        &quot;relation&quot;: &quot;研究動機相近，未符合正式定義&quot;,
+        &quot;reason&quot;: &quot;§3.2 與 §6.2 強調各更新項具有可辨認的數學作用，但未建立具獨立控制用途的 concept bottleneck 或 prototype。能檢視降噪軌跡本身不足以構成合格讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/scale / mask / reweight&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.6 的 SE block 依當前影像特徵產生權重，對 64 個通道進行重加權。此操作屬架構內建的 learned attention，無合格讀數驅動。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/add / subtract vector&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.5 將 64 維 noise embedding 加入各階段的 filter responses。向量由已知的外部 noise level 產生，未使用模型內部診斷。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/ablate&quot;,
+        &quot;relation&quot;: &quot;僅實驗操作相近&quot;,
+        &quot;reason&quot;: &quot;§8 比較移除 nonlinear influence、減少 filters 及 stages 的 Base TNRD 變體。這些實驗用於驗證架構設計，未將所得效應轉為控制後續寫入的 read.08。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Hybrid++: The Bridge between&quot;
+      },
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;PDE Models and Deep Learning&quot;
+      },
+      {
+        &quot;line_start&quot;: 5,
+        &quot;line_end&quot;: 5,
+        &quot;quote&quot;: &quot;for Gamma Noise Removal&quot;
+      },
+      {
+        &quot;line_start&quot;: 47,
+        &quot;line_end&quot;: 47,
+        &quot;quote&quot;: &quot;arXiv:2610.08892v2  [eess.IV]  1 Nov 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 94,
+        &quot;line_end&quot;: 94,
+        &quot;quote&quot;: &quot;roles in the restoration dynamics. Thus, Hybrid++ demonstrates structured interpretability.&quot;
+      },
+      {
+        &quot;line_start&quot;: 137,
+        &quot;line_end&quot;: 137,
+        &quot;quote&quot;: &quot;convolutional stages using backpropagation.&quot;
+      },
+      {
+        &quot;line_start&quot;: 154,
+        &quot;line_end&quot;: 154,
+        &quot;quote&quot;: &quot;To enable noise-conditioned denoising across varying known noise levels&quot;
+      },
+      {
+        &quot;line_start&quot;: 161,
+        &quot;line_end&quot;: 161,
+        &quot;quote&quot;: &quot;This 64-dimensional embedding e is broadcast and added to the 64-channel filter responses at every stage.&quot;
+      },
+      {
+        &quot;line_start&quot;: 179,
+        &quot;line_end&quot;: 179,
+        &quot;quote&quot;: &quot;with GAP denoting global average pooling&quot;
+      },
+      {
+        &quot;line_start&quot;: 180,
+        &quot;line_end&quot;: 180,
+        &quot;quote&quot;: &quot;This mechanism dynamically re-weights the 64 channels based on their global&quot;
+      },
+      {
+        &quot;line_start&quot;: 181,
+        &quot;line_end&quot;: 181,
+        &quot;quote&quot;: &quot;importance, acting as a learned attention mechanism.&quot;
+      },
+      {
+        &quot;line_start&quot;: 197,
+        &quot;line_end&quot;: 197,
+        &quot;quote&quot;: &quot;multichannel, image-dependent mapping, so these curves are not extracted learned influence functions.&quot;
+      },
+      {
+        &quot;line_start&quot;: 213,
+        &quot;line_end&quot;: 213,
+        &quot;quote&quot;: &quot;dependent weight derived from the Gaussian-smoothed estimate&quot;
+      },
+      {
+        &quot;line_start&quot;: 222,
+        &quot;line_end&quot;: 222,
+        &quot;quote&quot;: &quot;all prior stages are frozen&quot;
+      },
+      {
+        &quot;line_start&quot;: 230,
+        &quot;line_end&quot;: 230,
+        &quot;quote&quot;: &quot;Squared Error (MSE) as the loss function for both phases.&quot;
+      },
+      {
+        &quot;line_start&quot;: 279,
+        &quot;line_end&quot;: 279,
+        &quot;quote&quot;: &quot;across all 40 test images for comparison of the&quot;
+      },
+      {
+        &quot;line_start&quot;: 308,
+        &quot;line_end&quot;: 308,
+        &quot;quote&quot;: &quot;Method Params PSNR1 SSIM1 PSNR10 SSIM10&quot;
+      },
+      {
+        &quot;line_start&quot;: 309,
+        &quot;line_end&quot;: 309,
+        &quot;quote&quot;: &quot;BM3D 0 12.67 0.384 24.64 0.755&quot;
+      },
+      {
+        &quot;line_start&quot;: 310,
+        &quot;line_end&quot;: 310,
+        &quot;quote&quot;: &quot;PDE Baseline 0 17.66 0.422 23.07 0.651&quot;
+      },
+      {
+        &quot;line_start&quot;: 311,
+        &quot;line_end&quot;: 311,
+        &quot;quote&quot;: &quot;TNRD 126 18.55 0.324 23.17 0.628&quot;
+      },
+      {
+        &quot;line_start&quot;: 312,
+        &quot;line_end&quot;: 312,
+        &quot;quote&quot;: &quot;DnCNN 556,097 21.09 0.484 25.94 0.761&quot;
+      },
+      {
+        &quot;line_start&quot;: 313,
+        &quot;line_end&quot;: 313,
+        &quot;quote&quot;: &quot;Uformer-T 5,290,987 21.97 0.540 26.65 0.776&quot;
+      },
+      {
+        &quot;line_start&quot;: 314,
+        &quot;line_end&quot;: 314,
+        &quot;quote&quot;: &quot;Hybrid++(Ours) 44,408 20.86 0.463 25.02 0.692&quot;
+      },
+      {
+        &quot;line_start&quot;: 345,
+        &quot;line_end&quot;: 345,
+        &quot;quote&quot;: &quot;rows exhibit saturation and detail loss, illustrating a failure mode under real-SAR domain shift.&quot;
+      },
+      {
+        &quot;line_start&quot;: 379,
+        &quot;line_end&quot;: 379,
+        &quot;quote&quot;: &quot;Method Size Params GMAC Median ms&quot;
+      },
+      {
+        &quot;line_start&quot;: 382,
+        &quot;line_end&quot;: 382,
+        &quot;quote&quot;: &quot;Hybrid++ 180 44,408 1.033 15.55&quot;
+      },
+      {
+        &quot;line_start&quot;: 384,
+        &quot;line_end&quot;: 384,
+        &quot;quote&quot;: &quot;DnCNN 180 556,097 17.953 6.83&quot;
+      },
+      {
+        &quot;line_start&quot;: 388,
+        &quot;line_end&quot;: 388,
+        &quot;quote&quot;: &quot;Uformer-T 180 5,290,987 11.212 36.14&quot;
+      },
+      {
+        &quot;line_start&quot;: 396,
+        &quot;line_end&quot;: 396,
+        &quot;quote&quot;: &quot;Full Base TNRD 18.55 0.324 23.17 0.628&quot;
+      },
+      {
+        &quot;line_start&quot;: 397,
+        &quot;line_end&quot;: 397,
+        &quot;quote&quot;: &quot;− Nonlinear influence 10.46 0.144 17.63 0.456&quot;
+      },
+      {
+        &quot;line_start&quot;: 400,
+        &quot;line_end&quot;: 400,
+        &quot;quote&quot;: &quot;PDE Baseline 17.65 0.421 23.07 0.651&quot;
+      },
+      {
+        &quot;line_start&quot;: 401,
+        &quot;line_end&quot;: 401,
+        &quot;quote&quot;: &quot;PDE initialization + Base TNRD 20.09 0.411 23.99 0.680&quot;
+      },
+      {
+        &quot;line_start&quot;: 402,
+        &quot;line_end&quot;: 402,
+        &quot;quote&quot;: &quot;Hybrid++ (Full) 20.86 0.463 25.02 0.692&quot;
+      },
+      {
+        &quot;line_start&quot;: 419,
+        &quot;line_end&quot;: 419,
+        &quot;quote&quot;: &quot;SAR examples lack clean references and quantitative reference-free validation.&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。書目所載首次公開年為 2026，首頁確認所讀版本為 2026 年 11 月 1 日的 arXiv v2，符合年份門檻。未確認正式出版資訊。Hybrid++ 的 PDE 初始化與三階段 reaction-diffusion 更新均屬模型原生計算。§3.5 的 noise embedding 來自外部已知的 noise level，§3.6 的 SE attention 使用 global average pooling 後接端到端學得的通道權重，§3.7 的強度權重則是原生 diffusion 更新的一部分。依 G06、G07，這些設定均缺少獨立的 interpretability readout。§3.8 的兩階段訓練依預設流程凍結及解凍參數，未由內部診斷決定。§8 的消融比較架構設計，未建立以消融讀數決定後續介入的流程。依 criterion-1 不列正式迴路。其可檢視的模型結構、降噪評測、架構消融及真實 SAR 失敗案例具可重用價值，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.08892v2&quot;,
+    &quot;source_sha256&quot;: &quot;fabace6880c3ca9e9263d886a60316b76bcb305c0bf399422075b9fac6acac96&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2610.08892v2&quot;,
+    &quot;research_purpose&quot;: &quot;研究如何結合具物理意義的 PDE 與可訓練的 reaction-diffusion 網路，以單一條件式模型處理不同強度的 multiplicative gamma noise，並比較影像復原品質、結構可解釋性、參數量及推論成本。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>
