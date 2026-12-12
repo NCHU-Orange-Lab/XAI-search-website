@@ -2,37 +2,116 @@
   &quot;id&quot;: &quot;2607.12787&quot;,
   &quot;title&quot;: &quot;Do We Really Need Multimodal Emotion Language Models Larger Than 1B Parameters?&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2607.12787&quot;,
-  &quot;status&quot;: &quot;待規則裁定&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
   &quot;source_note&quot;: &quot;&quot;,
   &quot;review&quot;: {
     &quot;id&quot;: &quot;2607.12787&quot;,
-    &quot;status&quot;: &quot;rule_pending&quot;,
-    &quot;component&quot;: &quot;Light-MER：以 SWD-H（teacher 與 student 最後一層 hidden state 的 Sliced Wasserstein Distance 對齊）蒸餾 8B 多模態情緒模型到 sub-1B student，並以 multi-reward GRPO 精簡輸出。&quot;,
-    &quot;gap&quot;: &quot;若一般 feature distillation 的教師 hidden state 不算 interpretability readout，則全文缺合格讀數（criterion-1），僅可作候選或排除；若算，則 SWD-H 構成訓練期 loss 中的 read.10 類讀數，需另行編碼正式列。&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;Light-MER 的 SWD-H hidden-state 分布蒸餾、M-GRPO 多項 reward 最佳化，以及九個多模態情緒辨識 benchmark 的效能與推論成本評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;分別完成 MER 訓練的 Qwen3-8B 與 Qwen3-0.6B 模型在九個 benchmark 抽樣資料上的最後一層 hidden states 與輸出機率。&quot;,
+        &quot;output&quot;: &quot;各維度的分布峰數、代表性維度的分布差異及 top-token 機率統計。&quot;,
+        &quot;model&quot;: &quot;多模態情緒辨識模型的 Qwen3 language decoder。&quot;,
+        &quot;timing&quot;: &quot;蒸餾開始前進行統計分析，蒸餾後另以代表性維度比較分布。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §3.3、圖 3（L411–437、L538–541）。8B 模型的 top-1 token 機率為 0.980，1024 個 hidden-state 維度中有 1016 個呈現多峰分布，占 99.2%。圖 3(b、d) 展示蒸餾前後的代表性分布。&quot;,
+        &quot;missing&quot;: &quot;統計結果用於說明採用分布對齊的動機，未依峰數或其他診斷值選定要蒸餾的維度、位置、樣本或介入強度，缺讀數驅動的決策。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;凍結 teacher 與 student 在受監督 answer-token 位置的最後一層 hidden states，原始維度分別為 4096 與 1024。&quot;,
+        &quot;output&quot;: &quot;將兩者映射至 1024 維空間，以 200 個隨機方向計算一階 Sliced Wasserstein Distance，形成 SWD-H loss，與 cross-entropy 共同最佳化 student。&quot;,
+        &quot;model&quot;: &quot;Teacher 使用 Qwen3-8B、CLIP-ViT-Large-Patch14 與 HuBERT-Large。Student 使用 Qwen3-0.6B、CLIP-ViT-Base-Patch16 與 HuBERT-Base，透過 LoRA 更新 language decoder，並共同訓練多模態投影及融合層。&quot;,
+        &quot;timing&quot;: &quot;第一階段訓練。Teacher 保持凍結，蒸餾權重在前 5000 個 training steps 線性增加至 1.0。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §3.2、§3.4、§5.2–5.3、表 3–4、附錄 A–B（L303–316、L440–479、L542–550、L686–692、L696–711、L1173–1185、L1307–1341）。表 4 的九資料集平均分數為 CE only 70.61、KL on logits only 73.49、Sinkhorn OT (Hidden) 73.67、SWD (Logits) 73.24、SWD-H 74.16。SWD-H 較 CE only 提高 3.55 分。&quot;,
+        &quot;missing&quot;: &quot;依個案裁定 #317 與 G06，直接對齊 teacher 和 student 的 hidden-state 分布屬一般 feature distillation。Answer-token mask 來自監督標籤位置，投影方向隨機取樣，蒸餾權重依固定排程調整，均未使用合格讀數決定介入。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;完成 SWD-H 蒸餾的 student 每筆訓練樣本生成的四個完整回答、情緒標籤真值，以及格式、簡潔度、推理用語、停止行為和標籤數量規則。&quot;,
+        &quot;output&quot;: &quot;六項加權 reward、group-relative advantages 與更新後的 student policy。&quot;,
+        &quot;model&quot;: &quot;Qwen3-0.6B 多模態 student，搭配凍結的蒸餾後 reference model。&quot;,
+        &quot;timing&quot;: &quot;第二階段 M-GRPO 訓練，在每組完整回答生成後評分，再透過 PPO-style objective 與 KL penalty 更新 policy。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §3.5、§5.2、§5.4–5.5、表 2–3（L551–590、L648–653、L696–701、L815–841、L842–854）。加入 M-GRPO 後，九資料集平均分數由 74.16 提高至 74.61。Descriptive mode 每筆平均輸出由 110.5 words 降至 70.8 words，延遲由 4.621 秒降至 3.105 秒。四個基本情緒 benchmark 的 HIT 均低於 SWD-H-only student。&quot;,
+        &quot;missing&quot;: &quot;Reward 以完整生成文字、任務標籤與固定規則計算，KL 項比較輸出層級的 sequence log-prob。依 G04、G08，缺合格內部讀數及其驅動的決策。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;MER2023、MER2024、MELD、IEMOCAP、CMU-MOSI、CMU-MOSEI、CH-SIMS、CH-SIMS v2 與 OV-MERD+ 的多模態樣本，以及不同模型的生成結果。&quot;,
+        &quot;output&quot;: &quot;基本情緒辨識 HIT、情感分析 WAF、開放詞彙情緒辨識 Fₛ、九資料集主要指標平均值，以及模型參數量、FLOPs、峰值記憶體與推論延遲。&quot;,
+        &quot;model&quot;: &quot;Light-MER、AffectGPT(Qwen3-8B)、原始 AffectGPT 及其他多模態基線，涵蓋 audio+text、video+text、audio+video+text 三種輸入組合。&quot;,
+        &quot;timing&quot;: &quot;訓練完成後進行 benchmark 測試與 direct、descriptive 兩種推論模式的效能量測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §4.1–4.3、§5.1、§5.5、表 1–2（L591–616、L620–653、L666–685、L842–863）。Audio+video+text 的平均分數為 Light-MER 74.61、8B teacher 73.93、原始 AffectGPT 69.77。Audio+text 為 66.40 對 65.07，video+text 為 65.71 對 64.44。表 2 的完整模型參數量為 student 854.93M、teacher 9.00B，峰值記憶體分別為 2.54 GB、20.04 GB。M-GRPO student 與 teacher 的 direct mode 延遲分別為每筆 0.523 秒、0.901 秒，descriptive mode 分別為每筆 3.105 秒、6.138 秒。&quot;,
+        &quot;missing&quot;: &quot;已驗證模型效能及推論成本，但評測未建立合格 interpretability readout 與介入效果之間的連結。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;七個 benchmark 平衡抽樣的 10,000 筆測試案例、視覺資訊及同一 student 在 M-GRPO 前後生成的描述。&quot;,
+        &quot;output&quot;: &quot;GPT-5.4 對情緒分類正確性、臉部細節、流暢度、語義對齊與簡潔度的五點量表評分及成對勝率。&quot;,
+        &quot;model&quot;: &quot;GPT-5.4 作為外部評估模型，受評模型為 SWD-H student 與 M-GRPO student。&quot;,
+        &quot;timing&quot;: &quot;完成兩階段訓練後，對已生成的完整描述進行事後比較。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §5.4、表 5、附錄 D、圖 6（L798–804、L824–832、L1455–1483、L1526–1550）。M-GRPO 前後的分類正確性評分由 4.47 升至 4.89，流暢度由 3.72 升至 4.24，簡潔度由 2.87 升至 4.07，臉部細節由 4.45 降至 3.62，語義對齊由 3.98 降至 3.83，勝率由 46% 升至 54%。附錄 D.1 與圖 6 記載評估使用八個影格，附錄 E（L1608–1610）另稱評估使用單一中間影格，實際影格數無法由所附版本一致確認。&quot;,
+        &quot;missing&quot;: &quot;GPT-5.4 評分僅用於事後評測完整描述，未驅動訓練、重新生成或交付輸出選擇，依 G08 不構成 read.12 控制迴路。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;SWD-H 缺少獨立的 interpretability readout 及其驅動的選擇或 steering。M-GRPO 的控制訊號來自完整輸出與任務標籤。兩階段均有實際模型更新與量化結果，但未形成由合格讀數驅動的介入。&quot;,
     &quot;missing&quot;: [
       &quot;R&quot;,
       &quot;pi&quot;
     ],
     &quot;mapping&quot;: [
       {
-        &quot;target&quot;: &quot;read.10&quot;,
-        &quot;relation&quot;: &quot;待裁定&quot;,
-        &quot;reason&quot;: &quot;§3.4 以教師最後一層 hidden state 的分布作為 SWD-H loss 的對齊目標；是否屬 T11 所稱進入 loss 的內部統計，或屬一般知識蒸餾目標而不算讀數，規則未明文規定。&quot;
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;僅診斷元件相符&quot;,
+        &quot;reason&quot;: &quot;§3.3 與圖 3 統計 hidden-state 各維度的分布及峰數，屬可重用的模型內部統計。該分析僅支持蒸餾方法的設計動機。依個案裁定 #317 與 G06，§3.4 直接用於一般 feature distillation 的 SWD-H 不構成合格 read.10。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/loss term&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;§3.4 式（8）將 SWD-H 與 cross-entropy 合併為 student 的訓練目標。此位置可供訓練介入方法參考，但蒸餾目標缺少合格讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/reward / preference signal&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;§3.5 式（9）至（11）將六項輸出評分組成 reward，計算 group-relative advantages 並更新 student policy。評分來源均屬輸出層級。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/becomes objective&quot;,
+        &quot;relation&quot;: &quot;運算形式相近&quot;,
+        &quot;reason&quot;: &quot;SWD-H 距離與 M-GRPO reward 分別進入兩階段的最佳化目標，兩者均未由合格 interpretability readout 提供控制訊號。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/gradient update&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.2、§3.4–3.5 與附錄 B 說明 student 的 LoRA、多模態投影與融合層訓練，以及蒸餾後的 policy 最佳化。&quot;
       }
     ],
     &quot;roles&quot;: [
       &quot;R&quot;,
+      &quot;π&quot;,
       &quot;U&quot;,
       &quot;M&quot;,
-      &quot;E&quot;
+      &quot;E&quot;,
+      &quot;V&quot;
     ],
     &quot;evidence&quot;: [
       {
         &quot;line_start&quot;: 3,
-        &quot;line_end&quot;: 4,
+        &quot;line_end&quot;: 3,
         &quot;quote&quot;: &quot;Do We Really Need Multimodal Emotion Language Models&quot;
+      },
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;Larger Than 1B Parameters?&quot;
+      },
+      {
+        &quot;line_start&quot;: 79,
+        &quot;line_end&quot;: 79,
+        &quot;quote&quot;: &quot;ence on Multimedia (MM ’26), November 10–14, 2026, Rio de Janeiro, Brazil.&quot;
+      },
+      {
+        &quot;line_start&quot;: 80,
+        &quot;line_end&quot;: 80,
+        &quot;quote&quot;: &quot;ACM, New York, NY, USA, 16 pages. https://doi.org/10.1145/3767308.3835072&quot;
       },
       {
         &quot;line_start&quot;: 108,
@@ -40,31 +119,156 @@
         &quot;quote&quot;: &quot;arXiv:2607.12787v2  [cs.AI]  3 Aug 2026&quot;
       },
       {
-        &quot;line_start&quot;: 440,
-        &quot;line_end&quot;: 441,
-        &quot;quote&quot;: &quot;Our distillation target is the last-layer hidden state of the LLM&quot;
+        &quot;line_start&quot;: 308,
+        &quot;line_end&quot;: 308,
+        &quot;quote&quot;: &quot;and frozen during student distillation.&quot;
+      },
+      {
+        &quot;line_start&quot;: 333,
+        &quot;line_end&quot;: 333,
+        &quot;quote&quot;: &quot;The two streams are then merged using learned modality weights:&quot;
       },
       {
         &quot;line_start&quot;: 409,
         &quot;line_end&quot;: 409,
-        &quot;quote&quot;: &quot;A frozen 8B teacher supervises a sub-1B student through SWD hidden-state a&quot;
+        &quot;quote&quot;: &quot;A frozen 8B teacher supervises a sub-1B student through SWD hidden-state alignment&quot;
+      },
+      {
+        &quot;line_start&quot;: 427,
+        &quot;line_end&quot;: 427,
+        &quot;quote&quot;: &quot;multi-modal structure in 1016 of 1024 dimensions, or 99.2%&quot;
+      },
+      {
+        &quot;line_start&quot;: 435,
+        &quot;line_end&quot;: 435,
+        &quot;quote&quot;: &quot;formulation below builds on this observation.&quot;
+      },
+      {
+        &quot;line_start&quot;: 440,
+        &quot;line_end&quot;: 440,
+        &quot;quote&quot;: &quot;Our distillation target is the last-layer hidden state of the LLM&quot;
+      },
+      {
+        &quot;line_start&quot;: 451,
+        &quot;line_end&quot;: 451,
+        &quot;quote&quot;: &quot;We apply the same shifted mask as&quot;
+      },
+      {
+        &quot;line_start&quot;: 455,
+        &quot;line_end&quot;: 455,
+        &quot;quote&quot;: &quot;We then sample 𝑅 = 200 random unit directions&quot;
+      },
+      {
+        &quot;line_start&quot;: 543,
+        &quot;line_end&quot;: 543,
+        &quot;quote&quot;: &quot;L =LCE +𝛼𝑡 LSWD&quot;
+      },
+      {
+        &quot;line_start&quot;: 559,
+        &quot;line_end&quot;: 559,
+        &quot;quote&quot;: &quot;to the complete generated response, including the canonical prefix.&quot;
+      },
+      {
+        &quot;line_start&quot;: 564,
+        &quot;line_end&quot;: 564,
+        &quot;quote&quot;: &quot;𝑟 = 2.0𝑟F1 +1.0𝑟fmt +0.3𝑟brev +0.5𝑟noreason +0.3𝑟stop +0.5𝑟count, (9)&quot;
       },
       {
         &quot;line_start&quot;: 565,
-        &quot;line_end&quot;: 566,
+        &quot;line_end&quot;: 565,
         &quot;quote&quot;: &quot;measures the F1 overlap between predicted labels and&quot;
       },
       {
-        &quot;line_start&quot;: 689,
-        &quot;line_end&quot;: 689,
-        &quot;quote&quot;: &quot;Adding SWD-H raises the mean to 74.16,&quot;
+        &quot;line_start&quot;: 570,
+        &quot;line_end&quot;: 570,
+        &quot;quote&quot;: &quot;For each training sample, we generate 𝐺 = 4 completions and&quot;
+      },
+      {
+        &quot;line_start&quot;: 620,
+        &quot;line_end&quot;: 620,
+        &quot;quote&quot;: &quot;Metrics are reported for each dataset: HIT for basic&quot;
+      },
+      {
+        &quot;line_start&quot;: 621,
+        &quot;line_end&quot;: 621,
+        &quot;quote&quot;: &quot;emotion, WAF for sentiment, and𝐹𝑠 for OV-MERD+.&quot;
+      },
+      {
+        &quot;line_start&quot;: 646,
+        &quot;line_end&quot;: 646,
+        &quot;quote&quot;: &quot;AffectGPT(Qwen3-8B) 8B ✓ ✓ ✓ 76.72 79.68 55.99 59.32 78.46 78.48 88.30 86.94 61.47 73.93&quot;
+      },
+      {
+        &quot;line_start&quot;: 647,
+        &quot;line_end&quot;: 647,
+        &quot;quote&quot;: &quot;Light-MER(Ours) 0.6B ✓ ✓ ✓ 75.66 80.04 57.02 61.46 80.04 77.23 89.05 87.74 63.28 74.61&quot;
+      },
+      {
+        &quot;line_start&quot;: 651,
+        &quot;line_end&quot;: 651,
+        &quot;quote&quot;: &quot;Teacher (Qwen3-8B) 9.00B 10902.6 20.04 GB – 0.901 9.5 6.138 104.4&quot;
+      },
+      {
+        &quot;line_start&quot;: 652,
+        &quot;line_end&quot;: 652,
+        &quot;quote&quot;: &quot;Student SWD-H (Qwen3-0.6B) 854.93M 988.8 2.54 GB 11.0× 0.561 8.5 4.621 110.5&quot;
+      },
+      {
+        &quot;line_start&quot;: 653,
+        &quot;line_end&quot;: 653,
+        &quot;quote&quot;: &quot;Student M-GRPO (Qwen3-0.6B) 854.93M 988.8 2.54 GB 11.0× 0.523 7.9 3.105 70.8&quot;
+      },
+      {
+        &quot;line_start&quot;: 699,
+        &quot;line_end&quot;: 699,
+        &quot;quote&quot;: &quot;Student + SWD-H + M-GRPO (Ours) 75.66 80.04 57.02 61.46 80.04 77.23 89.05 87.74 63.28 74.61&quot;
+      },
+      {
+        &quot;line_start&quot;: 700,
+        &quot;line_end&quot;: 700,
+        &quot;quote&quot;: &quot;w/o M-GRPO 77.40 80.69 58.13 65.60 76.14 76.75 86.52 84.66 61.59 74.16&quot;
+      },
+      {
+        &quot;line_start&quot;: 704,
+        &quot;line_end&quot;: 704,
+        &quot;quote&quot;: &quot;CE only 70.67 76.78 54.66 59.87 72.48 73.33 85.00 84.29 58.37 70.61&quot;
+      },
+      {
+        &quot;line_start&quot;: 705,
+        &quot;line_end&quot;: 705,
+        &quot;quote&quot;: &quot;KL on logits only [53] 75.82 78.67 57.55 65.32 75.60 76.57 85.91 84.65 61.28 73.49&quot;
+      },
+      {
+        &quot;line_start&quot;: 707,
+        &quot;line_end&quot;: 707,
+        &quot;quote&quot;: &quot;Sinkhorn Optimal Transport (Hidden) [9] 76.44 79.57 56.80 62.58 76.99 76.79 86.41 85.45 61.98 73.67&quot;
+      },
+      {
+        &quot;line_start&quot;: 711,
+        &quot;line_end&quot;: 711,
+        &quot;quote&quot;: &quot;SWD-H (Ours) 77.40 80.69 58.13 65.60 76.14 76.75 86.52 84.66 61.59 74.16&quot;
+      },
+      {
+        &quot;line_start&quot;: 803,
+        &quot;line_end&quot;: 803,
+        &quot;quote&quot;: &quot;Before M-GRPO 4.47 4.45 3.72 3.98 2.87 46&quot;
+      },
+      {
+        &quot;line_start&quot;: 804,
+        &quot;line_end&quot;: 804,
+        &quot;quote&quot;: &quot;After M-GRPO 4.89 3.62 4.24 3.83 4.07 54&quot;
+      },
+      {
+        &quot;line_start&quot;: 1463,
+        &quot;line_end&quot;: 1463,
+        &quot;quote&quot;: &quot;10,000 test samples drawn from seven multimodal emotion bench-&quot;
       }
     ],
-    &quot;reason&quot;: &quot;書目題名與正文首頁一致，首頁標示 arXiv:2607.12787v2 與 MM &#x27;26 正式出版資訊，年份為 2026，符合年份門檻。方法有兩個設定：(1) SWD-H 以凍結 8B teacher 最後一層 hidden state 為蒸餾目標，用 Sliced Wasserstein Distance 對齊 student hidden-state 分布並進入訓練 loss；(2) M-GRPO 的 reward 只由輸出標籤 F1、格式、長度等輸出規則組成，屬輸出分數，不構成讀數。設定 (1) 的判定取決於規則：RULEPACK 對讀數的定義納入教師模型的激活，T11 又規定來自模型內部計算、以數值進入 loss 的內部統計算合格讀數；但規則沒有明文處理未經任何讀數 steer、只把教師原始 hidden state 當作一般 feature distillation 回歸或分布對齊目標的情形（B20 只處理讀數 steer 教師後產生的蒸餾目標）。此為規則歧義，依規定標為待裁定，不自創規則。&quot;,
+    &quot;reason&quot;: &quot;書目題名與正文一致。首次公開年為 2026，所附版本為 2026 年 8 月 3 日的 arXiv v2，正式出版資訊為 ACM MM ’26，DOI 為 10.1145/3767308.3835072，符合年份門檻。依個案裁定 #317 與 G06，§3.4 的 SWD-H 直接對齊凍結 teacher 與 student 最後一層 hidden-state 分布，屬一般 feature distillation，未經合格讀數篩選或 steering，記 criterion-1。§3.3 的分布統計提供方法設計動機，未依其數值選定介入位置或對象。§3.5 的 M-GRPO 以完整生成結果的標籤 F1、格式、簡潔度、推理用語、停止行為及標籤數量計算 reward，依 G04 與 G08 亦缺合格讀數。§3.2 的多模態融合權重由模型端到端學得，缺獨立診斷訊號。附錄 D 的 GPT-5.4 僅評估生成結果，未回寫模型。全文無合格 loop，但蒸餾目標、生成品質最佳化及效率評測具有可重用價值，保留為候選。&quot;,
     &quot;source_url&quot;: &quot;https://arxiv.org/abs/2607.12787&quot;,
     &quot;source_sha256&quot;: &quot;446122d69803de30d131b6f4b8f97a02b92db5a2f3adb568f78a4d99d23dd9a5&quot;,
     &quot;source_version&quot;: &quot;sha256:446122d69803de30d131b6f4b8f97a02b92db5a2f3adb568f78a4d99d23dd9a5&quot;,
-    &quot;research_purpose&quot;: &quot;檢驗多模態情緒辨識是否需要超過 1B 參數的模型，透過知識蒸餾與 GRPO 讓 sub-1B student 保留 8B teacher 的情緒辨識與描述能力，同時提升推論效率。&quot;,
+    &quot;research_purpose&quot;: &quot;檢驗生成式多模態情緒辨識是否需要超過 1B 參數的部署模型，透過知識蒸餾與 M-GRPO 讓小型 student 保留大型 teacher 的情緒辨識及描述能力，同時降低記憶體需求、生成長度與推論延遲。&quot;,
     &quot;proposals&quot;: []
   }
-}</pre><p><a href="../class-read.10.html">查有 read.10 · 模型內部統計量 的正式 loop</a></p></main></html>
+}</pre></main></html>
