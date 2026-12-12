@@ -2,8 +2,433 @@
   &quot;id&quot;: &quot;2610.18462&quot;,
   &quot;title&quot;: &quot;Readout Scaling Shapes Sparse Feature Recovery&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.18462&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.18462&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;RC-DS 的 readout SVD 座標轉換、Top-K SAE 特徵、decoder direction 選擇與 hidden-state steering，以及相同選擇預算下的 direct、random dictionary 和 oracle 對照。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;固定 checkpoint 的 centered readout 權重、合法動作集合、hidden states 與 fitting 資料的平均 hidden state。&quot;,
+        &quot;output&quot;: &quot;移除 singular-value gains 的 RC-DS 座標，以及保留部分或全部 gains 的比較座標。&quot;,
+        &quot;model&quot;: &quot;具有線性 readout 的計算模型，包含 OpenSpiel actor–critic policies、Qwen2.5-0.5B、Qwen3-0.6B-Base 與 SmolLM2-360M。&quot;,
+        &quot;timing&quot;: &quot;SAE 訓練前分解 readout，於 SAE 訓練及重建評測期間固定轉換。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §3.1–3.4、圖 1、表 1、附錄 A（L154–194、L221–248、L282–301、L1178–1236）。固定 checkpoint 與 mask 下，保留子空間中的 RC-DS 和 centered logits 可以互相轉換。九組 exact-wrapper 數值檢查的最大差異為 1.33×10⁻¹⁵。&quot;,
+        &quot;missing&quot;: &quot;此座標轉換本身只改變 SAE 的學習與評測表示，沒有直接改變底層模型交付的任務預測。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;合成資料中的已知稀疏方向、不同生成座標、readout condition number、噪音位置及 SAE 訓練座標。&quot;,
+        &quot;output&quot;: &quot;經一對一配對的 signed cosine similarity、factor recovery 與不同訓練方式的比較結果。&quot;,
+        &quot;model&quot;: &quot;八維合成表示、16 個生成方向與 Top-K SAE。&quot;,
+        &quot;timing&quot;: &quot;建立合成資料後訓練 SAE，再於各設定內配對比較。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §4.1–4.4、圖 2–4、表 5、附錄 B.3、C、F.2（L306–448、L1291–1353、L1739–1784）。圖 2 在 κ = 100 時，g = 1 的 RC-DS 與 logit baseline 分別為 0.8364、0.5031，g = 0 時分別為 0.4823、0.8364。表 5 的獨立 20-seed sweep 在 κ = 100、無噪音下，α = 0、1/2、1 的 recovery 分別為 0.9134、0.7435、0.5063，原文報告差值 0.4070，95% bootstrap interval 為 [0.3702, 0.4446]。圖 4 的另一組 12-seed 比較中，RC-DS 與 exact wrapper 均為 0.8176，僅重加權 loss 為 0.6284，普通 scaled-input MSE 為 0.4841。&quot;,
+        &quot;missing&quot;: &quot;驗證的是 SAE 對已知方向的 recovery，缺少由此讀數驅動的底層任務介入及其輸出效果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Fitting hidden activations、centered readout、K、dictionary width，以及由樣本計算的 angular overlap 和 covariance conditioning。&quot;,
+        &quot;output&quot;: &quot;預測 RC-DS 相對於 centered-logit SAE 的 support F1 差異。&quot;,
+        &quot;model&quot;: &quot;合成資料上的固定四項 regression predictor 與 Top-K SAE。&quot;,
+        &quot;timing&quot;: &quot;先以開發資料確定 regression，再於新設定的 SAE 訓練前產生預測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §4.5、圖 5、附錄 J.1–J.2（L449–467、L496–500、L1931–1980）。12 個新設定各有三個 seeds，共 36 組配對的差異方向皆預測正確。MAE 為 0.0526，預測零差異的基線為 0.241，未達預定的 0.05。ZCA 在 36 組之中有 34 組 support F1 高於 RC-DS。&quot;,
+        &quot;missing&quot;: &quot;預測後仍訓練全部比較設定，未展示由預測直接決定底層任務模型的介入。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;OpenSpiel bargaining 與七張牌 Goofspiel 的 policy hidden states、合法動作 mask、固定 readout 及不同 scaling 座標。&quot;,
+        &quot;output&quot;: &quot;各 policy SAE 的 centered-logit explained variance。&quot;,
+        &quot;model&quot;: &quot;兩種 OpenSpiel actor–critic policies，每種三個評測 policies，使用 192-atom、Top-K 8 SAE。&quot;,
+        &quot;timing&quot;: &quot;先完成 policy 訓練，再擷取表示並訓練 SAE。Bargaining 訓練 15 epochs，Goofspiel 訓練 125 epochs。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §5.1、表 4、表 6、表 18、附錄 D、K.1（L509–516、L1258–1271、L1354–1371、L2014–2032）。Bargaining 的 centered-logit baseline 與 RC-DS 平均 EV 分別為 0.8802、0.9144。Goofspiel 分別為 0.7654、0.8637，其中 policy seed 1120 的差異為 −0.0045。Bargaining 為重用開發期間已檢視的 policies，Goofspiel 使用新的評測 seeds。&quot;,
+        &quot;missing&quot;: &quot;EV 僅衡量 SAE 重建。遊戲行為介入另在附錄 H 評估，不能以此處的重建改善代替 rollout 結果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Qwen 的六標籤 Emotion readout、hidden states、不同 SAE 座標、訓練預算與 learning rate。&quot;,
+        &quot;output&quot;: &quot;Common-logit EV、gain-free EV、訓練穩定性及達到指定 fitting EV 的 checkpoint 成本。&quot;,
+        &quot;model&quot;: &quot;Qwen2.5-0.5B、Qwen3-0.6B-Base 與各自的 64-atom SAE。&quot;,
+        &quot;timing&quot;: &quot;固定語言模型後訓練 SAE，另比較延長訓練、獨立 encoder 更新、分別調整 learning rate 與事後選取 checkpoint。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §5.4–5.5、表 7–14、表 18–19、附錄 E、F、K（L607–648、L1372–1479、L1484–1547、L1676–1738、L2022–2078）。重用開發資料的 Qwen2.5 在 60 epochs 時，centered logits 與 RC-DS 的 EV 為 0.6066、0.6264，1,000 epochs 時為 0.9639、0.9655，ZCA 為 0.9690。另於 360 筆新 prompts、K = 4、6,000 updates 評測，表 19 的 RC-DS 減 centered-logit EV 為 Qwen2.5 +0.00058，95% seed interval [−0.00011, +0.00128]，Qwen3 +0.00008，區間 [−0.00106, +0.00141]。表 12–13 未顯示 RC-DS 較早達到指定品質。&quot;,
+        &quot;missing&quot;: &quot;各設定只更新或選取 SAE，缺少以這些訓練診斷改變語言模型交付預測的證據。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;三個固定語言模型的完整 vocabulary readout、最後一個非 padding token 的 hidden state，以及 Emotion、AG News、IMDb 文字。&quot;,
+        &quot;output&quot;: &quot;五種座標方法在共同 centered-logit EV 與 gain-free EV 下的重建比較。&quot;,
+        &quot;model&quot;: &quot;Qwen2.5-0.5B、Qwen3-0.6B-Base、SmolLM2-360M。每個 SAE 使用 1,024 atoms，K 為 8 或 32。&quot;,
+        &quot;timing&quot;: &quot;每個任務使用 2,400 筆 fitting texts、600 筆 feature-selection texts 和 1,200 筆 scoring texts。模型權重固定，每個 SAE 訓練 6,000 updates。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §5.2–5.3、表 2、圖 6、附錄 L.1、L.5、表 25–30（L520–606、L2134–2161、L2367–2481、L2504–2526）。18 個設定的 RC-DS 平均 gain-free EV 均高於 centered-logit SAE，17 個設定的 centered-logit SAE 平均 logit EV 較高。SmolLM2 Emotion、K = 8 的表 29 logit EV 依序為 centered logits 0.4125、RC-DS 0.3937、hidden 0.3897、standardization 0.3860、ZCA 0.1441。表 30 相同順序的 gain-free EV 為 0.5428、0.6397、0.6392、0.4771、0.2159。這些設定重複使用三個固定 checkpoints。&quot;,
+        &quot;missing&quot;: &quot;兩項 EV 衡量同一批 SAE 重建的不同誤差權重，未量測底層語言模型輸出受到讀數介入後的改變。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;SAE features、raw singular coordinates、類別標籤與各種座標的 fitting 統計。&quot;,
+        &quot;output&quot;: &quot;每類選出的單一特徵及正負方向、macro-AUROC，以及 RC-DS 相對於 centered logits 的語義效益預測。&quot;,
+        &quot;model&quot;: &quot;三個固定語言模型的完整 vocabulary readout，另有 Qwen2.5、Qwen3 六標籤 readout。&quot;,
+        &quot;timing&quot;: &quot;SAE 訓練結束後選取特徵，再於分離的文字資料上評測。語義效益 predictor 在保留模型的 SAE 訓練前固定。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §6.1、附錄 J.3、L.2–L.4、表 17、表 20–24（L656–674、L1981–2000、L2162–2199、L2228–2351）。完整 vocabulary 實驗中，raw singular coordinates 的 AUROC 在全部 18 個設定高於訓練後 RC-DS SAE 的平均值。表 21 的 Qwen2.5 AG News 分別為 raw 0.8493、K = 8 的 RC-DS 0.7053、K = 32 的 RC-DS 0.8273。保留模型的語義效益 predictor MAE 為 0.0169，development-mean constant 為 0.0135，zero-effect baseline 為 0.00944。&quot;,
+        &quot;missing&quot;: &quot;特徵選擇只產生 label detector 與效益預測，未依偵測結果改變當次交付答案或底層模型。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;遊戲 policy SAE 的 decoder atoms、固定 readout 與 SAE fitting 資料中各合法動作集合的頻率。&quot;,
+        &quot;output&quot;: &quot;經 orthogonal least squares 選出的帶正負號方向組合，以及介入後的遊戲行為統計。&quot;,
+        &quot;model&quot;: &quot;OpenSpiel bargaining 與七張牌 Goofspiel。選取的方向組合大小分別為 24、2，各有八組 random dictionaries。&quot;,
+        &quot;timing&quot;: &quot;先離線選取方向，再於 policy rollout 期間介入。每個實驗條件使用 500 個 rollout episodes。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §6.2、表 4、附錄 B.1–B.2、H（L687–689、L1258–1290、L1838–1853）。Random controls 配合相同 dictionary width、方向數量及選擇程序，另有 direct logit control。Bargaining 的介入與直接改變目標動作 logit 接近，正交分量占範數的 0.032%–7.47%。Goofspiel 在獎品牌 5–7 的 expected bid 增加，α = 0、1/2、1 的 aggregate gains 分別為 0.0319、0.0613、0.0536，均低於對應最佳 random gains 0.0523、0.0692、0.0954。&quot;,
+        &quot;missing&quot;: &quot;正文只概述方向及比較結果，rollout 效果數字集中於附錄 H，未達 T12 的正文主要量化比較門檻。原文未充分交代介入後狀態是否重新決定後續方向。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Bargaining 的自然活化 SAE 特徵與當下遊戲狀態。&quot;,
+        &quot;output&quot;: &quot;Contextual steering 相對於最佳控制組的 oracle-normalized 改善。&quot;,
+        &quot;model&quot;: &quot;OpenSpiel bargaining 的三個開發 policies。&quot;,
+        &quot;timing&quot;: &quot;開發階段比較自然活化特徵的介入，未進入保留 policies 的確認評測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 表 3、附錄 H（L994–1004、L1850–1853）。最佳固定方向未取得 oracle 可達改善的 51.31%。最佳學得介入超過最強控制組的幅度為 oracle 改善的 2.44%，低於預定 5% 要求。&quot;,
+        &quot;missing&quot;: &quot;作者明示未開啟保留 policies 的評測。此設定屬未通過開發門檻的補充實驗，缺正文主要比較。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Qwen2.5 Emotion 的六個 label-token logits、自然活化的非 anchor SAE 特徵、指定目標標籤與逐樣本 KL 預算。&quot;,
+        &quot;output&quot;: &quot;映回 hidden state 的介入向量，以及 learned gain 相對於最強控制組的 oracle-normalized excess。&quot;,
+        &quot;model&quot;: &quot;Qwen2.5-0.5B，使用含固定 anchors 的 SAE。另有全部 dictionary atoms 均可學習的座標比較。&quot;,
+        &quot;timing&quot;: &quot;主要受限實驗在確認前固定 60-epoch SAE 與介入程序，推論時依指定目標介入。延長訓練的座標比較另使用既有開發資料。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §6.2、表 7、表 16、附錄 E.1–E.2、H（L675–686、L1385–1415、L1854–1870）。受限實驗使用 360 筆平衡測試樣本、五個 SAE seeds、逐樣本 KL 上限 0.05，對照為最佳化固定方向及八組選擇預算匹配的 random dictionaries。表 16 的平均 excess 為 oracle gain 的 +7.73%，95% seed-bootstrap interval [+4.37%, +11.18%]，五個 seeds 均為正，四個超過 5%。另一次開發資料的 RC-DS 減 centered-logit steering 效果在 60 epochs 為 +0.52% 的 oracle gain，1,000 epochs 為 −4.08%，後者 seed interval 為 [−10.73%, +0.82%]。&quot;,
+        &quot;missing&quot;: &quot;受限設定依已知標籤指定目標，且結果為目標機率變化，沒有離散答案翻轉率、獨立分類正確率或生成行為指標。依 G10 不構成正式輸出控制證據。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;IMDb review states 上擬合的 SAE、情感相關特徵、15 個中性生成 prefixes 與兩種情感方向。&quot;,
+        &quot;output&quot;: &quot;介入後生成的文字及 DistilBERT SST-2 評估的目標情感機率。&quot;,
+        &quot;model&quot;: &quot;Qwen2.5-0.5B 生成文字，DistilBERT SST-2 獨立評估情感。&quot;,
+        &quot;timing&quot;: &quot;使用 3,072 筆 fitting reviews 和 1,024 筆 association reviews，每個 prefix 與 polarity 生成五個 32-token samples。五個 SAE seeds，逐 token KL 上限 0.01。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §6.2、表 3、附錄 H（L689–693、L1138–1150、L1871–1885）。Learned-minus-random 目標情感機率差為 +0.0138，prefix interval [−0.0220, +0.0504]。選取的 learned family 在生成狀態的活化比例為 3.53%，random control 為 26.35%。未通過完整確認標準。&quot;,
+        &quot;missing&quot;: &quot;已有實際生成與外部情感評測，但量化對照僅見附錄 H。正文缺符合 T12 的主要量化比較，且未完整說明生成時特徵如何決定各步寫入。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Generated states 上擬合的 SAE、情感相關特徵，以及分離的 OpenWebText prompts。&quot;,
+        &quot;output&quot;: &quot;生成文字的目標情感機率及 learned-minus-random 差異。&quot;,
+        &quot;model&quot;: &quot;Qwen2.5-0.5B 生成文字，DistilBERT SST-2 獨立評估情感。&quot;,
+        &quot;timing&quot;: &quot;128 個 fitting prompts、64 個 association prompts、64 個 test prompts。每個 test prompt 與 polarity 生成三個 32-token samples，五個新 SAE seeds，逐 token KL 上限 0.01。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §6.2、表 3、附錄 H（L689–693、L1151–1162、L1875–1885）。Learned-minus-random 平均目標情感機率差為 −0.0025，prompt interval [−0.0255, +0.0207]。十組 seed–polarity 活化比例之中有四組未落在預定範圍，整體未通過確認標準。&quot;,
+        &quot;missing&quot;: &quot;已量測生成任務的 null 結果，但本設定屬附錄補充應用，缺符合 T12 的正文主要量化對照及完整的執行時介入描述。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;既有 generated-state SAE 的一個 seed、sequence-aware 特徵選擇與另外 64 個 OpenWebText prompts。&quot;,
+        &quot;output&quot;: &quot;生成後的情感評估差異。&quot;,
+        &quot;model&quot;: &quot;Qwen2.5-0.5B 的 sentiment generation 開發設定。&quot;,
+        &quot;timing&quot;: &quot;在 generated-state 實驗後進行補充開發，每個 prompt 與 polarity 生成三個 16-token samples。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 表 3、附錄 H（L1163–1174、L1878–1881）。平均差異為 +0.0370，區間 [−0.0255, +0.1016]，未建立可靠的 learned advantage。&quot;,
+        &quot;missing&quot;: &quot;作者定位為開發追試，缺獨立確認及正文主要比較。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;主要 reconstruction 與 label detection 實驗缺少改變底層任務輸出的介入。受限 Emotion steering 使用已知標籤，且只報機率增益。遊戲與自由生成已有介入及行為結果，但缺符合正文主要比較門檻的量化對照。自由生成設定亦未完整交代逐 token 的特徵選取與寫入流程。&quot;,
+    &quot;missing&quot;: [
+      &quot;U&quot;,
+      &quot;E&quot;,
+      &quot;scope&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;元件相符&quot;,
+        &quot;reason&quot;: &quot;§3.1 由 centered readout 權重的 SVD、保留方向及 fitting hidden-state 平均值建立 RC-DS 座標，屬模型內部統計。主要用途是改變 SAE 訓練座標。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.07&quot;,
+        &quot;relation&quot;: &quot;元件相符&quot;,
+        &quot;reason&quot;: &quot;§3.3 的 Top-K SAE 產生稀疏特徵與 decoder atoms。附錄 B.2、H 以這些方向或自然活化的特徵進行 steering。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;附錄 B.2 使用 orthogonal least squares，依 decoder directions、固定 readout 和訓練資料中的合法動作集合頻率選取方向組合。§6.1 另依 AUROC 選出各類別的特徵與正負方向，僅用於偵測評測。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/add / subtract vector&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§6.2 將 RC-DS 介入向量映回 hidden state。附錄 B.2 的遊戲介入使用選定 decoder atoms 的帶正負號線性組合。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/forward activation&quot;,
+        &quot;relation&quot;: &quot;受限 steering 的作用位置相符&quot;,
+        &quot;reason&quot;: &quot;§6.2 明示將 RC-DS 介入映回 hidden state，對應推論期的 forward activation。此定位不延伸推定至未完整交代實作的自由生成設定。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Readout Scaling Shapes Sparse Feature Recovery&quot;
+      },
+      {
+        &quot;line_start&quot;: 46,
+        &quot;line_end&quot;: 46,
+        &quot;quote&quot;: &quot;arXiv:2610.18462v2  [cs.LG]  14 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 163,
+        &quot;line_end&quot;: 163,
+        &quot;quote&quot;: &quot;Use a singular value decomposition (SVD)&quot;
+      },
+      {
+        &quot;line_start&quot;: 166,
+        &quot;line_end&quot;: 166,
+        &quot;quote&quot;: &quot;r0(x) =UV⊤(h(x)−µ). (1)&quot;
+      },
+      {
+        &quot;line_start&quot;: 178,
+        &quot;line_end&quot;: 178,
+        &quot;quote&quot;: &quot;Thus, RC-DS and retained centered logits contain the same immediate decision information.&quot;
+      },
+      {
+        &quot;line_start&quot;: 189,
+        &quot;line_end&quot;: 189,
+        &quot;quote&quot;: &quot;Operationally, the readout factors are fixed during SAE training.&quot;
+      },
+      {
+        &quot;line_start&quot;: 224,
+        &quot;line_end&quot;: 224,
+        &quot;quote&quot;: &quot;We use unit-length decoder atoms and a Top-K encoder&quot;
+      },
+      {
+        &quot;line_start&quot;: 355,
+        &quot;line_end&quot;: 355,
+        &quot;quote&quot;: &quot;Recovery is highest at t = g in every row.&quot;
+      },
+      {
+        &quot;line_start&quot;: 436,
+        &quot;line_end&quot;: 436,
+        &quot;quote&quot;: &quot;the exact wrapper both score 0.8176, versus 0.6284 when only the loss is reweighted and 0.4841&quot;
+      },
+      {
+        &quot;line_start&quot;: 527,
+        &quot;line_end&quot;: 527,
+        &quot;quote&quot;: &quot;Model weights remain frozen.&quot;
+      },
+      {
+        &quot;line_start&quot;: 530,
+        &quot;line_end&quot;: 530,
+        &quot;quote&quot;: &quot;RC-DS has higher mean gain-free EV than centered-logit SAEs in every one of the 18 settings.&quot;
+      },
+      {
+        &quot;line_start&quot;: 540,
+        &quot;line_end&quot;: 540,
+        &quot;quote&quot;: &quot;Centered-logit SAEs have higher mean logit EV in 17 of 18 settings&quot;
+      },
+      {
+        &quot;line_start&quot;: 657,
+        &quot;line_end&quot;: 657,
+        &quot;quote&quot;: &quot;we select one feature and its sign per class on 600&quot;
+      },
+      {
+        &quot;line_start&quot;: 660,
+        &quot;line_end&quot;: 660,
+        &quot;quote&quot;: &quot;They outperform the mean trained RC-DS score in all 18 settings&quot;
+      },
+      {
+        &quot;line_start&quot;: 677,
+        &quot;line_end&quot;: 677,
+        &quot;quote&quot;: &quot;An RC-DS intervention δr is lifted to the hidden state&quot;
+      },
+      {
+        &quot;line_start&quot;: 678,
+        &quot;line_end&quot;: 678,
+        &quot;quote&quot;: &quot;as δh = VU⊤δr. We compare learned directions with an optimized fixed direction and random&quot;
+      },
+      {
+        &quot;line_start&quot;: 688,
+        &quot;line_end&quot;: 688,
+        &quot;quote&quot;: &quot;direct steering, and Goofspiel’s family has a smaller effect than its strongest random control.&quot;
+      },
+      {
+        &quot;line_start&quot;: 691,
+        &quot;line_end&quot;: 691,
+        &quot;quote&quot;: &quot;rules, with both learned-minus-random intervals spanning zero.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1271,
+        &quot;line_end&quot;: 1271,
+        &quot;quote&quot;: &quot;Rollout episodes per cell 500 500&quot;
+      },
+      {
+        &quot;line_start&quot;: 1278,
+        &quot;line_end&quot;: 1278,
+        &quot;quote&quot;: &quot;We report the target statistic, conditional non-target KL, return, and policy agreement.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1285,
+        &quot;line_end&quot;: 1285,
+        &quot;quote&quot;: &quot;Groups of steering directions are selected by orthogonal least squares&quot;
+      },
+      {
+        &quot;line_start&quot;: 1286,
+        &quot;line_end&quot;: 1286,
+        &quot;quote&quot;: &quot;using only decoder directions, the fixed readout, and the frequencies of allowed-action sets in the&quot;
+      },
+      {
+        &quot;line_start&quot;: 1288,
+        &quot;line_end&quot;: 1288,
+        &quot;quote&quot;: &quot;The resulting intervention is a signed linear combination of selected decoder atoms.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1323,
+        &quot;line_end&quot;: 1323,
+        &quot;quote&quot;: &quot;None 0.9134 0.7435 0.5063 0.4070 [0.3702, 0.4446]&quot;
+      },
+      {
+        &quot;line_start&quot;: 1386,
+        &quot;line_end&quot;: 1386,
+        &quot;quote&quot;: &quot;Known labels guide the intervention for each example.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1390,
+        &quot;line_end&quot;: 1390,
+        &quot;quote&quot;: &quot;At 60 epochs, the paired RC-DS minus centered-logit effect is +0.52% of oracle gain&quot;
+      },
+      {
+        &quot;line_start&quot;: 1847,
+        &quot;line_end&quot;: 1847,
+        &quot;quote&quot;: &quot;Goofspiel’s selected family increases expected bid on prize cards 5–7, but its aggregate gains&quot;
+      },
+      {
+        &quot;line_start&quot;: 1848,
+        &quot;line_end&quot;: 1848,
+        &quot;quote&quot;: &quot;0.0319, 0.0613, and 0.0536 are smaller than the best random gains 0.0523, 0.0692, and 0.0954 across&quot;
+      },
+      {
+        &quot;line_start&quot;: 1852,
+        &quot;line_end&quot;: 1852,
+        &quot;quote&quot;: &quot;strongest control by only 2.44% of the oracle’s improvement, below the predeclared 5% requirement.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1853,
+        &quot;line_end&quot;: 1853,
+        &quot;quote&quot;: &quot;Reserved contextual bargaining policies are not opened.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1858,
+        &quot;line_end&quot;: 1858,
+        &quot;quote&quot;: &quot;direction, and eight selection-matched random dictionaries share a pointwise KL budget of 0.05.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1859,
+        &quot;line_end&quot;: 1859,
+        &quot;quote&quot;: &quot;The oracle uses the known row label. This is controlled steering, not independent label prediction.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1860,
+        &quot;line_end&quot;: 1860,
+        &quot;quote&quot;: &quot;Mean excess is learned gain minus the strongest control, normalized by oracle gain.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1864,
+        &quot;line_end&quot;: 1864,
+        &quot;quote&quot;: &quot;Qwen2.5-0.5B +7.73% [+4.37%, +11.18%] 4/5&quot;
+      },
+      {
+        &quot;line_start&quot;: 1868,
+        &quot;line_end&quot;: 1868,
+        &quot;quote&quot;: &quot;RC-DS minus centered-logit steering difference at the training cap is −4.08% of oracle gain&quot;
+      },
+      {
+        &quot;line_start&quot;: 1871,
+        &quot;line_end&quot;: 1871,
+        &quot;quote&quot;: &quot;Two frozen Qwen sentiment-generation studies use independent DistilBERT SST-2 scoring&quot;
+      },
+      {
+        &quot;line_start&quot;: 1874,
+        &quot;line_end&quot;: 1874,
+        &quot;quote&quot;: &quot;has learned-minus-random target probability +0.0138&quot;
+      },
+      {
+        &quot;line_start&quot;: 1875,
+        &quot;line_end&quot;: 1875,
+        &quot;quote&quot;: &quot;with prefix interval [−0.0220, +0.0504].&quot;
+      },
+      {
+        &quot;line_start&quot;: 1876,
+        &quot;line_end&quot;: 1876,
+        &quot;quote&quot;: &quot;Its mean is −0.0025 with prompt interval&quot;
+      },
+      {
+        &quot;line_start&quot;: 1877,
+        &quot;line_end&quot;: 1877,
+        &quot;quote&quot;: &quot;[−0.0255, +0.0207]. Both use five SAE seeds, paired continuations, and a per-token KL cap of&quot;
+      },
+      {
+        &quot;line_start&quot;: 1878,
+        &quot;line_end&quot;: 1878,
+        &quot;quote&quot;: &quot;0.01, and both fail their complete confirmation criteria.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1879,
+        &quot;line_end&quot;: 1879,
+        &quot;quote&quot;: &quot;a positive mean +0.0370 but interval [−0.0255, +0.1016]&quot;
+      },
+      {
+        &quot;line_start&quot;: 1883,
+        &quot;line_end&quot;: 1883,
+        &quot;quote&quot;: &quot;the selected learned family is active on 3.53% of generated states versus 26.35% for its random&quot;
+      },
+      {
+        &quot;line_start&quot;: 1968,
+        &quot;line_end&quot;: 1968,
+        &quot;quote&quot;: &quot;The frozen predictor gets the direction right in all 36 pairs.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1969,
+        &quot;line_end&quot;: 1969,
+        &quot;quote&quot;: &quot;MAE is 0.0526, versus 0.241 for zero-effect prediction.&quot;
+      },
+      {
+        &quot;line_start&quot;: 2023,
+        &quot;line_end&quot;: 2023,
+        &quot;quote&quot;: &quot;Bargaining 0.8802 0.9144 +0.0342&quot;
+      },
+      {
+        &quot;line_start&quot;: 2024,
+        &quot;line_end&quot;: 2024,
+        &quot;quote&quot;: &quot;Goofspiel 0.7654 0.8637 +0.0983&quot;
+      },
+      {
+        &quot;line_start&quot;: 2025,
+        &quot;line_end&quot;: 2025,
+        &quot;quote&quot;: &quot;Qwen label head, 60 epochs 0.6066 0.6264 +0.0198&quot;
+      },
+      {
+        &quot;line_start&quot;: 2026,
+        &quot;line_end&quot;: 2026,
+        &quot;quote&quot;: &quot;Qwen label head, 1,000 epochs 0.9639 0.9655 +0.0016&quot;
+      },
+      {
+        &quot;line_start&quot;: 2186,
+        &quot;line_end&quot;: 2186,
+        &quot;quote&quot;: &quot;The retained predictor’s reserved-model MAE is 0.0169, compared with 0.0135 for the development-&quot;
+      },
+      {
+        &quot;line_start&quot;: 2280,
+        &quot;line_end&quot;: 2280,
+        &quot;quote&quot;: &quot;Qwen2.5 AG News 0.8493 0.7053 [0.6918, 0.7130] 0.8273 [0.8160, 0.8351]&quot;
+      },
+      {
+        &quot;line_start&quot;: 2476,
+        &quot;line_end&quot;: 2476,
+        &quot;quote&quot;: &quot;SmolLM2 Emotion 8 0.4125 0.3937 0.3897 0.3860 0.1441&quot;
+      },
+      {
+        &quot;line_start&quot;: 2521,
+        &quot;line_end&quot;: 2521,
+        &quot;quote&quot;: &quot;SmolLM2 Emotion 8 0.5428 0.6397 0.6392 0.4771 0.2159&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文一致。首次公開年為 2026，首頁確認所附版本為 2026 年 10 月 14 日的 arXiv v2，符合年份門檻。所附資料未確認正式出版資訊。§3–5 的主要研究改變 SAE 的訓練座標，評估 factor recovery 與 reconstruction，依 G02 屬解釋工具建構。§6.1 的 label detection 僅驗證特徵辨識能力。§6.2 的 Qwen Emotion 受限 steering 使用已知標籤指定目標，量測目標機率增益，未報離散預測翻轉率，依 G10 不符合正式收錄條件。遊戲 rollout 與 sentiment generation 確實涉及模型介入及行為評測，但正文僅概述結果，量化對照集中於附錄 H，未形成符合 T12、G11 的正文主要比較。兩項 sentiment generation 實驗亦未通過預定確認標準。全文具有可重用的 SAE 讀數、方向選擇、介入與對照評測元件，故列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.18462v2&quot;,
+    &quot;source_sha256&quot;: &quot;6cfd59e317d083bf85aff0b7b5a305fe0d9e6779d45a8cbba2e3715a55362c29&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2610.18462v2&quot;,
+    &quot;research_purpose&quot;: &quot;研究線性 readout 的 singular-value gains 如何影響 SAE 的稀疏特徵學習，區分資料生成座標、重建目標與訓練預算的影響，並以語義標籤偵測、遊戲策略控制及情感生成檢驗特徵的實際用途。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

@@ -2,8 +2,256 @@
   &quot;id&quot;: &quot;2610.18604&quot;,
   &quot;title&quot;: &quot;LLM2R: From Large Language Models to 3D Reassemblers&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.18604&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.18604&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;LLM2R 的 learnable summary tokens、part–summary fusion pose head、幾何監督目標、KV cache reuse，以及零件組裝、跨類別泛化與擴展性評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;各零件的 point clouds、Point-BERT patch descriptors、Q-Former 產生的 geometric tokens，以及共用的 learnable summary tokens。&quot;,
+        &quot;output&quot;: &quot;各零件與全體組裝的最終層 hidden states，經逐位置融合及平均後，產生每個零件的旋轉 quaternion 與平移向量。&quot;,
+        &quot;model&quot;: &quot;LLM2R，包含 Point-BERT、Q-Former、以 LoRA 調適的 Qwen3.5-0.8B 與 part-aware pose head。輸入為三維點雲及文字指令，輸出為連續 SE(3) pose。&quot;,
+        &quot;timing&quot;: &quot;訓練時共同學習 summary block 與 pose head。推論時每個物件附加一次 summary block，單次 forward pass 平行預測所有 pose。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1–3.3、式（1）至（6）、附錄 B.1、表 7（L189–209、L220–252、L254–289、L844–875）。主設定每個零件使用 64 個 geometric tokens，另有 64 個 summary tokens。表 4（L437–444）在 PartNet Chair 上，完整模型 PA 為 71.42%，移除 summary block 並改用各零件最後一個 token 時為 63.71%，相差 7.71 個百分點。&quot;,
+        &quot;missing&quot;: &quot;原始 hidden states 只供任務回歸使用。未提供具獨立診斷目標的 probe、概念讀數或直接決定介入的內部統計。作者明示沒有 pose 回饋或 refinement。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;由零件幾何經 PCA 建立的 canonical frames、目標與預測 pose、變換後的點集，以及依 bounding-box extents 和 covariance spectrum 分組的可互換零件。&quot;,
+        &quot;output&quot;: &quot;結合 rotation、translation、Chamfer 與 repulsion 項的訓練 objective。&quot;,
+        &quot;model&quot;: &quot;LLM2R 的 LoRA、Q-Former、summary block、pose head 與最後訓練階段解凍的 Point-BERT。&quot;,
+        &quot;timing&quot;: &quot;資料前處理建立 pose targets。訓練共 100 epochs，前 80 epochs 凍結 Point-BERT，最後 20 epochs 共同微調。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.3 式（7）至（10）、§4.1、附錄 A.2–A.3、表 7（L290–329、L376–385、L801–833、L865–882）。四項 loss 權重皆為 1，依最低 validation loss 選擇 checkpoint。表 1–3 報告完整訓練方法的下游結果，未分別消融各 loss 項。&quot;,
+        &quot;missing&quot;: &quot;PCA 與 covariance spectrum 取自零件幾何。repulsion 項比較最終預測與目標平移距離。訓練排程及 loss 權重均預先指定，缺合格內部讀數及其驅動的訓練決策。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;依序新增的零件 token blocks、已處理的 instruction 與零件 prefix 所對應的 KV cache。&quot;,
+        &quot;output&quot;: &quot;重用既有 prefix 的 KV cache，僅重新計算新增零件與 summary block，並比較推論耗時。&quot;,
+        &quot;model&quot;: &quot;LLM2R 的 causal decoder，使用 PartNet 評估增量輸入。&quot;,
+        &quot;timing&quot;: &quot;推論時逐一追加零件，沿用先前已計算的 KV cache。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.3、§4.3、圖 2(a)（L331–334、L464–468、L513–519）。每種零件數量測 100 個 PartNet instances 的總耗時。100 個零件時，重用 KV cache 為 47.54 秒，每次重新計算 prefix 為 103.37 秒。&quot;,
+        &quot;missing&quot;: &quot;重用方式由 causal attention 的既有計算依賴決定。未以注意力重要度、內部敏感度或其他合格讀數選擇 cache 項目或預算。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;完整架構、移除 summary block、以 MLP 替換 Q-Former、移除 instruction，以及 K = S 分別為 16、32、64、128 的設定。&quot;,
+        &quot;output&quot;: &quot;PartNet Chair 的 CD、PA、CA、SR，以及 20 個零件物件中各序列位置的 PA。&quot;,
+        &quot;model&quot;: &quot;LLM2R 與其架構消融設定。&quot;,
+        &quot;timing&quot;: &quot;模型設計比較與測試集評測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.4、表 4、表 6（L437–444、L525–541、L546–568）。完整模型、移除 summary block、MLP projector、移除 instruction 的 PA 依序為 71.42%、63.71%、66.53%、65.29%，SR 依序為 41.40%、37.14%、36.27%、34.78%。K = S 為 16、32、64、128 時，PA 依序為 68.37%、70.88%、71.42%、71.55%。20 個零件的 Chair 實例中，第 1 與第 20 位置的 PA 分別為 83.4% 與 59.6%。&quot;,
+        &quot;missing&quot;: &quot;這些對照驗證架構選擇、固定 token budget 及位置差異。未將消融效應轉換為逐元件歸因或後續介入決策，也未依序列位置的診斷結果改動模型。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Breaking Bad、PartNet、PartNeXt 的零件點雲、標準組裝結果，以及各比較模型的 pose 預測。&quot;,
+        &quot;output&quot;: &quot;旋轉與平移誤差、PA、CD、CA、SR、推論時間，以及未見類別與大量零件情境的表現。&quot;,
+        &quot;model&quot;: &quot;三個 benchmark 分別訓練 LLM2R。主要比較包含 GARF、Assembler、CFPA、3DHPA、CRAG、SPAFormer 等。&quot;,
+        &quot;timing&quot;: &quot;訓練後進行各 benchmark 的測試、zero-shot 類別遷移及不重新訓練的零件數量擴展評測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.1–4.3、表 1–3、表 5、圖 2(b)–(c)、附錄 B.3（L337–375、L386–436、L445–480、L513–524、L898–907）。表 1 的 Breaking Bad Everyday 上，LLM2R 與 GARF 的 RMSE(T) 分別為 0.46、1.34（×10⁻²），PA 為 92.57%、94.77%，每個 instance 推論時間為 0.092、0.225 秒。表 2 的 PartNet Chair、Table、Lamp 上，LLM2R 的 PA 為 71.42%、70.67%、52.31%，Assembler 為 61.85%、65.04%、44.04%。表 3 的 PartNeXt 上，LLM2R 與 CRAG 的 RE 為 41.12°、45.12°，translation RMSE 為 5.24、9.13（×10⁻²），PA 為 67.93%、65.89%，CD 為 6.37、2.40（×10⁻³）。表 5 的 Bed、Door、Storage Furniture 上，LLM2R 的 zero-shot PA 為 31.03%、32.49%、26.35%，CFPA 為 10.29%、15.78%、9.13%。圖 2 在 100 個零件時報告 Breaking Bad 的 LLM2R 與 GARF PA 為 57.85%、24.33%，PartNet 的 LLM2R 與 Assembler PA 為 36.83%、7.78%。&quot;,
+        &quot;missing&quot;: &quot;已有實際預測結果與基線對照，但各表圖評估的是完整模型或架構差異，沒有同一設定下由合格 interpretability readout 驅動的控制效果。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;缺少具獨立診斷意義的模型內部讀數，以及由該讀數決定介入位置、內容或強度的控制流程。現有實驗已驗證完整架構的預測表現及移除元件的影響，未驗證由解釋讀數決定的介入效果。作者明示推論時不回饋預測 pose，也不執行後續 refinement。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;pi&quot;,
+      &quot;U&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;read.10&quot;,
+        &quot;relation&quot;: &quot;表徵來源相近，讀數資格不符&quot;,
+        &quot;reason&quot;: &quot;§3.2–3.3 取出零件及 summary tokens 的最終層 hidden states，經學得的線性層、GELU 與平均運算形成 pose head 輸入。原始激活及其 pooling 僅供任務映射使用，沒有獨立統計量決定介入，依 G07、T38 不計為 read.10。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.13&quot;,
+        &quot;relation&quot;: &quot;架構形式相近，定義不符&quot;,
+        &quot;reason&quot;: &quot;summary tokens 未指定可辨識的概念或原型語義。式（6）的 32 個固定 quaternion anchors 用於連續旋轉參數化，原文明示其用途為表示 SO(3)，未以概念或原型讀數控制模型。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/input / context&quot;,
+        &quot;relation&quot;: &quot;位置相符&quot;,
+        &quot;reason&quot;: &quot;§3.1 式（2）將 geometric tokens 與 summary block 插入 decoder 的輸入序列。每個物件固定附加一次共用的 summary block，沒有依讀數決定是否插入或選取內容。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/loss term&quot;,
+        &quot;relation&quot;: &quot;位置相符&quot;,
+        &quot;reason&quot;: &quot;§3.3 式（7）至（10）明列 pose、Chamfer 與 repulsion loss。監督訊號取自幾何目標及最終預測，未將合格內部讀數納入 objective。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/KV cache&quot;,
+        &quot;relation&quot;: &quot;儲存位置相符&quot;,
+        &quot;reason&quot;: &quot;§3.3 與圖 2(a) 使用 causal decoder 既有 KV cache 重用已處理的 prefix。未依讀數調整 cache 內容、精度或預算。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/ablate&quot;,
+        &quot;relation&quot;: &quot;僅實驗操作相近&quot;,
+        &quot;reason&quot;: &quot;表 4 移除 summary block、替換 projector 或移除 instruction，以檢驗架構元件的貢獻。消融結果未用於決定其他模型介入，依 G10、G11 保留為驗證對照。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;LLM2R: FROM LARGE LANGUAGE MODELS&quot;
+      },
+      {
+        &quot;line_start&quot;: 5,
+        &quot;line_end&quot;: 5,
+        &quot;quote&quot;: &quot;TO 3D REASSEMBLERS&quot;
+      },
+      {
+        &quot;line_start&quot;: 53,
+        &quot;line_end&quot;: 53,
+        &quot;quote&quot;: &quot;arXiv:2610.18604v1  [cs.CV]  13 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 205,
+        &quot;line_end&quot;: 205,
+        &quot;quote&quot;: &quot;shared by all objects, trained jointly with the pose head, and&quot;
+      },
+      {
+        &quot;line_start&quot;: 206,
+        &quot;line_end&quot;: 206,
+        &quot;quote&quot;: &quot;appended once per object after the last part.&quot;
+      },
+      {
+        &quot;line_start&quot;: 226,
+        &quot;line_end&quot;: 226,
+        &quot;quote&quot;: &quot;are the final-layer states of the tokens of part i&quot;
+      },
+      {
+        &quot;line_start&quot;: 255,
+        &quot;line_end&quot;: 255,
+        &quot;quote&quot;: &quot;state, fuses each pair with a shared linear layer, and averages over the block:&quot;
+      },
+      {
+        &quot;line_start&quot;: 286,
+        &quot;line_end&quot;: 286,
+        &quot;quote&quot;: &quot;Eq. (6) is a continuous parameterization of SO(3) rather than a classification over discrete rotations.&quot;
+      },
+      {
+        &quot;line_start&quot;: 321,
+        &quot;line_end&quot;: 321,
+        &quot;quote&quot;: &quot;geometric signature (sorted bounding-box extents and covariance spectrum).&quot;
+      },
+      {
+        &quot;line_start&quot;: 327,
+        &quot;line_end&quot;: 327,
+        &quot;quote&quot;: &quot;L = Lpose + λCD LCD + λrep Lrep, (10)&quot;
+      },
+      {
+        &quot;line_start&quot;: 329,
+        &quot;line_end&quot;: 329,
+        &quot;quote&quot;: &quot;summary tokens are shaped solely by the pose objectives.&quot;
+      },
+      {
+        &quot;line_start&quot;: 330,
+        &quot;line_end&quot;: 330,
+        &quot;quote&quot;: &quot;no pose is fed back and no&quot;
+      },
+      {
+        &quot;line_start&quot;: 331,
+        &quot;line_end&quot;: 331,
+        &quot;quote&quot;: &quot;refinement is performed, so inference costs one forward pass over L tokens.&quot;
+      },
+      {
+        &quot;line_start&quot;: 365,
+        &quot;line_end&quot;: 365,
+        &quot;quote&quot;: &quot;GARF (Li et al., 2025) 6.68 1.34 94.77 0.25 0.225 7.67 1.77 93.34 0.81 0.239&quot;
+      },
+      {
+        &quot;line_start&quot;: 366,
+        &quot;line_end&quot;: 366,
+        &quot;quote&quot;: &quot;LLM2R (ours) 14.35 0.46 92.57 2.43 0.092 16.81 0.53 90.11 2.73 0.094&quot;
+      },
+      {
+        &quot;line_start&quot;: 419,
+        &quot;line_end&quot;: 419,
+        &quot;quote&quot;: &quot;Assembler (Zhao et al., 2025) 9.20 61.85 49.82 22.59 8.02 65.04 56.15 39.07 26.88 44.04 58.16 27.88&quot;
+      },
+      {
+        &quot;line_start&quot;: 422,
+        &quot;line_end&quot;: 422,
+        &quot;quote&quot;: &quot;LLM2R (ours) 6.21 71.42 53.87 41.40 5.47 70.67 60.58 42.09 17.14 52.31 60.83 30.09&quot;
+      },
+      {
+        &quot;line_start&quot;: 434,
+        &quot;line_end&quot;: 434,
+        &quot;quote&quot;: &quot;CRAG 45.12 9.13 65.89 2.40&quot;
+      },
+      {
+        &quot;line_start&quot;: 436,
+        &quot;line_end&quot;: 436,
+        &quot;quote&quot;: &quot;LLM2R (ours) 41.12 5.24 67.93 6.37&quot;
+      },
+      {
+        &quot;line_start&quot;: 441,
+        &quot;line_end&quot;: 441,
+        &quot;quote&quot;: &quot;Full model 6.21 71.42 53.87 41.40&quot;
+      },
+      {
+        &quot;line_start&quot;: 442,
+        &quot;line_end&quot;: 442,
+        &quot;quote&quot;: &quot;w/o summary block 8.52 63.71 53.41 37.14&quot;
+      },
+      {
+        &quot;line_start&quot;: 443,
+        &quot;line_end&quot;: 443,
+        &quot;quote&quot;: &quot;MLP projector 9.75 66.53 52.38 36.27&quot;
+      },
+      {
+        &quot;line_start&quot;: 444,
+        &quot;line_end&quot;: 444,
+        &quot;quote&quot;: &quot;w/o instruction 8.56 65.29 51.93 34.78&quot;
+      },
+      {
+        &quot;line_start&quot;: 479,
+        &quot;line_end&quot;: 479,
+        &quot;quote&quot;: &quot;CFPA (Zhang et al., 2025b) 34.48 10.29 75.93 26.48 15.78 69.02 47.35 9.13 78.26&quot;
+      },
+      {
+        &quot;line_start&quot;: 480,
+        &quot;line_end&quot;: 480,
+        &quot;quote&quot;: &quot;LLM2R (ours) 18.45 31.03 40.76 21.15 32.49 53.71 24.14 26.35 55.78&quot;
+      },
+      {
+        &quot;line_start&quot;: 519,
+        &quot;line_end&quot;: 519,
+        &quot;quote&quot;: &quot;47.54 s at 100 parts, whereas recomputing the prefix for every block grows superlinearly to 103.37 s.&quot;
+      },
+      {
+        &quot;line_start&quot;: 552,
+        &quot;line_end&quot;: 552,
+        &quot;quote&quot;: &quot;64 6.21 71.42 53.87 41.40&quot;
+      },
+      {
+        &quot;line_start&quot;: 553,
+        &quot;line_end&quot;: 553,
+        &quot;quote&quot;: &quot;128 6.13 71.55 53.81 41.67&quot;
+      },
+      {
+        &quot;line_start&quot;: 561,
+        &quot;line_end&quot;: 561,
+        &quot;quote&quot;: &quot;no predicted pose is fed back into the decoder&quot;
+      },
+      {
+        &quot;line_start&quot;: 803,
+        &quot;line_end&quot;: 803,
+        &quot;quote&quot;: &quot;Principal Component Analysis (PCA), and the learning target of a part is the rigid transformation&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目與正文首頁題名一致。arXiv:2610.18604v1 首次公開於 2026 年 10 月 13 日，符合年份門檻。正文標示 Preprint，未確認正式出版資訊。LLM2R 的主要設定將各零件與 summary tokens 的最終層 hidden states 直接交給共同訓練的 pose head，透過線性融合及 MLP 預測 SE(3) pose。§3.3 明示 summary tokens 僅受 pose objectives 監督，未提供獨立的 interpretability readout 或依讀數決定的介入，依 G06、G07 與 T38 記 criterion-4。訓練中的 PCA、幾何分組及距離計算使用輸入幾何、預測結果與目標值，依 G04 不構成合格內部讀數。KV cache reuse 依序列構造固定執行，沒有依內部診斷選擇保留或移除項目。表 4、表 6 的架構消融與 token budget 比較也未形成讀數驅動的控制。本文具可重用的全域表徵融合架構、消融對照及跨資料集評測，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.18604v1&quot;,
+    &quot;source_sha256&quot;: &quot;faf5aa9efe30a99fa8cb23a0db531dab7b49a7a5f01f6f15df293857d8f8f159&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2610.18604v1&quot;,
+    &quot;research_purpose&quot;: &quot;研究如何利用 pretrained decoder-only LLM 的長序列處理能力，從未組裝零件的 point clouds 平行預測各零件的 SE(3) pose，改善語義組裝與幾何碎片重組的準確度、推論效率、零件數量擴展性及未見類別的 zero-shot 泛化能力。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.10.html">查有 read.10 · 模型內部統計量 的正式 loop</a></p><p><a href="../class-read.13.html">查有 read.13 · 模型架構內建的概念或原型 的正式 loop</a></p></main></html>

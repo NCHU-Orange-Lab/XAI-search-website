@@ -2,8 +2,437 @@
   &quot;id&quot;: &quot;2610.17093&quot;,
   &quot;title&quot;: &quot;SFT Leaves a Reproducible Signature in Activation Geometry: Calibrating Post-Training Interpretability Against Run-to-Run Noise&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.17093&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.17093&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;以 base-trained SAE 建立跨層 co-activation graph，以 matched-base control、同設定重跑的 seed-noise band、random-dictionary control 和數值精度檢查校準結構差異。另提供差異來源 feature 的 ablation、resampling、matched random control、functional-transfer interaction，以及外部 SAE panel 的 reward shaping 與生成後評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;固定的 500 個 Pile prompts、各 checkpoint 最後位置的 residual states，以及相同 base-trained SAE 的跨層 sparse codes。&quot;,
+        &quot;output&quot;: &quot;Co-activation graph、edge Jaccard、displacement D = 1 − J、同設定重跑的 seed-pair band、超出範圍的對照數及描述性 z。&quot;,
+        &quot;model&quot;: &quot;Qwen3-1.7B 搭配 qwen-scope，第 14→22 層，dictionary width 32,768，TopK k=50。另以 Llama-3.1-8B 搭配 Llama-Scope 第 16→25 層重現 SFT 結果。&quot;,
+        &quot;timing&quot;: &quot;各 checkpoint 完成訓練後離線量測。每個 probe state 保留最大的 2,000 個乘積，再跨樣本彙總並保留權重最大的 10,000 條邊。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §3、§4.2、圖 1、表 1、附錄 E–F、表 5（L194–226、L281–297、L1075–1087、L1181–1186、L1546–1574）。H200 同架構結果中，Qwen LoRA-SFT 的 seed-pair D 為 0.0344–0.0381，base→SFT D 為 0.0571–0.0615，四次重跑與原受測 checkpoint 共 5/5 超出範圍，原受測 checkpoint 的 z = −17.8。Llama 對應範圍為 0.0222–0.0257 與 0.0442–0.0452，4/4 超出。擴充至 20 次 Qwen LoRA-SFT 重跑後，20/20 超出 0.0298–0.0390 的範圍。full-parameter SFT 為 4/4。Proposition 1 限定 z 僅為描述性尺度，在 run exchangeability 假設下，全部 k 次均超出範圍的保證界限為 p ≤ 1/(k+1)。&quot;,
+        &quot;missing&quot;: &quot;讀數用於判定結構變化是否超出重跑變異。未據此選定訓練更新、部署時介入或改變交付預測。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;相同 Qwen3-1.7B base 的 LoRA-SFT、LoRA-DPO 與 GRPO-family checkpoints，以及各設定的重跑圖。&quot;,
+        &quot;output&quot;: &quot;相同步數的 SFT/DPO displacement 比較、不同 DPO 步數的 band 超出計數，以及 GRPO 的未檢出結果。&quot;,
+        &quot;model&quot;: &quot;Qwen3-1.7B。LoRA-SFT 使用 900 筆 BFCL 資料，LoRA-DPO 使用 398 組 BFCL preference pairs，GRPO-family 為 full-parameter 更新。&quot;,
+        &quot;timing&quot;: &quot;依預先指定的訓練步數取得 checkpoint，再進行結構比較。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §3、§4.2、表 1、附錄 D–H（L184–193、L290–297、L369–397、L1250–1268、L1320–1328、L1495–1513、L1904–1919）。29 steps 時 SFT 的 D 為 0.0571–0.0615，DPO 為 0.0317–0.0356，間隔 0.0216，平均值比為 1.80。DPO 在 12、29、60 steps 分別有 3/4、1/4、3/4 超出各自的 band，平均 D 為 0.0327、0.0329、0.0342。重新洗牌的 29-step DPO 為 0/4 超出，D 為 0.0330–0.0340。五個可重建的 GRPO-family checkpoint 均未超出 band，D 為 0.0338–0.0386，seed-pair D 為 0.0354–0.0394。表 4 的跨 GPU 舊結果已由表 1 取代。&quot;,
+        &quot;missing&quot;: &quot;作者明確採用事先指定的步數，未實作依 displacement 決定是否繼續訓練的 adaptive stopping。SFT 和 DPO 的資料、learning rate 與 dropout 仍有差異，GRPO 的 band 也混合步數與 reward 設定，無法據此確認單獨的 objective 效應或 GRPO 等效性。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;各 checkpoint 的 co-activation graph、active destination features、SAE activation 統計，以及 matched-base、permutation 和 random-dictionary 對照。&quot;,
+        &quot;output&quot;: &quot;Inbound-weight concentration、Gini、top-32 hub Jaccard、feature usage 指標，以及 dictionary width、稀疏度與 GPU architecture 對量測的影響。&quot;,
+        &quot;model&quot;: &quot;Qwen3-1.7B、Qwen3-8B、Qwen3 0.6–14B transcoder 系列、Gemma-2-2B/-it，搭配各自的 SAE 或 transcoder。&quot;,
+        &quot;timing&quot;: &quot;訓練後以固定 probe 離線比較，另以 GSM8K 與 BFCL 更換 probe 分布。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §4.1、圖 2、表 3、附錄 E–G、I、表 6–10（L269–276、L983–998、L1128–1132、L1472–1486、L1988–2014、L2093–2115、L2212–2226）。Qwen base、SFT、GRPO 的 top-1% active inbound share 分別為 0.427、0.416、0.429，Gini 分別為 0.728、0.723、0.730。base 的 degree-preserving permutation null 為 33.0% ± 0.5%。在 archived GRPO-family band 下，base→SFT 的 trained SAE 與單次 random-direction encoder 分別得到 z = −15.9、−16.4。表 9 的 Qwen3-1.7B 與 8B 在 active denominator 下為 42.7% 與 35.2%，dictionary denominator 下為 71.1% 與 84.0%。Qwen TopK 的 mean L0 固定為 50，作者將其排除於有效指標之外。GSM8K 上每項 base→GRPO 指標的相對變化均小於 1%。&quot;,
+        &quot;missing&quot;: &quot;這些對照驗證的是量測與解讀的可靠性，未用來驅動模型改動。random-dictionary control 只抽取一次，無法確認跨 random seeds 的穩定性。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Llama-3.1-8B base、Tulu-3 SFT、DPO、RLVR-PPO、RLVR-GRPO checkpoints 與 Llama-Scope SAE codes。&quot;,
+        &quot;output&quot;: &quot;公開 post-training 各階段的 edge Jaccard、hub Jaccard、Gini 變化及 normalization operating point 敏感度。&quot;,
+        &quot;model&quot;: &quot;Llama-3.1-8B／Tulu-3，Llama-Scope 第 16→25 層。&quot;,
+        &quot;timing&quot;: &quot;對公開 checkpoint 進行事後階段比較，分別使用未正規化與 normalization-folded 設定。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §4.3、表 2、附錄 M、圖 6（L402–411、L425–435、L2410–2428、L2480–2485）。表 2 的 base→SFT、SFT→DPO、DPO→PPO、DPO→GRPO edge Jaccard 分別為 0.669、0.796、0.958、0.906，PPO↔GRPO 單一參考組為 0.903。normalization-folded 設定下 base→SFT 為 0.697，其餘 post-SFT 增量差異在 0.001 以內。&quot;,
+        &quot;missing&quot;: &quot;各階段只有單一公開 checkpoint，缺同訓練設定重跑的 band。沒有由這些結構讀數決定的介入或輸出控制。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Qwen base 與全部六個 GRPO-family graphs 均保留、但 SFT 的 top-10,000 graph 未保留的邊及其來源 SAE features。&quot;,
+        &quot;output&quot;: &quot;差異邊與 hub 定位，以及移除來源 feature contribution 後的下游 hub activation 和 output-level KL。&quot;,
+        &quot;model&quot;: &quot;Qwen3-1.7B base 與 LoRA-SFT，qwen-scope 第 14→22 層，主要下游 hub 為 feature #30329。&quot;,
+        &quot;timing&quot;: &quot;離線定位後，在 200 個 prompts 的前向計算中進行來源 feature ablation，保留 reconstruction error。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §4.2、附錄 K（L359–368、L2295–2307、L2328–2341）。共 138 條掉出 top-10,000 的邊，占 base edge weight 的 0.78%，其中 86 條通往 #30329，占所掉出邊權重的 63%。移除來源 feature 後，hub 變化是 count-matched random-feature control 的 3.8–15.8 倍，base 增加 4.9%，SFT 增加 5.7%，output-level KL 為 0.010–0.013。random control 未匹配 activation magnitude，倍數僅為上界。&quot;,
+        &quot;missing&quot;: &quot;介入只檢查 co-activation edge 與因果作用的關係。缺少離散輸出翻轉、生成品質、任務改善或其他合格的行為控制。圖邊掉出排名也不能直接解讀為模型權重剪枝。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Base 與 SFT 各自 top-k graph 的差異來源 feature 集合、重新抽取的 prompt，以及匹配集合大小與 firing frequency 的 random control。&quot;,
+        &quot;output&quot;: &quot;第 14 層 SAE contribution 替換後的平均 final-token KL、相對 random control 的倍數，以及跨模型與跨來源集合的 interaction J。&quot;,
+        &quot;model&quot;: &quot;Qwen3-1.7B base 與 LoRA-SFT。表 14 的 A 使用受測 SFT graph 與其自身 adapter，B 使用另一個匹配的 SFT run，C 使用 pilot 中不匹配的組合。&quot;,
+        &quot;timing&quot;: &quot;離線選取差異來源後，在 4,816 個保留的 Pile prompts 上進行前向介入。分別評估 2,000、5,000、10,000 edges。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §4.2、附錄 L、表 14（L414–420、L2342–2357、L2368–2373、L2378–2408）。只有 A 用於正式研究結論。A 的三種 budget 分別選出 55/58、104/97、213/206 個 SFT/base 特有來源。SFT cell 的平均 KL 依序為 0.259、0.549、0.373 nats，為各自 matched random control 的 37、22、12 倍，base cell 比率為 0.3、2.0、7.9 倍。2,000 edges 未通過 base-cell faithfulness gate。5,000 edges 的 J 為 −0.0271，95% CI [−0.0326, −0.0217]，10,000 edges 為 −0.0164，95% CI [−0.0217, −0.0113]，兩者 p 均為 0.0001。10,000 edges 的 SFT cell 中位數比為 3.5 倍。整體結論為 MIXED。描述性設定 B 在前兩個 budget 未通過 gate，10,000 edges 的 J 為 −0.0221。C 在 5,000 edges 的 J 為 −0.0279。&quot;,
+        &quot;missing&quot;: &quot;表 14 的 ∆ 與 J 均來自 KL，random control 也只驗證分布敏感度。缺少讀數驅動介入所造成的實際離散輸出控制或任務改善。依 G10、B01、U06，不能將顯著的 KL 或負向 interaction 當作合格的生成行為結果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;BFCL accuracy reward 與 v0 外部 SAE panel 的 feature activation penalty，權重 λ=0.1。&quot;,
+        &quot;output&quot;: &quot;shaped-reward GRPO checkpoint，以及其 co-activation graph 和外部 reader 所測得的生成文字 feature 變化。&quot;,
+        &quot;model&quot;: &quot;Qwen3-1.7B full-parameter GRPO，從 base 初始化。v0 panel 使用 frozen Pythia-70m 與公開的 pythia-70m-deduped-res-sm SAE，和 Qwen 自身 qwen-scope 的 feature 空間不同。&quot;,
+        &quot;timing&quot;: &quot;訓練時將 penalty 加入 reward，於第 150 步取得 checkpoint。其後以 H1、H2、H3 評測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 附錄 D、G、I、J、N，表 7、11、13、15及圖 8（L936–948、L1765–1776、L2012、L2159、L2290、L2496–2499、L2517–2546、L2699–2704）。表 7 相對於 Qwen base 的 ∆Gini 與 ∆top-1% 均為 0.000，hub Jaccard 為 1.00。表 11 的 archived base→shaped-λ0.1 edge Jaccard 為 0.964，z = +0.8。表 13 的 BFCL training prompts 上 ∆Gini 為 +0.026，hub Jaccard 為 0.829。表 15 比較 SFT 與 shaped-reward GRPO，四個 v0 hub 的平均 activation 變化依序為 −0.0064、−0.0060、−0.0040、−0.0003，未有 feature 完全停止激活。&quot;,
+        &quot;missing&quot;: &quot;依 G05，直接使用現成外部 Pythia reader 的 SAE panel 作為 RL reward 依據，不符合受控模型的同系統讀數條件。文中沒有該 shaped-reward checkpoint 對照 accuracy-only GRPO 的 BFCL 任務成效，也未以其作為主要改善方法進行獨立比較。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Qwen3-1.7B SFT 與 GRPO checkpoints 的生成文字，經外部 Pythia-70m tokenizer 重新編碼，並以預選的 32 個 SAE features 評讀。&quot;,
+        &quot;output&quot;: &quot;H2 的 per-feature mean activation delta、weighted cosine 與 Jaccard，以及 H3 的 entropy delta、Cohen’s d 和二元 collapse 判定。&quot;,
+        &quot;model&quot;: &quot;Qwen3-1.7B 生成文字，frozen Pythia-70m 與其公開 residual SAE 執行外部評測。&quot;,
+        &quot;timing&quot;: &quot;生成完成後進行 cross-tokenizer 分析。H2 使用 16 個 probe prompts，H3 的主要設定使用 24 個 prompts，每個產生 4 個 continuations。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 附錄 D、N，表 15–16及圖 8（L966–978、L999–1006、L2486–2503、L2517–2559、L2574–2592）。H2 的 SFT 對 shaped-λ0.1 GRPO 比較得到 weighted cosine 0.9998、Jaccard 1.0，32 個 features 中相同的 16 個保持 active。H3 的 accuracy-only GRPO 主要結果為 ∆H = −0.004 nats、d = −0.005，另三次 probe-budget 比較的 d 為 +0.26、+0.32、−0.19。shaped-λ0.1 為 ∆H = −0.024、d = −0.29，均未達 |d| = 0.5 的 collapse gate。修正先前 steering 分析的分母後，達標數為 0/19，作者撤回早期 4/4 的主張。&quot;,
+        &quot;missing&quot;: &quot;H2、H3 的外部評測只讀取已生成文字，未據此改變該次生成內容。早期 steering 結果經修正後也未提供合格的任務或生成行為控制證據。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;BFCL 四類共 100 筆 held-out validation items，以及 500 個 BFCL training prompts 上的圖結構量測。&quot;,
+        &quot;output&quot;: &quot;四類 accuracy 的不加權平均、相對 base 的區間估計，以及 on-task internal audit 的 minimum detectable effect 和 positive control。&quot;,
+        &quot;model&quot;: &quot;Qwen3-1.7B base、LoRA-SFT、accuracy-only GRPO，以及結構分析中的其他 GRPO-family checkpoints。&quot;,
+        &quot;timing&quot;: &quot;各 checkpoint 訓練後分別執行行為與內部表徵評測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 圖 3、附錄 E、G、J、表 12–13（L884–892、L1391–1418、L1704–1707、L2227–2261、L2269–2292）。BFCL 四類樣本數為 40/20/20/20。base accuracy 為 0.531，SFT 為 0.6375，受測 GRPO 為 0.8875–0.900。GRPO 相對 base 的保守增益為 +0.356，95% CI [+0.21, +0.50]，SFT 增益為 +0.106，95% CI [−0.03, +0.24]。表 12 的 BFCL edge Jaccard seed null 為 0.7551 ± 0.0403，2σ MDE 為 0.0806。base→SFT 的 edge Jaccard 為 0.712，z = −1.06，未通過 positive control。&quot;,
+        &quot;missing&quot;: &quot;BFCL accuracy 是訓練後的行為檢查，沒有評估附錄 K、L 的 feature 介入或 shaped-λ0.1 GRPO 的獨立成效。on-task internal audit 無法辨識主研究所關注的效應大小，作者明示不據此推論行為與內部變化的關係。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;主要圖結構分析缺少從讀數到改善模型的決策與介入。兩項內部 feature 介入已實作，但只驗證內部 activation 或輸出分布距離，缺少同一介入下的離散預測翻轉率、生成行為控制或任務改善。shaped-λ0.1 GRPO 使用外部現成 reader 的 feature panel，缺合格的同系統讀數，也未呈現該設定相對於 accuracy-only GRPO 的獨立任務成效。BFCL 行為檢查與上述介入不屬同一設定。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;pi&quot;,
+      &quot;U&quot;,
+      &quot;E&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.07&quot;,
+        &quot;relation&quot;: &quot;讀數元件相符&quot;,
+        &quot;reason&quot;: &quot;§3、附錄 K、L 使用 base-trained SAE 從受測模型的 residual stream 取得 sparse features，並依 co-activation graph 的差異選定介入對象。這些 feature 身分及其 activation 符合 sparse dictionary 定義。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;統計元件相符&quot;,
+        &quot;reason&quot;: &quot;附錄 F 的 dense residual distance、linear CKA，以及跨層 activation 統計提供內部表徵比較方法。主要 SAE 圖中的 feature 仍依 read.07 辨識。這些統計用於校準和診斷。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3 依 co-activation weight 取 top-N edges，附錄 K、L 再依各 checkpoint 的圖邊集合與來源 feature 成員關係，挑選要進行診斷介入的 feature。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/ablate&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;附錄 K 從來源層 residual stream 移除所選 SAE feature 的 decoded contribution，保留 reconstruction error，並對照相同數量的隨機 feature。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/clamp / overwrite&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;附錄 L 在第 14 層以重新抽取的 prompt 所對應的 SAE feature contribution 替換原值，直接改變 forward activation。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.08&quot;,
+        &quot;relation&quot;: &quot;僅因果診斷元件相近&quot;,
+        &quot;reason&quot;: &quot;附錄 K、L 量測被選 feature 的介入效應，可供 causal localization 參考。介入後的效應未用於決定進一步的模型改動，不能把這些量測直接視為正式 loop 的控制讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/becomes objective&quot;,
+        &quot;relation&quot;: &quot;操作相符，讀數來源不符&quot;,
+        &quot;reason&quot;: &quot;附錄 D、G、N 說明 shaped-λ0.1 GRPO 將 v0 panel 的 activation penalty 納入訓練 reward，但該 panel 位於現成外部 Pythia-70m reader 的 SAE 空間，依 G05 不構成合格的同系統讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/reward / preference signal&quot;,
+        &quot;relation&quot;: &quot;寫入位置相符&quot;,
+        &quot;reason&quot;: &quot;shaped-λ0.1 GRPO 的直接改動是 accuracy reward 加上 SAE feature shaping penalty。其他 accuracy-only GRPO 設定未使用該 penalty。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;SFT LEAVES A REPRODUCIBLE SIGNATURE IN&quot;
+      },
+      {
+        &quot;line_start&quot;: 51,
+        &quot;line_end&quot;: 51,
+        &quot;quote&quot;: &quot;arXiv:2610.17093v2  [cs.AI]  21 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 113,
+        &quot;line_end&quot;: 113,
+        &quot;quote&quot;: &quot;A rerun-band protocol for model diffing: each base-to-post displacement is scored against&quot;
+      },
+      {
+        &quot;line_start&quot;: 194,
+        &quot;line_end&quot;: 194,
+        &quot;quote&quot;: &quot;a fixed probe set (n=500 Pile prompts&quot;
+      },
+      {
+        &quot;line_start&quot;: 195,
+        &quot;line_end&quot;: 195,
+        &quot;quote&quot;: &quot;SAE encoders trained on M0 only&quot;
+      },
+      {
+        &quot;line_start&quot;: 197,
+        &quot;line_end&quot;: 197,
+        &quot;quote&quot;: &quot;d=32,768, layers 14 → 22&quot;
+      },
+      {
+        &quot;line_start&quot;: 211,
+        &quot;line_end&quot;: 211,
+        &quot;quote&quot;: &quot;displacement is D = 1 − J&quot;
+      },
+      {
+        &quot;line_start&quot;: 220,
+        &quot;line_end&quot;: 220,
+        &quot;quote&quot;: &quot;The m pairs share runs, so zs is a distance scale, not a tail probability.&quot;
+      },
+      {
+        &quot;line_start&quot;: 221,
+        &quot;line_end&quot;: 221,
+        &quot;quote&quot;: &quot;statistic is scored only if σseed exceeds its reporting step δ = 0.0001.&quot;
+      },
+      {
+        &quot;line_start&quot;: 288,
+        &quot;line_end&quot;: 288,
+        &quot;quote&quot;: &quot;Qwen3-1.7B LoRA-SFT, 29 steps 4 0.0344–0.0381 0.0014 0.0571–0.0615 5/5a −19.0 to −15.8&quot;
+      },
+      {
+        &quot;line_start&quot;: 289,
+        &quot;line_end&quot;: 289,
+        &quot;quote&quot;: &quot;Llama-3.1-8B LoRA-SFT 4 0.0222–0.0257 0.0013 0.0442–0.0452 4/4 —b&quot;
+      },
+      {
+        &quot;line_start&quot;: 290,
+        &quot;line_end&quot;: 290,
+        &quot;quote&quot;: &quot;Qwen3-1.7B LoRA-DPO, 12 steps 4 0.0298–0.0325 0.0011 0.0317–0.0336 3/4 −1.86 to −0.06&quot;
+      },
+      {
+        &quot;line_start&quot;: 291,
+        &quot;line_end&quot;: 291,
+        &quot;quote&quot;: &quot;LoRA-DPO, 29 steps 4 0.0303–0.0334 0.0012 0.0317–0.0356 1/4 −2.76 to +0.52&quot;
+      },
+      {
+        &quot;line_start&quot;: 292,
+        &quot;line_end&quot;: 292,
+        &quot;quote&quot;: &quot;LoRA-DPO, 60 steps 4 0.0294–0.0329 0.0012 0.0317–0.0367 3/4 −4.77 to −0.71&quot;
+      },
+      {
+        &quot;line_start&quot;: 293,
+        &quot;line_end&quot;: 293,
+        &quot;quote&quot;: &quot;Qwen3-1.7B GRPO familyc 5 0.0354–0.0394 0.0011 0.0338–0.0386 0/5 −1.0 to +3.2&quot;
+      },
+      {
+        &quot;line_start&quot;: 294,
+        &quot;line_end&quot;: 294,
+        &quot;quote&quot;: &quot;Matched dose, no band: SFT 0.0571–0.0615 vs. DPO 0.0317–0.0356 at 29 steps&quot;
+      },
+      {
+        &quot;line_start&quot;: 939,
+        &quot;line_end&quot;: 939,
+        &quot;quote&quot;: &quot;shaped-λ0.1 GRPO (@ step 150; accuracy reward plus an SAE-feature shaping penalty on&quot;
+      },
+      {
+        &quot;line_start&quot;: 940,
+        &quot;line_end&quot;: 940,
+        &quot;quote&quot;: &quot;the v0 panel, weight λ=0.1)&quot;
+      },
+      {
+        &quot;line_start&quot;: 950,
+        &quot;line_end&quot;: 950,
+        &quot;quote&quot;: &quot;per-state top-2,000 products, then the global top-10,000 edges&quot;
+      },
+      {
+        &quot;line_start&quot;: 994,
+        &quot;line_end&quot;: 994,
+        &quot;quote&quot;: &quot;base→SFT edge Jaccard (z) 0.937 (−15.9) 0.840 (−16.4)&quot;
+      },
+      {
+        &quot;line_start&quot;: 995,
+        &quot;line_end&quot;: 995,
+        &quot;quote&quot;: &quot;base→GRPO edge Jaccard (z) 0.962 (−0.5) 0.880 (−0.0)&quot;
+      },
+      {
+        &quot;line_start&quot;: 1252,
+        &quot;line_end&quot;: 1252,
+        &quot;quote&quot;: &quot;chose step-matching over displacement-matching in advance&quot;
+      },
+      {
+        &quot;line_start&quot;: 1400,
+        &quot;line_end&quot;: 1400,
+        &quot;quote&quot;: &quot;GRPO’s is unambiguous (conservative unpaired ∆ = +0.356, SE 0.072, 95% CI [+0.21, +0.50])&quot;
+      },
+      {
+        &quot;line_start&quot;: 1401,
+        &quot;line_end&quot;: 1401,
+        &quot;quote&quot;: &quot;while SFT’s is not resolved by this harness (∆ = +0.106, SE 0.070, 95% CI [−0.03, +0.24]&quot;
+      },
+      {
+        &quot;line_start&quot;: 1516,
+        &quot;line_end&quot;: 1516,
+        &quot;quote&quot;: &quot;these readings are superseded by Table 1.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1570,
+        &quot;line_end&quot;: 1570,
+        &quot;quote&quot;: &quot;edge Jaccard 20/20 4/4 1/4 0/5&quot;
+      },
+      {
+        &quot;line_start&quot;: 1705,
+        &quot;line_end&quot;: 1705,
+        &quot;quote&quot;: &quot;the “base→GRPO” headline is the accuracy-only&quot;
+      },
+      {
+        &quot;line_start&quot;: 1706,
+        &quot;line_end&quot;: 1706,
+        &quot;quote&quot;: &quot;GRPO baseline at global step 100&quot;
+      },
+      {
+        &quot;line_start&quot;: 1994,
+        &quot;line_end&quot;: 1994,
+        &quot;quote&quot;: &quot;Base (zero RL) 0.427 0.728 2226&quot;
+      },
+      {
+        &quot;line_start&quot;: 1996,
+        &quot;line_end&quot;: 1996,
+        &quot;quote&quot;: &quot;GRPO 0.429 0.730 2225&quot;
+      },
+      {
+        &quot;line_start&quot;: 2012,
+        &quot;line_end&quot;: 2012,
+        &quot;quote&quot;: &quot;shaped-λ0.1 shaped-reward GRPO 0.000 0.000 1.00&quot;
+      },
+      {
+        &quot;line_start&quot;: 2278,
+        &quot;line_end&quot;: 2278,
+        &quot;quote&quot;: &quot;base→SFT (z) 0.712 (−1.06) 0.937 (−15.9)&quot;
+      },
+      {
+        &quot;line_start&quot;: 2298,
+        &quot;line_end&quot;: 2298,
+        &quot;quote&quot;: &quot;GRPO run retain but SFT drops from its top-10k graph (138 edges, 0.78% of base edge weight).&quot;
+      },
+      {
+        &quot;line_start&quot;: 2299,
+        &quot;line_end&quot;: 2299,
+        &quot;quote&quot;: &quot;86 of 138 (63% of dropped weight) are inbound edges to a&quot;
+      },
+      {
+        &quot;line_start&quot;: 2330,
+        &quot;line_end&quot;: 2330,
+        &quot;quote&quot;: &quot;subtracting zf Wdec[f ] from the residual, reconstruction error left intact&quot;
+      },
+      {
+        &quot;line_start&quot;: 2332,
+        &quot;line_end&quot;: 2332,
+        &quot;quote&quot;: &quot;ablation shifts the hub 3.8–15.8× more than a count-matched random-feature control&quot;
+      },
+      {
+        &quot;line_start&quot;: 2335,
+        &quot;line_end&quot;: 2335,
+        &quot;quote&quot;: &quot;not weaker in SFT (hub rise +5.7%) than in base (+4.9%).&quot;
+      },
+      {
+        &quot;line_start&quot;: 2340,
+        &quot;line_end&quot;: 2340,
+        &quot;quote&quot;: &quot;magnitude-matched, so the specificity ratios are upper bounds; output-level KL under ablation is&quot;
+      },
+      {
+        &quot;line_start&quot;: 2341,
+        &quot;line_end&quot;: 2341,
+        &quot;quote&quot;: &quot;small, 0.010–0.013.&quot;
+      },
+      {
+        &quot;line_start&quot;: 2349,
+        &quot;line_end&quot;: 2349,
+        &quot;quote&quot;: &quot;of edges in the SFT (base) top-k graph and not the other, minus sources in both.&quot;
+      },
+      {
+        &quot;line_start&quot;: 2350,
+        &quot;line_end&quot;: 2350,
+        &quot;quote&quot;: &quot;∆(M, S) is the mean final-token KL(pM ∥ pS M ) when, at layer 14, the SAE contri-&quot;
+      },
+      {
+        &quot;line_start&quot;: 2351,
+        &quot;line_end&quot;: 2351,
+        &quot;quote&quot;: &quot;butions zf Wdec[f ] of f ∈ S are replaced by those of a resampled prompt&quot;
+      },
+      {
+        &quot;line_start&quot;: 2352,
+        &quot;line_end&quot;: 2352,
+        &quot;quote&quot;: &quot;The gate asks each own-condition set to beat a size- and firing-frequency-matched ran-&quot;
+      },
+      {
+        &quot;line_start&quot;: 2378,
+        &quot;line_end&quot;: 2378,
+        &quot;quote&quot;: &quot;Table 14: Registered sweep (n = 4,816 held-out prompts; sweep verdict: MIXED).&quot;
+      },
+      {
+        &quot;line_start&quot;: 2384,
+        &quot;line_end&quot;: 2384,
+        &quot;quote&quot;: &quot;A 2,000 55/58 0.259 37× 0.3× — — — F3&quot;
+      },
+      {
+        &quot;line_start&quot;: 2385,
+        &quot;line_end&quot;: 2385,
+        &quot;quote&quot;: &quot;A 5,000 104/97 0.549 22× 2.0× −0.0271 [−0.0326, −0.0217] 0.0001 F5&quot;
+      },
+      {
+        &quot;line_start&quot;: 2386,
+        &quot;line_end&quot;: 2386,
+        &quot;quote&quot;: &quot;A 10,000 213/206 0.373 12× 7.9× −0.0164 [−0.0217, −0.0113] 0.0001 F5&quot;
+      },
+      {
+        &quot;line_start&quot;: 2392,
+        &quot;line_end&quot;: 2392,
+        &quot;quote&quot;: &quot;At 10,000 edges the ratio of medians in the SFT cell is 3.5×&quot;
+      },
+      {
+        &quot;line_start&quot;: 2408,
+        &quot;line_end&quot;: 2408,
+        &quot;quote&quot;: &quot;but does not validate the co-activation object as an executable circuit.&quot;
+      },
+      {
+        &quot;line_start&quot;: 2497,
+        &quot;line_end&quot;: 2497,
+        &quot;quote&quot;: &quot;shaping term) shifts the delta to ∆H = −0.024, d = −0.29 (still sub-gate)&quot;
+      },
+      {
+        &quot;line_start&quot;: 2518,
+        &quot;line_end&quot;: 2518,
+        &quot;quote&quot;: &quot;each checkpoint generates text, and a frozen external reader&quot;
+      },
+      {
+        &quot;line_start&quot;: 2519,
+        &quot;line_end&quot;: 2519,
+        &quot;quote&quot;: &quot;Pythia-70m with the pythia-70m-deduped-res-sm residual SAE, the v0 pilot pair&quot;
+      },
+      {
+        &quot;line_start&quot;: 2526,
+        &quot;line_end&quot;: 2526,
+        &quot;quote&quot;: &quot;#32255, #9666, #8286, #5158) index the reader’s SAE dictionary&quot;
+      },
+      {
+        &quot;line_start&quot;: 2534,
+        &quot;line_end&quot;: 2534,
+        &quot;quote&quot;: &quot;SFT, post = shaped-reward GRPO). On the v0 panel’s top-32 features its per-feature mean-&quot;
+      },
+      {
+        &quot;line_start&quot;: 2535,
+        &quot;line_end&quot;: 2535,
+        &quot;quote&quot;: &quot;activation delta lies in [−0.008, +0.006] (weighted cosine 0.9998, Jaccard 1.0, identical 16/16&quot;
+      },
+      {
+        &quot;line_start&quot;: 2539,
+        &quot;line_end&quot;: 2539,
+        &quot;quote&quot;: &quot;penalizing the panel’s activations; no feature is switched off.&quot;
+      },
+      {
+        &quot;line_start&quot;: 2591,
+        &quot;line_end&quot;: 2591,
+        &quot;quote&quot;: &quot;(not the clamp denominator σf ), clears 0/19.&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首次公開年為 2026，首頁確認所讀版本為 2026 年 10 月 21 日的 arXiv v2，符合年份門檻。未見正式出版資訊。論文主要貢獻是以相同訓練設定的重跑變異校準 model diffing。§4 與附錄 F、I、J、M 的結構讀數用於比較 checkpoint，未驅動模型改善。附錄 K 的 SAE feature ablation 只測下游 hub activation 與輸出 KL。附錄 L 的三種 edge budget 雖依圖差異選取 feature 並實際介入 residual stream，但表 14 僅量測 final-token KL、相對於 random control 的倍數及其交互作用，依 G10、B01、U06 屬純診斷，記 criterion-2。另有 shaped-λ0.1 GRPO 確實將 SAE feature penalty 加入 reward，但受罰的 v0 panel 屬現成外部 Pythia-70m reader，依 G05 屬 criterion-1。該設定也只在附錄呈現生成後的外部 feature 統計，缺少對應的任務改善證據。圖 3 的 BFCL 行為結果來自另一個 accuracy-only GRPO checkpoint。全文沒有符合條件的正式 loop，但提供可重用的讀數、特徵選取、診斷介入及校準方法。文中撤回的是部分早期研究解讀，未見論文撤稿。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.17093v2&quot;,
+    &quot;source_sha256&quot;: &quot;7bbd353e72858beb4c782da3b66621e5f73be8e066e6747c5524b4f30f6b7c7e&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2610.17093v2&quot;,
+    &quot;research_purpose&quot;: &quot;校準 post-training interpretability 的結構差異，區分 SFT、DPO、GRPO 所伴隨的 activation geometry 變化與重跑變異，檢查既有的 feature concentration、narrowing 與 scaling 解讀是否成立，並以因果診斷檢驗結構變化能否支持計算機制改變的主張。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

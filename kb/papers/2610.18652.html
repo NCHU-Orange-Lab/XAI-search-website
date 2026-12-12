@@ -2,8 +2,269 @@
   &quot;id&quot;: &quot;2610.18652&quot;,
   &quot;title&quot;: &quot;AMemOps: Evaluating Memory Updates in Long Audio Streams&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.18652&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.18652&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;AMemOps 長音訊記憶 benchmark、以目標聲源 keys 的 SVD 定位記憶子空間、source-specific state edits，以及配對控制與跨聲源錯誤評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;目標聲源最後一次出現時，各 head 產生的內部 key vectors。&quot;,
+        &quot;output&quot;: &quot;各 head 的前三個 right singular vectors，以及由這些方向構成的 rank-3 投影矩陣。&quot;,
+        &quot;model&quot;: &quot;音訊 recurrent linear attention，包含 GDN2、KDA、GDN 與 no-erase。&quot;,
+        &quot;timing&quot;: &quot;推論期間，在指定目標聲源事件取得 keys，於後續合格查詢前決定介入子空間。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2、圖 1c（L139–149、L241–248）說明逐 head SVD 與子空間選取。§3.4、圖 4b–c（L412–429、L448–450）驗證這些方向對目標聲源記憶具有選擇性。&quot;,
+        &quot;missing&quot;: &quot;讀數已用於實際狀態介入，但未驗證利用這些方向改善最新屬性檢索、修復錯誤記憶或達成雙向控制。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;兩層 recurrent memory 的當下 state，以及由目標聲源 keys 決定的逐 head 投影矩陣。&quot;,
+        &quot;output&quot;: &quot;移除目標子空間投影後的 recurrent state，以及後續目標與其他聲源的分類結果。&quot;,
+        &quot;model&quot;: &quot;GDN2、KDA、GDN、no-erase。音訊模型的兩個 recurrent layers 各有兩個 64 × 64 states。&quot;,
+        &quot;timing&quot;: &quot;推論時進行一次指定的 state edit，評估編輯前已建立且查詢前未重新寫入的聲源關聯。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2、§3、§3.4、圖 4b–c（L241–248、L259–260、L425–429、L448–450）。ESC-50 的 12k checkpoints 使用 26 個 streams，含 52 個目標聲源查詢及 148 個其他聲源查詢，跨三個 seeds 計算 stream-weighted means 與 95% CIs。目標介入比 random edits 造成更大的目標準確率淨損失及較少其他聲源的新錯誤。所附圖文未提供各長條的精確數值。&quot;,
+        &quot;missing&quot;: &quot;作者將此介入定位為 selective access 診斷。量測的離散錯誤限於單向破壞及附帶損害，未展示改善或雙向控制，依 G10、B01 不立正式列。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;目標 key 子空間、三個 random subspaces，以及與目標重疊程度最高的其他聲源 key 子空間。&quot;,
+        &quot;output&quot;: &quot;相同 rank 與匹配 Frobenius norm 的介入對照，分別評估目標準確率淨損失及其他聲源由正確轉為錯誤的比例。&quot;,
+        &quot;model&quot;: &quot;ESC-50 上的 erasing 與 additive recurrent memories。&quot;,
+        &quot;timing&quot;: &quot;在相同合格查詢條件下比較不同 state edits，逐層跨兩個 heads 匹配擾動範數。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 圖 1c、§2、圖 4b–c（L141–149、L246–248、L423–429、L448–450）。rank 均為 3，Frobenius norm 的相對誤差小於 10−6。圖 4c 的分母是所有合格的其他聲源查詢。正文明確報告相對 random edits 的效果方向，未列出相對 other-source keys 的精確差值。&quot;,
+        &quot;missing&quot;: &quot;此對照能驗證讀數定位的選擇性，但缺少以相同讀數驅動正向任務控制的驗證。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;ESC-50 環境音與 NSynth 樂器錄音形成的長音訊 streams，包含獨立控制的 gain、pan、重複事件、干擾聲源與查詢。&quot;,
+        &quot;output&quot;: &quot;最新屬性、未變更屬性及 absent-source rejection 的分類準確率。gain 與 pan 各有四個屬性值及 none。&quot;,
+        &quot;model&quot;: &quot;GDN2、KDA、GDN、no-erase、Mamba-2-style、standard attention 與 matched attention，部分設定比較 RoPE。&quot;,
+        &quot;timing&quot;: &quot;模型訓練後於查詢結束時評測。一般 streams 為 2,048 frames、25 Hz、81.92 秒，主表比較 12k 與 24k checkpoints。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2–3、表 1–2（L62–88、L150–174、L187–211、L250–269）。表 2 使用 48 個 streams、三個 seeds 的 query-weighted accuracy。NSynth 的 24k updated accuracy 為 GDN2 88.8%、GDN 92.8%、no-erase 81.6%、matched + RoPE 73.6%、matched without RoPE 69.5%。ESC-50 的相同指標為 GDN2 67.5%、no-erase 63.2%、matched + RoPE 69.6%。&quot;,
+        &quot;missing&quot;: &quot;benchmark 已提供可重用的任務與基準。各架構的原生 attention、decay、erase 與 write 運算缺少獨立 interpretability readout 所驅動的控制決策。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;NSynth 的原始或固定錄音、訓練曾見與未見的樂器身分，以及保持相同的測試 streams。&quot;,
+        &quot;output&quot;: &quot;錄音變異及訓練熟悉度對最新屬性檢索的影響，以及 GDN2 相對 matched RoPE attention 的準確率差距變化。&quot;,
+        &quot;model&quot;: &quot;NSynth 上的 GDN2、GDN、no-erase、matched attention。訓練熟悉度的交叉比較使用 GDN2 與 matched RoPE attention。&quot;,
+        &quot;timing&quot;: &quot;訓練時控制樂器身分，評測時配對相同測試 streams，另以固定錄音檢驗錄音變異。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2、§3.1–3.2、表 3、圖 2b（L175–179、L222–238、L270–277、L306–336、L343–347、L385–395）。表 3 為每組 192 個 held-out streams、三個 seeds 的 mean per-stream accuracy。Set 1 的原始錄音 updated accuracy 為 GDN2 89.2%、matched + RoPE 77.1%，固定錄音後分別為 98.8%、98.7%。圖 2b 與式（3）顯示訓練熟悉度使兩模型的更新準確率差距增加 13.4 個百分點，95% CI 為 [8.7, 18.0]。固定錄音後差距變化為 6.2 個百分點，95% CI 為 [4.0, 8.4]。&quot;,
+        &quot;missing&quot;: &quot;錄音與訓練身分由實驗設計指定，未由模型內部讀數決定資料選取或寫入。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;固定最新事件、查詢及答案的配對歷史，改變較早事件的屬性、存在與否、延遲及干擾聲源數。&quot;,
+        &quot;output&quot;: &quot;一致重複的效益、衝突歷史的成本、更新與保留準確率，以及失效條件。&quot;,
+        &quot;model&quot;: &quot;NSynth Set 1 的 GDN2、no-erase 與 matched no-RoPE attention，另報 RoPE attention 的長延遲結果。&quot;,
+        &quot;timing&quot;: &quot;使用 24k checkpoints，在 20 秒與 120 秒 retrieval delay、4 或 16 個干擾聲源的配對條件下評測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2、§3.3、圖 3（L180–186、L213–219、L239–240、L350–376、L396–407、L430–434）。每個條件有 192 個配對查詢、三個 seeds。120 秒及 4 個干擾聲源下，matched no-RoPE attention 的一致歷史、無較早目標事件、衝突更新、屬性保留準確率依序為 91.1%、76.4%、55.7%、89.6%，GDN2 依序為 83.0%、69.1%、72.2%、79.0%。相對無較早目標事件，attention 在 4 與 16 個干擾聲源下的衝突成本分別為 20.7 與 21.2 個百分點。GDN2 與 no-erase 的淨損失未達明確差異，95% CIs 包含零。RoPE attention 在 120 秒各操作的準確率均低於 3%。&quot;,
+        &quot;missing&quot;: &quot;歷史條件由外部實驗設計控制。原文未將診斷得到的歷史衝突結果用於調整後續模型決策或記憶寫入。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;具有或不具有 key-directed erasure 的 recurrent memory 架構，以及固定錄音、重複更新、symbolic queries 和模型寬度對照。&quot;,
+        &quot;output&quot;: &quot;erasure 與模型寬度對更新準確率的影響。&quot;,
+        &quot;model&quot;: &quot;GDN2、KDA、GDN、no-erase 與 matched attention。&quot;,
+        &quot;timing&quot;: &quot;訓練及架構設定完成後，比較各模型在相同任務條件下的表現。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2、§3.4、圖 4a（L89–99、L169–174、L267–269、L424–425、L435–447）。固定錄音下 GDN2 的更新準確率高於 no-erase，Set 2 為 11.3 個百分點，95% CI 為 [1.9, 24.8]，Set 3 為 9.5 個百分點，95% CI 為 [0.3, 20.4]。移除 Set 3 含重複評測音符的 streams 後，差距為 9.0 個百分點，95% CI 為 [−0.2, 19.9]。ESC-50 重複更新的差距為 5.5 個百分點，95% CI 為 [3.4, 7.7]。symbolic queries 的逐屬性更新準確率為 GDN2、KDA、GDN 82.7–85.1%，no-erase 58.2%。&quot;,
+        &quot;missing&quot;: &quot;這些結果驗證原生 erasure 架構的效益。作者未以 source-key SVD 診斷結果決定這些架構的 erase 或 write 行為，因此不能將此處的改善歸因於圖 4b–c 的定向介入。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;source-key state edits 已具備內部讀數、子空間選擇、狀態介入及量化對照，但結果限於定向破壞造成的準確率損失與其他聲源附帶錯誤。缺少同一讀數驅動的任務改善、記憶修復或雙向輸出控制。其他主要比較雖有準確率改善，未以該讀數決定模型更新。&quot;,
+    &quot;missing&quot;: [
+      &quot;E&quot;,
+      &quot;scope&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;相符&quot;,
+        &quot;reason&quot;: &quot;§2 對目標聲源最後一次出現時的內部 keys 進行逐 head SVD，以前三個 right singular vectors 定義子空間。這是單一組內部表徵的統計，未使用跨標籤群組對比。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;相符&quot;,
+        &quot;reason&quot;: &quot;§2 依 singular values 的排序保留前三個 right singular vectors，決定受介入的子空間。rank 固定為 3，實際方向由當次目標聲源的 keys 決定。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/projection removal&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§2 將 recurrent state 在目標 key 子空間的投影移除，符合 projection removal 的操作定義。此處僅對照介入操作，實驗用途受 G10 的純診斷界線限制。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/KV cache&quot;,
+        &quot;relation&quot;: &quot;作用位置相近&quot;,
+        &quot;reason&quot;: &quot;被編輯的是 recurrent linear attention 持續保存 key–value 關聯的固定大小 state，後續查詢會讀取該狀態。G12 對 linear attention recurrent state 的量化已有 KV cache 對照，本文執行的是子空間投影移除，未進行量化。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.08&quot;,
+        &quot;relation&quot;: &quot;診斷用途相近&quot;,
+        &quot;reason&quot;: &quot;圖 4b–c 以受控狀態介入檢驗不同子空間對聲源檢索的因果作用。介入後的準確率差異只用於驗證 selective access，未再用來選取元件或決定後續寫入，因此不構成驅動介入的 read.08。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;AMEMOPS: EVALUATING MEMORY UPDATES IN LONG AUDIO STREAMS&quot;
+      },
+      {
+        &quot;line_start&quot;: 100,
+        &quot;line_end&quot;: 100,
+        &quot;quote&quot;: &quot;arXiv:2610.18652v1  [cs.SD]  13 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 53,
+        &quot;line_end&quot;: 53,
+        &quot;quote&quot;: &quot;latest-attribute retrieval, unchanged-attribute retention and absent-&quot;
+      },
+      {
+        &quot;line_start&quot;: 59,
+        &quot;line_end&quot;: 59,
+        &quot;quote&quot;: &quot;conditions, using additive-memory controls and source-specific state&quot;
+      },
+      {
+        &quot;line_start&quot;: 60,
+        &quot;line_end&quot;: 60,
+        &quot;quote&quot;: &quot;edits to examine erasure and selective access.&quot;
+      },
+      {
+        &quot;line_start&quot;: 92,
+        &quot;line_end&quot;: 92,
+        &quot;quote&quot;: &quot;Each head updates St ∈ Rdk ×dv from learned query and key&quot;
+      },
+      {
+        &quot;line_start&quot;: 98,
+        &quot;line_end&quot;: 98,
+        &quot;quote&quot;: &quot;Decay αt scales old contents, bt erases along the current key, and&quot;
+      },
+      {
+        &quot;line_start&quot;: 171,
+        &quot;line_end&quot;: 171,
+        &quot;quote&quot;: &quot;erase sets bt=0 with channel-wise writing and decay [27]. Mamba-&quot;
+      },
+      {
+        &quot;line_start&quot;: 187,
+        &quot;line_end&quot;: 187,
+        &quot;quote&quot;: &quot;Table 2. Query-weighted accuracy (%) on 48 AMemOps streams&quot;
+      },
+      {
+        &quot;line_start&quot;: 203,
+        &quot;line_end&quot;: 203,
+        &quot;quote&quot;: &quot;GDN2 76.2 90.4 85.4 88.8&quot;
+      },
+      {
+        &quot;line_start&quot;: 206,
+        &quot;line_end&quot;: 206,
+        &quot;quote&quot;: &quot;no-erase 67.9 85.9 74.0 81.6&quot;
+      },
+      {
+        &quot;line_start&quot;: 210,
+        &quot;line_end&quot;: 210,
+        &quot;quote&quot;: &quot;matched + RoPE — 87.1 77.4 73.6&quot;
+      },
+      {
+        &quot;line_start&quot;: 228,
+        &quot;line_end&quot;: 228,
+        &quot;quote&quot;: &quot;GDN2 92.2 99.4 89.2 98.8 94.1 99.5&quot;
+      },
+      {
+        &quot;line_start&quot;: 231,
+        &quot;line_end&quot;: 231,
+        &quot;quote&quot;: &quot;matched + RoPE 91.8 99.6 77.1 98.7 94.9 99.7&quot;
+      },
+      {
+        &quot;line_start&quot;: 242,
+        &quot;line_end&quot;: 242,
+        &quot;quote&quot;: &quot;cess (Fig. 1c). Per-head Pk projects onto the top three right singu-&quot;
+      },
+      {
+        &quot;line_start&quot;: 243,
+        &quot;line_end&quot;: 243,
+        &quot;quote&quot;: &quot;lar vectors of target keys at the final occurrence. We apply S ←&quot;
+      },
+      {
+        &quot;line_start&quot;: 244,
+        &quot;line_end&quot;: 244,
+        &quot;quote&quot;: &quot;S − Pk S in both layers.&quot;
+      },
+      {
+        &quot;line_start&quot;: 246,
+        &quot;line_end&quot;: 246,
+        &quot;quote&quot;: &quot;querying. Controls use three random subspaces or the most overlap-&quot;
+      },
+      {
+        &quot;line_start&quot;: 247,
+        &quot;line_end&quot;: 247,
+        &quot;quote&quot;: &quot;ping other-source key subspace. Per-layer rescaling over both heads&quot;
+      },
+      {
+        &quot;line_start&quot;: 248,
+        &quot;line_end&quot;: 248,
+        &quot;quote&quot;: &quot;matches the target edit’s Frobenius norm (relative error &lt; 10−6).&quot;
+      },
+      {
+        &quot;line_start&quot;: 393,
+        &quot;line_end&quot;: 393,
+        &quot;quote&quot;: &quot;I = 13.4 pp [8.7, 18.0] (Fig. 2b): 9.6 pp [3.8, 15.3] for gain and&quot;
+      },
+      {
+        &quot;line_start&quot;: 404,
+        &quot;line_end&quot;: 404,
+        &quot;quote&quot;: &quot;20.7 pp [12.0, 29.0] and 21.2 pp [14.1, 28.5], while consistent his-&quot;
+      },
+      {
+        &quot;line_start&quot;: 425,
+        &quot;line_end&quot;: 425,
+        &quot;quote&quot;: &quot;(NSynth, 24k, 929 queries in 192 streams). (b,c) Rank-3 edits (ESC-&quot;
+      },
+      {
+        &quot;line_start&quot;: 426,
+        &quot;line_end&quot;: 426,
+        &quot;quote&quot;: &quot;50, 12k): 52 target and 148 other-source queries in 26 streams be-&quot;
+      },
+      {
+        &quot;line_start&quot;: 427,
+        &quot;line_end&quot;: 427,
+        &quot;quote&quot;: &quot;fore target reappearance. (b) Net target accuracy loss. (c) Correct-&quot;
+      },
+      {
+        &quot;line_start&quot;: 428,
+        &quot;line_end&quot;: 428,
+        &quot;quote&quot;: &quot;to-wrong transitions divided by all eligible other-source queries.&quot;
+      },
+      {
+        &quot;line_start&quot;: 437,
+        &quot;line_end&quot;: 437,
+        &quot;quote&quot;: &quot;ceeds no-erase on updates by 11.3 pp [1.9, 24.8] on Set 2 and 9.5 pp&quot;
+      },
+      {
+        &quot;line_start&quot;: 448,
+        &quot;line_end&quot;: 448,
+        &quot;quote&quot;: &quot;Selective access. Source-key edits cause larger target losses and&quot;
+      },
+      {
+        &quot;line_start&quot;: 449,
+        &quot;line_end&quot;: 449,
+        &quot;quote&quot;: &quot;fewer other-source errors than random edits in erasing and additive&quot;
+      },
+      {
+        &quot;line_start&quot;: 450,
+        &quot;line_end&quot;: 450,
+        &quot;quote&quot;: &quot;memories (Fig. 4b,c).&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。原文標示 arXiv:2610.18652v1，首次公開日為 2026-10-13，符合年份門檻。所附原文未確認正式出版資訊。§2 的 source-key state edits 從目標聲源的內部 keys 取得 SVD 子空間，據以移除 recurrent state 中的對應成分。§3.4 與圖 4b–c 比較相同 rank、相同擾動範數的 random 與 other-source controls，證實定向移除造成較大的目標聲源準確率損失，並造成較少其他聲源的新錯誤。該實驗旨在診斷 selective access，僅驗證單向破壞及其選擇性，依 G10、B01 記 criterion-2。其餘主要設定為架構、錄音、訓練熟悉度及事件歷史對照，GDN2 的原生更新與 erase gates 未另以合格 interpretability readout 決定介入，依 G06 不構成正式 loop。AMemOps benchmark、內部子空間讀數、定向狀態介入與配對驗證均有可重用價值，因此列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.18652&quot;,
+    &quot;source_sha256&quot;: &quot;d33061f0604e79f1aeb911e7bb841743ac61172bfbf77e03f1933839840eaa6b&quot;,
+    &quot;source_version&quot;: &quot;sha256:d33061f0604e79f1aeb911e7bb841743ac61172bfbf77e03f1933839840eaa6b&quot;,
+    &quot;research_purpose&quot;: &quot;建立長音訊串流的記憶更新 benchmark，評估模型能否辨識再次出現的聲源、取得最新 gain 或 pan、保留未改變的屬性及拒絕未出現的聲源。透過配對實驗區分錄音變異、訓練熟悉度、歷史衝突及記憶 erasure 的作用，並以定向狀態編輯診斷不同聲源記憶的選擇性存取。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

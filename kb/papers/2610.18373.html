@@ -2,8 +2,260 @@
   &quot;id&quot;: &quot;2610.18373&quot;,
   &quot;title&quot;: &quot;DR-VLA: Learning Human-Like Quadruped Navigation from Egocentric Web Videos via Domain-Invariant Scene Representations&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.18373&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.18373&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;DISR 結構化場景表徵與 future-prediction supervision、Mixture-of-Transformers 軌跡生成、線上感知輸入比較、NAVSIM 候選軌跡選擇、EgoLynx 資料集及 QNS 評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;人類與機器人影片的連續 10 個 frames，由凍結的 SAM 3 提供類別 segmentation masks，Depth Anything 3 提供 relative depth。&quot;,
+        &quot;output&quot;: &quot;由 causal spatio-temporal self-attention 編碼的連續 DISR latent，保留場景語義、空間及關係資訊，並供 decoder 重建 segmentation 與 depth。&quot;,
+        &quot;model&quot;: &quot;作者訓練的 DISR autoencoder，搭配兩個現成 vision foundation models。&quot;,
+        &quot;timing&quot;: &quot;先以人類影片與機器人資料訓練 autoencoder，再凍結 encoder 建立各 embodiment 的共同預測目標。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.1、圖 2、§5.3 表 2(b)（L208–232、L288–290、L422–428、L459–462）。EgoLynx-Robot 的 QNS 分別為 segmentation only 0.864、depth only 0.868、移除 relation layers 0.873、完整 DISR 0.884。方法正文 L213–215 明確指定 Si 為 semantic cue、Di 為 spatial cue，圖 2 擷取文字 L264–267 的標示順序與正文不一致，依正文定義記錄。&quot;,
+        &quot;missing&quot;: &quot;外部教師提供 pseudo-label，autoencoder 的重建訓練只建立表徵工具。缺由被控模型內部讀數選擇、修改或 steering 目標的機制。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;多視角影像、導航指令、caption、未來 frames 的凍結 DISR targets，以及機器人示範軌跡。&quot;,
+        &quot;output&quot;: &quot;第一階段最佳化 caption 與 world prediction objective，第二階段加入 action flow-matching objective，產生可預測導航軌跡的 DR-VLA。&quot;,
+        &quot;model&quot;: &quot;以 Qwen3-VL-2B 初始化 understanding expert，另含 world expert 與 action expert 的 Mixture-of-Transformers。&quot;,
+        &quot;timing&quot;: &quot;EgoLynx-Web 預訓練 20k steps，之後以 EgoLynx-Robot 微調 5k steps。DISR encoder 全程凍結。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.2–4.3、§5.1–5.3、表 1–2、附錄 A 表 5–6（L298–365、L381–383、L396–428、L454–465、L838–861）。表 2(a) 的 QNS 為無 world expert 0.841、Cosmos latent 0.845、DINOv3 0.856、V-JEPA 2.1 0.861、Depth + DINO video 0.866、FLARE-style 0.853、DISR 0.884。表 5 的完整模型、dense backbone、detached world loss 分別為 0.884、0.864、0.870。表 6 固定第二階段，無預訓練、僅 captions、僅 DISR、兩者合用分別為 0.823、0.843、0.866、0.884。&quot;,
+        &quot;missing&quot;: &quot;Lworld 以 smooth-L1 與 cosine similarity 回歸固定 latent 目標。依 G05、G06，這些結果驗證預測目標與訓練設計的效益，缺獨立 interpretability readout 及其驅動的訓練介入。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;四個 fisheye camera 視角、自然語言導航指令、ego state，以及 understanding 與 world expert 的 hidden states。&quot;,
+        &quot;output&quot;: &quot;涵蓋 1 秒、間隔 0.1 秒的 10 個 planar body-frame poses。&quot;,
+        &quot;model&quot;: &quot;DR-VLA 四足機器人導航 policy，action expert 透過 shared attention 使用 hu 與 hw。&quot;,
+        &quot;timing&quot;: &quot;推論時 hu、hw 只計算一次，四次 Euler integration steps 重複使用相同狀態。caption 不在推論時解碼。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3、§4.2、§5.2 表 1（L179–186、L309–315、L325–346、L384–409）。EgoLynx-Robot 測試集上，DR-VLA 的 QNS 為 0.884，NaVILA 為 0.843，絕對差 0.041，相對提升約 4.9%。FHE 分別為 0.041 與 0.048，相對下降約 14.6%。附錄 B L871–873 將 heading error 定義為角度差絕對值，角度差限制於 [−π, π)。表 1 僅 DR-VLA 額外使用 EgoLynx-Web 預訓練。圖 3 的 web-only、robot-only 與聯合訓練比較限於四個 replay 場景的定性展示。&quot;,
+        &quot;missing&quot;: &quot;action expert 直接使用原始 hidden states 進行學得的條件生成，未依解碼後的 DISR 或獨立診斷分數改寫動作。Euler integration 未重讀受先前動作影響的 hu 或 hw，亦無環境重觀測證據。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;EgoLynx-Robot 相機影像。OCC+BEV 另使用 Box/Line 標註建立任務專用感知模型，並依設定離線或線上使用 sensor point clouds。&quot;,
+        &quot;output&quot;: &quot;DISR 或 OCC+BEV 作為離線 future-prediction target，或作為線上 policy input，輸出導航軌跡及其 QNS 與端到端 latency。&quot;,
+        &quot;model&quot;: &quot;DR-VLA、DISR 感知前端，以及結合 SparseDriveV2-like 模型、SAM masks 和點雲的 OCC+BEV 感知前端。&quot;,
+        &quot;timing&quot;: &quot;Target 設定於訓練前離線建構目標，推論只用相機。Input 設定於推論時執行線上感知擷取。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5.1、§5.4 表 3（L374–378、L466–497）。DISR Target 的 QNS 為 0.884、latency 為 120 ms，OCC+BEV Target 為 0.885、127 ms。DISR Input 為 0.897、220 ms，OCC+BEV Input 為 0.906、347 ms。latency 包括線上感知與軌跡生成。OCC+BEV Input 額外使用即時點雲，兩個 Input 設定的感測條件不同。&quot;,
+        &quot;missing&quot;: &quot;離線設定屬訓練目標比較。線上設定已驗證加入感知輸入的效果，但原文未提出依感知概念讀數另行觸發、選擇或修正動作的控制流程，也未驗證跨步感測回饋。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;NAVSIM v1 的相機觀測、駕駛指令、ego state 與 action expert 產生的 64 條候選軌跡。&quot;,
+        &quot;output&quot;: &quot;以 PDM sub-scores 監督的 scorer 選出的最終駕駛軌跡。&quot;,
+        &quot;model&quot;: &quot;以 Qwen3-VL-2B 為 backbone 的 DR-VLA 自動駕駛變體，採 proposal–selection planner。&quot;,
+        &quot;timing&quot;: &quot;不使用 EgoLynx-Web 預訓練，獨立以 navtrain 訓練，推論時產生候選並選擇軌跡，在 navtest 評估。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5.1、§5.5 表 4（L132–133、L379–383、L499–519）。完整 DR-VLA 的 PDMS 為 92.1，移除 world expert 為 89.5，兩者 TTC sub-score 分別為 96.9、94.8。相機輸入的 iPad 為 91.7 PDMS，使用相機與 LiDAR 的 DiffusionDriveV2 為 91.2 PDMS。表 4 明示其他研究的結果取自各引用論文。&quot;,
+        &quot;missing&quot;: &quot;scorer 的監督來自候選軌跡的 PDM 任務分數，依 G07 屬 learned controller。原文未提供獨立內部性質讀數參與候選選擇的證據，移除 world expert 的比較亦未單獨驗證 scorer 的讀數來源。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;約 10,000 小時 EgoLynx-Web 第一人稱影片、2,000 段約 17 小時的 EgoLynx-Robot 訓練示範，以及與訓練集無片段重疊的測試資料。&quot;,
+        &quot;output&quot;: &quot;含 instruction、caption、DISR targets 的資料，以及機器人示範動作和用於導航評測的保留測試集。&quot;,
+        &quot;model&quot;: &quot;人類與四足機器人視覺導航資料。Gemini 3.1 Flash-Lite 產生網路影片指令與 caption，機器人 caption 另以事件標註為依據。&quot;,
+        &quot;timing&quot;: &quot;訓練前整理影片與建立監督資料，依兩階段訓練及資料規模消融設定使用。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.3、§5.1、附錄 A 表 6（L347–370、L843–866）。固定 2,000 段機器人資料時，使用 1k、3k、10k 小時網路影片的 QNS 分別為 0.845、0.862、0.884。使用 10k 小時網路影片與 500 段機器人資料的 QNS 為 0.829，高於無網路預訓練且使用 2,000 段機器人資料的 0.823，但 ADE/FDE 為 0.036/0.068，誤差高於後者的 0.034/0.062。表格未明列位移誤差單位。&quot;,
+        &quot;missing&quot;: &quot;資料規模為預先指定的實驗條件。原文未交代以被控模型內部讀數挑選影片或決定資料組成，外部模型產生的標註依 G05 不構成合格讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;預測軌跡、參考軌跡、場景中的標註對象、可行走區域與導航指令。&quot;,
+        &quot;output&quot;: &quot;open-loop 的 ADE、FDE、AHE、FHE，以及由 NC、WAC、TTC、CL、EP、IC 六項 sub-scores 組成的 QNS。&quot;,
+        &quot;model&quot;: &quot;EgoLynx-Robot 的四足機器人導航評測，涵蓋 DR-VLA 與八個 VLN、VLA 基線。&quot;,
+        &quot;timing&quot;: &quot;模型完成軌跡預測後，以固定觀測及 non-reactive replay 離線計分。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5.1–5.2、表 1、§6、附錄 B 式（8）（L368–373、L392–409、L531–535、L870–894）。DR-VLA 的 NC、WAC、TTC、CL、EP、IC 分別為 0.982、0.979、0.928、0.842、0.945、0.921。NaVILA 分別為 0.968、0.975、0.912、0.838、0.941、0.893。StreamVLN 的 CL 為 0.843，略高於 DR-VLA。附錄 B 明示 replay 不會對預測動作產生反應。&quot;,
+        &quot;missing&quot;: &quot;QNS 用於事後評測，未回寫四足機器人 policy 或決定下一步控制。作者明列大規模 closed-loop deployment 為未來研究，不能由 pseudo-closed-loop 指標推定 L2。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;標準設定缺少獨立於一般表徵回歸及端到端 policy 計算的合格 interpretability readout。線上感知變體未交代由可識別內部概念或診斷統計決定介入的機制。NAVSIM scorer 的監督來自任務指標。四足機器人評測亦未驗證動作改變環境後重新感測並據以調整後續動作的閉環。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;pi&quot;,
+      &quot;U&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.13&quot;,
+        &quot;relation&quot;: &quot;概念來源相近，未符合正式定義&quot;,
+        &quot;reason&quot;: &quot;§4.1 的 DISR 編碼 semantic、spatial 與 relational 結構，但其連續 latent 由外部教師產生的 segmentation 和 depth 經 autoencoder 壓縮而成。標準設定的 action expert 使用 world hidden states，未直接依可辨識的架構概念值執行控制。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;數值運算相近，未符合正式定義&quot;,
+        &quot;reason&quot;: &quot;§4.2 式（6）計算預測與目標 latent 的 smooth-L1 distance 和 cosine similarity，作為一般 future-prediction regression loss。依 G06，未經讀數選擇或 steering 的特徵對齊不構成獨立讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/loss term&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;§4.2–4.3 的 Lworld 直接納入兩階段訓練 objective，附錄 A 表 5 另比較阻斷 world loss 對 understanding expert 的梯度。此位置可對照訓練損失項，但缺合格讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/input / context&quot;,
+        &quot;relation&quot;: &quot;用途相近&quot;,
+        &quot;reason&quot;: &quot;§5.4 表 3 明確比較 DISR 與 OCC+BEV 作為線上 policy input 的效果。原文未交代由內部診斷訊號決定是否加入或調整輸入的介入流程。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§5.5 的 scorer 從 64 條候選軌跡選出最終軌跡，具候選選擇功能。其監督為 PDM 任務分數，缺獨立的合格 interpretability readout。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/select candidate&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;NAVSIM 設定實際選出交付的預測軌跡，表 4 報告 PDMS。操作可對照 mech.06 的候選輸出選擇。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;DR-VLA: Learning Human-Like Quadruped&quot;
+      },
+      {
+        &quot;line_start&quot;: 49,
+        &quot;line_end&quot;: 49,
+        &quot;quote&quot;: &quot;arXiv:2610.18373v1  [cs.RO]  13 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 213,
+        &quot;line_end&quot;: 213,
+        &quot;quote&quot;: &quot;The semantic cue Si is produced by the concept segmentation model SAM 3&quot;
+      },
+      {
+        &quot;line_start&quot;: 215,
+        &quot;line_end&quot;: 215,
+        &quot;quote&quot;: &quot;spatial cue Di is the relative depth estimated by the relative-depth model of Depth Anything 3&quot;
+      },
+      {
+        &quot;line_start&quot;: 229,
+        &quot;line_end&quot;: 229,
+        &quot;quote&quot;: &quot;We train Eϕ on a mixture of human videos and robot data, then freeze it&quot;
+      },
+      {
+        &quot;line_start&quot;: 231,
+        &quot;line_end&quot;: 231,
+        &quot;quote&quot;: &quot;as the training target of the world expert (Sec. 4.2), so neither the teachers nor the DISR encoder is needed at inference.&quot;
+      },
+      {
+        &quot;line_start&quot;: 310,
+        &quot;line_end&quot;: 310,
+        &quot;quote&quot;: &quot;It serves only as auxiliary supervision and is not decoded at inference.&quot;
+      },
+      {
+        &quot;line_start&quot;: 324,
+        &quot;line_end&quot;: 324,
+        &quot;quote&quot;: &quot;where dSL1 denotes the smooth-L1 distance and cos the mean token-wise cosine similarity.&quot;
+      },
+      {
+        &quot;line_start&quot;: 340,
+        &quot;line_end&quot;: 340,
+        &quot;quote&quot;: &quot;The action expert attends to hu and hw through shared attention.&quot;
+      },
+      {
+        &quot;line_start&quot;: 345,
+        &quot;line_end&quot;: 345,
+        &quot;quote&quot;: &quot;hu and hw are computed once at inference and&quot;
+      },
+      {
+        &quot;line_start&quot;: 346,
+        &quot;line_end&quot;: 346,
+        &quot;quote&quot;: &quot;reused across integration steps.&quot;
+      },
+      {
+        &quot;line_start&quot;: 399,
+        &quot;line_end&quot;: 399,
+        &quot;quote&quot;: &quot;NaVILA (Cheng et al., 2025) 0.030 0.059 0.028 0.048 0.968 0.975 0.912 0.838 0.941 0.893 0.843&quot;
+      },
+      {
+        &quot;line_start&quot;: 408,
+        &quot;line_end&quot;: 408,
+        &quot;quote&quot;: &quot;DR-VLA w/o EgoLynx-Web 0.034 0.062 0.030 0.052 0.960 0.970 0.905 0.832 0.924 0.878 0.823&quot;
+      },
+      {
+        &quot;line_start&quot;: 409,
+        &quot;line_end&quot;: 409,
+        &quot;quote&quot;: &quot;DR-VLA 0.027 0.052 0.024 0.041 0.982 0.979 0.928 0.842 0.945 0.921 0.884&quot;
+      },
+      {
+        &quot;line_start&quot;: 419,
+        &quot;line_end&quot;: 419,
+        &quot;quote&quot;: &quot;Depth + DINO video 0.029 0.055 0.975 0.919 0.908 0.866&quot;
+      },
+      {
+        &quot;line_start&quot;: 421,
+        &quot;line_end&quot;: 421,
+        &quot;quote&quot;: &quot;DISR (ours) 0.027 0.052 0.982 0.928 0.921 0.884&quot;
+      },
+      {
+        &quot;line_start&quot;: 494,
+        &quot;line_end&quot;: 494,
+        &quot;quote&quot;: &quot;DISR Target Camera No None 0.884 120&quot;
+      },
+      {
+        &quot;line_start&quot;: 495,
+        &quot;line_end&quot;: 495,
+        &quot;quote&quot;: &quot;OCC+BEV Target Camera Yes None 0.885 127&quot;
+      },
+      {
+        &quot;line_start&quot;: 496,
+        &quot;line_end&quot;: 496,
+        &quot;quote&quot;: &quot;DISR Input Camera No DISR extraction 0.897 220&quot;
+      },
+      {
+        &quot;line_start&quot;: 497,
+        &quot;line_end&quot;: 497,
+        &quot;quote&quot;: &quot;OCC+BEV Input Camera + PC Yes OCC+BEV 0.906 347&quot;
+      },
+      {
+        &quot;line_start&quot;: 511,
+        &quot;line_end&quot;: 511,
+        &quot;quote&quot;: &quot;DR-VLA w/o world expert C Qwen3-VL-2B 98.4 96.9 94.8 100 85.6 89.5&quot;
+      },
+      {
+        &quot;line_start&quot;: 512,
+        &quot;line_end&quot;: 512,
+        &quot;quote&quot;: &quot;DR-VLA (DISR target) C Qwen3-VL-2B 99.0 98.0 96.9 100 87.8 92.1&quot;
+      },
+      {
+        &quot;line_start&quot;: 514,
+        &quot;line_end&quot;: 514,
+        &quot;quote&quot;: &quot;the action expert decodes 64 candidate trajectories from learnable action&quot;
+      },
+      {
+        &quot;line_start&quot;: 515,
+        &quot;line_end&quot;: 515,
+        &quot;quote&quot;: &quot;queries, and a scorer supervised by the PDM sub-scores selects the final trajectory.&quot;
+      },
+      {
+        &quot;line_start&quot;: 532,
+        &quot;line_end&quot;: 532,
+        &quot;quote&quot;: &quot;DISR is supervised by pseudo-labels from off-the-shelf vision&quot;
+      },
+      {
+        &quot;line_start&quot;: 535,
+        &quot;line_end&quot;: 535,
+        &quot;quote&quot;: &quot;leaving large-scale closed-loop deployment to future study.&quot;
+      },
+      {
+        &quot;line_start&quot;: 879,
+        &quot;line_end&quot;: 879,
+        &quot;quote&quot;: &quot;The replay is non-reactive.&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。arXiv:2610.18373v1 首次公開於 2026-10-13，符合年份門檻，所附原文未確認正式出版資訊。標準 DR-VLA 以外部現成 SAM 3、Depth Anything 3 產生結構訊號，再經作者訓練的 autoencoder 建立 DISR 預測目標。依 G05、G06，外部 pseudo-label 與未經讀數篩選或 steering 的表徵回歸不構成合格讀數。推論時 action expert 透過 shared attention 直接使用其他 expert 的 hidden states，未依解碼出的 DISR 另作介入決策。§5.4 的 DISR Input 與 OCC+BEV Input 雖有正文量化比較，但均作為 policy 的感知輸入，未建立獨立讀數驅動的介入。§5.5 的 NAVSIM 設定以 PDM sub-scores 監督 scorer 選擇軌跡，屬任務評分驅動的 learned controller，依 G07 亦不成立。附錄 B 明示 replay 為 non-reactive，無 G03 所要求的跨控制步重觀測。全篇無合格 loop，保留場景表徵、軌跡選擇、資料集與評測元件。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.18373v1&quot;,
+    &quot;source_sha256&quot;: &quot;ac82cd27734a40ffc090d2c35e5105c54d78964541b7665f286bb8b1c13a6306&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2610.18373v1&quot;,
+    &quot;research_purpose&quot;: &quot;研究如何從大規模第一人稱人類網路影片學習可跨 embodiment 遷移的場景結構與動態知識，改善四足機器人的戶外導航、指令遵循及行人互動表現，並檢驗同一架構在自動駕駛任務上的適用性。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>
