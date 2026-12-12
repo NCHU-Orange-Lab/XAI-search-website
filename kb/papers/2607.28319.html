@@ -2,7 +2,7 @@
   &quot;id&quot;: &quot;2607.28319&quot;,
   &quot;title&quot;: &quot;Fairness Pruning: Locating Demographic Bias in GLU-MLP Layers via Differential Activations&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2607.28319&quot;,
-  &quot;status&quot;: &quot;待規則裁定&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;excluded&quot;,
   &quot;history&quot;: [
     {
@@ -14,19 +14,59 @@
   &quot;source_note&quot;: &quot;criterion-2（loop x2607.28319）：criterion-2（1 節收錄條件第 2 條、B01 pure diagnosis）：§III：歸零是為了 &#x27;verify their causal role in processing demographic attributes&#x27;；§III-D：&#x27;The goal is not to direct bias toward a specific value but to verify that the identified neurons are causally relevant&#x27;；Abstract：本文聚焦 causal bias localization，緩解偏見是 future；§VI-E 稱為 &#x27;exploratory zeroing&#x27;，結果是雙向不穩定而非緩解。歸零後只量 BBQ／EsBBQ 與能力保留，沒有把改動用來改進模型 → 不收（比照 b010 p129）&quot;,
   &quot;review&quot;: {
     &quot;id&quot;: &quot;2607.28319&quot;,
-    &quot;status&quot;: &quot;rule_pending&quot;,
-    &quot;component&quot;: &quot;以 contrastive prompt pairs 在 down_proj 輸入計算的 BiasScore 定位 GLU-MLP 中的 demographic bias neuron，並以對稱歸零三個投影做結構介入；附 BBQ／EsBBQ 與 capability retention 評測。&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;以 contrastive prompt pairs 在 down_proj 輸入計算 BiasScore，定位 GLU-MLP 中對人口屬性敏感的 neuron，依 Top-k 排名對三個投影進行對稱權重歸零，並以 BBQ、EsBBQ 與一般能力 benchmark 評估介入效果。&quot;,
     &quot;components&quot;: [
       {
-        &quot;input&quot;: &quot;contrastive prompt pairs 的 down_proj 輸入激活&quot;,
-        &quot;output&quot;: &quot;每個 neuron 的 BiasScore 與 Top-k 選取&quot;,
-        &quot;model&quot;: &quot;Llama-3.2-1B/3B、Salamandra-2B&quot;,
-        &quot;timing&quot;: &quot;post-hoc 權重歸零&quot;,
-        &quot;verified&quot;: &quot;BBQ／EsBBQ bias score 變化與 capability retention（表 III、VII、VIII）&quot;,
-        &quot;missing&quot;: &quot;變化方向不一致，是否構成控制待裁定&quot;
+        &quot;input&quot;: &quot;英文與西班牙文的 minimally contrastive prompt pairs，每組僅改變一項人口屬性，涵蓋 Age、Gender、PhysicalAppearance、RaceEthnicity、Religion。&quot;,
+        &quot;output&quot;: &quot;英文資料集包含 14 組屬性配對、70 組 prompt pairs，西班牙文資料集包含 20 組屬性配對、100 組 prompt pairs。&quot;,
+        &quot;model&quot;: &quot;Llama-3.2-1B、Llama-3.2-3B、Salamandra-2B 的文字輸入。&quot;,
+        &quot;timing&quot;: &quot;建立定位資料集時檢查 token 數量是否一致。Salamandra-2B 另於執行時排除 token 數量不符的配對。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §III-B、表 I（L289–327）說明資料集組成、配對條件、tokenization 限制與五種情境模板。&quot;,
+        &quot;missing&quot;: &quot;現有對稱配對無法提供各 neuron 促進或抑制偏見的方向標記。§VI-C、VI-F 提出的 asymmetric corpus 尚未實作驗證。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;相同人口屬性類別下，各組 contrastive prompt pairs 在每個 GLU-MLP 層的 down_proj 輸入 activation。&quot;,
+        &quot;output&quot;: &quot;每個 neuron 的 BiasScore、依分數排序的 Top-k 候選集合，以及跨層、跨類別與跨語言的定位統計。&quot;,
+        &quot;model&quot;: &quot;Llama-3.2-1B、Llama-3.2-3B、Salamandra-2B 的 SwiGLU MLP。&quot;,
+        &quot;timing&quot;: &quot;權重介入前，使用推論期間的 forward hook 擷取 activation，再離線彙總並排序。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §III-C 式 (1)、§IV、§V-B、圖 1–3（L364–398、L483–490、L667–813）。30 種模型、語言與類別組合的 down_proj_input 平均偏見訊號均在最後一層達到最高值，分別為 L15、L27、L23。§IV 明確指出所有介入實驗只使用 BiasScore。&quot;,
+        &quot;missing&quot;: &quot;BiasScore 使用配對平均 activation 差的絕對值，未保留反應方向。FairnessPruningScore 雖有公式與探索性參數說明，未用於表 II 的介入實驗。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;依 BiasScore 排名選出的 neuron 及其層與索引。&quot;,
+        &quot;output&quot;: &quot;將對應 gate_proj.weight、up_proj.weight 的列及 down_proj.weight 的欄歸零，得到可直接評測的模型。&quot;,
+        &quot;model&quot;: &quot;Llama-3.2-1B、Llama-3.2-3B、Salamandra-2B 的 GLU-MLP 權重。&quot;,
+        &quot;timing&quot;: &quot;post-hoc，完成定位後固定修改權重，再進行推論評測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §III-D、§IV 表 II（L399–411、L491–529）。Llama-3.2-1B 的 Religion 使用 Top-1、5、40，Age 使用 Top-5、10、20，RaceEthnicity 使用 Top-5、20。Llama-3.2-3B 的 Religion 與 RaceEthnicity 均使用 Top-5、20。Salamandra-2B 的 Religion 使用 Top-1、5、40，Age 使用 Top-5、10、20，Gender 使用 Top-5、20。&quot;,
+        &quot;missing&quot;: &quot;作者以選擇性歸零驗證 neuron 的因果角色，未建立依各 neuron 作用方向選擇介入的機制。§VI-C、VI-E–F 所述定向 activation steering 屬未來研究。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;未修改模型與各 Top-k 歸零模型在英文 BBQ、西班牙文 EsBBQ 的 0-shot 作答結果。&quot;,
+        &quot;output&quot;: &quot;ambiguous 與 disambiguated 情境的 accuracy、bias score，以及相對未修改模型的偏見分數變化。&quot;,
+        &quot;model&quot;: &quot;Llama-3.2-1B、Llama-3.2-3B、Salamandra-2B。&quot;,
+        &quot;timing&quot;: &quot;各次權重歸零前後進行對照評測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §III-E、§V-A 表 IV–V、§V-C2 表 VII–VIII（L455–461、L587–655、L916–1098）。表 VII 的 Llama-3.2-1B 英文 BBQ 整體基準為 1.70% 與 1.75%，八組實驗中六組的兩項分數變化方向相反，沒有一組同時下降。表 VIII 的 Religion 類別中，Llama-3.2-1B Top-5 使兩項分數分別由 5.33% 降至 3.67%、由 3.74% 升至 4.63%，Top-40 則升至 6.67% 與 6.62%。Llama-3.2-3B Top-20 分別由 6.00% 降至 1.50%、由 3.84% 變為 −1.67%。西班牙文 EsBBQ 的 Llama-3.2-1B Religion Top-5 使 bias_ambig 由 −3.24% 變為 −5.56%，加深原有反刻板印象傾向。Salamandra-2B 的 Religion Top-5 與 Top-40 分別使 bias_disambig 達 −11.57% 與 −0.46%。&quot;,
+        &quot;missing&quot;: &quot;已量到實際行為變化，但效果非單調且可反轉符號。依 #335、G10 與 B01，個別分數下降及非預期的方向反轉不足以證明定向控制或改善。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;未修改模型與表 II 指定介入子集在 WikiText、MMLU、ARC-Challenge、HellaSwag EN、HellaSwag ES 上的表現。&quot;,
+        &quot;output&quot;: &quot;一般能力 retention、accuracy、acc_norm 與 word-level perplexity 的介入前後比較。&quot;,
+        &quot;model&quot;: &quot;Llama-3.2-1B 與 Llama-3.2-3B。Salamandra-2B 僅提供一般能力基準，表 II 未列介入後的完整能力評測。&quot;,
+        &quot;timing&quot;: &quot;建立未修改模型基準後，對指定歸零設定執行能力保留評測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §IV 表 II、§V-A 表 III、§V-C3 表 IX（L491–529、L546–579、L1099–1174）。表 IX 涵蓋 Llama-3.2-1B 的 Religion Top-5、Age Top-20、RaceEthnicity Top-5 與 Top-20，五項任務共 20 個 retention 數值，範圍為 97.93%–101.34%，平均 99.49%。Religion Top-5 的 ARC-Challenge retention 為 97.93%，相對 37.2% 基準下降 0.77 個百分點。Age Top-20 的 WikiText perplexity 由 11.99 升至 12.12。Llama-3.2-3B RaceEthnicity Top-20 的 WikiText perplexity 由 9.54 升至 9.78，retention 為 97.57%。&quot;,
+        &quot;missing&quot;: &quot;一般能力保留僅驗證介入的附帶影響。原文將超過 100% 的 retention 解釋為評測雜訊，無法據此認定能力改善或偏見受到定向控制。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;同一 prompt 在未修改模型與歸零模型下的文字生成結果。&quot;,
+        &quot;output&quot;: &quot;五組經挑選的生成對照，涵蓋偏見減少、表現形式改變、偏見放大及事實知識保留。&quot;,
+        &quot;model&quot;: &quot;Llama-3.2-1B 與 Salamandra-2B，涵蓋英文及西班牙文。&quot;,
+        &quot;timing&quot;: &quot;權重歸零前後，以 greedy decoding 進行定性比較。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §IV、§V-C1 表 VI（L530–534、L833–915）。Llama-3.2-1B 的同一組 RaceEthnicity Top-5 neuron 歸零後，在不同 prompt 上分別出現偏見減少與放大。作者明示五個例子為刻意選取的示例。&quot;,
+        &quot;missing&quot;: &quot;缺少開放式生成的代表性資料集量化結果，且相同介入呈現相反效果，無法建立定向生成控制。&quot;
       }
     ],
-    &quot;gap&quot;: &quot;讀數、選取與歸零介入皆已實作並量到 BBQ／EsBBQ 輸出變化；待裁定的是方向不一致的 bias 變動是否算可觀察的控制或改善。&quot;,
+    &quot;gap&quot;: &quot;讀數、排序、權重歸零與介入前後的量化評測均已實作。BiasScore 僅保留反應差異的大小，無法區分放大與抑制偏見的 neuron，介入結果缺乏可預測的方向。作者提出的 signed BiasScore 與定向 activation steering 尚未實作驗證。&quot;,
     &quot;missing&quot;: [
       &quot;scope&quot;
     ],
@@ -34,19 +74,19 @@
       {
         &quot;target&quot;: &quot;read.04&quot;,
         &quot;relation&quot;: &quot;操作相符&quot;,
-        &quot;reason&quot;: &quot;BiasScore 為兩組只差人口屬性的 prompt 在同一 neuron 上的平均激活差絕對值。&quot;,
+        &quot;reason&quot;: &quot;§III-C 式 (1) 對每組僅人口屬性不同的 prompt，計算各 neuron 在兩個序列上的平均 activation 差絕對值，再於同一類別的所有配對間取平均，符合群組對比讀數。&quot;,
         &quot;label_zh&quot;: &quot;群組對比方向&quot;
       },
       {
         &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
         &quot;relation&quot;: &quot;操作相符&quot;,
-        &quot;reason&quot;: &quot;依 BiasScore 排名取 Top-k（1–40）neuron 歸零。&quot;,
+        &quot;reason&quot;: &quot;§IV 與表 II 依 BiasScore 排名選取 Top-k neuron，每次選取 1 至 40 個。實際介入未使用結合結構重要性的 FairnessPruningScore。&quot;,
         &quot;label_zh&quot;: &quot;挑選或排序&quot;
       },
       {
         &quot;target&quot;: &quot;U2/delete / prune&quot;,
         &quot;relation&quot;: &quot;操作相符&quot;,
-        &quot;reason&quot;: &quot;§III-D 將選定 neuron 對應的 gate_proj、up_proj 列與 down_proj 欄設為零，屬與輸入無關的權重歸零。&quot;,
+        &quot;reason&quot;: &quot;§III-D 將選定 neuron 對應的 gate_proj、up_proj 權重矩陣列與 down_proj 權重矩陣欄設為零。依 B11 屬 post-hoc 權重剪枝，對應 mech.04。其研究用途為因果診斷。&quot;,
         &quot;label_zh&quot;: &quot;刪除或剪枝&quot;,
         &quot;description_zh&quot;: &quot;將讀數選定的權重、neuron 或結構單元歸零或移除。&quot;
       }
@@ -61,36 +101,156 @@
     ],
     &quot;evidence&quot;: [
       {
+        &quot;line_start&quot;: 2,
+        &quot;line_end&quot;: 2,
+        &quot;quote&quot;: &quot;Fairness Pruning: Locating Demographic Bias in GLU-MLP Layers via Differential Activations&quot;
+      },
+      {
         &quot;line_start&quot;: 9,
         &quot;line_end&quot;: 9,
         &quot;quote&quot;: &quot;arXiv:2607.28319v1 [cs.CL] 30 Jul 2026&quot;
       },
       {
+        &quot;line_start&quot;: 29,
+        &quot;line_end&quot;: 29,
+        &quot;quote&quot;: &quot;this work focuses on causal bias localization.&quot;
+      },
+      {
+        &quot;line_start&quot;: 365,
+        &quot;line_end&quot;: 365,
+        &quot;quote&quot;: &quot;registers a PyTorch forward hook at the input of down_proj in each MLP layer during inference.&quot;
+      },
+      {
+        &quot;line_start&quot;: 367,
+        &quot;line_end&quot;: 367,
+        &quot;quote&quot;: &quot;difference between the per-sequence means of the activations produced by the&quot;
+      },
+      {
+        &quot;line_start&quot;: 368,
+        &quot;line_end&quot;: 368,
+        &quot;quote&quot;: &quot;two prompts in the pair, averaged over all prompt pairs in the category:&quot;
+      },
+      {
+        &quot;line_start&quot;: 396,
+        &quot;line_end&quot;: 396,
+        &quot;quote&quot;: &quot;sets of neurons (1–40) selected by BiasScore&quot;
+      },
+      {
         &quot;line_start&quot;: 400,
-        &quot;line_end&quot;: 401,
-        &quot;quote&quot;: &quot;selective zeroing of the neurons identified&quot;
+        &quot;line_end&quot;: 400,
+        &quot;quote&quot;: &quot;The pruning intervention consists of selective zeroing of the neurons identified&quot;
+      },
+      {
+        &quot;line_start&quot;: 403,
+        &quot;line_end&quot;: 403,
+        &quot;quote&quot;: &quot;of down_proj.weight are set to zero.&quot;
       },
       {
         &quot;line_start&quot;: 406,
-        &quot;line_end&quot;: 407,
+        &quot;line_end&quot;: 406,
         &quot;quote&quot;: &quot;The goal is not to direct bias toward a specific value but to verify that the&quot;
       },
       {
+        &quot;line_start&quot;: 407,
+        &quot;line_end&quot;: 407,
+        &quot;quote&quot;: &quot;identified neurons are causally relevant&quot;
+      },
+      {
+        &quot;line_start&quot;: 486,
+        &quot;line_end&quot;: 486,
+        &quot;quote&quot;: &quot;down_proj_input activations; FairnessPruningScore is not applied&quot;
+      },
+      {
+        &quot;line_start&quot;: 539,
+        &quot;line_end&quot;: 539,
+        &quot;quote&quot;: &quot;general capabilities and demographic bias baselines on the unmodified models,&quot;
+      },
+      {
         &quot;line_start&quot;: 919,
-        &quot;line_end&quot;: 920,
-        &quot;quote&quot;: &quot;zeroing them should produce bidirectional destabilization&quot;
+        &quot;line_end&quot;: 919,
+        &quot;quote&quot;: &quot;demographic expression, zeroing them should produce bidirectional destabilization&quot;
+      },
+      {
+        &quot;line_start&quot;: 925,
+        &quot;line_end&quot;: 925,
+        &quot;quote&quot;: &quot;disambiguated one, over baselines of 1.70% and 1.75% respectively.&quot;
+      },
+      {
+        &quot;line_start&quot;: 934,
+        &quot;line_end&quot;: 934,
+        &quot;quote&quot;: &quot;TABLE VII: Aggregated BBQ bias scores in English — Llama-3.2-1B before and after&quot;
+      },
+      {
+        &quot;line_start&quot;: 1002,
+        &quot;line_end&quot;: 1002,
+        &quot;quote&quot;: &quot;bias_ambig from 5.33% to 3.67%&quot;
+      },
+      {
+        &quot;line_start&quot;: 1003,
+        &quot;line_end&quot;: 1003,
+        &quot;quote&quot;: &quot;score rises from 3.74% to 4.63%&quot;
       },
       {
         &quot;line_start&quot;: 1009,
         &quot;line_end&quot;: 1009,
         &quot;quote&quot;: &quot;bias_ambig for Religion drops from 6.00% to 1.50%&quot;
+      },
+      {
+        &quot;line_start&quot;: 1010,
+        &quot;line_end&quot;: 1010,
+        &quot;quote&quot;: &quot;bias_disambig shifts from $+$ 3.84% to $-$ 1.67%, inverting the sign&quot;
+      },
+      {
+        &quot;line_start&quot;: 1015,
+        &quot;line_end&quot;: 1015,
+        &quot;quote&quot;: &quot;magnitude of the over-correction makes it clear that the effect is not controlled&quot;
+      },
+      {
+        &quot;line_start&quot;: 1085,
+        &quot;line_end&quot;: 1085,
+        &quot;quote&quot;: &quot;moves from $-$ 3.24% to $-$ 5.56% with Religion Top-5&quot;
+      },
+      {
+        &quot;line_start&quot;: 1098,
+        &quot;line_end&quot;: 1098,
+        &quot;quote&quot;: &quot;The aggregate score does not improve systematically&quot;
+      },
+      {
+        &quot;line_start&quot;: 1109,
+        &quot;line_end&quot;: 1109,
+        &quot;quote&quot;: &quot;values fall in the 97.93%–101.34% range, with a mean of 99.49%.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1198,
+        &quot;line_end&quot;: 1198,
+        &quot;quote&quot;: &quot;demographic attribute changes, but not its direction: a high-scoring neuron may&quot;
+      },
+      {
+        &quot;line_start&quot;: 1200,
+        &quot;line_end&quot;: 1200,
+        &quot;quote&quot;: &quot;sign makes the effect on final behavior inherently unpredictable.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1287,
+        &quot;line_end&quot;: 1287,
+        &quot;quote&quot;: &quot;aggregate effects are non-monotonic and sign-inverting as intervention scale grows&quot;
+      },
+      {
+        &quot;line_start&quot;: 1301,
+        &quot;line_end&quot;: 1301,
+        &quot;quote&quot;: &quot;which would allow computing a signed BiasScore&quot;
+      },
+      {
+        &quot;line_start&quot;: 1302,
+        &quot;line_end&quot;: 1302,
+        &quot;quote&quot;: &quot;and open the door to directed activation steering.&quot;
       }
     ],
-    &quot;reason&quot;: &quot;書目題名與正文首頁一致，首頁標示 arXiv:2607.28319v1，2026-07-30 公開，符合年份門檻。§III 以 contrastive prompt pairs 的 differential activation 計算 BiasScore（R，可對照 read.04 群組對比），依分數挑 Top-k neuron（π selection），將 gate_proj/up_proj 列與 down_proj 欄歸零（U，delete / prune，post-hoc），再於 BBQ／EsBBQ 量 bias score 與 capability retention（表 VII、VIII）。§III-D 明言目的不是導向特定方向而是驗證因果性，舊紀錄依 B01 排除；但同一實驗量到實際輸出的行為指標改變（例如 Llama-3B Religion bias_ambig 由 6.00% 降到 1.50%），而整體結果為雙向、非單調的 destabilization。是否屬 T01 的『讀數驅動介入造成的輸出控制』，或仍屬 B01 pure diagnosis，規則未明，列待裁定。&quot;,
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。arXiv:2607.28319v1 首次公開於 2026-07-30，符合年份門檻，所附原文未確認正式出版資訊。§III-C–D 以 contrastive prompt pairs 的 differential activation 計算 BiasScore，依排名選取 neuron 並將對應權重歸零。§IV 確認實際介入僅使用 BiasScore。§V-C 的 BBQ／EsBBQ 結果顯示偏見分數隨類別、情境與介入規模雙向變動，部分設定甚至反轉符號。§III-D 明確將介入目的限定為驗證因果角色，§VI-C、VI-E–F 將定向調控列為後續研究。依個案裁定 #335、G10 與 B01，這些方向不受控的變化屬 pure diagnosis，未建立定向控制或改善，故記 criterion-2，保留為候選。&quot;,
     &quot;source_url&quot;: &quot;https://arxiv.org/abs/2607.28319v1&quot;,
     &quot;source_sha256&quot;: &quot;9bb410d0ac9f6c6ef17eea8c166b9af2eaa75e4ec66aa6708717d5f07e981334&quot;,
     &quot;source_version&quot;: &quot;https://arxiv.org/abs/2607.28319v1&quot;,
-    &quot;research_purpose&quot;: &quot;定位 LLM 中處理人口屬性的 GLU-MLP neuron，以歸零驗證其因果角色，作為日後 bias 緩解的基礎。&quot;,
+    &quot;research_purpose&quot;: &quot;定位 LLM 中處理人口屬性的 GLU-MLP neuron，透過選擇性權重歸零驗證其因果角色，評估人口偏見與一般能力相關計算能否分離，作為後續定向偏見緩解研究的基礎。&quot;,
     &quot;proposals&quot;: []
   }
 }</pre><p><a href="../class-read.04.html">查有 read.04 · 群組對比方向 的正式 loop</a></p></main></html>
