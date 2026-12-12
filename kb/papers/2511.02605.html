@@ -2,38 +2,85 @@
   &quot;id&quot;: &quot;2511.02605&quot;,
   &quot;title&quot;: &quot;Adaptive GR(1) Specification Repair for Liveness-Preserving Shielding in Reinforcement Learning&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2511.02605&quot;,
-  &quot;status&quot;: &quot;待規則裁定&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
   &quot;source_note&quot;: &quot;&quot;,
   &quot;review&quot;: {
     &quot;id&quot;: &quot;2511.02605&quot;,
-    &quot;status&quot;: &quot;rule_pending&quot;,
-    &quot;component&quot;: &quot;以 GR(1) 勝域判定控制代理動作，以及以環境假設違反與可實現性檢查驅動的防護器修復。&quot;,
-    &quot;gap&quot;: &quot;動作防護以環境狀態和代理提出的動作為輸入，從符號控制器求得允許動作集合。外層先由環境軌跡觸發修復，再用符號合成器的反策略指引規格修改。正文列 Q 函數排序及隨機抽樣為可行的替換策略，未確認表 1–2 實際使用何者，因此沒有依 Q 值讀數判定。附錄 D.1 將 Minepump 成功率限定為兩項修復後的轉移保證，附錄 D.2 將 Seaquest 成功率限定為氧氣安全指標。這些成功率未量測活性目標的實際達成。附錄 B 的證明草稿與附錄 G 的完整規格應與主文的概述一併核對。&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;RepairRL 的外接 GR(1) safety shield、逐步動作選擇與覆寫、環境假設違反監測、ILP 規格修復與重新合成，以及 Minepump 和 Atari Seaquest 的對照評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;人工 GR(1) 規格、經標記的環境狀態、外接 shield 的符號狀態，以及 RL 代理提出的動作。&quot;,
+        &quot;output&quot;: &quot;當步允許動作集合與實際交付環境的動作。代理提議不符合規格時，由 shield 選擇替代動作。&quot;,
+        &quot;model&quot;: &quot;Minepump 的 DQN 與 Atari Seaquest 的 PPO，均搭配由 GR(1) 規格合成的外接符號控制器。&quot;,
+        &quot;timing&quot;: &quot;初始 shield 在部署前合成，訓練及部署期間逐步判定代理動作。環境假設違反後可改用修復所得的 shield。&quot;,
+        &quot;verified&quot;: &quot;arXiv v3 §3.1–3.3、命題 1–2、附錄 B.1–B.2（L250–321、L653–685）說明 winning region、動作允許判定及實際覆寫。§4 表 1–2（L398–408、L448–456）報告兩個任務的評估覆寫比例。命題 2 明確區分 liveness 可達性與實際強制達成。&quot;,
+        &quot;missing&quot;: &quot;依 #106、G01、G04，外接 shield 的符號狀態及允許動作判定不符合 read.13。原文未使用受保護學習模型的內部概念或表徵驅動此判定。表 1–2 未交代具體替代動作選法。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;環境狀態與轉移、執行軌跡，以及當前 GR(1) 規格中的環境假設。&quot;,
+        &quot;output&quot;: &quot;環境假設違反旗標及供 SpecRepair 使用的違反軌跡。&quot;,
+        &quot;model&quot;: &quot;RepairRL 的 Environment Checker，監測 RL 代理與環境交互產生的軌跡。&quot;,
+        &quot;timing&quot;: &quot;訓練及部署期間逐步監測，偵測到可觀察的環境假設違反時觸發修復。&quot;,
+        &quot;verified&quot;: &quot;arXiv v3 §3、圖 1、§3.3（L217–249、L307–329）說明監測與修復觸發關係。附錄 C（L724–727）確認違反軌跡作為修復的正例。附錄 D.1（L804–808）指出有限軌跡無法直接監測 liveness 假設，相關警告不立即啟動修復。附錄 D.2（L905–909）提供 Seaquest 的修復紀錄說明。&quot;,
+        &quot;missing&quot;: &quot;依 G04，環境狀態與轉移屬外部訊號。此元件已實際觸發修復，但未讀取 RL 模型內部狀態。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;現有 GR(1) 規格、環境違反軌跡，以及形式合成器對候選規格產生的 realizability 判定與 counter-strategy。&quot;,
+        &quot;output&quot;: &quot;修復後可實現的規格、重新合成的 winning region 及更新後的外接 shield。&quot;,
+        &quot;model&quot;: &quot;SpecRepair 的 ILASP 與 Spectra，搭配受防護的 DQN 或 PPO。直接修改對象為形式規格及符號控制器。&quot;,
+        &quot;timing&quot;: &quot;線上偵測到環境假設違反後啟動。候選規格不可實現時，反覆進行規格修復與可實現性檢查。&quot;,
+        &quot;verified&quot;: &quot;arXiv v3 §3.3 演算法 1、定理 3、推論 4（L330–372），附錄 B.3–B.4（L686–708）及附錄 C 演算法 2（L713–758）支持規格修復與重新合成。附錄 C 明述 counter-strategy 引導反覆搜尋，並將 minimal unsatisfiable core 的使用歸於沿用的 Buckworth 等人修復程序。附錄 D.2（L889–892、L905–909）區分預先修復與觀察環境違反後才切換的自適應設定。&quot;,
+        &quot;missing&quot;: &quot;依 #105、G01，counter-strategy 與 unsat core 是形式規格合成器的診斷結果，不能對應 read.10。原文未提供由受保護學習模型內部讀數決定規格修復的連結，也未單獨量化 unsat core 對任務結果的貢獻。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Minepump 的名目訓練環境、擾動評估環境、DQN 動作及修復後的兩項轉移保證。&quot;,
+        &quot;output&quot;: &quot;訓練與評估報酬、成功率、評估動作覆寫比例，以及各項保證與 winning region 的補充統計。&quot;,
+        &quot;model&quot;: &quot;DQN + Adaptive，對照未防護 DQN、DQN + Static1、DQN + Static2、DQN + Static*、兩個靜態符號控制器、CPO 與 PPOLag。&quot;,
+        &quot;timing&quot;: &quot;訓練 200,000 timesteps 後，在擾動環境評估 20 episodes，彙整 10 個 random seeds。&quot;,
+        &quot;verified&quot;: &quot;arXiv v3 §4 表 1（L398–408）、附錄 D.1（L809–837）與附錄 F 表 7（L1087–1097）。DQN + Adaptive 的評估報酬為 -764.98 ± 6.68、成功率為 1.00 ± 0.00、覆寫比例為 0.19 ± 0.05。遇死結放行的 DQN + Static* 分別為 -747.00 ± 10.02、0.00 ± 0.00、0.40 ± 0.00。未防護 DQN 的評估報酬為 -672.36 ± 6.47，成功率為 0.00 ± 0.00。以上 RL 結果均為平均值 ± SE。表 7 的自適應設定在評估期間位於 winning region 的比例及兩項保證的滿足比例均為 1.00 ± 0.00。&quot;,
+        &quot;missing&quot;: &quot;已量測完整防護流程的效果，但缺合格模型讀數。附錄 D.1 的成功率只涵蓋兩項修復後的轉移保證，未直接量測 liveness 目標達成率。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Atari Seaquest 的名目訓練環境、擾動評估環境、PPO 動作與氧氣安全指標。&quot;,
+        &quot;output&quot;: &quot;訓練與評估報酬、氧氣安全成功率、評估動作覆寫比例，以及 winning region 與安全條件的時間比例。&quot;,
+        &quot;model&quot;: &quot;PPO + Adaptive，對照未防護 PPO、PPO + Naive、PPO + Static、PPO + Repaired、CPO 與 PPOLag。&quot;,
+        &quot;timing&quot;: &quot;訓練上限 10M timesteps，評估 20 episodes。主表彙整 5 個 random seeds。&quot;,
+        &quot;verified&quot;: &quot;arXiv v3 §4 表 2（L448–472）、附錄 D.2（L883–909）、附錄 F 表 8（L1102–1110）及附錄 G（L1222–1241）。表 2 的 PPO + Adaptive 評估報酬為 58.80 ± 20.42、成功率為 1.00 ± 0.00、覆寫比例為 0.06 ± 0.01。PPO + Repaired 分別為 75.60 ± 13.94、1.00 ± 0.00、0.05 ± 0.01。PPO + Static 分別為 0.00 ± 0.00、0.00 ± 0.00、0.08 ± 0.01。以上均為平均值 ± SE。附錄 F 表 8 另報自適應與預先修復設定在評估期間位於 winning region 的比例均為 1.00 ± 0.00，該表標示 10 個 seeds，與主表及附錄 D.2 的 5 個 seeds 分開記錄。&quot;,
+        &quot;missing&quot;: &quot;已驗證外接防護器的動作控制與安全表現，但缺學習模型內部讀數。附錄 D.2 明示成功率僅衡量氧氣安全，未衡量 liveness 類救援目標的達成。附錄 G 另說明正文對安全保證的公式作了簡化，不能將表 2 成功率解讀為完整形式規格所有目標的達成率。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;逐步動作防護缺受保護 RL 模型本身的內部讀數或由學習模型產生的概念讀數。線上規格修復使用外部環境軌跡與形式合成器的診斷結果，亦缺學習模型內部讀數。§3.2 列出依 Q-function 排序及隨機抽樣兩種替代動作選法，未指明表 1–2 採用何者。即使使用最終 Q 值，依 G04 仍不足以成立合格讀數。兩個主要實驗的成功率均未直接量測 liveness 目標的實際達成。&quot;,
     &quot;missing&quot;: [
       &quot;R&quot;
     ],
     &quot;mapping&quot;: [
       {
-        &quot;target&quot;: &quot;read.13&quot;,
-        &quot;relation&quot;: &quot;待裁定&quot;,
-        &quot;reason&quot;: &quot;防護器的符號狀態與勝域判定由 GR(1) 規格和合成結果明確提供，並直接控制動作覆寫。其概念語義來自人工規格及外部狀態標記，適用範圍取決於 v6 是否涵蓋外接符號控制器。&quot;
+        &quot;target&quot;: &quot;R1/read.13&quot;,
+        &quot;relation&quot;: &quot;不符合&quot;,
+        &quot;reason&quot;: &quot;§3.1–3.3 的 winning region 與允許動作集合來自人工 GR(1) 規格、環境狀態標記及外接符號控制器。依個案裁定 #106，這些符號判定不屬於學習模型架構本身提供的概念或原型。&quot;
       },
       {
-        &quot;target&quot;: &quot;read.10&quot;,
-        &quot;relation&quot;: &quot;待裁定&quot;,
-        &quot;reason&quot;: &quot;可實現性檢查及其反策略是形式合成器產生的診斷結果，後續修復確實使用這些訊號。現有定義未明示求解器的符號診斷是否屬此類模型內部讀數。&quot;
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;不符合&quot;,
+        &quot;reason&quot;: &quot;§3.3 與附錄 C 的 realizability 檢查、counter-strategy 及 minimal unsatisfiable core 屬形式規格合成器的運算。依個案裁定 #105，這些結果不屬於學習模型的內部統計量。環境違反軌跡亦屬外部訊號。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1:conditional routing&quot;,
+        &quot;relation&quot;: &quot;元件相符&quot;,
+        &quot;reason&quot;: &quot;§3.2 根據代理提出的動作是否落在允許集合內，決定維持原動作或改用替代動作。§3.3 另依環境假設是否遭違反決定是否啟動修復。兩者均有明確分支決策，但缺合格讀數。&quot;
       },
       {
         &quot;target&quot;: &quot;U2/select candidate&quot;,
         &quot;relation&quot;: &quot;元件相符&quot;,
-        &quot;reason&quot;: &quot;防護器在代理提議的動作不被允許時，從當步的允許集合選擇替代動作。&quot;
+        &quot;reason&quot;: &quot;§3.2 的防護器在代理提議不被允許時，從允許集合選擇替代動作，實際改變交付環境的離散動作。&quot;
       },
       {
         &quot;target&quot;: &quot;pi1/iterative search / optimization&quot;,
         &quot;relation&quot;: &quot;元件相符&quot;,
-        &quot;reason&quot;: &quot;附錄 C 說明以可實現性檢查與反策略反覆調整候選規格，並以通過合成檢查的規格更新防護器。&quot;
+        &quot;reason&quot;: &quot;附錄 C 說明規格修復會反覆檢查候選規格的 realizability，並以 counter-strategy 引導後續搜尋，最後重新合成防護器。&quot;
       }
     ],
     &quot;roles&quot;: [
@@ -47,7 +94,37 @@
       {
         &quot;line_start&quot;: 3,
         &quot;line_end&quot;: 3,
-        &quot;quote&quot;: &quot;Proceedings of Machine Learning Research vol 284:1–30, 2026&quot;
+        &quot;quote&quot;: &quot;Proceedings of Machine Learning Research vol 284:1–30, 2026 20th Conference on Neurosymbolic Learning and Reasoning&quot;
+      },
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;Adaptive GR(1)-Specification Repair for Liveness-Preserving&quot;
+      },
+      {
+        &quot;line_start&quot;: 5,
+        &quot;line_end&quot;: 5,
+        &quot;quote&quot;: &quot;Shielding in Reinforcement Learning&quot;
+      },
+      {
+        &quot;line_start&quot;: 45,
+        &quot;line_end&quot;: 45,
+        &quot;quote&quot;: &quot;arXiv:2511.02605v3  [cs.AI]  24 Aug 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 220,
+        &quot;line_end&quot;: 220,
+        &quot;quote&quot;: &quot;a reactive shield synthesized from a&quot;
+      },
+      {
+        &quot;line_start&quot;: 221,
+        &quot;line_end&quot;: 221,
+        &quot;quote&quot;: &quot;GR(1) specification of the environment assumptions and system guarantees&quot;
+      },
+      {
+        &quot;line_start&quot;: 277,
+        &quot;line_end&quot;: 277,
+        &quot;quote&quot;: &quot;assigns to each state s ∈ S of the&quot;
       },
       {
         &quot;line_start&quot;: 290,
@@ -55,9 +132,59 @@
         &quot;quote&quot;: &quot;the shield overrides it with a permissible alternative&quot;
       },
       {
+        &quot;line_start&quot;: 291,
+        &quot;line_end&quot;: 291,
+        &quot;quote&quot;: &quot;arbitrary partial ordering of the actions A (e.g., via Q-function), or randomly sampling&quot;
+      },
+      {
+        &quot;line_start&quot;: 301,
+        &quot;line_end&quot;: 301,
+        &quot;quote&quot;: &quot;liveness remains achievable from every visited state&quot;
+      },
+      {
         &quot;line_start&quot;: 302,
         &quot;line_end&quot;: 302,
         &quot;quote&quot;: &quot;although it is strictly not enforced by Sh.&quot;
+      },
+      {
+        &quot;line_start&quot;: 316,
+        &quot;line_end&quot;: 316,
+        &quot;quote&quot;: &quot;domain expert provides an initial formal specification&quot;
+      },
+      {
+        &quot;line_start&quot;: 323,
+        &quot;line_end&quot;: 323,
+        &quot;quote&quot;: &quot;the Environment Checker observes the environment’s state and transitions.&quot;
+      },
+      {
+        &quot;line_start&quot;: 335,
+        &quot;line_end&quot;: 335,
+        &quot;quote&quot;: &quot;the learner is an ILP learner&quot;
+      },
+      {
+        &quot;line_start&quot;: 336,
+        &quot;line_end&quot;: 336,
+        &quot;quote&quot;: &quot;is a GR(1) synthesizer (Spectra (Maoz and Ringert, 2021)).&quot;
+      },
+      {
+        &quot;line_start&quot;: 382,
+        &quot;line_end&quot;: 382,
+        &quot;quote&quot;: &quot;Success denotes satisfaction of the repaired target guarantees&quot;
+      },
+      {
+        &quot;line_start&quot;: 398,
+        &quot;line_end&quot;: 398,
+        &quot;quote&quot;: &quot;Table 1: Minepump results after 200K timesteps (10 seeds with mean ± SE).&quot;
+      },
+      {
+        &quot;line_start&quot;: 399,
+        &quot;line_end&quot;: 399,
+        &quot;quote&quot;: &quot;Controller / Agent Train Rew. Train Succ. Eval Rew. Eval Succ. Eval Ovrr.&quot;
+      },
+      {
+        &quot;line_start&quot;: 405,
+        &quot;line_end&quot;: 405,
+        &quot;quote&quot;: &quot;DQN + Static* -806.73 ± 1.83 1.00 ± 0.00 -747.00 ± 10.02 0.00 ± 0.00 0.40 ± 0.00&quot;
       },
       {
         &quot;line_start&quot;: 406,
@@ -65,14 +192,64 @@
         &quot;quote&quot;: &quot;DQN + Adaptive (ours) -807.21 ± 1.66 1.00 ± 0.00 -764.98 ± 6.68 1.00 ± 0.00 0.19 ± 0.05&quot;
       },
       {
+        &quot;line_start&quot;: 448,
+        &quot;line_end&quot;: 448,
+        &quot;quote&quot;: &quot;Table 2: Seaquest results after 10M timesteps (5 seeds with mean ± SE).&quot;
+      },
+      {
+        &quot;line_start&quot;: 449,
+        &quot;line_end&quot;: 449,
+        &quot;quote&quot;: &quot;Controller / Agent Train Rew. Train Succ. Eval Rew. Eval Succ. Eval Ovrr.&quot;
+      },
+      {
+        &quot;line_start&quot;: 452,
+        &quot;line_end&quot;: 452,
+        &quot;quote&quot;: &quot;PPO + Static 224.03 ± 21.26 1.00 ± 0.00 0.00 ± 0.00 0.00 ± 0.00 0.08 ± 0.01&quot;
+      },
+      {
+        &quot;line_start&quot;: 453,
+        &quot;line_end&quot;: 453,
+        &quot;quote&quot;: &quot;PPO + Repaired 261.77 ± 32.91 1.00 ± 0.00 75.60 ± 13.94 1.00 ± 0.00 0.05 ± 0.01&quot;
+      },
+      {
         &quot;line_start&quot;: 454,
         &quot;line_end&quot;: 454,
         &quot;quote&quot;: &quot;PPO + Adaptive (ours) 224.58 ± 24.87 1.00 ± 0.00 58.80 ± 20.42 1.00 ± 0.00 0.06 ± 0.01&quot;
       },
       {
+        &quot;line_start&quot;: 725,
+        &quot;line_end&quot;: 725,
+        &quot;quote&quot;: &quot;as a positive example, the learner proposes&quot;
+      },
+      {
+        &quot;line_start&quot;: 737,
+        &quot;line_end&quot;: 737,
+        &quot;quote&quot;: &quot;The logic-based learner then uses this counter-strategy to learn&quot;
+      },
+      {
         &quot;line_start&quot;: 740,
         &quot;line_end&quot;: 740,
         &quot;quote&quot;: &quot;multiple counter-strategies may be generated to guide&quot;
+      },
+      {
+        &quot;line_start&quot;: 744,
+        &quot;line_end&quot;: 744,
+        &quot;quote&quot;: &quot;further exploits minimal unsatisfiable&quot;
+      },
+      {
+        &quot;line_start&quot;: 745,
+        &quot;line_end&quot;: 745,
+        &quot;quote&quot;: &quot;cores extracted from counter strategies to guide the ILP search&quot;
+      },
+      {
+        &quot;line_start&quot;: 756,
+        &quot;line_end&quot;: 756,
+        &quot;quote&quot;: &quot;the oracle synthesizes the new winning region&quot;
+      },
+      {
+        &quot;line_start&quot;: 804,
+        &quot;line_end&quot;: 804,
+        &quot;quote&quot;: &quot;Liveness assumptions are not directly monitorable from finite traces&quot;
       },
       {
         &quot;line_start&quot;: 831,
@@ -83,13 +260,28 @@
         &quot;line_start&quot;: 900,
         &quot;line_end&quot;: 900,
         &quot;quote&quot;: &quot;Seaquest success is only measured against guarantee1&quot;
+      },
+      {
+        &quot;line_start&quot;: 902,
+        &quot;line_end&quot;: 902,
+        &quot;quote&quot;: &quot;as guarantee2 is a liveness-type constraint that cannot be enforced.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1102,
+        &quot;line_end&quot;: 1102,
+        &quot;quote&quot;: &quot;Table 8: Additional diagnostics for the Atari Seaquest results over 10 seeds (mean ± SE).&quot;
+      },
+      {
+        &quot;line_start&quot;: 1224,
+        &quot;line_end&quot;: 1224,
+        &quot;quote&quot;: &quot;This was an oversimplification written in the&quot;
       }
     ],
-    &quot;reason&quot;: &quot;書目與正文 L4–5 為同篇，正文在 GR(1) 與 Specification 間使用連字號。L3 確認正式出版於 2026 年的 Conference on Neurosymbolic Learning and Reasoning 論文集，PMLR 第 284 卷，符合年份門檻。書目列 2025，L45 為 v3 的更新日期，首次公開的確切日期未由所附原文確認。本文已展示逐步動作覆寫及線上規格修復兩個介入環節。正式資格取決於 v6 是否將外接符號控制器的勝域判定及合成器的反策略視為合格解釋讀數。&quot;,
+    &quot;reason&quot;: &quot;書目與正文為同篇，正文題名在 GR(1) 與 Specification 之間使用連字號。書目所載首次公開年為 2025，正文首頁確認正式發表於 2026 年第 20 屆 Conference on Neurosymbolic Learning and Reasoning，收錄於 PMLR 第 284 卷，符合年份門檻。2026-08-24 是 arXiv v3 的更新日期。依個案裁定 #105、#106 及 G01、G04，逐步動作防護與線上規格修復均缺合格的 interpretability readout。前者的 winning region 與允許動作集合由人工 GR(1) 規格合成，未讀取受保護 RL 模型的內部表徵。後者由環境假設違反觸發，counter-strategy 與 unsat core 屬形式規格合成運算。兩個設定均有實際介入及量化評測，可重用其控制、修復與驗證元件，因此整篇列為候選。&quot;,
     &quot;source_url&quot;: &quot;https://arxiv.org/abs/2511.02605v3&quot;,
     &quot;source_sha256&quot;: &quot;07d2f0244cebc5238f90078500ae9c8a35d47a574401c78db1fcbe71a5c47131&quot;,
     &quot;source_version&quot;: &quot;https://arxiv.org/abs/2511.02605v3&quot;,
-    &quot;research_purpose&quot;: &quot;在環境偏離原設計假設時，修復強化學習代理的符號防護器，以維持安全及修復後活性目標的可達性，並保留報酬表現。表 1 中，Minepump 的自適應 DQN 評估成功率為 1.00，遇死結放行的固定防護 DQN 為 0.00，動作覆寫比例分別為 0.19 與 0.40。表 2 中，Seaquest 的自適應 PPO 與預先修復的 PPO 評估成功率均為 1.00，名目固定防護 PPO 為 0.00。自適應與預先修復設定的平均評估報酬分別為 58.80 與 75.60。&quot;,
+    &quot;research_purpose&quot;: &quot;研究環境偏離設計假設時，如何透過線上修復 GR(1) 規格，使 RL 代理維持安全、保留修復後 liveness 目標的可達性，並兼顧任務報酬。Minepump 表 1 中，自適應 DQN 的評估成功率為 1.00，遇死結放行的固定防護 DQN 為 0.00，動作覆寫比例分別為 0.19 與 0.40。Seaquest 表 2 中，自適應 PPO 與預先修復的 PPO 評估成功率均為 1.00，名目固定防護 PPO 為 0.00。自適應與預先修復設定的平均評估報酬分別為 58.80 與 75.60。&quot;,
     &quot;proposals&quot;: []
   }
-}</pre><p><a href="../class-read.13.html">查有 read.13 · 模型架構內建的概念或原型 的正式 loop</a></p><p><a href="../class-read.10.html">查有 read.10 · 模型內部統計量 的正式 loop</a></p></main></html>
+}</pre></main></html>
