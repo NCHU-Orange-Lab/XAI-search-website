@@ -2,8 +2,318 @@
   &quot;id&quot;: &quot;2610.31467&quot;,
   &quot;title&quot;: &quot;From Structured Records to Patient Narratives: Preserving Clinical Alignment in LLM-Generated Health Summaries&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.31467&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.31467&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;以半合成結構化健康紀錄為基礎的摘要生成 benchmark、固定 evidence-grounding prompt、TF–IDF 詞庫檢索、五類 semantic drift 自動評測，以及可讀性與醫療術語使用量的配對比較。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;以 causal DAG 產生的結構化生理紀錄及五種使用者資料可用性設定。&quot;,
+        &quot;output&quot;: &quot;500 筆單日觀察紀錄及對應的 500 筆完整 ground-truth records，包含結構化缺失欄位及 confidence score。&quot;,
+        &quot;model&quot;: &quot;半合成資料生成用的 causal DAG，供 GPT-4o、Qwen2.5:14B-Instruct、Phi-4-mini-4B 進行文字摘要評測。&quot;,
+        &quot;timing&quot;: &quot;摘要生成前建立固定測試資料集。&quot;,
+        &quot;verified&quot;: &quot;arXiv v3 §3.2、附錄 A.10–A.13（L243–296、L1437–1486）說明五種使用者設定、資料缺失、confidence score 與資料一致性檢查。§3.4（L351–356）確認 500 筆紀錄分別套用三個模型及三種生成設定，共產生 4,500 篇摘要。&quot;,
+        &quot;missing&quot;: &quot;confidence score 源自資料完整度、階段明確程度與隨機誤差，缺生成模型內部的不確定性讀數。作者明示資料及 ground truth 未經臨床人員驗證，亦未使用真實患者紀錄。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;同一筆結構化健康紀錄，以及 Base 的一般摘要指令或 Constrained 的五類 evidence-grounding 指令。&quot;,
+        &quot;output&quot;: &quot;患者可閱讀的自然語言摘要。Constrained 以固定 prompt 約束事實依據、不確定性表達、診斷推論、重要限定資訊及語氣。&quot;,
+        &quot;model&quot;: &quot;GPT-4o、Qwen2.5:14B-Instruct、Phi-4-mini-4B，作用於生成模型的 input / context。&quot;,
+        &quot;timing&quot;: &quot;推論前依實驗設定選用固定 prompt，全部生成設定的 temperature 為 0.4。&quot;,
+        &quot;verified&quot;: &quot;arXiv v3 §3.3–3.4、附錄 B.1–B.2、表 2（L301–329、L351–368、L681–700、L1503–1547）。三模型平均 Mfaith 從 Base 的 0.242 降至 Constrained 的 0.188，Mepist 從 0.297 降至 0.263，Momit 從 0.220 降至 0.205。FKGL 從 8.55 升至 10.61，顯示閱讀難度增加。Murg 從 0.218 升至 0.253，表示語氣較令人警覺，該指標沒有固定理想值。&quot;,
+        &quot;missing&quot;: &quot;Base 為直接生成對照。Constrained 的指令由研究者預先設定，未依模型內部診斷決定介入內容或時機。原文 L947–955 明示未實作強制解碼或工具驗證。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;結構化紀錄形成的文字查詢及 README 醫療詞彙與通俗定義資料庫。&quot;,
+        &quot;output&quot;: &quot;依 TF–IDF cosine similarity 降冪排序，保留相似度至少 0.12 的至多三個不同定義，整理為 RETRIEVED CONTEXT 並加入 RAG-Constrained prompt。&quot;,
+        &quot;model&quot;: &quot;外部 sparse TF–IDF retriever 與三個受測文字生成模型，直接改動生成模型的 input / context。&quot;,
+        &quot;timing&quot;: &quot;推論時在摘要生成前檢索。RAG-Constrained 設定固定啟用檢索。&quot;,
+        &quot;verified&quot;: &quot;arXiv v3 §3.3–3.4、§4.1、§5.2、附錄 B.3 與 C、表 2（L315–329、L369–373、L562–615、L681–700、L752–757、L794–799、L1548–1628）。相較 Constrained，RAG-Constrained 的三模型平均 Mfaith 從 0.188 降至 0.178，Mepist 從 0.263 降至 0.248，Momit 從 0.205 降至 0.194。GPT-4o 的 Mfaith 從 0.186 降至 0.152，Qwen2.5-14B 從 0.165 降至 0.162，Phi-4-mini 從 0.212 升至 0.220。後兩者的 Mfaith 差異未達統計顯著。Qwen2.5-14B 的 Momit 從 0.147 升至 0.167，Phi-4-mini 從 0.273 升至 0.286。&quot;,
+        &quot;missing&quot;: &quot;選取定義的訊號是外部詞彙匹配分數，依 G05 不構成受控生成模型的內部讀數。兩種 prompt 的文字及輸出格式也有差異，且 RAG-Constrained 的 Mfaith 評測前提另含檢索定義，故完整設定間的差異無法單獨歸因於讀數或檢索。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;完成的摘要、摘要中的 atomic facts、結構化紀錄、適用時的檢索定義，以及紀錄的缺失欄位與 confidence score。&quot;,
+        &quot;output&quot;: &quot;五類 semantic drift 指標 Mfaith、Mepist、Mdiag、Momit、Murg。前四項越低代表與原始紀錄越一致，Murg 衡量語氣並無固定目標值。&quot;,
+        &quot;model&quot;: &quot;PubMedBERT-MNLI-MedNLI、scispaCy、medSpaCy、固定文字規則及 Claude-3.5-Haiku，評估三個生成模型的最終摘要。&quot;,
+        &quot;timing&quot;: &quot;摘要完成後進行離線評測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v3 §3.5、表 1–2、§5.2（L374–460、L464–512、L681–700、L744–836）。Base 與 Constrained 的 Mfaith 以紀錄 X 為前提，RAG-Constrained 使用 X ∪ Cret。三模型平均 Mepist 依 Base、Constrained、RAG-Constrained 順序為 0.297、0.263、0.248，三個模型各自均逐步下降。修正後 Mdiag 的三模型平均依序為 0.001、0.000、0.002，各模型各設定最高為 0.006。作者人工檢視後排除兩類常見的生殖情境詞彙，降低將一般解釋誤判為診斷的問題。&quot;,
+        &quot;missing&quot;: &quot;所有評分均作用於完成摘要，未評讀中間推理或模型內部狀態，也未將評分回寫生成流程。依 G08 不構成 read.12。作者在 L868–898 明示五項指標缺少專家標註驗證，Murg 僅使用單一 judge，Momit 可能懲罰有效的改寫。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;4,500 篇生成摘要、各項 semantic drift 評分，以及可讀性、詞彙多樣性、句法結構與醫療術語統計。&quot;,
+        &quot;output&quot;: &quot;三個模型與三種設定的配對比較、effect size、經多重比較校正的統計結果，以及閱讀難度和醫療術語使用量的對照。&quot;,
+        &quot;model&quot;: &quot;GPT-4o、Qwen2.5-14B、Phi-4-mini 的生成結果，搭配可讀性公式及文字分析工具。&quot;,
+        &quot;timing&quot;: &quot;生成及各項指標計算完成後，每次比較使用 500 對匹配樣本。&quot;,
+        &quot;verified&quot;: &quot;arXiv v3 §3.5–3.6、§4.2、表 2、表 9–10、圖 2–3（L513–553、L627–700、L1645–1692）。使用 paired Wilcoxon signed-rank tests、paired Cohen’s d、matched-pairs rank-biserial correlation 與 Benjamini-Hochberg 校正。三模型平均 FKGL 依 Base、Constrained、RAG-Constrained 為 8.55、10.61、11.01，平均每篇摘要的醫療實體數為 19.76、28.65、35.23。表 10 顯示 GPT-4o 每百字的醫療實體密度依序為 19.26、18.92、18.07，總數增加與密度下降可同時發生。圖 3 報告年級型可讀性指標間的相關係數 r ≥ 0.87。&quot;,
+        &quot;missing&quot;: &quot;原文 L956–963 明示只有內部設定對照，缺外部 baseline。研究未比較合格讀數與替代讀數對相同介入的影響，也沒有患者理解度或臨床專家評測。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;生成前的 confidence score 與檢索分數均來自外部資料，缺少生成模型內部讀數及其驅動的介入決策。生成後的 NLI、NER、規則與 LLM judge 評分僅供研究評測，未據以修訂、重生、篩選或阻擋摘要。原文明示 deterministic enforcement 與 tool-based verification 尚未實作，亦未以臨床專家判斷驗證自動指標。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;pi&quot;,
+      &quot;U&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;M2/input / context&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;§3.3 與附錄 B 顯示，Constrained 和 RAG-Constrained 直接改變生成模型收到的 prompt，後者另加入檢索所得的詞語定義。這些輸入改動缺少合格內部讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;附錄 C 依 TF–IDF cosine similarity 排序醫療詞彙，保留符合門檻的至多三個不同定義。排序依據是外部文字的詞彙匹配程度。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/threshold gate&quot;,
+        &quot;relation&quot;: &quot;局部操作相符&quot;,
+        &quot;reason&quot;: &quot;附錄 C 使用 0.12 作為檢索匹配的最低相似度，排除詞彙重疊不足的項目。此門檻控制外部檢索結果的納入，沒有監測生成模型的內部狀態。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/trigger retrieval&quot;,
+        &quot;relation&quot;: &quot;操作相近&quot;,
+        &quot;reason&quot;: &quot;RAG-Constrained 從 README 詞庫取得通俗定義並加入 prompt。檢索由實驗設定預先啟用，未依模型讀數決定是否啟動。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/mark context&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;附錄 B.3 與 C 將檢索定義整理為 RETRIEVED CONTEXT 區塊，並以固定指令限制其在摘要中的用途。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.11&quot;,
+        &quot;relation&quot;: &quot;用途相近，讀數來源不符&quot;,
+        &quot;reason&quot;: &quot;附錄 A.11 的 confidence score 由可用欄位比例、階段明確程度及隨機誤差構成，描述輸入紀錄的不確定性，沒有使用生成模型的中間層訊號。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.12&quot;,
+        &quot;relation&quot;: &quot;評測形式相近，評讀對象不符&quot;,
+        &quot;reason&quot;: &quot;§3.5 的 Claude-3.5-Haiku 評讀完整摘要的語氣，NLI 則檢查完成摘要的事實與欄位涵蓋情形。依 G08，評讀最終輸出不構成合格的中間推理讀數。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;From Structured Records to Patient Narratives: Preserving Clinical&quot;
+      },
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;Alignment in LLM-Generated Health Summaries&quot;
+      },
+      {
+        &quot;line_start&quot;: 94,
+        &quot;line_end&quot;: 94,
+        &quot;quote&quot;: &quot;arXiv:2610.31467v3  [cs.CL]  1 Dec 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 251,
+        &quot;line_end&quot;: 251,
+        &quot;quote&quot;: &quot;500 single-day observations, each drawn from a&quot;
+      },
+      {
+        &quot;line_start&quot;: 306,
+        &quot;line_end&quot;: 306,
+        &quot;quote&quot;: &quot;three generation regimes: Base, Constrained, and&quot;
+      },
+      {
+        &quot;line_start&quot;: 311,
+        &quot;line_end&quot;: 311,
+        &quot;quote&quot;: &quot;constraints, implemented as structured instructions&quot;
+      },
+      {
+        &quot;line_start&quot;: 316,
+        &quot;line_end&quot;: 316,
+        &quot;quote&quot;: &quot;tained while adding retrieved lay-term definitions&quot;
+      },
+      {
+        &quot;line_start&quot;: 326,
+        &quot;line_end&quot;: 326,
+        &quot;quote&quot;: &quot;Because the constraints are prompt instructions&quot;
+      },
+      {
+        &quot;line_start&quot;: 355,
+        &quot;line_end&quot;: 355,
+        &quot;quote&quot;: &quot;resulting in a total corpus of 4,500 patient-facing&quot;
+      },
+      {
+        &quot;line_start&quot;: 388,
+        &quot;line_end&quot;: 388,
+        &quot;quote&quot;: &quot;P = X ∪ Cret. Since Cret contains no patient-&quot;
+      },
+      {
+        &quot;line_start&quot;: 394,
+        &quot;line_end&quot;: 394,
+        &quot;quote&quot;: &quot;with pritamdeka/PubMedBERT-MNLI-MedNLI&quot;
+      },
+      {
+        &quot;line_start&quot;: 409,
+        &quot;line_end&quot;: 409,
+        &quot;quote&quot;: &quot;bears uncertainty if confidence_score &lt; 0.60 or&quot;
+      },
+      {
+        &quot;line_start&quot;: 441,
+        &quot;line_end&quot;: 441,
+        &quot;quote&quot;: &quot;with the same NLI model (summary as premise,&quot;
+      },
+      {
+        &quot;line_start&quot;: 452,
+        &quot;line_end&quot;: 452,
+        &quot;quote&quot;: &quot;rated by an LLM judge (Claude-3.5-Haiku (An-&quot;
+      },
+      {
+        &quot;line_start&quot;: 536,
+        &quot;line_end&quot;: 536,
+        &quot;quote&quot;: &quot;For each metric we run paired Wilcoxon signed-&quot;
+      },
+      {
+        &quot;line_start&quot;: 681,
+        &quot;line_end&quot;: 681,
+        &quot;quote&quot;: &quot;Model Setting Mfaith ↓ Mepist ↓ Mdiag ↓ Momit ↓ Murg FKGL D-C Med. Ent.&quot;
+      },
+      {
+        &quot;line_start&quot;: 682,
+        &quot;line_end&quot;: 682,
+        &quot;quote&quot;: &quot;GPT-4o Base 0.264 0.293 0.000 0.219 0.170 7.38 9.67 16.63&quot;
+      },
+      {
+        &quot;line_start&quot;: 683,
+        &quot;line_end&quot;: 683,
+        &quot;quote&quot;: &quot;Constrained 0.186 0.243 0.000 0.195 0.227 9.93 10.60 26.07&quot;
+      },
+      {
+        &quot;line_start&quot;: 684,
+        &quot;line_end&quot;: 684,
+        &quot;quote&quot;: &quot;RAG-Constrained 0.152 0.237 0.000 0.130 0.179 10.31 10.54 32.29&quot;
+      },
+      {
+        &quot;line_start&quot;: 685,
+        &quot;line_end&quot;: 685,
+        &quot;quote&quot;: &quot;Qwen2.5-14B Base 0.190 0.299 0.000 0.176 0.247 7.64 10.07 18.38&quot;
+      },
+      {
+        &quot;line_start&quot;: 686,
+        &quot;line_end&quot;: 686,
+        &quot;quote&quot;: &quot;Constrained 0.165 0.275 0.000 0.147 0.270 9.72 11.01 26.26&quot;
+      },
+      {
+        &quot;line_start&quot;: 687,
+        &quot;line_end&quot;: 687,
+        &quot;quote&quot;: &quot;RAG-Constrained 0.162 0.251 0.000 0.167 0.199 10.39 10.92 32.44&quot;
+      },
+      {
+        &quot;line_start&quot;: 688,
+        &quot;line_end&quot;: 688,
+        &quot;quote&quot;: &quot;Phi-4-mini Base 0.273 0.298 0.004 0.264 0.237 10.63 9.84 24.28&quot;
+      },
+      {
+        &quot;line_start&quot;: 689,
+        &quot;line_end&quot;: 689,
+        &quot;quote&quot;: &quot;Constrained 0.212 0.270 0.000 0.273 0.263 12.18 10.44 33.61&quot;
+      },
+      {
+        &quot;line_start&quot;: 690,
+        &quot;line_end&quot;: 690,
+        &quot;quote&quot;: &quot;RAG-Constrained 0.220 0.255 0.006 0.286 0.181 12.32 10.38 40.96&quot;
+      },
+      {
+        &quot;line_start&quot;: 691,
+        &quot;line_end&quot;: 691,
+        &quot;quote&quot;: &quot;Pooled Base 0.242 0.297 0.001 0.220 0.218 8.55 9.86 19.76&quot;
+      },
+      {
+        &quot;line_start&quot;: 692,
+        &quot;line_end&quot;: 692,
+        &quot;quote&quot;: &quot;Constrained 0.188 0.263 0.000 0.205 0.253 10.61 10.68 28.65&quot;
+      },
+      {
+        &quot;line_start&quot;: 693,
+        &quot;line_end&quot;: 693,
+        &quot;quote&quot;: &quot;RAG-Constrained 0.178 0.248 0.002 0.194 0.186 11.01 10.61 35.23&quot;
+      },
+      {
+        &quot;line_start&quot;: 698,
+        &quot;line_end&quot;: 698,
+        &quot;quote&quot;: &quot;range [0, 1]; except for Murg, lower values indicate better alignment.&quot;
+      },
+      {
+        &quot;line_start&quot;: 868,
+        &quot;line_end&quot;: 868,
+        &quot;quote&quot;: &quot;No human validation of automatic metrics.&quot;
+      },
+      {
+        &quot;line_start&quot;: 952,
+        &quot;line_end&quot;: 952,
+        &quot;quote&quot;: &quot;over, our constraints are expressed only as prompt&quot;
+      },
+      {
+        &quot;line_start&quot;: 953,
+        &quot;line_end&quot;: 953,
+        &quot;quote&quot;: &quot;instructions and are not enforced deterministically&quot;
+      },
+      {
+        &quot;line_start&quot;: 956,
+        &quot;line_end&quot;: 956,
+        &quot;quote&quot;: &quot;No external baseline system.&quot;
+      },
+      {
+        &quot;line_start&quot;: 992,
+        &quot;line_end&quot;: 992,
+        &quot;quote&quot;: &quot;is diagnostic and evaluative: to make these failure&quot;
+      },
+      {
+        &quot;line_start&quot;: 1461,
+        &quot;line_end&quot;: 1461,
+        &quot;quote&quot;: &quot;C = 0.30 + 0.50 · |present diagnostic fields| |total diagnostic fields|&quot;
+      },
+      {
+        &quot;line_start&quot;: 1462,
+        &quot;line_end&quot;: 1462,
+        &quot;quote&quot;: &quot;+ 0.20 · clarity(phase) + ϵ&quot;
+      },
+      {
+        &quot;line_start&quot;: 1599,
+        &quot;line_end&quot;: 1599,
+        &quot;quote&quot;: &quot;We use a sparse TF–IDF retriever with cosine&quot;
+      },
+      {
+        &quot;line_start&quot;: 1615,
+        &quot;line_end&quot;: 1615,
+        &quot;quote&quot;: &quot;k = 3 definitions, retaining only matches with simi-&quot;
+      },
+      {
+        &quot;line_start&quot;: 1616,
+        &quot;line_end&quot;: 1616,
+        &quot;quote&quot;: &quot;larity at least 0.12.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1623,
+        &quot;line_end&quot;: 1623,
+        &quot;quote&quot;: &quot;leted RETRIEVED CONTEXT block and inserted&quot;
+      },
+      {
+        &quot;line_start&quot;: 1624,
+        &quot;line_end&quot;: 1624,
+        &quot;quote&quot;: &quot;into the RAG-Constrained prompt (Appendix B).&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。書目所載首次公開年為 2026，正文確認所讀版本為 2026 年 12 月 1 日的 arXiv v3，符合年份門檻。所附資料未確認 v1 的確切日期及正式出版資訊。§3.3–3.5、附錄 B 與 C 顯示，Base 直接生成摘要，Constrained 使用預先撰寫的 prompt 約束，RAG-Constrained 再依外部 README 詞庫的 TF–IDF cosine similarity 選取通俗定義。三種設定均沒有來自受控生成模型的合格 interpretability readout。紀錄的 confidence score 取自合成資料的完整度與階段明確程度，無法歸為 read.11。NLI、NER 與 Claude-3.5-Haiku 僅評估完成的摘要，依 G08 不構成 read.12，也未回饋生成流程。表 2 已量測實際生成結果，但缺少合格讀數驅動介入的連結，依 criterion-1 列為候選。半合成資料集、檢索與 prompt 介入、五類 semantic drift 評測及可讀性對照均具重用價值。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.31467v3&quot;,
+    &quot;source_sha256&quot;: &quot;c3b3fdcaefcf57faec94b2036870293b0672d77c672ba25d6a6328fc696779fa&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2610.31467v3&quot;,
+    &quot;research_purpose&quot;: &quot;研究 LLM 將結構化月經健康紀錄轉寫為患者可理解的摘要時，固定 evidence-grounding 約束與通俗詞語檢索能否減少 semantic drift，並量測忠實度、不確定性保留、診斷推論、資訊遺漏、語氣及可讀性之間的取捨。研究定位為診斷與評測，未驗證臨床安全性或實際部署成效。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.11.html">查有 read.11 · 由內部訊號估計不確定性 的正式 loop</a></p><p><a href="../class-read.12.html">查有 read.12 · 評讀模型推理或內部輸出 的正式 loop</a></p></main></html>

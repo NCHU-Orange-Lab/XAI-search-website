@@ -2,8 +2,294 @@
   &quot;id&quot;: &quot;2610.32122&quot;,
   &quot;title&quot;: &quot;Semantically Rich, Metrically Affect-Blind: A Geometric Blind Spot in Modern Text Embedders&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.32122&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.32122&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;AAG、linear probe、polarity variance share、compact 與 fused SISE projection head，以及情感檢索、跨屬性診斷與一般語義保留評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;帶有離散屬性標籤的句子及 frozen encoder 產生的正規化 embedding。&quot;,
+        &quot;output&quot;: &quot;AAG，亦即同標籤句對與異標籤句對的平均 cosine similarity 差值，以及配套的 linear-probe accuracy。&quot;,
+        &quot;model&quot;: &quot;十一個文字 encoder，另含 Jina-v5-small 的 classification mode 與 GloVe+SIF 參考基線。&quot;,
+        &quot;timing&quot;: &quot;在原始及 SISE 表徵固定後進行診斷。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §III、§IV-C、§VI-A、表 I、圖 1（L172–192、L233–243、L295–320、L339–359）。Qwen3-4B 在 SST-2 的原始 probe accuracy 為 91.3%，MAP 為 64.3%，AAG 為 0.029。SISE 後分別為 92.9%、90.3%、0.393。§VI-I（L544–550）指出各空間的 anisotropy 會影響 AAG 尺度，應搭配 MAP 解讀。&quot;,
+        &quot;missing&quot;: &quot;AAG 與 probe 的數值未用於決定是否介入或如何調整模型，僅具診斷與評測用途。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;以情感類別區分的 embedding、類別平均差方向及整體表徵變異。&quot;,
+        &quot;output&quot;: &quot;polarity variance share ρ，用來量化沿情感方向的變異占總變異的比例。&quot;,
+        &quot;model&quot;: &quot;MiniLM、Qwen3-4B、Harrier-0.6B、E5-large 的文字 embedding。&quot;,
+        &quot;timing&quot;: &quot;比較介入前後的表徵幾何。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §VI-B（L322–336）。SST-2 的原始 ρ 分別為 MiniLM 2.4%、Qwen3-4B 4.3%、Harrier-0.6B 6.6%、E5-large 6.7%。作者報告 SISE 後為 85.5%–96.7%。&quot;,
+        &quot;missing&quot;: &quot;未將類別平均差方向或 ρ 直接用於重新縮放 embedding、指定 projection 參數或觸發訓練。§VI-J（L578–582）明示未比較沿 probe 方向重新縮放的方案。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;快取的 frozen embedding 與每個資料集 4,000 筆訓練樣本的情感標籤。&quot;,
+        &quot;output&quot;: &quot;compact SISE 的 128 維正規化 embedding，以及依 cosine similarity 形成的情感檢索排序。&quot;,
+        &quot;model&quot;: &quot;十一個 frozen text encoder 各自搭配具 256 個隱藏單元、ReLU 的 nonlinear projection head。原始 encoder 不微調。&quot;,
+        &quot;timing&quot;: &quot;先以 supervised contrastive loss 訓練 head，再固定表徵進行 probe 與 leave-one-out retrieval 評測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §IV-A–C、§V、§VI-D、表 I（L193–213、L229–269、L339–359、L381–392）。SST-2 使用 872 筆 validation 樣本作測試，MR 使用 1,066 筆測試樣本。Qwen3-4B 的 MAP 在 SST-2 由 64.3% 升至 90.3%，在 MR 由 60.9% 升至 84.3%。Harrier-0.6B 的 MAP 在 SST-2 由 73.6% 升至 91.8%，在 MR 由 75.6% 升至 85.8%。MiniLM 的 MAP 亦有提升，但 full-data probe accuracy 在 SST-2 由 77.4% 降至 76.0%，在 MR 由 76.3% 降至 73.5%，依表 I 數值分別下降 1.4 與 2.8 個百分點，後者與 §VI-D 所述 2.7 個百分點不一致。&quot;,
+        &quot;missing&quot;: &quot;式（2）及式（3）直接擬合受評映射，未使用獨立診斷讀數決定寫入。§V 明載超參數事先固定，後續消融未用於選擇設定。依 S07、T38 缺合格讀數與控制決策的連結。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;原始正規化 embedding 與同一 SISE head 產生的 128 維 embedding。&quot;,
+        &quot;output&quot;: &quot;fused SISE 串接表徵及其 full-data probe accuracy、STS-B Spearman 成績。&quot;,
+        &quot;model&quot;: &quot;十一個 frozen text encoder 搭配 SISE。一般語義保留評測涵蓋 MiniLM、E5-large 與 Harrier-0.6B。&quot;,
+        &quot;timing&quot;: &quot;head 訓練完成後固定串接，評估情感分類及一般語義相似度。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §IV-A、§VI-E、表 II、§VI-G（L212–213、L438–447、L450–465、L496–503、L521–522）。表 II 的 SST-2 五個 seeds 平均值與標準差顯示，Harrier-0.6B 的 compact probe accuracy 為 93.3±0.2%，fused 為 93.4±0.1%。STS-B Spearman 以原文分數表示，MiniLM、E5-large、Harrier-0.6B 的原始分數依序為 82.0、87.7、82.5，compact 為 44.4、47.0、42.4，fused 為 79.6、75.7、78.1。&quot;,
+        &quot;missing&quot;: &quot;串接採固定規則，未由 AAG 或其他獨立讀數控制。表 II 的 fused 欄僅報 full-data probe accuracy，未另報 fused 的檢索 MAP。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;相同 Jina-v5-small 權重、retrieval 與 classification 兩種 task conditioning，以及各模式的 SISE 表徵。&quot;,
+        &quot;output&quot;: &quot;不同 task conditioning 下的 probe accuracy、MAP 與 AAG 對照。&quot;,
+        &quot;model&quot;: &quot;Jina-v5-text-small，1024 維原始 embedding。&quot;,
+        &quot;timing&quot;: &quot;固定 encoder 權重，在不同任務模式下分別評估原始表徵與 SISE 表徵。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §V、§VI-C、表 I、圖 2 左圖（L253–266、L358–359、L362–380、L393–413、L425–427）。SST-2 的原始 retrieval 與 classification MAP 分別為 63.2%、73.8%，加入 SISE 後分別為 85.1%、81.5%。MR 的四個對應數值為 58.7%、68.4%、77.6%、76.9%。SST-2 原始 AAG 由 0.039 變為 0.043。作者指出單一模型的模式切換無法完全隔離不同模型預訓練目標的影響。&quot;,
+        &quot;missing&quot;: &quot;task conditioning 為作者事先指定的對照，未依模型內部讀數選擇模式。該設定不能建立讀數驅動的控制迴路。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;SST-2、MR 的固定表徵、每類 2、5、10、50、100 筆的 downstream probe 標籤，以及不同 seeds、head 維度和 temperature 的實驗。&quot;,
+        &quot;output&quot;: &quot;few-shot probe accuracy、五個 seeds 的穩健性結果與 head 設計消融。&quot;,
+        &quot;model&quot;: &quot;十一個 frozen encoder 搭配 compact 或 fused SISE，另以 E5-large 在 SST-2 進行設計消融。&quot;,
+        &quot;timing&quot;: &quot;使用完整標籤訓練 head 後，限制 downstream probe 的標籤數量，每種數量平均十次抽樣結果。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §IV-B–C、§VI-D–E、圖 2 右圖及表 II（L229–243、L389–392、L425–447、L450–465）。Harrier-0.6B 的 SST-2 五個 seeds 之 2-shot accuracy 為 93.2±0.2%，MAP 為 91.5±0.1%。E5-large 的 head 維度為 64、128、256 時，probe accuracy 分別為 92.3%、92.4%、92.6%。作者明示 SISE 的 head 使用全部 4,000 筆標籤，並未進行標籤預算相同的 few-shot 比較。&quot;,
+        &quot;missing&quot;: &quot;這些比較驗證的是訓練後的讀出能力及設計穩健性，沒有以替代讀數或 random／uniform 控制條件驗證讀數的決策作用。僅以少量標籤訓練 head 的實驗明列為未來工作。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;涵蓋 topic、affect、pragmatics、social、stance 的九個帶標籤屬性資料集。&quot;,
+        &quot;output&quot;: &quot;相對於多數類別基線的 linear-probe accuracy 提升幅度，以及各 encoder 的 AAG。&quot;,
+        &quot;model&quot;: &quot;MiniLM、E5-large、Harrier-0.6B。表 III 的 probe lift 使用 Harrier-0.6B。&quot;,
+        &quot;timing&quot;: &quot;在凍結表徵上進行跨屬性診斷。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §VI-F、表 III、§VI-J（L466–495、L504–520、L565–572）。AG News 的 topic probe lift 為 +62.9 個百分點，三個 encoder 的 AAG 依序為 0.080、0.020、0.043。Harrier-0.6B 的 offensiveness 與 hate speech probe lift 分別為 +0.3、−1.6 個百分點，AAG 分別為 −0.004、0.003。作者將後兩者定位為缺乏可解碼表徵的對照。&quot;,
+        &quot;missing&quot;: &quot;作者明示未對另外八種屬性訓練修復用的 head，故缺少這些屬性上的讀數驅動決策、介入及介入後任務成效。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;缺少由 AAG、probe、群組對比方向或其他合格內部讀數實際決定 SISE 寫入內容或控制條件的連結。原文已驗證 supervised projection 的任務效果，但未驗證由上述診斷讀數驅動的介入。作者明示未比較沿 probe 方向重新縮放等方法，也未對其他八種屬性訓練修復用的 head。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;pi&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.04&quot;,
+        &quot;relation&quot;: &quot;診斷元件相符&quot;,
+        &quot;reason&quot;: &quot;§III 的 AAG 比較同標籤與異標籤句對的平均 cosine similarity，§VI-B 另以類別平均差方向量測 polarity variance share，均具標籤群組對比性質。兩者未直接決定 SISE 的介入。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.05&quot;,
+        &quot;relation&quot;: &quot;診斷元件相符&quot;,
+        &quot;reason&quot;: &quot;§IV-C 使用具 ℓ2 regularization 的 logistic regression 從 embedding 判讀情感類別，符合 linear probe 定義。其準確率用於評估可解碼性，未用於控制 projection head。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.06&quot;,
+        &quot;relation&quot;: &quot;架構相近，功能不符&quot;,
+        &quot;reason&quot;: &quot;SISE 含 ReLU 隱藏層，但式（2）輸出為 128 維 embedding，式（3）直接以情感標籤訓練檢索映射。原文未以其輸出作為獨立的屬性診斷分數來決定另一項介入，不能僅依 nonlinear 架構認定為合格 probe。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/becomes objective&quot;,
+        &quot;relation&quot;: &quot;部分相符&quot;,
+        &quot;reason&quot;: &quot;式（3）以同類樣本集合及投影後的內積構成 supervised contrastive loss。AAG、linear probe 分數與 polarity variance share 均未進入該式，依 S07 不構成讀數驅動的訓練目標。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/loss term&quot;,
+        &quot;relation&quot;: &quot;位置相近&quot;,
+        &quot;reason&quot;: &quot;§IV-A 明列 projection head 的訓練 loss，但該 loss 缺少獨立 interpretability readout 所決定的項目，不能據此成立 mech.02。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/affine map / adapter / flow&quot;,
+        &quot;relation&quot;: &quot;操作相近&quot;,
+        &quot;reason&quot;: &quot;SISE 以兩個 affine transformation、ReLU 與正規化轉換 frozen embedding。此映射可作為表徵介入元件，但其參數直接由 supervised contrastive learning 擬合，未由獨立讀數控制。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;評測操作相符&quot;,
+        &quot;reason&quot;: &quot;§IV-C 使用 leave-one-out cosine ranking 產生檢索排序。該排序直接使用受評 embedding 的任務相似度，未引入獨立的解釋讀數。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Semantically Rich, Metrically Affect-Blind:&quot;
+      },
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;A Geometric Blind Spot in Modern Text Embedders&quot;
+      },
+      {
+        &quot;line_start&quot;: 102,
+        &quot;line_end&quot;: 102,
+        &quot;quote&quot;: &quot;arXiv:2610.32122v1  [cs.CL]  23 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 181,
+        &quot;line_end&quot;: 181,
+        &quot;quote&quot;: &quot;AAG is the margin by which the space’s own metric separates&quot;
+      },
+      {
+        &quot;line_start&quot;: 187,
+        &quot;line_end&quot;: 187,
+        &quot;quote&quot;: &quot;We pair AAG with standard linear-probe accuracy, which&quot;
+      },
+      {
+        &quot;line_start&quot;: 195,
+        &quot;line_end&quot;: 195,
+        &quot;quote&quot;: &quot;Given a frozen embedding ¯e ∈ Rd, SISE learns&quot;
+      },
+      {
+        &quot;line_start&quot;: 197,
+        &quot;line_end&quot;: 197,
+        &quot;quote&quot;: &quot;with σ the ReLU non-linearity, a 256-unit hidden layer, and&quot;
+      },
+      {
+        &quot;line_start&quot;: 201,
+        &quot;line_end&quot;: 201,
+        &quot;quote&quot;: &quot;contrastive loss [7]: for a batch B with ui = gθ (¯ei) and&quot;
+      },
+      {
+        &quot;line_start&quot;: 202,
+        &quot;line_end&quot;: 202,
+        &quot;quote&quot;: &quot;positives P (i) = {p ∈ B : yp = yi, p ̸= i},&quot;
+      },
+      {
+        &quot;line_start&quot;: 213,
+        &quot;line_end&quot;: 213,
+        &quot;quote&quot;: &quot;variant [¯e; gθ (¯e)] retains general semantics.&quot;
+      },
+      {
+        &quot;line_start&quot;: 234,
+        &quot;line_end&quot;: 234,
+        &quot;quote&quot;: &quot;All representations are frozen at evaluation.&quot;
+      },
+      {
+        &quot;line_start&quot;: 240,
+        &quot;line_end&quot;: 240,
+        &quot;quote&quot;: &quot;shot learning), (iii) sentiment retrieval by leave-one-out cosine&quot;
+      },
+      {
+        &quot;line_start&quot;: 243,
+        &quot;line_end&quot;: 243,
+        &quot;quote&quot;: &quot;probes are ℓ2-regularized logistic regressions.&quot;
+      },
+      {
+        &quot;line_start&quot;: 247,
+        &quot;line_end&quot;: 247,
+        &quot;quote&quot;: &quot;are withheld; head hyperparameters were fixed in advance,&quot;
+      },
+      {
+        &quot;line_start&quot;: 324,
+        &quot;line_end&quot;: 324,
+        &quot;quote&quot;: &quot;w be the unit class-mean-difference direction and define the&quot;
+      },
+      {
+        &quot;line_start&quot;: 335,
+        &quot;line_end&quot;: 335,
+        &quot;quote&quot;: &quot;ρ to 85.5%–96.7%; the metric changes because the variance&quot;
+      },
+      {
+        &quot;line_start&quot;: 346,
+        &quot;line_end&quot;: 346,
+        &quot;quote&quot;: &quot;Encoder Yr dim probe MAP ∆ probe MAP ∆ probe MAP ∆ probe MAP ∆&quot;
+      },
+      {
+        &quot;line_start&quot;: 348,
+        &quot;line_end&quot;: 348,
+        &quot;quote&quot;: &quot;MiniLM ’21 384 77.4 54.8 .015 76.0 66.2 .131 76.3 52.8 .008 73.5 62.6 .106&quot;
+      },
+      {
+        &quot;line_start&quot;: 354,
+        &quot;line_end&quot;: 354,
+        &quot;quote&quot;: &quot;Qwen3-4B ’25 2560 91.3 64.3 .029 92.9 90.3 .393 85.4 60.9 .023 88.7 84.3 .385&quot;
+      },
+      {
+        &quot;line_start&quot;: 356,
+        &quot;line_end&quot;: 356,
+        &quot;quote&quot;: &quot;Harrier-0.6B ’26 1024 90.8 73.6 .034 93.3 91.8 .512 85.4 75.6 .041 90.8 85.8 .394&quot;
+      },
+      {
+        &quot;line_start&quot;: 358,
+        &quot;line_end&quot;: 358,
+        &quot;quote&quot;: &quot;Jina-v5-small ’26 1024 86.2 63.2 .039 89.9 85.1 .313 79.9 58.7 .026 83.8 77.6 .267&quot;
+      },
+      {
+        &quot;line_start&quot;: 359,
+        &quot;line_end&quot;: 359,
+        &quot;quote&quot;: &quot;cls. task ’26 1024 83.9 73.8 .043 87.5 81.5 .305 79.7 68.4 .032 84.1 76.9 .249&quot;
+      },
+      {
+        &quot;line_start&quot;: 433,
+        &quot;line_end&quot;: 433,
+        &quot;quote&quot;: &quot;is not label-matched: the SISE pipeline uses 4,000 labels in&quot;
+      },
+      {
+        &quot;line_start&quot;: 454,
+        &quot;line_end&quot;: 454,
+        &quot;quote&quot;: &quot;Encoder probe fused 2-shot MAP&quot;
+      },
+      {
+        &quot;line_start&quot;: 463,
+        &quot;line_end&quot;: 463,
+        &quot;quote&quot;: &quot;Harrier-0.6B 93.3±0.2 93.4±0.1 93.2±0.2 91.5±0.1&quot;
+      },
+      {
+        &quot;line_start&quot;: 499,
+        &quot;line_end&quot;: 499,
+        &quot;quote&quot;: &quot;the compact SISE output scores 44.4, 47.0 and 42.4 for&quot;
+      },
+      {
+        &quot;line_start&quot;: 500,
+        &quot;line_end&quot;: 500,
+        &quot;quote&quot;: &quot;MiniLM, E5-large and Harrier-0.6B, against 82.0, 87.7 and&quot;
+      },
+      {
+        &quot;line_start&quot;: 502,
+        &quot;line_end&quot;: 502,
+        &quot;quote&quot;: &quot;fused variant [¯e; gθ (¯e)] retains most of it (79.6, 75.7, 78.1;&quot;
+      },
+      {
+        &quot;line_start&quot;: 512,
+        &quot;line_end&quot;: 512,
+        &quot;quote&quot;: &quot;Topic (AG News) topic 4 +62.9 .080 .020 .043&quot;
+      },
+      {
+        &quot;line_start&quot;: 520,
+        &quot;line_end&quot;: 520,
+        &quot;quote&quot;: &quot;Hate speech social 2 −1.6 .006 .002 .003&quot;
+      },
+      {
+        &quot;line_start&quot;: 568,
+        &quot;line_end&quot;: 568,
+        &quot;quote&quot;: &quot;train repair heads for them, so whether injection transfers&quot;
+      },
+      {
+        &quot;line_start&quot;: 578,
+        &quot;line_end&quot;: 578,
+        &quot;quote&quot;: &quot;We also do not compare against simpler supervised projections&quot;
+      },
+      {
+        &quot;line_start&quot;: 579,
+        &quot;line_end&quot;: 579,
+        &quot;quote&quot;: &quot;(e.g. LDA or rescaling along the probe direction), against&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致，arXiv:2610.32122v1 首次公開於 2026-10-23，符合年份門檻。所附原文未確認正式出版資訊。§III、§VI-B 的 Attribute Alignment Gap（AAG）、linear probe 與 polarity variance share 可提供具體的表徵診斷，但未用其數值決定 SISE 的訓練目標、投影方向、介入位置或執行條件。§IV-A 的 compact SISE 直接以原始 frozen embedding 和情感類別標籤訓練 nonlinear projection head，fused SISE 則將其輸出與原始 embedding 串接。兩者均以 supervised contrastive loss 擬合映射，缺少獨立 interpretability readout 參與介入決策，依 G07、S07、T38 記 criterion-4。表 I、表 II 與 §VI-G 確實量到檢索改善及一般語義能力的代價。Jina-v5 的 task-conditioning 是固定權重對照，九屬性實驗則僅驗證診斷。全篇具有可重用的讀數、介入及評測元件，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.32122&quot;,
+    &quot;source_sha256&quot;: &quot;f567470d5d25ec67b15f93aadf066a365590a420f0269c96b5dc93d99021ebbc&quot;,
+    &quot;source_version&quot;: &quot;sha256:f567470d5d25ec67b15f93aadf066a365590a420f0269c96b5dc93d99021ebbc&quot;,
+    &quot;research_purpose&quot;: &quot;研究現代 text embedder 的情感極性是否可由 linear probe 解碼，卻未充分反映在 cosine similarity 中。提出 AAG 量化此差距，並評估 supervised contrastive projection 能否改善情感檢索，以及其對一般語義相似度、模型規模與索引維度的影響。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

@@ -2,8 +2,366 @@
   &quot;id&quot;: &quot;2610.32256&quot;,
   &quot;title&quot;: &quot;Representation Learning via Composite Subspace Flow Matching&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.32256&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.32256&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;CSFM 的物理子空間退化排程、asymmetric gradient routing、SIGReg、凍結表徵的分類與幾何診斷，以及條件式與無條件生成評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;原始影像 x0、抽樣時間 t、Gaussian noise、預設頻率、色彩與照明投影，以及各子空間的衰減率和 style truncation boundary t1。&quot;,
+        &quot;output&quot;: &quot;確定性退化與單一噪聲排程所構成的中間影像 xt、解析 target velocity ut，以及供 vector field regression 使用的訓練目標。&quot;,
+        &quot;model&quot;: &quot;影像模態。WideResNet-28-4 encoder 搭配 NCSN++ U-Net，另評估 ViT encoder 搭配 DiT regressor。&quot;,
+        &quot;timing&quot;: &quot;訓練期間逐 batch 抽樣時間並產生訓練目標。預設 t1 = 0.50，另比較 t1 = 1.0 的無截斷設定。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1–3.5、Algorithm 1–2、表 5（L215–392、L1009–1055、L1271–1288）。§5.2 表 1（L556–565）在 CIFAR-10、20.81M 參數、40K steps 下，截斷 CSFM 的 100%／10%／1% 標籤 linear probe accuracy 分別為 75.29%／71.94%／58.93%，無截斷 CSFM 為 69.59%／63.33%／46.31%，OT-Flow 為 67.11%／62.25%／45.75%。表 3（L605–623）固定 t0 = 0.05 時，t1 從 1.0 改為 0.5，linear probe accuracy 從 69.52% 提升至 75.12%。表 9（L1500–1527）顯示固定 β = 0.7、κ = 3.25、t1 = 0.5 時為 76.10%，固定 κ = 3.25、β = 0.9、t1 = 0.5 時為 75.29%。各表的不同參數設定分開記錄。&quot;,
+        &quot;missing&quot;: &quot;投影直接作用於輸入影像，截斷由時間排程決定。未使用 encoder 的實測內部統計或其他合格讀數選擇子空間、截斷時機或衰減強度。§4 的 variance reduction 與 precision matrix 是理論分析，Algorithm 1–2 未以這些量控制訓練。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;抽樣時間 t、固定 routing cutoff t0 與 encoder 產生的原始 embedding。&quot;,
+        &quot;output&quot;: &quot;用於控制 flow regression 梯度是否傳回 encoder 的二值 routing mask，並保留 vector field 在完整時間區間的訓練。&quot;,
+        &quot;model&quot;: &quot;CSFM 的 encoder 與 vector field regressor，涉及 encoder 的反向傳播路徑。&quot;,
+        &quot;timing&quot;: &quot;每次訓練前向計算時比較 t 與 t0，預設 t0 = 0.05。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.4 式（21）、Algorithm 1、表 3（L354–365、L1017–1028、L605–617）。在 CIFAR-10、20.81M 參數、40K steps、t1 = 1.0 下，無 routing 的 t0 = 0.0 與 t0 = 0.050 相比，linear probe accuracy 為 69.09% 與 69.52%，1% few-shot accuracy 為 46.41% 與 47.41%，k-NN accuracy 為 63.13% 與 64.38%。&quot;,
+        &quot;missing&quot;: &quot;routing mask 僅由抽樣時間產生。梯度消失是設計動機，原文未量測當下 encoder 梯度或表徵狀態來決定是否停止梯度傳遞。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;encoder 的原始 embedding、SIGReg 所用的隨機一維投影、標準 Gaussian 參考分布及固定 regularization weight。&quot;,
+        &quot;output&quot;: &quot;加入 flow regression loss 的等向性正則項，以及聯合最佳化後的 encoder 和 vector field 參數。&quot;,
+        &quot;model&quot;: &quot;CSFM 的 deterministic latent bottleneck。AE、CDAE、OT-Flow 與 LeJEPA 對照也採用 SIGReg，權重依設定而異。&quot;,
+        &quot;timing&quot;: &quot;訓練時由原始 embedding 計算正則項，與 flow loss 合併後進行 gradient descent。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2.1、§3.4 式（22）、Algorithm 1、附錄 C.5、D、E.2（L111–118、L366–371、L1024–1028、L1271–1299、L1456–1475）。表 8 的 CIFAR-10、20.81M 參數、40K steps 設定固定 κ = 6.0、β = 0.7、t0 = 0.0、t1 = 1.0。λreg = 0、10⁻³、10⁻¹ 的 linear probe accuracy 分別為 68.98%、69.09%、64.61%。λreg = 10⁻³ 的 k-NN accuracy 為 63.13%，低於無正則的 64.08%。&quot;,
+        &quot;missing&quot;: &quot;SIGReg 的用途是一般 embedding 分布正則與防止 dimensional collapse，依 G06 排除。未另以具特定診斷意義的內部讀數選擇正則對象或調節其權重。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;凍結的 encoder embeddings、下游類別標籤、不同標籤比例與測試資料。&quot;,
+        &quot;output&quot;: &quot;linear probe accuracy、1% 與 10% few-shot accuracy、k-NN accuracy、silhouette score，以及不同模型容量、架構和解析度下的比較。&quot;,
+        &quot;model&quot;: &quot;CIFAR-10、CIFAR-100、STL-10 上的 CNN 與 ViT/DiT。主要對照包括 OT-Flow、AE、CDAE、LeJEPA 及無截斷 CSFM。&quot;,
+        &quot;timing&quot;: &quot;完成指定訓練步數後凍結表徵，再進行下游分類與群集評測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5.1–5.3、表 1–2、表 4（L510–565、L585–604、L636–671）。表 1 中截斷 CSFM 的 1% few-shot、k-NN、silhouette 分別為 58.93%、68.34%、−0.0154，LeJEPA 為 67.76%、71.65%、0.1738。表 2 的高容量 CNN 在 120K steps 下，截斷 CSFM、無截斷 CSFM、OT-Flow 的 100% 標籤 linear probe accuracy 分別為 78.51%、73.59%、70.48%，1% few-shot accuracy 分別為 63.45%、49.34%、45.69%。表 4 的 CSFM 與 OT-Flow linear probe accuracy 在 CIFAR-100 CNN 40K steps 為 51.58% 與 42.27%，CIFAR-10 ViT/DiT 80K steps 為 61.49% 與 53.27%，STL-10 CNN 40K steps 為 65.74% 與 63.90%。§5.1 說明各評測使用固定切分及單一 random seed。&quot;,
+        &quot;missing&quot;: &quot;分類器與群集指標用於驗證表徵品質，未出現由其分數驅動的模型介入。不同 backbone、資料集、容量與訓練步數均未補足此連結。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;OT-Flow、截斷 CSFM 與 LeJEPA 在 CIFAR-10 測試集上的凍結 embeddings。&quot;,
+        &quot;output&quot;: &quot;SVD spectrum、累積解釋變異量達 90% 所需的有效維度 d90%、Pearson correlation matrix 與 t-SNE 視覺化。&quot;,
+        &quot;model&quot;: &quot;影像 encoder 的 latent bottleneck，涵蓋三種訓練方法。&quot;,
+        &quot;timing&quot;: &quot;訓練後離線診斷表徵幾何。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5.2 圖 1、附錄 E.1 圖 2–3（L549–551、L572–581、L1363–1407、L1444–1455）。截斷 CSFM 的 d90% 為 37，OT-Flow 為 31，LeJEPA 為 9。圖 3 比較各方法的 latent dimension 間 Pearson correlation。&quot;,
+        &quot;missing&quot;: &quot;具體內部統計符合 read.10 的診斷用途，但作者未以 d90%、SVD 方向或相關矩陣決定訓練或推論介入，缺少相應的控制決策、寫入及介入效果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;條件式生成使用參考影像的 encoder latent code，無條件生成使用 Gaussian prior，兩者均搭配初始空間噪聲。&quot;,
+        &quot;output&quot;: &quot;經 reverse ODE integration 產生的影像，以及 FID1k 和 conditional ODE integration error。&quot;,
+        &quot;model&quot;: &quot;高容量 U-Net vector field regressor，59.10M 參數，搭配固定容量的 encoder，總計 65.08M 參數。&quot;,
+        &quot;timing&quot;: &quot;訓練 120K steps 後初始化生成條件，於 reverse ODE 的各步重用既定 latent code。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 Algorithm 3、附錄 E.4、表 10（L1079–1098、L1484–1496、L1528–1533）。FID1k 以 1,000 張生成影像對照 1,000 張真實測試影像，使用 Heun solver 與 200 次函數評估。截斷 CSFM、無截斷 CSFM、OT-Flow 的無條件 FID1k 分別為 95.76、125.97、93.57，條件式 FID1k 分別為 87.88、48.84、119.04，兩者皆越低越好。以 N = 1000 的 Euler 結果為基準，三者在 N = 10 的 conditional ODE MSE 分別為 0.04393、0.08340、0.00327。&quot;,
+        &quot;missing&quot;: &quot;條件式與無條件模式由是否提供參考影像決定。原始 latent code 直接作為學得 vector field 的條件輸入，ODE 更新屬原生生成程序，未另計合格的診斷讀數來決定介入。表 10 亦僅屬附錄補充評測。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;兩張測試影像所對應的 latent anchors，以及預設 Slerp 係數 λ。&quot;,
+        &quot;output&quot;: &quot;latent interpolation 與 extrapolation 的生成影像序列，用於比較語義過渡與結構連續性。&quot;,
+        &quot;model&quot;: &quot;OT-Flow、無截斷 CSFM 與截斷 CSFM 的影像生成模型。&quot;,
+        &quot;timing&quot;: &quot;訓練 120K steps 後，以測試集的 latent anchors 進行離線生成展示。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 附錄 E.5、圖 4（L1537–1561）比較三種方法。作者描述截斷 CSFM 的插值具有較連續的語義過渡，外插仍保留整體結構。圖中提供定性生成案例。&quot;,
+        &quot;missing&quot;: &quot;未依獨立診斷讀數選擇 anchors 或介入強度，也未報告資料集層級的插值及外插控制指標。依 G10 與 T12，該附錄展示不足以建立正式設定。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;主要方法已量測表徵與生成品質，但介入由預設時間與物理轉換決定。可辨識的 SVD、有效維度、特徵相關性及 probe 結果只用於評測，未進入控制決策。附錄 Slerp 未提供資料集層級的介入效果量化。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;pi&quot;,
+      &quot;U&quot;,
+      &quot;E&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;診斷元件相符&quot;,
+        &quot;reason&quot;: &quot;附錄 E.1 對凍結的 CIFAR-10 test embeddings 計算 SVD、累積解釋變異量與 Pearson correlation，符合單一資料群組內部統計量的定義。這些讀數沒有決定後續介入。SIGReg 則依 G06 屬通用等向性正則，不列為合格控制讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.05&quot;,
+        &quot;relation&quot;: &quot;評測用途相符&quot;,
+        &quot;reason&quot;: &quot;§5.1–5.2 使用有標籤資料對凍結表徵進行 linear probing，量測語義類別的線性可分性。分類結果沒有回寫 encoder 或決定生成操作。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.06&quot;,
+        &quot;relation&quot;: &quot;評測用途相符&quot;,
+        &quot;reason&quot;: &quot;§5.1 使用 k-NN（k = 20）評估凍結表徵的分類能力，屬非參數分類評測，未據此控制模型。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/threshold gate&quot;,
+        &quot;relation&quot;: &quot;控制形式相符&quot;,
+        &quot;reason&quot;: &quot;§3.3–3.4 與 Algorithm 1 使用 t1 和 t0 執行時間門檻控制。比較的是抽樣時間 t，缺少合格的模型內部讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/gradient / freeze mask&quot;,
+        &quot;relation&quot;: &quot;作用位置相近&quot;,
+        &quot;reason&quot;: &quot;Algorithm 1 的 stop-gradient 控制 flow regression 對 encoder 的梯度傳遞，保留 vector field 的訓練。其觸發依據為時間排程，且 SIGReg 仍直接作用於原始 embedding。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/loss term&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;式（22）與 Algorithm 1 將 SIGReg 納入聯合訓練目標。該項用於一般 latent Gaussian regularization，依 G06 不構成正式讀數迴路。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/gradient update&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;Algorithm 1 以聯合 loss 更新 encoder 與 vector field 參數，未以獨立的 interpretability readout 決定更新。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;REPRESENTATION LEARNING VIA COMPOSITE SUBSPACE FLOW&quot;
+      },
+      {
+        &quot;line_start&quot;: 5,
+        &quot;line_end&quot;: 5,
+        &quot;quote&quot;: &quot;José Afonso∗1 and Mário Figueiredo2&quot;
+      },
+      {
+        &quot;line_start&quot;: 43,
+        &quot;line_end&quot;: 43,
+        &quot;quote&quot;: &quot;arXiv:2610.32256v1  [cs.CV]  23 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 67,
+        &quot;line_end&quot;: 67,
+        &quot;quote&quot;: &quot;It replaces uniform corruption with an ordered sequence of deterministic subspace&quot;
+      },
+      {
+        &quot;line_start&quot;: 345,
+        &quot;line_end&quot;: 345,
+        &quot;quote&quot;: &quot;α(t) = (1 − t) e−κt · I(t &lt; t1), (19)&quot;
+      },
+      {
+        &quot;line_start&quot;: 358,
+        &quot;line_end&quot;: 358,
+        &quot;quote&quot;: &quot;we implement asymmetric gradient routing via a temporally gated stop-gradient operator&quot;
+      },
+      {
+        &quot;line_start&quot;: 366,
+        &quot;line_end&quot;: 366,
+        &quot;quote&quot;: &quot;To prevent dimensional collapse in the deterministic latent space, we regularize raw embeddings with sketched isotropic&quot;
+      },
+      {
+        &quot;line_start&quot;: 516,
+        &quot;line_end&quot;: 516,
+        &quot;quote&quot;: &quot;representations are evaluated via linear probing, non-parametric k-NN classification (k = 20), and few-shot learning&quot;
+      },
+      {
+        &quot;line_start&quot;: 556,
+        &quot;line_end&quot;: 556,
+        &quot;quote&quot;: &quot;Table 1: Representation benchmark on CIFAR-10 across generative and discriminative paradigms (40K steps, baseline&quot;
+      },
+      {
+        &quot;line_start&quot;: 562,
+        &quot;line_end&quot;: 562,
+        &quot;quote&quot;: &quot;OT-Flow 67.11% 62.25% 45.75% 52.97% -0.0454&quot;
+      },
+      {
+        &quot;line_start&quot;: 563,
+        &quot;line_end&quot;: 563,
+        &quot;quote&quot;: &quot;CSFM (t1 = 1.0, No Trunc.) 69.59% 63.33% 46.31% 64.14% -0.0098&quot;
+      },
+      {
+        &quot;line_start&quot;: 564,
+        &quot;line_end&quot;: 564,
+        &quot;quote&quot;: &quot;CSFM (t1 = 0.5, Trunc.) 75.29% 71.94% 58.93% 68.34% -0.0154&quot;
+      },
+      {
+        &quot;line_start&quot;: 565,
+        &quot;line_end&quot;: 565,
+        &quot;quote&quot;: &quot;Discriminative LeJEPA 72.49% 71.02% 67.76% 71.65% 0.1738&quot;
+      },
+      {
+        &quot;line_start&quot;: 596,
+        &quot;line_end&quot;: 596,
+        &quot;quote&quot;: &quot;120K 78.51% 63.45% 70.73% -0.0166&quot;
+      },
+      {
+        &quot;line_start&quot;: 600,
+        &quot;line_end&quot;: 600,
+        &quot;quote&quot;: &quot;120K 73.59% 49.34% 66.74% -0.0154&quot;
+      },
+      {
+        &quot;line_start&quot;: 604,
+        &quot;line_end&quot;: 604,
+        &quot;quote&quot;: &quot;120K 70.48% 45.69% 48.17% -0.0534&quot;
+      },
+      {
+        &quot;line_start&quot;: 608,
+        &quot;line_end&quot;: 608,
+        &quot;quote&quot;: &quot;t0 = 0.0 (No Routing) 69.09% 46.41% 63.13% -0.0185&quot;
+      },
+      {
+        &quot;line_start&quot;: 611,
+        &quot;line_end&quot;: 611,
+        &quot;quote&quot;: &quot;t0 = 0.050 69.52% 47.41% 64.38% -0.0105&quot;
+      },
+      {
+        &quot;line_start&quot;: 616,
+        &quot;line_end&quot;: 616,
+        &quot;quote&quot;: &quot;t1 = 0.5 75.12% 57.40% 68.35% -0.0215&quot;
+      },
+      {
+        &quot;line_start&quot;: 639,
+        &quot;line_end&quot;: 639,
+        &quot;quote&quot;: &quot;CIFAR-100 OT-Flow (CNN) 40K 42.27% 10.66% 33.63% CIFAR-100 CSFM (CNN) 40K 51.58% 17.65% 38.97%&quot;
+      },
+      {
+        &quot;line_start&quot;: 642,
+        &quot;line_end&quot;: 642,
+        &quot;quote&quot;: &quot;CIFAR-10 OT-Flow (ViT/DiT) 80K 53.27% 41.06% 58.36%&quot;
+      },
+      {
+        &quot;line_start&quot;: 644,
+        &quot;line_end&quot;: 644,
+        &quot;quote&quot;: &quot;CIFAR-10 CSFM (ViT/DiT) 80K 61.49% 49.69% 62.77%&quot;
+      },
+      {
+        &quot;line_start&quot;: 645,
+        &quot;line_end&quot;: 645,
+        &quot;quote&quot;: &quot;STL-10 OT-Flow (CNN) 40K 63.90% 48.34% 55.62% STL-10 CSFM (CNN) 40K 65.74% 50.54% 57.91%&quot;
+      },
+      {
+        &quot;line_start&quot;: 1016,
+        &quot;line_end&quot;: 1016,
+        &quot;quote&quot;: &quot;3: xt, ut ← F (x0, t, t1) ▷ See Alg. 2&quot;
+      },
+      {
+        &quot;line_start&quot;: 1019,
+        &quot;line_end&quot;: 1019,
+        &quot;quote&quot;: &quot;5: m ← I(t ≥ t0) ▷ Routing mask&quot;
+      },
+      {
+        &quot;line_start&quot;: 1020,
+        &quot;line_end&quot;: 1020,
+        &quot;quote&quot;: &quot;6: zrouted ← m · zraw + (1 − m) · sg(zraw)&quot;
+      },
+      {
+        &quot;line_start&quot;: 1025,
+        &quot;line_end&quot;: 1025,
+        &quot;quote&quot;: &quot;9: Lreg ← SIGReg(zraw)&quot;
+      },
+      {
+        &quot;line_start&quot;: 1027,
+        &quot;line_end&quot;: 1027,
+        &quot;quote&quot;: &quot;10: Ltotal ← Lflow + λregLreg&quot;
+      },
+      {
+        &quot;line_start&quot;: 1028,
+        &quot;line_end&quot;: 1028,
+        &quot;quote&quot;: &quot;11: Update ϕ, θ via gradient descent on ∇Ltotal&quot;
+      },
+      {
+        &quot;line_start&quot;: 1084,
+        &quot;line_end&quot;: 1084,
+        &quot;quote&quot;: &quot;2: z∗ ← Eϕ(x∗ 0) ▷ Conditional semantics&quot;
+      },
+      {
+        &quot;line_start&quot;: 1086,
+        &quot;line_end&quot;: 1086,
+        &quot;quote&quot;: &quot;4: z∗ ∼ N (0, Ic) ▷ Unconditional prior sampling&quot;
+      },
+      {
+        &quot;line_start&quot;: 1094,
+        &quot;line_end&quot;: 1094,
+        &quot;quote&quot;: &quot;10: di ← vθ (ˆxi, t, z∗) ▷ Evaluate vector field&quot;
+      },
+      {
+        &quot;line_start&quot;: 1281,
+        &quot;line_end&quot;: 1281,
+        &quot;quote&quot;: &quot;Style Truncation Boundary (t1) 0.50&quot;
+      },
+      {
+        &quot;line_start&quot;: 1282,
+        &quot;line_end&quot;: 1282,
+        &quot;quote&quot;: &quot;Routing Cutoff (t0) 0.05&quot;
+      },
+      {
+        &quot;line_start&quot;: 1365,
+        &quot;line_end&quot;: 1365,
+        &quot;quote&quot;: &quot;(SVD) spectrum, empirical Pearson feature correlations, and topological clustering on frozen CIFAR-10 test embeddings&quot;
+      },
+      {
+        &quot;line_start&quot;: 1372,
+        &quot;line_end&quot;: 1372,
+        &quot;quote&quot;: &quot;distributes semantic features across a wider spectrum (d90% = 37), preserving the high-rank representation capacity&quot;
+      },
+      {
+        &quot;line_start&quot;: 1463,
+        &quot;line_end&quot;: 1463,
+        &quot;quote&quot;: &quot;with κ = 6.0, β = 0.7, t0 = 0.0, t1 = 1.0.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1466,
+        &quot;line_end&quot;: 1466,
+        &quot;quote&quot;: &quot;0.0 (Unregularized) 68.98% 45.50% 64.08% -0.0077&quot;
+      },
+      {
+        &quot;line_start&quot;: 1467,
+        &quot;line_end&quot;: 1467,
+        &quot;quote&quot;: &quot;1 × 10−3 69.09% 46.41% 63.13% -0.0185&quot;
+      },
+      {
+        &quot;line_start&quot;: 1507,
+        &quot;line_end&quot;: 1507,
+        &quot;quote&quot;: &quot;κ = 3.25 76.10% 58.57% 67.27% -0.0169&quot;
+      },
+      {
+        &quot;line_start&quot;: 1514,
+        &quot;line_end&quot;: 1514,
+        &quot;quote&quot;: &quot;β = 0.9 75.29% 58.93% 68.34% -0.0154&quot;
+      },
+      {
+        &quot;line_start&quot;: 1530,
+        &quot;line_end&quot;: 1530,
+        &quot;quote&quot;: &quot;Model Configuration Uncond. FID1k (↓) Cond. FID1k (↓) ODE Error (N = 50) ODE Error (N = 10)&quot;
+      },
+      {
+        &quot;line_start&quot;: 1531,
+        &quot;line_end&quot;: 1531,
+        &quot;quote&quot;: &quot;OT-Flow 93.57 119.04 0.00015 0.00327&quot;
+      },
+      {
+        &quot;line_start&quot;: 1532,
+        &quot;line_end&quot;: 1532,
+        &quot;quote&quot;: &quot;CSFM (t1 = 1.0) 125.97 48.84 0.00505 0.08340&quot;
+      },
+      {
+        &quot;line_start&quot;: 1533,
+        &quot;line_end&quot;: 1533,
+        &quot;quote&quot;: &quot;CSFM (t1 = 0.5) 95.76 87.88 0.00277 0.04393&quot;
+      },
+      {
+        &quot;line_start&quot;: 1543,
+        &quot;line_end&quot;: 1543,
+        &quot;quote&quot;: &quot;continuity via spherical linear interpolation (Slerp) [68], setting λ ∈ [0, 1] for interpolation between test-set anchor&quot;
+      },
+      {
+        &quot;line_start&quot;: 1559,
+        &quot;line_end&quot;: 1559,
+        &quot;quote&quot;: &quot;Figure 4: Spherical linear interpolation (λ ∈ [0, 1], green) and extrapolation (λ /∈ [0, 1], red) across test-set latent&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致，作者為 José Afonso 與 Mário Figueiredo。首頁確認 arXiv:2610.32256v1 首次公開於 2026-10-23，符合年份門檻，所附原文未載正式出版資訊。CSFM 的主要訓練設定以預設的物理子空間投影、時間排程及截斷門檻產生訓練目標，並依抽樣時間決定是否停止 encoder 的梯度傳遞。這些決定均未使用模型內部診斷讀數。SIGReg 雖直接作用於 embedding 並進入 loss，但依 G06 屬通用隱藏態等向性正則。encoder 的原始 latent code 作為 vector field 的條件輸入，依 G07 與 T38 不構成獨立讀數。正文的 linear probing、k-NN、silhouette 與附錄的 SVD、Pearson correlation 均用於事後評測，沒有據此調整模型。附錄的條件式與無條件生成沿用固定的推論程序，Slerp 僅有定性展示。全篇沒有合格的讀數驅動介入，但提供可重用的表徵診斷、時間門檻控制、訓練方法及生成評測，故列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.32256v1&quot;,
+    &quot;source_sha256&quot;: &quot;eeb409e3c52c1b97c6888c803f1defdd268ed404d70b107e060d69bac7fdfe8f&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2610.32256v1&quot;,
+    &quot;research_purpose&quot;: &quot;改善自監督影像 representation learning，利用頻率、色彩與照明子空間的確定性退化過程，引導容量受限的 encoder 保留持續存在的語義內容，同時維持下游分類能力、影像生成能力與 latent space 的連續性。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

@@ -2,8 +2,248 @@
   &quot;id&quot;: &quot;2610.31820&quot;,
   &quot;title&quot;: &quot;Free Lunch for LLMs Confidence: The RL Critic Already Knows&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.31820&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.31820&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;Critic-as-Confidence（CaC）的逐回答與逐 prefix 信心估計、CaC Selection 的八選一控制流程、policy 隱藏表徵的 linear Probe 基線，以及跨任務的信心校準與選答評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;Llama-3-8B-Instruct 產生的 question、response 與 benchmark grader 判定的 correctness triples，每個 benchmark 最多使用 2,000 筆訓練樣本。&quot;,
+        &quot;output&quot;: &quot;R-Tuning 的逐回答信心分數，以及 self-estimator 與 external estimator 的 AUROC、ECE、Brier score。&quot;,
+        &quot;model&quot;: &quot;文字模態。Llama-3-8B-Instruct 為目標 policy 與 self-estimator，Qwen2.5-7B-Instruct、Mistral-7B-Instruct-v0.3 為 external estimators。&quot;,
+        &quot;timing&quot;: &quot;先以相同資料進行 LoRA supervised fine-tuning，再於回答完成後讀取 confidence token 的機率。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2、表 1（L175–263）。五個 benchmark 為 GSM8K、NuminaMath、ARC-Challenge、APPS-intro 與 TACO。GSM8K 的 AUROC 依序為 Self 0.71、Qwen-7B 0.75、Mistral-7B 0.71，ECE 分別為 0.21、0.10、0.09。外部模型只接收問題與回答文字，證實可從可觀察行為估計信心。&quot;,
+        &quot;missing&quot;: &quot;此設定為前導比較，使用最終 confidence token 機率，未以合格內部讀數決定任務介入或交付答案。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;同一次 PPO 訓練的 policy 所生成的完整回答及問題，critic 以 binary terminal correctness reward 學習 value function。&quot;,
+        &quot;output&quot;: &quot;完整回答的 critic scalar value，經 clipping 至 [0, 1] 後作為信心估計。AUROC 使用原始輸出，ECE 與 Brier score 使用 clipping 後的輸出。&quot;,
+        &quot;model&quot;: &quot;Qwen3-8B、Nemotron-Cascade-8B，各自配對同一次 PPO 訓練所得的 critic。actor 與 critic 從相應 backbone 初始化，critic 配有 scalar value head。&quot;,
+        &quot;timing&quot;: &quot;PPO 訓練期間以 GAE、γ = λ = 1 學習 critic，KL regularization 僅作用於 actor loss。推論時保持 policy 與 critic 不變，在每個回答最後一個非 padding token 取得分數。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3、§4.1–4.2、表 3–4、附錄 A.5、C、D（L319–359、L388–417、L420–464、L528–545、L579–620、L1363–1389、L1420–1463、L1471–1605）。表 3 的 Qwen3-8B 數學 ID 設定中，CaC 的 AUROC、ECE、Brier 分別為 0.91、0.03、0.14，R-Tuning 為 0.89、0.05、0.13，Probe 為 0.88、0.05、0.15。CaC 的 Brier 在該設定低於 Probe，但高於 R-Tuning。表 4 的一般推理 ID 彙總 AUROC 在兩個模型均為 0.86。理論等價要求未折扣的正確性回報及相符的 policy 與 decoding 設定，跨分布效果由實驗判定。&quot;,
+        &quot;missing&quot;: &quot;完整回答的最終 value score 缺合格內部讀數。此處單獨的校準與正誤區分結果也沒有改變 policy 的交付答案。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;同一 prompt 依 RL temperature 產生的八個完整候選回答，以及 critic 分別給出的信心分數。&quot;,
+        &quot;output&quot;: &quot;CaC Selection 選出 critic value 最高的一個回答，使用實際交付答案的任務正確率評估。&quot;,
+        &quot;model&quot;: &quot;PPO 訓練的 Qwen3-8B、Nemotron-Cascade-8B 及各自配對的 critic，直接作用於推論期 output selection。&quot;,
+        &quot;timing&quot;: &quot;八個候選生成完成後逐一評分並選答。§4.3 與表 2 明定選答使用八個候選，附錄 C 的一般信心評測則記載每個 prompt 抽取四個回答。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.3、表 2（L512–527、L552–569）。跨數學、程式碼、工具呼叫與一般推理的 ID／OOD 八組結果，Qwen3-8B 的平均任務正確率為 Original Policy 54.3%、Maj@8 56.4%、CaC Selection 58.4%、Best@8 oracle 62.3%。Nemotron-Cascade-8B 分別為 55.5%、59.0%、61.1%、65.6%。CaC Selection 相較單次回答分別提升 4.1、5.6 個百分點，相較相同候選的 Maj@8 分別提升 2.0、2.1 個百分點。Nemotron-Cascade-8B 的工具呼叫 ID 設定為 51.1%，略低於 Maj@8 的 51.2%。&quot;,
+        &quot;missing&quot;: &quot;已驗證控制決策、交付輸出與任務成效，但排序只依完整回答的 critic 最終輸出。依 G04、G08 缺合格 interpretability readout，不能用其他設定的中間 prefix 或 Probe 結果補足。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Qwen3-8B 與 Nemotron-Cascade-8B 的最後一個 token activations，以及與 RL 訓練和評測資料互斥的正誤標籤資料。&quot;,
+        &quot;output&quot;: &quot;linear Probe 產生的逐回答正確性預測與信心分數。&quot;,
+        &quot;model&quot;: &quot;文字模態。兩個 PPO policy 的 activations 接 linear classifier，另有 GRPO 訓練的 Qwen3-8B 評測。&quot;,
+        &quot;timing&quot;: &quot;以獨立標記資料擬合 Probe，於推論回答完成後取得 activations 並評估信心。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.1、表 3–5（L438–444、L531–542、L581–618、L621–630）。表 3 的 Qwen3-8B 程式碼 ID 設定中，Probe 的 AUROC、ECE、Brier 為 0.88、0.06、0.14，CaC 為 0.93、0.04、0.11。表 4 的一般推理 ID 彙總 AUROC，Probe 在 Qwen3-8B 為 0.75，在 Nemotron-Cascade-8B 為 0.79。&quot;,
+        &quot;missing&quot;: &quot;此為既有方法的評測基線。雖符合 read.05，文中未使用 Probe 分數決定候選選擇或其他任務介入，因此缺少相應的控制決策、寫入及交付效果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Qwen3-8B 在 WebInstruct-verified 以 GRPO 訓練時已產生的 rollouts 與正確性回報。&quot;,
+        &quot;output&quot;: &quot;額外擬合的 post-hoc value model 所產生的信心估計。&quot;,
+        &quot;model&quot;: &quot;GRPO 訓練的 Qwen3-8B 與額外訓練的 value model，原 policy 保持不變。&quot;,
+        &quot;timing&quot;: &quot;GRPO 訓練完成後，利用既有 rollouts 擬合 value model，再評估一般推理的 ID 與 OOD 信心品質。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.4、表 5、Limitations（L570–575、L621–644、L753–762）。CaC 的 ID AUROC、ECE、Brier 為 0.90、0.02、0.12，OOD 為 0.81、0.14、0.20。R-Tuning 的相應結果為 ID 0.87、0.05、0.14，OOD 0.79、0.25、0.24。此延伸需要額外的 value model 訓練階段。&quot;,
+        &quot;missing&quot;: &quot;表 5 只驗證信心估計，未報告 GRPO 設定以該 value model 執行選答或提前終止後的任務效果。額外訓練僅建構估計工具，依 G02 不另立正式訓練列。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;一般推理 mix-RL 最終 checkpoint 所產生的回答軌跡，分別取 prompt、回答長度 25%、50%、75% 和 100% 的 prefix。&quot;,
+        &quot;output&quot;: &quot;各位置的 critic confidence，以及各位置預測最終回答正誤的 AUROC、ECE、Brier score。&quot;,
+        &quot;model&quot;: &quot;Qwen3-8B 的一般推理 PPO policy 與配對 critic，文字推理軌跡。&quot;,
+        &quot;timing&quot;: &quot;沿既有回答軌跡的五個相對位置讀取 value，分析生成前及生成中的信心變化。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.5、表 6（L645–682）。prompt 位置的 ID／OOD AUROC 為 0.83／0.73，50% 位置為 0.87／0.80，100% 位置為 0.86／0.80。50% 位置的 ID／OOD ECE 為 0.07／0.13，100% 位置為 0.05／0.12。作者據此提出提早放棄低信心回答的可能用途。&quot;,
+        &quot;missing&quot;: &quot;表 6 未提供實際執行提前終止的門檻、觸發比例、交付回答正確率或實測生成成本。文中所述一半生成成本是用途推論，不能視為介入成效。多次觀測同一軌跡也未證明介入後重讀並改變後續決定。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;表 2 已驗證選答介入，但決策只使用完整回答的 critic 最終純量。表 6 已驗證中間推理 prefix 的預測能力，缺少依中間讀數實際觸發提前終止、改變交付輸出及量測任務與成本效果的實驗。linear Probe 具有合格內部讀數，但未用於主方法的選答或提前終止。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;pi&quot;,
+      &quot;U&quot;,
+      &quot;E&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§4.3 對同一 prompt 的八個完成回答分別估計信心，依 critic value 排序並選出最高者。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/select candidate&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;表 2 的 CaC Selection 實際交付八個候選中的一個答案，對應 mech.06 的 output selection。選答效果已有量化驗證，驅動選答的訊號仍缺合格讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.05&quot;,
+        &quot;relation&quot;: &quot;基線元件相符&quot;,
+        &quot;reason&quot;: &quot;§4.1 的 Probe 在 policy 最後一個 token 的 activations 上，以正誤標籤擬合 linear classifier，符合 trained probe 的定義。該基線僅評估信心預測，未驅動表 2 的選答。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.11&quot;,
+        &quot;relation&quot;: &quot;用途相近&quot;,
+        &quot;reason&quot;: &quot;CaC 估計回答正確的機率，但 §3 與附錄 C 顯示主選答設定直接使用完整回答的 critic scalar output。未以中間層或注意力等合格內部訊號計算信心，因此不能直接編為 read.11。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.12&quot;,
+        &quot;relation&quot;: &quot;中間推理評讀元件相近&quot;,
+        &quot;reason&quot;: &quot;§4.5 的 critic 對尚未完成的推理 prefix 預測最終正確機率，具有中間軌跡評估用途。表 6 未驗證該評估如何驅動介入。§4.3 實際選答則只評估完整回答，依 G08 不符合此類。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/stop / exit&quot;,
+        &quot;relation&quot;: &quot;提出用途，尚未驗證&quot;,
+        &quot;reason&quot;: &quot;§4.5 提出可在生成進度過半且信心偏低時放棄回答，但沒有提供實際執行提前終止的對照實驗、交付答案正確率或實測節省成本。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Free Lunch for LLMs Confidence: The RL Critic Already Knows&quot;
+      },
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;Shujin Wu, Heng Ji&quot;
+      },
+      {
+        &quot;line_start&quot;: 92,
+        &quot;line_end&quot;: 92,
+        &quot;quote&quot;: &quot;arXiv:2610.31820v1  [cs.CL]  22 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 337,
+        &quot;line_end&quot;: 337,
+        &quot;quote&quot;: &quot;same prediction at every step of the trajectory.&quot;
+      },
+      {
+        &quot;line_start&quot;: 404,
+        &quot;line_end&quot;: 404,
+        &quot;quote&quot;: &quot;and the critic Vψ from the same RL run, CaC uses&quot;
+      },
+      {
+        &quot;line_start&quot;: 405,
+        &quot;line_end&quot;: 405,
+        &quot;quote&quot;: &quot;the critic, unchanged, as the confidence estima-&quot;
+      },
+      {
+        &quot;line_start&quot;: 440,
+        &quot;line_end&quot;: 440,
+        &quot;quote&quot;: &quot;ear classifier on the policy’s last-token activations&quot;
+      },
+      {
+        &quot;line_start&quot;: 515,
+        &quot;line_end&quot;: 515,
+        &quot;quote&quot;: &quot;Original Policy 43.6 73.4 51.6 58.2 52.2 59.1 33.8 62.6 54.3&quot;
+      },
+      {
+        &quot;line_start&quot;: 516,
+        &quot;line_end&quot;: 516,
+        &quot;quote&quot;: &quot;Maj@8 43.9 78.3 53.7 60.1 52.3 60.5 35.5 67.1 56.4&quot;
+      },
+      {
+        &quot;line_start&quot;: 517,
+        &quot;line_end&quot;: 517,
+        &quot;quote&quot;: &quot;CaC Selection (ours) 44.1 80.3 55.2 63.4 52.3 62.1 38.7 71.2 58.4&quot;
+      },
+      {
+        &quot;line_start&quot;: 520,
+        &quot;line_end&quot;: 520,
+        &quot;quote&quot;: &quot;Original Policy 54.5 72.9 55.9 60.8 49.4 59.0 30.1 61.2 55.5&quot;
+      },
+      {
+        &quot;line_start&quot;: 521,
+        &quot;line_end&quot;: 521,
+        &quot;quote&quot;: &quot;Maj@8 55.2 78.3 56.6 63.2 51.2 65.2 37.2 64.8 59.0&quot;
+      },
+      {
+        &quot;line_start&quot;: 522,
+        &quot;line_end&quot;: 522,
+        &quot;quote&quot;: &quot;CaC Selection (ours) 55.7 81.2 60.1 64.2 51.1 68.4 38.5 69.7 61.1&quot;
+      },
+      {
+        &quot;line_start&quot;: 525,
+        &quot;line_end&quot;: 525,
+        &quot;quote&quot;: &quot;Table 2: Task accuracy (%) with and without inference-time scaling.&quot;
+      },
+      {
+        &quot;line_start&quot;: 526,
+        &quot;line_end&quot;: 526,
+        &quot;quote&quot;: &quot;rows below sample N =8 responses, where CaC Selection returns the one with the highest critic-estimated confidence&quot;
+      },
+      {
+        &quot;line_start&quot;: 558,
+        &quot;line_end&quot;: 558,
+        &quot;quote&quot;: &quot;pare against majority voting over the same samples&quot;
+      },
+      {
+        &quot;line_start&quot;: 627,
+        &quot;line_end&quot;: 627,
+        &quot;quote&quot;: &quot;CaC (ours) 0.90 0.02 0.12 0.81 0.14 0.20&quot;
+      },
+      {
+        &quot;line_start&quot;: 630,
+        &quot;line_end&quot;: 630,
+        &quot;quote&quot;: &quot;value model fit post hoc on the GRPO rollouts.&quot;
+      },
+      {
+        &quot;line_start&quot;: 655,
+        &quot;line_end&quot;: 655,
+        &quot;quote&quot;: &quot;50% 0.87 0.07 0.13 0.80 0.13 0.17&quot;
+      },
+      {
+        &quot;line_start&quot;: 657,
+        &quot;line_end&quot;: 657,
+        &quot;quote&quot;: &quot;100% 0.86 0.05 0.12 0.80 0.12 0.17&quot;
+      },
+      {
+        &quot;line_start&quot;: 664,
+        &quot;line_end&quot;: 664,
+        &quot;quote&quot;: &quot;read Vψ(st) at five positions along each response&quot;
+      },
+      {
+        &quot;line_start&quot;: 681,
+        &quot;line_end&quot;: 681,
+        &quot;quote&quot;: &quot;point can be abandoned at half the generation cost&quot;
+      },
+      {
+        &quot;line_start&quot;: 1422,
+        &quot;line_end&quot;: 1422,
+        &quot;quote&quot;: &quot;domly initialized scalar value head for the critic.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1427,
+        &quot;line_end&quot;: 1427,
+        &quot;quote&quot;: &quot;using a binary correctness reward applied only at&quot;
+      },
+      {
+        &quot;line_start&quot;: 1431,
+        &quot;line_end&quot;: 1431,
+        &quot;quote&quot;: &quot;ization is applied only to the actor loss, leaving the&quot;
+      },
+      {
+        &quot;line_start&quot;: 1440,
+        &quot;line_end&quot;: 1440,
+        &quot;quote&quot;: &quot;is read from the critic’s scalar output at the last non-&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。arXiv:2610.31820v1 首次公開於 2026 年 10 月 22 日，符合年份門檻，所附原文未確認正式出版資訊。§4.3 的 CaC Selection 確實依同一次 PPO 訓練所得 critic 的信心分數選出答案，表 2 也驗證交付答案的正確率改善。然而，§3、§4.1 與附錄 C 顯示，該設定使用完整回答在 critic 最後一個非 padding token 的 scalar output，沒有讀取 policy 或 critic 的內部表徵。依 G04、G07、G08，完整回答的最終 value score 不構成合格讀數，同系統訓練關係本身不足以使其符合收錄條件。§4.5 另有中間推理 prefix 的信心估計，但表 6 僅驗證預測品質，未實測依該分數提前終止生成的結果。§4.4 的 GRPO 延伸及 §4.1 的 linear Probe 基線也僅評估信心估計。全文沒有同一設定兼具合格讀數、實際介入與介入成效，保留為可重用候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.31820v1&quot;,
+    &quot;source_sha256&quot;: &quot;29f7f8f39f5a76a03d4f9c713857d7ff8d93abaeb71ac277cce91461c1beef59&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2610.31820v1&quot;,
+    &quot;research_purpose&quot;: &quot;研究 correctness-based terminal reward 下，confidence estimation 與 RL value function learning 的理論關係，評估重用 PPO critic 能否在不額外微調 policy 的情況下提供可靠信心估計，並改善多候選選答，以及探討中間推理信心估計與 critic-free RL 的延伸用途。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

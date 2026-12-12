@@ -2,7 +2,7 @@
   &quot;id&quot;: &quot;2610.32208&quot;,
   &quot;title&quot;: &quot;Do VLAs Know They Will Fail? Interpretable Success and Failure Patterns in Physical AI Systems&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.32208&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;excluded&quot;,
   &quot;history&quot;: [
     {
@@ -11,5 +11,260 @@
       &quot;former_loop_id&quot;: null
     }
   ],
-  &quot;source_note&quot;: &quot;SAE 特徵預測失敗與警報，未改變 VLA 行為或輸出，§2.2、§3&quot;
+  &quot;source_note&quot;: &quot;SAE 特徵預測失敗與警報，未改變 VLA 行為或輸出，§2.2、§3&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.32208&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;OpenVLA 內部激活與 SAE 特徵上的失敗預測 probe、連續門檻警報、以 point of no return（PNR）為基準的預警評測，以及 SAE 特徵與行為區間的自動定位和解釋驗證。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;OpenVLA-7B 第 0 層 residual stream 在 image tokens 上的平均激活，以及軌跡最終成敗標籤。預測輸入取最近 40 步的 rolling mean。&quot;,
+        &quot;output&quot;: &quot;各時間步的失敗機率，作為預警訊號及 SAE 表示的比較基準。&quot;,
+        &quot;model&quot;: &quot;在 LIBERO-10 微調的 OpenVLA-7B，另以原始激活訓練逐時間步 logistic regression probe。&quot;,
+        &quot;timing&quot;: &quot;先擬合 probe，再於軌跡進行期間逐時間步估計最終失敗機率。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2.1–2.2、圖 1、附錄 B.1、E.2（L42–58、L77、L284–285、L558）。全部 held-out frames 的 AUROC 為 0.80，早期至中期準確率高於逐時間步 majority baseline。PNR 前的 AUROC 為 0.65，95% CI [0.57, 0.74]，對照 SAE probe 為 0.71，95% CI [0.62, 0.79]。PNR 前比較限於第 420 步前具有未受設限 PNR 的 25 條失敗軌跡及時間匹配的成功軌跡。&quot;,
+        &quot;missing&quot;: &quot;已驗證失敗預測，未報由原始激活 probe 觸發動作修正後的任務成果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;OpenVLA-7B 第 0 層 image-token 平均激活，經 TopK SAE 分解後取得的 2,048 維稀疏表示，K=64。預測輸入為最近 40 步的 rolling mean，監督標籤為軌跡最終成敗。&quot;,
+        &quot;output&quot;: &quot;逐時間步的失敗機率與可供個別分析的 SAE 特徵。&quot;,
+        &quot;model&quot;: &quot;OpenVLA-7B、TopK SAE 及另行訓練的 logistic regression probe。&quot;,
+        &quot;timing&quot;: &quot;SAE 先以全部 500 條 rollout 的平均中心化激活訓練，再利用 SAE 表示進行軌跡中的結果預測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2.1–2.2、圖 1、附錄 B.1–B.2、E.2（L42–58、L77、L284、L331–341、L558）。全部 held-out frames 的 AUROC 為 0.81，原始激活為 0.80。PNR 前 SAE 的 AUROC 為 0.71，95% CI [0.62, 0.79]，原始激活為 0.65，95% CI [0.57, 0.74]。附錄 B.1 記載 324 條 fit、81 條 calibration、95 條 held-out 軌跡。附錄 B.2 明載 SAE 訓練使用全部 500 條 rollout，因此 held-out 切分未隔離 SAE 的無監督訓練。&quot;,
+        &quot;missing&quot;: &quot;SAE 與 probe 的結果支持預測用途，未驗證其讀數能藉由介入改變 OpenVLA 的行為或任務成功率。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;連續時間步的預測失敗機率及警報門檻，另以估計的 PNR 作為評測基準。&quot;,
+        &quot;output&quot;: &quot;連續兩次評估達到門檻時的警報，以及 false alarms、actionable detection 和 median lead time。&quot;,
+        &quot;model&quot;: &quot;OpenVLA-7B 的失敗預測器與固定門檻警報規則。&quot;,
+        &quot;timing&quot;: &quot;軌跡進行期間判定警報，事後依其是否早於 PNR 評估預警時機。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2.2、表 1（L59–77）。門檻 0.5、0.7、0.9 的 false alarms 分別為 0.64、0.25、0.14，actionable 分別為 0.88、0.55、0.33，median lead time 分別為 190、160、70 個環境步。false alarms 的分母為成功軌跡，actionable 衡量失敗軌跡在 PNR 前收到警報的比例，lead 僅統計及時警報。表 1 未將兩種 probe 的門檻結果分開列示。&quot;,
+        &quot;missing&quot;: &quot;警報僅作預警評測，沒有據此停止、轉交或修正當次動作的實驗。及時警報比例不能解讀為實際恢復率。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;LIBERO-10 上記錄的模擬器狀態、剩餘步數、失敗預測器的警報時點與失敗 log-odds 變化。&quot;,
+        &quot;output&quot;: &quot;以模擬分支估計的可恢復性、PNR，以及相對 PNR 的預警評測與短期機率突升分析。&quot;,
+        &quot;model&quot;: &quot;OpenVLA-7B 與 LIBERO-10 模擬環境。原始資料為 10 項任務各 50 個初始狀態，共 500 條 greedy rollout，任務成功率 51.6%。&quot;,
+        &quot;timing&quot;: &quot;原始 rollout 完成後，從保存的模擬器狀態進行評估，用於建立預警時間基準。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2.1–2.2、圖 1(c)、附錄 B.1、E.1–E.4（L42、L51、L59–60、L284、L548–562）。95 條 held-out 軌跡包含 51 條失敗與 44 條成功。附錄 E.2 報告 838 個 probes、3,509 條 branch rollouts，圖 1(c) 對齊 PNR 的失敗軌跡為 35 條，PNR 前 AUROC 分析另限 25 條。附錄 E.3 顯示 83% 的短期突升發生在估計可恢復性已降至 0.1 以下或等於 0.1 時，較早突升與匹配的非突升區間之可恢復性降幅差為 −0.02，95% CI [−0.12, 0.08]。附錄 E.1 所述每個 probe 使用四個分支，與 E.2 報告的分支總數無法直接相乘吻合，保留原文各數值。E.4 指出剩餘時間及抽樣方式會影響估計。&quot;,
+        &quot;missing&quot;: &quot;模擬分支衡量原 policy 在指定狀態下的可恢復性。未比較依警報採取補救措施與維持原 policy 的實際成敗，亦未建立警報介入後的重觀測控制迴圈。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;各軌跡的逐時間步 SAE 特徵激活及最終成敗標籤。&quot;,
+        &quot;output&quot;: &quot;每個特徵的最高 rolling mean、排名前 30 條軌跡的成功率，以及與成功或失敗高度相關的特徵清單。&quot;,
+        &quot;model&quot;: &quot;OpenVLA-7B 第 0 層 residual stream 上的 TopK SAE。&quot;,
+        &quot;timing&quot;: &quot;收集 rollout 後進行跨軌跡特徵排序及結果關聯分析。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2.3、表 2、附錄 C.1 表 4（L78–89、L96–133、L350–411）。特徵 1578 的前 30 條軌跡中有 28 條成功，成功率為 93.33%。特徵 480 的前 30 條軌跡中有 29 條失敗，成功率為 3.33%，涵蓋四項任務。作者指出部分特徵較適合作為成敗標記，無法據此確認因果關係。&quot;,
+        &quot;missing&quot;: &quot;排序結果只決定後續分析的特徵，沒有依其分數介入模型，也未以介入後行為證實這些特徵具有因果控制效果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;單一 SAE 特徵在整條軌跡上的激活序列，以及對應的視覺紀錄。&quot;,
+        &quot;output&quot;: &quot;每條軌跡的一個關鍵激活區間及其對應行為片段。&quot;,
+        &quot;model&quot;: &quot;OpenVLA-7B 的 SAE 特徵時間序列與固定區間定位規則。&quot;,
+        &quot;timing&quot;: &quot;離線分析特徵激活變化，選取持續上升最明顯的區間供後續解釋。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2.4、圖 2、圖 4、附錄 D（L135–138、L148–150、L346–348、L519–547）。作者以平滑後的局部激活差異定位持續上升區間，各特徵、任務及結果共用固定參數，區間選擇不使用成敗標籤。特徵 480 在 Task 1 的三條高激活失敗軌跡中呈現相似的行為模式。&quot;,
+        &quot;missing&quot;: &quot;僅定位並展示關聯行為片段，未將區間定位結果回寫 policy。圖示案例未驗證行為介入成效。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;依 SAE 特徵選出的任務相關關鍵片段、獨立抽取的成功示範，以及供驗證的 held-out clips。&quot;,
+        &quot;output&quot;: &quot;VLM 產生的行為描述、描述與特徵激活的對應分數，以及相對 shuffled descriptions 的差異。&quot;,
+        &quot;model&quot;: &quot;外部 VLM 解釋與評讀流程，分析 OpenVLA-7B 的行為紀錄及 SAE 特徵。&quot;,
+        &quot;timing&quot;: &quot;取得關鍵區間後離線產生描述，再於 held-out clips 進行 detection scoring。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2.5、表 2、附錄 C.1–C.2、表 5（L139–147、L349–355、L412–518）。12 組 feature–task 配對共 261 個片段，平均 AUROC 為 0.76，95% CI [0.64, 0.87]，shuffled descriptions 為 0.58。原文報告平均 Δ AUROC 為 0.17，12 組中有 11 組優於打亂描述，平均 Spearman correlation 為 0.46。若同時重抽配對與片段，Δ AUROC 的區間擴大為 [−0.01, 0.35]。特徵 850 的描述 AUROC 僅 0.42，Δ AUROC 為 −0.53，呈現描述與激活反向關聯的負結果。&quot;,
+        &quot;missing&quot;: &quot;VLM 評讀的是已記錄的行為片段，驗證目標為解釋與激活的對應程度。依 G02、G08、G10，缺少對受控模型中間推理的合格評讀及其驅動的任務介入，不能據此認定具有控制效果。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;缺少由失敗讀數或警報實際驅動的模型介入，以及介入後相對未介入對照的任務成功率、恢復率或行為控制結果。原文將相關安全介入與 policy training 留待未來研究。&quot;,
+    &quot;missing&quot;: [
+      &quot;U&quot;,
+      &quot;E&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.05&quot;,
+        &quot;relation&quot;: &quot;讀數元件相符&quot;,
+        &quot;reason&quot;: &quot;§2.2 在各時間步以軌跡最終成敗標籤訓練 logistic regression，從原始激活或 SAE 特徵的 rolling mean 預測失敗機率。兩種設定的直接預測讀數皆符合 trained probe。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.07&quot;,
+        &quot;relation&quot;: &quot;讀數元件相符&quot;,
+        &quot;reason&quot;: &quot;§2.1、§2.3–2.4 與附錄 B.2 使用 TopK SAE 分解 OpenVLA 激活並辨識與成敗相關的稀疏特徵。SAE 預測設定中，該表示是 read.05 的上游特徵，可對照 R1b。個別特徵分析則直接使用稀疏特徵讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/threshold gate&quot;,
+        &quot;relation&quot;: &quot;警報決策相符&quot;,
+        &quot;reason&quot;: &quot;§2.2 依連續兩次失敗機率達到門檻的條件發出警報。此決策僅形成預警紀錄，未觸發受評估模型的輸出改動。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;分析操作相符&quot;,
+        &quot;reason&quot;: &quot;§2.3 依個別 SAE 特徵的軌跡分數排序，取前 30 條軌跡計算成功率。§2.4 與附錄 D 再定位具代表性的激活上升區間。所選對象供分析與解釋使用。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 9,
+        &quot;line_end&quot;: 9,
+        &quot;quote&quot;: &quot;arXiv:2610.32208v1 [cs.RO] 23 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 10,
+        &quot;line_end&quot;: 10,
+        &quot;quote&quot;: &quot;Do VLAs Know They Will Fail? Interpretable Success and Failure Patterns in Physical AI Systems&quot;
+      },
+      {
+        &quot;line_start&quot;: 42,
+        &quot;line_end&quot;: 42,
+        &quot;quote&quot;: &quot;500 rollouts that end either in success or in failure at a 520-step timeout (51.6% success; 95 trajectories held out for evaluation)&quot;
+      },
+      {
+        &quot;line_start&quot;: 43,
+        &quot;line_end&quot;: 43,
+        &quot;quote&quot;: &quot;layer-0 residual-stream activation&quot;
+      },
+      {
+        &quot;line_start&quot;: 43,
+        &quot;line_end&quot;: 43,
+        &quot;quote&quot;: &quot;TopK sparse autoencoder (2,048 features, $K=64$ )&quot;
+      },
+      {
+        &quot;line_start&quot;: 46,
+        &quot;line_end&quot;: 46,
+        &quot;quote&quot;: &quot;we train a logistic regressor $f_{t}$ using either the raw activations or SAE features to predict the final outcome of an ongoing trajectory&quot;
+      },
+      {
+        &quot;line_start&quot;: 48,
+        &quot;line_end&quot;: 48,
+        &quot;quote&quot;: &quot;a majority baseline that takes no input and always predicts the majority outcome label at each timestep&quot;
+      },
+      {
+        &quot;line_start&quot;: 58,
+        &quot;line_end&quot;: 58,
+        &quot;quote&quot;: &quot;Their AUROCs are also nearly identical (0.80 and 0.81, respectively, over all held-out frames)&quot;
+      },
+      {
+        &quot;line_start&quot;: 59,
+        &quot;line_end&quot;: 59,
+        &quot;quote&quot;: &quot;An alarm is triggered when $p_{\\mathrm{fail}}\\geq\\tau$ for two consecutive evaluations and is actionable if it occurs before the PNR.&quot;
+      },
+      {
+        &quot;line_start&quot;: 60,
+        &quot;line_end&quot;: 60,
+        &quot;quote&quot;: &quot;Actionable: fraction of failures alarmed before their PNR. Lead: median steps from alarm to PNR for actionable alarms.&quot;
+      },
+      {
+        &quot;line_start&quot;: 77,
+        &quot;line_end&quot;: 77,
+        &quot;quote&quot;: &quot;an AUROC of 0.71 (95% CI [0.62, 0.79]), compared with 0.65 [0.57, 0.74] for raw activations&quot;
+      },
+      {
+        &quot;line_start&quot;: 77,
+        &quot;line_end&quot;: 77,
+        &quot;quote&quot;: &quot;the false-alarm rate decreases from 64% to 14%, but actionable detection also drops from 88% to 33%&quot;
+      },
+      {
+        &quot;line_start&quot;: 77,
+        &quot;line_end&quot;: 77,
+        &quot;quote&quot;: &quot;the median lead time decreases from 190 to 70 steps&quot;
+      },
+      {
+        &quot;line_start&quot;: 81,
+        &quot;line_end&quot;: 81,
+        &quot;quote&quot;: &quot;select the top- $k$ trajectories by trajectory score for each feature $j$ and compute their success rate&quot;
+      },
+      {
+        &quot;line_start&quot;: 83,
+        &quot;line_end&quot;: 83,
+        &quot;quote&quot;: &quot;trajectories with high scores for feature 1578 are almost always successful (28 of the top 30)&quot;
+      },
+      {
+        &quot;line_start&quot;: 83,
+        &quot;line_end&quot;: 83,
+        &quot;quote&quot;: &quot;those with high scores for feature 480 are almost always failures (29 of the top 30, spanning four tasks)&quot;
+      },
+      {
+        &quot;line_start&quot;: 138,
+        &quot;line_end&quot;: 138,
+        &quot;quote&quot;: &quot;We therefore detect the strongest sustained rise in each feature trace&quot;
+      },
+      {
+        &quot;line_start&quot;: 141,
+        &quot;line_end&quot;: 141,
+        &quot;quote&quot;: &quot;an automatic interpretation pipeline that uses a VLM to describe behavioral patterns in critical intervals&quot;
+      },
+      {
+        &quot;line_start&quot;: 147,
+        &quot;line_end&quot;: 147,
+        &quot;quote&quot;: &quot;AUROC of 0.76, compared to 0.58 for shuffled descriptions&quot;
+      },
+      {
+        &quot;line_start&quot;: 156,
+        &quot;line_end&quot;: 156,
+        &quot;quote&quot;: &quot;developing targeted safety interventions, and exploring interpretable features as reward signals for future policy training.&quot;
+      },
+      {
+        &quot;line_start&quot;: 284,
+        &quot;line_end&quot;: 284,
+        &quot;quote&quot;: &quot;95 held-out trajectories (51 failures, 44 successes)&quot;
+      },
+      {
+        &quot;line_start&quot;: 340,
+        &quot;line_end&quot;: 340,
+        &quot;quote&quot;: &quot;train the SAE on mean-centered activations from all 500 rollouts.&quot;
+      },
+      {
+        &quot;line_start&quot;: 355,
+        &quot;line_end&quot;: 355,
+        &quot;quote&quot;: &quot;These features are better interpreted as markers of successful or failed outcomes rather than their causes.&quot;
+      },
+      {
+        &quot;line_start&quot;: 413,
+        &quot;line_end&quot;: 413,
+        &quot;quote&quot;: &quot;Across the 12 pairs (261 clips), the mean AUROC is 0.76 (95% CI [0.64, 0.87]&quot;
+      },
+      {
+        &quot;line_start&quot;: 413,
+        &quot;line_end&quot;: 413,
+        &quot;quote&quot;: &quot;the description of feature 850 is anti-correlated with its activation (AUROC 0.42)&quot;
+      },
+      {
+        &quot;line_start&quot;: 547,
+        &quot;line_end&quot;: 547,
+        &quot;quote&quot;: &quot;Outcome labels are not used during interval selection.&quot;
+      },
+      {
+        &quot;line_start&quot;: 549,
+        &quot;line_end&quot;: 549,
+        &quot;quote&quot;: &quot;the recoverability estimate and point of no return (PNR) used to evaluate early warning&quot;
+      },
+      {
+        &quot;line_start&quot;: 558,
+        &quot;line_end&quot;: 558,
+        &quot;quote&quot;: &quot;This uses the 25 failures with an uncensored PNR before step 420&quot;
+      },
+      {
+        &quot;line_start&quot;: 560,
+        &quot;line_end&quot;: 560,
+        &quot;quote&quot;: &quot;those occurring earlier show no larger drop in $\\hat{R}$ than matched non-spike intervals&quot;
+      },
+      {
+        &quot;line_start&quot;: 562,
+        &quot;line_end&quot;: 562,
+        &quot;quote&quot;: &quot;measures recoverability for this policy rather than physical recoverability.&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文一致。首頁確認 arXiv:2610.32208v1 首次公開於 2026-10-23，符合年份門檻，所附原文未載正式出版資訊。§2.2 分別以 OpenVLA 原始激活及 SAE 特徵訓練 logistic regression probe，實際驗證失敗預測與警報時機，但警報未驅動機器人動作修正、停止或其他模型介入。附錄 E 的模擬分支用於估計可恢復性，未評估警報觸發補救措施後的任務表現。§2.3–2.5 的特徵排序、時間區間定位及 VLM 解釋僅驗證行為關聯與解釋品質。§3 明列安全介入及將特徵用作訓練 reward 為未來研究方向。依 G02、G03、G10、B01 與 S03，全文未形成合格控制迴圈。失敗預測、警報決策、PNR 評測及 SAE 行為解釋均具有可重用價值，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.32208v1&quot;,
+    &quot;source_sha256&quot;: &quot;d5ee13d72e957a2e8ed7f4bae964a43afdd338f1211f5c6e4fd683e124b6d8b9&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2610.32208v1&quot;,
+    &quot;research_purpose&quot;: &quot;研究機器人 VLA policy 的失敗預測與可解釋性，評估內部表徵能否在任務仍可恢復時提供預警，並辨識與成功或失敗相關的行為模式，為未來安全介入及 policy training 提供依據。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>
