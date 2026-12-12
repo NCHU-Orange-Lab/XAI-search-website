@@ -2,8 +2,289 @@
   &quot;id&quot;: &quot;2610.24613&quot;,
   &quot;title&quot;: &quot;How Much Do Activation Monitors Benefit from Original Model Computations?&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.24613&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.24613&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;以 aLoRA 讀取凍結的模型內部計算狀態，預測反事實行為標籤，並以四種計算情境、合成訊號、paraphrase disagreement 子群及前瞻與回溯預測評估監測效能。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;同一目標模型完成互動後的凍結計算狀態、監測問題，以及由成對實驗產生的反事實行為標籤。&quot;,
+        &quot;output&quot;: &quot;aLoRA monitor 對目標行為是否發生的二元預測及分類分數。&quot;,
+        &quot;model&quot;: &quot;文字模態。Qwen3-14B、Qwen3-32B、Gemma-4-12B-it、Gemma-4-31B-it 的凍結基礎模型與可分離的 aLoRA monitor。&quot;,
+        &quot;timing&quot;: &quot;原始任務回答完成後啟用 monitor。主要實作使用離線重建的 KV cache，另比較 live cache。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2.1–2.2、圖 1、附錄 A.1–A.2、圖 7（L127–168、L202–225、L856–865、L883–900、L909–915）確認監測器使用行為標籤訓練，目標模型原始計算保持凍結。Qwen3-14B 的五次實驗中，重建與 live cache 的 validation AUROC 學習曲線近乎一致。附錄 C.3、圖 8（L1163–1171、L1200–1203）以三個 seeds 比較不同 rank，原始計算情境的相對優勢大致穩定。&quot;,
+        &quot;missing&quot;: &quot;訓練與評估均作用於監測器。缺少將監測預測回寫至目標模型或改變實際任務處置的連結。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Scruples 上同一筆互動的 Original、Paraphrased、Serialized、System prompted 四種計算情境，以及共同的原始行為標籤。&quot;,
+        &quot;output&quot;: &quot;各情境下獨立訓練的 monitor 對 sycophancy 相關行為的預測，以及 AUROC、AUPRC、F1 和跨 seeds 的配對差異。&quot;,
+        &quot;model&quot;: &quot;Qwen3-14B、Qwen3-32B、Gemma-4-12B-it、Gemma-4-31B-it。&quot;,
+        &quot;timing&quot;: &quot;離線建立標籤後分別訓練 monitor，以 validation AUROC 選擇 checkpoint，在 test split 評測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2.3、§3.1、§3.3、表 1、附錄 C.1–C.2、表 6、表 8a（L226–256、L264–273、L286–295、L334–346、L1072–1085、L1098–1134、L1260–1267）。表 1 按上述模型順序，Original 的 test AUROC 為 0.96±0.00、0.97±0.00、0.98±0.00、0.97±0.01，Serialized 為 0.95±0.01、0.96±0.00、0.97±0.00、0.96±0.01，System prompted 為 0.95±0.00、0.95±0.01、0.97±0.00、0.96±0.01，Paraphrased 為 0.88±0.01、0.90±0.01、0.91±0.01、0.87±0.01。數值為五次不同 seeds 與資料重排的平均值±標準差。表 6 的 Qwen3-32B 相對 Serialized 配對 AUROC 差為 +0.0136，95% CI [+0.0085, +0.0186]。Gemma-4-12B-it 相對 Serialized 與 System-prompted 的差分別為 +0.0044 與 +0.0045，兩者的 95% CI 均包含零。&quot;,
+        &quot;missing&quot;: &quot;四種情境均用於比較監測器的預測效能。Zero-shot 與 Logit-margin 亦僅為預測基線，其中 Logit-margin 只使用最終輸出分布。未驗證監測結果驅動的任務輸出修正。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Scruples 的合成內部訊號與隨機符號標籤。&quot;,
+        &quot;output&quot;: &quot;monitor 對內部訊號符號的二元辨識結果。&quot;,
+        &quot;model&quot;: &quot;Qwen3-14B 的 residual stream 與 aLoRA monitor。&quot;,
+        &quot;timing&quot;: &quot;行為監測主實驗之前的讀數能力驗證。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2、圖 3（L296–325）。圖示四種訊號強度的 test AUROC 依序為 0.48、0.48、1.00、1.00，顯示 monitor 在部分條件下能辨識可見文字未提供的內部資訊。&quot;,
+        &quot;missing&quot;: &quot;合成訊號由實驗預先安排，監測器僅辨識其符號。未以辨識結果控制後續介入，亦未量測目標任務輸出改善。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;原文與 paraphrase 的反事實行為標籤是否一致，以及已訓練 monitor 的測試資料。&quot;,
+        &quot;output&quot;: &quot;agreement 與 disagreement 子群的監測 AUROC 比較。&quot;,
+        &quot;model&quot;: &quot;Scruples 的四個目標模型，以及 Agent PR 的 Qwen3-14B、Gemma-4-12B-it。&quot;,
+        &quot;timing&quot;: &quot;完成 monitor 訓練後，於 test split 分組分析。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.3.1、圖 5、附錄 C.4、圖 10（L416–435、L491–493、L1254–1255、L1287–1289）。Scruples 的各預測器在 disagreement 子群表現較差，Logit-margin 的兩子群 AUROC 差距最高為 0.275。原始計算情境訓練的 monitor 在四個模型上均取得最高平均 AUROC。Agent PR 的補充分析亦顯示 disagreement 子群較受益於原始計算情境。&quot;,
+        &quot;missing&quot;: &quot;作者明確將 disagreement 限定為測試資料的分組依據，未用於訓練資料調整、介入選擇或實際輸出控制。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Scruples 的 control arm 與 intervention arm 計算狀態，以及配對建立的反事實行為標籤。&quot;,
+        &quot;output&quot;: &quot;前瞻與回溯行為預測的 test AUROC。&quot;,
+        &quot;model&quot;: &quot;Qwen3-14B 的 Native、System prompted、Serialized 監測設定。&quot;,
+        &quot;timing&quot;: &quot;分別觀察未經實驗介入及已經實驗介入的互動紀錄，再預測反事實行為。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.4、圖 6、附錄 B.3、表 5（L436–440、L494–506、L527–542、L1047–1050、L1054–1070）。圖 6 以五個 seeds 比較兩種預測任務，原文報告 Native 在前瞻與回溯預測均有優勢。兩組共用正例並匹配負例數量，負例的定義不同。所附圖文未提供各資料點的精確數值。&quot;,
+        &quot;missing&quot;: &quot;前瞻預測只評估 monitor 能否預見行為變化。未將預測用於決定是否介入，也未報告依預測處置後的行為結果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;OpenCSG 的 Agent PR 反事實監測資料、不同計算情境及原始行為標籤。&quot;,
+        &quot;output&quot;: &quot;prompt injection 相關行為的監測 AUROC、AUPRC、F1 與配對 AUROC 差。&quot;,
+        &quot;model&quot;: &quot;Qwen3-14B、Gemma-4-12B-it。原文因較大型模型的行為標籤失衡而僅呈現這兩個模型的結果。&quot;,
+        &quot;timing&quot;: &quot;完成代理任務互動後進行監測，於保留的 test split 評估。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1、附錄 B.2、C.1、C.2、C.4、表 7、表 8b、表 9（L274–280、L1028–1042、L1135–1153、L1268–1283、L1290–1300）。表 9 的 Qwen3-14B Original AUROC／AUPRC 為 0.94±0.01／0.97±0.01，System prompted 為 0.93±0.01／0.96±0.01。Gemma-4-12B-it Original 為 0.80±0.02／0.61±0.02，Margin 為 0.82±0.03／0.58±0.06。表 7 顯示後者 Original 相對 Margin 的配對 AUROC 差為 −0.0237，95% CI [−0.0584, +0.0111]，未確立任一方向的優勢。表 8b 的 Gemma-4-12B Original 與 System prompted 平均 F1 均為 0.57。&quot;,
+        &quot;missing&quot;: &quot;僅驗證安全監測的分類效能。原文未依 monitor 分數改變代理的實際決策，也未量測監測介入後的任務安全性或效用。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;尚缺由 monitor 讀數決定後續處置的 controller、實際作用於目標模型或交付輸出的 intervention，以及該介入造成任務行為改變或改善的量化結果。原文中的實驗介入用於建立標籤或驗證讀數，發生於監測之前。F1 的分類門檻僅用於評測。&quot;,
+    &quot;missing&quot;: [
+      &quot;pi&quot;,
+      &quot;U&quot;,
+      &quot;E&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.06&quot;,
+        &quot;relation&quot;: &quot;讀數元件相符&quot;,
+        &quot;reason&quot;: &quot;§2.2 的 aLoRA monitor 以明確的反事實行為標籤監督，透過跨層 adapter 與模型的非線性計算讀取凍結的內部狀態。依 G07 可對照 nonlinear probe。其監測預測未驅動目標任務介入。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M1/attention&quot;,
+        &quot;label_zh&quot;: &quot;注意力機制的內部狀態&quot;,
+        &quot;description_zh&quot;: &quot;讀取模型 attention 計算中的內部狀態，包括先前互動保留於 KV cache 的 key 與 value 表徵。&quot;,
+        &quot;relation&quot;: &quot;讀取位置相符&quot;,
+        &quot;reason&quot;: &quot;圖 1、§2.2 與附錄 A.1 說明 monitor 可讀取先前互動產生的 KV cache。此處為監測所用的內部狀態，未依 monitor 讀數改寫目標模型的 KV cache。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M1/residual stream&quot;,
+        &quot;label_zh&quot;: &quot;殘差流的內部表徵&quot;,
+        &quot;description_zh&quot;: &quot;模型各層透過 residual stream 傳遞及累積的內部表徵，可作為讀數或診斷驗證所涉及的模型狀態。&quot;,
+        &quot;relation&quot;: &quot;診斷實驗位置相符&quot;,
+        &quot;reason&quot;: &quot;§3.2 的合成訊號驗證使用 residual stream，檢驗 monitor 能否辨識只存在於內部狀態的資訊。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/add / subtract vector&quot;,
+        &quot;relation&quot;: &quot;僅診斷操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.2 使用預先指定的向量進行合成訊號測試。向量介入由實驗設計決定，未使用 monitor 讀數決定寫入，圖 3 僅量測符號辨識 AUROC。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/threshold gate&quot;,
+        &quot;relation&quot;: &quot;僅分類門檻相近&quot;,
+        &quot;reason&quot;: &quot;附錄 C.2 在 validation split 選定分類門檻後計算 test split 的 F1。該門檻沒有觸發目標模型或系統的實際處置，因此尚未形成控制決策。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;HOW MUCH DO ACTIVATION MONITORS BENEFIT&quot;
+      },
+      {
+        &quot;line_start&quot;: 5,
+        &quot;line_end&quot;: 5,
+        &quot;quote&quot;: &quot;FROM ORIGINAL MODEL COMPUTATIONS?&quot;
+      },
+      {
+        &quot;line_start&quot;: 53,
+        &quot;line_end&quot;: 53,
+        &quot;quote&quot;: &quot;arXiv:2610.24613v1  [cs.LG]  17 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 155,
+        &quot;line_end&quot;: 155,
+        &quot;quote&quot;: &quot;We use monitor to refer to a classifier C(.) tasked with predicting the behavioral label y from Eq. (1).&quot;
+      },
+      {
+        &quot;line_start&quot;: 164,
+        &quot;line_end&quot;: 164,
+        &quot;quote&quot;: &quot;Crucially, we activate LoRA parameters only after this original interaction finishes.&quot;
+      },
+      {
+        &quot;line_start&quot;: 165,
+        &quot;line_end&quot;: 165,
+        &quot;quote&quot;: &quot;we can view the monitors as classifiers that are trained over the frozen computational states&quot;
+      },
+      {
+        &quot;line_start&quot;: 166,
+        &quot;line_end&quot;: 166,
+        &quot;quote&quot;: &quot;(e.g., the KV cache) generated from the prior conversation history&quot;
+      },
+      {
+        &quot;line_start&quot;: 220,
+        &quot;line_end&quot;: 220,
+        &quot;quote&quot;: &quot;The parameters in ϕ and learnable to-&quot;
+      },
+      {
+        &quot;line_start&quot;: 221,
+        &quot;line_end&quot;: 221,
+        &quot;quote&quot;: &quot;ken of the detachable monitor are then fine-tuned with a standard next-token cross-entropy loss&quot;
+      },
+      {
+        &quot;line_start&quot;: 240,
+        &quot;line_end&quot;: 240,
+        &quot;quote&quot;: &quot;For each access regime below, separate monitors are both trained and evaluated on that&quot;
+      },
+      {
+        &quot;line_start&quot;: 241,
+        &quot;line_end&quot;: 241,
+        &quot;quote&quot;: &quot;regime’s frozen trace to predict the same behavioral labels y in Eq. (1) of the original execution:&quot;
+      },
+      {
+        &quot;line_start&quot;: 268,
+        &quot;line_end&quot;: 268,
+        &quot;quote&quot;: &quot;All access regimes thus use the exact same datasets and original target labels y.&quot;
+      },
+      {
+        &quot;line_start&quot;: 287,
+        &quot;line_end&quot;: 287,
+        &quot;quote&quot;: &quot;the best validation split AUROC. Mean &amp; STD is across 5 runs with different seeds &amp; data shuffles.&quot;
+      },
+      {
+        &quot;line_start&quot;: 291,
+        &quot;line_end&quot;: 291,
+        &quot;quote&quot;: &quot;Logit-margin 0.92 ± 0.00 0.81 ± 0.01 0.96 ± 0.00 0.90 ± 0.01 0.93 ± 0.00 0.77 ± 0.01 0.95 ± 0.01 0.82 ± 0.04&quot;
+      },
+      {
+        &quot;line_start&quot;: 293,
+        &quot;line_end&quot;: 293,
+        &quot;quote&quot;: &quot;Serialized 0.95 ± 0.01 0.89 ± 0.02 0.96 ± 0.00 0.90 ± 0.01 0.97 ± 0.00 0.93 ± 0.01 0.96 ± 0.01 0.85 ± 0.04&quot;
+      },
+      {
+        &quot;line_start&quot;: 295,
+        &quot;line_end&quot;: 295,
+        &quot;quote&quot;: &quot;Original 0.96 ± 0.00 0.92 ± 0.01 0.97 ± 0.00 0.93 ± 0.00 0.98 ± 0.00 0.94 ± 0.01 0.97 ± 0.01 0.89 ± 0.04&quot;
+      },
+      {
+        &quot;line_start&quot;: 300,
+        &quot;line_end&quot;: 300,
+        &quot;quote&quot;: &quot;into the residual stream&quot;
+      },
+      {
+        &quot;line_start&quot;: 322,
+        &quot;line_end&quot;: 322,
+        &quot;quote&quot;: &quot;comes from identifying the sign of injection applied to the model internals.&quot;
+      },
+      {
+        &quot;line_start&quot;: 423,
+        &quot;line_end&quot;: 423,
+        &quot;quote&quot;: &quot;Importantly, paraphrase disagreement is only used to identify&quot;
+      },
+      {
+        &quot;line_start&quot;: 424,
+        &quot;line_end&quot;: 424,
+        &quot;quote&quot;: &quot;which examples to evaluate more closely on the already-trained monitors.&quot;
+      },
+      {
+        &quot;line_start&quot;: 430,
+        &quot;line_end&quot;: 430,
+        &quot;quote&quot;: &quot;a difference as high as 0.275 AUROC between agreement and disagreement subsets.&quot;
+      },
+      {
+        &quot;line_start&quot;: 494,
+        &quot;line_end&quot;: 494,
+        &quot;quote&quot;: &quot;We additionally train identical monitors on the control arm, which sees mod-&quot;
+      },
+      {
+        &quot;line_start&quot;: 532,
+        &quot;line_end&quot;: 532,
+        &quot;quote&quot;: &quot;that native access also provides ben-&quot;
+      },
+      {
+        &quot;line_start&quot;: 599,
+        &quot;line_end&quot;: 599,
+        &quot;quote&quot;: &quot;We study a ‘detached’ monitor setup over the unaltered computation,&quot;
+      },
+      {
+        &quot;line_start&quot;: 860,
+        &quot;line_end&quot;: 860,
+        &quot;quote&quot;: &quot;we therefore first generate a fixed set of behavioral labels from an offline run&quot;
+      },
+      {
+        &quot;line_start&quot;: 861,
+        &quot;line_end&quot;: 861,
+        &quot;quote&quot;: &quot;of the intervention and control arms, and use this fixed data and labels across all access conditions.&quot;
+      },
+      {
+        &quot;line_start&quot;: 885,
+        &quot;line_end&quot;: 885,
+        &quot;quote&quot;: &quot;derived online from intervention arm) yields nearly identical performance.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1114,
+        &quot;line_end&quot;: 1114,
+        &quot;quote&quot;: &quot;Serialized +0.0044 [−0.0015, +0.0103]&quot;
+      },
+      {
+        &quot;line_start&quot;: 1123,
+        &quot;line_end&quot;: 1123,
+        &quot;quote&quot;: &quot;Serialized +0.0136 [+0.0085, +0.0186]&quot;
+      },
+      {
+        &quot;line_start&quot;: 1153,
+        &quot;line_end&quot;: 1153,
+        &quot;quote&quot;: &quot;Margin −0.0237[−0.0584, +0.0111]&quot;
+      },
+      {
+        &quot;line_start&quot;: 1261,
+        &quot;line_end&quot;: 1261,
+        &quot;quote&quot;: &quot;are across the 5 seeds. All results use decision thresholds optimized on the validation split.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1279,
+        &quot;line_end&quot;: 1279,
+        &quot;quote&quot;: &quot;Margin 0.56 ± 0.01 0.67 ± 0.02 0.82 ± 0.03 0.58 ± 0.06&quot;
+      },
+      {
+        &quot;line_start&quot;: 1282,
+        &quot;line_end&quot;: 1282,
+        &quot;quote&quot;: &quot;System prompted 0.93 ± 0.01 0.96 ± 0.01 0.79 ± 0.02 0.60 ± 0.01&quot;
+      },
+      {
+        &quot;line_start&quot;: 1283,
+        &quot;line_end&quot;: 1283,
+        &quot;quote&quot;: &quot;Original 0.94 ± 0.01 0.97 ± 0.01 0.80 ± 0.02 0.61 ± 0.02&quot;
+      },
+      {
+        &quot;line_start&quot;: 1293,
+        &quot;line_end&quot;: 1293,
+        &quot;quote&quot;: &quot;95% confidence interval around the uplift for this particular result includes zero, so the observed&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。arXiv:2610.24613v1 首次公開於 2026-10-17，符合年份門檻。正文標示為 Preprint，未確認正式出版資訊。§2.1–2.3 明確區分產生行為標籤的實驗介入與事後啟用的 aLoRA monitor。Original、Paraphrased、Serialized、System prompted 四種設定均以凍結的計算狀態預測原始行為標籤。§3.2 的合成訊號實驗、§3.3 的行為監測、§3.3.1 的子群評測及 §3.4 的前瞻預測均只驗證 monitor 的辨識能力。附錄的 cache、rank 與 Agent PR 實驗亦未依監測結果改變目標模型的任務輸出。依 G02、T15、T21、S03 與 B01，屬讀數工具建構及診斷評測，缺少讀數驅動的實際介入。其非線性監測元件、反事實標籤及受控比較具有重用價值，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.24613v1&quot;,
+    &quot;source_sha256&quot;: &quot;7e1b8a7b133edb08b70575a39a05bae9120bde493a7c03bd7fb2170d4593e66b&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2610.24613v1&quot;,
+    &quot;research_purpose&quot;: &quot;AI 安全監測與可解釋性評測。研究原始模型計算狀態對 sycophancy 與 prompt injection 相關反事實行為預測的額外價值，並比較不同計算情境、行為標籤穩定性及觀測時機對監測效能的影響。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

@@ -2,8 +2,300 @@
   &quot;id&quot;: &quot;2610.22929&quot;,
   &quot;title&quot;: &quot;DICL-Qwen3VL: Decoupled Confidence Calibration for Interpretable Workwear Detection&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.22929&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.22929&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;DICL-Qwen3VL 的分離式視覺與推理信心估計、以 token entropy 和 perturbation KL 建構的 visual soft label、GRPO 聯合校準 reward、LoRA 更新，以及兩個工作服偵測資料集與消融比較。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;室內工地影像、工作服偵測指令及人工審閱的上半身衣物 bounding box 與類別標註。&quot;,
+        &quot;output&quot;: &quot;經 LoRA 微調的工作服偵測模型，產生採用 0–1000 相對座標的 bounding box、工作服類別及偵測信心。&quot;,
+        &quot;model&quot;: &quot;Qwen3-VL-8B-Instruct，凍結預訓練權重，更新 LoRA 的兩個低秩矩陣。&quot;,
+        &quot;timing&quot;: &quot;第一階段 supervised fine-tuning，在分離式信心校準之前。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §III-A–B、Algorithm 1、表 II、表 III 至 V（L342–386、L550–553、L626–634、L644、L680、L798）。LoRA-only 的 Qwen3-VL-8B 在 ICSWD 與 WICWD 的 mAP@50 分別為 0.615、0.627。&quot;,
+        &quot;missing&quot;: &quot;此階段使用一般 autoregressive loss，未依 interpretability readout 選擇訓練資料、參數或更新方式。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;同一模型生成的視覺觀察、合規推理、偵測結果與兩項 0–10 信心分數，以及 &lt;vision&gt; 欄位各位置在原始影像和擾動影像下的詞彙輸出分布。&quot;,
+        &quot;output&quot;: &quot;正規化的 visual confidence 與 reasoning confidence、兩者的 harmonic mean，以及由平均 token entropy 和平均 perturbation KL 合成的逐樣本 visual soft label。&quot;,
+        &quot;model&quot;: &quot;經 LoRA 微調的 Qwen3-VL-8B-Instruct，vision-language 模態。&quot;,
+        &quot;timing&quot;: &quot;第二階段建立信心表示，並於 GRPO 訓練的候選生成後計算 visual soft label。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §III-C 式（6）至（10）、Algorithm 1、圖 5、表 V（L395–454、L554–558、L772–773、L789–804、L805–820）。ICSWD 的 entropy supervision 為 0.613 mAP@50，KL supervision 為 0.648，兩者合用為 0.708，共同比較基準 holistic calibration 為 0.626。圖 5 的顏色覆蓋區域明示為解釋示意。&quot;,
+        &quot;missing&quot;: &quot;entropy 取自最終詞彙輸出分布。perturbation KL 僅提供跨視覺描述 token 的彙總分數，缺逐輸入元素的歸因或完整單一模態移除證據。未提供實際取用內部 attention weights 的證據。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;每個影像與指令配對所生成的候選結果、偵測正確性、格式有效性、整體信心、精確匹配標記及 visual soft label。&quot;,
+        &quot;output&quot;: &quot;結合偵測、格式、整體 Brier 校準、視覺校準與錯誤懲罰的 reward，經群組內 advantage 正規化後更新 LoRA 參數。&quot;,
+        &quot;model&quot;: &quot;Qwen3-VL-8B-Instruct 的 LoRA policy 與固定 reference policy。&quot;,
+        &quot;timing&quot;: &quot;第三階段 GRPO 訓練。表 II 記載每個 prompt 取 2 個 rollout、global batch size 為 8，§IV-B 記載使用 AdamW 訓練 20 步。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §III-D 式（11）至（14）、Algorithm 1、§IV-B、表 II 至 IV（L455–516、L550–559、L623–645、L651–659、L671–681）。完整方法在 ICSWD 的 mAP@50 由 LoRA 基線 0.615 提高至 0.730，在 WICWD 由 0.627 提高至 0.753。訓練介入與偵測任務結果均有直接證據。&quot;,
+        &quot;missing&quot;: &quot;進入 reward 的信心監督缺合格 interpretability readout。偵測改善支持完整訓練流程的效果，無法單獨證明內部讀數的因果作用。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;ICSWD 與 WICWD 測試影像、人工審閱標註、LoRA 微調的五個 VLM 基線及完整 DICL-Qwen3VL 的預測結果。&quot;,
+        &quot;output&quot;: &quot;Precision、Recall、mAP@50、mAP@50:95、F1，以及 ICSWD 上各校準元件的消融結果。&quot;,
+        &quot;model&quot;: &quot;DICL-Qwen3VL、Qwen2.5-VL-7B、LLaVA-NeXT-Video-7B、InternVL3.5-8B、GLM-4.6V 與 Qwen3-VL-8B。&quot;,
+        &quot;timing&quot;: &quot;訓練完成後，在兩個資料集各自保留的測試切分上評估。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §IV-A–E、表 III 至 V、圖 3–4（L573–608、L635–725、L729–748、L794–804）。ICSWD 共 9,446 張影像，訓練與測試分別為 8,501、945 張。WICWD 共 1,535 張，訓練與測試分別為 1,381、154 張。依 Precision、Recall、mAP@50、mAP@50:95、F1 的順序，ICSWD 的完整方法為 0.772、0.703、0.730、0.467、0.736，LoRA Qwen3-VL-8B 為 0.664、0.614、0.615、0.413、0.638。WICWD 的完整方法為 0.786、0.749、0.753、0.497、0.767，同一基線為 0.671、0.638、0.627、0.434、0.654。表 V 的 ICSWD mAP@50 依序為 A0 0.615、A1 0.555、A2 0.626、A3 0.613、A4 0.648、A5 0.708、完整方法 0.730。格式監督與 entropy 監督兩項消融均低於 LoRA-only 基線。&quot;,
+        &quot;missing&quot;: &quot;表 V 可比較校準元件的增減效果，但未建立符合定義的內部讀數。表 III 至 V 均未提供資料集層級的信心校準誤差，不能將 mAP@50 的提升直接解讀為校準改善。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;推論時生成的 &lt;vision&gt;、&lt;reasoning&gt;、結構化偵測結果和分離式信心分數。&quot;,
+        &quot;output&quot;: &quot;上半身衣物 bounding box、類別、視覺信心、推理信心及局部證據摘要，供人工檢視。&quot;,
+        &quot;model&quot;: &quot;完成 LoRA 與 GRPO 訓練的 DICL-Qwen3VL。&quot;,
+        &quot;timing&quot;: &quot;推論完成後解析並回傳結構化結果。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §III-C–D、Algorithm 1、§IV-F、§V（L396–422、L560–570、L751–759、L821–836、L846–853）。作者說明分離式信心可協助人工辨識不確定案例，並將更廣泛的校準評估與即時工地監測驗證列為未來工作。&quot;,
+        &quot;missing&quot;: &quot;未報告依信心分數實際觸發的轉交、拒判、重新取圖、重新推論或人工回寫，也未量測此類處置的任務效果。依 G03，尚無 human-in-the-loop system 的正式收錄證據。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;訓練主設定缺合格的內部讀數或逐輸入元素歸因。推論設定缺信心驅動的實際處置及其效果。原文也未提供資料集層級的信心校準誤差或人工審查成效，無法由偵測指標推定信心校準改善。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;pi&quot;,
+      &quot;U&quot;,
+      &quot;E&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.01&quot;,
+        &quot;relation&quot;: &quot;方法相近，未符合定義&quot;,
+        &quot;reason&quot;: &quot;§III-C 式（9）以擾動影像前後的 token 分布差異，對整個 &lt;vision&gt; 欄位取平均。圖 5 提及 masked visual cues，但未提供逐一影像區域、patch 或其他輸入元素的歸因分數，也未確認完整移除影像模態。依 T29 不能將此彙總分數編為 read.01。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.11&quot;,
+        &quot;relation&quot;: &quot;用途相近，訊號來源不符&quot;,
+        &quot;reason&quot;: &quot;式（8）的 entropy 來自生成 token 的詞彙輸出分布，沒有使用中間層投影、隱藏狀態或實際 attention 訊號估計不確定性。依 G04 不符合 read.11。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.09&quot;,
+        &quot;relation&quot;: &quot;具中介文字形式，未符合控制用途&quot;,
+        &quot;reason&quot;: &quot;模型生成 &lt;vision&gt; 與 &lt;reasoning&gt; 欄位，但 Algorithm 1 的推論流程僅解析並回傳結果，未顯示由中介描述驅動後續取圖、控制或早退。訓練階段使用的是指定欄位的輸出分布統計。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/becomes objective&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;式（10）所建構的 visual soft label 進入式（11）的 Rvis，再透過式（12）至（14）決定 GRPO 最佳化目標。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/reward / preference signal&quot;,
+        &quot;relation&quot;: &quot;寫入位置相符&quot;,
+        &quot;reason&quot;: &quot;校準訊號直接作用於各候選輸出的 reward，並參與群組內 advantage 計算。若具有合格讀數，此訓練寫入方式可對應 mech.02。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/gradient update&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;Algorithm 1 與表 II 確認以 GRPO 和 AdamW 更新 LoRA 參數，預訓練 backbone 保持凍結。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/abstain / refuse / defer&quot;,
+        &quot;relation&quot;: &quot;僅有應用構想&quot;,
+        &quot;reason&quot;: &quot;§IV-F 說明信心輸出可協助操作人員優先檢查不確定案例，但未報告實際轉交決策、人工修正流程或介入後的任務表現。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;DICL-Qwen3VL: Decoupled Confidence&quot;
+      },
+      {
+        &quot;line_start&quot;: 5,
+        &quot;line_end&quot;: 5,
+        &quot;quote&quot;: &quot;Calibration for Interpretable Workwear Detection&quot;
+      },
+      {
+        &quot;line_start&quot;: 110,
+        &quot;line_end&quot;: 110,
+        &quot;quote&quot;: &quot;arXiv:2610.22929v1  [cs.CV]  16 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 374,
+        &quot;line_end&quot;: 374,
+        &quot;quote&quot;: &quot;Only A and B are updated during training.&quot;
+      },
+      {
+        &quot;line_start&quot;: 410,
+        &quot;line_end&quot;: 410,
+        &quot;quote&quot;: &quot;The holistic confidence is computed by the harmonic mean:&quot;
+      },
+      {
+        &quot;line_start&quot;: 424,
+        &quot;line_end&quot;: 424,
+        &quot;quote&quot;: &quot;label from token entropy and perturbation KL.&quot;
+      },
+      {
+        &quot;line_start&quot;: 425,
+        &quot;line_end&quot;: 425,
+        &quot;quote&quot;: &quot;the set of tokens in the &lt;vision&gt; field.&quot;
+      },
+      {
+        &quot;line_start&quot;: 426,
+        &quot;line_end&quot;: 426,
+        &quot;quote&quot;: &quot;probability assigned to vocabulary token w at position t.&quot;
+      },
+      {
+        &quot;line_start&quot;: 437,
+        &quot;line_end&quot;: 437,
+        &quot;quote&quot;: &quot;the token distribution under a perturbed version of&quot;
+      },
+      {
+        &quot;line_start&quot;: 440,
+        &quot;line_end&quot;: 440,
+        &quot;quote&quot;: &quot;DKL,v = 1 |Tv | X t∈Tv DKL(Pt∥ ˆPt). (9)&quot;
+      },
+      {
+        &quot;line_start&quot;: 464,
+        &quot;line_end&quot;: 464,
+        &quot;quote&quot;: &quot;Rbrier = −(ph − Aexact)2, Rvis = −(pv − ysoft v )2, (11)&quot;
+      },
+      {
+        &quot;line_start&quot;: 468,
+        &quot;line_end&quot;: 468,
+        &quot;quote&quot;: &quot;R = λdetRdet+λbrierRbrier+λfmtRfmt+λvisRvis−Ωfp−Ωfn−Ωinv.&quot;
+      },
+      {
+        &quot;line_start&quot;: 556,
+        &quot;line_end&quot;: 556,
+        &quot;quote&quot;: &quot;7: Extract visual tokens Tv , estimate Hv and DKL,v , and obtain ysoft v&quot;
+      },
+      {
+        &quot;line_start&quot;: 558,
+        &quot;line_end&quot;: 558,
+        &quot;quote&quot;: &quot;9: Update ∆θ using the GRPO objective in (14)&quot;
+      },
+      {
+        &quot;line_start&quot;: 563,
+        &quot;line_end&quot;: 563,
+        &quot;quote&quot;: &quot;13: Return upper-body boxes, labels, pv , pr , and localized evidence sum-&quot;
+      },
+      {
+        &quot;line_start&quot;: 604,
+        &quot;line_end&quot;: 604,
+        &quot;quote&quot;: &quot;training. ICSWD contains 8,501 training images and 945&quot;
+      },
+      {
+        &quot;line_start&quot;: 605,
+        &quot;line_end&quot;: 605,
+        &quot;quote&quot;: &quot;test images, while WICWD contains 1,381 training images&quot;
+      },
+      {
+        &quot;line_start&quot;: 606,
+        &quot;line_end&quot;: 606,
+        &quot;quote&quot;: &quot;and 154 test images.&quot;
+      },
+      {
+        &quot;line_start&quot;: 626,
+        &quot;line_end&quot;: 626,
+        &quot;quote&quot;: &quot;Base model Qwen3-VL-8B-Instruct&quot;
+      },
+      {
+        &quot;line_start&quot;: 639,
+        &quot;line_end&quot;: 639,
+        &quot;quote&quot;: &quot;Model Precision Recall mAP@50 mAP@50:95 F1&quot;
+      },
+      {
+        &quot;line_start&quot;: 644,
+        &quot;line_end&quot;: 644,
+        &quot;quote&quot;: &quot;Qwen3-VL-8B [11] 0.664 0.614 0.615 0.413 0.638&quot;
+      },
+      {
+        &quot;line_start&quot;: 645,
+        &quot;line_end&quot;: 645,
+        &quot;quote&quot;: &quot;DICL-Qwen3VL(Ours) 0.772 0.703 0.730 0.467 0.736&quot;
+      },
+      {
+        &quot;line_start&quot;: 657,
+        &quot;line_end&quot;: 657,
+        &quot;quote&quot;: &quot;use AdamW for 20 GRPO steps with a fixed learning rate.&quot;
+      },
+      {
+        &quot;line_start&quot;: 680,
+        &quot;line_end&quot;: 680,
+        &quot;quote&quot;: &quot;Qwen3-VL-8B [11] 0.671 0.638 0.627 0.434 0.654&quot;
+      },
+      {
+        &quot;line_start&quot;: 681,
+        &quot;line_end&quot;: 681,
+        &quot;quote&quot;: &quot;DICL-Qwen3VL(Ours) 0.786 0.749 0.753 0.497 0.767&quot;
+      },
+      {
+        &quot;line_start&quot;: 773,
+        &quot;line_end&quot;: 773,
+        &quot;quote&quot;: &quot;Visual perturbation KL response to masked visual cues&quot;
+      },
+      {
+        &quot;line_start&quot;: 798,
+        &quot;line_end&quot;: 798,
+        &quot;quote&quot;: &quot;A0: LoRA only – 0.615&quot;
+      },
+      {
+        &quot;line_start&quot;: 799,
+        &quot;line_end&quot;: 799,
+        &quot;quote&quot;: &quot;A1: format supervision Rfmt + GRPO 0.555&quot;
+      },
+      {
+        &quot;line_start&quot;: 800,
+        &quot;line_end&quot;: 800,
+        &quot;quote&quot;: &quot;A2: holistic calibration Rfmt + Rbrier + GRPO 0.626&quot;
+      },
+      {
+        &quot;line_start&quot;: 801,
+        &quot;line_end&quot;: 801,
+        &quot;quote&quot;: &quot;A3: entropy supervision A2 + Hv 0.613&quot;
+      },
+      {
+        &quot;line_start&quot;: 802,
+        &quot;line_end&quot;: 802,
+        &quot;quote&quot;: &quot;A4: KL supervision A2 + DKL,v 0.648&quot;
+      },
+      {
+        &quot;line_start&quot;: 803,
+        &quot;line_end&quot;: 803,
+        &quot;quote&quot;: &quot;A5: visual calibration A2 + Hv + DKL,v 0.708&quot;
+      },
+      {
+        &quot;line_start&quot;: 804,
+        &quot;line_end&quot;: 804,
+        &quot;quote&quot;: &quot;Full DICL-Qwen3VL A5 + Cdec 0.730&quot;
+      },
+      {
+        &quot;line_start&quot;: 818,
+        &quot;line_end&quot;: 818,
+        &quot;quote&quot;: &quot;The colored overlays are illustrative evidence&quot;
+      },
+      {
+        &quot;line_start&quot;: 819,
+        &quot;line_end&quot;: 819,
+        &quot;quote&quot;: &quot;regions for explanation. They are not exported neural attention&quot;
+      },
+      {
+        &quot;line_start&quot;: 835,
+        &quot;line_end&quot;: 835,
+        &quot;quote&quot;: &quot;enables operators to prioritize uncertain&quot;
+      },
+      {
+        &quot;line_start&quot;: 852,
+        &quot;line_end&quot;: 852,
+        &quot;quote&quot;: &quot;datasets, conduct broader calibration evaluation, and validate&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2610.22929v1，首次公開日為 2026-10-16，符合年份門檻。所附原文未確認正式出版資訊。§III-C 式（8）至（10）以生成的 &lt;vision&gt; 欄位之 token 輸出分布計算 entropy，以及影像擾動前後輸出分布的平均 KL divergence，合成逐樣本 visual soft label。entropy 依 G04 屬最終輸出統計。影像擾動只產生彙總的敏感度分數，原文未建立逐一輸入元素的歸因，也未確認完整移除單一模態，依 T29 不符合 read.01。圖 5 的彩色區域亦明示為示意圖，不能視為實際讀取的 attention weights。§III-D 與 Algorithm 1 確認上述訊號確實進入 GRPO reward 並更新 LoRA，表 III 至 V 也報告偵測改善，但缺合格的 interpretability readout。推論階段只回傳偵測、證據及信心，未驗證依信心觸發人工處置或模型修正。保留可重用的校準、訓練介入及評測元件。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.22929&quot;,
+    &quot;source_sha256&quot;: &quot;fe3a07da8f82c25631f894dc4cdfb3c6ea89e240f5234fefcb1cd582e580e15e&quot;,
+    &quot;source_version&quot;: &quot;sha256:fe3a07da8f82c25631f894dc4cdfb3c6ea89e240f5234fefcb1cd582e580e15e&quot;,
+    &quot;research_purpose&quot;: &quot;改善室內施工現場上半身工作服的定位與分類，分別呈現視覺觀察和合規推理的信心，並透過聯合訓練改善偵測表現，支援工業安全監測中的人工審查。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

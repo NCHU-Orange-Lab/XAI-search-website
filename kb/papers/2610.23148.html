@@ -2,8 +2,319 @@
   &quot;id&quot;: &quot;2610.23148&quot;,
   &quot;title&quot;: &quot;Grounded Credit Assignment in Reinforcement Learning for Multi-Turn Search Agents&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.23148&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.23148&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;GCA 的 first-hit trajectory diagnosis、依功能區段分配 credit 的固定與 learned routing、margin–entropy token salience、保留 advantage 正負號的 residual 修正，以及 grounding 與一般工具使用能力評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;每題的多輪 rollout、工具實際回傳的 passages、gold answer aliases、最終答案及檢索可得性。&quot;,
+        &quot;output&quot;: &quot;TOOLHIT、首次命中位置、答案正確性及 rollout 類型，據此將 assistant tokens 分為 VSEARCH、RSEARCH 和 ANS，決定各區段的 residual 正負號與強度。&quot;,
+        &quot;model&quot;: &quot;Qwen2.5-3B-Instruct 與 Qwen3-30B-A3B-Instruct-2507 搜尋代理，搭配 E5 retriever 和 2018 Wikipedia 語料。&quot;,
+        &quot;timing&quot;: &quot;訓練期間，每組 rollout 生成完成後、policy 更新之前。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1、§4.1、表 1、圖 2、附錄 B 與 F（L219–240、L289–296、L340–392、L1001–1036、L1966–1985）說明確定性比對、分段及 routing。§5.3 表 4（L580–588、L644–669）顯示 Qwen2.5-3B 完整方法平均 EM 為 43.06%，合併搜尋區段後為 40.31%，TOOLHIT 分別為 64.68% 與 53.81%。&quot;,
+        &quot;missing&quot;: &quot;依 G08，gold alias 字串比對及固定規則不足以構成 read.12。原文未實作由模型或人對中間工具軌跡進行語義診斷的替代設定，也未提供其他合格內部讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Old policy 生成 token 的 log-probability、前三個競爭 token 的機率、前 32 個 token 的重新正規化分布，以及所屬區段的 margin 中位數與 residual 正負號。&quot;,
+        &quot;output&quot;: &quot;逐 token 的正向或負向 salience 分數，用來分配區段內的 residual，預設上限為 0.5。&quot;,
+        &quot;model&quot;: &quot;兩個 Qwen 搜尋代理的 old policy 最終輸出分布。&quot;,
+        &quot;timing&quot;: &quot;訓練期間，完成 trajectory diagnosis 與分段後，計算 token-level advantage 時。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.3 式（5）–（6）、附錄 E.1–E.6、表 13–16（L437–462、L1381–1419、L1451–1472、L1516–1527、L1567–1583、L1914–1965）。§5.3 表 4（L580–588、L644–665）將 salience 換成各類型與區段的固定平均值以維持 residual 預算，平均 EM 從 43.06% 降至 42.01%，TOOLHIT 從 64.68% 降至 57.85%，SUPCOR/Acc 從 93.4% 降至 87.6%。Bamboogle 的固定平均值設定為 43.13% EM，高於完整方法的 39.20%。&quot;,
+        &quot;missing&quot;: &quot;依 G04，margin、entropy 及其區段彙總皆源自最終輸出分布，缺少合格內部讀數。等預算對照支持此加權方式的實驗作用，無法改變訊號來源的分類。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;GRPO 或 GSPO 的 group-relative advantage、rollout 類型、各功能區段的 routing 係數、token salience 及 residual eligibility gate。&quot;,
+        &quot;output&quot;: &quot;修正後的 token-level advantage，預設相對修正幅度不超過 10%，保留原 advantage 正負號，直接作用於 policy objective。&quot;,
+        &quot;model&quot;: &quot;Qwen2.5-3B-Instruct 使用 GRPO，Qwen3-30B-A3B-Instruct-2507 使用 GSPO。受影響的模型狀態為搜尋代理參數。&quot;,
+        &quot;timing&quot;: &quot;RL 訓練期間，每次 policy 更新前計算並套用。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.2 式（4）、Proposition 2、附錄 B–C、I（L393–423、L1021–1036、L1060–1071、L2064–2087）確認 advantage 修正與參數最佳化。§5.2 表 2–3（L507–544）顯示七項 benchmark 平均 EM 相較 Search-R1，3B 從 37.36% 提升至 43.06%，30B 從 46.29% 提升至 52.59%。表 2 的 GCA 三次訓練平均值與 1σ 分別為 43.06±0.56% 及 52.59±0.29%。附錄 J 表 18（L2091–2105）顯示 3B Search-R1 的 KL 係數由 0.001 改為 0.005 時，平均 EM 從 37.36% 降至 36.61%。&quot;,
+        &quot;missing&quot;: &quot;訓練介入及任務效果均有原文支持。欠缺的是決定 residual 的合格 interpretability readout。原始 outcome reward、外部標準答案與最終輸出統計均無法補足此環節。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;固定 routing 的正負號、既有 trajectory diagnosis、token salience、各類型 residual 預算，以及分層抽取的 1% NQ–HotpotQA calibration split 上的 EM 與 SUPCOR。&quot;,
+        &quot;output&quot;: &quot;在原有預算與上限下學得的各類型、區段 residual 強度。&quot;,
+        &quot;model&quot;: &quot;Qwen2.5-3B-Instruct 的 GCA 訓練流程與 constrained router。&quot;,
+        &quot;timing&quot;: &quot;訓練前 20 次 actor 更新期間凍結 router，之後每 5 次 actor 更新一次 routing 強度。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5.4 表 5、附錄 H（L670–688、L707–710、L2048–2061）說明以 EM + 0.25 SUPCOR 學習強度。三個 seeds 的平均 EM 為 learned routing 42.92%、固定 routing 43.06%、Search-R1 37.36%。Learned routing 的 in-domain EM 為 46.41%，固定設定為 46.36%，out-of-domain 分別為 41.53% 與 41.74%，整體未優於固定設定。&quot;,
+        &quot;missing&quot;: &quot;Learned routing 保留原有診斷與 salience，以任務指標學習控制係數，未引入內部性質標籤監督的 probe 或其他獨立讀數。依 G04、G07、G08 及排除優先順序，仍缺合格 R。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Qwen 搜尋代理在 NQ、TriviaQA、PopQA、HotpotQA、2WikiMultiHopQA、MuSiQue、Bamboogle 共 51,713 題上的回答、檢索結果及標準答案，另有 BFCL v3 工具使用評測。&quot;,
+        &quot;output&quot;: &quot;EM、Acc、TOOLHIT、HITACC、SUPCOR、SUPCOR/Acc，以及 BFCL v3 各分項與整體分數。&quot;,
+        &quot;model&quot;: &quot;兩個 Qwen 搜尋代理及其 initial checkpoint、Search-R1 和 GCA 設定。BFCL v3 使用 Qwen3-30B-A3B-Instruct-2507。&quot;,
+        &quot;timing&quot;: &quot;訓練後評測，另於訓練過程追蹤 grounding 與最佳化指標。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5.1–5.2、表 2–3、附錄 K–L 表 19–21（L481–503、L507–570、L2107–2118、L2129–2202）。3B 的 SUPCOR/Acc 從 Search-R1 的 76.9% 提升至 GCA 的 93.4%，30B 從 92.3% 提升至 94.1%。3B 的 HITACC 從 65.98% 至 66.17%，顯示整體改善主要伴隨檢索涵蓋率增加。30B 的 BFCL v3 整體分數從 68.62% 提升至 69.14%，Multi-Turn 從 41.12% 提升至 44.12%，Non-Live、Live 與 Irrelevance 分項則下降。SUPCOR/Acc 的分母採寬鬆比對的 Acc，不能以 EM 代替。&quot;,
+        &quot;missing&quot;: &quot;已有任務與工具使用能力的量化比較。TOOLHIT 只衡量答案字串是否出現，無法直接證明語義支持或代理確實使用所取得的證據，也未驗證合格內部讀數的介入效果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;169,615 題訓練資料的 gold aliases、90,447 題 HotpotQA 的人工標註支持文件，以及不同 residual 強度與上限的訓練實驗。&quot;,
+        &quot;output&quot;: &quot;Alias matcher 的漏判統計、移除 yes/no 題目的敏感度、不同 residual 預算的任務結果及訓練失穩紀錄。&quot;,
+        &quot;model&quot;: &quot;以 Qwen2.5-3B-Instruct 為主的 GCA 訓練與診斷實驗，部分敏感度設定另涵蓋 Qwen3-30B-A3B-Instruct-2507。&quot;,
+        &quot;timing&quot;: &quot;訓練資料稽核、訓練期間診斷及額外敏感度實驗。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5.4–5.5、表 6、附錄 D.3–D.4、G（L689–741、L1250–1298、L1327–1362、L1991–2032）。HotpotQA 標註支持文件中有 3,269/90,447 題未命中 alias，占 3.61%，排除 yes/no 後為 34/84,966 題，占 0.040%。移除 yes/no 的單一 seed、100 步實驗使 in-domain EM 約增加 0.7 個百分點。未設 salience 上限的診斷設定出現 actor entropy 在 145 步內由 0.67 增至 6.6 後訓練崩潰。表 10 的 3B 設定在 λ scale 為 1.50 時平均 EM 為 36.92%，低於 Search-R1 的 37.36%。&quot;,
+        &quot;missing&quot;: &quot;作者明示稽核未量測任意檢索 passages 上的 precision，亦未評估 evidence-entailment judge。上述診斷與敏感度實驗沒有建立合格內部讀數驅動的額外迴路。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;已有訊號驅動的訓練介入及實際任務改善證據，但決策訊號僅來自標準答案比對、工具回傳內容、最終答案及 policy 最終輸出機率。缺少來自受控模型或同系統模型內部計算的合格 interpretability readout。作者明示尚未評估 evidence-entailment judge 等替代方案。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;read.12&quot;,
+        &quot;relation&quot;: &quot;用途相近但不符合&quot;,
+        &quot;reason&quot;: &quot;§3.1、§4.1 依工具回傳是否包含 gold alias、最終答案是否符合標準答案及首次命中位置診斷 trajectory。雖然涉及中間工具軌跡，實際判定完全由確定性文字比對與規則完成，依 G08 不具模型或人對中間推理的語義評讀。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.11&quot;,
+        &quot;relation&quot;: &quot;用途相近但不符合&quot;,
+        &quot;reason&quot;: &quot;§4.3 與附錄 E.1 的 token salience 使用 sampled-token margin 和 top-32 normalised entropy 衡量信心。兩者皆由 old policy 的最終詞表機率計算，未使用中間層或其他內部訊號，依 G04 不符合 read.11。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1:conditional routing&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§4.1、表 1 依 rollout 類型、首次命中位置及可檢索性，決定各功能區段的 residual 正負號、強度及是否遮罩。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/becomes objective&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§4.2 式（4）將分段係數及 token salience 合成修正後的 advantage，直接代入 GRPO 或 GSPO 的訓練 objective。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/reward / preference signal&quot;,
+        &quot;relation&quot;: &quot;寫入位置相符&quot;,
+        &quot;reason&quot;: &quot;GCA 直接改變 policy 自行產生的 rollout 中各 token 的 advantage。依 B19，這類 RL 權重對應 reward / preference signal，機制最接近 mech.02。原始 outcome reward 保持不變。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/scale / mask / reweight&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§4.2 的 residual 使原始 advantage 在保留正負號下重新加權。附錄 F 的部分 rollout 僅從 policy loss 遮罩，仍參與群組統計，因此不屬整筆 training data 篩除。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Grounded Credit Assignment in Reinforcement Learning for Multi-Turn&quot;
+      },
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;Search Agents&quot;
+      },
+      {
+        &quot;line_start&quot;: 96,
+        &quot;line_end&quot;: 96,
+        &quot;quote&quot;: &quot;arXiv:2610.23148v1  [cs.LG]  16 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 219,
+        &quot;line_end&quot;: 219,
+        &quot;quote&quot;: &quot;Verifiable sub-outcomes. Let A(x) be the gold&quot;
+      },
+      {
+        &quot;line_start&quot;: 221,
+        &quot;line_end&quot;: 221,
+        &quot;quote&quot;: &quot;a case-insensitive containment test.&quot;
+      },
+      {
+        &quot;line_start&quot;: 225,
+        &quot;line_end&quot;: 225,
+        &quot;quote&quot;: &quot;Ci = maxa∈A(x) 1[N (ˆyi) = N (a)],&quot;
+      },
+      {
+        &quot;line_start&quot;: 285,
+        &quot;line_end&quot;: 285,
+        &quot;quote&quot;: &quot;Guided by this analysis, GCA corrects the token-&quot;
+      },
+      {
+        &quot;line_start&quot;: 291,
+        &quot;line_end&quot;: 291,
+        &quot;quote&quot;: &quot;ment S(t): VSEARCH contains the valid search&quot;
+      },
+      {
+        &quot;line_start&quot;: 341,
+        &quot;line_end&quot;: 341,
+        &quot;quote&quot;: &quot;(b) GCA diagnoses each rollout by retrieval hit H and answer correctness C, routes signed residuals to functional&quot;
+      },
+      {
+        &quot;line_start&quot;: 358,
+        &quot;line_end&quot;: 358,
+        &quot;quote&quot;: &quot;a proxy-label rule that gives the signs in Table 1,&quot;
+      },
+      {
+        &quot;line_start&quot;: 395,
+        &quot;line_end&quot;: 395,
+        &quot;quote&quot;: &quot;Atoken i,t = ˆAi + ei,t η | ˆAi| PTi,S(t) λTi,S(t) ci,t, (4)&quot;
+      },
+      {
+        &quot;line_start&quot;: 401,
+        &quot;line_end&quot;: 401,
+        &quot;quote&quot;: &quot;Atoken i,t replaces ˆAi in the clipped surrogate of&quot;
+      },
+      {
+        &quot;line_start&quot;: 402,
+        &quot;line_end&quot;: 402,
+        &quot;quote&quot;: &quot;GRPO, or inside the sequence-level objective of&quot;
+      },
+      {
+        &quot;line_start&quot;: 418,
+        &quot;line_end&quot;: 418,
+        &quot;quote&quot;: &quot;(by at most 10%), not the sign, of outcome-derived&quot;
+      },
+      {
+        &quot;line_start&quot;: 439,
+        &quot;line_end&quot;: 439,
+        &quot;quote&quot;: &quot;salience score computed from the old policy. Let&quot;
+      },
+      {
+        &quot;line_start&quot;: 440,
+        &quot;line_end&quot;: 440,
+        &quot;quote&quot;: &quot;ℓt = log πθold (yt | st) for the sampled token yt,&quot;
+      },
+      {
+        &quot;line_start&quot;: 442,
+        &quot;line_end&quot;: 442,
+        &quot;quote&quot;: &quot;let q renormalise πθold over its top-M tokens V M t&quot;
+      },
+      {
+        &quot;line_start&quot;: 507,
+        &quot;line_end&quot;: 507,
+        &quot;quote&quot;: &quot;Table 2: Main results (EM, %) on seven QA benchmarks.&quot;
+      },
+      {
+        &quot;line_start&quot;: 520,
+        &quot;line_end&quot;: 520,
+        &quot;quote&quot;: &quot;GCA 48.06±0.76 63.68±0.33 42.94±0.28 44.65±0.47 44.12±0.57 18.74±0.38 39.20±3.72 43.06±0.56&quot;
+      },
+      {
+        &quot;line_start&quot;: 523,
+        &quot;line_end&quot;: 523,
+        &quot;quote&quot;: &quot;Search-R1 49.61 69.04 46.74 45.70 46.14 19.57 47.20 46.29&quot;
+      },
+      {
+        &quot;line_start&quot;: 524,
+        &quot;line_end&quot;: 524,
+        &quot;quote&quot;: &quot;GCA 54.71±0.52 71.83±0.16 50.12±0.22 52.64±0.28 54.18±0.27 27.84±0.55 56.80±1.82 52.59±0.29&quot;
+      },
+      {
+        &quot;line_start&quot;: 531,
+        &quot;line_end&quot;: 531,
+        &quot;quote&quot;: &quot;Search-R1 37.36 45.79 65.98 30.21 76.9%&quot;
+      },
+      {
+        &quot;line_start&quot;: 532,
+        &quot;line_end&quot;: 532,
+        &quot;quote&quot;: &quot;+GCA 43.06 64.68 66.17 42.80 93.4%&quot;
+      },
+      {
+        &quot;line_start&quot;: 535,
+        &quot;line_end&quot;: 535,
+        &quot;quote&quot;: &quot;Search-R1 46.29 65.09 68.05 44.29 92.3%&quot;
+      },
+      {
+        &quot;line_start&quot;: 536,
+        &quot;line_end&quot;: 536,
+        &quot;quote&quot;: &quot;+GCA 52.59 71.87 72.60 52.18 94.1%&quot;
+      },
+      {
+        &quot;line_start&quot;: 586,
+        &quot;line_end&quot;: 586,
+        &quot;quote&quot;: &quot;w/o salience 45.93 62.46 43.14 41.98 40.89 16.52 43.13 42.01 57.85 66.89 38.70 87.6%&quot;
+      },
+      {
+        &quot;line_start&quot;: 587,
+        &quot;line_end&quot;: 587,
+        &quot;quote&quot;: &quot;w/o segment split 44.86 61.38 42.54 40.21 41.52 14.14 37.51 40.31 53.81 64.50 34.71 82.0%&quot;
+      },
+      {
+        &quot;line_start&quot;: 588,
+        &quot;line_end&quot;: 588,
+        &quot;quote&quot;: &quot;GCA (full) 48.06 63.68 42.94 44.65 44.12 18.74 39.20 43.06 64.68 66.17 42.80 93.4%&quot;
+      },
+      {
+        &quot;line_start&quot;: 686,
+        &quot;line_end&quot;: 686,
+        &quot;quote&quot;: &quot;Search-R1 41.77 35.60 37.36&quot;
+      },
+      {
+        &quot;line_start&quot;: 687,
+        &quot;line_end&quot;: 687,
+        &quot;quote&quot;: &quot;Learned magnitudes 46.41 41.53 42.92&quot;
+      },
+      {
+        &quot;line_start&quot;: 688,
+        &quot;line_end&quot;: 688,
+        &quot;quote&quot;: &quot;Fixed (Table 1) 46.36 41.74 43.06&quot;
+      },
+      {
+        &quot;line_start&quot;: 781,
+        &quot;line_end&quot;: 781,
+        &quot;quote&quot;: &quot;cal matcher. H measures answer coverage rather&quot;
+      },
+      {
+        &quot;line_start&quot;: 793,
+        &quot;line_end&quot;: 793,
+        &quot;quote&quot;: &quot;executable checks, which we have not evaluated.&quot;
+      },
+      {
+        &quot;line_start&quot;: 807,
+        &quot;line_end&quot;: 807,
+        &quot;quote&quot;: &quot;fixed. The salience score reuses old-policy logits,&quot;
+      },
+      {
+        &quot;line_start&quot;: 1983,
+        &quot;line_end&quot;: 1983,
+        &quot;quote&quot;: &quot;only on the policy loss: masked rollouts still con-&quot;
+      },
+      {
+        &quot;line_start&quot;: 2051,
+        &quot;line_end&quot;: 2051,
+        &quot;quote&quot;: &quot;the same trajectory diagnosis, salience, and bound&quot;
+      },
+      {
+        &quot;line_start&quot;: 2057,
+        &quot;line_end&quot;: 2057,
+        &quot;quote&quot;: &quot;maximise EM + 0.25 SUPCOR on a stratified 1%&quot;
+      },
+      {
+        &quot;line_start&quot;: 2100,
+        &quot;line_end&quot;: 2100,
+        &quot;quote&quot;: &quot;1×10−3 37.36 45.79 65.98 30.21 76.9%&quot;
+      },
+      {
+        &quot;line_start&quot;: 2101,
+        &quot;line_end&quot;: 2101,
+        &quot;quote&quot;: &quot;5×10−3 36.61 45.45 63.31 28.77 74.4%&quot;
+      },
+      {
+        &quot;line_start&quot;: 2201,
+        &quot;line_end&quot;: 2201,
+        &quot;quote&quot;: &quot;Search-R1 87.71 77.03 41.12 85.00 68.62&quot;
+      },
+      {
+        &quot;line_start&quot;: 2202,
+        &quot;line_end&quot;: 2202,
+        &quot;quote&quot;: &quot;+GCA 86.85 76.45 44.12 83.33 69.14&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁確認 arXiv:2610.23148v1 首次公開於 2026-10-16，符合年份門檻，所附原文未載正式出版資訊。GCA 的固定 routing 與 learned routing 設定均實際改變 RL 訓練中的 token-level advantage，並有七個 QA benchmark 的量化結果。然而，§3.1、§4.1 的 trajectory diagnosis 依 gold answer aliases、工具回傳文字及最終答案進行確定性比對，依 G08 不構成 read.12。§4.3 的 margin 與 entropy 全部取自 old policy 的最終輸出分布，依 G04 不構成合格內部讀數。§5.4 的 learned routing 亦沿用相同訊號，以任務評測指標學習係數，沒有新增合格讀數。附錄的 checkpoint 統計與消融未提供其他合格讀數驅動的介入。因此全篇依 criterion-1 不列正式迴路。其分段 credit assignment、受限 advantage 修正、對照實驗及 grounding 評測具有具體重用價值，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.23148v1&quot;,
+    &quot;source_sha256&quot;: &quot;bb8ada8ae25ac6eeae65dc1bc471060a9bb0d8df804d1e8f9afb287a8cadf889&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2610.23148v1&quot;,
+    &quot;research_purpose&quot;: &quot;改善多輪搜尋代理在 outcome-reward RL 中的 credit assignment，區分取得證據與使用證據作答的貢獻，減少正確搜尋受到錯誤答案連帶懲罰，以及缺乏檢索證據的正確答案獲得過多 credit，並評估 QA 正確率、grounding 與一般工具使用能力。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.12.html">查有 read.12 · 評讀模型推理或內部輸出 的正式 loop</a></p><p><a href="../class-read.11.html">查有 read.11 · 由內部訊號估計不確定性 的正式 loop</a></p></main></html>

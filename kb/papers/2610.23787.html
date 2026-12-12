@@ -2,8 +2,278 @@
   &quot;id&quot;: &quot;2610.23787&quot;,
   &quot;title&quot;: &quot;DLite: History-free Speculative Decoding for Agentic AI&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.23787&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.23787&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;DLite 的跨模型 hidden states 傳遞、history-free parallel backbone、低秩 RNN-style sequential head、兩階段 distillation，以及長上下文與 agentic workloads 的 speculative decoding 效率評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;目標模型首層、末層及均勻抽取的中間層 hidden states，搭配當前 anchor token、K 個 draft placeholders 與 learnable depth embedding。&quot;,
+        &quot;output&quot;: &quot;以 sequence-wise concatenation 組成的局部上下文，以及 parallel backbone 同時產生的各 speculative position 表徵。&quot;,
+        &quot;model&quot;: &quot;文字模態。Qwen3-4B、Qwen3-8B 分別提供 12、14 個 hidden states。對應 DLite backbone 均為 5 層 Transformer，hidden dimension 分別為 2560、4096。&quot;,
+        &quot;timing&quot;: &quot;推論時每輪 speculative decoding 重新取得當前目標模型表徵。選層方式與表徵組合方式於部署前固定。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.1–4.1.1、圖 3、式（2）、§5.1、附錄 A.1–A.2（L242–262、L319–327、L479–483、L754–759、L812–819）。附錄表 5 在 Qwen3-8B 的相同 80K 訓練子集上比較，sequence-wise 與 feature-wise 的四項任務平均 acceptance length 分別為 3.30、3.04。&quot;,
+        &quot;missing&quot;: &quot;原始 hidden states 是學得預測模型的輸入。未建立獨立的內部統計、probe 或歸因分數來決定表徵取用或寫入。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;parallel backbone 產生的各位置表徵，以及同一 speculative block 中先前生成 token 的 embedding。&quot;,
+        &quot;output&quot;: &quot;低秩 RNN-style sequential head 累積的 recurrent state、修正後的候選 token 預測與送交目標模型驗證的 draft block。&quot;,
+        &quot;model&quot;: &quot;DLite sequential head，Qwen3-4B 與 Qwen3-8B 對應的 rank 分別為 320、512。兩者的 speculative block size 均為 7。&quot;,
+        &quot;timing&quot;: &quot;推論時在每個 speculative block 內依序執行，完成後由目標模型驗證候選 token。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.1.2、式（3）–（5）、圖 3–4、§5.1、附錄 A.2 表 5（L328–353、L393–398、L479–483、L799–804、L820–828）。Qwen3-8B 的 rank 從 256 增加到 512 時，四項任務平均 acceptance length 從 3.16 增至 3.30，正文報告端到端 latency 增加 0.3%。rank 4096 的平均 acceptance length 為 3.33。&quot;,
+        &quot;missing&quot;: &quot;recurrent state 與候選預測由任務導向的學得映射產生，缺少具有獨立解釋目標的讀數。標準候選驗證也未引入另一個合格讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Open-PerfectBlend 的 1.3M 筆資料及 NVIDIA Nemotron Post-Training Dataset V2 的 600K 筆資料所提供的 prompts，由對應目標模型重新生成的 responses，以及 history-aware teacher 和目標模型的預測分布。&quot;,
+        &quot;output&quot;: &quot;先經 history-aware teacher 的 forward KL distillation，再以 token-level CE 與 TV 訓練的 history-free drafter。&quot;,
+        &quot;model&quot;: &quot;專為 DLite 訓練的 isomorphic history-aware teacher、DLite 與 Qwen3-4B／8B 目標模型。&quot;,
+        &quot;timing&quot;: &quot;部署前訓練。teacher 先接受 8 epochs 的 CE 訓練，DLite 再接受 2 epochs 的 forward KL warm-up，最後移除 teacher，進行 6 epochs 的 stable stage。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.2、式（6）–（7）、§5.3 圖 5(a)、附錄 A.1（L399–440、L537–540、L751–774）。stable stage 的 λCE 為 0.1、λTV 為 1，位置權重衰減參數 γ 為 4。圖 5(a) 與正文報告兩階段訓練在 stable stage 的 acceptance length 高於直接單階段訓練。所附圖文未提供各比較點的精確數字。&quot;,
+        &quot;missing&quot;: &quot;訓練目標使用標籤、最終預測分布及固定位置權重，未由合格讀數決定訓練目標、資料生成條件或 loss 權重。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;不維護歷史 draft KV cache 的 DLite，以及分別維護 128、512 tokens sliding-window KV cache 的兩個變體。&quot;,
+        &quot;output&quot;: &quot;各架構在相同訓練條件下的 acceptance length 比較。&quot;,
+        &quot;model&quot;: &quot;DLite 與兩個保留局部歷史 KV cache 的消融變體。目標模型維持原有 KV cache。&quot;,
+        &quot;timing&quot;: &quot;訓練架構預先設定，訓練後比較不同歷史資訊保留方式。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.1、§5.3、圖 5(b)（L243–252、L541–548、L602–607）。作者報告充分訓練後三種設定的 acceptance length 相近。圖 5(b) 標示 GSM8K、MBPP、Alpaca，所附文字未提供各柱的精確讀值。&quot;,
+        &quot;missing&quot;: &quot;歷史 KV cache 的有無與窗口大小均為預設架構條件。沒有依當下內部讀數動態選擇或改寫 KV cache 的操作。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Qwen3-8B 上不同目標 hidden states 數量、表徵組合方式及 sequential-head rank 的候選架構，使用相同的 80K 訓練子集。&quot;,
+        &quot;output&quot;: &quot;以 Alpaca、GSM8K、MBPP、Multi-Document QA 的平均 acceptance length 及運算成本選定最終架構。&quot;,
+        &quot;model&quot;: &quot;Qwen3-8B 與 DLite 的架構搜尋變體。&quot;,
+        &quot;timing&quot;: &quot;部署前的設計探索，最後依比較結果固定使用的架構。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5.3、附錄 A.2 表 5（L608–613、L778–828）。使用 7、9、14、20、36 個 hidden states 的平均 acceptance length 依序為 3.14、3.20、3.30、3.29、3.27。採用 14 個 hidden states、sequence-wise composition 與 rank 512。&quot;,
+        &quot;missing&quot;: &quot;架構選擇依據為候選設定的整體任務與效率指標，屬超參數比較。沒有以各層內部讀數的數值決定所選層集合或形成因果歸因。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Qwen3-4B、Qwen3-8B 在一般任務、LongBench v2 與 agentic benchmarks 上的解碼結果，以及不同 concurrency 下的服務結果。&quot;,
+        &quot;output&quot;: &quot;每輪驗證平均產生的 token 數 τ、相對 vanilla autoregressive decoding 的端到端 speedup，以及 throughput（TPS）。&quot;,
+        &quot;model&quot;: &quot;DLite、EAGLE-3、DFlash、DFlash2、DSpark、DFlow 與 vanilla autoregressive decoding。服務實驗使用 NVIDIA H800 GPU，DFlash2 與 DFlow 部分結果取自既有來源。&quot;,
+        &quot;timing&quot;: &quot;完成訓練後的推論與服務效能評測。高並行評測的 concurrency 為 1、8、16、32、64。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5.1–5.2、表 1–4、附錄 A.2（L444–483、L496–535、L552–580、L829–839）。表 1 的 Qwen3-4B／GSM8K，DLite 與 DSpark 的 τ 分別為 6.38、6.27。表 2 的 Qwen3-8B／Long-dialog History，DLite 為 3.96×、τ 4.77，DSpark 為 3.02×、τ 4.01。表 3 的 SWE-Bench，Qwen3-4B 上 DLite 為 2.68×、τ 3.15，DSpark 為 1.64×、τ 1.89，Qwen3-8B 上 DLite 為 2.74×、τ 3.19，DSpark 為 1.60×、τ 1.94。表 4 的 Qwen3-8B／LCB 在 concurrency 64 時，DLite 為 5758 TPS、2.13×，DSpark 為 5621 TPS、2.08×，vanilla baseline 為 2708 TPS、1.00×。正文稱所有 concurrency 下 DLite throughput 均較高，但表 4 的 Qwen3-4B／MT-Bench 在 concurrency 16 時，DLite 為 8162 TPS，低於 DSpark 的 8177 TPS，兩者列示 speedup 均為 2.42×。BFCL 評測排除工具執行時間。&quot;,
+        &quot;missing&quot;: &quot;完整方法已有可觀察的效率改善，但未在相同條件下驗證合格 interpretability readout 所驅動的介入。表 1–4 亦未提供下游任務正確率的介入前後比較。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;推論時雖取得目標模型內部表徵，但未從中建立獨立的診斷分數、歸因、概念或其他合格讀數，再據以決定候選生成、選層或資源配置。訓練時亦未以合格讀數決定 distillation 目標、樣本或權重。現有比較可驗證完整架構的效率，無法驗證合格讀數驅動的介入效果。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;pi&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;讀取來源相近，未符合正式定義&quot;,
+        &quot;reason&quot;: &quot;§4.1.1 取得目標模型多層 hidden states，但式（2）只加入 learnable depth embedding，再將表徵作為 drafter 的輸入。G07、T38 排除僅將原始激活送入任務導向學得映射的情形。本文未將原始激活直接用於覆寫或內插受控模型既有狀態。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M1/residual stream&quot;,
+        &quot;label_zh&quot;: &quot;殘差流&quot;,
+        &quot;description_zh&quot;: &quot;讀取 Transformer 各層 residual stream 中的 hidden states，或系統內編碼器產生的最終 embedding 與 token 表徵。此欄記錄訊號的讀取位置，讀數資格另依 R1 定義判定。&quot;,
+        &quot;relation&quot;: &quot;讀取位置相符&quot;,
+        &quot;reason&quot;: &quot;§4.1.1、§5.1 與附錄 A.1 明確交代讀取目標 Transformer 多層 hidden states。此處只對照表徵來源，未認定其構成合格讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/input / context&quot;,
+        &quot;relation&quot;: &quot;資料介面相近&quot;,
+        &quot;reason&quot;: &quot;附錄 A.2 說明 sequence-wise concatenation 將不同層的表徵作為獨立輸入元素提供給 drafter。這是固定架構的輸入介面，缺少由獨立讀數決定的輸入介入。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/select candidate&quot;,
+        &quot;relation&quot;: &quot;部分操作相近&quot;,
+        &quot;reason&quot;: &quot;§2.1、§4.1 與圖 2–3 描述目標模型驗證 draft tokens 並接受符合條件的 prefix。這是標準 speculative decoding 的驗證流程，未見合格內部讀數另行驅動候選選擇。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/loss term&quot;,
+        &quot;relation&quot;: &quot;作用位置相符，訊號來源不符&quot;,
+        &quot;reason&quot;: &quot;§4.2 式（6）及式（7）使用教師與學生的預測分布、token 標籤和固定位置權重形成訓練目標。依 G04、G06，這些訊號不足以成立讀數驅動的訓練介入。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/KV cache&quot;,
+        &quot;relation&quot;: &quot;研究對象相關，未形成直接寫入&quot;,
+        &quot;reason&quot;: &quot;DLite 的 drafter 固定不維護歷史 KV cache，目標模型維持原有 KV cache。圖 5(b) 的 sliding-window 變體屬架構消融，沒有讀數決定的 KV 選擇、驅逐或預算調整。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;DLITE: HISTORY-FREE SPECULATIVE DECODING FOR&quot;
+      },
+      {
+        &quot;line_start&quot;: 49,
+        &quot;line_end&quot;: 49,
+        &quot;quote&quot;: &quot;arXiv:2610.23787v1  [cs.CL]  16 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 244,
+        &quot;line_end&quot;: 244,
+        &quot;quote&quot;: &quot;and maintains its original KV cache. For each speculative round, DLite takes contextual hidden&quot;
+      },
+      {
+        &quot;line_start&quot;: 245,
+        &quot;line_end&quot;: 245,
+        &quot;quote&quot;: &quot;states from the target model, the current anchor token, and K draft placeholders as input.&quot;
+      },
+      {
+        &quot;line_start&quot;: 248,
+        &quot;line_end&quot;: 248,
+        &quot;quote&quot;: &quot;speculative block. The resulting candidate tokens are finally verified by the target model following&quot;
+      },
+      {
+        &quot;line_start&quot;: 250,
+        &quot;line_end&quot;: 250,
+        &quot;quote&quot;: &quot;draft KV cache throughout this process. Each speculative round is independently reconstructed&quot;
+      },
+      {
+        &quot;line_start&quot;: 259,
+        &quot;line_end&quot;: 259,
+        &quot;quote&quot;: &quot;ferent input sources, we introduce a learnable depth embedding to distinguish them.&quot;
+      },
+      {
+        &quot;line_start&quot;: 262,
+        &quot;line_end&quot;: 262,
+        &quot;quote&quot;: &quot;z(l) t = h(l) t + e(l) depth (2)&quot;
+      },
+      {
+        &quot;line_start&quot;: 342,
+        &quot;line_end&quot;: 342,
+        &quot;quote&quot;: &quot;To recover this missing dependency efficiently, we employ a low-rank RNN-style sequential head.&quot;
+      },
+      {
+        &quot;line_start&quot;: 416,
+        &quot;line_end&quot;: 416,
+        &quot;quote&quot;: &quot;teacher is sufficiently trained, we use it as an intermediate distillation target for DLite using forward&quot;
+      },
+      {
+        &quot;line_start&quot;: 439,
+        &quot;line_end&quot;: 439,
+        &quot;quote&quot;: &quot;Lstable = λCELCE + λTVLTV (7)&quot;
+      },
+      {
+        &quot;line_start&quot;: 440,
+        &quot;line_end&quot;: 440,
+        &quot;quote&quot;: &quot;where LCE denotes token-level cross-entropy and LTV = P i wi∥pT i − qi∥1 measures target–draft distribution discrepancy.&quot;
+      },
+      {
+        &quot;line_start&quot;: 452,
+        &quot;line_end&quot;: 452,
+        &quot;quote&quot;: &quot;DSpark 6.27 6.25 5.62 5.48 5.20 3.81 3.54&quot;
+      },
+      {
+        &quot;line_start&quot;: 453,
+        &quot;line_end&quot;: 453,
+        &quot;quote&quot;: &quot;DLite 6.38 6.30 5.68 5.64 5.31 3.94 3.64&quot;
+      },
+      {
+        &quot;line_start&quot;: 482,
+        &quot;line_end&quot;: 482,
+        &quot;quote&quot;: &quot;for Qwen3-4B/8B. We report average acceptance length τ and end-to-end decoding speedup over&quot;
+      },
+      {
+        &quot;line_start&quot;: 483,
+        &quot;line_end&quot;: 483,
+        &quot;quote&quot;: &quot;vanilla autoregressive decoding.&quot;
+      },
+      {
+        &quot;line_start&quot;: 509,
+        &quot;line_end&quot;: 509,
+        &quot;quote&quot;: &quot;DSpark 1.98× 2.52 2.28× 2.67 2.02× 2.59 3.02× 4.01&quot;
+      },
+      {
+        &quot;line_start&quot;: 510,
+        &quot;line_end&quot;: 510,
+        &quot;quote&quot;: &quot;DLite 2.32× 2.86 2.74× 3.22 2.53× 3.04 3.96× 4.77&quot;
+      },
+      {
+        &quot;line_start&quot;: 517,
+        &quot;line_end&quot;: 517,
+        &quot;quote&quot;: &quot;Table 3: Speedup and acceptance length (τ) evaluation on agentic workloads.&quot;
+      },
+      {
+        &quot;line_start&quot;: 523,
+        &quot;line_end&quot;: 523,
+        &quot;quote&quot;: &quot;DSpark 1.72× 2.10 1.45× 1.84 2.11× 2.54 1.64× 1.89&quot;
+      },
+      {
+        &quot;line_start&quot;: 524,
+        &quot;line_end&quot;: 524,
+        &quot;quote&quot;: &quot;DLite 2.39× 2.80 2.07× 2.51 2.37× 2.78 2.68× 3.15&quot;
+      },
+      {
+        &quot;line_start&quot;: 528,
+        &quot;line_end&quot;: 528,
+        &quot;quote&quot;: &quot;DSpark 1.83× 2.26 1.68× 2.09 1.82× 2.23 1.60× 1.94&quot;
+      },
+      {
+        &quot;line_start&quot;: 529,
+        &quot;line_end&quot;: 529,
+        &quot;quote&quot;: &quot;DLite 2.20× 2.69 2.31× 2.79 2.30× 2.76 2.74× 3.19&quot;
+      },
+      {
+        &quot;line_start&quot;: 538,
+        &quot;line_end&quot;: 538,
+        &quot;quote&quot;: &quot;training. The two-stage strategy consistently achieves higher acceptance length throughout the stable&quot;
+      },
+      {
+        &quot;line_start&quot;: 544,
+        &quot;line_end&quot;: 544,
+        &quot;quote&quot;: &quot;models achieve comparable acceptance lengths across the evaluated benchmarks.&quot;
+      },
+      {
+        &quot;line_start&quot;: 562,
+        &quot;line_end&quot;: 562,
+        &quot;quote&quot;: &quot;DSpark 620 / 2.53× 4589 / 2.56× 8177 / 2.42× 12565 / 2.14× 15830 / 1.57× 3.79&quot;
+      },
+      {
+        &quot;line_start&quot;: 563,
+        &quot;line_end&quot;: 563,
+        &quot;quote&quot;: &quot;DLite 633 / 2.58× 4699 / 2.62× 8162 / 2.42× 12994 / 2.21× 16820 / 1.66× 3.88&quot;
+      },
+      {
+        &quot;line_start&quot;: 756,
+        &quot;line_end&quot;: 756,
+        &quot;quote&quot;: &quot;using sequence-wise composition. Specifically, we always retain the hidden states from the first&quot;
+      },
+      {
+        &quot;line_start&quot;: 757,
+        &quot;line_end&quot;: 757,
+        &quot;quote&quot;: &quot;and last layers, while uniformly sampling the remaining hidden states from the intermediate layers.&quot;
+      },
+      {
+        &quot;line_start&quot;: 798,
+        &quot;line_end&quot;: 798,
+        &quot;quote&quot;: &quot;Hidden Composition Feature-wise 2.20 4.28 3.50 2.16 3.04 Sequence-wise 2.63 4.53 3.76 2.28 3.30&quot;
+      },
+      {
+        &quot;line_start&quot;: 813,
+        &quot;line_end&quot;: 813,
+        &quot;quote&quot;: &quot;from different target layers. Sequence-wise concatenation treats representations from different lay-&quot;
+      },
+      {
+        &quot;line_start&quot;: 814,
+        &quot;line_end&quot;: 814,
+        &quot;quote&quot;: &quot;ers as separate input elements, while feature-wise concatenation concatenates them along the hid-&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致，arXiv:2610.23787v1 首次公開日為 2026-10-16，符合年份門檻。所附原文未確認正式出版年份。DLite 在每輪 speculative decoding 取得目標模型的 hidden states，經固定選層與 sequence-wise concatenation 後，提供給以預測任務訓練的 parallel backbone 和 sequential head。依 G07、T38，原始激活僅作為學得映射的輸入，沒有獨立的 interpretability readout 決定介入，推論主設定屬 criterion-4。兩階段訓練使用 token-level CE、forward KL 與最終預測分布的 TV，依 G04、G06 屬 criterion-1。附錄 A.2 依 acceptance length 比較架構超參數，依 G11、T22 不構成讀數驅動的定位。表 1–4 已驗證效率改善，仍缺合格讀數。其跨模型表徵傳遞架構、訓練策略與效率評測具重用價值，列為候選。B06 未用於排除。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.23787v1&quot;,
+    &quot;source_sha256&quot;: &quot;3d24ded18a666285ae35290917db9f0d9b28bd031920d69d8ce1c33c98edbad7&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2610.23787v1&quot;,
+    &quot;research_purpose&quot;: &quot;改善長上下文及多輪 agentic AI 的 speculative decoding 效率，透過重用目標模型的 contextual hidden states，降低 drafter 重複處理歷史資訊與維護 KV cache 的成本，並提升 acceptance length、解碼速度及高並行情境下的 throughput。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

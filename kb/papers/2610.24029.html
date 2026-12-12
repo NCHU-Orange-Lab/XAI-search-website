@@ -2,8 +2,272 @@
   &quot;id&quot;: &quot;2610.24029&quot;,
   &quot;title&quot;: &quot;Do Knowledge and Reasoning Oriented Benchmarks Induce Stable Representation Signatures in LLMs?&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.24029&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.24029&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;逐層 Mix、FFN、Residual 表徵擷取，PCA-space mean-shift ratio 與 covariance-whitened selector，linear probe 與 RBF probe，完整任務留出及精確置換檢定，matched prompt baseline、lexical adjustment、跨資料集位置轉移檢驗、偵測能力校準與訓練軌跡比較。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;各模型每層最後一個有效 prompt token 的 token-mixing update、feed-forward update 與 residual state。&quot;,
+        &quot;output&quot;: &quot;每筆樣本、每層各三個表徵向量，以及各觀測位置的有效性與一致性檢查結果。&quot;,
+        &quot;model&quot;: &quot;OLMo 3 7B Instruct、Apertus 1.5 8B、Qwen 3.5 9B／27B、Gemma 4 31B IT。主要實驗均使用文字輸入。另有 OLMo 3 7B 與 Apertus 1.0 8B 的 base-training checkpoint。&quot;,
+        &quot;timing&quot;: &quot;主要分析於 prefill 階段被動擷取，補充分析另記錄生成期間的狀態。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2.1、附錄 A、表 3（L182–195、L731–745、L797–812、L852–860）。forward hooks 不回傳替換值。Apertus 1.0 的三個受測 checkpoint 在 hooks 停用、啟用及移除後，forward logits 與 greedy token IDs 均逐位元相同。跨模型設定亦以每個設定兩筆樣本確認開關 hooks 時的 greedy outputs 一致。&quot;,
+        &quot;missing&quot;: &quot;作者明示僅讀取狀態，沒有依讀數寫回模型或改變交付輸出。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;各觀測位置的激活、知識導向與推理導向任務標籤，以及保留至少 95% 變異的 label-blind PCA 表徵。&quot;,
+        &quot;output&quot;: &quot;各層各 stream 的 mean-shift ratio、最大值及其位置，另以三種 regularization 強度的 covariance-whitened selector 比較定位穩定性。&quot;,
+        &quot;model&quot;: &quot;五個主要文字評測模型。MMLU 主設定每組八個科目，每個科目 100 筆樣本。另含 MMLU-Pro 與 heterogeneous benchmark panel。&quot;,
+        &quot;timing&quot;: &quot;擷取後離線計算，對每個平衡任務標籤置換重新選取位置。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2.2–2.3、§3.3、表 2、附錄 D 表 8（L199–209、L238–250、L384–392、L423–449、L1168–1176、L1198–1207）。主設定依 OLMo、Apertus、Qwen 9B、Qwen 27B、Gemma 順序選定零起算第 3 層 FFN、第 0 層 FFN、第 2 層 FFN、第 1 層 token mixing、第 23 層 FFN。相應最大 ratio 為 0.221、0.284、0.616、0.667、0.499，精確 p 值為 0.0721、0.00435、0.00109、0.000777、0.0145。只有三個模型達 p &lt; 0.01。字母順序負對照的 p 值為 0.147–0.269。只有 OLMo 與 Apertus 在兩個單一 prompt panel 選到相同位置，五個模型均未在全部三個 panel 重現相同位置。15 個 covariance-whitened 設定均選到不同於原 selector 的位置。&quot;,
+        &quot;missing&quot;: &quot;位置選擇只決定觀測與 probe 分析位置，未驅動模型編輯、路由、剪枝或其他介入，亦無定位後實際任務效果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;選定位置的內部表徵、任務類別標籤及完整任務分組。線性與非線性 probe 均使用各 fold 訓練任務擬合的 PCA 與標準化。&quot;,
+        &quot;output&quot;: &quot;balanced logistic regression 與 RBF SVM 的任務類別預測、macro-F1、accuracy 及適用的置換檢定結果。&quot;,
+        &quot;model&quot;: &quot;五個主要文字評測模型。主要結果以 linear probe 為主，RBF probe 用於敏感度及補充分析。&quot;,
+        &quot;timing&quot;: &quot;模型推論完成後離線訓練及驗證 probe，以五折交叉驗證留出完整任務。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2.2–2.3、§3.3、表 2、附錄 A、C、D（L210–225、L393–401、L418–434、L842–849、L1044–1058、L1103–1119、L1177–1183）。OLMo、Apertus、Qwen 9B、Qwen 27B、Gemma 的 raw macro-F1 依序為 0.781、0.804、0.805、0.796、0.805，精確 p 值依序為 0.00155、0.00186、0.00186、0.00420、0.00404。位置選擇使用全部任務，probe 擬合才留出完整任務，並以 12,870 個平衡標籤排列重新選位及檢定。字母順序負對照中，OLMo 隨機切分樣本得到 macro-F1 0.802、p = 0.0001，完整任務留出則為 0.574、p = 0.228。作者指出部分 RBF 重複擬合結果存在數值不穩定性。&quot;,
+        &quot;missing&quot;: &quot;probe 僅預測 benchmark 類別，沒有將預測用於決定受評估模型的行動。macro-F1 衡量讀數的分類能力，未衡量介入後的任務輸出。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;同一批 MMLU 任務的內部激活、原始 prompt 的 character TF–IDF 特徵、六項 prompt 表面特徵及任務類別標籤。&quot;,
+        &quot;output&quot;: &quot;matched activation-minus-prompt 的 macro-F1 差值、lexical adjustment 後的 probe 表現，以及不同特徵維度的敏感度結果。&quot;,
+        &quot;model&quot;: &quot;五個主要文字評測模型及其離線 logistic probe。matched 比較的激活與文字特徵各取 64 個 components。&quot;,
+        &quot;timing&quot;: &quot;離線分析時，在每個任務留出 fold 內擬合特徵轉換與 Ridge adjustment，並對任務標籤置換重新執行。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.3–3.4、表 2、附錄 D 表 7（L405–417、L423–434、L450–458、L1126–1156、L1157–1167）。matched prompt baseline 的 macro-F1 為 0.755，p = 0.00140。按 OLMo、Apertus、Qwen 9B、Qwen 27B、Gemma 排列，表 2 的 matched Δ macro-F1 分別為 +0.0476、+0.0695、+0.0468、+0.0172、+0.0511，p 值為 0.2897、0.1770、0.2909、0.4396、0.2968，均未達顯著。lexical-64 後的 macro-F1 分別為 0.666、0.613、0.689、0.655、0.698，均未達預設 p &lt; 0.01。調整後仍能辨識個別科目，16 類任務預測的 macro-F1 為 0.765–0.961，機會基準為 0.0625。&quot;,
+        &quot;missing&quot;: &quot;Ridge adjustment 僅改變送入離線 probe 的分析表徵。作者將其定位為敏感度分析，沒有將調整後的狀態寫回原模型，也未驗證概念移除或輸出控制。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;OLMo 指定位置的離線表徵、任意平衡任務分組、已知大小的合成位移，以及另行加入的 synthetic candidate site。&quot;,
+        &quot;output&quot;: &quot;固定位置及包含位置重選兩種評測流程對已知訊號的偵測率、位置入選率及 macro-F1。&quot;,
+        &quot;model&quot;: &quot;OLMo 3 7B 的離線表徵分析與 lexical adjustment probe。&quot;,
+        &quot;timing&quot;: &quot;固定位置校準在 lexical adjustment 前加入合成訊號。另一設定在位置選擇統計矩陣加入合成位置，重新執行 matched 比較。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.4、附錄 D 表 9（L462–468、L1184–1194、L1208–1221）。固定位置的零位移基準 macro-F1 為 0.472。標準化平均差為 0.5、1、2 時，達 p &lt; 0.01 的方向均為 0/10，平均 macro-F1 分別為 0.475、0.483、0.513。平均差為 4 時檢出 5/10，平均 macro-F1 為 0.724，範圍為 0.638–0.815。包含位置重選的校準即使平均差達 4，合成位置入選及偵測均為 0/10。結果顯示無法排除中等大小的訊號。&quot;,
+        &quot;missing&quot;: &quot;合成位移是預設的偵測能力校準條件，未由原模型讀數決定，亦未進入原模型前向計算或產生介入後的行為結果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;OLMo 3 7B 的七個與 Apertus 1.0 8B 的十一個公開 base-training checkpoint，同一組十個 MMLU 科目，每個科目三個互不重疊的 32 筆樣本區塊。&quot;,
+        &quot;output&quot;: &quot;各 checkpoint 的知識與推理任務準確率、三個 stream 跨層平均 mean-shift ratio，以及 probe、silhouette、effective rank 等診斷結果。&quot;,
+        &quot;model&quot;: &quot;OLMo 3 7B、Apertus 1.0 8B。Apertus 1.5 8B 僅另作終點觀測，未併入 Apertus 1.0 訓練軌跡。&quot;,
+        &quot;timing&quot;: &quot;公開訓練完成後，固定樣本與評測程序，依既有 checkpoint 順序進行縱向觀測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1、表 1、圖 2、附錄 A（L260–272、L278–331、L770–785、L786–800）。表 1 為三個配對樣本區塊的平均值。OLMo 的知識／推理準確率由 0.283／0.279 升至 0.585／0.460，Mix、FFN、Residual 的跨層平均 ratio 由 0.197／0.291／0.275 降至 0.123／0.145／0.156。Apertus 1.0 的準確率由 0.260／0.254 升至 0.621／0.433，三項 ratio 由 0.174／0.273／0.252 升至 0.235／0.337／0.323。兩條軌跡均非單調，且終點變化方向相反。每個模型只有一次訓練軌跡。&quot;,
+        &quot;missing&quot;: &quot;作者僅分析既有訓練結果，沒有以讀數調整訓練資料、loss、參數更新或訓練階段。準確率變化無法作為讀數驅動介入的效果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;OLMo 3 在回答後提供解釋的生成狀態，涵蓋每組四個任務、32 筆回應，依相對生成位置切成八個區間。&quot;,
+        &quot;output&quot;: &quot;各位置區間的 mean-shift ratio、跨層平均趨勢及相對 prefill 的最大局部變化。&quot;,
+        &quot;model&quot;: &quot;OLMo 3 文字生成模型。&quot;,
+        &quot;timing&quot;: &quot;生成期間被動擷取 token 狀態，生成完成後依相對位置分組分析。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.4、圖 3、附錄 A（L472–476、L723–726、L746–761）。第 31 層 token mixing 的第 5 個區間出現最大局部變化，ratio 由 0.193 升至 0.479，p = 0.0286，未達預設 0.01 門檻。跨層平均 ratio 下降。共取得 178,752 個有限向量，開關 hooks 時原始回應一致。&quot;,
+        &quot;missing&quot;: &quot;此為描述性 pilot，沒有根據生成期間的讀數調整後續解碼、計算深度或輸出內容。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;五個知識導向與五個能力導向的異質 benchmark，每個任務 100 筆樣本，另包含 prompt、影像是否存在及回應格式等控制變項。&quot;,
+        &quot;output&quot;: &quot;多模態設定的 mean-shift 最大值、raw probe 與調整後的 macro-F1、精確 p 值，以及表徵幾何和頻譜診斷。&quot;,
+        &quot;model&quot;: &quot;Qwen 3.5 9B、Qwen 3.5 27B、Gemma 4 31B，涵蓋文字與視覺語言任務。&quot;,
+        &quot;timing&quot;: &quot;補充實驗於最後一個有效 prompt token 擷取三種 stream，之後離線進行完整任務留出及 252 個平衡標籤排列的檢定。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 附錄 B.5、表 4–5（L939–995）。按 Qwen 9B、Qwen 27B、Gemma 31B 排列，raw probe macro-F1 為 0.879、0.858、0.899，p 值為 0.0159、0.0317、0.0159。結合表面、模態及詞彙控制後分別為 0.151、0.310、0.336。文字基準的 word 與 character TF–IDF macro-F1 分別為 0.804、0.802，兩者 p 均為 0.0159。表 4 各項結果均未達 p &lt; 0.01。兩組任務的影像使用比例及回應格式不同，無法據此建立跨模態通用訊號。&quot;,
+        &quot;missing&quot;: &quot;此設定僅檢驗讀數及混淆因素，未使用讀數控制視覺或語言模型，也沒有介入後的輸出比較。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;已驗證讀數對任務標籤的預測能力及其限制，但位置選擇只決定後續分析對象。作者明示未實作讀數驅動的模型控制，也未量測此類介入造成的任務輸出改變。離線合成位移只校準偵測能力，既有 checkpoint 的準確率變化也無法歸因於讀數介入。&quot;,
+    &quot;missing&quot;: [
+      &quot;pi&quot;,
+      &quot;U&quot;,
+      &quot;E&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.04&quot;,
+        &quot;relation&quot;: &quot;讀數定義相符&quot;,
+        &quot;reason&quot;: &quot;§2.2 式（3）依知識導向與推理導向任務標籤計算兩組投影表徵的平均差平方，並以組內變異總和正規化。附錄 D 的 covariance-whitened selector 同樣以兩組平均差為核心，均屬有標籤群組對比。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.05&quot;,
+        &quot;relation&quot;: &quot;讀數定義相符&quot;,
+        &quot;reason&quot;: &quot;附錄 C、D 使用完整任務留出的 balanced logistic regression，從模型內部激活預測預先指定的任務類別，符合線性監督式 probe 定義。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.06&quot;,
+        &quot;relation&quot;: &quot;讀數定義相符&quot;,
+        &quot;reason&quot;: &quot;附錄 D 使用 class-balanced RBF SVM 對內部表徵進行非線性分類。其結果用於敏感度分析，未驅動模型介入。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;診斷元件相符&quot;,
+        &quot;reason&quot;: &quot;附錄 C 的 label-blind PCA、effective rank 與 stable rank 提供內部表徵的變異及頻譜統計。兩組標籤共同形成的 mean-shift ratio 另歸 read.04。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;選擇操作相符，控制用途未成立&quot;,
+        &quot;reason&quot;: &quot;§2.2 式（3）取 mean-shift ratio 最大的 layer–stream site，並在每次任務標籤置換後重新選取。此決定只指定 probe 的觀測位置，未指定實際模型介入位置。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Do Knowledge- and Reasoning-Oriented Benchmarks&quot;
+      },
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;Induce Stable Representation Signatures in LLMs?&quot;
+      },
+      {
+        &quot;line_start&quot;: 48,
+        &quot;line_end&quot;: 48,
+        &quot;quote&quot;: &quot;40th Conference on Neural Information Processing Systems (NeurIPS 2026). Workshop: Interpretability as a Science.&quot;
+      },
+      {
+        &quot;line_start&quot;: 49,
+        &quot;line_end&quot;: 49,
+        &quot;quote&quot;: &quot;arXiv:2610.24029v1  [cs.LG]  16 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 155,
+        &quot;line_end&quot;: 155,
+        &quot;quote&quot;: &quot;We test a different binary partition without reproducing their intervention&quot;
+      },
+      {
+        &quot;line_start&quot;: 167,
+        &quot;line_end&quot;: 167,
+        &quot;quote&quot;: &quot;Our passive measurements instead generate hypotheses for such interventions.&quot;
+      },
+      {
+        &quot;line_start&quot;: 194,
+        &quot;line_end&quot;: 194,
+        &quot;quote&quot;: &quot;hooks only read activations and leave weights and inference settings unchanged.&quot;
+      },
+      {
+        &quot;line_start&quot;: 203,
+        &quot;line_end&quot;: 203,
+        &quot;quote&quot;: &quot;prespecified localization statistic is the PCA-space mean-shift ratio&quot;
+      },
+      {
+        &quot;line_start&quot;: 219,
+        &quot;line_end&quot;: 219,
+        &quot;quote&quot;: &quot;Probe fitting holds out tasks, but the site j⋆(y) is chosen from all tasks&quot;
+      },
+      {
+        &quot;line_start&quot;: 240,
+        &quot;line_end&quot;: 240,
+        &quot;quote&quot;: &quot;grouped folds are rebuilt, Rj (y′) is recomputed, j⋆(y′) is reselected&quot;
+      },
+      {
+        &quot;line_start&quot;: 264,
+        &quot;line_end&quot;: 264,
+        &quot;quote&quot;: &quot;OLMo 3 7B (7) 0.283 → 0.585 0.279 → 0.460 0.197 → 0.123 0.291 → 0.145 0.275 → 0.156&quot;
+      },
+      {
+        &quot;line_start&quot;: 265,
+        &quot;line_end&quot;: 265,
+        &quot;quote&quot;: &quot;Apertus 1.0 8B (11) 0.260 → 0.621 0.254 → 0.433 0.174 → 0.235 0.273 → 0.337 0.252 → 0.323&quot;
+      },
+      {
+        &quot;line_start&quot;: 406,
+        &quot;line_end&quot;: 406,
+        &quot;quote&quot;: &quot;the prompt probe obtains macro-F1 0.755 (p = 0.00140).&quot;
+      },
+      {
+        &quot;line_start&quot;: 407,
+        &quot;line_end&quot;: 407,
+        &quot;quote&quot;: &quot;Representation macro-F1 is 0.773–0.825, but the paired advantage is only 0.017–0.070&quot;
+      },
+      {
+        &quot;line_start&quot;: 430,
+        &quot;line_end&quot;: 430,
+        &quot;quote&quot;: &quot;OLMo 3 7B 3 / FFN / 0.221 0.0721 0.781/0.00155 +0.0476/0.2897 0.666/0.01197&quot;
+      },
+      {
+        &quot;line_start&quot;: 431,
+        &quot;line_end&quot;: 431,
+        &quot;quote&quot;: &quot;Apertus 1.5 8B 0 / FFN / 0.284 0.00435 0.804/0.00186 +0.0695/0.1770 0.613/0.06605&quot;
+      },
+      {
+        &quot;line_start&quot;: 432,
+        &quot;line_end&quot;: 432,
+        &quot;quote&quot;: &quot;Qwen 3.5 9B 2 / FFN / 0.616 0.00109 0.805/0.00186 +0.0468/0.2909 0.689/0.01476&quot;
+      },
+      {
+        &quot;line_start&quot;: 433,
+        &quot;line_end&quot;: 433,
+        &quot;quote&quot;: &quot;Qwen 3.5 27B 1 / token mixing / 0.667 0.000777 0.796/0.00420 +0.0172/0.4396 0.655/0.04165&quot;
+      },
+      {
+        &quot;line_start&quot;: 434,
+        &quot;line_end&quot;: 434,
+        &quot;quote&quot;: &quot;Gemma 4 31B 23 / FFN / 0.499 0.0145 0.805/0.00404 +0.0511/0.2968 0.698/0.02020&quot;
+      },
+      {
+        &quot;line_start&quot;: 442,
+        &quot;line_end&quot;: 442,
+        &quot;quote&quot;: &quot;no model selects the same site in all three (Table 2).&quot;
+      },
+      {
+        &quot;line_start&quot;: 446,
+        &quot;line_end&quot;: 446,
+        &quot;quote&quot;: &quot;selects a site other than the mean-shift site in all 15 model–ridge conditions&quot;
+      },
+      {
+        &quot;line_start&quot;: 464,
+        &quot;line_end&quot;: 464,
+        &quot;quote&quot;: &quot;detects 0/10 directions at standardized mean differences of 0.5–2 and 5/10 at 4&quot;
+      },
+      {
+        &quot;line_start&quot;: 489,
+        &quot;line_end&quot;: 489,
+        &quot;quote&quot;: &quot;This work specifies and tests the evidence that a router, monitor, or&quot;
+      },
+      {
+        &quot;line_start&quot;: 490,
+        &quot;line_end&quot;: 490,
+        &quot;quote&quot;: &quot;pruning policy would require; it validates no such system.&quot;
+      },
+      {
+        &quot;line_start&quot;: 734,
+        &quot;line_end&quot;: 734,
+        &quot;quote&quot;: &quot;and return no replacement value.&quot;
+      },
+      {
+        &quot;line_start&quot;: 963,
+        &quot;line_end&quot;: 963,
+        &quot;quote&quot;: &quot;is significant under its exact task-label null at p &lt; 0.01.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1108,
+        &quot;line_end&quot;: 1108,
+        &quot;quote&quot;: &quot;nonlinear estimator is a class-balanced GPU RBF SVM with C = 1 and scale-adaptive bandwidth.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1190,
+        &quot;line_end&quot;: 1190,
+        &quot;quote&quot;: &quot;it does not calibrate layer selection or measure a model mechanism.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1218,
+        &quot;line_end&quot;: 1218,
+        &quot;quote&quot;: &quot;4 10 5 0.724 [0.638, 0.815]&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目與正文題名僅有連字號差異，arXiv 編號一致。首頁確認 arXiv:2610.24029v1 首次公開於 2026-10-16，符合年份門檻，並標示 NeurIPS 2026 Workshop: Interpretability as a Science。所附資料未確認正式出版紀錄。本文提出內部表徵的評測方法，以有標籤群組的 mean-shift ratio 選取觀測位置，再以 linear probe、RBF probe 及多種對照檢驗任務標籤的可解碼性與穩定性。§2.1 明示 forward hooks 僅讀取激活，§4.1 明示未驗證 router、monitor 或 pruning policy。訓練軌跡分析僅觀察既有 checkpoint，lexical adjustment 與 synthetic shift 僅作用於離線分析資料及 probe 評測。所有設定均未以讀數決定對受評估模型或其交付輸出的介入，依 G02、G10、B01 及 T21 記 criterion-2。讀數、位置選擇方法、對照設計與負結果具有重用價值，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.24029v1&quot;,
+    &quot;source_sha256&quot;: &quot;3704f83525cd77557a89846e21bbca98e48cc0e27b4dd1c5ab694fe8bdf329fe&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2610.24029v1&quot;,
+    &quot;research_purpose&quot;: &quot;檢驗知識導向與推理導向 benchmark 的分類能否對應至穩定、可跨任務轉移且提供超出 prompt 文字資訊的 LLM 內部表徵訊號，並建立未來採用內部監控、自適應運算及因果介入前的驗證方法。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

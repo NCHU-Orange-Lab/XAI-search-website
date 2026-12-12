@@ -2,8 +2,318 @@
   &quot;id&quot;: &quot;2610.23766&quot;,
   &quot;title&quot;: &quot;Logic-Guided Graph Denoising Diffusion Models&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.23766&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.23766&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;LTN-guidance 將 FOL 約束轉為可微分目標，依各規則的滿足程度調整其貢獻，再以 classifier guidance 改變圖生成模型的反向轉移分布。另提供 IntelliGraphs 的生成有效性、分布品質、去噪軌跡及新增規則控制評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;當前取樣圖 Gt 的節點與邊標籤張量，以及外部指定的 FOL 規則。&quot;,
+        &quot;output&quot;: &quot;各規則的 fuzzy satisfaction、依 Focal Loss 形式彙總的可微分目標，以及該目標對 Gt 的梯度。&quot;,
+        &quot;model&quot;: &quot;Logic Tensor Network（LTN）規則計算分支，與預訓練 DiGress 的 denoising branch 並行。&quot;,
+        &quot;timing&quot;: &quot;推論期每個 denoising step，計算下一步轉移分布之前。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5–6、圖 1、式 (15)–(25)（L263–338、L358–438、L464–492）。作者實作節點與邊的 predicates、邏輯運算、quantifiers 及 edge cardinality 約束。已滿足規則的貢獻隨滿足程度上升而降低，讓尚未滿足的規則主導引導方向。&quot;,
+        &quot;missing&quot;: &quot;外部規則目標的梯度用於直接最佳化生成方向，未提供 DiGress 內部元件的歸因或診斷讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;DiGress 的無條件反向轉移機率、LTN 規則梯度，以及節點與邊各自的 guidance strength。&quot;,
+        &quot;output&quot;: &quot;重新加權的條件式反向轉移分布，以及依此產生的下一步圖樣本。&quot;,
+        &quot;model&quot;: &quot;支援有向圖生成的 DiGress 與 Graph Transformer，作用於節點及邊標籤的取樣分布。&quot;,
+        &quot;timing&quot;: &quot;推論期逐 denoising step 執行，後續步驟再以更新後的取樣圖計算規則引導。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1、§6、§7.2、圖 1、式 (15)（L191–195、L358–387、L561–567、L580–597）。作者維持原有訓練方式，於推論時改變轉移機率。附錄 A 表 2、圖 4（L946–971、L2019–2020）以 seed 0 的生成有效率搜尋節點與邊的 guidance strength。搜尋結果屬超參數選擇，表 2 的最高有效率與表 1 的跨模型平均值分開計算。&quot;,
+        &quot;missing&quot;: &quot;已實作分布介入及跨步更新，但驅動介入的訊號缺少合格 interpretability readout。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;IntelliGraphs 的 syn-paths、syn-tipr、syn-types、wd-movies、wd-articles 五個資料集及其原始有效性規則。&quot;,
+        &quot;output&quot;: &quot;生成圖的 Valid、Novel &amp; Valid、Novel、Empty 百分比，以及 Degree、Clustering、Spectre 的 MMD 指標。&quot;,
+        &quot;model&quot;: &quot;DiGress（有／無 LTN-guidance），另與 ComplEx、ProvCreator 比較。&quot;,
+        &quot;timing&quot;: &quot;完成生成後，以 IntelliGraphs 實作的 checker 檢驗規則，並比較生成圖與資料分布。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §7.1–7.3、表 1（L500–560、L568–577、L581–590、L598–630、L703–731）。表 1 報告三個 seed 所訓練模型的平均值±標準差，每個資料集取樣 1,000 張圖，wd-articles 為 200 張。DiGress 無引導與有引導的 Valid 依序為 syn-paths 99.43±0.31% 與 99.40±0.44%、syn-tipr 99.70±0.36% 與 99.70±0.36%、syn-types 74.97±0.85% 與 95.70±1.00%、wd-movies 93.00±0.95% 與 97.37±0.40%、wd-articles 64.50±7.00% 與 69.50±3.97%。syn-types 與 wd-movies 的 ProvCreator 基線分別為 86.16%、94.26%。作者指出 wd-articles 改善有限。syn-types 的 Clustering MMD 從 4.19e-4±5.85e-5 增至 0.02±3.56e-3，故有效率提升不能直接解讀為所有分布指標均改善。原文 L2223–2225 確認未使用統計顯著性檢定。&quot;,
+        &quot;missing&quot;: &quot;已量測實際交付的生成圖及無引導對照。缺少合格內部讀數及其決策作用的驗證。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;syn-types 的 1,000 張生成圖在各 denoising step 的中間圖與最終圖。&quot;,
+        &quot;output&quot;: &quot;逐步有效率、相對最終圖的修改比例及平均 triples 數量。&quot;,
+        &quot;model&quot;: &quot;有引導與無引導的 DiGress。&quot;,
+        &quot;timing&quot;: &quot;生成期間蒐集軌跡，生成後比較三個 seed 的結果。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §7.3 RQ2、圖 2、式 (29)（L631–636、L661–685）。有引導時，有效率較早上升，圖結構也較早接近最終結果。平均 triples 數量一度超過目標 10，最後收斂至目標附近，無引導設定最終低於 10。&quot;,
+        &quot;missing&quot;: &quot;軌跡有效率、Graph Edit Distance 與 triples 數量用於事後分析，未據此決定後續介入。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;五個 IntelliGraphs 資料集的原始規則及額外相容的 FOL 規則。&quot;,
+        &quot;output&quot;: &quot;符合縮小後規則集合的生成圖及其有效率。&quot;,
+        &quot;model&quot;: &quot;DiGress 搭配 LTN-guidance，與無引導 DiGress 比較。&quot;,
+        &quot;timing&quot;: &quot;推論前指定 support restriction 規則，逐 denoising step 引導，生成後評估。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §7.3 RQ3、圖 3(a)、附錄 B（L686–699、L732–741、L752–758、L982–1006、L1007–1040、L2023–2027、L2035–2038）。作者報告五個資料集在新增相容規則後的有效率均提升，且均接近 100%。圖中文字未列各資料集的精確百分比。&quot;,
+        &quot;missing&quot;: &quot;新增規則改變控制目標，沿用外部規則梯度，仍缺合格模型內部讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;原始規則移除衝突條件後的集合，以及與原始資料分布衝突的新 FOL 規則。&quot;,
+        &quot;output&quot;: &quot;符合 support shift 規則的分布外生成圖及其有效率。&quot;,
+        &quot;model&quot;: &quot;DiGress 搭配 LTN-guidance，與無引導 DiGress 比較。&quot;,
+        &quot;timing&quot;: &quot;推論前更換規則，逐 denoising step 引導，生成後檢驗新規則。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §7.3 RQ3、圖 3(b)、附錄 B（L690–699、L742–762、L989–1000、L1013–1019、L1026–1031、L1041–1048、L2028–2044）。例如 syn-types 將原有的 10 條邊改為 12 條邊。作者報告 LTN-guidance 使符合新規則的分布外圖具有非零生成機率，但未在所附圖中文字列出各資料集的精確有效率。&quot;,
+        &quot;missing&quot;: &quot;已有實際分布外生成控制的結果，仍缺合格內部讀數。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;控制訊號來自外部 FOL 目標對當前取樣圖的梯度。全文未顯示以 DiGress 內部表徵、注意力、元件歸因或其他合格內部讀數決定介入。附錄 A 的 guidance weight 搜尋以生成有效率選擇超參數，也不構成合格讀數。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.01&quot;,
+        &quot;relation&quot;: &quot;計算形式相近，未符合定義&quot;,
+        &quot;reason&quot;: &quot;§6 式 (15)、(25) 計算外部規則滿足函數對 Gt 的梯度，直接用於最佳化生成方向。未以模型自身的梯度估計個別輸入或內部元件對模型行為的貢獻。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;未符合定義&quot;,
+        &quot;reason&quot;: &quot;Focal Loss 式加權所依據的滿足程度由外部 FOL 規則作用於取樣圖取得。圖 1 將此計算與 DiGress 的 denoising branch 分開，未使用去噪模型的內部統計量。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/continuous proportional&quot;,
+        &quot;label_zh&quot;: &quot;連續比例調節&quot;,
+        &quot;description_zh&quot;: &quot;依訊號的數值連續調整介入強度或各項貢獻的權重。&quot;,
+        &quot;relation&quot;: &quot;控制形式相近&quot;,
+        &quot;reason&quot;: &quot;式 (25) 依各規則的滿足程度連續調整其貢獻，式 (15) 再以 guidance strength 調整梯度對轉移分布的影響。控制輸入仍缺合格讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/decoding distribution&quot;,
+        &quot;label_zh&quot;: &quot;解碼分布&quot;,
+        &quot;description_zh&quot;: &quot;推論時直接改寫生成模型當步的輸出分布，包括 diffusion model 每個去噪步驟的預測分布、guidance 或步驟間的 latent。&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;§3.1、§6 與圖 1 顯示，介入直接改變推論期每個 denoising step 的反向轉移機率，依 B17 對應 mech.06。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/reweight decoding&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;式 (15) 將規則引導因子與未加引導的 DiGress 轉移機率逐元素相乘，取得條件式取樣分布。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Logic-Guided Graph Denoising Diffusion Models&quot;
+      },
+      {
+        &quot;line_start&quot;: 48,
+        &quot;line_end&quot;: 48,
+        &quot;quote&quot;: &quot;Preprint&quot;
+      },
+      {
+        &quot;line_start&quot;: 93,
+        &quot;line_end&quot;: 93,
+        &quot;quote&quot;: &quot;arXiv:2610.23766v1  [cs.LG]  16 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 76,
+        &quot;line_end&quot;: 76,
+        &quot;quote&quot;: &quot;satisfaction (the external objective function).&quot;
+      },
+      {
+        &quot;line_start&quot;: 195,
+        &quot;line_end&quot;: 195,
+        &quot;quote&quot;: &quot;changed and modifies this transition only at inference time.&quot;
+      },
+      {
+        &quot;line_start&quot;: 358,
+        &quot;line_end&quot;: 358,
+        &quot;quote&quot;: &quot;Our LTN-guidance comprises two branches at each denoising step&quot;
+      },
+      {
+        &quot;line_start&quot;: 359,
+        &quot;line_end&quot;: 359,
+        &quot;quote&quot;: &quot;LTN interprets the given FOL rules ϕ as the differentiable function fϕ&quot;
+      },
+      {
+        &quot;line_start&quot;: 360,
+        &quot;line_end&quot;: 360,
+        &quot;quote&quot;: &quot;whichthegradienton Gt iscomputed,producinganapproximationof p(ϕ|Gt−1).&quot;
+      },
+      {
+        &quot;line_start&quot;: 361,
+        &quot;line_end&quot;: 361,
+        &quot;quote&quot;: &quot;with element-wise product, returning the conditional probabilities pθ (Gt−1|Gt, ϕ).&quot;
+      },
+      {
+        &quot;line_start&quot;: 375,
+        &quot;line_end&quot;: 375,
+        &quot;quote&quot;: &quot;≈ exp(λGt−1⊤∇G log p(ϕ(Gt) = 1|Gt)) pθ (Gt−1|Gt),&quot;
+      },
+      {
+        &quot;line_start&quot;: 488,
+        &quot;line_end&quot;: 488,
+        &quot;quote&quot;: &quot;(1 − fϕi (G)) log(fϕi (G)). (25)&quot;
+      },
+      {
+        &quot;line_start&quot;: 492,
+        &quot;line_end&quot;: 492,
+        &quot;quote&quot;: &quot;it is enough to replace ∇G log pϕ(y|Gt) with ∇Gfϕ(Gt).&quot;
+      },
+      {
+        &quot;line_start&quot;: 538,
+        &quot;line_end&quot;: 538,
+        &quot;quote&quot;: &quot;with a checker that verifies each rule in the ontology&quot;
+      },
+      {
+        &quot;line_start&quot;: 577,
+        &quot;line_end&quot;: 577,
+        &quot;quote&quot;: &quot;Thus, we use the implemented checker in our methodology.&quot;
+      },
+      {
+        &quot;line_start&quot;: 619,
+        &quot;line_end&quot;: 619,
+        &quot;quote&quot;: &quot;Still, classifier guidance did not show substantial improve-&quot;
+      },
+      {
+        &quot;line_start&quot;: 620,
+        &quot;line_end&quot;: 620,
+        &quot;quote&quot;: &quot;ments on wd-articles, the most challenging dataset.&quot;
+      },
+      {
+        &quot;line_start&quot;: 676,
+        &quot;line_end&quot;: 676,
+        &quot;quote&quot;: &quot;LTN-guidance, where validity reaches almost 100%.&quot;
+      },
+      {
+        &quot;line_start&quot;: 685,
+        &quot;line_end&quot;: 685,
+        &quot;quote&quot;: &quot;the unconditional denoising terminates at a &lt; 10 value.&quot;
+      },
+      {
+        &quot;line_start&quot;: 688,
+        &quot;line_end&quot;: 688,
+        &quot;quote&quot;: &quot;in two setups: (1) support restriction, where the new rules&quot;
+      },
+      {
+        &quot;line_start&quot;: 690,
+        &quot;line_end&quot;: 690,
+        &quot;quote&quot;: &quot;additional control signal; (2) support shift, where we intro-&quot;
+      },
+      {
+        &quot;line_start&quot;: 705,
+        &quot;line_end&quot;: 705,
+        &quot;quote&quot;: &quot;threemodelstrainedwithrandomseedsfrom0to2,sampling1,000graphsperdataset,exceptfor200graphson wd-articles.&quot;
+      },
+      {
+        &quot;line_start&quot;: 706,
+        &quot;line_end&quot;: 706,
+        &quot;quote&quot;: &quot;Dataset Model %Valid↑ %Nov. &amp; Val.↑ %Novel↑ %Empty↓ Degree↓ Clustering↓ Spectre↓&quot;
+      },
+      {
+        &quot;line_start&quot;: 710,
+        &quot;line_end&quot;: 710,
+        &quot;quote&quot;: &quot;DiGress (no guid) 99.43 ±0.31 99.40 ±0.30&quot;
+      },
+      {
+        &quot;line_start&quot;: 711,
+        &quot;line_end&quot;: 711,
+        &quot;quote&quot;: &quot;DiGress (w/ guid) 99.40 ±0.44 99.37 ±0.42&quot;
+      },
+      {
+        &quot;line_start&quot;: 715,
+        &quot;line_end&quot;: 715,
+        &quot;quote&quot;: &quot;DiGress (no guid) 99.70 ±0.36 95.87 ±1.07&quot;
+      },
+      {
+        &quot;line_start&quot;: 716,
+        &quot;line_end&quot;: 716,
+        &quot;quote&quot;: &quot;DiGress (w/ guid) 99.70 ±0.36 95.87 ±1.07&quot;
+      },
+      {
+        &quot;line_start&quot;: 719,
+        &quot;line_end&quot;: 719,
+        &quot;quote&quot;: &quot;ProvCreator 86.16 86.16 100.00 0.00&quot;
+      },
+      {
+        &quot;line_start&quot;: 720,
+        &quot;line_end&quot;: 720,
+        &quot;quote&quot;: &quot;DiGress (no guid) 74.97 ±0.85 74.97 ±0.85 100.00 ±0.00&quot;
+      },
+      {
+        &quot;line_start&quot;: 721,
+        &quot;line_end&quot;: 721,
+        &quot;quote&quot;: &quot;DiGress (w/ guid) 95.70 ±1.00 95.70 ±1.00 100.00 ±0.00&quot;
+      },
+      {
+        &quot;line_start&quot;: 724,
+        &quot;line_end&quot;: 724,
+        &quot;quote&quot;: &quot;ProvCreator 94.26 94.26 100.00 0.00&quot;
+      },
+      {
+        &quot;line_start&quot;: 725,
+        &quot;line_end&quot;: 725,
+        &quot;quote&quot;: &quot;DiGress (no guid) 93.00 ±0.95 87.63 ±1.69 94.63 ±2.40&quot;
+      },
+      {
+        &quot;line_start&quot;: 726,
+        &quot;line_end&quot;: 726,
+        &quot;quote&quot;: &quot;DiGress (w/ guid) 97.37 ±0.40 91.40 ±2.75 94.03 ±2.35&quot;
+      },
+      {
+        &quot;line_start&quot;: 730,
+        &quot;line_end&quot;: 730,
+        &quot;quote&quot;: &quot;DiGress (no guid) 64.50 ±7.00 64.50 ±7.00&quot;
+      },
+      {
+        &quot;line_start&quot;: 731,
+        &quot;line_end&quot;: 731,
+        &quot;quote&quot;: &quot;DiGress (w/ guid) 69.50 ±3.97 69.50 ±3.97&quot;
+      },
+      {
+        &quot;line_start&quot;: 752,
+        &quot;line_end&quot;: 752,
+        &quot;quote&quot;: &quot;Figure 3: Validity comparison of unconditional and guided&quot;
+      },
+      {
+        &quot;line_start&quot;: 756,
+        &quot;line_end&quot;: 756,
+        &quot;quote&quot;: &quot;new rules, reaching almost 100% validity in all cases.&quot;
+      },
+      {
+        &quot;line_start&quot;: 759,
+        &quot;line_end&quot;: 759,
+        &quot;quote&quot;: &quot;more challenging, but LTN-guidance introduces a non-zero&quot;
+      },
+      {
+        &quot;line_start&quot;: 760,
+        &quot;line_end&quot;: 760,
+        &quot;quote&quot;: &quot;likelihood of generating graphs satisfying the rules.&quot;
+      },
+      {
+        &quot;line_start&quot;: 765,
+        &quot;line_end&quot;: 765,
+        &quot;quote&quot;: &quot;rules, which does not guarantee perfect validity.&quot;
+      },
+      {
+        &quot;line_start&quot;: 970,
+        &quot;line_end&quot;: 970,
+        &quot;quote&quot;: &quot;the maximum validity for each dataset, as summarized in&quot;
+      },
+      {
+        &quot;line_start&quot;: 2225,
+        &quot;line_end&quot;: 2225,
+        &quot;quote&quot;: &quot;tests(e.g.,Wilcoxonsigned-rank)(yes/partial/no)no&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文一致。首頁確認 arXiv:2610.23766v1 首次公開於 2026-10-16，符合年份門檻，正式出版資訊未獲確認。§6、圖 1 與式 (15)、(25) 顯示，LTN-guidance 在每個 denoising step 對當前取樣圖 Gt 計算外部 FOL 規則的滿足程度及其梯度，再重新加權 DiGress 的反向轉移機率。梯度來自外部規則目標，僅用於引導生成，未對 DiGress 的內部元件進行歸因。Gt 屬去噪步之間的取樣結果，依 S02、R27 及梯度用途的讀數界線，不構成合格的 interpretability readout。原始規則、support restriction 與 support shift 均沿用此機制。表 1 與圖 3 已驗證實際生成結果的控制效果，但三種設定均缺合格讀數。規則加權、推論期分布介入及生成評測具有重用價值，因此列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.23766&quot;,
+    &quot;source_sha256&quot;: &quot;ecf39b237be1156bf8b2264f4a2fa052229f8c4c7b3d67e2ca3bf8ebfdc44418&quot;,
+    &quot;source_version&quot;: &quot;sha256:ecf39b237be1156bf8b2264f4a2fa052229f8c4c7b3d67e2ca3bf8ebfdc44418&quot;,
+    &quot;research_purpose&quot;: &quot;研究如何在不額外訓練圖生成模型的情況下，利用 FOL 規則控制生成圖的結構與內容，提高知識圖譜的有效率，並檢驗新增相容或衝突規則時的分布內與分布外生成能力。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

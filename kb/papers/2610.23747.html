@@ -2,8 +2,277 @@
   &quot;id&quot;: &quot;2610.23747&quot;,
   &quot;title&quot;: &quot;Beyond Multi-Stage Pipelines: A Label-Correlation Ensemble for Multi-Label Retinal Fundus Disease Classification&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.23747&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.23747&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;多階段分類的 hard gating 與錯誤追溯、source-balanced negative sampling、label-correlation decoder、TTA 與 ensemble 校準，以及多來源眼底影像的對照評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;眼底影像、Stage 1 的 healthy／unhealthy softmax 機率、Stage 2 的七個疾病群組 sigmoid 機率及各自的門檻。&quot;,
+        &quot;output&quot;: &quot;Stage 1 可直接判定無疾病，Stage 2 決定啟用哪些群組分類器，Stage 3 產生細分類結果。未通過 gate 的下游疾病機率固定為零，GRare 由 Stage 2 直接判定。&quot;,
+        &quot;model&quot;: &quot;視覺模態。由八個 Swin-V2-B 模型組成的 three-stage cascade，包含一個 screening classifier、一個 router 及六個 group-specific classifiers。&quot;,
+        &quot;timing&quot;: &quot;各階段分別訓練，於推論時逐張影像依序執行 hard gating。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §IV.A、§IV.C、圖 1A、表 III–V、表 VII 第 4 列（L182–193、L208–221、L249–254、L264–281、L357–375、L535、L541–542）。表 IV 的 validation 結果顯示 Stage 1 門檻從 0.50 降至 0.20 時，unhealthy recall 從 0.845 升至 0.876，healthy recall 從 0.912 降至 0.853。表 VII 採 0.5 評分時，cascade 的 micro-F1、macro-F1、Detection 分別為 0.6495、0.3917、0.5939，flat baseline 分別為 0.6642、0.4426、0.6207。cascade 原生逐類決策的三項數值則為 0.6451、0.3922、0.5905。&quot;,
+        &quot;missing&quot;: &quot;兩個 gate 均依獨立分類模型的最終輸出執行決策。依 G04 缺合格內部讀數，亦未另設對中間表徵的診斷或歸因來決定分流。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;測試集的真實疾病標籤、各階段 gate 決策、群組分類器預測及完整分流紀錄。&quot;,
+        &quot;output&quot;: &quot;每個漏判疾病實例首次遭排除的階段、各階段漏判數與比例，以及 hard gating 對排序指標的影響。&quot;,
+        &quot;model&quot;: &quot;Three-stage cascade，另以 flat classifier 比較個案與整體表現。&quot;,
+        &quot;timing&quot;: &quot;測試推論完成後進行 loss-cascade analysis。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §V.A、表 V–VI、圖 2（L336–392、L410–444）。1,719 個真實疾病實例中，Stage 1、Stage 2、Stage 3 分別漏判 319、269、116 個，占 18.6%、15.6%、6.7%。前兩階段合計漏判 34.2%，最終偵測到 1,015 個，表 V 報為 59.0%。Stage 1 將 1,449 張患病影像中的 297 張判為健康。表 VII 的 cascade macro-AUC 為 0.7467，作者指出 hard-gated zeros 會扭曲排序。&quot;,
+        &quot;missing&quot;: &quot;這項分析以真實標籤追溯既有預測錯誤，沒有依分析結果決定新的介入，也沒有相應的介入後結果。依 G10 屬診斷用途。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;G5 的 media haze、cataract 標籤、影像資料來源及各來源的 positive examples 數量。&quot;,
+        &quot;output&quot;: &quot;依各來源 positive examples 的比例加入未患 G5 疾病的其他患病影像，平衡各來源的 positive rate。&quot;,
+        &quot;model&quot;: &quot;Three-stage cascade 中的 Swin-V2-B G5 group-specific classifier。&quot;,
+        &quot;timing&quot;: &quot;Stage 3 訓練資料建構時選取 negative examples，訓練後進行合併與來源內 validation。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §IV.C、表 II、§VI（L168–174、L282–292、L614–619）。只使用 positive examples 的模型因資料來源 shortcut 而得到 validation AUC 1.000。加入 source-balanced negatives 後，G5 validation macro-AUC 為 0.983、macro-AP 為 0.948。來源內評估的 ODIR cataract AUC 為 0.987，RFMiD 1.0 media haze AUC 為 0.954。作者明確指出 cascade 採用平衡後的模型。&quot;,
+        &quot;missing&quot;: &quot;取樣比例由外部資料來源與疾病標籤決定。異常的 validation AUC 提供問題線索，但未讀取模型內部表徵、歸因或其他合格讀數來選樣。原文也未報兩種取樣方式在相同來源內的完整配對結果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Swin-V2-B 的 patch tokens、39 個 learned label queries，以及多標籤疾病分類目標。&quot;,
+        &quot;output&quot;: &quot;由兩層 transformer decoder 建模標籤間關係，產生 39 個疾病 logits 與 sigmoid 機率。&quot;,
+        &quot;model&quot;: &quot;視覺模態。Label-correlation model 有 95.8 M 個參數，flat classifier 有 86.9 M 個參數。&quot;,
+        &quot;timing&quot;: &quot;以分類目標訓練模型，推論時執行原生 self-attention 與 cross-attention。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §IV.D–E、圖 1B–C、表 III、表 VII 第 1、6、7 列（L222–230、L253–254、L293–316、L532、L537–538）。flat baseline、label-correlation、label-correlation + TTA×4 的 Detection 分別為 0.6207、0.6818、0.6894，macro-AUC 分別為 0.9430、0.9662、0.9674，micro-F1 分別為 0.6642、0.6577、0.6560。兩種架構的 effective batch size 與訓練排程亦有差異，無法將全部效果單獨歸因於 decoder。&quot;,
+        &quot;missing&quot;: &quot;Learned label queries 及 attention 是分類架構的內建運算。依 G06、G07，原文未提供獨立的 interpretability readout，也未以其數值選擇或改寫模型狀態。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;原始影像、水平翻轉、垂直翻轉及雙向翻轉四個視角的最終 sigmoid 機率，以及 validation 標籤。&quot;,
+        &quot;output&quot;: &quot;四個視角的平均機率與重新校準的逐類決策門檻。&quot;,
+        &quot;model&quot;: &quot;Flat classifier 與 label-correlation model。&quot;,
+        &quot;timing&quot;: &quot;推論時固定執行四視角 TTA，門檻在 validation 上選定後固定套用於測試集。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §IV.B、§IV.F、§V.C、表 VII 第 1–3、6–7 列（L258–262、L317–325、L405–407、L445–451、L532–534、L537–538）。flat baseline、未重新校準的 Flat + TTA×4、重新校準的 Flat + TTA×4 之 Detection 分別為 0.6207、0.6056、0.6492，micro-F1 分別為 0.6642、0.6637、0.6653。兩個 TTA 設定的 macro-AUC 同為 0.9470。Label-correlation 加入 TTA 後，Detection 從 0.6818 升至 0.6894。&quot;,
+        &quot;missing&quot;: &quot;所有影像固定套用相同視角，未依內部讀數決定是否轉換或選取視角。機率平均與 validation F1 門檻搜尋依 G04 及讀數界線不構成合格讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Flat、label-correlation 與 cascade 的最終疾病預測機率，以及 validation macro-AP 和逐類 F1。&quot;,
+        &quot;output&quot;: &quot;不同模型組合的加權平均機率及逐類預測。最佳整合設定採 flat 權重 0.45、label-correlation 權重 0.55，搭配四視角 TTA。&quot;,
+        &quot;model&quot;: &quot;兩模型或三模型的 retinal fundus multi-label classification ensemble。&quot;,
+        &quot;timing&quot;: &quot;在 validation 選定固定融合權重與門檻，於測試推論時合併各模型輸出。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §IV.F、§V.C、圖 1D、表 VII 第 3、5、8、9 列（L231–243、L317–325、L456–469、L534、L536、L539–540）。最佳設定的 Exact、Jaccard、micro-F1、macro-F1、F1well、macro-AUC、macro-AP、Detection 依序為 0.6944、0.7399、0.6784、0.4559、0.5942、0.9716、0.5222、0.6376。負結果方面，Cascade + flat 等權融合的 micro-F1 與 Detection 為 0.6543、0.5934，低於重新校準的 Flat + TTA×4 的 0.6653、0.6492。三模型等權融合再降至 0.6455、0.5736，但其 macro-AP 為 0.5307，為表中最高值。&quot;,
+        &quot;missing&quot;: &quot;模型融合只使用最終機率，權重以 validation macro-AP 掃描選定。依 G04 缺合格內部讀數，未驗證內部讀數驅動的動態融合。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;RFMiD 1.0、RFMiD 2.0 與 ODIR-5K 的眼底影像、統一後的疾病標籤及各來源官方切分。&quot;,
+        &quot;output&quot;: &quot;39 個評分目標的共同 benchmark、九種模型設定的八項整體指標，以及逐疾病、逐來源和定義相符子集的比較。&quot;,
+        &quot;model&quot;: &quot;Swin-V2-B 系列的 cascade、flat、label-correlation 與 ensemble。&quot;,
+        &quot;timing&quot;: &quot;資料整併時保留官方切分，在 validation 選擇 checkpoint、門檻及權重，最後於共同測試集評估。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §III、§IV.G、§V.D–E、§VI、表 I、VII–XI（L96–103、L134–179、L326–334、L489–525、L528–542、L583–587、L620–634、L637–677、L689–707）。共 12,652 張影像，訓練、validation、測試分別為 8,520、1,678、2,454 張。測試集包含 1,719 個真實疾病實例，Detection 為其中預測為陽性的比例。39 個目標中有 16 個少於十個測試 positive examples。表 IX 的 ODIR-5K、RFMiD 1.0、RFMiD 2.0 上，flat macro-F1 依序為 0.625、0.375、0.319，cascade 為 0.614、0.335、0.272。跨研究子集比較使用不同測試集，作者明示不能直接據此排名。&quot;,
+        &quot;missing&quot;: &quot;此 benchmark 可供後續讀數驅動方法評測。本文九種設定均缺合格讀數，且 flat 與 label-correlation 各只訓練一次，未提供重複訓練的變異估計。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;已驗證分流、取樣、模型架構與輸出整合的實際效果，但驅動這些決定的訊號來自各分類器的最終輸出、外部資料標籤或 validation 指標。未見以合格內部讀數決定介入並量測其效果的設定。漏判追溯亦未用於後續介入。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;pi1/threshold gate&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§IV.A、§IV.C 的 screening gate 與 group router 將各自的分類機率和門檻比較，決定是否繼續處理及啟用哪些疾病群組。依 G04，這些獨立分類器的最終機率不構成合格讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1:conditional routing&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;圖 1A 與 §IV.C 顯示同一張影像可分流至多個超過門檻的疾病群組，分別交由 group-specific classifiers 處理。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/stop / exit&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;圖 1A 的 Stage 1 可直接結束推論並輸出無疾病判定。表 V 已量測此操作造成的漏判，但觸發訊號是 screening classifier 的最終機率。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/training data&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;§IV.C 將其他疾病群組的影像作為 G5 的 negative examples，直接改變該分類器的訓練資料組成。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/select / filter data&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;G5 依各資料來源的 positive examples 數量按比例抽取 negative examples。選樣依據為資料來源及疾病標籤，未使用模型內部讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.08&quot;,
+        &quot;relation&quot;: &quot;診斷目的相近，未符合定義&quot;,
+        &quot;reason&quot;: &quot;§V.A 與圖 2 追溯各疾病實例在哪個階段漏判。作者依既有預測路徑統計錯誤，未以內部元件的 ablation 或 patching 效應決定後續寫入。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.10&quot;,
+        &quot;relation&quot;: &quot;未符合定義&quot;,
+        &quot;reason&quot;: &quot;§IV.E 的 self-attention 與 cross-attention 為 decoder 的原生運算，未另行彙總 attention 統計或利用其數值選擇介入。§IV.F 的機率平均也只涉及最終輸出。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Beyond Multi-Stage Pipelines: A Label-Correlation&quot;
+      },
+      {
+        &quot;line_start&quot;: 93,
+        &quot;line_end&quot;: 93,
+        &quot;quote&quot;: &quot;arXiv:2610.23747v1  [cs.CV]  16 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 102,
+        &quot;line_end&quot;: 102,
+        &quot;quote&quot;: &quot;Merged 8,520 1,678 2,454 39 scored targets&quot;
+      },
+      {
+        &quot;line_start&quot;: 189,
+        &quot;line_end&quot;: 189,
+        &quot;quote&quot;: &quot;so any gate error forces pc = 0 irrespective of the Stage-&quot;
+      },
+      {
+        &quot;line_start&quot;: 265,
+        &quot;line_end&quot;: 265,
+        &quot;quote&quot;: &quot;Stage 1 is a two-way softmax screening gate (healthy vs.&quot;
+      },
+      {
+        &quot;line_start&quot;: 270,
+        &quot;line_end&quot;: 270,
+        &quot;quote&quot;: &quot;router with seven sigmoid outputs (six groups and GRare)&quot;
+      },
+      {
+        &quot;line_start&quot;: 272,
+        &quot;line_end&quot;: 272,
+        &quot;quote&quot;: &quot;routed to every group whose score exceeds its tuned threshold.&quot;
+      },
+      {
+        &quot;line_start&quot;: 287,
+        &quot;line_end&quot;: 287,
+        &quot;quote&quot;: &quot;source in proportion to that source’s positives, which equalizes&quot;
+      },
+      {
+        &quot;line_start&quot;: 289,
+        &quot;line_end&quot;: 289,
+        &quot;quote&quot;: &quot;model scores a macro-AUC of 0.983; measured within single&quot;
+      },
+      {
+        &quot;line_start&quot;: 295,
+        &quot;line_end&quot;: 295,
+        &quot;quote&quot;: &quot;through a linear layer to 39 independent sigmoids.&quot;
+      },
+      {
+        &quot;line_start&quot;: 306,
+        &quot;line_end&quot;: 306,
+        &quot;quote&quot;: &quot;lets the labels exchange evidence and cross-attention lets each&quot;
+      },
+      {
+        &quot;line_start&quot;: 318,
+        &quot;line_end&quot;: 318,
+        &quot;quote&quot;: &quot;TTA averages sigmoid outputs over four label-preserving&quot;
+      },
+      {
+        &quot;line_start&quot;: 323,
+        &quot;line_end&quot;: 323,
+        &quot;quote&quot;: &quot;to maximize validation macro-AP; the selected w = 0.55 is&quot;
+      },
+      {
+        &quot;line_start&quot;: 369,
+        &quot;line_end&quot;: 369,
+        &quot;quote&quot;: &quot;Diseased images rejected at Stage 1 297 of 1,449&quot;
+      },
+      {
+        &quot;line_start&quot;: 374,
+        &quot;line_end&quot;: 374,
+        &quot;quote&quot;: &quot;Instances lost at Stage 1 / 2 / 3 319 / 269 / 116&quot;
+      },
+      {
+        &quot;line_start&quot;: 375,
+        &quot;line_end&quot;: 375,
+        &quot;quote&quot;: &quot;Instances detected 1,015 / 1,719 (59.0%)&quot;
+      },
+      {
+        &quot;line_start&quot;: 422,
+        &quot;line_end&quot;: 422,
+        &quot;quote&quot;: &quot;split is lost. The two coarse gates account for 34.2% of all instances.&quot;
+      },
+      {
+        &quot;line_start&quot;: 531,
+        &quot;line_end&quot;: 531,
+        &quot;quote&quot;: &quot;Configuration Exact Jaccard micro-F1 macro-F1 F1well macro-AUC macro-AP Detection&quot;
+      },
+      {
+        &quot;line_start&quot;: 532,
+        &quot;line_end&quot;: 532,
+        &quot;quote&quot;: &quot;1 Flat baseline .6789 .7229 .6642 .4426 .5767 .9430 .5048 .6207&quot;
+      },
+      {
+        &quot;line_start&quot;: 533,
+        &quot;line_end&quot;: 533,
+        &quot;quote&quot;: &quot;2 Flat + TTA×4 .6817 .7248 .6637 .4420 .5707 .9470 .5144 .6056&quot;
+      },
+      {
+        &quot;line_start&quot;: 534,
+        &quot;line_end&quot;: 534,
+        &quot;quote&quot;: &quot;3 Flat + TTA×4 + re-tuned thresholds .6764 .7273 .6653 .4444 .5748 .9470 .5144 .6492&quot;
+      },
+      {
+        &quot;line_start&quot;: 535,
+        &quot;line_end&quot;: 535,
+        &quot;quote&quot;: &quot;4 Three-stage cascade .6870 .7278 .6495 .3917 .5248 .7467∗ .3713∗ .5939&quot;
+      },
+      {
+        &quot;line_start&quot;: 536,
+        &quot;line_end&quot;: 536,
+        &quot;quote&quot;: &quot;5 Cascade + flat ensemble (w = 0.5) .6817 .7248 .6543 .4154 .5615 .9500 .5213 .5934&quot;
+      },
+      {
+        &quot;line_start&quot;: 537,
+        &quot;line_end&quot;: 537,
+        &quot;quote&quot;: &quot;6 Label-correlation .6679 .7239 .6577 .4518 .5573 .9662 .4599 .6818&quot;
+      },
+      {
+        &quot;line_start&quot;: 538,
+        &quot;line_end&quot;: 538,
+        &quot;quote&quot;: &quot;7 Label-correlation + TTA×4 .6756 .7302 .6560 .4417 .5568 .9674 .4834 .6894&quot;
+      },
+      {
+        &quot;line_start&quot;: 539,
+        &quot;line_end&quot;: 539,
+        &quot;quote&quot;: &quot;8 Three-way ensemble (equal weights) .6838 .7229 .6455 .4164 .5220 .9710 .5307 .5736&quot;
+      },
+      {
+        &quot;line_start&quot;: 540,
+        &quot;line_end&quot;: 540,
+        &quot;quote&quot;: &quot;9 Flat + label-corr. ensemble + TTA (wLC = 0.55) .6944 .7399 .6784 .4559 .5942 .9716 .5222 .6376&quot;
+      },
+      {
+        &quot;line_start&quot;: 541,
+        &quot;line_end&quot;: 541,
+        &quot;quote&quot;: &quot;Row 4 scores the cascade’s probabilities at 0.5; its native per-class decisions give micro-F1 .6451, macro-F1&quot;
+      },
+      {
+        &quot;line_start&quot;: 542,
+        &quot;line_end&quot;: 542,
+        &quot;quote&quot;: &quot;.3922 and detection .5905.&quot;
+      },
+      {
+        &quot;line_start&quot;: 631,
+        &quot;line_end&quot;: 631,
+        &quot;quote&quot;: &quot;trained once, an asymmetry that favors the cascade. Ensemble&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。arXiv:2610.23747v1 首次公開於 2026-10-16，符合年份門檻，所附原文未確認正式出版資訊。§IV.C 的 three-stage cascade 依各自獨立訓練的 screening classifier 與 router 的最終 softmax、sigmoid 輸出執行 hard gating，依 G04 缺合格內部讀數。§IV.E 的 label-correlation model 使用原生 transformer decoder，未另外讀取 attention 或其他內部統計來決定介入，依 G06 不成立。§IV.F 的 TTA、threshold re-tuning 與 ensemble 只使用最終預測機率及 validation 指標。G5 的 source-balanced negative sampling 依資料來源與疾病標籤決定樣本組成。§V.A 的 loss-cascade analysis 則在預測完成後追溯漏判階段，未據此回寫模型。表 VII 的九種設定均無合格 loop，但分階段錯誤分析、資料來源平衡取樣及 ensemble 負結果具可重用價值，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.23747&quot;,
+    &quot;source_sha256&quot;: &quot;e2126a0a3fe3a51de4818af9a3ae40da4a53145b789d37cc6e7235a08d97e18b&quot;,
+    &quot;source_version&quot;: &quot;sha256:e2126a0a3fe3a51de4818af9a3ae40da4a53145b789d37cc6e7235a08d97e18b&quot;,
+    &quot;research_purpose&quot;: &quot;比較多階段臨床分流架構、flat classifier 與 label-correlation transformer decoder 在多標籤眼底疾病分類上的表現，量化 hard gating 造成的漏判，檢驗 TTA、ensemble 與資料來源平衡取樣對分類效果及 shortcut learning 的影響。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.08.html">查有 read.08 · 元件的因果定位 的正式 loop</a></p><p><a href="../class-read.10.html">查有 read.10 · 模型內部統計量 的正式 loop</a></p></main></html>
