@@ -2,61 +2,93 @@
   &quot;id&quot;: &quot;2605.15935&quot;,
   &quot;title&quot;: &quot;Dynamic Plasma Shape Control with Arbitrary Sensor Subsets&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2605.15935&quot;,
-  &quot;status&quot;: &quot;待規則裁定&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
   &quot;source_note&quot;: &quot;&quot;,
   &quot;review&quot;: {
     &quot;id&quot;: &quot;2605.15935&quot;,
-    &quot;status&quot;: &quot;rule_pending&quot;,
-    &quot;component&quot;: &quot;auxiliary head 梯度感測器重要度排序、依排名保留 top-K 感測器的輸入遮罩，以及 NSFsim 120 形狀上的 ¯dshape 評測。&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;線性 auxiliary shape prediction head、逐輸入通道的梯度重要度估計、依排名保留 top-K 感測器的保真度檢驗，以及 NSFsim、GSevolve 與 DIII-D 的控制及形狀重建評測。&quot;,
     &quot;components&quot;: [
       {
-        &quot;input&quot;: &quot;政策在 NSFsim held-out 軌跡上的觀測（磁探針、flux loops、目標、線圈電流）。&quot;,
-        &quot;output&quot;: &quot;每個輸入通道的梯度平方重要度分數與排名。&quot;,
-        &quot;model&quot;: &quot;TQC actor（隱藏層 [256,256]）及其線性 auxiliary head。&quot;,
-        &quot;timing&quot;: &quot;訓練完成後離線計算。&quot;,
-        &quot;verified&quot;: &quot;arXiv v1 附錄 C.2（L709–732、L767–779）；不同 dropout 政策間排名 Spearman ρ &gt; 0.96。&quot;,
-        &quot;missing&quot;: &quot;排名是否構成合格介入待裁定。&quot;
+        &quot;input&quot;: &quot;actor 倒數第二層的共享表徵，以及 NSFsim 提供的八個 pivot points 當前位置與目標位置之間的帶正負號位移 ∆p。&quot;,
+        &quot;output&quot;: &quot;線性 auxiliary head 預測的 ∆p，以及與 policy gradient objective 等權相加的 auxiliary shape reconstruction loss。&quot;,
+        &quot;model&quot;: &quot;TQC asymmetric actor-critic，actor 為隱藏層大小 [256, 256] 的 MLP，auxiliary head 為單一線性層。&quot;,
+        &quot;timing&quot;: &quot;訓練時共同最佳化 actor 與輔助預測任務，部署時保留 auxiliary head 供分析。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.4 式 (4)、§4.4、附錄 B、Algorithm 1、附錄 C.1、表 3–4（L258–275、L491–498、L642–646、L668–669、L695–700、L748–751、L758–766）。表 4 在不使用 diagnostic dropout 訓練、以固定 DIII-D 遮罩評估全部 120 個 NSFsim 形狀的條件下，完整 TQC 與移除 auxiliary head 的 ¯dshape 分別為 4.0 ± 3.1 cm 與 4.8 ± 5.5 cm，平均 reward 分別為 0.415 ± 0.138 與 0.414 ± 0.148，episode length 分別為 249.9 ± 0.7 與 247.0 ± 21.0 steps。結果支持輔助監督改善訓練穩定性，平均 reward 幾乎不變。&quot;,
+        &quot;missing&quot;: &quot;依個案 #238，正向輔助預測屬一般 multitask learning。原文未將 auxiliary head 的預測讀數另行用於控制其他模組、調整 loss 權重或決定額外介入。&quot;
       },
       {
-        &quot;input&quot;: &quot;梯度排名選出的 top-K 感測器。&quot;,
-        &quot;output&quot;: &quot;只用 top-K 感測器時的 ¯dshape，對照 random-K 與固定遮罩 oracle。&quot;,
-        &quot;model&quot;: &quot;四個以 p ∈ {0.1,0.3,0.5,0.7} 訓練的政策。&quot;,
-        &quot;timing&quot;: &quot;測試時遮罩輸入。&quot;,
-        &quot;verified&quot;: &quot;arXiv v1 附錄 C.2、圖 11（L780–784、L874–885、L1108–1112）。&quot;,
-        &quot;missing&quot;: &quot;規則定位待裁定。&quot;
+        &quot;input&quot;: &quot;NSFsim held-out 軌跡上的 146 維觀測，以及 auxiliary head 的 ∆p 預測。&quot;,
+        &quot;output&quot;: &quot;每個輸入通道的梯度平方重要度估計與排名，以及不同 dropout 政策間的排名相關性。&quot;,
+        &quot;model&quot;: &quot;四個分別以 p ∈ {0.1, 0.3, 0.5, 0.7} 訓練的 TQC actor 及其線性 auxiliary head。&quot;,
+        &quot;timing&quot;: &quot;政策訓練完成後，以保留軌跡進行離線分析。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 附錄 C.2 式 (5)、圖 9–10（L709–732、L767–779、L921–924、L1041–1049）。原文報告全部 146 個通道的成對 Spearman ρ &gt; 0.96，前 60 個通道的 ρ 為 0.77–0.90。整體重要度層次在不同 dropout 設定間較穩定，高重要度通道內的細部排序差異較大。&quot;,
+        &quot;missing&quot;: &quot;梯度歸因讀數已實作，主要訓練與部署策略未使用該排名決定控制動作或感測器遮罩。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;各政策自身的感測器梯度排名，以及 K ∈ {11, 23, 37, 58, 80, 114} 的感測器保留數量。&quot;,
+        &quot;output&quot;: &quot;按相同比例保留 probes 與 flux loops 後的 ¯dshape，並與相同比例限制的 random-K 及固定遮罩 oracle 比較。&quot;,
+        &quot;model&quot;: &quot;四個不同 diagnostic dropout 機率的 TQC 政策，評測場域為 NSFsim。&quot;,
+        &quot;timing&quot;: &quot;訓練後的感測器重要度驗證實驗，測試時僅保留選出的輸入通道。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 附錄 C.2、圖 11（L780–784、L874–885、L925–926、L1053–1112）。random-K 每個 K 平均 5 次抽樣，圖中陰影為 ±1 個標準差。原文對 p = 0.3 政策在 K ≥ 58 的比較報告梯度排名與隨機選取的 ¯dshape 分別為 5.7 與 8.1 cm，未逐一列出各 K 的精確數值。p = 0.1 政策在大幅減少感測器時仍缺乏足夠的控制穩健性。K = 114 代表全部磁感測器均可用。&quot;,
+        &quot;missing&quot;: &quot;依個案 #237 與 G10，此實驗以確認重要度分數具有非平凡資訊為目的，屬 retention faithfulness check。已有遮罩及控制結果的量測，但缺少超出讀數保真度檢驗的主要介入設定。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;磁感測器觀測、電流觀測、形狀目標，以及訓練時隨機抽樣或部署前依感測器可用性確認的遮罩。&quot;,
+        &quot;output&quot;: &quot;端到端 actor 的控制輸出，以及不同感測器可用性、目標形狀與評測環境下的追蹤誤差和 reward。&quot;,
+        &quot;model&quot;: &quot;TQC actor、訓練期 asymmetric critic，評測涵蓋 NSFsim、GSevolve 與 DIII-D，對照包含固定遮罩 oracle 和 isoflux controller。&quot;,
+        &quot;timing&quot;: &quot;訓練時每個 episode 隨機決定遮罩。DIII-D 部署期間使用事前確認的固定遮罩。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1–3.3、§4.1–4.3、表 1–2、圖 3–5、Algorithm 1（L167–178、L217–225、L230–248、L292–319、L335–343、L378–388、L446–458、L469–490、L699）。表 1 的 held-out base shape 平均 ¯dshape 為 2.01 cm。圖 3 的 120 個形狀固定遮罩評測中，p = 0.3 政策為 4.1 cm，固定遮罩 oracle 為 3.4 cm。表 2 的 GSevolve #205576 static hold 中，RL 與 isoflux 的 ¯dshape 分別為 4.50 與 1.87 cm，DIII-D 的 RL 為 3.41 cm。實機未提供相同目標的 isoflux 對照。&quot;,
+        &quot;missing&quot;: &quot;主要政策從環境觀測端到端產生控制輸出。隨機 dropout、外部感測器可用性及環境提供的訓練資訊均未構成獨立 interpretability readout。原文將動態遮罩列為未來工作。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;DIII-D 兩次實驗的部分遮罩觀測、auxiliary head 重建的八個 pivot points，以及離線 EFIT 重建的 LCFS contour。&quot;,
+        &quot;output&quot;: &quot;重建 pivot points 至 EFIT 邊界的平均最近距離。&quot;,
+        &quot;model&quot;: &quot;部署政策的線性 auxiliary shape prediction head，以 EFIT 重建結果作為外部驗證基準。&quot;,
+        &quot;timing&quot;: &quot;推論時持續估計形狀誤差，事後與 EFIT 重建結果比較。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.4、附錄 C.3、圖 12（L504–506、L927–935、L1151–1156）。Discharge #205580 的平均重建距離為 1.21 ± 0.23 cm，#205576 為 1.43 ± 0.16 cm。此處量測的是相對 EFIT 的重建誤差，與表 2 相對控制目標的追蹤誤差不同。&quot;,
+        &quot;missing&quot;: &quot;Algorithm 1（L699）明示 auxiliary head 保留供分析。附錄 C.3 驗證其預測準確度，未將重建結果回饋至 actor 以決定額外控制介入。&quot;
       }
     ],
-    &quot;gap&quot;: &quot;top-K 遮罩實驗是否屬「只為驗證讀數的 pure diagnosis」或合格的輸入選擇介入，現行條文未明確涵蓋。&quot;,
+    &quot;gap&quot;: &quot;主要訓練與部署流程缺少由獨立 interpretability readout 驅動的控制決定。auxiliary loss 屬一般多任務監督，部署時的 auxiliary head 僅供分析。附錄 C.2 雖實際量測感測器保留後的控制誤差，但其用途限於驗證重要度排名，未將該排名納入主要控制方法。&quot;,
     &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;pi&quot;,
+      &quot;U&quot;,
       &quot;scope&quot;
     ],
     &quot;mapping&quot;: [
       {
         &quot;target&quot;: &quot;R1/read.01&quot;,
-        &quot;relation&quot;: &quot;操作相符&quot;,
-        &quot;reason&quot;: &quot;附錄 C.2 式 (5) 對每個感測器通道計算 auxiliary head 預測對輸入的梯度平方期望值，並據此排序輸入通道。&quot;
+        &quot;relation&quot;: &quot;候選讀數相符&quot;,
+        &quot;reason&quot;: &quot;附錄 C.2 式 (5) 計算 auxiliary head 預測對各輸入通道的梯度平方期望值。被打分的對象為輸入通道，符合 gradient attribution 定義。&quot;
       },
       {
         &quot;target&quot;: &quot;R1/read.05&quot;,
-        &quot;relation&quot;: &quot;作為 R1b&quot;,
-        &quot;reason&quot;: &quot;auxiliary head 為接在 actor 倒數第二層的單一線性層，以 ∆p 標籤監督，梯度由此頭輸出求得。&quot;
+        &quot;relation&quot;: &quot;次要讀數元件相符&quot;,
+        &quot;reason&quot;: &quot;§3.4 與附錄 B 說明 auxiliary head 是接在 actor 倒數第二層的單一線性映射，以模擬提供的 ∆p 標籤監督。附錄 C.2 對此頭的輸出求梯度，因此可對照 R1b 的 read.05。其一般輔助訓練用途依個案 #238 不構成正式讀數迴圈。&quot;
       },
       {
         &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
-        &quot;relation&quot;: &quot;操作相符&quot;,
-        &quot;reason&quot;: &quot;依梯度重要度按比例選出 top n% probes 與 loops，總數為 K。&quot;
+        &quot;relation&quot;: &quot;驗證操作相符&quot;,
+        &quot;reason&quot;: &quot;附錄 C.2 依各政策的梯度重要度排名，分別保留相同比例的 probes 與 flux loops，使保留總數為 K。此選擇僅用於保真度檢驗。&quot;
       },
       {
         &quot;target&quot;: &quot;U2/scale / mask / reweight&quot;,
-        &quot;relation&quot;: &quot;操作相符&quot;,
-        &quot;reason&quot;: &quot;未入選的感測器輸入被移除，政策只以 top-K 感測器運作。&quot;
+        &quot;relation&quot;: &quot;遮罩操作相符&quot;,
+        &quot;reason&quot;: &quot;附錄 C.2 的 top-K 保留實驗遮掉未入選的感測器通道，操作可對照 mask。依個案 #237，不將此驗證操作編為正式推論介入。&quot;
       },
       {
         &quot;target&quot;: &quot;M2/input / context&quot;,
-        &quot;relation&quot;: &quot;操作相符&quot;,
-        &quot;reason&quot;: &quot;介入作用於政策網路的觀測輸入。&quot;
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;感測器子集實驗直接改變 actor 接收的觀測輸入。主要部署遮罩由感測器可用性決定，與附錄的梯度排名遮罩分開記錄。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/loss term&quot;,
+        &quot;relation&quot;: &quot;作用位置相近&quot;,
+        &quot;reason&quot;: &quot;§3.4 式 (4) 與 Algorithm 1 的 auxiliary prediction loss 確實參與 actor 訓練，但依個案 #238 屬一般多任務監督，未形成由解釋讀數決定的 loss term。&quot;
       }
     ],
     &quot;roles&quot;: [
@@ -70,7 +102,7 @@
     &quot;evidence&quot;: [
       {
         &quot;line_start&quot;: 3,
-        &quot;line_end&quot;: 4,
+        &quot;line_end&quot;: 3,
         &quot;quote&quot;: &quot;Dynamic Plasma Shape Control with Arbitrary Sensor&quot;
       },
       {
@@ -79,36 +111,131 @@
         &quot;quote&quot;: &quot;arXiv:2605.15935v1  [cs.RO]  15 May 2026&quot;
       },
       {
+        &quot;line_start&quot;: 234,
+        &quot;line_end&quot;: 234,
+        &quot;quote&quot;: &quot;a binary mask is sampled by independently zeroing each probe and loop channel with probability&quot;
+      },
+      {
+        &quot;line_start&quot;: 246,
+        &quot;line_end&quot;: 246,
+        &quot;quote&quot;: &quot;uses a fixed mask determined by a pre-shot inspection of unavailable diagnostics, held constant for the&quot;
+      },
+      {
         &quot;line_start&quot;: 262,
         &quot;line_end&quot;: 262,
         &quot;quote&quot;: &quot;A linear prediction head attached to the actor’s penultimate layer is trained&quot;
       },
       {
+        &quot;line_start&quot;: 263,
+        &quot;line_end&quot;: 263,
+        &quot;quote&quot;: &quot;to predict the signed difference between the current and target pivot points ∆p&quot;
+      },
+      {
+        &quot;line_start&quot;: 270,
+        &quot;line_end&quot;: 270,
+        &quot;quote&quot;: &quot;Weighted equally with the policy gradient objective, this loss provides dense shape-aware&quot;
+      },
+      {
+        &quot;line_start&quot;: 308,
+        &quot;line_end&quot;: 308,
+        &quot;quote&quot;: &quot;Base shape 2.01 1.69 0.64&quot;
+      },
+      {
+        &quot;line_start&quot;: 342,
+        &quot;line_end&quot;: 342,
+        &quot;quote&quot;: &quot;it achieves ¯dshape = 4.1 cm versus 3.4 cm for the oracle&quot;
+      },
+      {
+        &quot;line_start&quot;: 476,
+        &quot;line_end&quot;: 476,
+        &quot;quote&quot;: &quot;GSevolve RL (ours) 4.50 2.76 0.37&quot;
+      },
+      {
+        &quot;line_start&quot;: 477,
+        &quot;line_end&quot;: 477,
+        &quot;quote&quot;: &quot;GSevolve Isoflux 1.87 1.04 0.71&quot;
+      },
+      {
+        &quot;line_start&quot;: 697,
+        &quot;line_end&quot;: 697,
+        &quot;quote&quot;: &quot;Total actor loss: L = Lactor + Laux&quot;
+      },
+      {
+        &quot;line_start&quot;: 699,
+        &quot;line_end&quot;: 699,
+        &quot;quote&quot;: &quot;Deploy: actor πθ only (no critic, auxiliary head retained for analysis)&quot;
+      },
+      {
         &quot;line_start&quot;: 711,
         &quot;line_end&quot;: 711,
-        &quot;quote&quot;: &quot;we compute the gradient of the auxiliary head&quot;
+        &quot;quote&quot;: &quot;For each sensor channel i, we compute the gradient of the auxiliary head&quot;
+      },
+      {
+        &quot;line_start&quot;: 712,
+        &quot;line_end&quot;: 712,
+        &quot;quote&quot;: &quot;prediction d∆p with respect to the input oi, averaged over a held-out set of NSFsim trajectories:&quot;
+      },
+      {
+        &quot;line_start&quot;: 763,
+        &quot;line_end&quot;: 763,
+        &quot;quote&quot;: &quot;TQC + priv + aux (full) 0.415 ± 0.138 4.0 ± 3.1 2.5 ± 1.8 249.9 ± 0.7&quot;
+      },
+      {
+        &quot;line_start&quot;: 764,
+        &quot;line_end&quot;: 764,
+        &quot;quote&quot;: &quot;TQC + priv, no aux 0.414 ± 0.148 4.8 ± 5.5 2.5 ± 2.3 247.0 ± 21.0&quot;
+      },
+      {
+        &quot;line_start&quot;: 776,
+        &quot;line_end&quot;: 776,
+        &quot;quote&quot;: &quot;Across all 146 channels, pairwise correlations exceed 0.96&quot;
       },
       {
         &quot;line_start&quot;: 781,
+        &quot;line_end&quot;: 781,
+        &quot;quote&quot;: &quot;using their own gradient rankings. For each K, we select the top n% of probes&quot;
+      },
+      {
+        &quot;line_start&quot;: 782,
         &quot;line_end&quot;: 782,
-        &quot;quote&quot;: &quot;we select the top n% of probes&quot;
+        &quot;quote&quot;: &quot;and the top n% of loops by gradient importance, where n is chosen so that the total equals K.&quot;
+      },
+      {
+        &quot;line_start&quot;: 875,
+        &quot;line_end&quot;: 875,
+        &quot;quote&quot;: &quot;baseline with the same proportional constraint, averaged over 5 draws per K.&quot;
       },
       {
         &quot;line_start&quot;: 878,
         &quot;line_end&quot;: 878,
-        &quot;quote&quot;: &quot;ranking provides substantial benefits at K ≥ 58&quot;
+        &quot;quote&quot;: &quot;ranking provides substantial benefits at K ≥ 58 ( ¯dshape = 5.7 vs. 8.1 cm).&quot;
       },
       {
         &quot;line_start&quot;: 884,
-        &quot;line_end&quot;: 885,
-        &quot;quote&quot;: &quot;confirming the importance scores are non-trivial&quot;
+        &quot;line_end&quot;: 884,
+        &quot;quote&quot;: &quot;variance of the random-K condition — confirming the importance scores are non-trivial&quot;
+      },
+      {
+        &quot;line_start&quot;: 933,
+        &quot;line_end&quot;: 933,
+        &quot;quote&quot;: &quot;The auxiliary head achieves 1.21 ± 0.23 cm on Discharge #205580 and&quot;
+      },
+      {
+        &quot;line_start&quot;: 934,
+        &quot;line_end&quot;: 934,
+        &quot;quote&quot;: &quot;1.43 ± 0.16 cm on Discharge #205576, both within typical EFIT reconstruction uncertainty.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1109,
+        &quot;line_end&quot;: 1109,
+        &quot;quote&quot;: &quot;proportionally random-K baseline averaged over 5 draws (orange), for each dropout policy.&quot;
       }
     ],
-    &quot;reason&quot;: &quot;書目題名與正文首頁一致，首頁標示 arXiv:2605.15935v1（2026-05-15），符合年份門檻。主方法為 TQC reinforcement learning 控制 DIII-D plasma shape，以 diagnostic dropout 訓練、asymmetric critic 與 auxiliary shape reconstruction head（線性頭接 actor 倒數第二層，以模擬的 pivot-point 誤差 ∆p 監督）。主結果的控制決策不由 interpretability readout 驅動。附錄 C.2 以 auxiliary head 輸出對各感測器輸入的梯度平方均值排序感測器（梯度歸因，被打分的是輸入通道，R1b 對應線性 probe），再依排名保留 top-K 感測器、遮掉其餘輸入，比較 ¯dshape 與 random-K（p=0.3 政策在 K ≥ 58 時 5.7 vs. 8.1 cm）。此設定在形式上具讀數→挑選→遮罩輸入→交付控制結果的連結，但原文將其置於 sensor importance analysis，用於確認重要度分數非 trivial，屬讀數保真度檢驗或感測器縮減實驗的界線不明，交使用者裁定。&quot;,
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2605.15935v1，首次公開日為 2026-05-15，符合年份門檻。原文標示為預印本，未確認正式出版資訊。依個案 #238 與 G07，§3.4 式 (4) 的線性 auxiliary shape prediction head 採一般 multitask auxiliary loss，與 policy loss 等權相加，未以預測讀數另行控制其他模組或調整 loss 權重。Algorithm 1 明示部署時由 actor 單獨執行控制，auxiliary head 保留供分析。主要控制策略屬端到端學得的介入，記 criterion-4。§3.3 的 diagnostic dropout 依隨機抽樣決定，部署遮罩依事前確認的感測器可用性決定，這兩種遮罩均缺合格讀數，對應 criterion-1。依個案 #237 與 G10，附錄 C.2 的梯度排名與 top-K 感測器保留實驗屬 retention faithfulness check，依 criterion-2 不另立推論遮罩列。附錄 C.3 僅驗證形狀重建準確度。全文具有可重用的梯度歸因、感測器排序及控制評測元件，列為候選。&quot;,
     &quot;source_url&quot;: &quot;https://arxiv.org/abs/2605.15935v1&quot;,
     &quot;source_sha256&quot;: &quot;d6de9354940a61aeb2f35c2e14b739b5a7d6d1f36122b8f3a37cf57b5127b727&quot;,
     &quot;source_version&quot;: &quot;https://arxiv.org/abs/2605.15935v1&quot;,
-    &quot;research_purpose&quot;: &quot;以 reinforcement learning 建立能追蹤動態 plasma shape 目標、並在任意感測器子集下運作的 tokamak 控制器，並分析政策依賴哪些磁診斷。&quot;,
+    &quot;research_purpose&quot;: &quot;研究如何以 reinforcement learning 建立可追蹤動態 plasma shape 目標、容忍不同感測器缺失情形的 tokamak 控制器，並利用 auxiliary head 分析政策對磁診斷訊號的依賴及內部表徵的形狀重建能力。&quot;,
     &quot;proposals&quot;: []
   }
 }</pre></main></html>

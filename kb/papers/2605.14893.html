@@ -15,49 +15,65 @@
   &quot;review&quot;: {
     &quot;id&quot;: &quot;2605.14893&quot;,
     &quot;status&quot;: &quot;candidate&quot;,
-    &quot;component&quot;: &quot;以 embedding covariance 低特徵值方向界定共享 noise 子空間的方法、mSCSA 子空間重疊指標，以及將 embedding 投影離開該子空間的推論時操作與隨機方向對照。&quot;,
+    &quot;component&quot;: &quot;以 embedding covariance 的低 eigenvalue 方向界定共享 noise 子空間的方法、mSCSA 子空間重疊指標，以及移除該子空間分量的推論時投影操作與隨機方向對照。&quot;,
     &quot;components&quot;: [
       {
-        &quot;input&quot;: &quot;CLIP／SigLIP／SigLIP2 對 100 萬筆 LAION 文字、ImageNet-1K 訓練集與約 25 萬張 LAION 圖片的 embedding。&quot;,
-        &quot;output&quot;: &quot;各模態 covariance、平均 covariance 的特徵譜，以及特徵值低於 elbow 門檻的 noise eigenvector（例如 CLIP ViT-L/14 為 164 維、21%）。&quot;,
-        &quot;model&quot;: &quot;影像與文字雙模態；六個 backbone（CLIP ViT-B/16、B/32、L/14，SigLIP ViT-B/16，SigLIP2 ViT-B/16、L/16）。&quot;,
-        &quot;timing&quot;: &quot;推論前在資料集上計算一次。&quot;,
-        &quot;verified&quot;: &quot;arXiv v1 §3、§4 Universality、圖 3（L125–137、L148–152）：全域 noise 向量與各 ImageNet 類別低變異方向的 mSCSA 多數模型高於 50%，兩個最大模型高於 90%。&quot;,
-        &quot;missing&quot;: &quot;讀數只驗證子空間的跨類別一致性，未用於產生改善。&quot;
+        &quot;input&quot;: &quot;CLIP／SigLIP／SigLIP2 對 LAION-2B 的 laion2B-en-aesthetic 子集 100 萬筆文字描述、ImageNet-1K 訓練集 120 萬張影像及約 25 萬張 LAION 影像產生的 embedding。&quot;,
+        &quot;output&quot;: &quot;各模態的 empirical covariance、平均 covariance 的 eigenspectrum，以及低於共同 elbow 門檻的 noise eigenvector 基底。CLIP ViT-L/14 在 768 維中辨識出 164 維（21%），SigLIP2 ViT-L/16 在 1024 維中辨識出 405 維（40%）。&quot;,
+        &quot;model&quot;: &quot;影像與文字雙模態。六個 backbone 為 CLIP ViT-B/16、CLIP ViT-B/32、CLIP ViT-L/14、SigLIP ViT-B/16、SigLIP2 ViT-B/16、SigLIP2 ViT-L/16。&quot;,
+        &quot;timing&quot;: &quot;推論前於資料集層級估計各模態 covariance 並決定共享門檻與各模型的投影基底。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3、§4 Experimental Setup、表 1、圖 2、附錄 A 圖 5–6（L81–122、L123–137、L148–149、L360–368）。各模態 covariance 的 trace 縮放至 1.0，再取兩模態平均。正式實驗使用 sample covariance，共同門檻約為 10⁻³·⁶。附錄另比較 cosine-similarity kernel covariance，作者指出門檻與 eigenspectrum 變化不大。&quot;,
+        &quot;missing&quot;: &quot;此元件已提供可直接決定投影方向的讀數，但其下游投影結果缺乏合格的任務改善證據。&quot;
       },
       {
-        &quot;input&quot;: &quot;noise eigenvector 基底 V 與待評估的 embedding。&quot;,
-        &quot;output&quot;: &quot;經 P=I-VV^T 投影後的 embedding，用於 zero-shot 分類與圖文配對相似度。&quot;,
-        &quot;model&quot;: &quot;各 backbone 的最終 embedding。&quot;,
-        &quot;timing&quot;: &quot;推論時，對每筆 embedding 套用固定投影。&quot;,
-        &quot;verified&quot;: &quot;arXiv v1 §4、表 1、圖 4、附錄 B（L59–122、L154–155、L159、L369–375）：ImageNet Top-5 原始與 noise-free 例如 CLIP ViT-L/14 為 91.2／91.1，隨機移除為 89.3±0.07；LAION-2B cosine similarity 變化（×10^2）介於 +0.030 至 +1.600。&quot;,
-        &quot;missing&quot;: &quot;任務指標持平或下降；cosine similarity 上升未連到下游任務成效，缺可觀察改善。&quot;
+        &quot;input&quot;: &quot;全域 noise 子空間的正交基底，以及各 ImageNet 類別 covariance 中最低 p 個 eigenvalue 對應的 eigenvector，p 等於各 backbone 的 noise 維度數。&quot;,
+        &quot;output&quot;: &quot;以兩個子空間 principal angles 的平均平方 cosine 計算 mSCSA，衡量全域與類別特定 noise 子空間的重疊程度。&quot;,
+        &quot;model&quot;: &quot;六個 vision-language backbone 的共享 embedding 空間與 ImageNet 類別子空間。&quot;,
+        &quot;timing&quot;: &quot;完成全域子空間估計後，離線進行跨類別驗證。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3 式 3、§4 Universality of Noise Dimensions、圖 3（L138–144、L150–152）。多數模型的 mSCSA 高於 50%，CLIP ViT-L/14 與 SigLIP2 ViT-L/16 均高於 90%。&quot;,
+        &quot;missing&quot;: &quot;mSCSA 用於驗證子空間的一致性，未用於決定後續介入或改善任務輸出。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;由平均 covariance 取得的 noise eigenvector 正交基底 V，以及各模型待評估的 embedding。&quot;,
+        &quot;output&quot;: &quot;經 P=I−VVᵀ 投影後的 embedding，供 ImageNet zero-shot 分類與 LAION-2B 圖文配對相似度評估。&quot;,
+        &quot;model&quot;: &quot;六個 backbone 的最終 embedding。&quot;,
+        &quot;timing&quot;: &quot;推論時對每筆 embedding 套用預先估計的投影矩陣。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4 Impact on Downstream Task Utility、表 1、圖 4、附錄 B 圖 7（L59–122、L153–155、L159、L369–375）。ImageNet Top-5 accuracy（%）依 Original／Noise-Free／Random 順序，CLIP ViT-B/16 為 88.5／88.5／87.9±0.09，CLIP ViT-B/32 為 85.2／85.2／84.9±0.04，CLIP ViT-L/14 為 91.2／91.1／89.3±0.07，SigLIP ViT-B/16 為 92.7／92.6／91.9±0.05，SigLIP2 ViT-B/16 為 88.0／88.0／85.2±0.22，SigLIP2 ViT-L/16 為 89.0／88.4／83.9±0.56。Random 對照移除相同數量的方向，重複 500 次。依上述模型順序，LAION-2B 平均 cosine similarity 的變化量（表列 ΔCosSim ×10²）為 +0.090±0.070、+0.030±0.040、+0.090±0.070、+1.600±0.310、+1.590±0.380、+1.000±0.280。&quot;,
+        &quot;missing&quot;: &quot;移除所辨識的方向比隨機移除同數量方向更能保留分類表現，但相較原始模型，三個 backbone 持平、三個下降。平均 cosine similarity 可能受 anisotropy 或 cone effect 影響，原文未提供 retrieval R@K 或其他檢索排序成效，依個案裁定不構成實際下游任務改善。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;CLIP ViT-L/14 的 normalized image embedding，以及使用不同影像資料來源估計的 noise 子空間。&quot;,
+        &quot;output&quot;: &quot;依 embedding 在 noise 子空間上的投影範數排序，選出高 activation 的影像案例。&quot;,
+        &quot;model&quot;: &quot;CLIP ViT-L/14 影像 embedding。&quot;,
+        &quot;timing&quot;: &quot;完成 noise 子空間估計後進行離線定性分析。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4 Qualitative Inspection of the Noise Subspace、附錄 C 圖 8–10（L156–158、L376–391）。使用 LAION 估計時，多數展示案例為無法取得影像的 placeholder。影像 covariance 改以 ImageNet-1K 估計時，高 activation 案例中出現多張 Marvel 電影相關影像。&quot;,
+        &quot;missing&quot;: &quot;僅展示選出的案例，未將排序結果回寫至任務模型，也未驗證資料集層級的任務輸出改善。&quot;
       }
     ],
-    &quot;gap&quot;: &quot;已有讀數（covariance 特徵譜）、門檻決定與投影介入，但同一設定的下游任務指標未改善，只量到配對 cosine similarity 上升，缺可觀察的輸出控制或改善證據。&quot;,
+    &quot;gap&quot;: &quot;已有 covariance eigenspectrum 讀數、門檻決定與投影介入。六個 backbone 的 ImageNet Top-5 accuracy 均未優於原始模型。LAION-2B 只量到配對平均 cosine similarity 上升，缺少 retrieval R@K 或其他可證明實際下游任務改善的結果。&quot;,
     &quot;missing&quot;: [
       &quot;E&quot;
     ],
     &quot;mapping&quot;: [
       {
         &quot;target&quot;: &quot;R1/read.10&quot;,
-        &quot;relation&quot;: &quot;用途相近&quot;,
-        &quot;reason&quot;: &quot;§3 讀取模型 embedding 在大型資料集上的經驗 covariance 及其特徵值與 eigenvector，屬內部表徵統計量；讀數為資料集層級、計算一次。&quot;
+        &quot;relation&quot;: &quot;相符&quot;,
+        &quot;reason&quot;: &quot;§3 讀取受評估模型自身 embedding 的 empirical covariance、eigenvalue 與 eigenvector，屬資料集層級的內部表徵統計量。&quot;
       },
       {
-        &quot;target&quot;: &quot;pi1/threshold gate&quot;,
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
         &quot;relation&quot;: &quot;操作相符&quot;,
-        &quot;reason&quot;: &quot;§3 以 elbow method 在平均 covariance 上定出約 10^-3.6 的門檻，特徵值低於門檻的方向被選為移除對象。&quot;
+        &quot;reason&quot;: &quot;§3 以 elbow method 估計各模型平均 covariance 的門檻，再取所有模型門檻的最小值，依約 10⁻³·⁶ 的共同門檻選出要移除的 eigenvector 集合。&quot;
       },
       {
-        &quot;target&quot;: &quot;U2/ablate&quot;,
+        &quot;target&quot;: &quot;U2/projection removal&quot;,
         &quot;relation&quot;: &quot;操作相符&quot;,
-        &quot;reason&quot;: &quot;§4 以 P=I-VV^T 移除 embedding 在 noise eigenvector 上的分量，並與隨機移除同數量方向（500 次）比較。&quot;
+        &quot;reason&quot;: &quot;§4 以 P=I−VVᵀ 移除 embedding 在所選正交子空間上的投影分量。此操作符合 projection removal 的專用定義。&quot;
       },
       {
-        &quot;target&quot;: &quot;criterion-2&quot;,
-        &quot;relation&quot;: &quot;僅診斷&quot;,
-        &quot;reason&quot;: &quot;投影用於驗證 noise 假說；表 1 的 Top-5 未提升，cosine similarity 上升不是下游任務指標，依 B01／U06 視為 pure diagnosis。&quot;
+        &quot;target&quot;: &quot;M2/forward activation&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;§4 直接改動各 backbone 產生的 embedding，再評估分類及圖文配對相似度，作用位置對應 mech.05。&quot;
       }
     ],
     &quot;roles&quot;: [
@@ -70,19 +86,114 @@
     ],
     &quot;evidence&quot;: [
       {
+        &quot;line_start&quot;: 2,
+        &quot;line_end&quot;: 2,
+        &quot;quote&quot;: &quot;Your CLIP has 164 dimensions of noise: Exploring the embeddings covariance eigenspectrum of contrastively pretrained vision-language transformers.&quot;
+      },
+      {
         &quot;line_start&quot;: 11,
         &quot;line_end&quot;: 11,
         &quot;quote&quot;: &quot;arXiv:2605.14893v1 [cs.CV] 14 May 2026&quot;
       },
       {
-        &quot;line_start&quot;: 137,
-        &quot;line_end&quot;: 137,
-        &quot;quote&quot;: &quot;using the elbow method&quot;
+        &quot;line_start&quot;: 51,
+        &quot;line_end&quot;: 51,
+        &quot;quote&quot;: &quot;the cone effect, where projected data is confined to a narrow cone of the embedding space&quot;
       },
       {
-        &quot;line_start&quot;: 154,
-        &quot;line_end&quot;: 154,
-        &quot;quote&quot;: &quot;We define a noise-removing projection matrix $P=I-VV^{T}$&quot;
+        &quot;line_start&quot;: 59,
+        &quot;line_end&quot;: 59,
+        &quot;quote&quot;: &quot;classification performance is measured by Top-5 accuracy and alignment is quantified by the change in average cosine similarity.&quot;
+      },
+      {
+        &quot;line_start&quot;: 80,
+        &quot;line_end&quot;: 80,
+        &quot;quote&quot;: &quot;dimensions ( $\\times 10^{2}$ )&quot;
+      },
+      {
+        &quot;line_start&quot;: 95,
+        &quot;line_end&quot;: 95,
+        &quot;quote&quot;: &quot;CLIP ViT-L/14&quot;
+      },
+      {
+        &quot;line_start&quot;: 97,
+        &quot;line_end&quot;: 97,
+        &quot;quote&quot;: &quot;164 (21%)&quot;
+      },
+      {
+        &quot;line_start&quot;: 98,
+        &quot;line_end&quot;: 98,
+        &quot;quote&quot;: &quot;$91.2$&quot;
+      },
+      {
+        &quot;line_start&quot;: 99,
+        &quot;line_end&quot;: 99,
+        &quot;quote&quot;: &quot;$91.1$&quot;
+      },
+      {
+        &quot;line_start&quot;: 100,
+        &quot;line_end&quot;: 100,
+        &quot;quote&quot;: &quot;$89.3_{\\pm 0.07}$&quot;
+      },
+      {
+        &quot;line_start&quot;: 101,
+        &quot;line_end&quot;: 101,
+        &quot;quote&quot;: &quot;$+0.090_{\\pm 0.070}$&quot;
+      },
+      {
+        &quot;line_start&quot;: 108,
+        &quot;line_end&quot;: 108,
+        &quot;quote&quot;: &quot;$+1.600_{\\pm 0.310}$&quot;
+      },
+      {
+        &quot;line_start&quot;: 116,
+        &quot;line_end&quot;: 116,
+        &quot;quote&quot;: &quot;SigLIP2 ViT-L/16&quot;
+      },
+      {
+        &quot;line_start&quot;: 118,
+        &quot;line_end&quot;: 118,
+        &quot;quote&quot;: &quot;405 (40%)&quot;
+      },
+      {
+        &quot;line_start&quot;: 119,
+        &quot;line_end&quot;: 119,
+        &quot;quote&quot;: &quot;$89.0$&quot;
+      },
+      {
+        &quot;line_start&quot;: 120,
+        &quot;line_end&quot;: 120,
+        &quot;quote&quot;: &quot;$88.4$&quot;
+      },
+      {
+        &quot;line_start&quot;: 121,
+        &quot;line_end&quot;: 121,
+        &quot;quote&quot;: &quot;$83.9_{\\pm 0.56}$&quot;
+      },
+      {
+        &quot;line_start&quot;: 125,
+        &quot;line_end&quot;: 125,
+        &quot;quote&quot;: &quot;we begin by examining the empirical covariance matrices of the model embeddings.&quot;
+      },
+      {
+        &quot;line_start&quot;: 137,
+        &quot;line_end&quot;: 137,
+        &quot;quote&quot;: &quot;we estimate this cutoff threshold on the average covariance matrix (Figure 2) using the elbow method.&quot;
+      },
+      {
+        &quot;line_start&quot;: 137,
+        &quot;line_end&quot;: 137,
+        &quot;quote&quot;: &quot;The final threshold is the minimum across all models&quot;
+      },
+      {
+        &quot;line_start&quot;: 139,
+        &quot;line_end&quot;: 139,
+        &quot;quote&quot;: &quot;we employ the mean squared cosine of their principal (subspace) angles.&quot;
+      },
+      {
+        &quot;line_start&quot;: 152,
+        &quot;line_end&quot;: 152,
+        &quot;quote&quot;: &quot;For CLIP ViT-L/14 and SigLIP2 ViT-L/16, the biggest models in their families, this overlap is very high at above $90\\%$ .&quot;
       },
       {
         &quot;line_start&quot;: 154,
@@ -90,9 +201,19 @@
         &quot;quote&quot;: &quot;To verify this hypothesis, we evaluate model performance before and after projecting representations away from this noise subspace.&quot;
       },
       {
+        &quot;line_start&quot;: 154,
+        &quot;line_end&quot;: 154,
+        &quot;quote&quot;: &quot;We define a noise-removing projection matrix $P=I-VV^{T}$&quot;
+      },
+      {
         &quot;line_start&quot;: 155,
         &quot;line_end&quot;: 155,
-        &quot;quote&quot;: &quot;removing the noise dimensions results in a negligible performance drop on the task of ImageNet zero-shot classification&quot;
+        &quot;quote&quot;: &quot;removing the noise dimensions results in a negligible performance drop on the task of ImageNet zero-shot classification.&quot;
+      },
+      {
+        &quot;line_start&quot;: 155,
+        &quot;line_end&quot;: 155,
+        &quot;quote&quot;: &quot;we randomly remove $p$ directions ( $500$ times) from the original basis&quot;
       },
       {
         &quot;line_start&quot;: 155,
@@ -100,21 +221,26 @@
         &quot;quote&quot;: &quot;we discover a systematic increase in the average cosine similarity&quot;
       },
       {
-        &quot;line_start&quot;: 118,
-        &quot;line_end&quot;: 121,
-        &quot;quote&quot;: &quot;405 (40%)&quot;
+        &quot;line_start&quot;: 157,
+        &quot;line_end&quot;: 157,
+        &quot;quote&quot;: &quot;we project normalized image embeddings onto the noise subspace and compute their norms.&quot;
       },
       {
-        &quot;line_start&quot;: 139,
-        &quot;line_end&quot;: 139,
-        &quot;quote&quot;: &quot;we employ the mean squared cosine of their principal (subspace) angles&quot;
+        &quot;line_start&quot;: 159,
+        &quot;line_end&quot;: 159,
+        &quot;quote&quot;: &quot;The distribution of the difference between the cosine similarities of image-caption pairs from LAION-2B after and before the noise-removing projection.&quot;
+      },
+      {
+        &quot;line_start&quot;: 361,
+        &quot;line_end&quot;: 361,
+        &quot;quote&quot;: &quot;we went with the eigenvalues of the sample covariance matrix as a way to establish the noise threshold.&quot;
       }
     ],
-    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2605.14893v1，日期 2026-05-14，符合年份門檻；正式出版資訊未獲確認。§3 由 CLIP／SigLIP embedding 的 covariance eigenspectrum 以 elbow method 定出 noise threshold，§4 以 P=I-VV^T 將 embedding 投影離開門檻以下的 eigenvector。作者把投影定位為驗證 noise 假說（L154「To verify this hypothesis」）。表 1 的 ImageNet zero-shot Top-5 在六個 backbone 中持平或下降（例如 SigLIP2 ViT-L/16 由 89.0 降至 88.4），未量到任務指標改善；LAION-2B 只報配對平均 cosine similarity 上升，未報 retrieval 等下游任務指標。依 B01 與第十批決定 U06，只量到表徵相似度變化、任務指標未改善者視為 pure diagnosis，無合格 loop。covariance 噪聲子空間的辨識、mSCSA 指標與投影操作具體可重用，因此列為候選。&quot;,
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2605.14893v1，首次公開日為 2026-05-14，符合年份門檻。正式出版資訊未獲確認。§3 由 CLIP／SigLIP／SigLIP2 embedding 的 covariance eigenspectrum 以 elbow method 定出 noise threshold，§4 以 P=I−VVᵀ 移除門檻以下的 eigenvector 分量。作者將投影實驗定位為驗證 noise 假說。表 1 顯示六個 backbone 的 ImageNet zero-shot Top-5 accuracy 相較原始模型均持平或下降。LAION-2B 的配對平均 cosine similarity 雖然上升，但此數值可能受 embedding 空間的 anisotropy 或 cone effect 影響，無法單獨證明檢索排序改善。原文未報 retrieval R@K。依個案裁定 #236 與 G10、B01、U06，這項介入屬 pure diagnosis，記 criterion-2。共享 noise 子空間的辨識方法、mSCSA 指標、投影操作與隨機方向對照具可重用價值，維持候選。&quot;,
     &quot;source_url&quot;: &quot;https://arxiv.org/abs/2605.14893v1&quot;,
     &quot;source_sha256&quot;: &quot;34427c309a10b80d862509ee3efe54b888423d95b11142c09aab201aabe33f1d&quot;,
     &quot;source_version&quot;: &quot;https://arxiv.org/abs/2605.14893v1&quot;,
-    &quot;research_purpose&quot;: &quot;分析對比式預訓練 vision-language 模型 embedding 的 covariance eigenspectrum，區分語意訊號與跨模態共享的 noise 子空間，並檢驗移除該子空間對下游任務的影響。&quot;,
+    &quot;research_purpose&quot;: &quot;分析對比式預訓練 vision-language 模型 embedding 的 covariance eigenspectrum，區分語意訊號與跨模態共享的 noise 子空間，檢驗該子空間的跨類別一致性，以及移除其分量對分類表現與圖文配對相似度的影響。&quot;,
     &quot;proposals&quot;: []
   }
 }</pre></main></html>
