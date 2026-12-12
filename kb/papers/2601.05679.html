@@ -2,46 +2,82 @@
   &quot;id&quot;: &quot;2601.05679&quot;,
   &quot;title&quot;: &quot;Do Sparse Autoencoders Identify Reasoning Features in Language Models?&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2601.05679&quot;,
-  &quot;status&quot;: &quot;待規則裁定&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
   &quot;source_note&quot;: &quot;&quot;,
   &quot;review&quot;: {
     &quot;id&quot;: &quot;2601.05679&quot;,
-    &quot;status&quot;: &quot;rule_pending&quot;,
-    &quot;component&quot;: &quot;以 Cohen&#x27;s d 對比選出 SAE reasoning feature 候選，並以 decoder direction 在 residual stream 做 steering，量測 AIME 2024 與 GPQA Diamond 準確率；另有 causal token injection 與 LLM-guided falsification 評估框架。&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;以 Cohen’s d 排名選取 SAE reasoning feature，透過 causal token injection 與 LLM-guided falsification 檢驗詞彙混淆及語義穩定性，並以 SAE decoder direction 進行補充性 residual stream steering，量測 AIME 2024 與 GPQA Diamond 準確率。&quot;,
     &quot;components&quot;: [
       {
-        &quot;input&quot;: &quot;推理（s1K 等）與非推理語料上的 SAE 特徵激活&quot;,
-        &quot;output&quot;: &quot;Cohen&#x27;s d 前三名特徵的 decoder direction 加入 residual stream（γ=2）&quot;,
-        &quot;model&quot;: &quot;Gemma-3-12B-Instruct 第 22 層，GemmaScope-2 SAE，文字&quot;,
-        &quot;timing&quot;: &quot;inference&quot;,
-        &quot;verified&quot;: &quot;表 5：AIME 與 GPQA 準確率相對基線下降或不變（例：特徵 1053 GPQA 37.9% → 13.6%）&quot;,
-        &quot;missing&quot;: &quot;是否屬合格 loop 待裁定（補充性 sanity check）&quot;
+        &quot;input&quot;: &quot;s1K-1.1 或 General Inquiry Thinking Chain-of-Thought 的推理文字，以及 Pile Uncopyrighted 的非推理文字。各語料取 1,000 筆，每筆最多 64 tokens，推理語料排除最終答案。&quot;,
+        &quot;output&quot;: &quot;各 SAE 特徵跨 token 的最大 activation、推理與非推理群組間的 Cohen’s d，以及通過統計篩選後排名前 100 的候選特徵。&quot;,
+        &quot;model&quot;: &quot;文字模態。正文使用 Gemma-3-12B-Instruct、Gemma-3-4B-Instruct 與 DeepSeek-R1-Distill-Llama-8B，附錄 C 另含 Llama-3.1-8B、Gemma-2-9B、Gemma-2-2B，搭配各模型的 SAE。&quot;,
+        &quot;timing&quot;: &quot;離線進行語料層級的特徵讀取與排名，供後續反證及補充性 steering 使用。&quot;,
+        &quot;verified&quot;: &quot;arXiv v7 §4.1–4.2、§5.1–5.2、表 1、附錄 F.1、H（L351–355、L393–428、L556–580、L625–652、L2047–2057、L2722–2755）。篩選條件為 Cohen’s d ≥ 0.3、Mann-Whitney U test 經 Bonferroni 校正後 p ≤ 0.01、ROC-AUC ≥ 0.6。正文表 1 各設定前 100 個特徵的平均 Cohen’s d 為 0.675–1.043。Gemma-3-12B-Instruct 第 22 層在 s1K 與 General Inquiry CoT 分別為 0.835、0.924。附錄 D 表 9、10（L1748–1808）改用 ROC-AUC 與 frequency ratio 排名，Gemma-3-4B-Instruct 第 22 層 s1K 的兩組候選均未找到符合定義的真正推理特徵。&quot;,
+        &quot;missing&quot;: &quot;語料間的 activation 差異可支持候選辨識，尚不足以證明個別特徵表徵推理或能有效控制任務輸出。&quot;
       },
       {
-        &quot;input&quot;: &quot;候選特徵的 top-activating token／n-gram&quot;,
-        &quot;output&quot;: &quot;注入非推理文字後的特徵激活變化&quot;,
-        &quot;model&quot;: &quot;多個模型族、層與資料集共 22 組設定&quot;,
-        &quot;timing&quot;: &quot;inference&quot;,
-        &quot;verified&quot;: &quot;45%–90% 候選於注入少量 token 後被激活&quot;,
-        &quot;missing&quot;: &quot;只檢驗讀數，未以讀數控制模型行為&quot;
+        &quot;input&quot;: &quot;各候選 SAE 特徵在推理語料上具有高平均 activation 的 token、bigram、trigram 及其局部 context，以及非推理基準文字。&quot;,
+        &quot;output&quot;: &quot;注入前後的 activation 差異、Cohen’s d、顯著性及 token-driven、partially token-driven、weakly token-driven、context-dependent 四類分類。&quot;,
+        &quot;model&quot;: &quot;上述六個文字模型及其 SAE，涵蓋不同層與兩種推理語料。&quot;,
+        &quot;timing&quot;: &quot;候選特徵選取後的離線診斷。將原始與改動後的非推理輸入分別送入目標模型，量測 SAE activation。&quot;,
+        &quot;verified&quot;: &quot;arXiv v7 §4.3、§5.3、表 2、圖 4、附錄 C、E.3–E.4、F.2（L433–489、L671–697、L788–798、L1679–1743、L1924–1965、L2058–2070）。每個特徵的 baseline 與 injected 條件各使用 500 筆非推理樣本，按效果最大的注入策略分類。正文表 2 的 14 組設定中，45%–90% 的候選具有不同程度的 token-driven 反應。Gemma-3-12B-Instruct 第 22 層 s1K 為 45/100，General Inquiry CoT 為 56/100。表 13 的同模型第 22 層 s1K 平均 activation 為非推理基準 416.5、注入後 549.8、推理文字 558.3。附錄 C 另有較低比例，故 45%–90% 僅採正文表 2 的比較範圍。&quot;,
+        &quot;missing&quot;: &quot;注入實驗驗證詞彙線索足以誘發特徵反應，未量測此介入對模型交付答案的控制或改善。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;token injection 後仍屬 context-dependent 的 SAE 特徵、高 activation token、推理樣本及逐 token activation traces。&quot;,
+        &quot;output&quot;: &quot;特徵語義假設、誘發 activation 的非推理 false positives、抑制 activation 的保留語義改寫 false negatives，以及特徵的最終解釋與分類。&quot;,
+        &quot;model&quot;: &quot;Gemini 3 Pro 產生假設、反例及解釋，目標語言模型與 SAE 負責量測候選反例的 activation。&quot;,
+        &quot;timing&quot;: &quot;離線反證階段，每組最多抽取 20 個 context-dependent 特徵，每個特徵最多執行 10 輪，取得至少三個有效 false positives 與三個有效 false negatives 後提前停止。&quot;,
+        &quot;verified&quot;: &quot;arXiv v7 §4.4、§5.4、表 3–4、附錄 F.3、G（L490–543、L759–779、L799–828、L2071–2080、L2106–2717）。正文共分析 248 個 context-dependent 特徵，表 3 的 s1K 合計 111 個，表 4 的 General Inquiry CoT 合計 137 個，符合 genuine reasoning 定義者均為 0。附錄 G 展示 Gemma-3-4B-Instruct 第 22 層 General Inquiry CoT 的具體反例。附錄 E.5（L1970–1981）另以 153 個特徵報告收斂統計，與正文分析總數不同，未將該數值作為正文結果的分母。&quot;,
+        &quot;missing&quot;: &quot;反例生成與重測用於修正或否證特徵解釋，未將反證結論回寫至任務模型以控制其交付輸出。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Gemma-3-12B-Instruct 第 22 層在 s1K 上依 Cohen’s d 排名前三的 SAE 特徵 1053、0、578，各自的 decoder direction 與推理語料最大 activation。&quot;,
+        &quot;output&quot;: &quot;分別將各特徵的縮放 decoder direction 加入 residual stream，並比較 γ=0 基準與 γ=2 正向放大後的 one-shot 任務準確率。&quot;,
+        &quot;model&quot;: &quot;Gemma-3-12B-Instruct 第 22 層，GemmaScope-2 SAE，每層 16,384 個特徵，文字模態。&quot;,
+        &quot;timing&quot;: &quot;離線選定特徵及縮放依據，於推論期施加固定向量介入。此設定為補充性 sanity check。&quot;,
+        &quot;verified&quot;: &quot;arXiv v7 圖 1、§4.5、§5.5、表 5、附錄 F.4–F.5、I（L150–155、L544–553、L829–848、L2081–2097、L2760–2782）。AIME 2024 以數值答案 exact match 計算，GPQA Diamond 以 multiple-choice accuracy 計算，均採 one-shot CoT。表 5 的 γ=0 基準分別為 26.7% 與 37.9%。γ=2 時，特徵 1053 分別為 20.0% 與 13.6%，特徵 0 分別為 10.0% 與 20.2%，特徵 578 分別為 26.7% 與 33.3%。六項比較中五項下降、一項持平。&quot;,
+        &quot;missing&quot;: &quot;已實作讀數選取、向量介入與任務輸出評測。依個案裁定及 G10、G11，此實驗屬補充性退化診斷，未構成論文提出的主要控制方法，也未展示雙向行為控制或任務改善。&quot;
       }
     ],
-    &quot;gap&quot;: &quot;steering 設定具備讀數選特徵、加向量介入與輸出準確率量測，但作者定位為補充 sanity check，且結果為準確率下降或不變；是否構成合格 loop 待裁定。token injection 與 falsification 只檢驗讀數，未以讀數控制模型行為。&quot;,
+    &quot;gap&quot;: &quot;主要評估框架只驗證 SAE 特徵的反應與解釋有效性，未將反證結果用於控制模型交付的答案。補充性 steering 已量測實際輸出，但僅觀察到準確率下降或持平，未形成主要控制方法或合格的可控性示範。&quot;,
     &quot;missing&quot;: [
       &quot;scope&quot;
     ],
     &quot;mapping&quot;: [
       {
+        &quot;target&quot;: &quot;read.07&quot;,
+        &quot;relation&quot;: &quot;主讀數相符&quot;,
+        &quot;reason&quot;: &quot;§4.1–4.2 以 residual stream 經 SAE encoder 取得的稀疏特徵為評分及選取對象，§4.5 再使用所選特徵的 decoder direction。依 T23(a)，主讀數為 SAE 特徵。&quot;
+      },
+      {
         &quot;target&quot;: &quot;read.04&quot;,
-        &quot;relation&quot;: &quot;可能相符&quot;,
-        &quot;reason&quot;: &quot;§4.2 以推理與非推理語料的 SAE 特徵激活差（Cohen&#x27;s d）排名選特徵，屬由對比樣本得出的選擇；R1 應記 SAE 特徵類別或 read.04 須依 R1 主值規則確認。&quot;
+        &quot;relation&quot;: &quot;次要讀數相符&quot;,
+        &quot;reason&quot;: &quot;§4.2 以推理與非推理語料的逐特徵最大 activation 分布計算 Cohen’s d，據以排序 SAE 特徵。此對比統計對應 R1b，未直接在 SAE latent 空間構成平均差寫入方向。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§4.2、附錄 F.1 依統計門檻與 Cohen’s d 排名選出前 100 個候選特徵。§5.5、附錄 F.4 的補充性 steering 使用 s1K 排名前三個特徵。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/input / context&quot;,
+        &quot;relation&quot;: &quot;診斷操作相符&quot;,
+        &quot;reason&quot;: &quot;§4.3 將候選特徵對應的高 activation token 或 n-gram 加入非推理文字，§4.4 另構造反例及保留語義的改寫。這些輸入改動用於檢驗特徵解釋。&quot;
       },
       {
         &quot;target&quot;: &quot;U2/add / subtract vector&quot;,
-        &quot;relation&quot;: &quot;操作相符&quot;,
-        &quot;reason&quot;: &quot;§4.5 式 x&#x27; = x + γ f_max W_dec,i 於推論期把 decoder direction 加到第 ℓ 層 residual stream。&quot;
+        &quot;relation&quot;: &quot;補充介入操作相符&quot;,
+        &quot;reason&quot;: &quot;§4.5 將依推理語料最大 activation 縮放的 SAE decoder direction 加入第 22 層 residual stream。此操作具有實際任務比較，但依個案裁定保留為補充性診斷元件。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/forward activation&quot;,
+        &quot;relation&quot;: &quot;補充介入位置相符&quot;,
+        &quot;reason&quot;: &quot;§4.5、§5.5 的 steering 直接改動 Gemma-3-12B-Instruct 第 22 層 residual stream，對應 mech.05 的直接寫入位置。&quot;
       }
     ],
     &quot;roles&quot;: [
@@ -59,24 +95,144 @@
         &quot;quote&quot;: &quot;Do Sparse Autoencoders Identify Reasoning Features in Language Models?&quot;
       },
       {
+        &quot;line_start&quot;: 41,
+        &quot;line_end&quot;: 41,
+        &quot;quote&quot;: &quot;Proceedings of the 43 rd International Conference on Machine&quot;
+      },
+      {
+        &quot;line_start&quot;: 42,
+        &quot;line_end&quot;: 42,
+        &quot;quote&quot;: &quot;Learning, Seoul, South Korea. PMLR 306, 2026.&quot;
+      },
+      {
         &quot;line_start&quot;: 88,
         &quot;line_end&quot;: 88,
         &quot;quote&quot;: &quot;arXiv:2601.05679v7  [cs.LG]  17 May 2026&quot;
       },
       {
+        &quot;line_start&quot;: 150,
+        &quot;line_end&quot;: 150,
+        &quot;quote&quot;: &quot;Steering (Sanity Check)&quot;
+      },
+      {
+        &quot;line_start&quot;: 166,
+        &quot;line_end&quot;: 166,
+        &quot;quote&quot;: &quot;Figure 1. Overview of our falsification-based evaluation framework for reasoning features.&quot;
+      },
+      {
+        &quot;line_start&quot;: 187,
+        &quot;line_end&quot;: 187,
+        &quot;quote&quot;: &quot;We also include a small steering study as a supplementary&quot;
+      },
+      {
+        &quot;line_start&quot;: 395,
+        &quot;line_end&quot;: 395,
+        &quot;quote&quot;: &quot;aggregate each feature’s activation across token positions&quot;
+      },
+      {
+        &quot;line_start&quot;: 418,
+        &quot;line_end&quot;: 418,
+        &quot;quote&quot;: &quot;Cohen’s d provides a scale-invariant measure of effect size,&quot;
+      },
+      {
         &quot;line_start&quot;: 420,
-        &quot;line_end&quot;: 421,
-        &quot;quote&quot;: &quot;select the top k features&quot;
+        &quot;line_end&quot;: 420,
+        &quot;quote&quot;: &quot;We rank all SAE features by di and select the top k features&quot;
+      },
+      {
+        &quot;line_start&quot;: 458,
+        &quot;line_end&quot;: 458,
+        &quot;quote&quot;: &quot;of samples: Baseline, consisting of non-reasoning inputs&quot;
+      },
+      {
+        &quot;line_start&quot;: 460,
+        &quot;line_end&quot;: 460,
+        &quot;quote&quot;: &quot;reasoning inputs with top-activating tokens inserted.&quot;
+      },
+      {
+        &quot;line_start&quot;: 519,
+        &quot;line_end&quot;: 519,
+        &quot;quote&quot;: &quot;Each candidate is evaluated by&quot;
+      },
+      {
+        &quot;line_start&quot;: 520,
+        &quot;line_end&quot;: 520,
+        &quot;quote&quot;: &quot;running it through the target model and measuring the maxi-&quot;
       },
       {
         &quot;line_start&quot;: 545,
-        &quot;line_end&quot;: 548,
+        &quot;line_end&quot;: 545,
         &quot;quote&quot;: &quot;As a supplementary analysis, we conduct steering experi-&quot;
       },
       {
         &quot;line_start&quot;: 550,
+        &quot;line_end&quot;: 550,
+        &quot;quote&quot;: &quot;we intervene on the residual stream at&quot;
+      },
+      {
+        &quot;line_start&quot;: 551,
         &quot;line_end&quot;: 551,
-        &quot;quote&quot;: &quot;layer ℓ according to x′ = x + γf max i Wdec,i&quot;
+        &quot;quote&quot;: &quot;layer ℓ according to x′ = x + γf max i Wdec,i, where γ ∈ R&quot;
+      },
+      {
+        &quot;line_start&quot;: 647,
+        &quot;line_end&quot;: 647,
+        &quot;quote&quot;: &quot;Gemma-3-12B-Instruct 22 0.835 0.924&quot;
+      },
+      {
+        &quot;line_start&quot;: 683,
+        &quot;line_end&quot;: 683,
+        &quot;quote&quot;: &quot;Across configurations, between 45% and 90% of features are&quot;
+      },
+      {
+        &quot;line_start&quot;: 764,
+        &quot;line_end&quot;: 764,
+        &quot;quote&quot;: &quot;falsification experiments are conducted using Gemini 3 Pro&quot;
+      },
+      {
+        &quot;line_start&quot;: 771,
+        &quot;line_end&quot;: 771,
+        &quot;quote&quot;: &quot;Across all 248 context-dependent features analyzed, none&quot;
+      },
+      {
+        &quot;line_start&quot;: 772,
+        &quot;line_end&quot;: 772,
+        &quot;quote&quot;: &quot;are classified as genuine reasoning features.&quot;
+      },
+      {
+        &quot;line_start&quot;: 791,
+        &quot;line_end&quot;: 791,
+        &quot;quote&quot;: &quot;Model Layer TD PTD WTD CD TD PTD WTD CD&quot;
+      },
+      {
+        &quot;line_start&quot;: 793,
+        &quot;line_end&quot;: 793,
+        &quot;quote&quot;: &quot;Gemma-3-12B-Instruct 22 23 6 16 55 33 8 15 44&quot;
+      },
+      {
+        &quot;line_start&quot;: 832,
+        &quot;line_end&quot;: 832,
+        &quot;quote&quot;: &quot;focus on Gemma-3-12B-Instruct at layer 22 and select the&quot;
+      },
+      {
+        &quot;line_start&quot;: 833,
+        &quot;line_end&quot;: 833,
+        &quot;quote&quot;: &quot;top three features on the s1K dataset.&quot;
+      },
+      {
+        &quot;line_start&quot;: 834,
+        &quot;line_end&quot;: 834,
+        &quot;quote&quot;: &quot;we apply steering to the residual stream with γ ∈ {0, 2}.&quot;
+      },
+      {
+        &quot;line_start&quot;: 835,
+        &quot;line_end&quot;: 835,
+        &quot;quote&quot;: &quot;Table 5 reports one-shot accuracy under these conditions.&quot;
+      },
+      {
+        &quot;line_start&quot;: 838,
+        &quot;line_end&quot;: 838,
+        &quot;quote&quot;: &quot;Feature AIME Baseline AIME Steered GPQA Baseline GPQA Steered&quot;
       },
       {
         &quot;line_start&quot;: 839,
@@ -84,21 +240,81 @@
         &quot;quote&quot;: &quot;1053 26.7% 20.0% 37.9% 13.6%&quot;
       },
       {
-        &quot;line_start&quot;: 842,
-        &quot;line_end&quot;: 843,
-        &quot;quote&quot;: &quot;steering performance is not&quot;
+        &quot;line_start&quot;: 840,
+        &quot;line_end&quot;: 840,
+        &quot;quote&quot;: &quot;0 26.7% 10.0% 37.9% 20.2%&quot;
       },
       {
-        &quot;line_start&quot;: 847,
+        &quot;line_start&quot;: 841,
+        &quot;line_end&quot;: 841,
+        &quot;quote&quot;: &quot;578 26.7% 26.7% 37.9% 33.3%&quot;
+      },
+      {
+        &quot;line_start&quot;: 848,
         &quot;line_end&quot;: 848,
-        &quot;quote&quot;: &quot;steering yields minimal&quot;
+        &quot;quote&quot;: &quot;changes or degradations in accuracy.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1963,
+        &quot;line_end&quot;: 1963,
+        &quot;quote&quot;: &quot;Non-reasoning (baseline) 416.5 1102.8 26.2 1366.8&quot;
+      },
+      {
+        &quot;line_start&quot;: 1964,
+        &quot;line_end&quot;: 1964,
+        &quot;quote&quot;: &quot;Non-reasoning (injected) 549.8 1123.1 68.5 1971.5&quot;
+      },
+      {
+        &quot;line_start&quot;: 1965,
+        &quot;line_end&quot;: 1965,
+        &quot;quote&quot;: &quot;Reasoning text 558.3 1139.5 144.2 2010.3&quot;
+      },
+      {
+        &quot;line_start&quot;: 2054,
+        &quot;line_end&quot;: 2054,
+        &quot;quote&quot;: &quot;satisfying all criteria, we selected the top 100 ranked by the primary metric.&quot;
+      },
+      {
+        &quot;line_start&quot;: 2082,
+        &quot;line_end&quot;: 2082,
+        &quot;quote&quot;: &quot;Steering experiments were conducted exclusively on Gemma-3-12B-Instruct at layer 22, using the top three features ranked&quot;
+      },
+      {
+        &quot;line_start&quot;: 2083,
+        &quot;line_end&quot;: 2083,
+        &quot;quote&quot;: &quot;by Cohen’s d on the s1K dataset. We evaluated two steering strengths, γ = 0.0 for the baseline condition and γ = 2.0 for&quot;
+      },
+      {
+        &quot;line_start&quot;: 2084,
+        &quot;line_end&quot;: 2084,
+        &quot;quote&quot;: &quot;positive amplification. The steering intervention was scaled by the maximum feature activation observed in the reasoning&quot;
+      },
+      {
+        &quot;line_start&quot;: 2762,
+        &quot;line_end&quot;: 2762,
+        &quot;quote&quot;: &quot;These benchmarks are used only as supplementary evaluations and do not form the basis of our primary conclusions.&quot;
+      },
+      {
+        &quot;line_start&quot;: 2769,
+        &quot;line_end&quot;: 2769,
+        &quot;quote&quot;: &quot;problem statements as prompts and evaluate model outputs based on exact match with the ground-truth numerical answers.&quot;
+      },
+      {
+        &quot;line_start&quot;: 2780,
+        &quot;line_end&quot;: 2780,
+        &quot;quote&quot;: &quot;In our steering experiments, we evaluate accuracy on the multiple-choice answers using one-shot chain-of-thought prompting.&quot;
+      },
+      {
+        &quot;line_start&quot;: 2782,
+        &quot;line_end&quot;: 2782,
+        &quot;quote&quot;: &quot;changes alone do not imply that a steered feature encodes a genuine reasoning mechanism.&quot;
       }
     ],
-    &quot;reason&quot;: &quot;書目題名與正文首頁一致。所讀版本為 arXiv v7（2026-05-17），首頁註明 ICML 2026 論文集，首次公開年 2026，符合年份門檻。論文主體是評估 SAE 對比選出的 reasoning feature 是否可靠：以 Cohen&#x27;s d 從 SAE 特徵中選出前 100 個候選（§4.2），再以 causal token injection 與 LLM-guided falsification 檢驗（§4.3–4.4、§5.3–5.4）。後兩者的介入目的只在檢驗讀數本身，量的是特徵激活，不是對模型行為的控制。唯一可能構成 loop 的是 §4.5／§5.5 的 steering：以 Cohen&#x27;s d 排名選出 Gemma-3-12B-Instruct 第 22 層的前三個特徵，沿其 decoder direction 加到 residual stream（γ=2），表 5 報告 AIME 與 GPQA 準確率相對 γ=0 下降或不變。此設定被作者明示為補充分析與 sanity check，且作者稱 steering 表現不是可靠指標。是否以此補充性 steering 判為合格 loop（主列）尚無明確條文，列為待裁定。&quot;,
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首次公開年為 2026，所讀版本為 arXiv v7（2026-05-17），首頁註明正式發表於 ICML 2026，PMLR 306，符合年份門檻。依個案裁定 #125 選項 B 及 G10、G11，列為候選。論文主方法為 falsification-based evaluation framework，透過 causal token injection 與 LLM-guided falsification 檢驗 SAE 特徵是否可靠表徵推理，主要結果限於特徵 activation 與解釋有效性。§4.5、§5.5 的 SAE steering 雖具有讀數選取、實際介入及任務準確率對照，但圖 1 明列為 sanity check，附錄 I 亦確認其僅為補充評估。表 5 的準確率均下降或持平，屬補充性退化診斷，未構成作者提出的主要控制方法。依 criterion-2 不立正式列，保留可重用的讀數、介入、反證框架及負結果。&quot;,
     &quot;source_url&quot;: &quot;https://arxiv.org/abs/2601.05679v7&quot;,
     &quot;source_sha256&quot;: &quot;4d607ea023cc3b8f137ea1456bc4db6dd86188d594d3b9140511ae461225d2f3&quot;,
     &quot;source_version&quot;: &quot;https://arxiv.org/abs/2601.05679v7&quot;,
-    &quot;research_purpose&quot;: &quot;評估以對比方法從 SAE 選出的 reasoning feature 是否真正對應推理，或只對應與推理共現的詞彙線索。&quot;,
+    &quot;research_purpose&quot;: &quot;評估以對比方法從 SAE 選出的 reasoning feature 是否真正表徵推理過程，檢驗 sparsity 是否偏向保留與推理共現的低維詞彙及語體線索，並以反例與補充性 steering 評估單一特徵解釋的可靠性。&quot;,
     &quot;proposals&quot;: []
   }
-}</pre><p><a href="../class-read.04.html">查有 read.04 · 群組對比方向 的正式 loop</a></p></main></html>
+}</pre><p><a href="../class-read.07.html">查有 read.07 · 稀疏字典特徵 的正式 loop</a></p><p><a href="../class-read.04.html">查有 read.04 · 群組對比方向 的正式 loop</a></p></main></html>
