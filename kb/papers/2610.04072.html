@@ -2,8 +2,379 @@
   &quot;id&quot;: &quot;2610.04072&quot;,
   &quot;title&quot;: &quot;Reinforcement Learning with Comparative Evidence for Social Intelligence&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.04072&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.04072&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;RLCE 的候選答案語義合併、雙向成對 evidence tests、獨立證據驗證、支持與反對比例差、GRPO reward 建構、on-policy 驗證條件更新，以及四項社會理解任務的訓練與 test-time training 評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;原始影片影格、逐字稿或文字對話、任務問題，以及當前 policy 的四個 rollout 所產生的候選答案。&quot;,
+        &quot;output&quot;: &quot;語義去重後的候選答案集合，以及每對不同答案各自正反方向的 observable evidence tests。IntentQA、PrefEval 每方向初始各一項，MOSEI-S 各三項，UR-FUNNY 各六項。&quot;,
+        &quot;model&quot;: &quot;Qwen3.5-9B 的可訓練 policy 與凍結初始副本。影片任務使用 vision-language 輸入，PrefEval 使用文字。&quot;,
+        &quot;timing&quot;: &quot;每次訓練取得新 rollout 後。封閉標籤直接映射，自由文字以凍結副本判定語義等價，再建立成對測試。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2 式 1、附錄 C.1、C.3、圖 11 及圖 14（L264–287、L1241–1251、L1325–1352、L1382–1390）明示建構器的輸入與輸出。§4.3 表 4（L556–582）在單次訓練中比較 pairwise 與 pointwise。IntentQA accuracy 分別為 59.61% 與 56.61%，PrefEval macro-average accuracy 分別為 77.77% 與 68.51%。&quot;,
+        &quot;missing&quot;: &quot;建構器根據已產生的候選答案及樣本建立新的驗證條件。原文未顯示其讀取受訓 policy 的中間推理軌跡或內部表徵。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;由凍結副本生成的 evidence tests 與原始樣本。驗證前移除候選答案。&quot;,
+        &quot;output&quot;: &quot;逐項 yes、no 或 unknown 的語義判斷。排除 unknown，分別計算各答案的支持與反對測試成立比例，取兩者差值作為 verification score，選擇最高分答案。平手時最多追加兩項測試。&quot;,
+        &quot;model&quot;: &quot;凍結的 Qwen3.5-9B 初始 policy 副本兼任 validator，搭配固定聚合規則。&quot;,
+        &quot;timing&quot;: &quot;每組 rollout 完成證據建構後、GRPO reward 指派前。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2 式 2–4、圖 1、圖 12（L199–209、L288–331、L1250–1251、L1334–1337、L1357–1368）。§4.3 圖 3（L529–555）將聚合測試數由 1 增至 12，訓練樣本的 verdict accuracy 在 MOSEI 由 54% 增至 69%，在 UR-FUNNY 由 56% 增至 66%。個別測試錯誤比例為 20–40% 時，兩者的聚合 verdict accuracy 分別為 87% 與 86%。&quot;,
+        &quot;missing&quot;: &quot;判斷內容是外部樣本是否支持另建的事實陳述。圖 11 指出 rationale 的文字僅供診斷，圖 12 未呈現對 solver 中間推理的評讀，因此不足以對應合格的 read.12。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;驗證勝出的答案、每個 rollout 的語義歸屬、格式合規結果及組內 reward 分布。&quot;,
+        &quot;output&quot;: &quot;驗證項權重 0.8、格式項權重 0.2 的逐 rollout reward，經組內標準化形成 advantage，據以更新 policy 全部參數。驗證棄權或自由文字組僅有一個語義答案時，驗證項為 0。reward 無變異時，該組沒有相對 policy-gradient 訊號。&quot;,
+        &quot;model&quot;: &quot;Qwen3.5-9B，使用 GRPO、AdamW 及凍結的初始模型作為 KL reference。每個 prompt 取四個 rollout，learning rate 為 1 × 10⁻⁶，KL 係數為 0.01。&quot;,
+        &quot;timing&quot;: &quot;一般訓練期間持續更新 policy，依更新後的新答案重新生成 evidence tests，建構器與 validator 的參數保持固定。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2–3.3、附錄 C.2（L332–350、L1252–1318）。§4.3 表 3（L502–528）單次訓練比較 evolving 與 static evidence tests，MOSEI binary weighted F1 分別為 71.73% 與 69.40%，PrefEval macro-average accuracy 分別為 77.77% 與 46.57%。附錄 D.1–D.2（L1423–1425、L1464–1467）確認 USC、Policy LLM-Judge 與 RLCE 共用訓練設定，替換 task reward。&quot;,
+        &quot;missing&quot;: &quot;reward、參數更新及更新後重新建構驗證條件均有實作證據。欠缺的是作為 reward 依據的合格 interpretability readout。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;MOSEI-Sentiment、UR-FUNNY、IntentQA 與 PrefEval 的訓練切分及保留測試切分。訓練 reward 不使用 ground-truth 標籤，validation 標籤用於 checkpoint 選擇。&quot;,
+        &quot;output&quot;: &quot;三次不同 seed 訓練後的 held-out 測試平均值與標準差，以及各方法的任務排名。&quot;,
+        &quot;model&quot;: &quot;共同初始化為 Qwen3.5-9B。七種訓練基線為 USC、Policy LLM-Judge、Video-Zero、VisPlay、Rubrics as Rewards、RLER 與 RLAC。Qwen3.5-27B、LLaVA-OneVision-2-8B 另作 zero-shot 參考。&quot;,
+        &quot;timing&quot;: &quot;訓練後選出 validation 分數最佳的 checkpoint，以 greedy decoding 對完整測試切分逐題生成一次答案。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.1 表 1、附錄 A 表 5、附錄 B.1–B.2 表 6–7（L355–400、L751–785、L809–838、L849–860、L905–907、L1160–1195）。IntentQA LLM-Judge accuracy 為 58.48±1.59%，最佳訓練基線 Policy LLM-Judge 為 57.33±0.50%。MOSEI binary weighted F1 為 70.93±1.13%，Policy LLM-Judge 為 67.35±1.77%。UR-FUNNY weighted F1 為 69.46±2.21%，VisPlay 為 64.96±0.66%。PrefEval macro-average accuracy 為 75.38±3.32%，Rubrics as Rewards 為 56.45±0.95%。四項依序提升 1.15、3.58、4.50、18.93 分，IntentQA 差距在一個標準差內。表 7 的 PrefEval Explicit 為 61.56±10.30%，低於 Rubrics as Rewards 的 65.33±0.71%。表 6 的 Qwen3.5-27B zero-shot 在 UR-FUNNY 與 PrefEval 分別為 70.28±0.06%、76.63±0.36%，均高於 RLCE。&quot;,
+        &quot;missing&quot;: &quot;已量測實際任務表現，但改善證據支持的是整體 comparative evidence reward 方法，未建立合格內部讀數驅動介入的連結。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;四個 benchmark 的未標註測試切分與當前 policy 的 rollout。測試真值保留至最終評估。&quot;,
+        &quot;output&quot;: &quot;test-time training 完成後的任務表現，以及相對 base model 和 TTRL 的差異。&quot;,
+        &quot;model&quot;: &quot;Qwen3.5-9B 與 GRPO。RLCE 使用 G=4，TTRL 使用 G=4 或 G=16。&quot;,
+        &quot;timing&quot;: &quot;測試期間直接對未標註測試分布進行梯度更新。IntentQA、UR-FUNNY、PrefEval 各三次 pass，MOSEI 兩次 pass，於預算用盡後評估。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.1 表 2、附錄 B.3 表 8–9（L418–461、L1196–1232）。依 IntentQA accuracy、MOSEI binary weighted F1、UR-FUNNY weighted F1、PrefEval macro-average accuracy 順序，RLCE 為 58.34%、70.65%、70.33%、73.70%，base model 為 55.25%、64.86%、63.11%、44.72%，TTRL G=4 為 56.00%、63.47%、65.81%、36.52%，TTRL G=16 為 53.84%、68.81%、60.13%、18.26%。表 9 顯示 RLCE 的 PrefEval Explicit 為 49.75%，低於 base model 的 55.28%，Choice 與 Persona 分別為 81.41%、89.95%。&quot;,
+        &quot;missing&quot;: &quot;此設定沿用相同的最終候選答案與外部樣本驗證方式。依 G12 可確認介入階段屬 training，仍缺合格內部讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;具有 reward 變異的 rollout 群組、答案正誤，以及 USC 或 Policy LLM-Judge 錯誤偏好的案例。&quot;,
+        &quot;output&quot;: &quot;正確與錯誤答案之間的 reward 變異比例，以及將正確答案排回錯誤答案之前的比例。&quot;,
+        &quot;model&quot;: &quot;Qwen3.5-9B 的 RLCE、Rubrics as Rewards 與 RLER，搭配 USC、Policy LLM-Judge 的偏好作比較。&quot;,
+        &quot;timing&quot;: &quot;訓練過程中的 reward 分析，正誤標籤用於分析效果。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.2 圖 2（L462–500）。MOSEI 的 RLCE 約有 65–85% 的 reward 變異落在正確與錯誤預測之間，RLER、Rubrics as Rewards 約為 30–36%。在 USC 選錯的案例中，UR-FUNNY 的排序修正率依 RLCE、Rubrics as Rewards、RLER 順序為 56%、48%、49%，MOSEI 為 51%、41%、37%。在 Policy LLM-Judge 選錯的案例中，UR-FUNNY 分別為 43%、44%、40%，MOSEI 為 50%、19%、24%。&quot;,
+        &quot;missing&quot;: &quot;這些結果驗證 reward 與答案正誤的關係及排序修正能力，未顯示分析統計本身另行驅動模型介入。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;一般訓練與 test-time training 均已驗證 reward 驅動的參數更新及任務效果。缺少從受訓模型或同系統模型的內部計算、實際中間推理軌跡取得合格讀數，並據以決定 reward 的環節。原文已明示驗證器使用的資料內容，不能由 solver 被要求簡短推理就推定其推理內容受到評讀。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.12&quot;,
+        &quot;relation&quot;: &quot;用途相近，未符合讀取對象限制&quot;,
+        &quot;reason&quot;: &quot;凍結的 Qwen3.5-9B 副本確實進行語義判斷，但圖 11–12 顯示其評讀的是依候選答案另建的 observable claims 與原始樣本之間的支持關係。圖 13 的 solver 推理內容未列入該驗證流程，依 G08 不認定為中間推理評讀。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.2 式 3–4 依支持與反對測試各自成立比例的差排序，選出 verification score 最高的答案，供後續 reward 指派。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/becomes objective&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.3 與附錄 C.2 將驗證結果轉成逐 rollout 的 reward，經組內標準化形成 advantage，進入 clipped GRPO objective。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/reward / preference signal&quot;,
+        &quot;relation&quot;: &quot;寫入位置相符&quot;,
+        &quot;reason&quot;: &quot;實作將驗證項與格式項按 0.8、0.2 加權，直接改變 GRPO 的 reward。各 rollout 共同參與組內標準化，符合 B19 的 reward 寫入定義。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/gradient update&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;附錄 C.1–C.2 明示以 GRPO 和 AdamW 對 Qwen3.5-9B 進行 full-parameter fine-tuning，驗證器維持凍結。test-time training 同樣採用 GRPO，依 G12 屬 training。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;mech.02&quot;,
+        &quot;relation&quot;: &quot;介入機制相符，缺合格讀數&quot;,
+        &quot;reason&quot;: &quot;主要實驗及 test-time training 都透過 reward 改變被評估 policy 的訓練目標，且後續 reward 會隨更新後的 policy 答案改變。正式收錄仍欠缺合格的 interpretability readout。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Under review as a conference paper at ICLR 2027&quot;
+      },
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;REINFORCEMENT LEARNING WITH COMPARATIVE&quot;
+      },
+      {
+        &quot;line_start&quot;: 5,
+        &quot;line_end&quot;: 5,
+        &quot;quote&quot;: &quot;EVIDENCE FOR SOCIAL INTELLIGENCE&quot;
+      },
+      {
+        &quot;line_start&quot;: 53,
+        &quot;line_end&quot;: 53,
+        &quot;quote&quot;: &quot;arXiv:2610.04072v1  [cs.AI]  2 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 260,
+        &quot;line_end&quot;: 260,
+        &quot;quote&quot;: &quot;An evidence test t checks whether the sample c contains observable&quot;
+      },
+      {
+        &quot;line_start&quot;: 266,
+        &quot;line_end&quot;: 266,
+        &quot;quote&quot;: &quot;Throughout our method, πf denotes a frozen copy of the initial policy&quot;
+      },
+      {
+        &quot;line_start&quot;: 302,
+        &quot;line_end&quot;: 302,
+        &quot;quote&quot;: &quot;Abstained tests receive no outcome and are excluded from aggregation.&quot;
+      },
+      {
+        &quot;line_start&quot;: 314,
+        &quot;line_end&quot;: 314,
+        &quot;quote&quot;: &quot;The two terms are the proportions of satisfied supporting and contradicting evidence tests, respectively;&quot;
+      },
+      {
+        &quot;line_start&quot;: 318,
+        &quot;line_end&quot;: 318,
+        &quot;quote&quot;: &quot;with the highest verification score as the verified answer:&quot;
+      },
+      {
+        &quot;line_start&quot;: 332,
+        &quot;line_end&quot;: 332,
+        &quot;quote&quot;: &quot;On-policy evolution. As the policy updates and produces new answers, RLCE regenerates evidence&quot;
+      },
+      {
+        &quot;line_start&quot;: 347,
+        &quot;line_end&quot;: 347,
+        &quot;quote&quot;: &quot;We optimize the policy with GRPO (Shao et al., 2024).&quot;
+      },
+      {
+        &quot;line_start&quot;: 358,
+        &quot;line_end&quot;: 358,
+        &quot;quote&quot;: &quot;we follow its evaluation setup and report LLM-Judge accuracy, binary&quot;
+      },
+      {
+        &quot;line_start&quot;: 359,
+        &quot;line_end&quot;: 359,
+        &quot;quote&quot;: &quot;weighted F1 (F1w2), and weighted F1, respectively.&quot;
+      },
+      {
+        &quot;line_start&quot;: 360,
+        &quot;line_end&quot;: 360,
+        &quot;quote&quot;: &quot;protocol and report LLM-Judge accuracy, macro-averaged over its three preference tasks.&quot;
+      },
+      {
+        &quot;line_start&quot;: 364,
+        &quot;line_end&quot;: 364,
+        &quot;quote&quot;: &quot;Qwen3.5-9B (base model) 55.25 – 64.86 – 63.11 – 44.72 – –&quot;
+      },
+      {
+        &quot;line_start&quot;: 372,
+        &quot;line_end&quot;: 372,
+        &quot;quote&quot;: &quot;RLCE (ours) 58.48 +3.23 70.93 +6.07 69.46 +6.35 75.38 +30.66 1.00&quot;
+      },
+      {
+        &quot;line_start&quot;: 396,
+        &quot;line_end&quot;: 396,
+        &quot;quote&quot;: &quot;+1.15-point difference is within one standard deviation (58.48 ± 1.59 vs. 57.33 ± 0.50), indicating&quot;
+      },
+      {
+        &quot;line_start&quot;: 433,
+        &quot;line_end&quot;: 433,
+        &quot;quote&quot;: &quot;TTRL (G=4) 56.00 +0.75 63.47 −1.39 65.81 +2.70 36.52 −8.20&quot;
+      },
+      {
+        &quot;line_start&quot;: 434,
+        &quot;line_end&quot;: 434,
+        &quot;quote&quot;: &quot;TTRL (G=16) 53.84 −1.41 68.81 +3.95 60.13 −2.98 18.26 −26.46&quot;
+      },
+      {
+        &quot;line_start&quot;: 435,
+        &quot;line_end&quot;: 435,
+        &quot;quote&quot;: &quot;RLCE (G=4) (ours) 58.34 +3.09 70.65 +5.79 70.33 +7.22 73.70 +28.98&quot;
+      },
+      {
+        &quot;line_start&quot;: 467,
+        &quot;line_end&quot;: 467,
+        &quot;quote&quot;: &quot;MOSEI, throughout training, roughly 65-85% of RLCE’s reward variation occurs between correct&quot;
+      },
+      {
+        &quot;line_start&quot;: 468,
+        &quot;line_end&quot;: 468,
+        &quot;quote&quot;: &quot;and incorrect predictions, compared with about 30-36% for RLER and RaR.&quot;
+      },
+      {
+        &quot;line_start&quot;: 496,
+        &quot;line_end&quot;: 496,
+        &quot;quote&quot;: &quot;overturns 43% of Policy-Judge errors, comparable to RaR (44%) and RLER (40%); on MOSEI,&quot;
+      },
+      {
+        &quot;line_start&quot;: 497,
+        &quot;line_end&quot;: 497,
+        &quot;quote&quot;: &quot;RLCE overturns 50%, compared with 19% (RaR) and 24% (RLER), respectively.&quot;
+      },
+      {
+        &quot;line_start&quot;: 512,
+        &quot;line_end&quot;: 512,
+        &quot;quote&quot;: &quot;Static evidence tests 69.40 46.57&quot;
+      },
+      {
+        &quot;line_start&quot;: 513,
+        &quot;line_end&quot;: 513,
+        &quot;quote&quot;: &quot;Evolving evidence tests 71.73 77.77&quot;
+      },
+      {
+        &quot;line_start&quot;: 541,
+        &quot;line_end&quot;: 541,
+        &quot;quote&quot;: &quot;54% to 69% on MOSEI and from 56% to 66% on UR-FUNNY as the number of composed tests&quot;
+      },
+      {
+        &quot;line_start&quot;: 542,
+        &quot;line_end&quot;: 542,
+        &quot;quote&quot;: &quot;increases from 1 to 12.&quot;
+      },
+      {
+        &quot;line_start&quot;: 566,
+        &quot;line_end&quot;: 566,
+        &quot;quote&quot;: &quot;Pointwise evidence tests 56.61 68.51&quot;
+      },
+      {
+        &quot;line_start&quot;: 567,
+        &quot;line_end&quot;: 567,
+        &quot;quote&quot;: &quot;Pairwise evidence tests 59.61 77.77&quot;
+      },
+      {
+        &quot;line_start&quot;: 812,
+        &quot;line_end&quot;: 812,
+        &quot;quote&quot;: &quot;only for checkpoint selection and are not used for training or reward construction.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1169,
+        &quot;line_end&quot;: 1169,
+        &quot;quote&quot;: &quot;Method IntentQA (↑) MOSEI (S) (↑) UR-FUNNY (↑) PrefEval† (↑)&quot;
+      },
+      {
+        &quot;line_start&quot;: 1174,
+        &quot;line_end&quot;: 1174,
+        &quot;quote&quot;: &quot;Policy LLM-Judge (Yuan et al., 2024) 57.33±0.50 67.35±1.77 60.44±2.20 46.73±5.21&quot;
+      },
+      {
+        &quot;line_start&quot;: 1176,
+        &quot;line_end&quot;: 1176,
+        &quot;quote&quot;: &quot;Visplay (He et al., 2025) 55.34±0.99 65.00±0.56 64.96±0.66 42.55±1.66&quot;
+      },
+      {
+        &quot;line_start&quot;: 1177,
+        &quot;line_end&quot;: 1177,
+        &quot;quote&quot;: &quot;Rubrics as Rewards (Gunjal et al., 2026) 55.60±0.03 65.03±0.17 64.72±1.58 56.45±0.95&quot;
+      },
+      {
+        &quot;line_start&quot;: 1180,
+        &quot;line_end&quot;: 1180,
+        &quot;quote&quot;: &quot;RLCE (ours) 58.48±1.59 70.93±1.13 69.46±2.21 75.38±3.32&quot;
+      },
+      {
+        &quot;line_start&quot;: 1199,
+        &quot;line_end&quot;: 1199,
+        &quot;quote&quot;: &quot;from the base model and treat the test split as unlabeled adaptation data, with gold annotations&quot;
+      },
+      {
+        &quot;line_start&quot;: 1200,
+        &quot;line_end&quot;: 1200,
+        &quot;quote&quot;: &quot;withheld throughout adaptation and used only for final evaluation.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1241,
+        &quot;line_end&quot;: 1241,
+        &quot;quote&quot;: &quot;We use Qwen3.5-9B for both the trainable policy πθ and the frozen verifier πf .&quot;
+      },
+      {
+        &quot;line_start&quot;: 1242,
+        &quot;line_end&quot;: 1242,
+        &quot;quote&quot;: &quot;fully fine-tuned, while πf remains fixed throughout training and is used for free-text canonicalization,&quot;
+      },
+      {
+        &quot;line_start&quot;: 1250,
+        &quot;line_end&quot;: 1250,
+        &quot;quote&quot;: &quot;for IntentQA and PrefEval, three for MOSEI-S, and six for UR-FUNNY. Candidate answers are&quot;
+      },
+      {
+        &quot;line_start&quot;: 1251,
+        &quot;line_end&quot;: 1251,
+        &quot;quote&quot;: &quot;removed from the validator input before evidence test validation.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1254,
+        &quot;line_end&quot;: 1254,
+        &quot;quote&quot;: &quot;rg = 0.8 rver g + 0.2 rfmt g ,&quot;
+      },
+      {
+        &quot;line_start&quot;: 1283,
+        &quot;line_end&quot;: 1283,
+        &quot;quote&quot;: &quot;Thus, rollout groups with no reward variation contribute no relative policy-gradient signal.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1314,
+        &quot;line_end&quot;: 1314,
+        &quot;quote&quot;: &quot;We train using VERL with G = 4 rollouts per prompt, full-parameter fine-tuning, AdamW, a learning&quot;
+      },
+      {
+        &quot;line_start&quot;: 1327,
+        &quot;line_end&quot;: 1327,
+        &quot;quote&quot;: &quot;input sample (e.g., the video clip and transcript), question, and candidate answers as input and asks the&quot;
+      },
+      {
+        &quot;line_start&quot;: 1336,
+        &quot;line_end&quot;: 1336,
+        &quot;quote&quot;: &quot;test as yes, no, or unknown according to whether it is supported by the available input.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1349,
+        &quot;line_end&quot;: 1349,
+        &quot;quote&quot;: &quot;should explain the direction, but its wording is diagnostic only.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1361,
+        &quot;line_end&quot;: 1361,
+        &quot;quote&quot;: &quot;For each statement, use only the clip and transcript, if available.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1379,
+        &quot;line_end&quot;: 1379,
+        &quot;quote&quot;: &quot;Reason briefly, then end your response with the answer and nothing&quot;
+      },
+      {
+        &quot;line_start&quot;: 1425,
+        &quot;line_end&quot;: 1425,
+        &quot;quote&quot;: &quot;Only the task reward differs. USC derives it from agreement among the policy’s sampled responses.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1466,
+        &quot;line_end&quot;: 1466,
+        &quot;quote&quot;: &quot;format reward. Only the task reward differs. Policy LLM-Judge derives it from pointwise judgments&quot;
+      },
+      {
+        &quot;line_start&quot;: 2391,
+        &quot;line_end&quot;: 2391,
+        &quot;quote&quot;: &quot;a non-trivial baseline for RLCE to compare against.&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。arXiv v1 首次公開於 2026-10-02，符合年份門檻。首頁標示 ICLR 2027 審查中，尚無正式出版證據。RLCE 在一般訓練及 test-time training 中均實際利用 comparative evidence 建構 GRPO reward，更新模型並改善四項任務的平均表現。然而，§3.2、附錄 C.1–C.3 與圖 11–14 顯示，凍結的初始 policy 副本取得的是候選答案與原始樣本，另行建構可由樣本驗證的事實陳述，再判斷各陳述是否成立。這些陳述是答案產生後另建的驗證條件，未呈現受訓 policy 形成答案的中間推理過程。驗證器亦未取得候選答案或其推理軌跡。依 G08，這種以最終答案及外部觀察證據建構 reward 的方法缺少合格的 interpretability readout。凍結副本雖符合 G05 的同系統條件，仍須符合讀取內容的限制。表 3、表 4 的設計消融未引入其他合格讀數。附錄 D 的既有方法均屬比較基線，依 G11 不另立正式列。成對證據驗證、reward 聚合、on-policy 更新及其量化對照具有可重用價值，因此列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.04072v1&quot;,
+    &quot;source_sha256&quot;: &quot;fad1bbeecc2b7d3d6b3d80c8b8818bc410622e7a0524985270ed6ed993316f21&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2610.04072v1&quot;,
+    &quot;research_purpose&quot;: &quot;研究如何在缺少人工訓練標籤與可靠 verification oracle 的情況下，利用候選答案之間的比較與原始樣本中的可觀察證據，改善模型對情感、幽默、溝通意圖及個人偏好的理解，並檢驗自產生 reward 能否修正錯誤共識及直接自評偏好。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

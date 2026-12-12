@@ -2,8 +2,384 @@
   &quot;id&quot;: &quot;2610.04328&quot;,
   &quot;title&quot;: &quot;Bidirectional Preference Synthesis: Learning Prompt-Conditioned Preferences from Boundary Failures&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.04328&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.04328&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;Bidirectional Preference Synthesis（BPS）的 boundary failure 篩選、teacher 輔助修正、achieved prompt 合成、雙向偏好對建構、cycle-consistency validation，以及跨 teacher、人工盲評與等預算對照。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;IFBench-train 的原始 prompt、可驗證的 atomic constraints，以及 Qwen3-4B-Instruct-2507 產生的完整回答。&quot;,
+        &quot;output&quot;: &quot;每筆回答的 constraint pass ratio、boundary failure 與 near miss 候選集合，以及通過條件驗證的 forward preference pairs。&quot;,
+        &quot;model&quot;: &quot;文字模態。Qwen3-4B-Instruct-2507 產生初始回答及修正回答，Gemini-3.1-pro-preview 提供離線 correction hint。&quot;,
+        &quot;timing&quot;: &quot;DPO 訓練前，逐筆檢查已生成的回答，將修正提示交給 student 重新生成，再驗證修正結果。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1，Method、圖 2、式（1）–（2）、表 7 與 Teacher Prompts and Validation Rubric（L199–207、L248–271、L337–347、L856–869、L1107–1117）。2,000 個 seed prompts 產生 6,000 筆 rollouts，其中 3,420 筆為部分成功，2,428 筆符合 r ≥ 0.5，最終接受 1,443 組 forward pairs。修正回答須通過全部原始條件且未出現退化。&quot;,
+        &quot;missing&quot;: &quot;constraint pass ratio 只反映完整回答與外部條件的符合程度。teacher 讀取原始 prompt、完成的失敗回答與未滿足條件，未使用合格的模型內部讀數或中間推理軌跡。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;原始 prompt、完成的失敗回答、修正回答，以及 teacher 產生的 outcome summary 與 eligibility judgment。&quot;,
+        &quot;output&quot;: &quot;獨立的 achieved prompt、經驗證的 reverse preference pair，以及與原始 forward pair 共用回答的 crossed anchor。&quot;,
+        &quot;model&quot;: &quot;Gemini-3.1-pro-preview 負責離線合成與驗證，Qwen3-4B-Instruct-2507 為後續 DPO 訓練對象。&quot;,
+        &quot;timing&quot;: &quot;DPO 訓練前，先判斷候選資格，再合成 achieved prompt 並驗證反向偏好。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1，Reverse Intent Anchor、式（3）–（4）、表 7 與 Reverse pair validation rubric（L272–334、L856–869、L1118–1122、L1152–1167）。316 組預篩候選中有 282 組通過驗證，接受率 89.2%。與 1,443 組 forward pairs 合併後共 1,725 組，ρ 約為 0.195。每組偏好資料採相同權重，沿用標準 DPO。&quot;,
+        &quot;missing&quot;: &quot;teacher 的 eligibility、合成與驗證均以完成回答及外部條件為依據。依 G05、G08，未形成合格的 read.12 或其他內部讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;IFBench-train 衍生的混合偏好資料，以及 Base、Forward-DPO、Shuffled-Rev、Constraint-Rev 等對照設定。&quot;,
+        &quot;output&quot;: &quot;完成 DPO 的模型與 instruction following、跨語言多輪互動、一般能力及工具使用評測結果。&quot;,
+        &quot;model&quot;: &quot;Qwen3-4B-Instruct-2507，使用凍結副本作為 DPO reference policy。附錄另測 Qwen3-4B 與 Qwen2.5-7B-Instruct。&quot;,
+        &quot;timing&quot;: &quot;離線建構資料後執行 full fine-tuning。主比較固定於 step 100，另以較早 checkpoint、不同 training seeds 與 reverse density 檢查敏感度。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1，Experiments and Analysis、表 1–2、表 5、表 8–9、表 13–16、表 20、表 22（L335–438、L508–519、L584–625、L796–801、L888–911、L995–1067、L1125–1141、L1200–1211、L1221–1240）。表 1 的 Base／Fwd-100／BPS-100 分別得到 IFBench Avg. 33.63／34.39／35.46、IFEval Avg. 87.18／87.36／90.27、Multi-IF Overall Avg. 77.75／76.38／79.19。Multi-IF 第三輪 BPS 比 Fwd-100 高 4.34 個百分點。IFBench-I Strict 則為 Fwd-100 36.05、BPS-100 35.71。表 5 的 Shuffled-Rev／Constraint-Rev／BPS 在 IFBench Avg. 為 33.16／32.61／35.46。表 9 顯示 ρ = 0.30 時 IFBench Avg. 降至 32.82。表 20 的三次 training seeds 結果中，IFEval 平均為 Forward-DPO 87.79±0.23%、BPS 88.83±0.59%。表 22 的 Fwd-60 在 IFBench Avg. 達 36.22，高於 BPS-100 的 35.46。&quot;,
+        &quot;missing&quot;: &quot;下游成效與資料建構對照均已實測，但未使用合格 interpretability readout 決定資料介入。改變資料語義的對照無法補足此缺口。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;xLAM-style 單次 function call 資料、原始要求、gold function call 與模型完成的 function call。候選須可解析、符合 schema、使用正確 function，且僅 argument values 有差異。&quot;,
+        &quot;output&quot;: &quot;經雙向驗證的 function-calling preference pairs、重新訓練的 FC-BPS 模型，以及完整呼叫與偏好切換的評測結果。&quot;,
+        &quot;model&quot;: &quot;Qwen3-4B 系列文字模型與 Gemini teacher。此設定獨立重建 function-calling 資料與 DPO 流程。&quot;,
+        &quot;timing&quot;: &quot;離線檢查完整單次呼叫並建構偏好資料，訓練後於 step 60 比較 FC-Fwd 與 FC-BPS。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1，Function-calling pipeline instantiation、表 3、表 6（L463–487、L520–528、L788–795、L804–821）。驗證資料池含 342 組 forward examples 與 231 組 reverse candidates，實際訓練採 51 組 reverse pairs，ρ = 0.15。表 3 的 Fwd-DPO／BPS 比例依序為 FC Full Acc. 0.860／0.869、Accachieved 0.759／0.824、Boundary Ach EM 0.721／0.768、Boundary Both EM 0.443／0.489。表 6 的 Base／FC-Fwd／FC-BPS 成功呼叫次數為 396／401／411，τ-bench Overall Acc. 為 49.7%／40.0%／47.9%，τ²-bench Retail Acc. 為 32.1%／43.8%／39.3%。&quot;,
+        &quot;missing&quot;: &quot;資料來源是完整單次 function call、gold function 與 argument 比對及 teacher 驗證。原文未使用中間工具執行軌跡、內部狀態或推理過程決定介入，依 G08 不符合 read.12。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;保留的 Gemini 與 Kimi-K2.6 crossed anchors、各回答的 token-normalized DPO implicit rewards，以及等預算的 Fwd-Dup 和 RPO-style 對照。&quot;,
+        &quot;output&quot;: &quot;原始與 achieved prompt 下的 pairwise ranking accuracy、reward margin、跨 teacher 穩定性與資料建構對照結果。&quot;,
+        &quot;model&quot;: &quot;Forward-DPO、BPS 及相關對照 checkpoint。Gemini 與 Kimi-K2.6 分別提供不同來源的評測資料。&quot;,
+        &quot;timing&quot;: &quot;訓練期間記錄 reward 趨勢，訓練後執行診斷及跨 teacher 評測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1，Diagnostic Analysis、圖 3、表 4、表 10–11、表 18–19（L488–505、L529–544、L579–583、L604–611、L912–945、L1179–1199）。表 4 使用 146 組 Gemini 與 151 組 Kimi anchors。Forward-DPO／BPS 的 achieved-side pairwise ranking accuracy 在 Gemini 為 6.8%／62.3%，在 Kimi 為 9.3%／61.6%。原始側分別為 99.3%／100.0% 與 99.3%／99.3%。表 10 的 Gemini 等預算對照中，Fwd-Dup 為 6.8%、RPO-style 為 32.9%、BPS 為 62.3%。表 11 使用不同的 Kimi 子集，Forward-DPO／Constraint-Rev／BPS 分別為 9.9%／37.1%／59.6%，與表 4 分開解讀。上述 accuracy 衡量偏好排序。&quot;,
+        &quot;missing&quot;: &quot;依 G04，最終輸出 log-prob 所形成的 implicit-reward margin 不構成合格讀數。原文明示這些結果用於診斷，未據以決定後續模型改動。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;200 組保留的 crossed anchors，Gemini 與 Kimi 來源各 100 組。每組提供 achieved prompt 與隨機排列的兩個完整回答。&quot;,
+        &quot;output&quot;: &quot;自然度、失敗回答符合程度、反向偏好一致率、資訊洩漏率與聯合接受率。&quot;,
+        &quot;model&quot;: &quot;Gemini 與 Kimi 產生的評測資料，每組由三位人工標註者判讀。&quot;,
+        &quot;timing&quot;: &quot;資料建構後進行盲評，獨立於 DPO 訓練。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1，Human audit of achieved prompts、表 21（L545–554、L700–706、L1077–1106、L1212–1218）。共 600 次判斷。以每組多數決計算，200 組資料的自然度為 91.0%、失敗回答符合程度為 93.5%、反向偏好一致率為 99.0%、資訊洩漏率為 0.5%、聯合接受率為 83.0%。Gemini 與 Kimi 來源的聯合接受率分別為 99.0% 與 67.0%。&quot;,
+        &quot;missing&quot;: &quot;人工判斷僅驗證已完成的偏好資料。依 G03、G08，未評讀中間推理，亦未依盲評結果回寫模型、更新訓練資料或改變交付輸出。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;兩個主要設定都有資料介入及下游模型成效，但決定介入的訊號來自完成回答、完整單次 function call、外部規則及現成 teacher。原文未使用模型內部表徵、梯度、注意力或中間推理軌跡驅動資料決策。DPO reward 診斷與人工盲評均未形成後續介入。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;pi1/threshold gate&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;式（1）依完成回答符合原始指令條件的比例辨識部分成功案例，並以 r ≥ 0.5 界定 near miss。這是可重用的門檻決策，訊號本身未符合內部讀數定義。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/select / filter data&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;依回答完整性、條件符合程度及 teacher 驗證結果，決定哪些偏好對可納入 DPO 訓練資料。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/augment data&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;保留原始 forward pair，合成 achieved prompt 並反轉同一組回答的偏好方向，追加通過驗證的 reverse pair。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/training data&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;式（3）將 forward 與 reverse 資料合併，式（4）維持標準 DPO，每筆樣本權重相同。直接改變的是訓練資料組成，與 mech.01 的作用位置一致。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;view.05&quot;,
+        &quot;relation&quot;: &quot;用途相符&quot;,
+        &quot;reason&quot;: &quot;BPS 提供離線偏好資料篩選、合成與品質驗證流程，可作為 data curation 元件。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.12&quot;,
+        &quot;relation&quot;: &quot;用途相近，未符合定義&quot;,
+        &quot;reason&quot;: &quot;Gemini-3.1-pro-preview 評讀完整失敗回答與兩個完成候選，function calling 設定亦評讀完整單次呼叫。依 G08，未評讀中間推理或工具執行軌跡，不能將 teacher 的診斷與偏好判斷編為 read.12。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Bidirectional Preference Synthesis: Learning Prompt-Conditioned Preferences&quot;
+      },
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;from Boundary Failures&quot;
+      },
+      {
+        &quot;line_start&quot;: 96,
+        &quot;line_end&quot;: 96,
+        &quot;quote&quot;: &quot;arXiv:2610.04328v1  [cs.AI]  3 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 90,
+        &quot;line_end&quot;: 90,
+        &quot;quote&quot;: &quot;BPS changes only the preference data; it introduces no&quot;
+      },
+      {
+        &quot;line_start&quot;: 91,
+        &quot;line_end&quot;: 91,
+        &quot;quote&quot;: &quot;new loss, trained reward model, or online sampling.&quot;
+      },
+      {
+        &quot;line_start&quot;: 251,
+        &quot;line_end&quot;: 251,
+        &quot;quote&quot;: &quot;r(P, τ ) = |{ck ∈ C(P ) : τ satisfies ck}| |C(P )| . (1)&quot;
+      },
+      {
+        &quot;line_start&quot;: 254,
+        &quot;line_end&quot;: 254,
+        &quot;quote&quot;: &quot;BPSfocusesonpartialsuccesses, 0 &lt; r &lt; 1,especiallynear&quot;
+      },
+      {
+        &quot;line_start&quot;: 255,
+        &quot;line_end&quot;: 255,
+        &quot;quote&quot;: &quot;misses with r ≥ 0.5. A candidate receives a reverse anchor&quot;
+      },
+      {
+        &quot;line_start&quot;: 264,
+        &quot;line_end&quot;: 264,
+        &quot;quote&quot;: &quot;τperfect ∼ πθ0 (· | Porig, τfail, h) (2)&quot;
+      },
+      {
+        &quot;line_start&quot;: 280,
+        &quot;line_end&quot;: 280,
+        &quot;quote&quot;: &quot;plishes and labels it eligible, forward-only, or reject-all.&quot;
+      },
+      {
+        &quot;line_start&quot;: 288,
+        &quot;line_end&quot;: 288,
+        &quot;quote&quot;: &quot;teacher synthesizes a standalone achieved prompt Pachieved&quot;
+      },
+      {
+        &quot;line_start&quot;: 297,
+        &quot;line_end&quot;: 297,
+        &quot;quote&quot;: &quot;validates the completed crossed anchor under Pachieved.&quot;
+      },
+      {
+        &quot;line_start&quot;: 304,
+        &quot;line_end&quot;: 304,
+        &quot;quote&quot;: &quot;Pachieved : τfail ≻ τperfect.&quot;
+      },
+      {
+        &quot;line_start&quot;: 312,
+        &quot;line_end&quot;: 312,
+        &quot;quote&quot;: &quot;DBPS = Dforward ∪ Dreverse, (3)&quot;
+      },
+      {
+        &quot;line_start&quot;: 326,
+        &quot;line_end&quot;: 326,
+        &quot;quote&quot;: &quot;Each preference pair receives the same per-sample weight.&quot;
+      },
+      {
+        &quot;line_start&quot;: 337,
+        &quot;line_end&quot;: 337,
+        &quot;quote&quot;: &quot;Model. We use Qwen3-4B-Instruct-2507&quot;
+      },
+      {
+        &quot;line_start&quot;: 339,
+        &quot;line_end&quot;: 339,
+        &quot;quote&quot;: &quot;Gemini-3.1-pro-previewisusedonlyforofflinehint&quot;
+      },
+      {
+        &quot;line_start&quot;: 340,
+        &quot;line_end&quot;: 340,
+        &quot;quote&quot;: &quot;generation, achieved-prompt synthesis, and validation.&quot;
+      },
+      {
+        &quot;line_start&quot;: 359,
+        &quot;line_end&quot;: 359,
+        &quot;quote&quot;: &quot;main comparison uses the common step-100 checkpoint,&quot;
+      },
+      {
+        &quot;line_start&quot;: 416,
+        &quot;line_end&quot;: 416,
+        &quot;quote&quot;: &quot;Metric Base Fwd-100 BPS-100 Metric Base Fwd-100 BPS-100&quot;
+      },
+      {
+        &quot;line_start&quot;: 418,
+        &quot;line_end&quot;: 418,
+        &quot;quote&quot;: &quot;IFBench-I Strict 33.67 36.05 35.71&quot;
+      },
+      {
+        &quot;line_start&quot;: 425,
+        &quot;line_end&quot;: 425,
+        &quot;quote&quot;: &quot;IFBench Avg. 33.63 34.39 35.46 Multi-IF Turn 3 Avg. 69.45 66.14 70.48&quot;
+      },
+      {
+        &quot;line_start&quot;: 426,
+        &quot;line_end&quot;: 426,
+        &quot;quote&quot;: &quot;IFEval Avg. 87.18 87.36 90.27 Multi-IF Overall Avg. 77.75 76.38 79.19&quot;
+      },
+      {
+        &quot;line_start&quot;: 472,
+        &quot;line_end&quot;: 472,
+        &quot;quote&quot;: &quot;Candidates are parseable, schema-valid calls to the gold&quot;
+      },
+      {
+        &quot;line_start&quot;: 473,
+        &quot;line_end&quot;: 473,
+        &quot;quote&quot;: &quot;function that differ only in argument values. A teacher vali-&quot;
+      },
+      {
+        &quot;line_start&quot;: 475,
+        &quot;line_end&quot;: 475,
+        &quot;quote&quot;: &quot;Porig : ygold ≻ ymodel, Pachieved : ymodel ≻ ygold.&quot;
+      },
+      {
+        &quot;line_start&quot;: 478,
+        &quot;line_end&quot;: 478,
+        &quot;quote&quot;: &quot;and use the final checkpoint (step 60) for both function-&quot;
+      },
+      {
+        &quot;line_start&quot;: 498,
+        &quot;line_end&quot;: 498,
+        &quot;quote&quot;: &quot;held-out crossed anchors, we report token-normalized DPO&quot;
+      },
+      {
+        &quot;line_start&quot;: 502,
+        &quot;line_end&quot;: 502,
+        &quot;quote&quot;: &quot;wise ranking, not generation accuracy.&quot;
+      },
+      {
+        &quot;line_start&quot;: 520,
+        &quot;line_end&quot;: 520,
+        &quot;quote&quot;: &quot;Metric Fwd-DPO BPS&quot;
+      },
+      {
+        &quot;line_start&quot;: 521,
+        &quot;line_end&quot;: 521,
+        &quot;quote&quot;: &quot;FC Full Acc. 0.860 0.869&quot;
+      },
+      {
+        &quot;line_start&quot;: 522,
+        &quot;line_end&quot;: 522,
+        &quot;quote&quot;: &quot;Accachieved 0.759 0.824&quot;
+      },
+      {
+        &quot;line_start&quot;: 523,
+        &quot;line_end&quot;: 523,
+        &quot;quote&quot;: &quot;Boundary Ach EM 0.721 0.768&quot;
+      },
+      {
+        &quot;line_start&quot;: 524,
+        &quot;line_end&quot;: 524,
+        &quot;quote&quot;: &quot;Boundary Both EM 0.443 0.489&quot;
+      },
+      {
+        &quot;line_start&quot;: 525,
+        &quot;line_end&quot;: 525,
+        &quot;quote&quot;: &quot;Table 3: Function-calling pipeline instantiation (ckpt-60).&quot;
+      },
+      {
+        &quot;line_start&quot;: 584,
+        &quot;line_end&quot;: 584,
+        &quot;quote&quot;: &quot;Shuffled-Rev, which preserves reverse-pair count and labels&quot;
+      },
+      {
+        &quot;line_start&quot;: 588,
+        &quot;line_end&quot;: 588,
+        &quot;quote&quot;: &quot;the same boundary-failure pool and reverse-pair budget as&quot;
+      },
+      {
+        &quot;line_start&quot;: 605,
+        &quot;line_end&quot;: 605,
+        &quot;quote&quot;: &quot;Gemini Forward-DPO 0.540 99.3 −0.349 6.8 BPS 0.292 100.0 0.011 62.3&quot;
+      },
+      {
+        &quot;line_start&quot;: 606,
+        &quot;line_end&quot;: 606,
+        &quot;quote&quot;: &quot;Kimi Forward-DPO 0.854 99.3 −0.374 9.3 BPS 0.663 99.3 −0.005 61.6&quot;
+      },
+      {
+        &quot;line_start&quot;: 612,
+        &quot;line_end&quot;: 612,
+        &quot;quote&quot;: &quot;Metric Base Fwd Shuf C-Rev BPS&quot;
+      },
+      {
+        &quot;line_start&quot;: 613,
+        &quot;line_end&quot;: 613,
+        &quot;quote&quot;: &quot;IFBench Avg. 33.63 34.39 33.16 32.61 35.46&quot;
+      },
+      {
+        &quot;line_start&quot;: 617,
+        &quot;line_end&quot;: 617,
+        &quot;quote&quot;: &quot;M-IF Turn 3 69.45 66.14 68.32 69.26 70.48&quot;
+      },
+      {
+        &quot;line_start&quot;: 704,
+        &quot;line_end&quot;: 704,
+        &quot;quote&quot;: &quot;audit. These steps are independent of DPO training and can&quot;
+      },
+      {
+        &quot;line_start&quot;: 795,
+        &quot;line_end&quot;: 795,
+        &quot;quote&quot;: &quot;ρ = 0.15 (51 reverse pairs).&quot;
+      },
+      {
+        &quot;line_start&quot;: 863,
+        &quot;line_end&quot;: 863,
+        &quot;quote&quot;: &quot;Valid reverse pairs 282 89.2%&quot;
+      },
+      {
+        &quot;line_start&quot;: 864,
+        &quot;line_end&quot;: 864,
+        &quot;quote&quot;: &quot;Total DPO pairs 1,725 —&quot;
+      },
+      {
+        &quot;line_start&quot;: 914,
+        &quot;line_end&quot;: 914,
+        &quot;quote&quot;: &quot;Fwd-Dup (+282 fwd) 0.517 99.3 −0.334 6.8&quot;
+      },
+      {
+        &quot;line_start&quot;: 915,
+        &quot;line_end&quot;: 915,
+        &quot;quote&quot;: &quot;RPO-style (+282 rev) 0.213 95.9 −0.057 32.9&quot;
+      },
+      {
+        &quot;line_start&quot;: 916,
+        &quot;line_end&quot;: 916,
+        &quot;quote&quot;: &quot;BPS (+282 rev) 0.293 100.0 0.011 62.3&quot;
+      },
+      {
+        &quot;line_start&quot;: 1112,
+        &quot;line_end&quot;: 1112,
+        &quot;quote&quot;: &quot;prompt, the failed response, and the list of unsatisfied con-&quot;
+      },
+      {
+        &quot;line_start&quot;: 1166,
+        &quot;line_end&quot;: 1166,
+        &quot;quote&quot;: &quot;Pairs where both responses satisfy Pachieved, or where the&quot;
+      },
+      {
+        &quot;line_start&quot;: 1167,
+        &quot;line_end&quot;: 1167,
+        &quot;quote&quot;: &quot;preference direction is ambiguous, are discarded.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1215,
+        &quot;line_end&quot;: 1215,
+        &quot;quote&quot;: &quot;All 200 91.0 93.5 99.0 0.5 83.0&quot;
+      },
+      {
+        &quot;line_start&quot;: 1216,
+        &quot;line_end&quot;: 1216,
+        &quot;quote&quot;: &quot;Table 21: Blind human audit of achieved prompts and reverse preferences. Values are per-anchor majority-vote percentages&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。arXiv:2610.04328v1 首次公開於 2026 年 10 月 3 日，符合年份條件，所附原文未確認正式出版資訊。BPS 的 instruction following 與 function calling 設定均實際建構偏好資料、執行 DPO 並量測下游效果。前者以完整回答的 constraint pass ratio、外部 teacher 對完成回答的診斷與驗證決定資料組成，後者依完整 function call 的 schema、function identity、argument values 及 teacher 判斷建立偏好對。依 G05、G08，這些訊號未構成合格的內部 interpretability readout。另依 G04，DPO implicit-reward margin 來自最終輸出機率，且本文僅將其用於事後診斷。人工盲評也未回寫模型。兩個設定均缺合格讀數，依 criterion-1 不立正式列。資料合成、篩選、偏好反轉及實驗驗證流程具重用價值，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.04328v1&quot;,
+    &quot;source_sha256&quot;: &quot;5371d04dbf554a747f29f643c66ee60a9ac2f0e5b860f42ea072d65b2e64b9bf&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2610.04328v1&quot;,
+    &quot;research_purpose&quot;: &quot;改善離線偏好學習對 prompt 條件的辨識能力，讓在原始指令下失敗、但符合另一合理意圖的回答保留其適用性，並評估多語言多輪指令遵循、function calling、工具使用、程式生成及一般能力的保留情形。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>

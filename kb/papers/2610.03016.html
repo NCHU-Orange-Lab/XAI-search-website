@@ -2,8 +2,374 @@
   &quot;id&quot;: &quot;2610.03016&quot;,
   &quot;title&quot;: &quot;From Expression to Reaction: Role-aware Visual Transfer and Stimulus-guided Reasoning for Interlocutor Emotion Recognition&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.03016&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen24&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
-}</pre></main></html>
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.03016&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;RASG 的跨模型標籤一致性篩選、listener-domain pseudo-labeling、confidence-weighted training、low-margin routing、Top-2 pair-constrained reasoning，以及 MER-Cross 分階段評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;MER-Cross 有標籤的 speaker 影片、原始情緒標籤，以及 Qwen-VL-Max、GPT-4o、Gemini 2.5 Pro、InternVL3-78B 各自的視覺情緒分類結果。&quot;,
+        &quot;output&quot;: &quot;各樣本的跨模型標籤一致率，以及通過一致率門檻且保留原始標籤的 speaker 訓練子集。&quot;,
+        &quot;model&quot;: &quot;四個外部 VLM 組成的評判委員會，篩選結果用於訓練 CLIP-LoRA visual teacher。&quot;,
+        &quot;timing&quot;: &quot;初始 visual teacher 訓練前。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.3.1 式（4）–（5）、§3.5 式（20）（L326–341、L455–456）說明標籤一致率、資料保留及 teacher 訓練。§4.4 表 3、§4.5 表 4（L571–581、L587–602）顯示整體 RVT 使 WAF 從 64.28% 提升至 73.42%，增加 9.14 個百分點。&quot;,
+        &quot;missing&quot;: &quot;依 G05，未見這四個外部 VLM 曾為本方法專門訓練或微調。決策只使用最終情緒分類與既有標籤的一致率。未提供此篩選步驟單獨的成效、門檻數值或保留樣本數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;MER-SEMI 的 124,802 部未標記影片、TalkNet 的 speaking activity 判定，以及 speaker-trained CLIP-LoRA teacher 對保留影片輸出的六類機率。&quot;,
+        &quot;output&quot;: &quot;符合非說話角色條件且最大分類機率通過門檻的 listener tracks、argmax pseudo-label 與 confidence。&quot;,
+        &quot;model&quot;: &quot;TalkNet 執行角色篩選，自訓 CLIP-LoRA visual teacher 產生 listener pseudo-label。&quot;,
+        &quot;timing&quot;: &quot;初始 teacher 訓練完成後，listener visual experts 訓練前。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.3.2 式（6）–（8）、§4.1（L342–357、L482–487）明列角色篩選、最大 softmax 機率與 pseudo-label 的關係，並明示 MER-Cross 測試標籤未用於資料選擇、pseudo-labeling 或視覺模型訓練。表 3–4 報告整體 RVT 的 WAF 增益為 9.14 個百分點。&quot;,
+        &quot;missing&quot;: &quot;TalkNet 提供外部角色判定。自訓 teacher 雖屬同系統，實際用於決策的訊號僅為最終輸出機率與類別，依 G04 不符合合格讀數。L137–138 提及 temporal 與 cross-view consistency，未提供可辨識其內部讀數來源、獨立決策公式或單獨成效的實作證據。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;經篩選的 listener 影片、teacher pseudo-label 及逐樣本最大分類機率。&quot;,
+        &quot;output&quot;: &quot;依 confidence 加權的 cross-entropy loss，以及訓練後的 CLIP-LoRA 和 OpenFace behavior classifier。&quot;,
+        &quot;model&quot;: &quot;CLIP ViT-L/14 凍結原始參數，更新 LoRA 矩陣與 emotion head。OpenFace 為固定特徵抽取器，另訓練 behavior classifier。&quot;,
+        &quot;timing&quot;: &quot;listener-domain adaptation 訓練期間，依序最佳化各分支的 objective。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.3.3 式（9）–（12）、§3.5 式（21）–（23）、§4.2.2（L358–386、L457–471、L548–553）確認兩個 listener 分支共享 confidence-weighted supervision。表 3 的 OpenFace + fine-tuned CLIP 在啟用 RVT、未啟用 SBR 時取得 73.42% WAF，未啟用 RVT 的 OpenFace + CLIP 為 64.28%。&quot;,
+        &quot;missing&quot;: &quot;連續加權確實進入 loss，但權重只取自 teacher 最終 softmax 最大值，缺少合格內部讀數。表 3–4 未分離 confidence weighting、資料篩選與其他 RVT 元件的個別效果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;listener 影片的 CLIP 視覺表示，以及 OpenFace 抽取的 action units、gaze、pose 與 temporal descriptors。&quot;,
+        &quot;output&quot;: &quot;兩個 emotion classifiers 各自的六類機率，以及經機率層級加權融合的視覺分類分布與 Top-1 類別。&quot;,
+        &quot;model&quot;: &quot;CLIP-LoRA semantic expert 與 OpenFace behavior expert。&quot;,
+        &quot;timing&quot;: &quot;推論期間，在 SBR 分流前。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.3.3 式（10）–（13）、§4.2、§4.2.2（L366–390、L508–510、L548–553）交代兩個分支及其融合位置。表 4（L576–581）中官方 CLIP-large 為 58.88% WAF，加入 OpenFace behavior expert 後為 64.28%，增加 5.40 個百分點。&quot;,
+        &quot;missing&quot;: &quot;OpenFace 特徵直接輸入任務分類器，未見獨立的概念診斷、讀數驅動介入或逐輸入融合權重決策。式（13）的融合以兩個最終分類分布為運算對象。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;融合後的 listener 六類機率、Top-2 類別及其機率差。低 margin 樣本另加入 speaker 音訊分類結果、confidence 與逐字稿。&quot;,
+        &quot;output&quot;: &quot;高 margin 樣本保留視覺 Top-1，低 margin 樣本由 DeepSeek 在視覺 Top-2 中選出最終 listener 情緒類別。&quot;,
+        &quot;model&quot;: &quot;RASG listener visual experts、官方 acoustic model 與僅於推論期使用的 DeepSeek reasoner。&quot;,
+        &quot;timing&quot;: &quot;推論時，視覺分類完成後依 margin 門檻決定是否啟用額外推理，再交付最終分類。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.4.1–3.4.3 式（14）–（19）、§4.2.2（L402–450、L554–558）確認分流條件及最終選答。表 3–4、§4.4–4.5（L571–581、L587–608）中，未加入 SBR 的 RVT 視覺模型為 73.42% WAF，完整 RASG 為 76.25%，增加 2.83 個百分點。&quot;,
+        &quot;missing&quot;: &quot;觸發分流的 margin 完全由最終視覺分類機率計算，依 G04 不屬 read.11。DeepSeek 判讀的是分類結果與外部情境，未評讀模型中間推理過程，依 G08 不屬 read.12。原文未列 routing threshold 數值、實際分流比例或受限選答與無限制選答的單獨量化對照。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;MER-Cross 的 9,395 筆有標籤 speaker 訓練樣本與 574 筆 interlocutor 測試樣本，以及 MER-SEMI 的 124,802 部未標記影片。&quot;,
+        &quot;output&quot;: &quot;六類 listener emotion recognition 的 weighted average F1-score（WAF）、官方基線比較、分階段增益與競賽排名。&quot;,
+        &quot;model&quot;: &quot;完整 RASG、OpenFace + CLIP、OpenFace + fine-tuned CLIP，以及官方單模態與多模態基線。&quot;,
+        &quot;timing&quot;: &quot;模型訓練完成後，依官方 MER-Cross 評測程序比較。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.1–4.5、表 1–4（L473–487、L514–547、L559–608）。表 1 中 RASG 為 76.25% WAF，CLIP-large 為 58.88%，Top1 Fusion 為 57.44%，Top2 Fusion 為 55.24%。RASG 較 CLIP-large 增加 17.37 個百分點，較 Top1 Fusion 增加 18.81 個百分點。表 3 中完整 RASG 較 OpenFace + CLIP 增加 11.97 個百分點。表 2 中 WislabGDUT 以 76.25% 排名第二，第一名 HLT-HITSZ 為 78.31%，第三名 CASIA 為 74.07%。&quot;,
+        &quot;missing&quot;: &quot;主結果已驗證整體方法及模組增益，但未提供合格內部讀數驅動相同介入的設定。表 3–4 為逐步加入元件的設計比較，未驗證替換讀數後的因果效果。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;RVT 與 SBR 均有明確決策、介入位置及任務結果，但決策訊號來自外部模型的任務預測或分類器的最終輸出統計。缺少由同系統內部表徵、歸因、合格 probe 或其他合格 interpretability readout 實際驅動上述介入的證據。正文概述另提 temporal 與 cross-view consistency，方法公式及實作細節未交代其獨立計算與決策作用。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;pi1/threshold gate&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.3.1–3.3.2 式（4）–（8）分別使用跨模型一致率與 teacher confidence 門檻篩選資料。§3.4.1 式（14）–（16）使用最終視覺分類機率差觸發額外推理。三者均具有明確門檻控制，但訊號來源不符合正式讀數要求。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/select / filter data&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;RVT 依標籤一致性保留完整 speaker 樣本，再依角色及信心條件保留 listener 樣本，符合整筆資料篩選的操作定義。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/training data&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;§3.3.1–3.3.2 直接改變 visual teacher 與 listener visual experts 所用的訓練資料組成，對應 mech.01 的寫入位置。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/augment data&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;自訓 CLIP-LoRA visual teacher 對未標記的 listener tracks 產生 pseudo-label，形成新增的 listener 訓練監督。產生標籤的依據僅為最終分類分布，未見合格讀數驅動 teacher steering。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/becomes objective&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.5 式（21）–（22）將 teacher confidence 直接納入兩個 listener 分支的 cross-entropy objective，決定各樣本的連續權重。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/loss term&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;依 B19，通過資料篩選後的逐樣本連續 confidence weighting 屬 loss term，與整筆樣本的納入或排除分開記錄。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/scale / mask / reweight&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.3.3、§3.5 以 teacher confidence 降低較不確定 pseudo-label 在 CLIP 與 OpenFace 分支訓練中的影響。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/select candidate&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.4.3 式（18）–（19）保留高 margin 樣本的視覺 Top-1，低 margin 樣本由 DeepSeek 在視覺 Top-2 中選擇最終類別，對應 mech.06 的 output selection。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.11&quot;,
+        &quot;relation&quot;: &quot;用途相近，讀數定義不符&quot;,
+        &quot;reason&quot;: &quot;RVT 的 confidence 與 SBR 的 uncertainty 均用於判斷預測可靠性，但分別取自最終 softmax 最大值及融合分類分布的 Top-2 margin。依 G04，兩者均缺少內部訊號。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.12&quot;,
+        &quot;relation&quot;: &quot;用途相近，讀數定義不符&quot;,
+        &quot;reason&quot;: &quot;四個 VLM 對外部 speaker 影片進行情緒分類，DeepSeek 根據既有分類結果及外部情境選答。兩者均未評讀被控模型的中間推理過程或內部狀態，依 G08 不構成 read.12。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.13&quot;,
+        &quot;relation&quot;: &quot;特徵語義相近，決策用途不符&quot;,
+        &quot;reason&quot;: &quot;OpenFace 提供具有明確語義的 action units、gaze、pose 等特徵，但 §3.3.3 式（12）–（13）將其直接送入任務分類器，再融合最終分類機率。原文未呈現以這些概念值另行決定介入的程序。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;From Expression to Reaction: Role-aware Visual Transfer and&quot;
+      },
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;Stimulus-guided Reasoning for Interlocutor Emotion Recognition&quot;
+      },
+      {
+        &quot;line_start&quot;: 69,
+        &quot;line_end&quot;: 69,
+        &quot;quote&quot;: &quot;Proceedings of the 34th ACM International Conference on Multimedia (MM&quot;
+      },
+      {
+        &quot;line_start&quot;: 70,
+        &quot;line_end&quot;: 70,
+        &quot;quote&quot;: &quot;’26), November 10–14, 2026. ACM, New York, NY, USA, 8 pages.&quot;
+      },
+      {
+        &quot;line_start&quot;: 110,
+        &quot;line_end&quot;: 110,
+        &quot;quote&quot;: &quot;arXiv:2610.03016v1  [cs.MM]  2 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 137,
+        &quot;line_end&quot;: 137,
+        &quot;quote&quot;: &quot;pseudo-labels under confidence, temporal, and cross-view consis-&quot;
+      },
+      {
+        &quot;line_start&quot;: 327,
+        &quot;line_end&quot;: 327,
+        &quot;quote&quot;: &quot;neous committee of 𝑀 vision-language models: Qwen-VL-Max [1],&quot;
+      },
+      {
+        &quot;line_start&quot;: 328,
+        &quot;line_end&quot;: 328,
+        &quot;quote&quot;: &quot;GPT-4o [37], Gemini 2.5 Pro [9], and InternVL3-78B [47].&quot;
+      },
+      {
+        &quot;line_start&quot;: 332,
+        &quot;line_end&quot;: 332,
+        &quot;quote&quot;: &quot;The committee tests whether the original&quot;
+      },
+      {
+        &quot;line_start&quot;: 333,
+        &quot;line_end&quot;: 333,
+        &quot;quote&quot;: &quot;dataset label is recoverable from visual evidence alone without&quot;
+      },
+      {
+        &quot;line_start&quot;: 336,
+        &quot;line_end&quot;: 336,
+        &quot;quote&quot;: &quot;cross-model consensus threshold&quot;
+      },
+      {
+        &quot;line_start&quot;: 343,
+        &quot;line_end&quot;: 343,
+        &quot;quote&quot;: &quot;ing activity for each visible person in the 124,802 unlabeled videos.&quot;
+      },
+      {
+        &quot;line_start&quot;: 345,
+        &quot;line_end&quot;: 345,
+        &quot;quote&quot;: &quot;speaker utterance are retained as strict listener samples.&quot;
+      },
+      {
+        &quot;line_start&quot;: 349,
+        &quot;line_end&quot;: 349,
+        &quot;quote&quot;: &quot;p𝑇 𝑗 = softmax&quot;
+      },
+      {
+        &quot;line_start&quot;: 352,
+        &quot;line_end&quot;: 352,
+        &quot;quote&quot;: &quot;𝑐 𝑗 = max 𝑘∈C 𝑝𝑇 𝑗,𝑘&quot;
+      },
+      {
+        &quot;line_start&quot;: 353,
+        &quot;line_end&quot;: 353,
+        &quot;quote&quot;: &quot;We retain confident listener predictions:&quot;
+      },
+      {
+        &quot;line_start&quot;: 360,
+        &quot;line_end&quot;: 360,
+        &quot;quote&quot;: &quot;teacher, we freeze original CLIP parameters and insert trainable&quot;
+      },
+      {
+        &quot;line_start&quot;: 376,
+        &quot;line_end&quot;: 376,
+        &quot;quote&quot;: &quot;Confidence-weighted adaptation downweights uncertain&quot;
+      },
+      {
+        &quot;line_start&quot;: 383,
+        &quot;line_end&quot;: 383,
+        &quot;quote&quot;: &quot;OpenFace action units, gaze, pose, and tem-&quot;
+      },
+      {
+        &quot;line_start&quot;: 387,
+        &quot;line_end&quot;: 387,
+        &quot;quote&quot;: &quot;combined at the probability level:&quot;
+      },
+      {
+        &quot;line_start&quot;: 405,
+        &quot;line_end&quot;: 405,
+        &quot;quote&quot;: &quot;Δ𝑣 =𝑝 𝑣 (1)−𝑝 𝑣 (2). (14)&quot;
+      },
+      {
+        &quot;line_start&quot;: 413,
+        &quot;line_end&quot;: 413,
+        &quot;quote&quot;: &quot;and activate the DeepSeek [7] reasoner only when&quot;
+      },
+      {
+        &quot;line_start&quot;: 414,
+        &quot;line_end&quot;: 414,
+        &quot;quote&quot;: &quot;Δ𝑣 &lt;𝜏𝑚, (16)&quot;
+      },
+      {
+        &quot;line_start&quot;: 422,
+        &quot;line_end&quot;: 422,
+        &quot;quote&quot;: &quot;margin, Top-2 candidates, speaker-audio prediction and confidence,&quot;
+      },
+      {
+        &quot;line_start&quot;: 446,
+        &quot;line_end&quot;: 446,
+        &quot;quote&quot;: &quot;ples routed as ambiguous. Unrouted samples retain the visual Top-1&quot;
+      },
+      {
+        &quot;line_start&quot;: 447,
+        &quot;line_end&quot;: 447,
+        &quot;quote&quot;: &quot;class; routed samples are restricted to the two visually supported&quot;
+      },
+      {
+        &quot;line_start&quot;: 457,
+        &quot;line_end&quot;: 457,
+        &quot;quote&quot;: &quot;The listener-domain CLIP branch then uses confidence-weighted&quot;
+      },
+      {
+        &quot;line_start&quot;: 463,
+        &quot;line_end&quot;: 463,
+        &quot;quote&quot;: &quot;behavior classifier uses the same listener supervision:&quot;
+      },
+      {
+        &quot;line_start&quot;: 471,
+        &quot;line_end&quot;: 471,
+        &quot;quote&quot;: &quot;sequentially as in Fig. 2(a).&quot;
+      },
+      {
+        &quot;line_start&quot;: 475,
+        &quot;line_end&quot;: 475,
+        &quot;quote&quot;: &quot;nition track provides 9,395 labeled speaker samples for training&quot;
+      },
+      {
+        &quot;line_start&quot;: 476,
+        &quot;line_end&quot;: 476,
+        &quot;quote&quot;: &quot;and 574 interlocutor samples for testing.&quot;
+      },
+      {
+        &quot;line_start&quot;: 524,
+        &quot;line_end&quot;: 524,
+        &quot;quote&quot;: &quot;CLIP-large [39] V 58.88&quot;
+      },
+      {
+        &quot;line_start&quot;: 525,
+        &quot;line_end&quot;: 525,
+        &quot;quote&quot;: &quot;Top1 Fusion [27] A+T+V 57.44&quot;
+      },
+      {
+        &quot;line_start&quot;: 526,
+        &quot;line_end&quot;: 526,
+        &quot;quote&quot;: &quot;Top2 Fusion [27] A+T+V 55.24&quot;
+      },
+      {
+        &quot;line_start&quot;: 527,
+        &quot;line_end&quot;: 527,
+        &quot;quote&quot;: &quot;RASG (Ours) A+T+V 76.25&quot;
+      },
+      {
+        &quot;line_start&quot;: 532,
+        &quot;line_end&quot;: 532,
+        &quot;quote&quot;: &quot;WislabGDUT (Ours) 76.25 2&quot;
+      },
+      {
+        &quot;line_start&quot;: 534,
+        &quot;line_end&quot;: 534,
+        &quot;quote&quot;: &quot;We use weighted average F1-score (WAF)&quot;
+      },
+      {
+        &quot;line_start&quot;: 550,
+        &quot;line_end&quot;: 550,
+        &quot;quote&quot;: &quot;encoder and is adapted with LoRA [17]; OpenFace [2] remains a&quot;
+      },
+      {
+        &quot;line_start&quot;: 551,
+        &quot;line_end&quot;: 551,
+        &quot;quote&quot;: &quot;fixed facial-behavior extractor&quot;
+      },
+      {
+        &quot;line_start&quot;: 554,
+        &quot;line_end&quot;: 554,
+        &quot;quote&quot;: &quot;The reasoner receives the full six-class visual distribution, Top-2&quot;
+      },
+      {
+        &quot;line_start&quot;: 556,
+        &quot;line_end&quot;: 556,
+        &quot;quote&quot;: &quot;DeepSeek [7] is invoked only below the routing threshold and&quot;
+      },
+      {
+        &quot;line_start&quot;: 573,
+        &quot;line_end&quot;: 573,
+        &quot;quote&quot;: &quot;OpenFace + CLIP ✓ ✓ ✗ ✗ 64.28&quot;
+      },
+      {
+        &quot;line_start&quot;: 574,
+        &quot;line_end&quot;: 574,
+        &quot;quote&quot;: &quot;OpenFace + fine-tuned CLIP ✓ ✓ ✓ ✗ 73.42&quot;
+      },
+      {
+        &quot;line_start&quot;: 575,
+        &quot;line_end&quot;: 575,
+        &quot;quote&quot;: &quot;Full RASG ✓ ✓ ✓ ✓ 76.25&quot;
+      },
+      {
+        &quot;line_start&quot;: 579,
+        &quot;line_end&quot;: 579,
+        &quot;quote&quot;: &quot;+ OpenFace behavior expert 64.28 +5.40 +5.40&quot;
+      },
+      {
+        &quot;line_start&quot;: 580,
+        &quot;line_end&quot;: 580,
+        &quot;quote&quot;: &quot;+ Role-aware Visual Transfer 73.42 +9.14 +14.54&quot;
+      },
+      {
+        &quot;line_start&quot;: 581,
+        &quot;line_end&quot;: 581,
+        &quot;quote&quot;: &quot;+ SBR 76.25 +2.83 +17.37&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。arXiv:2610.03016v1 首次公開於 2026-10-02，首頁亦載明收錄於 2026 年第 34 屆 ACM International Conference on Multimedia 論文集，符合年份門檻。RVT 的 speaker 資料篩選依據四個外部 VLM 的最終分類結果與原始標籤的一致率，listener 資料篩選依據 TalkNet 的角色判定及自訓 visual teacher 的最終 softmax 最大機率，訓練加權亦使用該最大機率。SBR 依兩個視覺分類器融合後的最終機率差決定是否啟用 DeepSeek，再從 Top-2 類別選出最終答案。依 G04、G05、G08，這些訊號均不構成合格的 interpretability readout。OpenFace 特徵直接供任務分類器使用，未另作診斷或介入決策。表 3、表 4 已量測 RVT 與 SBR 帶來的任務改善，但各設定均缺合格讀數，故依 criterion-1 列為候選。資料篩選、confidence-weighted training、條件式分流、受限候選選擇及其量化對照均可重用。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.03016&quot;,
+    &quot;source_sha256&quot;: &quot;8a8df532d462b4e8359d2ed1d99fd805529ca64811dc58c9c16bb3ac16995a5c&quot;,
+    &quot;source_version&quot;: &quot;sha256:8a8df532d462b4e8359d2ed1d99fd805529ca64811dc58c9c16bb3ac16995a5c&quot;,
+    &quot;research_purpose&quot;: &quot;改善缺少 listener 人工情緒標籤時的 interlocutor emotion recognition。研究如何從有標籤的 speaker 資料移轉視覺監督，利用未標記的 listener 影片建立訓練資料，並在視覺判斷模糊時以 speaker 音訊及逐字稿提供情境，降低將 speaker 情緒誤判為 listener 情緒的風險。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.11.html">查有 read.11 · 由內部訊號估計不確定性 的正式 loop</a></p><p><a href="../class-read.12.html">查有 read.12 · 評讀模型推理或內部輸出 的正式 loop</a></p><p><a href="../class-read.13.html">查有 read.13 · 模型架構內建的概念或原型 的正式 loop</a></p></main></html>

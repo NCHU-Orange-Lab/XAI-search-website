@@ -2,8 +2,282 @@
   &quot;id&quot;: &quot;2610.03057&quot;,
   &quot;title&quot;: &quot;When Does Synthetic Relational Data Teach Models to Use Relations? Tracing Predictive Structure from Pretraining Data to Model Behavior&quot;,
   &quot;source&quot;: &quot;https://arxiv.org/abs/2610.03057&quot;,
-  &quot;status&quot;: &quot;舊候選待重核&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
   &quot;legacy_status&quot;: &quot;screen20&quot;,
   &quot;history&quot;: [],
-  &quot;source_note&quot;: &quot;&quot;
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2610.03057&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;Relational Transformer 的跨表計算因果定位、逐頭 ablation、FK 結構擾動、內部統計與 linear probe 診斷，以及配對的 RelBench 下游介入評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;RelDiff、GRDM、PluRel、RDB-PFN 各抽取 40 個合成資料庫。針對符合條件的目標欄位，分別提供同列特徵、同列加 FK-linked parent 屬性、同列加 child 的 mean、standard deviation 與 count。&quot;,
+        &quot;output&quot;: &quot;以 held-out R² 相對於 row-only 基準的差值估計 ∆parent 與 ∆child。各次 R² 先限制在 [−1, 1]，再計算差值及跨目標欄位中位數。&quot;,
+        &quot;model&quot;: &quot;獨立 LightGBM 預測器，分析合成關聯式資料，未使用 RT 表徵。&quot;,
+        &quot;timing&quot;: &quot;合成資料集的離線分析。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1、表 1、附錄 B.1 與 G（L204–211、L222–248、L717–734、L908–912）。RelDiff 的 row-only R² 為 0.022，∆parent 中位數為 +0.072，95% bootstrap confidence interval 為 [+0.018, +0.091]。GRDM、PluRel、RDB-PFN 的 ∆parent 分別為 −0.057、+0.009、+0.001。四組 ∆child 分別為 −0.001、−0.105、−0.000、−0.005。附錄 A.2 指出 GRDM 有 semantic-type preprocessing 的混淆因素。&quot;,
+        &quot;missing&quot;: &quot;指標來自獨立預測實驗，缺 RT 內部讀數及據此改變訓練資料的決策。§4 將選擇性改變跨表依賴後重訓列為後續驗證構想。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;相同 rel-stack 輸入、masked cells 與 batches，搭配原始 FK、FK shuffle、FK removal 或 nbr ablation。另測試五種 FK corruption 比例及 random-init 對照。&quot;,
+        &quot;output&quot;: &quot;相對於原始推論的 masked-cell reconstruction loss 絕對變化與相對增幅，以及隨 corruption 比例改變的敏感度。&quot;,
+        &quot;model&quot;: &quot;四個 RT checkpoints 與相同架構的 random-init RT。各預訓練模型有 12 個 transformer blocks、hidden dimension 256、約 19.2M 個參數，各使用 1,000 個合成資料庫。&quot;,
+        &quot;timing&quot;: &quot;預訓練完成後的固定 checkpoint 推論診斷。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2.1、§3.2、表 2–3、圖 1、附錄 E 與 G（L106–113、L254–261、L274–299、L333–363、L857–874、L913–920、L930–932）。表 2 使用 24 個固定 batches、384 個 masked cells、context length 1,024。RelDiff 原始 loss 為 0.241，nbr ablation、FK shuffle、FK removal 的 ∆L 分別為 +0.127、+0.202、+0.197。完整 FK shuffle 相對增幅為 83.6%，random-init 為 4.9%。另以 27 個 batches 跨三個資料庫評測，表 3 的 RelDiff 平均原始 loss 為 0.339，平均 ∆Lshuffle 為 +0.069。附錄 E 分別報告 rel-stack +0.165、rel-ratebeer +0.067、rel-arxiv −0.112。兩套 batches 的絕對 loss 不直接比較。&quot;,
+        &quot;missing&quot;: &quot;各種擾動及比例由實驗設計指定，未依模型量得的敏感度決定後續寫入。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;固定 rel-stack batches 上的 nbr child aggregation 與 feat parent access，包含原始、只停用 nbr、只限制 feat、同時停用兩條路徑四個條件。&quot;,
+        &quot;output&quot;: &quot;各條件的 masked-cell reconstruction loss，以及 nbr 經 parent representation 再由 feat 影響目標 cell 的串接關係。&quot;,
+        &quot;model&quot;: &quot;RT 的 nbr 輸出與 feat attention mask，主要報告 RelDiff checkpoint。&quot;,
+        &quot;timing&quot;: &quot;推論期機制定位，使用 12 個固定 batches、192 個 masked cells、context length 1,024。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.3.1–3.3.2、圖 2、附錄 G（L378–417、L921–924）。RelDiff 原始 loss 為 0.258，停用 child aggregation 後為 0.386，∆L 為 +0.128。停用 parent access 後為 0.453，∆L 為 +0.195。聯合停用同樣為 0.453，作者報告與單獨停用 parent access 的結果相同至小數點後六位。限制 parent access 後，nbr activation magnitude 大致不變。&quot;,
+        &quot;missing&quot;: &quot;已定位串接路徑，但未將量得的路徑效應用於選擇介入條件或調節強度。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;八個 nbr attention heads，逐一停用單一 head，保留其他模型元件及相同的完整模型對照 batches。&quot;,
+        &quot;output&quot;: &quot;各 head 的 masked-cell reconstruction loss 增量及其占全部正向 knockout effect 的比例。&quot;,
+        &quot;model&quot;: &quot;四個 RT checkpoints 的 nbr attention heads。&quot;,
+        &quot;timing&quot;: &quot;推論期逐頭功能診斷。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.3.3、圖 3、附錄 G（L418–421、L454–464、L925–929）。RelDiff 的 head 0 被停用後，loss 約增加 0.032，占正向 head-attributable loss 增量約 39.5%，八個 heads 均勻貢獻的參考值為 12.5%。比例分母排除負向 knockout changes。各 checkpoint 的 weight-change Gini coefficients 為 0.016–0.020，未呈現同樣的集中現象。&quot;,
+        &quot;missing&quot;: &quot;下游介入使用整個 nbr 輸出，未依逐頭因果貢獻選取 head 0 或其他子集，也未驗證這類選擇策略的任務效果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;四個 RT checkpoints 在九個 RelBench 任務的 in-context 輸入，context lengths 為 100、200、512、1,024、30,000。下游介入在相同樣本比較原始推論、FK shuffle 與 nbr ablation。&quot;,
+        &quot;output&quot;: &quot;六個分類任務的平均 AUROC、個別任務介入前後的 AUROC，以及相對原始推論的 ∆AUROC。&quot;,
+        &quot;model&quot;: &quot;RelDiff、GRDM、PluRel、RDB-PFN 合成資料各自預訓練的 RT，直接作用於 FK 關聯索引或 nbr 輸出。&quot;,
+        &quot;timing&quot;: &quot;下游推論期，固定模型參數，配對比較預先指定的介入條件。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.4、圖 4、表 4、附錄 F 與 G（L471–492、L512–539、L545–569、L875–903、L933–936）。表 4 的 rel-stack user-engagement 在 30k context 使用 2,048 筆樣本，含 60 筆正例。按原始、FK shuffle、nbr ablation 順序，RelDiff 的 AUROC 為 0.865、0.579、0.624，GRDM 為 0.520、0.622、0.537，PluRel 為 0.652、0.650、0.636，RDB-PFN 為 0.642、0.643、0.634。context 1,024 時，RelDiff 為 0.847、0.718、0.728。§3.4.3 的 rel-ratebeer user-churn 在 context 1,024 時，FK shuffle 使 RelDiff 從 0.612 提升至 0.673，GRDM 從 0.627 提升至 0.691。附錄 F.1 將原先樣本不足的 RelDiff 30k user-engagement AUROC 由 0.929 修正為 0.865。&quot;,
+        &quot;missing&quot;: &quot;固定介入已有量化的下游改善及退化結果。未建立依先前內部讀數決定哪些 checkpoint、任務或輸入應保留或停用關聯計算的 controller。不同任務出現相反效果，無法據此認定為讀數驅動的雙向控制。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;四個 checkpoints 的參數、相同真實資料輸入下的 residual-stream activations，以及架構允許的 FK neighborhood 內的 nbr attention probabilities。&quot;,
+        &quot;output&quot;: &quot;各元件相對四個 checkpoints 平均權重的 RMS deviation、跨 checkpoint 的 linear CKA、normalized attention entropy 與 Top-1 mass。&quot;,
+        &quot;model&quot;: &quot;RT 的 encoders、attention streams、FFN 與 residual stream。&quot;,
+        &quot;timing&quot;: &quot;預訓練後的離線參數比較與推論表徵診斷。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 附錄 C、表 8–10（L756–759、L767–801、L807–836）。表 8 的 RMS deviation 以 10³ 倍列示，RelDiff 的 nbr 為 3.622，feat 為 3.315。表 9 的 GRDM／RelDiff 早層與晚層 CKA 分別為 0.944、0.824，GRDM／RDB-PFN 為 0.808、0.406。表 10 的 RelDiff normalized entropy 與 Top-1 mass 為 0.843、0.396，GRDM 為 0.858、0.394。兩者的 attention 集中程度相近，FK corruption 下的功能依賴程度卻有明顯差異。&quot;,
+        &quot;missing&quot;: &quot;這些內部統計未直接決定介入。作者亦指出 attention 集中程度無法單獨證明關聯計算具有功能重要性。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;凍結的 RT 表徵及 semantic type、table identity、parent-table identity、row degree 標籤。&quot;,
+        &quot;output&quot;: &quot;各目標的 linear probe 判讀表現及相對 random-init RT 的增益。&quot;,
+        &quot;model&quot;: &quot;預訓練及 random-init RT 上的 linear probes。&quot;,
+        &quot;timing&quot;: &quot;預訓練後的表徵評測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 附錄 D（L837–840、L846–856）。各目標在 random-init RT 上已接近或達到表現上限，相對增益均小於 0.014，其中兩個預訓練 checkpoints 的增益為負。作者將此結果列為負結果，並排除於主要機制證據之外。&quot;,
+        &quot;missing&quot;: &quot;probe 缺乏區分各 checkpoint 關聯計算能力的效力，亦未將 probe 輸出用於改變任務模型或交付預測。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;已驗證內部元件的功能重要性與固定介入造成的下游表現變化。尚缺由合格讀數實際決定介入的連結，以及同一讀數驅動策略相對於固定介入或原始推論的效果。作者提出選擇性改變合成資料跨表依賴並重新訓練的後續實驗，本文未實施。&quot;,
+    &quot;missing&quot;: [
+      &quot;pi&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.08&quot;,
+        &quot;relation&quot;: &quot;診斷元件相符&quot;,
+        &quot;reason&quot;: &quot;§3.3 以單一路徑、聯合路徑及個別 nbr head 的 ablation 所造成的 masked-cell reconstruction loss 變化，定位跨表計算的功能貢獻。未將量得的元件貢獻轉為後續介入選擇規則。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;診斷元件相符&quot;,
+        &quot;reason&quot;: &quot;附錄 C 量測參數 RMS deviation、residual-stream activation 的 linear CKA、nbr attention 的 normalized entropy 與 Top-1 mass。作者明示這些統計僅補充描述 checkpoint 差異。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.05&quot;,
+        &quot;relation&quot;: &quot;診斷元件相符&quot;,
+        &quot;reason&quot;: &quot;附錄 D 在凍結的 RT 表徵上訓練 linear probes，判讀 semantic type、table identity、parent-table identity 與 row degree。結果接近 random-init 的表現上限，未用於介入。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/ablate&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.2–3.4 將 nbr 輸出歸零，另有逐一停用八個 nbr attention heads 的實驗，均為預設診斷條件。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/attention&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;§3.3 的 No parent access 條件改寫 feat attention mask，將可存取範圍限制於同一列的 cells。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/scale / mask / reweight&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.3 與附錄 G 以預設 attention mask 限制 parent access，並比較單獨及聯合停用跨表路徑的效果。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/input / context&quot;,
+        &quot;relation&quot;: &quot;作用位置相符&quot;,
+        &quot;reason&quot;: &quot;FK shuffle 與 FK removal 改變輸入資料庫的關聯索引，保留原始 cell values。擾動位置由實驗條件指定，未依模型讀數選取。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 39,
+        &quot;line_end&quot;: 39,
+        &quot;quote&quot;: &quot;arXiv:2610.03057v1  [cs.LG]  2 Oct 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 42,
+        &quot;line_end&quot;: 42,
+        &quot;quote&quot;: &quot;When Does Synthetic Relational Data Teach Models to Use Relations? Tracing Predictive Structure from Pretraining&quot;
+      },
+      {
+        &quot;line_start&quot;: 43,
+        &quot;line_end&quot;: 43,
+        &quot;quote&quot;: &quot;Data to Model Behavior&quot;
+      },
+      {
+        &quot;line_start&quot;: 110,
+        &quot;line_end&quot;: 110,
+        &quot;quote&quot;: &quot;19.2M parameters. They also share the same masked-value reconstruction objective, initialization, and training budget.&quot;
+      },
+      {
+        &quot;line_start&quot;: 175,
+        &quot;line_end&quot;: 175,
+        &quot;quote&quot;: &quot;corpora and does not involve RT, preventing the quantity being explained from also defining the explanatory variable.&quot;
+      },
+      {
+        &quot;line_start&quot;: 208,
+        &quot;line_end&quot;: 208,
+        &quot;quote&quot;: &quot;RelDiff 48 30/22 0.022 +0.072 [+0.018, +0.091] −0.001&quot;
+      },
+      {
+        &quot;line_start&quot;: 226,
+        &quot;line_end&quot;: 226,
+        &quot;quote&quot;: &quot;For each eligible target column y, we construct three prediction problems using the same LightGBM&quot;
+      },
+      {
+        &quot;line_start&quot;: 257,
+        &quot;line_end&quot;: 257,
+        &quot;quote&quot;: &quot;RelDiff 0.241 +0.127 +0.202 +0.197 +83.6%&quot;
+      },
+      {
+        &quot;line_start&quot;: 261,
+        &quot;line_end&quot;: 261,
+        &quot;quote&quot;: &quot;Random init 0.556 −0.025 +0.027 +0.057 +4.9%&quot;
+      },
+      {
+        &quot;line_start&quot;: 279,
+        &quot;line_end&quot;: 279,
+        &quot;quote&quot;: &quot;1,024. Every checkpoint is evaluated on exactly the same examples and masks under four conditions:&quot;
+      },
+      {
+        &quot;line_start&quot;: 284,
+        &quot;line_end&quot;: 284,
+        &quot;quote&quot;: &quot;Neighbor ablation: the input database is unchanged, but the output of RT’s nbr stream is set to zero.&quot;
+      },
+      {
+        &quot;line_start&quot;: 399,
+        &quot;line_end&quot;: 399,
+        &quot;quote&quot;: &quot;No parent access: the feat attention mask is restricted to same-row cells;&quot;
+      },
+      {
+        &quot;line_start&quot;: 406,
+        &quot;line_end&quot;: 406,
+        &quot;quote&quot;: &quot;0.386 (∆L = +0.128), while removing parent access raises it to 0.453 (+0.195). Crucially, disabling both routes also&quot;
+      },
+      {
+        &quot;line_start&quot;: 407,
+        &quot;line_end&quot;: 407,
+        &quot;quote&quot;: &quot;yields 0.453, identical to parent-access ablation alone to six decimal places.&quot;
+      },
+      {
+        &quot;line_start&quot;: 420,
+        &quot;line_end&quot;: 420,
+        &quot;quote&quot;: &quot;whether this dependence is spread uniformly across its attention heads. We therefore ablate the eight nbr heads&quot;
+      },
+      {
+        &quot;line_start&quot;: 459,
+        &quot;line_end&quot;: 459,
+        &quot;quote&quot;: &quot;the positive head-attributable degradation in RelDiff, head 0 accounts for approximately 39.5% of the total, compared&quot;
+      },
+      {
+        &quot;line_start&quot;: 515,
+        &quot;line_end&quot;: 515,
+        &quot;quote&quot;: &quot;Table 4 Downstream intervention on rel-stack user-engagement. Entries are AUROC on identical examples under&quot;
+      },
+      {
+        &quot;line_start&quot;: 518,
+        &quot;line_end&quot;: 518,
+        &quot;quote&quot;: &quot;Context Model Original FK shuffled Nbr ablated ∆FK ∆nbr&quot;
+      },
+      {
+        &quot;line_start&quot;: 519,
+        &quot;line_end&quot;: 519,
+        &quot;quote&quot;: &quot;30k RelDiff 0.865 0.579 0.624 −0.286 −0.241&quot;
+      },
+      {
+        &quot;line_start&quot;: 520,
+        &quot;line_end&quot;: 520,
+        &quot;quote&quot;: &quot;30k GRDM 0.520 0.622 0.537 +0.102 +0.018&quot;
+      },
+      {
+        &quot;line_start&quot;: 523,
+        &quot;line_end&quot;: 523,
+        &quot;quote&quot;: &quot;1,024 RelDiff 0.847 0.718 0.728 −0.129 −0.119&quot;
+      },
+      {
+        &quot;line_start&quot;: 529,
+        &quot;line_end&quot;: 529,
+        &quot;quote&quot;: &quot;computation identified above. We therefore rerun the downstream examples under the same two mechanistically&quot;
+      },
+      {
+        &quot;line_start&quot;: 532,
+        &quot;line_end&quot;: 532,
+        &quot;quote&quot;: &quot;nbr ablated: the input database is unchanged, but RT’s internal child-aggregation output is zeroed.&quot;
+      },
+      {
+        &quot;line_start&quot;: 559,
+        &quot;line_end&quot;: 559,
+        &quot;quote&quot;: &quot;RelDiff from 0.612 to 0.673 (+0.061 AUROC) and GRDM from 0.627 to 0.691 (+0.064), while PluRel and RDB-PFN&quot;
+      },
+      {
+        &quot;line_start&quot;: 562,
+        &quot;line_end&quot;: 562,
+        &quot;quote&quot;: &quot;GRDM from 0.520 to 0.622. These sign reversals are useful controls because they show that the intervention is not&quot;
+      },
+      {
+        &quot;line_start&quot;: 606,
+        &quot;line_end&quot;: 606,
+        &quot;quote&quot;: &quot;controlled observational attribution rather than a randomized intervention on the training distribution.&quot;
+      },
+      {
+        &quot;line_start&quot;: 829,
+        &quot;line_end&quot;: 829,
+        &quot;quote&quot;: &quot;RelDiff 0.843 0.396&quot;
+      },
+      {
+        &quot;line_start&quot;: 830,
+        &quot;line_end&quot;: 830,
+        &quot;quote&quot;: &quot;GRDM 0.858 0.394&quot;
+      },
+      {
+        &quot;line_start&quot;: 847,
+        &quot;line_end&quot;: 847,
+        &quot;quote&quot;: &quot;ceiling in a randomly initialized RT, and improvements relative to the random-init baseline are below 0.014; for two&quot;
+      },
+      {
+        &quot;line_start&quot;: 854,
+        &quot;line_end&quot;: 854,
+        &quot;quote&quot;: &quot;We therefore exclude these probes from the main mechanistic evidence.&quot;
+      },
+      {
+        &quot;line_start&quot;: 936,
+        &quot;line_end&quot;: 936,
+        &quot;quote&quot;: &quot;downstream intervention, the original, FK-shuffled, and nbr-ablated conditions are evaluated on identical examples.&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文一致。首頁標示 arXiv:2610.03057v1，首次公開日為 2026-10-02，符合年份門檻。所附原文未確認正式出版資訊。§3.1 的 relational predictive necessity 由獨立 LightGBM 實驗估計，未使用 RT 內部讀數。§3.2–3.3 透過預先指定的 FK 擾動、跨表路徑及逐頭 ablation 診斷模型依賴性。§3.4 將相同的 FK shuffle 與整個 nbr ablation 套用至各 checkpoint，並未依先前量得的依賴程度、個別 head 貢獻或其他內部統計決定介入對象、時機或強度。部分任務的 AUROC 確實改善，但作者將效果方向相反的結果作為檢驗 relational prior 的對照，未建立依讀數選擇保留或移除該 prior 的控制流程。依 G10、G11 與 B01，屬具有可重用診斷及介入評測元件的研究，缺少讀數驅動的控制決策，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2610.03057v1&quot;,
+    &quot;source_sha256&quot;: &quot;7caf26bd78cd58f923830c53f9088bc642eadb4b6897ad0e26856dd6a217fe57&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2610.03057v1&quot;,
+    &quot;research_purpose&quot;: &quot;分析合成關聯式資料的跨表預測資訊如何與 Relational Transformer 學得的關聯依賴相連，定位支撐跨表預測的內部計算，並以推論期介入檢驗這些計算對 RelBench 下游任務的貢獻及可能造成的負面影響。&quot;,
+    &quot;proposals&quot;: []
+  }
 }</pre></main></html>
