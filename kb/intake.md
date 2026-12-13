@@ -50,3 +50,8 @@
 12. **[G12｜`V1`/`U09` 檢核與特殊欄位編碼規範]**
     - **`U09` 精確適用範圍**：「作者稱為 ablation 視為設計消融」**僅限同讀數之設計變體比較**；若在同預算、同算子下將讀數替換為 **`random / uniform` 或其他替代讀數／非讀數指標**，即使標題稱 ablation，仍記 **`V1 = causal validation`**（主指標支持或效率提升且準確率持平算通過；多數核心指標反轉則記 `V1 = none`）。
     - **特殊欄位統一映射**：檢索型稀疏注意力／動態精度載入記 `M2 = attention`（`mech.05`）；KV 旋轉截斷記 `M2 = KV cache, U2 = scale / mask / reweight`；線性注意力 recurrent state 量化記 `M2 = KV cache, U2 = KV quantize`；外掛記憶庫覆寫／新增記 `M2 = add-on module, M3 = add-on memory, U2 = clamp / overwrite`（串流跨樣本記 `L1`＋跨樣本狀態依賴註記）；MoD 跳層記 `U2 = delete / prune`；擴散 remask 記 `U2 = re-prompt`；中間層插入 bridge tokens 記 `M2 = forward activation, U2 = other`；連續像素擾動記 `M2 = input / context, U2 = other`；線上梯度 TTA 記 `U1 = training`；純權重讀數記 `R2 = dataset-level`；水印與對抗防禦記 `G1 = safety`；樹剪枝縮模提升可讀性記 `G1 = efficiency`。
+
+## 2026-12-14 使用者裁定
+
+1. **Backward Lens（[2402.12865](https://arxiv.org/abs/2402.12865)）維持收錄。** 採用 2026-12-12 歷史補審 b004 的判定（`x2402.12865`，§7 forward pass shifting，`read.10`、`mech.04`），舊列 `p149` 的 criterion-1 排除不再採用。第 08 章 κ 仍依 loop ID 配對，`p149` 列為未配對。依據見 [b004 判定](../results/backfill/b004/decisions.jsonl) 與 [κ 附表](../../handoff/checks/r25_agree/unpaired_review_1214.json)。
+2. **CVPRF（CVPR Findings）沿用 CVPR 的 CORE 等級**，與其他 Findings 相同，在標籤註明 Findings。AAAI Student Abstract、EMNLP Industry Track、EMNLP System Demonstrations 等其他非主軌道尚未裁定，維持無等級。
