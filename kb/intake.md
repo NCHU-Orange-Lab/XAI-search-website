@@ -54,4 +54,5 @@
 ## 2026-12-14 使用者裁定
 
 1. **Backward Lens（[2402.12865](https://arxiv.org/abs/2402.12865)）維持收錄。** 採用 2026-12-12 歷史補審 b004 的判定（`x2402.12865`，§7 forward pass shifting，`read.10`、`mech.04`），舊列 `p149` 的 criterion-1 排除不再採用。第 08 章 κ 仍依 loop ID 配對，`p149` 列為未配對。依據見 [b004 判定](../results/backfill/b004/decisions.jsonl) 與 [κ 附表](../../handoff/checks/r25_agree/unpaired_review_1214.json)。
-2. **CVPRF（CVPR Findings）沿用 CVPR 的 CORE 等級**，與其他 Findings 相同，在標籤註明 Findings。AAAI Student Abstract、EMNLP Industry Track、EMNLP System Demonstrations 等其他非主軌道尚未裁定，維持無等級。
+2. **CVPRF（CVPR Findings）沿用 CVPR 的 CORE 等級**，與其他 Findings 相同，在標籤註明 Findings。非主軌道的處理見第 3 項。
+3. **非主軌道沿用主會議的 CORE 等級，並在標籤註明軌道名稱**（與 Findings 相同做法）。適用於 Student Abstract、Industry Track、System Demonstrations／Demo、NIER Track、Creative AI Track；workshop 不在此列，仍不給等級。實施於 `xai/v6/build_venue_rank.py` 的 `TRACKS`，結果記在 `venue_rank.json` 的 `track` 欄位。
