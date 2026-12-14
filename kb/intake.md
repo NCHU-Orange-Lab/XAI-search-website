@@ -56,3 +56,10 @@
 1. **Backward Lens（[2402.12865](https://arxiv.org/abs/2402.12865)）維持收錄。** 採用 2026-12-12 歷史補審 b004 的判定（`x2402.12865`，§7 forward pass shifting，`read.10`、`mech.04`），舊列 `p149` 的 criterion-1 排除不再採用。第 08 章 κ 仍依 loop ID 配對，`p149` 列為未配對。依據見 [b004 判定](../results/backfill/b004/decisions.jsonl) 與 [κ 附表](../../handoff/checks/r25_agree/unpaired_review_1214.json)。
 2. **CVPRF（CVPR Findings）沿用 CVPR 的 CORE 等級**，與其他 Findings 相同，在標籤註明 Findings。非主軌道的處理見第 3 項。
 3. **非主軌道沿用主會議的 CORE 等級，並在標籤註明軌道名稱**（與 Findings 相同做法）。適用於 Student Abstract、Industry Track、System Demonstrations／Demo、NIER Track、Creative AI Track；workshop 不在此列，仍不給等級。實施於 `xai/v6/build_venue_rank.py` 的 `TRACKS`，結果記在 `venue_rank.json` 的 `track` 欄位。
+
+## 2026-12-15 裁定
+
+使用者授權審查者自行決定以下兩項，原則為「規定不要太死」：不新增一律收錄或一律排除的硬性條文，依原文是否提供足夠證據逐案判斷。
+
+1. **MoE 路由的容量上限（個案 [2611.30298](https://arxiv.org/abs/2611.30298)）。** 容量上限是否另立 `read.10` 列，依原文證據逐案決定：原文說明超出上限的 token 如何處理，且有單獨結果或消融時，依 G06 收錄 (iii) 另立一列；原文未說明處理方式、推論時是否啟用，也沒有單獨結果時，不另立列，在既有列的 `detail` 與 `notes` 記錄。2611.30298 屬後者，維持一列。
+2. **在凍結模型的 SAE 特徵上新訓練的分類器，以自身學得的 gate 篩選輸入特徵（個案 [2611.31354](https://arxiv.org/abs/2611.31354)）。** 該分類器本身是主結果中交付任務預測的被評估模型時，依 G02 第二點（`R09`）正式收錄，不因其建構在凍結特徵上而改依 G07 排除；僅評估解釋品質或 probe 準確率、不交付任務預測者，仍依 G02 第一點列 `candidate`。2611.31354 維持正式收錄。

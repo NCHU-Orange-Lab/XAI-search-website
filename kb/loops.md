@@ -2,7 +2,7 @@
 
 - codebook 版本：v6.0-draft5
 - 來源與 SHA-256：
-  - intake：`kb/rules/intake.md` 703ac0c86b7135ef35731ae164ac48306f84c7d1314d9e06b05146440377943a
+  - intake：`kb/rules/intake.md` dfc326cb0c23e7c5fba867158902189682b76c82587b5e6f82b5b516d3df54d3
   - design：`handoff/design_v6_2026-11-23.md` 06fe86afc2103bcf2ed478f277bcea884c684f1b91b5e4708b81c7da5a3dbc3f
   - CODE_V6：`handoff/checks/r23_code/CODE_V6.md` a0e357defbaffdf15c4938628646af82e3f4deaf63bc2c94572f23ebb3731c71
   - codebook：`xai/v6/codebook.py` a5718ab6052eadd679a562a3a3b26a29e6a37ecf56fbba9f5c5ca1236ec41515
@@ -64,6 +64,19 @@
 12. **[G12｜`V1`/`U09` 檢核與特殊欄位編碼規範]**
     - **`U09` 精確適用範圍**：「作者稱為 ablation 視為設計消融」**僅限同讀數之設計變體比較**；若在同預算、同算子下將讀數替換為 **`random / uniform` 或其他替代讀數／非讀數指標**，即使標題稱 ablation，仍記 **`V1 = causal validation`**（主指標支持或效率提升且準確率持平算通過；多數核心指標反轉則記 `V1 = none`）。
     - **特殊欄位統一映射**：檢索型稀疏注意力／動態精度載入記 `M2 = attention`（`mech.05`）；KV 旋轉截斷記 `M2 = KV cache, U2 = scale / mask / reweight`；線性注意力 recurrent state 量化記 `M2 = KV cache, U2 = KV quantize`；外掛記憶庫覆寫／新增記 `M2 = add-on module, M3 = add-on memory, U2 = clamp / overwrite`（串流跨樣本記 `L1`＋跨樣本狀態依賴註記）；MoD 跳層記 `U2 = delete / prune`；擴散 remask 記 `U2 = re-prompt`；中間層插入 bridge tokens 記 `M2 = forward activation, U2 = other`；連續像素擾動記 `M2 = input / context, U2 = other`；線上梯度 TTA 記 `U1 = training`；純權重讀數記 `R2 = dataset-level`；水印與對抗防禦記 `G1 = safety`；樹剪枝縮模提升可讀性記 `G1 = efficiency`。
+
+## 2026-12-14 使用者裁定
+
+1. **Backward Lens（[2402.12865](https://arxiv.org/abs/2402.12865)）維持收錄。** 採用 2026-12-12 歷史補審 b004 的判定（`x2402.12865`，§7 forward pass shifting，`read.10`、`mech.04`），舊列 `p149` 的 criterion-1 排除不再採用。第 08 章 κ 仍依 loop ID 配對，`p149` 列為未配對。依據見 [b004 判定](../results/backfill/b004/decisions.jsonl) 與 [κ 附表](../../handoff/checks/r25_agree/unpaired_review_1214.json)。
+2. **CVPRF（CVPR Findings）沿用 CVPR 的 CORE 等級**，與其他 Findings 相同，在標籤註明 Findings。非主軌道的處理見第 3 項。
+3. **非主軌道沿用主會議的 CORE 等級，並在標籤註明軌道名稱**（與 Findings 相同做法）。適用於 Student Abstract、Industry Track、System Demonstrations／Demo、NIER Track、Creative AI Track；workshop 不在此列，仍不給等級。實施於 `xai/v6/build_venue_rank.py` 的 `TRACKS`，結果記在 `venue_rank.json` 的 `track` 欄位。
+
+## 2026-12-15 裁定
+
+使用者授權審查者自行決定以下兩項，原則為「規定不要太死」：不新增一律收錄或一律排除的硬性條文，依原文是否提供足夠證據逐案判斷。
+
+1. **MoE 路由的容量上限（個案 [2611.30298](https://arxiv.org/abs/2611.30298)）。** 容量上限是否另立 `read.10` 列，依原文證據逐案決定：原文說明超出上限的 token 如何處理，且有單獨結果或消融時，依 G06 收錄 (iii) 另立一列；原文未說明處理方式、推論時是否啟用，也沒有單獨結果時，不另立列，在既有列的 `detail` 與 `notes` 記錄。2611.30298 屬後者，維持一列。
+2. **在凍結模型的 SAE 特徵上新訓練的分類器，以自身學得的 gate 篩選輸入特徵（個案 [2611.31354](https://arxiv.org/abs/2611.31354)）。** 該分類器本身是主結果中交付任務預測的被評估模型時，依 G02 第二點（`R09`）正式收錄，不因其建構在凍結特徵上而改依 G07 排除；僅評估解釋品質或 probe 準確率、不交付任務預測者，仍依 G02 第一點列 `candidate`。2611.31354 維持正式收錄。
 
 
 ---
