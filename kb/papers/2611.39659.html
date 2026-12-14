@@ -1,0 +1,152 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Generalizable Probes for Detecting Factual Correctness in LLMs</title><style>body{max-width:76ch;margin:2rem auto;padding:0 1rem;font:17px/1.7 system-ui}a{color:#185f89}pre{white-space:pre-wrap;overflow-wrap:anywhere}</style><main><h1>Generalizable Probes for Detecting Factual Correctness in LLMs</h1><a href="../index.html">知識庫</a> · <a href="https://arxiv.org/abs/2611.39659">論文原文</a> · <a href="2611.39659.json">JSON</a><pre>{
+  &quot;id&quot;: &quot;2611.39659&quot;,
+  &quot;title&quot;: &quot;Generalizable Probes for Detecting Factual Correctness in LLMs&quot;,
+  &quot;source&quot;: &quot;https://arxiv.org/abs/2611.39659&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
+  &quot;legacy_status&quot;: &quot;weekly&quot;,
+  &quot;history&quot;: [],
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2611.39659&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;以 True／False 評估 token 與正誤標籤構成的四類平衡標註所訓練的正確性 probe（MLP 與 LogReg、DoM、LDA 線性基線）、只用驗證集選層的流程、TriviaQA 到 HaluEval 與 PopQA 的 zero-shot 轉移評測，以及 SVD 投影維度分析。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;序列 [問題；模型自己生成的答案；評估 token True 或 False] 在評估 token 位置、第 10 層以後各層的 residual-stream activations；標籤 z 表示評估 token 是否與答案的實際正誤一致，正誤由與參考答案的 fuzzy string matching 判定。&quot;,
+        &quot;output&quot;: &quot;同意與否的二元機率。MLP probe（d→256→64→32→1，LeakyReLU）逐層獨立訓練；線性基線為 L2 logistic regression、Difference-of-Means、LDA（含 Ledoit–Wolf 與驗證集調整的 shrinkage）。&quot;,
+        &quot;model&quot;: &quot;文字模態。凍結的 Gemma-2-2b-it、Llama-3.2-3B-Instruct、Qwen2.5-3B-Instruct；probe 外接於單層 residual stream。&quot;,
+        &quot;timing&quot;: &quot;答案生成完成後，另行前向取 activations；probe 先在 TriviaQA 訓練切分擬合。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1–3.3、§4.1、表 2（L117–142、L151–158、L171–186、L206–213）。TriviaQA 測試 AUROC：Gemma-2-2b-it 的 MLP 為 0.7591、LDA 為 0.7113；Llama-3.2-3b 為 0.6867 與 0.6104；Qwen-2.5-3b 為 0.7316 與 0.6318，皆 p ≤ 0.001。&quot;,
+        &quot;missing&quot;: &quot;未用 probe 分數作任何決定或介入；模型答案不變。原文 §6 自述尚未確認 MLP 是否隱含執行 XOR 類運算而仍受 confounder 影響。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;只在 TriviaQA 訓練的 probe；HaluEval（僅給問題、不給知識段落）與 PopQA 的模型生成答案及其 activations。&quot;,
+        &quot;output&quot;: &quot;不重訓的 zero-shot 測試 AUROC，以及四類 T/F probe 與在 EOS 位置直接預測正誤的二元 MLP probe 的對照。&quot;,
+        &quot;model&quot;: &quot;同上三個模型；層別以 TriviaQA 驗證 AUROC 選定後沿用於所有測試集。&quot;,
+        &quot;timing&quot;: &quot;離線評測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.2–4.4、表 3–4（L232–259、L264–298、L309–315）。表 3：MLP 在 HaluEval／PopQA 的 AUROC 為 Gemma 0.7447／0.6525、Llama 0.7095／0.6778、Qwen 0.6779／0.5731；Qwen 的 PopQA 上三個線性 probe 均高於 MLP（DoM 0.6716）。表 4：四類 probe 在六個分布外設定中五個高於二元 EOS probe（例：Gemma HaluEval 0.7447 對 0.6536），Qwen PopQA 為 0.5731 對 0.5853；分布內 TriviaQA 上 Gemma、Llama 的二元 EOS probe 較高（0.7689 對 0.7591、0.7519 對 0.6867）。T/F probe 轉用於 EOS activations 時，Llama 接近隨機、Qwen 全部不顯著。&quot;,
+        &quot;missing&quot;: &quot;四類與二元設定同時差在標籤與 token 位置，原文 §4.3、§6 說明尚未在固定 token 下分離純標籤效果。PopQA 中模型要求澄清的回覆被 fuzzy matching 記為錯誤。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Gemma-2-2b-it 的 T/F activations（d=2304）投影到各層 TriviaQA 訓練矩陣的前 k 個右奇異向量，k 由 576 到 2。&quot;,
+        &quot;output&quot;: &quot;各 k 重訓 MLP probe 的 AUROC 與相對全空間的保留比例 (AUROC_k − 0.5)/(AUROC_full − 0.5)。&quot;,
+        &quot;model&quot;: &quot;Gemma-2-2b-it。&quot;,
+        &quot;timing&quot;: &quot;離線分析。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5、表 5、圖 2（L302–305、L316–348）。k=128 時 TriviaQA 0.7331（90%）、HaluEval 0.7408（98%）、PopQA 0.6179（77%）；k=16 時 PopQA 不顯著。&quot;,
+        &quot;missing&quot;: &quot;僅 Gemma-2-2b-it 一個模型；未以移除或保留這些方向來介入模型本身。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;只有讀數與其偵測表現的評估。缺依讀數作決定的 controller、作用於模型或輸出的 intervention，以及介入後任務指標的改善證據。&quot;,
+    &quot;missing&quot;: [
+      &quot;pi&quot;,
+      &quot;U&quot;,
+      &quot;E&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;read.06&quot;,
+        &quot;relation&quot;: &quot;讀數元件相符&quot;,
+        &quot;reason&quot;: &quot;§3.3 的主要 probe 是三個隱藏層的 MLP，以四類標註導出的二元同意標籤監督，輸入為單層 residual-stream activations。只驗證偵測表現，未驅動任何介入。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.05&quot;,
+        &quot;relation&quot;: &quot;讀數元件相符&quot;,
+        &quot;reason&quot;: &quot;§3.3 的 L2 logistic regression、Difference-of-Means 與 LDA 是以同一批標籤擬合的線性 probe，作為對照基線，同樣只評估 AUROC。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.11&quot;,
+        &quot;relation&quot;: &quot;用途相近&quot;,
+        &quot;reason&quot;: &quot;probe 由中間層狀態估計單次生成答案是否正確，用途接近由內部訊號估計信心；原文以監督式 probe 實作，且未把分數用於拒答或其他處置。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Generalizable Probes for Detecting Factual Correctness in&quot;
+      },
+      {
+        &quot;line_start&quot;: 50,
+        &quot;line_end&quot;: 50,
+        &quot;quote&quot;: &quot;arXiv:2611.39659v1  [cs.CL]  29 Nov 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 111,
+        &quot;line_end&quot;: 111,
+        &quot;quote&quot;: &quot;We train probes on residual-stream activations to detect whether an LLM&quot;
+      },
+      {
+        &quot;line_start&quot;: 128,
+        &quot;line_end&quot;: 128,
+        &quot;quote&quot;: &quot;This yields four input sequence classes (Table 1): CT and WF carry z = 1 (agreement), while&quot;
+      },
+      {
+        &quot;line_start&quot;: 147,
+        &quot;line_end&quot;: 148,
+        &quot;quote&quot;: &quot;All probes are&quot;
+      },
+      {
+        &quot;line_start&quot;: 148,
+        &quot;line_end&quot;: 148,
+        &quot;quote&quot;: &quot;trained solely on TriviaQA, while HaluEval and PopQA serve as unseen zero-shot test sets.&quot;
+      },
+      {
+        &quot;line_start&quot;: 171,
+        &quot;line_end&quot;: 171,
+        &quot;quote&quot;: &quot;Our non-linear probe is a three-hidden-layer MLP&quot;
+      },
+      {
+        &quot;line_start&quot;: 180,
+        &quot;line_end&quot;: 181,
+        &quot;quote&quot;: &quot;For each model and probe, we select&quot;
+      },
+      {
+        &quot;line_start&quot;: 182,
+        &quot;line_end&quot;: 182,
+        &quot;quote&quot;: &quot;Each test AUROC is paired with a one-sided 1,000-shuffle permutation test&quot;
+      },
+      {
+        &quot;line_start&quot;: 235,
+        &quot;line_end&quot;: 235,
+        &quot;quote&quot;: &quot;Non-linear (MLP) 14 0.8135 0.7447 0.6525&quot;
+      },
+      {
+        &quot;line_start&quot;: 237,
+        &quot;line_end&quot;: 237,
+        &quot;quote&quot;: &quot;Linear (LDA) 14 0.7672 0.7032 0.5576&quot;
+      },
+      {
+        &quot;line_start&quot;: 272,
+        &quot;line_end&quot;: 273,
+        &quot;quote&quot;: &quot;HaluEval (OOD) 0.7447 0.6536&quot;
+      },
+      {
+        &quot;line_start&quot;: 296,
+        &quot;line_end&quot;: 296,
+        &quot;quote&quot;: &quot;four-class probes outperform binary EOS probes in five of six settings&quot;
+      },
+      {
+        &quot;line_start&quot;: 326,
+        &quot;line_end&quot;: 326,
+        &quot;quote&quot;: &quot;128 14 0.7943 0.7331 (90%) 0.7408 (98%) 0.6179 (77%)&quot;
+      },
+      {
+        &quot;line_start&quot;: 351,
+        &quot;line_end&quot;: 351,
+        &quot;quote&quot;: &quot;that activations in LLMs can be used to detect correctness&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2611.39659v1，日期為 2026-11-29，符合年份門檻；所附來源只能確認預印本版本。全文（§3–§5）在凍結的 Gemma-2-2b-it、Llama-3.2-3B-Instruct、Qwen2.5-3B-Instruct 的 residual-stream activations 上訓練 MLP 與線性 probe，判斷模型自己生成的答案是否正確，並只報告 probe 的 AUROC、Acc、F1 與 permutation test。原文沒有任何設定依 probe 輸出改變模型的參數、訓練、輸入或該次輸出，底層模型的交付答案未改變。依 G02 第一點（T15），讀數器本身的建構與 probe 準確率評估不立正式列。四類平衡標註、跨資料集 zero-shot 評測與 SVD 子空間分析可重用，因此列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2611.39659v1&quot;,
+    &quot;source_sha256&quot;: &quot;ce116db5ece86123e438c2e10411535e1a3cd98beaf1be48226b9ebe6602f67f&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2611.39659v1&quot;,
+    &quot;research_purpose&quot;: &quot;檢驗 LLM 內部是否存在可跨資料集轉移的答案正確性訊號，並比較四類平衡標註與傳統二元 EOS probe、非線性與線性 probe 在分布內與分布外的幻覺偵測表現。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.06.html">查有 read.06 · 非線性探測 的正式 loop</a></p><p><a href="../class-read.05.html">查有 read.05 · 用標籤判讀模型表徵 的正式 loop</a></p><p><a href="../class-read.11.html">查有 read.11 · 由內部訊號估計不確定性 的正式 loop</a></p></main></html>

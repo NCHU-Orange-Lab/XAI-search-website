@@ -1,0 +1,155 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Do Internal Representations Reveal Hallucinations? Predictive, Geometric, and Intervention Evidence Across LLMs</title><style>body{max-width:76ch;margin:2rem auto;padding:0 1rem;font:17px/1.7 system-ui}a{color:#185f89}pre{white-space:pre-wrap;overflow-wrap:anywhere}</style><main><h1>Do Internal Representations Reveal Hallucinations? Predictive, Geometric, and Intervention Evidence Across LLMs</h1><a href="../index.html">知識庫</a> · <a href="https://arxiv.org/abs/2612.11983">論文原文</a> · <a href="2612.11983.json">JSON</a><pre>{
+  &quot;id&quot;: &quot;2612.11983&quot;,
+  &quot;title&quot;: &quot;Do Internal Representations Reveal Hallucinations? Predictive, Geometric, and Intervention Evidence Across LLMs&quot;,
+  &quot;source&quot;: &quot;https://arxiv.org/abs/2612.11983&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
+  &quot;legacy_status&quot;: &quot;weekly&quot;,
+  &quot;history&quot;: [],
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2612.11983&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;final-layer 隱藏態 mean/std pooling 加 MLP 的 hallucination probe、class-mean direction 投影偵測分數、top-k 激活神經元 zero-ablation 掃描與 matched random-neuron 基線，以及 pseudo-label 對 TruthfulQA native label、leave-one-out 跨資料集的評測設計。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;LLaMA-2-7B（d=4096）與 Qwen2.5-7B（d=3584）greedy 生成答案時的 final-layer 生成 token 隱藏態，取 mean 與 std 串接；標籤為生成答案與參考答案的 all-MiniLM-L6-v2 cosine similarity 低於 0.4 的 pseudo-label。&quot;,
+        &quot;output&quot;: &quot;每個生成答案的 hallucinated／factual 二元偵測分數。&quot;,
+        &quot;model&quot;: &quot;文字模態。LLaMA-2-7B（主要）與 Qwen2.5-7B（次要）；另訓練三層 MLP probe。&quot;,
+        &quot;timing&quot;: &quot;生成完成後離線評分；probe 以 80/20 分層切分訓練，5 個 seed。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.3、§4.1、§5.1–5.9、表 3–9（L226–280、L306–313、L334–344、L353–500）。表 3 的 held-out 結果：LLaMA-2-7B Acc. 0.769±.008、F1 0.741±.013、AUROC 0.846±.008、TruthfulQA native-label AUROC 0.773；Qwen2.5-7B 為 0.755±.013、0.751±.014、0.822±.012、0.640。表 9 的 leave-one-out AUROC 為 0.587–0.652。&quot;,
+        &quot;missing&quot;: &quot;偵測分數沒有接到任何控制決策或介入（例如拒答、檢索或重生成），也沒有 hallucination 率或任務表現的改善量測。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;LLaMA-2-7B 對 SQuAD、TriviaQA、BoolQ 取樣答案中配成的 371 組 factual／hallucinated 配對，每個答案的 mean-pooled final-layer 嵌入。&quot;,
+        &quot;output&quot;: &quot;正規化的 class-mean 差方向，以及各樣本在該方向上的投影分數。&quot;,
+        &quot;model&quot;: &quot;文字模態。LLaMA-2-7B final-layer 嵌入。&quot;,
+        &quot;timing&quot;: &quot;離線以訓練切分估計方向，於 held-out 切分評估。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.5、§4.2、§5.11、§6.1（L288–304、L314–321、L509–514、L579–587）。held-out AUROC 0.624 ± 0.032，permutation p &lt; 0.001；作者稱其為 partial negative result，§5.11 記 supervised logistic probe 為 0.648。&quot;,
+        &quot;missing&quot;: &quot;方向只作偵測分數，未沿該方向加減向量或做其他寫入，沒有介入後的輸出結果。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;200 個 SQuAD-v2 prompt（100 answerable、100 unanswerable）在最後一個 prompt token 的各層神經元激活幅度，每層取 top-15。&quot;,
+        &quot;output&quot;: &quot;逐神經元的 zero-ablation 影響量，即消融前後 last-token logit 向量的 L2 差，以及層別平均與 unanswerable 對 answerable 的差異排名。&quot;,
+        &quot;model&quot;: &quot;文字模態。LLaMA-2-7B 各層 MLP 輸出通道。&quot;,
+        &quot;timing&quot;: &quot;推論時以 forward hook 做單通道消融，離線彙整。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2、§4.3、§5.12–5.13、表 10（L178–225、L322–329、L515–546）。目標神經元相對同層隨機神經元的平均比值為 2.82×（Welch’s t-test，3 seeds，p&lt;0.001）；layer 31 的平均 L2 為 43.171 對 2.609，比值 16.54×。&quot;,
+        &quot;missing&quot;: &quot;只量 logit 的 L2 位移，未報 argmax 翻轉率、拒答或 hallucination 率等離散或生成層級指標；作者自述為 exploratory，mean-ablation 列為未來工作。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;2,317 筆 QA 語料（TruthfulQA、TriviaQA、Natural Questions、SQuAD）上的 probe 分數、pseudo-label、TruthfulQA 資料集提供的正確／錯誤答案清單，以及 Wikipedia word-overlap 次要標準。&quot;,
+        &quot;output&quot;: &quot;AUROC、Macro-F1、Accuracy、ECE、Brier；pseudo-label 與 native label 的一致率；Token F1、Jaccard、答案長度等表面基線的比較。&quot;,
+        &quot;model&quot;: &quot;LLaMA-2-7B 與 Qwen2.5-7B 的 hidden-state detector。&quot;,
+        &quot;timing&quot;: &quot;在 held-out 切分與各資料來源切片上評估。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5.3–5.9、表 5–8（L382–466、L487–498）。LLaMA-2-7B 的 pseudo／native 標籤一致率 90.0%，Qwen2.5-7B 為 85.9%；Wikipedia overlap 標準下 LLaMA-2-7B AUROC 為 0.464；LLaMA-2-7B detector 的 ECE = 0.064、Brier = 0.156。表 6 在 native label 下 Token F1 為 0.806，高於 LLaMA-2-7B MLP 的 0.773，但 Token F1 在推論時需要參考答案。&quot;,
+        &quot;missing&quot;: &quot;評測只涵蓋偵測品質，沒有以偵測結果驅動處置後的下游指標；Limitations 記 LLaMA-2-7B 的 NQ 切片因 pseudo-label 全為 hallucinated 而排除於逐來源評估。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;三個設定都停在讀數或診斷：probe 與 direction 只評估偵測表現，沒有依讀數決定的介入；neuron ablation 只量 logit 的 L2 位移，沒有離散輸出或生成層級的結果，也沒有以讀數挑選後改善 hallucination 的實驗。&quot;,
+    &quot;missing&quot;: [
+      &quot;pi&quot;,
+      &quot;U&quot;,
+      &quot;E&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;read.06&quot;,
+        &quot;relation&quot;: &quot;讀數相符&quot;,
+        &quot;reason&quot;: &quot;§3.3 以 pseudo-label 監督訓練三層 MLP（2d→512→128→2），輸入為 final-layer 生成 token 隱藏態的 mean 與 std，屬非線性 probe。全文只評估其偵測表現。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.04&quot;,
+        &quot;relation&quot;: &quot;讀數相符&quot;,
+        &quot;reason&quot;: &quot;§3.5 以 hallucinated 與 factual 兩組 final-layer 嵌入的 class mean 差並正規化得方向，再以投影值作分數。該方向只用於偵測評測，未寫回模型。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/ablate&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.2 以 forward hook 將單一 MLP 輸出通道歸零，並與同層隨機神經元比較。量測量為 last-token logit 向量的 L2 差，未達 U06 要求的離散預測或生成指標。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M1/MLP / neuron activation&quot;,
+        &quot;relation&quot;: &quot;讀取位置相符&quot;,
+        &quot;reason&quot;: &quot;Pillar I 在最後一個 prompt token 讀取各層神經元激活幅度，據以選出每層 top-15 作為消融對象。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;criterion-2&quot;,
+        &quot;relation&quot;: &quot;排除依據&quot;,
+        &quot;reason&quot;: &quot;probe 與 direction 的分數未用於改變模型、訓練、輸入或輸出；ablation 為單向破壞的診斷量測（G10 (i)(ii)）。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Do Internal Representations Reveal Hallucinations?&quot;
+      },
+      {
+        &quot;line_start&quot;: 88,
+        &quot;line_end&quot;: 88,
+        &quot;quote&quot;: &quot;arXiv:2612.11983v1&quot;
+      },
+      {
+        &quot;line_start&quot;: 132,
+        &quot;line_end&quot;: 132,
+        &quot;quote&quot;: &quot;steering focus, we evaluate discriminative value for detec-&quot;
+      },
+      {
+        &quot;line_start&quot;: 155,
+        &quot;line_end&quot;: 155,
+        &quot;quote&quot;: &quot;MLP 8192 → 512 → 128 → 2&quot;
+      },
+      {
+        &quot;line_start&quot;: 204,
+        &quot;line_end&quot;: 204,
+        &quot;quote&quot;: &quot;Cache unablated last-token logit vectors.&quot;
+      },
+      {
+        &quot;line_start&quot;: 206,
+        &quot;line_end&quot;: 206,
+        &quot;quote&quot;: &quot;per replica via a forward hook (batches of 128).&quot;
+      },
+      {
+        &quot;line_start&quot;: 299,
+        &quot;line_end&quot;: 299,
+        &quot;quote&quot;: &quot;per answer. Normalised class-mean direction:&quot;
+      },
+      {
+        &quot;line_start&quot;: 336,
+        &quot;line_end&quot;: 336,
+        &quot;quote&quot;: &quot;LLaMA-2-7B 0.769±.008 0.741±.013 0.846±.008 0.773&quot;
+      },
+      {
+        &quot;line_start&quot;: 518,
+        &quot;line_end&quot;: 518,
+        &quot;quote&quot;: &quot;32 layers (mean ratio 2.82×, all p&lt;0.001). Layer 31 shows the&quot;
+      },
+      {
+        &quot;line_start&quot;: 533,
+        &quot;line_end&quot;: 533,
+        &quot;quote&quot;: &quot;31 43.171 2.609 16.54× ***&quot;
+      },
+      {
+        &quot;line_start&quot;: 583,
+        &quot;line_end&quot;: 583,
+        &quot;quote&quot;: &quot;direction is not sufficient as a standalone detector, which is&quot;
+      },
+      {
+        &quot;line_start&quot;: 655,
+        &quot;line_end&quot;: 655,
+        &quot;quote&quot;: &quot;low-latency substrate for hallucination monitoring.&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2612.11983v1，日期為 2026-12-07，符合年份門檻；所附來源未見正式出版資訊。全文三個設定均無讀數驅動的介入改善或控制。§3.3、§5.1 的 Pillar II 以 final-layer 隱藏態的 mean/std pooling 訓練 MLP probe 偵測 hallucination，只報 AUROC、F1、Accuracy、ECE 等偵測指標，偵測分數未用於改變模型、輸入或輸出，對應 criterion-2。§3.2、§5.12 的 Pillar I 依激活幅度取每層 top-15 神經元做 zero-ablation，只量 last-token logit 向量的 L2 位移，未報離散預測翻轉率或生成指標，屬單向破壞的診斷，依 G10 (i)(ii)（B01、U06）不立正式列。§3.5、§5.11 的 Pillar III 以 class-mean direction 投影作偵測分數，只報 held-out AUROC，未做 steering；原文 §2 自述其重點為偵測用途的判別力。probe、方向與消融掃描流程及評測設計可重用，因此列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2612.11983v1&quot;,
+    &quot;source_sha256&quot;: &quot;849c08cff37bf61494a5f5bb49734bde1f151e4d56923adff8a67e5f81422152&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2612.11983v1&quot;,
+    &quot;research_purpose&quot;: &quot;檢驗 LLM 內部激活是否已含可用輕量方法讀出的 factuality／hallucination 訊號，並在同一模型 LLaMA-2-7B 上比較 probing、neuron ablation 與 direction geometry 三種證據。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.06.html">查有 read.06 · 非線性探測 的正式 loop</a></p><p><a href="../class-read.04.html">查有 read.04 · 群組對比方向 的正式 loop</a></p></main></html>

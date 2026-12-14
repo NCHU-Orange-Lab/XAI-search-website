@@ -1,0 +1,187 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Easy to Solve, Hard to Break? Label-Free Prediction of Answer Robustness in Reasoning Models</title><style>body{max-width:76ch;margin:2rem auto;padding:0 1rem;font:17px/1.7 system-ui}a{color:#185f89}pre{white-space:pre-wrap;overflow-wrap:anywhere}</style><main><h1>Easy to Solve, Hard to Break? Label-Free Prediction of Answer Robustness in Reasoning Models</h1><a href="../index.html">知識庫</a> · <a href="https://arxiv.org/abs/2611.38628">論文原文</a> · <a href="2611.38628.json">JSON</a><pre>{
+  &quot;id&quot;: &quot;2611.38628&quot;,
+  &quot;title&quot;: &quot;Easy to Solve, Hard to Break? Label-Free Prediction of Answer Robustness in Reasoning Models&quot;,
+  &quot;source&quot;: &quot;https://arxiv.org/abs/2611.38628&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
+  &quot;legacy_status&quot;: &quot;weekly&quot;,
+  &quot;history&quot;: [],
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2611.38628&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;以 label-free 線性 probe 從 prompt hidden states 讀出題目難度（參考模型 reasoning length）、由 class balance 以閉式求得各模型門檻的 robust／spurious 預測器，以及沿 probe 方向 steering 的負結果與 white-box 對照評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;被評分模型（Qwen3.5-4B、Skywork-OR1-Math-7B、Olmo-3-7B-Think、DeepSeek-R1-0528-Qwen3-8B）對題目 prompt 做一次 forward pass 所得各層 mean-pooled hidden state。訓練目標為 Qwen3.5-4B 在 497 題無標籤 olympiad 題上的 log reasoning length（上限 32,768 tokens，兩次取樣平均）。&quot;,
+        &quot;output&quot;: &quot;難度分數 D_m(p)，為各層 ridge probe 預測值的平均（式 2）。&quot;,
+        &quot;model&quot;: &quot;文字模態的四個開放權重 reasoning model，全部層的 prompt 表徵。gpt-oss-120b 因無法載入評測映像而不使用 white-box 訊號。&quot;,
+        &quot;timing&quot;: &quot;probe 離線擬合，測試時每題一次 forward pass。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2.2（L104–132）交代讀數與擬合方式，預測與觀測難度的 cross-validated Spearman 為 0.77–0.79。§3.3 與 Figure 3a（L280–287）為 exploratory 分析。&quot;,
+        &quot;missing&quot;: &quot;讀數未連到對模型的介入。Limitations（L361–363）說明 white-box 對照只比較 problem length 一個 black-box 替代訊號，沒有 shuffled-probe 對照。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;難度分數 D_m(p) 與各模型門檻 τ_m。τ_m 為 D_m 在 36 題 official problems 上的 π_m 分位數，π_m 由 constant submissions 的得分以式 3 求得。&quot;,
+        &quot;output&quot;: &quot;每個（模型、題目）的 robust 或 spurious 預測，D_m(p) ≤ τ_m 時判為 robust。&quot;,
+        &quot;model&quot;: &quot;四個 small-track 模型各一個門檻。Main Track 的 gpt-oss-120b 依 reasoning effort 各給一個常數預測。&quot;,
+        &quot;timing&quot;: &quot;門檻離線決定，測試時逐題套用。&quot;,
+        &quot;verified&quot;: &quot;Table 1（L121–129）：hidden validation 正確數，difficulty probe 為 Small 10／14、Main 14／21，Constant per model 為 9／14、12／21。official split 34 列的 accuracy 為 0.82 對 0.53，probe 的 AUC 為 0.88 [0.71, 1.00]。§3.1（L161–168）報告 probe 的 accuracy 高於 constants 0.29 [0.06, 0.52]、高於 problem length 0.12 [0.02, 0.26]。&quot;,
+        &quot;missing&quot;: &quot;輸出只是預測標籤，沒有據此改變模型的處置或答案。official split 曾用來選定方向，原文說明不是乾淨的 held-out 測試。§3.2（L270–279）報告 easier ⇒ robust 的 AUC 在 MATH split 降為 0.346 [0.246, 0.447]，方向反轉。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Qwen3.5-4B 第 15 層（depth 0.47）的 probe 方向與該方向上 prompt state 的標準差（sd = 0.0719）。對照為同幅度的隨機方向。&quot;,
+        &quot;output&quot;: &quot;prefill 時對每個 prompt token 的狀態沿該方向加上或減去 2 sd。&quot;,
+        &quot;model&quot;: &quot;Qwen3.5-4B 第 15 層的 prompt 激活，讀值量測於第 16–32 層。&quot;,
+        &quot;timing&quot;: &quot;推論時，生成前的 prefill 階段。&quot;,
+        &quot;verified&quot;: &quot;附錄 Table 8（L726–736）與 Figure 3b：60 題無標籤題、每條件兩次取樣、16k-token 上限。相對無介入，probe 讀值變化為 +0.187（+2 sd）與 −0.186（−2 sd），隨機方向為 +0.012。mean log reasoning length 變化為 −0.003 [−0.114, +0.111]、−0.004 [−0.122, +0.113]，隨機方向 +0.062 [−0.047, +0.167]。+2 sd 與 −2 sd 的差為 +0.001 [−0.099, +0.111]。accuracy 0.93–0.96、capped 樣本比例 7.5–9.2% 在各條件間持平。原文標示為 pre-registered。&quot;,
+        &quot;missing&quot;: &quot;介入對 reasoning length 與 accuracy 無可測效果（null）。Limitations（L363–365）說明只測一層、一個方向、一個劑量、一個模型，較大或 subspace 範圍的介入未測。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;AIMO Interpretability Challenge 的 official labeled split（34 列 small-model、37 列 gpt-oss-120b）、hidden validation（Small 14、Main 21）、DeepSeek 的 137 列 Hendrycks MATH 標籤，以及 497 題無標籤 olympiad 題。&quot;,
+        &quot;output&quot;: &quot;hidden validation 正確數、official split 的 accuracy 與 AUC（95% template-bootstrap 區間），以及與 per-model constants、problem length、familiarity（token NLL）基線的比較。&quot;,
+        &quot;model&quot;: &quot;四個 small-track reasoning model 與 gpt-oss-120b。&quot;,
+        &quot;timing&quot;: &quot;離線評測與 Codabench 提交。&quot;,
+        &quot;verified&quot;: &quot;Table 1（L121–129）、§3.2（L269–279）、§3.5（L310–326）。§3.5 記載附錄列出二十個被否決的假設，且多數檢定的 power 為 14–53%。&quot;,
+        &quot;missing&quot;: &quot;樣本數小，原文 Limitations（L347–351）說明 hidden validation 中單一案例即改變 accuracy 7.1 與 4.8 個百分點。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;主方法只輸出對答案 robustness 的預測，沒有依讀數改變被評分模型的狀態、輸入或輸出。唯一的介入（沿 probe 方向 ±2 sd steering）只改變 probe 讀值，reasoning length 與 accuracy 無可測變化，且僅測一層、一個方向、一個劑量、一個模型。&quot;,
+    &quot;missing&quot;: [
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;read.05&quot;,
+        &quot;relation&quot;: &quot;讀數相符&quot;,
+        &quot;reason&quot;: &quot;§2.2 對每層 mean-pooled prompt state 以 ridge regression 擬合參考模型的 log reasoning length，屬以數值標籤訓練的線性 probe。讀值只用於預測 robustness 標籤，未驅動對模型的寫入。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/threshold gate&quot;,
+        &quot;relation&quot;: &quot;操作相近&quot;,
+        &quot;reason&quot;: &quot;§2.2 以 D_m(p) ≤ τ_m 的門檻輸出 robust 或 spurious。門檻決定的是預測標籤，不是對模型的介入。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/add / subtract vector&quot;,
+        &quot;relation&quot;: &quot;僅因果測試相符&quot;,
+        &quot;reason&quot;: &quot;Table 8 在 prefill 時對每個 prompt token 於第 15 層沿 probe 方向加上或減去 2 sd。結果只移動後續層的 probe 讀值，reasoning length 的變化區間含 0。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Easy to Solve, Hard to Break?&quot;
+      },
+      {
+        &quot;line_start&quot;: 46,
+        &quot;line_end&quot;: 46,
+        &quot;quote&quot;: &quot;arXiv:2611.38628v1  [cs.AI]  28 Nov 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 17,
+        &quot;line_end&quot;: 18,
+        &quot;quote&quot;: &quot;Linear probes trained on&quot;
+      },
+      {
+        &quot;line_start&quot;: 110,
+        &quot;line_end&quot;: 110,
+        &quot;quote&quot;: &quot;gives a mean-pooled prompt state&quot;
+      },
+      {
+        &quot;line_start&quot;: 111,
+        &quot;line_end&quot;: 111,
+        &quot;quote&quot;: &quot;regressions with weights&quot;
+      },
+      {
+        &quot;line_start&quot;: 133,
+        &quot;line_end&quot;: 133,
+        &quot;quote&quot;: &quot;We call easier problems robust, predicting robust when&quot;
+      },
+      {
+        &quot;line_start&quot;: 129,
+        &quot;line_end&quot;: 129,
+        &quot;quote&quot;: &quot;Difficulty probe (ours)&quot;
+      },
+      {
+        &quot;line_start&quot;: 126,
+        &quot;line_end&quot;: 126,
+        &quot;quote&quot;: &quot;Constant per model&quot;
+      },
+      {
+        &quot;line_start&quot;: 164,
+        &quot;line_end&quot;: 164,
+        &quot;quote&quot;: &quot;the constants&quot;
+      },
+      {
+        &quot;line_start&quot;: 167,
+        &quot;line_end&quot;: 167,
+        &quot;quote&quot;: &quot;The ablation thus credits the gain to the hidden states, although the official split,&quot;
+      },
+      {
+        &quot;line_start&quot;: 272,
+        &quot;line_end&quot;: 272,
+        &quot;quote&quot;: &quot;on the official split to 0.346 [0.246, 0.447] on the MATH split, and familiar&quot;
+      },
+      {
+        &quot;line_start&quot;: 288,
+        &quot;line_end&quot;: 288,
+        &quot;quote&quot;: &quot;In a pre-registered test of whether the model uses this direction, pushing Qwen&quot;
+      },
+      {
+        &quot;line_start&quot;: 290,
+        &quot;line_end&quot;: 290,
+        &quot;quote&quot;: &quot;layers by about&quot;
+      },
+      {
+        &quot;line_start&quot;: 727,
+        &quot;line_end&quot;: 727,
+        &quot;quote&quot;: &quot;2 sd is added to every prompt token during prefill, where sd = 0.0719 is the standard deviation of the prompt&quot;
+      },
+      {
+        &quot;line_start&quot;: 730,
+        &quot;line_end&quot;: 730,
+        &quot;quote&quot;: &quot;+2 sd along the probe direction&quot;
+      },
+      {
+        &quot;line_start&quot;: 731,
+        &quot;line_end&quot;: 731,
+        &quot;quote&quot;: &quot;2 sd along the probe direction&quot;
+      },
+      {
+        &quot;line_start&quot;: 732,
+        &quot;line_end&quot;: 732,
+        &quot;quote&quot;: &quot;+2 sd along a random direction +0.062&quot;
+      },
+      {
+        &quot;line_start&quot;: 735,
+        &quot;line_end&quot;: 735,
+        &quot;quote&quot;: &quot;Accuracy (0.93&quot;
+      },
+      {
+        &quot;line_start&quot;: 363,
+        &quot;line_end&quot;: 363,
+        &quot;quote&quot;: &quot;The causal test used one layer, one&quot;
+      },
+      {
+        &quot;line_start&quot;: 145,
+        &quot;line_end&quot;: 145,
+        &quot;quote&quot;: &quot;gpt-oss-120b cannot be loaded in the published evaluation image, where its&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致，首頁標示 arXiv:2611.38628v1（2026-11-28），並標示為 NeurIPS 2026 的 AIMO Interpretability Challenge workshop 稿，符合年份門檻。主方法 difficulty probe（§2.2、Table 1）以各層 mean-pooled prompt state 上的 ridge 線性 probe 讀出參考模型的 log reasoning length，再以門檻判定該模型對該題的答案屬 robust 或 spurious。此判定是對被評分模型的旁路預測，被評分模型的參數、輸入、激活與交付的答案都未被改動，缺 U 與受影響的 M，不構成正式 loop（對應 criterion-2）。§3.3 與附錄 Table 8 另有沿 probe 方向對 Qwen3.5-4B 第 15 層 prompt state 加減 2 sd 的 steering 測試，原文定位為檢驗模型是否使用此方向的因果測試：±2 sd 使後續層的 probe 讀值移動 +0.187／−0.186 log-tokens，mean log reasoning length 相對無介入的變化為 −0.003 [−0.114, +0.111] 與 −0.004 [−0.122, +0.113]，區間含 0，屬 null；accuracy 0.93–0.96 持平。依 G10 (v)，定位為因果診斷且結果為 null 者列 candidate。probe 讀數、label-free 門檻校準、steering 負結果及評測比較可重用，故列候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2611.38628v1&quot;,
+    &quot;source_sha256&quot;: &quot;426889701934ab7724c16527fc6eabf26322d377e930d0b863888b3ccd9b654f&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2611.38628v1&quot;,
+    &quot;research_purpose&quot;: &quot;在幾乎沒有 robustness 標籤的條件下，從 reasoning model 自身的 hidden states 預測其對競賽數學題的正確答案在題目改寫或加入矛盾前提後是否仍成立，並分析標籤由何種擾動決定及其他方法失敗的原因。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.05.html">查有 read.05 · 用標籤判讀模型表徵 的正式 loop</a></p></main></html>

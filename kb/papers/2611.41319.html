@@ -1,0 +1,136 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Masking by Design: Component-Conditioned Pretraining for User Interfaces</title><style>body{max-width:76ch;margin:2rem auto;padding:0 1rem;font:17px/1.7 system-ui}a{color:#185f89}pre{white-space:pre-wrap;overflow-wrap:anywhere}</style><main><h1>Masking by Design: Component-Conditioned Pretraining for User Interfaces</h1><a href="../index.html">知識庫</a> · <a href="https://arxiv.org/abs/2611.41319">論文原文</a> · <a href="2611.41319.json">JSON</a><pre>{
+  &quot;id&quot;: &quot;2611.41319&quot;,
+  &quot;title&quot;: &quot;Masking by Design: Component-Conditioned Pretraining for User Interfaces&quot;,
+  &quot;source&quot;: &quot;https://arxiv.org/abs/2611.41319&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
+  &quot;legacy_status&quot;: &quot;weekly&quot;,
+  &quot;history&quot;: [],
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2611.41319&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;以 DOM 元件框決定 mask 位置的 I-JEPA 持續預訓練策略、凍結 encoder 的 linear-probe 元件分類評測基準，以及逐類 mask coverage 與 F1 增益的對照分析。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;網頁 screenshot 與其 DOM 中帶 wixui-* token 的 12 類元件 bounding box。&quot;,
+        &quot;output&quot;: &quot;每個元件框內沿長軸隨機放置、占該元件 patch 比例 ρ∼U(a,b) 的 target block；全頁 mask 為各元件 target 的聯集，非元件區域只作 context。&quot;,
+        &quot;model&quot;: &quot;影像模態。SigLIP2-so400m（NaFlex，每頁上限 1,024 patches）作 context encoder，凍結副本作 target encoder，六層 ViT predictor，I-JEPA 目標。&quot;,
+        &quot;timing&quot;: &quot;持續預訓練階段，每個訓練樣本取 mask 時。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §3（L218–265）定義策略，§5 Setup（L359–392）交代三個臂只差 mask。表 2（L402–424）：test split linear probe macro F1，凍結 SigLIP2 為 61.5，random +1.7、random+ +3.2、ours +4.5（三個預訓練 seed 平均，ours 帶寬 (0.5, 0.7)）；對 random+ 的 paired t-test p=0.045。&quot;,
+        &quot;missing&quot;: &quot;mask 位置來自 DOM 而非模型內部讀數，缺合格 R 與讀數驅動的 π。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;凍結 encoder 對未遮蔽整頁的 patch 特徵，取元件框所覆蓋 patch 的平均；seed split 的元件類別標籤。&quot;,
+        &quot;output&quot;: &quot;12 類元件分類的逐類 F1 與 macro F1。&quot;,
+        &quot;model&quot;: &quot;凍結的 SigLIP2 或持續預訓練後的 encoder，外接線性分類頭（StandardScaler 加 LogisticRegression）。&quot;,
+        &quot;timing&quot;: &quot;預訓練結束後的評測；probe 在 seed split 訓練並交叉驗證，sealed test split 只讀一次。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §5 How we compare（L393–435）、附錄 linear probe 段（L987–1018）與表 2。作者釋出 test 與 seed split 共 9,000 頁及元件框與類別。&quot;,
+        &quot;missing&quot;: &quot;probe 結果未回饋到訓練或推論；Limitations（L732–738）說明評測類別與 mask 所用類別相同，且無下游任務或外部資料集。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;各 mask 策略在訓練頁上對每類元件 patch 的遮蔽比例（coverage），以及各類 test F1 變化。&quot;,
+        &quot;output&quot;: &quot;逐類 coverage 與 ΔF1 對照、兩者相關係數；頁面層級 mask 預算與 class-balanced loss 的比較。&quot;,
+        &quot;model&quot;: &quot;同上三個持續預訓練 encoder 與 +bal 變體。&quot;,
+        &quot;timing&quot;: &quot;預訓練後的分析。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 表 3（L477–499）：以 random 為基準，ours 在 thinly covered 五類平均 ΔF1 +4.6、well covered 七類 +1.6；coverage 增量與 F1 增益相關 random+ 為 r=0.05、ours 為 r=0.72（n=12，p 值 0.87 與 0.009）。表 4（L512–526，validation split）三個帶寬的 ΔmF1 為 +3.6、+4.0、+4.2，補上非元件區塊後為 +3.8、+3.9、+3.7。表 5（L568–591）：以 random+ 為基準的 macro F1 變化，rnd++bal +2.0、ours +1.3、ours+bal +3.7。&quot;,
+        &quot;missing&quot;: &quot;coverage 是 mask 策略對資料的統計，不是模型讀數；相關分析為觀察性，Limitations 指出其他因素尚未量測。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;mask 位置由外部結構文件（DOM）給定，linear probe 僅作事後評測，沒有任何模型內部讀數驅動 mask、loss 或其他介入；缺 R 與由 R 驅動的 π。作者在 Limitations 提到以 teacher attention 或 segmentation 估計 mask 的做法未實作。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;pi&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.05&quot;,
+        &quot;relation&quot;: &quot;僅評測用途相符&quot;,
+        &quot;reason&quot;: &quot;§5 與附錄以線性 probe 從凍結 encoder 的 patch 特徵平均預測元件類別，形式對應 read.05；但該 probe 只量測表徵品質，未驅動任何決策或介入。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/scale / mask / reweight&quot;,
+        &quot;relation&quot;: &quot;操作相近、訊號來源不符&quot;,
+        &quot;reason&quot;: &quot;§3 在預訓練時遮蔽每個元件框內的一段 patch，並在 +bal 變體對 masked patch 的 loss 依類別重加權；遮蔽與權重由 DOM 框與類別標籤決定，不是由讀數決定。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Masking by Design: Component-Conditioned Pretraining for User Interfaces&quot;
+      },
+      {
+        &quot;line_start&quot;: 76,
+        &quot;line_end&quot;: 76,
+        &quot;quote&quot;: &quot;arXiv:2611.41319v2  [cs.CV]  1 Dec 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 96,
+        &quot;line_end&quot;: 96,
+        &quot;quote&quot;: &quot;ent use: the DOM decides where the pretraining mask falls&quot;
+      },
+      {
+        &quot;line_start&quot;: 112,
+        &quot;line_end&quot;: 112,
+        &quot;quote&quot;: &quot;this point; the mask itself is placed from the DOM boxes.&quot;
+      },
+      {
+        &quot;line_start&quot;: 264,
+        &quot;line_end&quot;: 264,
+        &quot;quote&quot;: &quot;where the mask falls. Everything else about training is un-&quot;
+      },
+      {
+        &quot;line_start&quot;: 382,
+        &quot;line_end&quot;: 382,
+        &quot;quote&quot;: &quot;The first, random, draws its targets as I-JEPA does:6 four&quot;
+      },
+      {
+        &quot;line_start&quot;: 394,
+        &quot;line_end&quot;: 394,
+        &quot;quote&quot;: &quot;represents components with the standard linear-probing&quot;
+      },
+      {
+        &quot;line_start&quot;: 397,
+        &quot;line_end&quot;: 397,
+        &quot;quote&quot;: &quot;be in the representation. Class labels enter the pipeline here&quot;
+      },
+      {
+        &quot;line_start&quot;: 424,
+        &quot;line_end&quot;: 424,
+        &quot;quote&quot;: &quot;macro F1 61.5 +1.7 +3.2 +4.5&quot;
+      },
+      {
+        &quot;line_start&quot;: 426,
+        &quot;line_end&quot;: 426,
+        &quot;quote&quot;: &quot;pretraining: the mask is placed from the DOM boxes of&quot;
+      },
+      {
+        &quot;line_start&quot;: 736,
+        &quot;line_end&quot;: 736,
+        &quot;quote&quot;: &quot;and one objective. With no downstream task or external&quot;
+      },
+      {
+        &quot;line_start&quot;: 738,
+        &quot;line_end&quot;: 738,
+        &quot;quote&quot;: &quot;is untested, and we do not claim that it does. Both baselines&quot;
+      },
+      {
+        &quot;line_start&quot;: 992,
+        &quot;line_end&quot;: 992,
+        &quot;quote&quot;: &quot;StandardScaler → LogisticRegression (lbfgs,&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致，首頁標示 arXiv:2611.41319v2（2026-12-01），符合年份門檻；所附來源只能確認預印本。方法（§3）以網頁 DOM 記錄的元件 bounding box 決定 I-JEPA 持續預訓練時 mask 落在 screenshot 的位置，訊號來自頁面的結構化文件，不是從模型內部讀出的 interpretability readout；§3 明示 DOM 的唯一作用是決定 mask 位置。linear probe（StandardScaler 加 LogisticRegression，12 類元件分類）只在 §5 與附錄作為凍結 encoder 表徵的評測，未回饋到 mask、loss 或任何介入；§5 亦說明預訓練期間不預測類別。class-balanced loss 的權重來自 DOM 類別標籤與 patch 數，同樣不是模型讀數。三個比較臂（random、random+、ours）及 +bal 變體均缺合格讀數，對應 criterion-1，整篇無合格 loop。可重用者為 linear-probe 元件表徵評測基準（公開 9,000 頁）、mask coverage 與 F1 增益的對照分析，以及結構文件決定 mask 的預訓練操作，因此列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2611.41319v2&quot;,
+    &quot;source_sha256&quot;: &quot;f7d89d2adb2fc6d5ca3de70ca7389578260b1cf32b81acfa13401ae56ce3a5ea&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2611.41319v2&quot;,
+    &quot;research_purpose&quot;: &quot;改善 UI screenshot 影像 encoder 對頁面元件的表徵：以頁面自身的結構化文件決定 masked prediction 預訓練的 mask 位置，使每個元件都成為預測目標，並以 linear probe 的元件分類 F1 比較不同 mask 策略。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre></main></html>

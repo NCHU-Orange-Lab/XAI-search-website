@@ -1,0 +1,158 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Efficient yet Effective: Visual Document Retrieval via Plug-and-Play Reconstructive Late Interaction</title><style>body{max-width:76ch;margin:2rem auto;padding:0 1rem;font:17px/1.7 system-ui}a{color:#185f89}pre{white-space:pre-wrap;overflow-wrap:anywhere}</style><main><h1>Efficient yet Effective: Visual Document Retrieval via Plug-and-Play Reconstructive Late Interaction</h1><a href="../index.html">知識庫</a> · <a href="https://arxiv.org/abs/2612.10866">論文原文</a> · <a href="2612.10866.json">JSON</a><pre>{
+  &quot;id&quot;: &quot;2612.10866&quot;,
+  &quot;title&quot;: &quot;Efficient yet Effective: Visual Document Retrieval via Plug-and-Play Reconstructive Late Interaction&quot;,
+  &quot;source&quot;: &quot;https://arxiv.org/abs/2612.10866&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
+  &quot;legacy_status&quot;: &quot;weekly&quot;,
+  &quot;history&quot;: [],
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2612.10866&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;ReLI：以同一組 SAE 排序激活產生 access code（頁級稀疏倒排索引）與 recovery code（token 級重建），先稀疏取候選再解碼做 Dense MaxSim 重排；另有 boundary-adaptive supervision 與 EGR-Loss 的 SAE 訓練策略，以及 ViDoRe V1/V2、MIRACL-VISION 上的品質、儲存、延遲評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;凍結 VDR backbone 輸出的 dense query-token 與 page-token embedding（L2 正規化）。&quot;,
+        &quot;output&quot;: &quot;Top-K SAE 稀疏碼：access code（預算 Ka，經 log-sum pooling 成頁級稀疏表示）與 recovery code（預算 Kr，逐 token 儲存）。&quot;,
+        &quot;model&quot;: &quot;影像文件檢索。ColQwen2.5（D=128）、Argus-9B（D=1024）、Nemotron-4B（D=2560）、Nemotron-8B（D=4096）四個凍結 backbone，各配一個字典大小 L=16,384 的 Top-K SAE。&quot;,
+        &quot;timing&quot;: &quot;SAE 先離線訓練；頁面離線編碼建索引，查詢於推論時編碼。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §3.1 式 (2)–(4)（L299–322、L323–351）、§4.1 實作細節（L513–525）、附錄 A.2（L1094–1100）。&quot;,
+        &quot;missing&quot;: &quot;SAE 碼對所有輸入一律套用，原文沒有對個別特徵的判讀或依特徵內容做的介入決定，缺合格讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;查詢與頁面的頁級 SAE 稀疏表示；候選頁的 recovery code；原始 dense query token。&quot;,
+        &quot;output&quot;: &quot;BM25 取出的 top-M 候選頁，以及解碼重建後經 Dense MaxSim 重排的最終排序。&quot;,
+        &quot;model&quot;: &quot;檢索系統的輸出排序階段；backbone 與 MaxSim 規則不變。&quot;,
+        &quot;timing&quot;: &quot;推論時，每個查詢一次：稀疏取候選後只對候選頁解碼與重排。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §3.1 式 (5)–(6)（L352–372）、表 1（L529–561）、表 2（L614–626）、§4.3 與圖 4（L628–638）。表 1 ColQwen2.5／ViDoRe V1：Baseline nDCG@5 89.59、1,288.03 MB、48.71 ms/q；ReLI（Kr=16）89.12、378.84 MB（3.40×）、9.76 ms/q。nDCG@5 為 0–100 刻度，壓縮倍率以未壓縮 dense 基線為分母，延遲為 batch size 1 的每查詢中位數毫秒。Stored-Dense 對照（以原始 dense embedding 重排同一批稀疏候選）為 89.57。&quot;,
+        &quot;missing&quot;: &quot;候選選擇與重排已量到任務指標；排序訊號屬檢索流程內建的 latent 檢索分數，缺合格讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;訓練集的正例 query–page 對（每個來源至多 500 對）之 query token 與 page token 相似度 s_ij，及相關性標註。&quot;,
+        &quot;output&quot;: &quot;逐 page token 的 evidence 權重（MaxSim winner 與高相似度 response evidence 合併正規化），用於 EGR 重建損失加權與 token 取樣。&quot;,
+        &quot;model&quot;: &quot;被訓練的是 SAE；backbone 凍結。&quot;,
+        &quot;timing&quot;: &quot;SAE 訓練前離線計算 evidence，訓練期固定使用。&quot;,
+        &quot;verified&quot;: &quot;arXiv v2 §3.2 式 (8)–(10)（L386–439）、附錄 A.2 式 (S1)–(S4)（L1014–1050）、表 3（L651–679）、附錄 B.4（L1440–1457）。表 3 ColQwen2.5／ViDoRe V1 nDCG@5：Standard 88.35、BA 88.68、BA + Uniform 88.72、BA + EGR 89.12；BA + Uniform 為權重與取樣改為均勻的同項數對照。每個 SAE 結果為單次訓練（L493–494）。&quot;,
+        &quot;missing&quot;: &quot;evidence 來自最終輸出 embedding 的相似度與 qrels，不是內部讀數；加權對象為 SAE 的重建訓練。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;SAE 碼只充當一律套用的壓縮與索引表示，沒有對特定特徵的判讀或讀數驅動的介入決定；EGR 的權重來自最終 embedding 的 MaxSim 相似度與相關性標註。若要成為正式迴圈，需有以 SAE 特徵或其他內部讀數逐案決定介入、並量到任務結果的設定。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;scope&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;read.07&quot;,
+        &quot;relation&quot;: &quot;元件相近，用途不符&quot;,
+        &quot;reason&quot;: &quot;§3.1 使用 Top-K SAE 的 latent 激活，形式上是稀疏字典特徵；但原文把它當作儲存與索引用的稀疏碼，對所有輸入一律套用，未作特徵層級的判讀或選擇，依 G06 排除 (i) 不算合格讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;式 (5) 以 BM25 對彙總後的 SAE 稀疏表示計分並取 top-M 候選頁，之後以 MaxSim 重排。排序依據是檢索流程內建的 latent 檢索分數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/select candidate&quot;,
+        &quot;relation&quot;: &quot;操作相近&quot;,
+        &quot;reason&quot;: &quot;最終輸出是從語料中選出並排序的頁面（Top-5），對應輸出選擇；選擇對象是語料頁面而非模型生成的候選。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;view.04&quot;,
+        &quot;relation&quot;: &quot;研究目的相符&quot;,
+        &quot;reason&quot;: &quot;目標為降低 multi-vector 檢索的儲存與延遲並維持 nDCG@5，表 1 報告 3.35×–38.87× 壓縮與 4.99×–36.10× 加速。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/becomes objective&quot;,
+        &quot;relation&quot;: &quot;操作相近&quot;,
+        &quot;reason&quot;: &quot;EGR-Loss 把 token evidence 轉為重建損失權重（式 8）。evidence 由最終 embedding 的 MaxSim 相似度與 qrels 算出，且受訓練的是 SAE 本身。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;criterion-1&quot;,
+        &quot;relation&quot;: &quot;未符合&quot;,
+        &quot;reason&quot;: &quot;兩階段檢索與 EGR 訓練的訊號分別是一律套用的 SAE 壓縮碼與最終輸出 embedding 的相似度，依 G06 排除 (i) 與 G04 缺合格 interpretability readout。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 4,
+        &quot;line_end&quot;: 4,
+        &quot;quote&quot;: &quot;Visual Document Retrieval via Plug-and-Play Reconstructive Late Interaction&quot;
+      },
+      {
+        &quot;line_start&quot;: 98,
+        &quot;line_end&quot;: 98,
+        &quot;quote&quot;: &quot;arXiv:2612.10866v2&quot;
+      },
+      {
+        &quot;line_start&quot;: 87,
+        &quot;line_end&quot;: 87,
+        &quot;quote&quot;: &quot;ReLI operates on embeddings from frozen&quot;
+      },
+      {
+        &quot;line_start&quot;: 310,
+        &quot;line_end&quot;: 310,
+        &quot;quote&quot;: &quot;cations of the same ranked activations. The access budget&quot;
+      },
+      {
+        &quot;line_start&quot;: 352,
+        &quot;line_end&quot;: 352,
+        &quot;quote&quot;: &quot;candidate access. BM25 (Robertson et al. 1994) scores the&quot;
+      },
+      {
+        &quot;line_start&quot;: 369,
+        &quot;line_end&quot;: 369,
+        &quot;quote&quot;: &quot;ReLI keeps the original dense query tokens Q and applies&quot;
+      },
+      {
+        &quot;line_start&quot;: 518,
+        &quot;line_end&quot;: 518,
+        &quot;quote&quot;: &quot;EGR weights use only training queries and qrels;&quot;
+      },
+      {
+        &quot;line_start&quot;: 532,
+        &quot;line_end&quot;: 532,
+        &quot;quote&quot;: &quot;Baseline 89.59 1,288.03 1.00 48.71 60.81 875.53 1.00 79.81&quot;
+      },
+      {
+        &quot;line_start&quot;: 537,
+        &quot;line_end&quot;: 537,
+        &quot;quote&quot;: &quot;ReLI (Kr = 16) 89.12 378.84 3.40 9.76 59.69 261.19 3.35 10.17&quot;
+      },
+      {
+        &quot;line_start&quot;: 663,
+        &quot;line_end&quot;: 663,
+        &quot;quote&quot;: &quot;BA + Uniform 88.72 58.51 91.33 66.31 90.37 64.13 90.91 62.28&quot;
+      },
+      {
+        &quot;line_start&quot;: 664,
+        &quot;line_end&quot;: 664,
+        &quot;quote&quot;: &quot;BA + EGR 89.12 59.69 92.03 67.91 91.01 65.10 92.17 65.58&quot;
+      },
+      {
+        &quot;line_start&quot;: 1019,
+        &quot;line_end&quot;: 1019,
+        &quot;quote&quot;: &quot;number of page tokens. Winner evidence assigns&quot;
+      },
+      {
+        &quot;line_start&quot;: 1097,
+        &quot;line_end&quot;: 1097,
+        &quot;quote&quot;: &quot;The page index retains up to 1,500 features with the largest wf&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致，首頁標示 arXiv:2612.10866v2（2026-12-09），符合年份門檻；所附來源只能確認預印本版本。ReLI 在凍結的 multi-vector VDR backbone 輸出的 token embedding 上訓練 Top-K SAE，以 SAE 稀疏碼取代 dense page-token embedding 儲存，經 log-sum pooling 與 BM25 倒排索引取 top-M 候選頁，再以 SAE decoder 重建候選頁 token，與原始 dense query token 做 MaxSim 重排（§3.1，表 1、表 2）。SAE 碼在此作為對所有查詢與頁面一律套用的壓縮編碼與稀疏索引鍵，原文未對個別 SAE 特徵作語義判讀、診斷或據以選擇介入，屬 G06 排除 (i) 所列內建 latent 檢索類的架構算子；讀取對象是 backbone 最終輸出的 embedding，backbone 與 MaxSim 計分規則不變。訓練端的 EGR-Loss 以正例 query–page 對的 MaxSim winner 與高相似度 token 作重建損失權重及取樣依據（§3.2、附錄 A.2），訊號來自最終輸出 embedding 的相似度分數與 qrels，依 G04 不屬內部讀數，且被加權訓練的是 SAE 本身。兩個設定均缺合格的 interpretability readout，對應 criterion-1，不立正式列。SAE 稀疏碼兼作候選檢索與重建的兩階段流程、EGR 加權的對照消融，以及儲存、延遲與 nDCG@5 的同條件比較可重用，因此列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2612.10866&quot;,
+    &quot;source_sha256&quot;: &quot;5132f6b9b867e63a753da91747e20bc4e1c52b4c8d9d1cd7e164a987bf707ca7&quot;,
+    &quot;source_version&quot;: &quot;sha256:5132f6b9b867e63a753da91747e20bc4e1c52b4c8d9d1cd7e164a987bf707ca7&quot;,
+    &quot;research_purpose&quot;: &quot;在不更動凍結 VDR encoder 與 MaxSim 計分規則的前提下，以 SAE 稀疏碼取代 dense page-token embedding，降低 multi-vector visual document retrieval 的語料儲存量與檢索延遲，並使檢索品質接近未壓縮基線。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.07.html">查有 read.07 · 稀疏字典特徵 的正式 loop</a></p></main></html>

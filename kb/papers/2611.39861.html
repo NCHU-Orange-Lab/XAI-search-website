@@ -1,0 +1,167 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>What Does Graph Self-Supervision Add to Node Classification?</title><style>body{max-width:76ch;margin:2rem auto;padding:0 1rem;font:17px/1.7 system-ui}a{color:#185f89}pre{white-space:pre-wrap;overflow-wrap:anywhere}</style><main><h1>What Does Graph Self-Supervision Add to Node Classification?</h1><a href="../index.html">知識庫</a> · <a href="https://arxiv.org/abs/2611.39861">論文原文</a> · <a href="2611.39861.json">JSON</a><pre>{
+  &quot;id&quot;: &quot;2611.39861&quot;,
+  &quot;title&quot;: &quot;What Does Graph Self-Supervision Add to Node Classification?&quot;,
+  &quot;source&quot;: &quot;https://arxiv.org/abs/2611.39861&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
+  &quot;legacy_status&quot;: &quot;weekly&quot;,
+  &quot;history&quot;: [],
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2611.39861&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;frozen graph encoder 的 linear probe 評測協定（training gain G 與 propagation-relative advantage D 兩種比較）、權重固定下的 BatchNorm 統計重算與 embedding norm matching 控制，以及附錄 L 以 CKA distance、effective rank 等 embedding 幾何指標在無標籤下挑選 SSL objective 的測試。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;frozen encoder（pretrained 或 untrained）輸出的節點 embedding、原始特徵 X 或兩步傳播特徵，以及訓練節點的類別標籤。&quot;,
+        &quot;output&quot;: &quot;linear probe 的測試準確率（Minesweeper 為 ROC-AUC），以及 training gain G＝a(T)−a(U) 與 propagation-relative advantage D＝a(T)−a(P)。&quot;,
+        &quot;model&quot;: &quot;圖資料。兩層寬度 256 的 GCN、GIN 與 local-attention graph Transformer，搭配 DGI、GraphCL、BGRL、AFGRL、VICReg、Barlow Twins、GraphDINO、GraphMAE 八種 objective。&quot;,
+        &quot;timing&quot;: &quot;SSL 預訓練完成後，encoder 凍結，另行擬合 probe。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2–§3.1、表 1（L78–L171）。Cora 上 Features X 60.2、Fixed P 82.0、Initial U 73.2、Pretrained T 80.1（測試準確率 %，十個 seed，T 為八種 objective 平均）；§3.2（L233–L239）以驗證分數回溯挑選的 GraphCL 在 Cora 與 PubMed 分別高於兩步傳播 1.72 與 1.68 個百分點。&quot;,
+        &quot;missing&quot;: &quot;probe 準確率只作評測指標，沒有回饋去改變 encoder 或其輸出；方法挑選依驗證集準確率，缺合格讀數。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;已存檔 encoder 的權重與未標註的完整圖。&quot;,
+        &quot;output&quot;: &quot;重設並以單次 full-graph pass 重算的 BatchNorm running mean 與 variance，以及由此抽出的 embedding。&quot;,
+        &quot;model&quot;: &quot;GCN、GIN、graph Transformer 的 BatchNorm 層；作用於模型副本，trainable 參數不變。&quot;,
+        &quot;timing&quot;: &quot;預訓練後、抽取 embedding 前的評測階段。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4、圖 3、附錄 K.4（L380–L392、L457–L463、L1790–L1798）。Coauthor CS 的 100-step probe 下 untrained GCN 由 82.3% 升至 90.1%，pretrained 平均由 91.8% 至 91.9%；九個 Amazon／Coauthor dataset–backbone 設定中 short probe 相對 regularized probe 的平均超額 gain 由 6.4 降至 0.6 個百分點。&quot;,
+        &quot;missing&quot;: &quot;對所有 encoder 一律套用，沒有由讀數決定是否或如何介入；作者於 §6.1 表明此機制取自既有研究，僅用作評測控制。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Coauthor CS GCN 已存檔的 embedding 及其平均節點 norm（不使用標籤）。&quot;,
+        &quot;output&quot;: &quot;每個表徵乘上一個正數，使平均節點 norm 與同 seed 的 pretrained 表徵平均相符。&quot;,
+        &quot;model&quot;: &quot;GCN encoder 的輸出 embedding；encoder 不變。&quot;,
+        &quot;timing&quot;: &quot;抽取 embedding 後、擬合 probe 前。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4、表 2、附錄 K 表 23（L431–L456、L1775–L1787）。三個 encoder seed、八種 objective；100-step Adam probe 的 G 由 +9.60 降為 +1.24 個百分點（U 由 82.25 至 90.60，T 由 91.85 至 91.84），standardized 100-step probe 的 G 維持 +2.26，regularized probe 為 +1.36 與 +1.35。&quot;,
+        &quot;missing&quot;: &quot;縮放係數由 embedding norm 算出並一律套用，屬回溯性評測控制，只在單一圖、三個 seed 上執行；未作為改善模型的方法評估。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;各 objective 訓練後的 frozen embedding，計算 effective rank、與 untrained encoder 的 linear CKA 距離、跨邊平滑度變化、negated uniformity。&quot;,
+        &quot;output&quot;: &quot;各 objective 的排名與被選中的 objective；以 Spearman ρ（與 training gain）及 regret 評估。&quot;,
+        &quot;model&quot;: &quot;同一評測網格的 graph encoder；15 個 held-out dataset–backbone 組，七種 objective（不含 GraphMAE）。&quot;,
+        &quot;timing&quot;: &quot;預訓練後、不使用標籤的方法挑選階段。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 附錄 L、表 26（L1900–L1906、L1963–L1986）。regularized probe 下 CKA distance 的測試 ρ 為 +0.26 [+0.24, +0.35]，regret 2.90，隨機挑選為 2.99（單位為準確率百分點，越低越好）；effective rank 的 ρ 為 −0.16、regret 3.06。&quot;,
+        &quot;missing&quot;: &quot;僅在附錄報告；CKA distance 相對隨機挑選的優勢為 0.09 個百分點，作者稱移除 ogbn-arxiv 或 Amazon Photo 後反轉，並表示此測試對僅憑幾何挑選 objective 的支持有限。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;主實驗沒有由合格 interpretability readout 驅動的決策：probe 準確率只作評測，BatchNorm 重算與 norm matching 一律套用。以內部表徵統計量挑選 objective 的設定只在附錄 L，CKA distance 的 regret 為 2.90、隨機挑選為 2.99，作者稱移除 ogbn-arxiv 或 Amazon Photo 後此小幅優勢反轉。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;pi&quot;,
+      &quot;scope&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;read.10&quot;,
+        &quot;relation&quot;: &quot;僅附錄元件相符&quot;,
+        &quot;reason&quot;: &quot;附錄 L 由 frozen embedding 計算 effective rank、與 untrained encoder 的 linear CKA 距離、跨邊平滑度變化與 uniformity，屬模型內部表徵的統計量；僅在附錄用於挑選 objective。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;僅附錄元件相符&quot;,
+        &quot;reason&quot;: &quot;表 26 的 regret 定義為挑選指標排名第一的 objective 相對於同組最佳 objective 損失的準確率，即依讀數排序後取第一名。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.05&quot;,
+        &quot;relation&quot;: &quot;用途不同&quot;,
+        &quot;reason&quot;: &quot;全文在 frozen embedding 上以節點類別標籤訓練 logistic regression probe，形式同線性 probe；其準確率是評測指標，未驅動任何對 encoder 的介入。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;criterion-1&quot;,
+        &quot;relation&quot;: &quot;主設定對應排除條件&quot;,
+        &quot;reason&quot;: &quot;§3.2 以驗證集準確率挑選 objective 與設定，§4 的 BatchNorm 重算與 norm matching 對所有 encoder 一律套用，均未使用合格內部讀數做決策。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;What Does Graph Self-Supervision Add&quot;
+      },
+      {
+        &quot;line_start&quot;: 45,
+        &quot;line_end&quot;: 45,
+        &quot;quote&quot;: &quot;arXiv:2611.39861v1&quot;
+      },
+      {
+        &quot;line_start&quot;: 79,
+        &quot;line_end&quot;: 79,
+        &quot;quote&quot;: &quot;We freeze the encoder while fitting the classifier.&quot;
+      },
+      {
+        &quot;line_start&quot;: 105,
+        &quot;line_end&quot;: 105,
+        &quot;quote&quot;: &quot;Our default probe centers and scales each embedding coordinate using training-&quot;
+      },
+      {
+        &quot;line_start&quot;: 237,
+        &quot;line_end&quot;: 237,
+        &quot;quote&quot;: &quot;exceeding propagation by 1.72 [0.98, 2.46] and 1.68 [1.10, 2.22] points&quot;
+      },
+      {
+        &quot;line_start&quot;: 385,
+        &quot;line_end&quot;: 385,
+        &quot;quote&quot;: &quot;use cumulative averaging for one&quot;
+      },
+      {
+        &quot;line_start&quot;: 442,
+        &quot;line_end&quot;: 442,
+        &quot;quote&quot;: &quot;training gain falls from 9.60 to 1.24 points, and only the untrained score moves.&quot;
+      },
+      {
+        &quot;line_start&quot;: 454,
+        &quot;line_end&quot;: 454,
+        &quot;quote&quot;: &quot;100-step Adam 82.25 91.85 +9.60 90.60 91.84 +1.24&quot;
+      },
+      {
+        &quot;line_start&quot;: 461,
+        &quot;line_end&quot;: 461,
+        &quot;quote&quot;: &quot;gain falls from 6.4 to 0.6 points&quot;
+      },
+      {
+        &quot;line_start&quot;: 649,
+        &quot;line_end&quot;: 649,
+        &quot;quote&quot;: &quot;We use fixed-weight and global-rescaling controls to measure their unequal&quot;
+      },
+      {
+        &quot;line_start&quot;: 1791,
+        &quot;line_end&quot;: 1791,
+        &quot;quote&quot;: &quot;Recalibration works on a deep copy&quot;
+      },
+      {
+        &quot;line_start&quot;: 1900,
+        &quot;line_end&quot;: 1900,
+        &quot;quote&quot;: &quot;Can embedding geometry select an objective without labels?&quot;
+      },
+      {
+        &quot;line_start&quot;: 1964,
+        &quot;line_end&quot;: 1964,
+        &quot;quote&quot;: &quot;moved furthest from initialization lost 2.90 points on average, against 2.99 for a random choice.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1965,
+        &quot;line_end&quot;: 1965,
+        &quot;quote&quot;: &quot;either ogbn-arxiv or Amazon Photo reverses that small advantage.&quot;
+      },
+      {
+        &quot;line_start&quot;: 1980,
+        &quot;line_end&quot;: 1980,
+        &quot;quote&quot;: &quot;CKA distance from untrained +0.39 +0.26 [+0.24, +0.35] 2.90 2.99 predicts&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2611.39861v1，日期為 2026-11-29，符合年份門檻；所附來源未見正式出版資訊。全文為 graph self-supervised learning 在 frozen transductive node classification 上的評測研究（§2–§5）。主要設定以 linear probe 的測試準確率比較 pretrained encoder、untrained encoder 與固定傳播特徵，probe 只作為評測量尺，其結果未回饋去改變 encoder；§3.2 的方法挑選依驗證集準確率，屬最終輸出表現而非內部讀數（G04，criterion-1）。§4 的 BatchNorm 統計重算與 embedding norm matching 對所有模型一律套用，沒有由讀數做出的選擇決策，作者亦於 §6.1 表明兩項機制並非其提出，屬評測控制（criterion-1）。唯一由內部表徵統計量驅動選擇的設定是附錄 L 的 label-free 測試：以 CKA distance from untrained、effective rank 等指標排序並挑選 objective，表 26 報告 regret。該設定僅在附錄，且作者結論為支持有限，依 G11「唯一含讀數變體僅在附錄者整篇列 candidate」不立正式列。評測協定、BatchNorm 重算與 norm matching 控制、以及附錄的讀數挑選負向結果可重用，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2611.39861v1&quot;,
+    &quot;source_sha256&quot;: &quot;ba762d01308eb071f75583a18696cb3fa992743fa7c1401183e8e3c0dc09a946&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2611.39861v1&quot;,
+    &quot;research_purpose&quot;: &quot;檢驗 graph self-supervised pretraining 對 frozen node classification 的增益應以何種參照（matched initialization 與不訓練 encoder 的固定傳播特徵）及何種 probe 與 normalization 設定衡量，並量化評測選擇對 training gain 與 objective 排名的影響。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.10.html">查有 read.10 · 模型內部統計量 的正式 loop</a></p><p><a href="../class-read.05.html">查有 read.05 · 用標籤判讀模型表徵 的正式 loop</a></p></main></html>

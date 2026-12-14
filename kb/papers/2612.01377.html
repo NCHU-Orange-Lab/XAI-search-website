@@ -1,0 +1,176 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Geometric Subspace Learning for Domain Generalization</title><style>body{max-width:76ch;margin:2rem auto;padding:0 1rem;font:17px/1.7 system-ui}a{color:#185f89}pre{white-space:pre-wrap;overflow-wrap:anywhere}</style><main><h1>Geometric Subspace Learning for Domain Generalization</h1><a href="../index.html">知識庫</a> · <a href="https://arxiv.org/abs/2612.01377">論文原文</a> · <a href="2612.01377.json">JSON</a><pre>{
+  &quot;id&quot;: &quot;2612.01377&quot;,
+  &quot;title&quot;: &quot;Geometric Subspace Learning for Domain Generalization&quot;,
+  &quot;source&quot;: &quot;https://arxiv.org/abs/2612.01377&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
+  &quot;legacy_status&quot;: &quot;weekly&quot;,
+  &quot;history&quot;: [],
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2612.01377&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;以類別 centroid 為代理的 range／null 幾何 loss、訓練後摺疊進分類頭的線性投影 W、running centroid（EMA 加每 300 步精確重算），以及 DomainBed 四資料集、三種 model selection 的比較與訓練／推論成本量測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;訓練批次中各樣本的倒數第二層特徵 Z、任務類別標籤與來源 domain 標籤；每類的 running centroid（訓練前以完整 forward pass 初始化，EMA momentum 0.99，每 300 步精確重算）。&quot;,
+        &quot;output&quot;: &quot;range loss：樣本特徵減類別 centroid 後經 W 投影的平方範數，可分解為 domain 內類內偏差與 domain 類別 centroid 對跨 domain 類別 centroid 之差兩項（式 14–15）。null loss：各類別 centroid 在 W null space 分量的平方範數平均（式 16）。&quot;,
+        &quot;model&quot;: &quot;影像分類。ResNet-18（§4.1）、ImageNet 預訓練 ResNet-50（§4.2，d=2048、m=256）、frozen DINOv3 ViT-B/16 的 CLS embedding（§4.4，d=768）。&quot;,
+        &quot;timing&quot;: &quot;訓練期每步計算並進入 loss；推論不使用 centroid。frozen DINOv3 設定的 embedding 於訓練前一次抽取，centroid 每次 run 計算一次。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2–3.3（L597–647、L650–718）、§4.2 Implementation Details（L850–860）、§4.4（L1031–1035）。&quot;,
+        &quot;missing&quot;: &quot;統計量只作通用正則與 domain alignment 的 loss，未對內部性質作診斷或定位；無以 random 或替代訊號取代 centroid 的對照。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;range loss、null loss、CORAL loss 與 cross-entropy。&quot;,
+        &quot;output&quot;: &quot;總訓練 loss（式 17），以固定權重 λrange = λnull = 0.05 加總（§4.2）；更新 backbone、W 與分類頭。訓練後 W 與線性分類頭相乘為單一 K×d 矩陣（式 18）。&quot;,
+        &quot;model&quot;: &quot;backbone 加線性投影 W（m×d，m&lt;d）加線性分類頭；部署時架構與 baseline 相同。&quot;,
+        &quot;timing&quot;: &quot;訓練期；摺疊於訓練結束後一次完成。&quot;,
+        &quot;verified&quot;: &quot;§3.3（L719–768）。§4.3、表 4（L950–964、L983–989）：摺疊後與 CORAL 同為 23.52M 參數、8.17 GFLOPs，摺疊前後 logits 最大絕對差 5×10⁻⁷；最佳化實作的訓練步時間為 228 ms（K=7，相對 CORAL 224 ms 為 +1.6%）與 223 ms（K=65，+1.4%）。&quot;,
+        &quot;missing&quot;: &quot;loss 權重為固定超參數，沒有由讀數決定何時、何處或多強地介入的控制決策。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;PACS、VLCS、Office-Home、TerraIncognita 四個資料集，DomainBed protocol 的 leave-one-domain-out、training-domain validation、oracle 三種 model selection。&quot;,
+        &quot;output&quot;: &quot;未見 domain 的測試準確率（%）及推論／訓練成本。&quot;,
+        &quot;model&quot;: &quot;ResNet-18、ResNet-50、frozen DINOv3 ViT-B/16 加線性頭。&quot;,
+        &quot;timing&quot;: &quot;訓練後於保留的 target domain 評測。&quot;,
+        &quot;verified&quot;: &quot;表 1（L788–797，PACS Sketch，三次平均）：finetuned ResNet-18 baseline 69.81 ± 2.0，加 range loss 72.87 ± 1.2，再加 null loss 75.47 ± 1.3；frozen 設定為 37.73 ± 1.5、41.48 ± 1.1、42.68 ± 1.4。表 2（L891–911，PACS，leave-one-domain-out）：Ours (+ CORAL) 平均 87.6，CORAL 82.6，CORAL + CI-TTA 86.73（取自 Lin et al. 2026，無標準差）。表 3（L912–933，Office-Home）：Ours 72.3，CORAL 68.5，CORAL + CI-TTA 70.85。表 5（L1052–1057，frozen DINOv3，leave-one-domain-out）：RangeNullProbe 平均 78.7，EmbeddingERM 77.6；frozen 設定下 CORAL 不適用（L1035–1038）。&quot;,
+        &quot;missing&quot;: &quot;基準為 DomainBed 官方 repository 的 baseline 數字與 CI-TTA 原論文回報值；§4.2 Recent Methods 所比較的近期方法採不同 protocol。VLCS 與 TerraIncognita 的 ResNet-50 結果在附錄 A。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;進入 loss 的訊號是任務類別與 domain 標籤界定的特徵平均與偏差，用途為一般表徵正則與 domain alignment；缺少對模型內部性質作診斷或定位、再據以決定介入的 interpretability readout，也沒有以 random 或替代訊號取代 centroid 的對照。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;scope&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;criterion-1&quot;,
+        &quot;relation&quot;: &quot;排除依據&quot;,
+        &quot;reason&quot;: &quot;三個設定的 loss 只用類別／domain 分組的特徵統計作通用正則與分布對齊，依 G06 排除 (iv) 與收錄 (ii) 的但書，不算合格讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.10&quot;,
+        &quot;relation&quot;: &quot;形式相近、未達定義&quot;,
+        &quot;reason&quot;: &quot;式 15 的每個距離只用到樣本所屬單一類別的 centroid，計算形式與 RULEPACK 第 21 條 (5) 的單一有標籤群組中心距離相近；但其作用是對全部訓練樣本一律施加的類內緊緻化正則，依 G06 不另立讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/becomes objective&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;式 17 把 range loss 與 null loss 以固定權重 λrange、λnull 加進總訓練 loss。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/loss term&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;介入位置是訓練 loss 的附加項，作用在倒數第二層特徵與投影 W；§3.2 寫明 centroid 只出現在訓練目標、推論不使用。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;GEOMETRIC SUBSPACE LEARNING FOR DOMAIN GENERALIZATION&quot;
+      },
+      {
+        &quot;line_start&quot;: 78,
+        &quot;line_end&quot;: 78,
+        &quot;quote&quot;: &quot;arXiv:2612.01377v1  [cs.LG]  1 Dec 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 502,
+        &quot;line_end&quot;: 502,
+        &quot;quote&quot;: &quot;on first- and second-order statistics of the whole domain,&quot;
+      },
+      {
+        &quot;line_start&quot;: 605,
+        &quot;line_end&quot;: 605,
+        &quot;quote&quot;: &quot;less of their source domain, we treat the class centroid in&quot;
+      },
+      {
+        &quot;line_start&quot;: 645,
+        &quot;line_end&quot;: 645,
+        &quot;quote&quot;: &quot;We emphasize that the class centroids appear only in the&quot;
+      },
+      {
+        &quot;line_start&quot;: 684,
+        &quot;line_end&quot;: 684,
+        &quot;quote&quot;: &quot;penalizes both parts of the residual of Eq. (14) in the row&quot;
+      },
+      {
+        &quot;line_start&quot;: 694,
+        &quot;line_end&quot;: 694,
+        &quot;quote&quot;: &quot;the null loss penalizes the magnitude of this null space&quot;
+      },
+      {
+        &quot;line_start&quot;: 763,
+        &quot;line_end&quot;: 763,
+        &quot;quote&quot;: &quot;The product CW ∈ RK×d is computed once after training,&quot;
+      },
+      {
+        &quot;line_start&quot;: 797,
+        &quot;line_end&quot;: 797,
+        &quot;quote&quot;: &quot;+ LRANGE(w, ϕ1) + LNULL(w, ϕ1) 75.47 ± 1.3&quot;
+      },
+      {
+        &quot;line_start&quot;: 795,
+        &quot;line_end&quot;: 795,
+        &quot;quote&quot;: &quot;Naive Baseline (Finetuned ResNet-18) 69.81 ± 2.0&quot;
+      },
+      {
+        &quot;line_start&quot;: 853,
+        &quot;line_end&quot;: 853,
+        &quot;quote&quot;: &quot;Since centroids are recomputed exactly every 300 steps, the&quot;
+      },
+      {
+        &quot;line_start&quot;: 901,
+        &quot;line_end&quot;: 901,
+        &quot;quote&quot;: &quot;CORAL 80.5 ± 2.8 74.5 ± 0.4 96.8 ± 0.3 78.6 ± 1.4 82.6&quot;
+      },
+      {
+        &quot;line_start&quot;: 911,
+        &quot;line_end&quot;: 911,
+        &quot;quote&quot;: &quot;Ours (+ CORAL) 89.0 ± 0.4 82.9 ± 1.5 97.1 ± 0.2 81.5 ± 2.0 87.6&quot;
+      },
+      {
+        &quot;line_start&quot;: 923,
+        &quot;line_end&quot;: 923,
+        &quot;quote&quot;: &quot;CORAL 64.5 ± 0.8 54.8 ± 0.2 76.6 ± 0.3 78.1 ± 0.2 68.5&quot;
+      },
+      {
+        &quot;line_start&quot;: 933,
+        &quot;line_end&quot;: 933,
+        &quot;quote&quot;: &quot;Ours (+ CORAL) 67.0 ± 0.6 59.9 ± 0.3 80.5 ± 0.2 82.0 ± 0.2 72.3&quot;
+      },
+      {
+        &quot;line_start&quot;: 964,
+        &quot;line_end&quot;: 964,
+        &quot;quote&quot;: &quot;Ours, optimized 228 ms (+1.6%) 223 ms (+1.4%)&quot;
+      },
+      {
+        &quot;line_start&quot;: 1034,
+        &quot;line_end&quot;: 1034,
+        &quot;quote&quot;: &quot;beddings are extracted once for the entire dataset prior to&quot;
+      },
+      {
+        &quot;line_start&quot;: 1056,
+        &quot;line_end&quot;: 1056,
+        &quot;quote&quot;: &quot;EmbeddingERM 92.5 76.6 86.5 54.8 77.6&quot;
+      },
+      {
+        &quot;line_start&quot;: 1057,
+        &quot;line_end&quot;: 1057,
+        &quot;quote&quot;: &quot;RangeNullProbe (Ours) 94.7 77.4 86.7 56.0 78.7&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2612.01377v1，日期 2026-12-01，註記為 Preprint，符合年份門檻；所附來源未見正式出版資訊。全文提出訓練期的 domain generalization 正則項：在 backbone 與線性分類頭之間插入學得的線性投影 W，以 range loss（式 15）懲罰各樣本相對於類別 centroid 的偏差在 W row space 的分量，以 null loss（式 16）懲罰類別 centroid 落在 W null space 的分量，並與 DomainBed 版 CORAL loss（式 7–9）及 cross-entropy 合成總 loss（式 17）；訓練後 W 與分類頭合併為單一矩陣（式 18）。逐設定檢查：(1) §4.1 表 1 的 ResNet-18 消融（frozen 與 finetuned）、(2) §4.2 表 2–3 的 ResNet-50 + CORAL、(3) §4.4 表 5 的 frozen DINOv3 RangeNullProbe，三者進入 loss 的量都只有以任務類別標籤與來源 domain 標籤分組的倒數第二層特徵平均、共變異數與樣本到類別 centroid 的偏差。CORAL 為跨 domain 一、二階統計對齊；range loss 第二項為各 domain 類別 centroid 與跨 domain 類別 centroid 之差，屬 domain alignment；第一項為類內緊緻化。依 intake.md G06 排除 (iv) 的通用隱藏態正則，以及 G06 收錄 (ii) 明示不含的常規領域適應分布對齊（MMD/DANN 一類），此處沒有獨立診斷、挑選單元或方向的 interpretability readout，判 criterion-1，不立正式列。全文未使用歸因、probe、SAE 或因果定位；檢索詞 linear probing 在文中指 frozen backbone 上訓練線性分類頭的評測設定，並非以 probe 讀取內部性質。類別 centroid 統計進入 loss 的做法、可摺疊的訓練期投影與 DomainBed 比較可重用，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2612.01377v1&quot;,
+    &quot;source_sha256&quot;: &quot;6aae2daf3eb12775c36cfd84ef09c19d6f9033891e7961c82a63b2e6d5a5d596&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2612.01377v1&quot;,
+    &quot;research_purpose&quot;: &quot;在不增加推論成本的前提下提升影像分類模型對未見 domain 的準確率：以訓練期幾何正則壓縮類內、跨 domain 的特徵變異並保留類別 centroid 方向，並比較其與 test-time augmentation 的準確率與運算成本。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre></main></html>

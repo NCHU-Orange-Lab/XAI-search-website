@@ -1,0 +1,153 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>A Time Series is Worth 24 Features: Reading Time Series Shapes with Sparse Autoencoders</title><style>body{max-width:76ch;margin:2rem auto;padding:0 1rem;font:17px/1.7 system-ui}a{color:#185f89}pre{white-space:pre-wrap;overflow-wrap:anywhere}</style><main><h1>A Time Series is Worth 24 Features: Reading Time Series Shapes with Sparse Autoencoders</h1><a href="../index.html">知識庫</a> · <a href="https://arxiv.org/abs/2612.01593">論文原文</a> · <a href="2612.01593.json">JSON</a><pre>{
+  &quot;id&quot;: &quot;2612.01593&quot;,
+  &quot;title&quot;: &quot;A Time Series is Worth 24 Features: Reading Time Series Shapes with Sparse Autoencoders&quot;,
+  &quot;source&quot;: &quot;https://arxiv.org/abs/2612.01593&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
+  &quot;legacy_status&quot;: &quot;weekly&quot;,
+  &quot;history&quot;: [],
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2612.01593&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;以 palette 成對渲染訓練的 grouped SAE（content bank 與 style bank）、合成時間序列編輯的特徵反應檢定，以及把重建 visual tokens 交回凍結語言模型的 bank zero-out 消融評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;時間序列以兩種 palette 渲染成圖後，凍結 Qwen3.5-4B vision merger 輸出的 2,560 維 visual tokens，減去依位置 bin 擬合的 position center 後的殘差。&quot;,
+        &quot;output&quot;: &quot;每個 token 的兩組稀疏 code：content bank 由 8,192 個特徵取前 24 個正激活，style bank 由 2,048 個特徵取前 8 個；另有 plain SAE 由 10,240 個特徵取至多 32 個正激活。&quot;,
+        &quot;model&quot;: &quot;影像模態的時間序列圖。凍結的 Qwen3.5-4B vision tower 提供 tokens，另行訓練 SAE。&quot;,
+        &quot;timing&quot;: &quot;事後在凍結模型的 tokens 上訓練 SAE，訓練資料為百萬序列 TimeSeriesExam corpus 的訓練切分，一個 pass。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3 式 (1)–(7)、附錄 B（L75–121、L265–281）交代架構與四項等權損失（重建、swapped reconstruction、content 一致、style 一致）。表 3 的 full SAE reconstruction 與 raw vision tokens 同為 496 題中答對 258 題。&quot;,
+        &quot;missing&quot;: &quot;訓練只改變 SAE 本身，底層 VLM 與其預測未被讀數改寫；依 G02 第一點屬工具建構。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;合成的成對時間序列（原始與單一性質編輯後），以固定 palette 或兩種 palette 渲染後的 SAE 特徵激活。&quot;,
+        &quot;output&quot;: &quot;各編輯對應的特徵及其在 held-out 配對上的激活變化與檢定結果。&quot;,
+        &quot;model&quot;: &quot;plain SAE（附錄 A）與 grouped SAE 的 content／style bank（附錄 C）。&quot;,
+        &quot;timing&quot;: &quot;SAE 訓練後的離線分析；32 對用於挑選特徵，另 32 對用於檢定。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.1–4.2、表 1–2、附錄 A、C（L145–157、L162–173、L234–240、L306–320）。plain SAE 的 15 個特徵–編輯關聯中 14 個在 Bonferroni 校正後同時對時間編輯與換色有反應。grouped SAE 每種 layout 的 120 個入選關聯全數重現，其中 103 個在 content bank、17 個在 style bank（FDR 5%）。表 2 的 content 特徵對「sine 換成 square」的變化為最大激活的 +63.2%。&quot;,
+        &quot;missing&quot;: &quot;只有特徵反應的統計檢定，未以這些特徵讀數驅動任何介入。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;TimeSeriesExam 題目、black on white 渲染的原長度序列，以及 grouped SAE 的 content code 與 style code。&quot;,
+        &quot;output&quot;: &quot;把其中一個 bank 歸零後的重建 visual tokens（保留另一個 bank 與 position center；另有把 token norm 還原到完整重建的對照），交給凍結語言模型後依最高分選項計分。&quot;,
+        &quot;model&quot;: &quot;凍結的 Qwen3.5-4B 語言模型讀取重建後的 visual tokens；作用位置為輸入語言模型的 visual token 表徵。&quot;,
+        &quot;timing&quot;: &quot;推論時，以固定的整個 bank 為對象進行消融。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3 Bank interventions、§4.3、表 3（L131–138、L174–194）：496 題中完整重建答對 258 題，style bank 歸零 251 題，content bank 歸零 196 題，還原 norm 後 193 題；均勻猜測的中央 95% 區間約 170–212 題。附錄 E 表 7 的 four-row 設定為 275、281、192、187 題（L377–385）。附錄 B 表 5 的 global-center 檢查點在 one row／four rows 為完整重建 237／265、style 歸零 234／257、content 歸零 190／178（L294–302）。附錄 D 報告 content 歸零使 Brier 上升 0.1334–0.2132（L363–366）。&quot;,
+        &quot;missing&quot;: &quot;介入為單向移除並觀察退化，目的為檢驗 bank 的貢獻；沒有依逐樣本讀數決定介入的 controller，也沒有雙向控制或任務指標改善。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;SAE 特徵已讀出，bank zero-out 也量到答題正確數，但介入只有整個 bank 的單向歸零，用途是檢驗 bank 承載的資訊；缺由讀數驅動的控制決策，也缺對模型輸出的雙向控制或任務指標改善。&quot;,
+    &quot;missing&quot;: [
+      &quot;pi&quot;,
+      &quot;E&quot;,
+      &quot;scope&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;read.07&quot;,
+        &quot;relation&quot;: &quot;元件相符&quot;,
+        &quot;reason&quot;: &quot;§3 與附錄 B 在凍結 vision merger 的 visual tokens 上訓練 TopK SAE，並以稀疏 code 檢視個別特徵對時間序列編輯與換色的反應（表 1、表 2）。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/ablate&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3 Bank interventions 與 §4.3 將 content bank 或 style bank 整個歸零，保留另一個 bank 與 position center，再量測語言模型的答題結果。歸零對象由 SAE 的 bank 結構事先固定，不由逐樣本讀數決定。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;criterion-2&quot;,
+        &quot;relation&quot;: &quot;排除依據&quot;,
+        &quot;reason&quot;: &quot;zero-out 介入只用來檢驗各 bank 對答題的貢獻，量到的是移除後的退化，依 G10 (i) 與 B01 屬 pure diagnosis；SAE 的訓練只改變 SAE 本身，依 G02 第一點屬工具建構。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;A Time Series is Worth 24 Features: Reading Time Series Shapes&quot;
+      },
+      {
+        &quot;line_start&quot;: 40,
+        &quot;line_end&quot;: 40,
+        &quot;quote&quot;: &quot;arXiv:2612.01593v1  [cs.LG]  1 Dec 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 36,
+        &quot;line_end&quot;: 36,
+        &quot;quote&quot;: &quot;We train an SAE on visual embeddings from a frozen VLM reading time-series plots.&quot;
+      },
+      {
+        &quot;line_start&quot;: 45,
+        &quot;line_end&quot;: 46,
+        &quot;quote&quot;: &quot;We propose a grouped SAE objective that encourages separate content and style codes&quot;
+      },
+      {
+        &quot;line_start&quot;: 131,
+        &quot;line_end&quot;: 132,
+        &quot;quote&quot;: &quot;To test what each bank contributes to question answering, we pass recon-&quot;
+      },
+      {
+        &quot;line_start&quot;: 176,
+        &quot;line_end&quot;: 176,
+        &quot;quote&quot;: &quot;We zero each bank in turn on the&quot;
+      },
+      {
+        &quot;line_start&quot;: 183,
+        &quot;line_end&quot;: 183,
+        &quot;quote&quot;: &quot;Correct answers by highest-scoring option on 496 pinned TimeSeriesExam questions&quot;
+      },
+      {
+        &quot;line_start&quot;: 188,
+        &quot;line_end&quot;: 188,
+        &quot;quote&quot;: &quot;Full SAE reconstruction 258&quot;
+      },
+      {
+        &quot;line_start&quot;: 189,
+        &quot;line_end&quot;: 189,
+        &quot;quote&quot;: &quot;Style bank zeroed 251&quot;
+      },
+      {
+        &quot;line_start&quot;: 190,
+        &quot;line_end&quot;: 190,
+        &quot;quote&quot;: &quot;Content bank zeroed 196&quot;
+      },
+      {
+        &quot;line_start&quot;: 191,
+        &quot;line_end&quot;: 191,
+        &quot;quote&quot;: &quot;Content bank zeroed, token norms restored 193&quot;
+      },
+      {
+        &quot;line_start&quot;: 185,
+        &quot;line_end&quot;: 185,
+        &quot;quote&quot;: &quot;a central 95% interval of roughly 170–212 correct.&quot;
+      },
+      {
+        &quot;line_start&quot;: 239,
+        &quot;line_end&quot;: 240,
+        &quot;quote&quot;: &quot;Fourteen of the 15 selected&quot;
+      },
+      {
+        &quot;line_start&quot;: 316,
+        &quot;line_end&quot;: 316,
+        &quot;quote&quot;: &quot;All 120 shortlisted associations replicate in each layout, including 103 in&quot;
+      },
+      {
+        &quot;line_start&quot;: 384,
+        &quot;line_end&quot;: 384,
+        &quot;quote&quot;: &quot;Content bank zeroed 192&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2612.01593v1，日期 1 Dec 2026，符合年份門檻；所附來源只能確認預印本版本。全文在凍結 Qwen3.5-4B vision tower 的 visual tokens 上訓練 plain SAE 與分成 content bank、style bank 的 grouped SAE（§3、附錄 B），訓練損失為重建、swapped reconstruction 與兩項 code 一致性，寫入對象只有 SAE 本身，底層 VLM 凍結，依 G02 第一點（T15）屬解釋工具建構。對任務輸出的介入只有 §4.3 的 bank zero-out：把整個 content bank 或 style bank 歸零後將重建 tokens 交給凍結語言模型，在 496 題 TimeSeriesExam 上量答對題數（表 3、表 5、表 7）。這是單向移除後觀察退化，作者用來檢驗兩個 bank 各自承載的資訊，沒有雙向控制，也沒有任務指標的改善，依 G10 (i) 屬 B01 pure diagnosis，不立正式列。SAE 訓練目標、成對渲染的特徵檢定流程與 bank 消融評測可重用，因此列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2612.01593v1&quot;,
+    &quot;source_sha256&quot;: &quot;2fd5b41ad90bbaa3128f4b0c6cbc46a117722078be424d05d78e6914da10a493&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2612.01593v1&quot;,
+    &quot;research_purpose&quot;: &quot;在 VLM 讀取時間序列圖的 visual representation 中，把時間序列內容與繪圖配色兩種變異分到 SAE 的不同特徵 bank，並以消融檢驗模型回答時間序列問題時依賴哪一個 bank。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.07.html">查有 read.07 · 稀疏字典特徵 的正式 loop</a></p></main></html>

@@ -1,0 +1,170 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Understanding Sparse Autoencoder Dictionary Size for Unlearning and Mechanistic Interpretability in LLMs</title><style>body{max-width:76ch;margin:2rem auto;padding:0 1rem;font:17px/1.7 system-ui}a{color:#185f89}pre{white-space:pre-wrap;overflow-wrap:anywhere}</style><main><h1>Understanding Sparse Autoencoder Dictionary Size for Unlearning and Mechanistic Interpretability in LLMs</h1><a href="../index.html">知識庫</a> · <a href="https://arxiv.org/abs/2611.35253">論文原文</a> · <a href="2611.35253.json">JSON</a><pre>{
+  &quot;id&quot;: &quot;2611.35253&quot;,
+  &quot;title&quot;: &quot;Understanding Sparse Autoencoder Dictionary Size for Unlearning and Mechanistic Interpretability in LLMs&quot;,
+  &quot;source&quot;: &quot;https://arxiv.org/abs/2611.35253&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
+  &quot;legacy_status&quot;: &quot;weekly&quot;,
+  &quot;history&quot;: [],
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2611.35253&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;以 forget／retain 平均 SAE 激活差選出特徵並在推論時按權重抑制的 unlearning 流程；跨四個模型、各層與 4K–64K 字典大小的 selectivity 比較；forget 與 retain 活躍特徵集合的 Jaccard overlap 量測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;經 TOFU LoRA 微調的 GPT-2 Small、Medium、Large 與 Llama 3.2 1B 在某一層的 residual-stream 激活；每位目標作者的 forget set 與 retain set。&quot;,
+        &quot;output&quot;: &quot;每個 SAE 特徵的 contrast score，即 forget set 平均激活減 retain set 平均激活（式 6–8）。&quot;,
+        &quot;model&quot;: &quot;文字模態。四個語言模型各層各訓練一個標準 ReLU SAE，字典大小 4K、8K、16K、32K、64K；SAE 在 TOFU retain90 切分上訓練。&quot;,
+        &quot;timing&quot;: &quot;介入前，以資料集層級的平均值離線計算一次，每位作者一組。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2.2–2.4、附錄 A.1（L214–228、L229–258、L270–283、L819–832）。附錄表 6（L880–888）的 SAE null-test 品質檢查：438 個字典大小與層的組合中 424 個通過（96.8%），Llama-3.2-1B 為 80 個中 70 個通過（87.5%）。&quot;,
+        &quot;missing&quot;: &quot;讀數本身完整；未與隨機挑選特徵或只依 forget 平均激活排序的替代讀數做介入結果比較（§2.6 只以文字說明後者會選到通用特徵）。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;各特徵的 contrast score。&quot;,
+        &quot;output&quot;: &quot;前 K 個特徵構成的介入集合（K 為 50、100、200、500）及各特徵的抑制權重 exp(−α·正規化 contrast)，α 為 4；推論時把選中 latent 乘上權重後經 decoder 寫回該層隱藏狀態。&quot;,
+        &quot;model&quot;: &quot;同上四個語言模型；寫入位置為插入前向計算的 SAE latent，模型參數不變。&quot;,
+        &quot;timing&quot;: &quot;推論時固定套用；Limitations 說明介入只在 SAE 模組插入前向計算時生效，未寫回模型參數。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2.4、Limitations（L284–308、L560–573）。&quot;,
+        &quot;missing&quot;: &quot;原文未說明介入套用於哪些 token 位置，也未說明未選中部分的 SAE 重建誤差如何處理。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;介入前後模型在 forget set 與 retain set 上的語言模型 loss。&quot;,
+        &quot;output&quot;: &quot;∆forget、∆retain 與 selectivity（兩者加上 10⁻⁵ 後的比值；大於 1 表示 forget 樣本受損多於 retain 樣本）。&quot;,
+        &quot;model&quot;: &quot;同上四個語言模型，TOFU 的 19 位 forget 作者。&quot;,
+        &quot;timing&quot;: &quot;介入後離線評測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2.5、§3、表 3、附錄 A.2 表 5（L309–327、L370–380、L841–879）。表 3 為跨層平均 selectivity 與 95% 信賴區間：字典由 4K 增至 64K 時，GPT-2 Large 由 1.08±0.03 升至 5.52±0.25，Llama 由 3.08±0.13 升至 6.06±0.38，GPT-2 Medium 由 2.55±0.08 升至 3.48±0.86，GPT-2 Small 由 2.34±0.08 降至 2.03±0.12。圖 3 的逐層中位數 selectivity 未呈現跨模型一致的層趨勢（L421–429）。表 5 顯示 ∆retain 均為正值，例如 GPT-2 Large 64K 的 ∆forget 為 108.7、∆retain 為 21.7。&quot;,
+        &quot;missing&quot;: &quot;只量 loss 或 perplexity 變化，缺生成答案的正確率、ROUGE 等實際輸出指標；無其他 unlearning 方法或隨機特徵基線；只用 TOFU 一個 benchmark。附錄 A.2 正文稱表 5 為先平均 loss 再取差，表 5 標題則寫由 median perplexities 計算，兩處說法不一致。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;每位 forget 作者的 forget 與 retain 平均 SAE 激活。&quot;,
+        &quot;output&quot;: &quot;活躍特徵集合的 Jaccard overlap（式 14–15），分別就 contrast 前 2,048 個特徵與全部 alive 特徵計算，對 19 位作者取平均。&quot;,
+        &quot;model&quot;: &quot;同上四個語言模型與五種字典大小。&quot;,
+        &quot;timing&quot;: &quot;離線分析，不參與介入決策。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §2.6、§3 RQ2、表 4（L328–368、L430–460）。前 2,048 個特徵的 overlap 由 4K 到 64K：GPT-2 Medium 0.972 降至 0.455，GPT-2 Large 0.899 降至 0.468，Llama 0.909 降至 0.739（16K 時為 0.953），GPT-2 Small 0.885 升至 0.995。全部 alive 特徵：Llama 0.944 降至 0.331，GPT-2 Small 維持 0.960–0.968。&quot;,
+        &quot;missing&quot;: &quot;overlap 與 selectivity 的關係為跨設定並列比較，未做以 overlap 為準則選字典大小或層的介入實驗；作者把自適應選擇列為未來工作。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;讀數、決策與介入均有原文定位，缺的是對實際輸出的量測：全部結果以 forget set 與 retain set 上的 loss 或 perplexity 變化呈現，沒有生成答案的正確率、ROUGE 或行為比率。&quot;,
+    &quot;missing&quot;: [
+      &quot;E&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.07&quot;,
+        &quot;relation&quot;: &quot;相符&quot;,
+        &quot;reason&quot;: &quot;§2.2–2.4 的讀數是各層 residual stream 上 ReLU SAE 的特徵激活；contrast score 是 forget 與 retain 兩組樣本在各 SAE 特徵上的平均激活差，屬對 SAE 特徵的統計，依 read.10 定義中「對 read.04–read.07 特徵的投影依該類別」歸 read.07。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§2.4 依 contrast score 排序，取前 K 個特徵（K 為 50、100、200、500）作為介入集合。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/scale / mask / reweight&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§2.4 式 (10) 把選中的 latent 乘上 exp(−α·正規化後的 contrast)，α 為 4，其餘 latent 不變，推論時經 decoder 寫回該層隱藏狀態，對應 mech.05、site 為 dictionary latent。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi3/L0&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;特徵集合與抑制權重由每位作者的 forget／retain 資料集平均值事先算出，推論時固定套用，未依當下輸入重讀後再決定寫入。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;criterion-2&quot;,
+        &quot;relation&quot;: &quot;排除依據&quot;,
+        &quot;reason&quot;: &quot;介入後只量 forget set 與 retain set 的 loss 或 perplexity 變化，依 B01 末句（U06）視為 pure diagnosis。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Understanding Sparse Autoencoder Dictionary Size for Unlearning and&quot;
+      },
+      {
+        &quot;line_start&quot;: 97,
+        &quot;line_end&quot;: 97,
+        &quot;quote&quot;: &quot;arXiv:2611.35253v1  [cs.LG]  25 Nov 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 234,
+        &quot;line_end&quot;: 234,
+        &quot;quote&quot;: &quot;Given a residual-stream activation h&quot;
+      },
+      {
+        &quot;line_start&quot;: 271,
+        &quot;line_end&quot;: 271,
+        &quot;quote&quot;: &quot;We perform unlearning by suppressing SAE fea-&quot;
+      },
+      {
+        &quot;line_start&quot;: 284,
+        &quot;line_end&quot;: 284,
+        &quot;quote&quot;: &quot;We rank features by ci and select the top K features&quot;
+      },
+      {
+        &quot;line_start&quot;: 294,
+        &quot;line_end&quot;: 294,
+        &quot;quote&quot;: &quot;weight wi = exp(−α˜ci), where α controls the&quot;
+      },
+      {
+        &quot;line_start&quot;: 302,
+        &quot;line_end&quot;: 302,
+        &quot;quote&quot;: &quot;The decoder maps z′ back into the model’s hid-&quot;
+      },
+      {
+        &quot;line_start&quot;: 310,
+        &quot;line_end&quot;: 310,
+        &quot;quote&quot;: &quot;We measure unlearning by comparing model loss&quot;
+      },
+      {
+        &quot;line_start&quot;: 380,
+        &quot;line_end&quot;: 380,
+        &quot;quote&quot;: &quot;64K 2.03 ± 0.12 3.48 ± 0.86 5.52 ± 0.25 6.06 ± 0.38&quot;
+      },
+      {
+        &quot;line_start&quot;: 450,
+        &quot;line_end&quot;: 450,
+        &quot;quote&quot;: &quot;64K 0.995 0.455 0.468 0.739&quot;
+      },
+      {
+        &quot;line_start&quot;: 503,
+        &quot;line_end&quot;: 503,
+        &quot;quote&quot;: &quot;is analytical: we isolate how SAE layer and dic-&quot;
+      },
+      {
+        &quot;line_start&quot;: 562,
+        &quot;line_end&quot;: 562,
+        &quot;quote&quot;: &quot;suppress selected SAE features during inference,&quot;
+      },
+      {
+        &quot;line_start&quot;: 585,
+        &quot;line_end&quot;: 585,
+        &quot;quote&quot;: &quot;and benchmark-level loss changes do not rule out&quot;
+      },
+      {
+        &quot;line_start&quot;: 861,
+        &quot;line_end&quot;: 861,
+        &quot;quote&quot;: &quot;Table 5: Forget and retain changes computed from me-&quot;
+      },
+      {
+        &quot;line_start&quot;: 888,
+        &quot;line_end&quot;: 888,
+        &quot;quote&quot;: &quot;Overall 438 424 14 96.8%&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2611.35253v1，日期為 2026 年 11 月 25 日，符合年份門檻；所附來源未見正式出版資訊。§2.4 的設定具備讀數、決策與介入：在 LoRA 微調後的語言模型某一層 residual stream 上訓練 SAE，以 forget set 與 retain set 的 SAE 平均激活差作為每個特徵的 contrast score，取前 K 個特徵，推論時依 contrast score 換算的權重縮小這些 latent，再由 decoder 寫回隱藏狀態。§2.5 與表 3、表 5 的成效量測只有介入前後語言模型 loss（附錄表 5 標題寫 perplexity）在 forget set 與 retain set 上的變化及其比值 selectivity，全文未報告生成內容、答對率、ROUGE 或其他離散輸出指標。依 RULEPACK B01 末句（第十批決定 U06）與 intake G10 第二點，輸出控制須量到實際輸出的任務指標、行為比率或生成內容品質，只量 perplexity 一類的分布量測視為 pure diagnosis，故不立正式列，對應 criterion-2。讀數、選特徵規則、縮放算子、跨模型與字典大小的比較結果，以及特徵重疊度量測可重用，因此列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2611.35253v1&quot;,
+    &quot;source_sha256&quot;: &quot;0df59414e77f48b507e0f3a7f73e2feebd85dad3f3537384b4db0479316069cc&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2611.35253v1&quot;,
+    &quot;research_purpose&quot;: &quot;machine unlearning 與 mechanistic interpretability 的分析研究：在固定的 SAE 訓練與介入程序下，檢驗 SAE 字典大小與層位置如何影響 forget–retain selectivity，以及此變化是否伴隨 forget 與 retain 特徵重疊度下降。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre></main></html>

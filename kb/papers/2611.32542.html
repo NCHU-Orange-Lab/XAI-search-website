@@ -1,0 +1,164 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Align or Fail: The Hidden Gap in Cross-Domain Panoptic Segmentation</title><style>body{max-width:76ch;margin:2rem auto;padding:0 1rem;font:17px/1.7 system-ui}a{color:#185f89}pre{white-space:pre-wrap;overflow-wrap:anywhere}</style><main><h1>Align or Fail: The Hidden Gap in Cross-Domain Panoptic Segmentation</h1><a href="../index.html">知識庫</a> · <a href="https://arxiv.org/abs/2611.32542">論文原文</a> · <a href="2611.32542.json">JSON</a><pre>{
+  &quot;id&quot;: &quot;2611.32542&quot;,
+  &quot;title&quot;: &quot;Align or Fail: The Hidden Gap in Cross-Domain Panoptic Segmentation&quot;,
+  &quot;source&quot;: &quot;https://arxiv.org/abs/2611.32542&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
+  &quot;legacy_status&quot;: &quot;weekly&quot;,
+  &quot;history&quot;: [],
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2611.32542&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;stage-wise cascade 診斷（raw recall、retained recall、label accuracy）、同一 region embedding 上的 linear probe 與 frozen CLIP branch 對照、region-text alignment margin、Conformal Mask Retention 門檻校準，以及 text-side adapter 與 visual-side LoRA 的同容量比較。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;ADE20K 上與 ground-truth segment 配對的 proposal 之 region embedding（與 OVPS 辨識所用的投影後 embedding 相同）及其類別標籤。&quot;,
+        &quot;output&quot;: &quot;linear probe 的 top-1 分類準確率，與 frozen CLIP branch 在同一批 embedding 上的 top-1 準確率對照。&quot;,
+        &quot;model&quot;: &quot;影像模態。ODISE 與 O-DINOv3（ODISE 管線，visual extractor 換成 DINOv3 ViT-H/16+）的 region embedding；probe 為另行訓練的線性分類器。&quot;,
+        &quot;timing&quot;: &quot;模型訓練完成後的離線診斷。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.3、§4.4、表 3（L263–L275、L424–L432、L442–L445）。全部 matched proposals 上，O-DINOv3 的 CLIP branch 為 28.8、linear probe 為 57.3；ODISE 分別為 60.5、75.9。retained proposals 上，O-DINOv3 為 49.9、75.3，ODISE 為 74.8、83.9。數值為 top-1 準確率（%），越高越好。&quot;,
+        &quot;missing&quot;: &quot;probe 輸出未用於任何控制決策或介入；正文未交代 probe 的訓練資料切分與訓練細節。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;各 matched proposal 的投影後 region embedding、ground-truth 類別與 CLIP text prototype。&quot;,
+        &quot;output&quot;: &quot;region-text top-1 準確率、正確類別 cosine similarity、對次佳 prototype 的 alignment margin；另依 COCO-overlap 與 non-overlap 類別分組報告。&quot;,
+        &quot;model&quot;: &quot;影像與文字模態。O-DINOv3、O-DINOv2、O-ConvNeXt、FC-CLIP 的 region embedding 與 CLIP text embedding。&quot;,
+        &quot;timing&quot;: &quot;模型訓練完成後的離線診斷。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.3、§4.4（L263–L265、L433–L457）。COCO-overlap proposals 上 O-DINOv3 的 top-1 為 35.2%、margin 為 −0.079；O-DINOv2 與 O-ConvNeXt 為 67.7%、64.8%，margin 為 +0.104、+0.081。non-COCO proposals 的 top-1 依序為 O-DINOv3 7.6%、O-ConvNeXt 11.8%、O-DINOv2 12.2%、FC-CLIP 13.7%。&quot;,
+        &quot;missing&quot;: &quot;只作診斷指標，未進入介入的選擇或 loss。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;ground-truth segment、候選遮罩與最終 panoptic 輸出。&quot;,
+        &quot;output&quot;: &quot;三階段診斷：candidate availability（IoU 大於 0.5 的 raw recall）、proposal retention（retained recall）、semantic assignment（label accuracy），並搭配 PQ、SQ、RQ 分解。&quot;,
+        &quot;model&quot;: &quot;ODISE、O-ConvNeXt、O-DINOv2、O-DINOv3、FC-CLIP，於 ADE20K、Cityscapes、Mapillary、WD2 評估。&quot;,
+        &quot;timing&quot;: &quot;推論後的評測分析。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.3、§4.3、表 2（L257–L262、L373–L383、L394–L421）。Cityscapes 上 O-DINOv3 的 raw recall、retained recall、label accuracy 為 52.7、26.7、81.1，ODISE 為 67.4、53.0、94.1（%）。&quot;,
+        &quot;missing&quot;: &quot;以輸出與標註計算的評測統計，不是模型內部讀數；未接到自動化的控制決策。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;held-out source calibration split 上 top-1 與 top-2 預測類別的機率 margin。&quot;,
+        &quot;output&quot;: &quot;經校準的遮罩保留門檻；推論時依門檻保留或丟棄候選遮罩。&quot;,
+        &quot;model&quot;: &quot;O-DINOv3 的 panoptic inference 階段（不重新訓練權重），另測與 LoRA r16 合用。&quot;,
+        &quot;timing&quot;: &quot;離線校準門檻，推論時套用。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.4、§4.6、表 5（L282–L290、L480–L488、L508–L513）。retention-only CMR 相對無 adapter 的 O-DINOv3：ADE 21.5→9.9、Cityscapes 19.2→23.4、Mapillary 7.1→8.2、WD 3.6→3.3（PQ），RS19 維持 8.0（mIoU）。LoRA r16 加 CMR 相對只用 LoRA r16：ADE 16.0→15.6、Cityscapes 45.6→45.1、Mapillary 16.1→15.6、WD 14.5→14.3，RS19 同為 29.4。&quot;,
+        &quot;missing&quot;: &quot;訊號為最終輸出機率 margin，缺合格的內部讀數（G04）；原文未給 non-conformity score 與門檻的完整算式及覆蓋率設定。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;COCO panoptic 訓練資料與任務監督。&quot;,
+        &quot;output&quot;: &quot;small text adapter（+0.10M，CLIP text embedding 上的兩層 MLP）、LTA（+2.62M）、visual-side LoRA（rank 4、8、16、32；r16 為 +2.7M，作用於最後 12 個 DINOv3 block）。&quot;,
+        &quot;model&quot;: &quot;O-DINOv3；基礎 DINOv3 backbone 凍結。&quot;,
+        &quot;timing&quot;: &quot;只在 source domain（COCO）訓練，於 ADE20K、Cityscapes、Mapillary、WD2、RailSem19 評估。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.4、§4.1、§4.6、表 5–6（L277–L292、L299–L303、L480–L488、L524–L530）。LoRA r16：ADE 16.0、Cityscapes 45.6、Mapillary 16.1、WD 14.5（PQ）、RS19 29.4（mIoU）；無 adapter 為 21.5、19.2、7.1、3.6、8.0；LTA 為 15.7、44.0、15.7、13.2、27.1。ADE 在三種調適後均低於無 adapter 的 21.5。&quot;,
+        &quot;missing&quot;: &quot;介入的位置與容量由作者事先寫定，沒有讀數驅動的選擇；訓練目標未含讀數項。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;linear probe 與 alignment margin 已量化診斷出 visual-to-CLIP interface gap，但讀數沒有進入控制決策；LoRA 與 text adapter 是人工依診斷結論設計並以任務監督訓練。CMR 有門檻決策與遮罩保留操作，但訊號為最終輸出機率 margin，缺合格的內部讀數。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;pi&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;read.05&quot;,
+        &quot;relation&quot;: &quot;僅診斷元件相符&quot;,
+        &quot;reason&quot;: &quot;§3.3、§4.4 在 matched proposal 的 region embedding 上以類別標籤訓練 linear probe，與 frozen CLIP branch 的 top-1 比較（表 3）。probe 輸出只用於說明語義資訊仍在表徵內，未驅動介入。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.10&quot;,
+        &quot;relation&quot;: &quot;僅診斷元件相符&quot;,
+        &quot;reason&quot;: &quot;§3.3、§4.4 對每個 matched proposal 計算正確類別的 cosine similarity 與對次佳 text prototype 的 alignment margin，屬表徵距離統計；原文只把它當診斷指標報告。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/threshold gate&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§3.4 的 CMR 以 held-out source calibration split 校準遮罩保留門檻，再依門檻決定 proposal 是否保留。門檻所比較的訊號是最終輸出機率 margin，依 G04 不是合格讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/affine map / adapter / flow&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;表 5 的 text adapter（CLIP text embedding 上的兩層 MLP）與 visual-side LoRA（rank 16，最後 12 個 DINOv3 block）是轉接模組式介入，以 COCO panoptic 任務監督訓練，沒有讀數驅動的選擇。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Align or Fail: The Hidden Gap in Cross-Domain&quot;
+      },
+      {
+        &quot;line_start&quot;: 42,
+        &quot;line_end&quot;: 42,
+        &quot;quote&quot;: &quot;arXiv:2611.32542v1&quot;
+      },
+      {
+        &quot;line_start&quot;: 221,
+        &quot;line_end&quot;: 221,
+        &quot;quote&quot;: &quot;Our contribution is diagnostic: we separate&quot;
+      },
+      {
+        &quot;line_start&quot;: 257,
+        &quot;line_end&quot;: 257,
+        &quot;quote&quot;: &quot;We decompose each ground-truth segment into three stages&quot;
+      },
+      {
+        &quot;line_start&quot;: 264,
+        &quot;line_end&quot;: 264,
+        &quot;quote&quot;: &quot;top-1 accuracy, correct-class similarity, and alignment margin, all computed with&quot;
+      },
+      {
+        &quot;line_start&quot;: 281,
+        &quot;line_end&quot;: 281,
+        &quot;quote&quot;: &quot;Visual-side LoRA: rank-16 LoRA on the last&quot;
+      },
+      {
+        &quot;line_start&quot;: 286,
+        &quot;line_end&quot;: 286,
+        &quot;quote&quot;: &quot;CMR instead computes a non-conformity score from&quot;
+      },
+      {
+        &quot;line_start&quot;: 287,
+        &quot;line_end&quot;: 287,
+        &quot;quote&quot;: &quot;the probability margin between the top-1 and top-2 predicted classes on a held-&quot;
+      },
+      {
+        &quot;line_start&quot;: 299,
+        &quot;line_end&quot;: 299,
+        &quot;quote&quot;: &quot;All ODISE-based variants are trained only on COCO panoptic, including the&quot;
+      },
+      {
+        &quot;line_start&quot;: 430,
+        &quot;line_end&quot;: 430,
+        &quot;quote&quot;: &quot;A linear probe on the same embeddings reaches 57.3% compared&quot;
+      },
+      {
+        &quot;line_start&quot;: 445,
+        &quot;line_end&quot;: 445,
+        &quot;quote&quot;: &quot;O-DINOv3 28.8 57.3 49.9 75.3&quot;
+      },
+      {
+        &quot;line_start&quot;: 485,
+        &quot;line_end&quot;: 485,
+        &quot;quote&quot;: &quot;+ LoRA r16 visual-side +2.7M 16.0 45.6 16.1 14.5 29.4&quot;
+      },
+      {
+        &quot;line_start&quot;: 487,
+        &quot;line_end&quot;: 487,
+        &quot;quote&quot;: &quot;+ CMR retention-only +0 9.9 23.4 8.2 3.3 8.0&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致，首頁標示 arXiv:2611.32542v1（2026-11-24），符合年份門檻；所附來源只能確認預印本版本。全文定位為診斷研究：以 ODISE 為測試平台，把 diffusion visual extractor 換成 DINOv3（O-DINOv3）、DINOv2、ConvNeXt，再以 stage-wise cascade、region-text alignment 與 linear probe 分析跨域失效位置。逐設定檢查如下。(1) §4.4、表 3 的 linear probe 與 alignment margin 只用於診斷（ADE20K 全部 matched proposals 上 O-DINOv3 的 CLIP branch top-1 為 28.8%，linear probe 為 57.3%），probe 的輸出沒有進入任何決策或介入算式，屬純診斷與研究動機（G10 的 B01、G11 的 T28）。(2) 表 5 的 text adapter、LTA 與 visual-side LoRA 均只以 COCO panoptic 的任務監督訓練，原文未記載由讀數挑選層、樣本或 loss 項；LoRA 放在最後 12 個 DINOv3 block 是事先寫定的設計，依 T28 不算讀數驅動。(3) Conformal Mask Retention（CMR）以 top-1 與 top-2 預測類別的機率 margin 計算 non-conformity score 並校準保留門檻，訊號是最終輸出機率統計，依 G04 對應 criterion-1。三類設定均無合格的 interpretability readout 驅動介入，不立正式列。stage-wise 診斷流程、linear probe 對照、CMR 的門檻校準流程與同容量的介入位置比較可重用，列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2611.32542v1&quot;,
+    &quot;source_sha256&quot;: &quot;89038eba1cb55de9ae4418e8f8deb344980700e450b0f96e89ae199793802b4e&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2611.32542v1&quot;,
+    &quot;research_purpose&quot;: &quot;分析 open-vocabulary panoptic segmentation 中更換更強的 visual backbone 後跨域表現下降的原因，區分 visual-to-CLIP interface gap 與 vocabulary-boundary limitation，並比較 text-side、visual-side 與保留門檻三處調適的修復效果。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.05.html">查有 read.05 · 用標籤判讀模型表徵 的正式 loop</a></p><p><a href="../class-read.10.html">查有 read.10 · 模型內部統計量 的正式 loop</a></p></main></html>

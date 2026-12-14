@@ -1,0 +1,182 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>HaarSAE: A Concept Is a Neighbourhood, Not an Atom</title><style>body{max-width:76ch;margin:2rem auto;padding:0 1rem;font:17px/1.7 system-ui}a{color:#185f89}pre{white-space:pre-wrap;overflow-wrap:anywhere}</style><main><h1>HaarSAE: A Concept Is a Neighbourhood, Not an Atom</h1><a href="../index.html">知識庫</a> · <a href="https://arxiv.org/abs/2612.07792">論文原文</a> · <a href="2612.07792.json">JSON</a><pre>{
+  &quot;id&quot;: &quot;2612.07792&quot;,
+  &quot;title&quot;: &quot;HaarSAE: A Concept Is a Neighbourhood, Not an Atom&quot;,
+  &quot;source&quot;: &quot;https://arxiv.org/abs/2612.07792&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
+  &quot;legacy_status&quot;: &quot;weekly&quot;,
+  &quot;history&quot;: [],
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2612.07792&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;HaarSAE 的訓練期 Haar proximity loss 與 reverse-anneal 排程、由遞迴平均得到的各層 subtree 讀數（read.07 的多尺度版本）、以 subtree 為單位並配同預算隨機對照的 SAE latent 消融，以及與事後 clustering 的 flat SAE 比較的對照實驗。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;凍結 backbone 的 [CLS] activation（主設定為 ViT-S/16、ImageNet-1k），以及 minibatch 內各 leaf 的 pre-top-k post-ReLU activation profile。&quot;,
+        &quot;output&quot;: &quot;字典 atoms 對應固定 complete binary tree 之 leaves 的 top-k SAE（nleaf=8192、k=32）；訓練損失為 reconstruction MSE 加 λ 乘 Haar-wavelet energy，λ 由 4 線性降到 0。&quot;,
+        &quot;model&quot;: &quot;影像模態。SAE 掛在凍結的 ViT-S/16、CLIP ViT-B/16、ViT-L/14 與 ConvNeXt-S/B/L 特徵上；受訓對象僅為 SAE。&quot;,
+        &quot;timing&quot;: &quot;SAE 訓練期；推論時 forward pass、decoder 與 top-k 規則與 flat SAE 相同。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1–3.4（L206–333）交代架構、式 (4)–(7) 與排程。表 1（L383–389）在 ImageNet 50,000 張 validation embedding 上報 FVU（fraction of variance unexplained，越低越好）：flat top-32 SAE 0.208、fixed λ=3 為 0.224、reverse-anneal 為 0.209。§4.2–4.3（L415–419、L488–489）報 reverse-anneal 的 post-ReLU sibling Pearson +0.260、leaf 層 CLIP-semantic lift +0.623（相對同層隨機配對）。&quot;,
+        &quot;missing&quot;: &quot;損失項只作用於 SAE 本身，未改變底層模型的參數或交付預測；評估限於重建誤差與字典結構指標。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;每張 validation 影像的 top-32 active leaves 及其所屬 level-h subtree。&quot;,
+        &quot;output&quot;: &quot;各內部節點的 activation profile（subtree 內 leaf profile 的平均）、dominant subtree 的判定，以及同類影像之間的 leaf／subtree 重疊率。&quot;,
+        &quot;model&quot;: &quot;ViT-S/16 [CLS] 上的 HaarSAE reverse-anneal checkpoint。&quot;,
+        &quot;timing&quot;: &quot;SAE 訓練完成後的離線分析。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.3（L300–308）定義式 (8) 的 per-node 讀數；§4.5 Stability（L617–630）報同類影像共享 9% 的 top-32 leaves 與 70% 的 depth-4 subtrees，並說明任意樹在 h=4 已達約 0.79，須以跨類正規化的 Jaccard-lift 比較。&quot;,
+        &quot;missing&quot;: &quot;讀數未連到任何控制決策或對模型的寫入。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;50,000 張 validation 影像的 SAE latent；每張影像 dominant level-h subtree 內的 active leaves，對照組為自其餘 top-32 中均勻隨機抽出的同數量 active leaves。&quot;,
+        &quot;output&quot;: &quot;歸零所選 leaves 後經 SAE decoder 重建的 [CLS] 向量，以及凍結線性 1000-way 分類器的 accuracy drop 與 selectivity ratio（subtree 對 random 的下降量比）。&quot;,
+        &quot;model&quot;: &quot;ViT-S/16 [CLS]、HaarSAE 與凍結的 ImageNet 線性分類器。&quot;,
+        &quot;timing&quot;: &quot;推論時的離線診斷。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.5、圖 4（L546–556、L567–589）。drop 以 SAE 重建的準確率 0.768 為基準（raw [CLS] 為 0.764）；圖 4 標註 selectivity ratio 於 h=4、6、8、10 分別為 2.6×、3.9×、5.2×、6.0×（3 seeds 平均）。§4.7（L691–694）報在該節共用的隨機對照下，事後 clustering 的 flat SAE 於 h=10 為 9.8×，HaarSAE 為 8.1×，作者據此說明 ablation selectivity 非 HaarSAE 特有。&quot;,
+        &quot;missing&quot;: &quot;僅單向消融並觀察準確率下降，沒有依讀數控制或改善輸出的設定；作者明言不主張 subtree 為 causal concept。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;各 level-h subtree 內 leaf 的 post-ReLU activation 加總（2^h 個特徵），對照為 raw 384 維 [CLS] embedding 與同數量的隨機分組。&quot;,
+        &quot;output&quot;: &quot;另行訓練的 1000-way linear probe 的 ImageNet 準確率。&quot;,
+        &quot;model&quot;: &quot;ViT-S/16 [CLS] 上的 HaarSAE 與 AdamW 訓練的 linear probe。&quot;,
+        &quot;timing&quot;: &quot;SAE 訓練完成後，另以 400k 訓練影像訓練 probe，於 50k validation 影像評估。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.5 Compressibility（L592–616）。h=8 的 256-feature subtree probe 為 0.732，raw [CLS] 為 0.780，leaf probe 為 0.800；同樣 256 組的隨機分組為 0.733（五個 seed 平均）。subtree 分組相對隨機分組在 16 個特徵時高 0.077±0.007、64 個時高 0.061±0.005，256 個時低 0.002±0.001。&quot;,
+        &quot;missing&quot;: &quot;probe 用來量測聚合特徵保留的類別資訊，不是被控制的交付模型，也未回寫底層模型。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;讀數與損失項只改變 SAE 字典本身，凍結 backbone 與交付預測不變。subtree ablation 僅單向破壞並量測準確率下降，缺少依讀數決定介入以控制或改善模型輸出的設定；steering 用途屬作者列出的 future work。&quot;,
+    &quot;missing&quot;: [
+      &quot;pi&quot;,
+      &quot;U&quot;,
+      &quot;E&quot;,
+      &quot;scope&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;read.07&quot;,
+        &quot;relation&quot;: &quot;讀數類別相符&quot;,
+        &quot;reason&quot;: &quot;§3.1 的 top-k SAE 自凍結 ViT [CLS] activation 取稀疏字典特徵，§3.3 以 subtree 內 leaf profile 的平均作為各內部節點的讀數。讀數本身未被用來決定對底層模型的介入。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/ablate&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;§4.5 將 dominant subtree 內的 active leaves 歸零後解碼，重建向量送入凍結分類器。此操作是量測該組 atoms 所載類別資訊的診斷，僅報 accuracy drop。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M2/loss term&quot;,
+        &quot;relation&quot;: &quot;作用位置不同&quot;,
+        &quot;reason&quot;: &quot;式 (7) 的 Haar 項加在 SAE 的訓練損失上，受控對象是 SAE 字典，底層任務模型的損失與參數不變，依 G02 第一點不構成正式迴路。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;criterion-2&quot;,
+        &quot;relation&quot;: &quot;排除依據&quot;,
+        &quot;reason&quot;: &quot;讀數未被用來改變底層模型、其訓練、輸入或交付輸出。subtree ablation 為單向破壞的診斷（G10(i)、B01）。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;HaarSAE: A Concept Is a Neighbourhood, Not an Atom&quot;
+      },
+      {
+        &quot;line_start&quot;: 97,
+        &quot;line_end&quot;: 97,
+        &quot;quote&quot;: &quot;arXiv:2612.07792v1  [cs.LG]  4 Dec 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 17,
+        &quot;line_end&quot;: 17,
+        &quot;quote&quot;: &quot;the forward pass, decoder, sparsity rule, or inference code.&quot;
+      },
+      {
+        &quot;line_start&quot;: 204,
+        &quot;line_end&quot;: 204,
+        &quot;quote&quot;: &quot;end, so the deployed model is an ordinary top-k SAE that&quot;
+      },
+      {
+        &quot;line_start&quot;: 287,
+        &quot;line_end&quot;: 287,
+        &quot;quote&quot;: &quot;L = Lrecon + λ LHaar, (7)&quot;
+      },
+      {
+        &quot;line_start&quot;: 289,
+        &quot;line_end&quot;: 289,
+        &quot;quote&quot;: &quot;regulariser therefore acts on an atom’s empirical pre-top-k&quot;
+      },
+      {
+        &quot;line_start&quot;: 384,
+        &quot;line_end&quot;: 384,
+        &quot;quote&quot;: &quot;Flat top-32 SAE (Gao et al. 2024) 0.208&quot;
+      },
+      {
+        &quot;line_start&quot;: 386,
+        &quot;line_end&quot;: 386,
+        &quot;quote&quot;: &quot;HaarSAE, reverse-anneal λ:4 → 0 (ours) 0.209&quot;
+      },
+      {
+        &quot;line_start&quot;: 563,
+        &quot;line_end&quot;: 563,
+        &quot;quote&quot;: &quot;anneal checkpoint plus a frozen linear 1000-way classifier&quot;
+      },
+      {
+        &quot;line_start&quot;: 571,
+        &quot;line_end&quot;: 571,
+        &quot;quote&quot;: &quot;subtree”), and ablate all active leaves in that subtree. As a&quot;
+      },
+      {
+        &quot;line_start&quot;: 573,
+        &quot;line_end&quot;: 573,
+        &quot;quote&quot;: &quot;uniformly at random from the rest of the top-32 set. This&quot;
+      },
+      {
+        &quot;line_start&quot;: 576,
+        &quot;line_end&quot;: 576,
+        &quot;quote&quot;: &quot;S→ImageNet classifier. The drop in classification accuracy&quot;
+      },
+      {
+        &quot;line_start&quot;: 579,
+        &quot;line_end&quot;: 579,
+        &quot;quote&quot;: &quot;growswith h:at h=10,ablating ∼2.9atomsfromone 8-leaf&quot;
+      },
+      {
+        &quot;line_start&quot;: 582,
+        &quot;line_end&quot;: 582,
+        &quot;quote&quot;: &quot;class evidence; we do not claim that a subtree is a causal&quot;
+      },
+      {
+        &quot;line_start&quot;: 604,
+        &quot;line_end&quot;: 604,
+        &quot;quote&quot;: &quot;256-feature subtree probe reaches 0.732: 4.8pp below raw&quot;
+      },
+      {
+        &quot;line_start&quot;: 608,
+        &quot;line_end&quot;: 608,
+        &quot;quote&quot;: &quot;same atoms into 256 equal groups reaches 0.733 (five-seed&quot;
+      },
+      {
+        &quot;line_start&quot;: 693,
+        &quot;line_end&quot;: 693,
+        &quot;quote&quot;: &quot;9.8×vs. 8.1×at h=10,onthebattery’ssharedrandomcon-&quot;
+      },
+      {
+        &quot;line_start&quot;: 727,
+        &quot;line_end&quot;: 727,
+        &quot;quote&quot;: &quot;steering and circuit-analysis tool remains future work.&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2612.07792v1，日期 2026-12-04，符合年份門檻；所附來源僅能確認預印本版本。全文提出 HaarSAE：在 flat top-k SAE 的訓練損失加上 Haar-wavelet proximity loss（作用於 sibling atoms 的 post-ReLU activation profile），權重 λ 由 4 線性降到 0。讀取與寫入的對象都是 SAE 本身，底層凍結 ViT-S/16 與其 [CLS] 分類結果未被方法改變；主要評估為 FVU、sibling Pearson、CLIP-semantic lift、probe 準確率與同類影像的 subtree 重疊。依 G02 第一點（T15）屬解釋工具建構，不立正式主列。§4.5 的 subtree ablation 把某一 subtree 內 active leaves 歸零後經 SAE decoder 重建，再送入凍結的線性分類器量 accuracy drop，並與同數量隨機 active leaves 比較；此為單向破壞後觀察退化，作者明言不主張 subtree 是 causal concept，依 G10(i) 屬 B01 pure diagnosis，對應 criterion-2。§4.5 的 linear probe 建在 subtree 聚合特徵上，用途是量測保留的類別資訊（probe 準確率），依 2026-12-15 裁定第 2 項後段仍列候選。作者於 §5 將 steering 與 circuit analysis 列為 future work。SAE 樹狀字典訓練法、subtree 層級的 read.07 讀數與配對隨機對照的消融流程可重用，因此列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2612.07792&quot;,
+    &quot;source_sha256&quot;: &quot;a8b8865aa692d069e7c7bd58638a1d57d85e457e687a1a073d16277b1fafc333&quot;,
+    &quot;source_version&quot;: &quot;sha256:a8b8865aa692d069e7c7bd58638a1d57d85e457e687a1a073d16277b1fafc333&quot;,
+    &quot;research_purpose&quot;: &quot;讓 flat top-k SAE 的字典在訓練過程中組織成具 semantic locality 的固定 binary tree，使分析者能以 subtree（neighbourhood）為單位解讀視覺模型的 SAE 特徵，並檢驗 subtree 是否比單一 atom 更適合作為解釋與 probing 的單位。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.07.html">查有 read.07 · 稀疏字典特徵 的正式 loop</a></p></main></html>

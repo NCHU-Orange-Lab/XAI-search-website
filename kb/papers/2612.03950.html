@@ -1,0 +1,171 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>CELESTE: Grounding Concept-Based Explanations in What the Classifier Sees</title><style>body{max-width:76ch;margin:2rem auto;padding:0 1rem;font:17px/1.7 system-ui}a{color:#185f89}pre{white-space:pre-wrap;overflow-wrap:anywhere}</style><main><h1>CELESTE: Grounding Concept-Based Explanations in What the Classifier Sees</h1><a href="../index.html">知識庫</a> · <a href="https://arxiv.org/abs/2612.03950">論文原文</a> · <a href="2612.03950.json">JSON</a><pre>{
+  &quot;id&quot;: &quot;2612.03950&quot;,
+  &quot;title&quot;: &quot;CELESTE: Grounding Concept-Based Explanations in What the Classifier Sees&quot;,
+  &quot;source&quot;: &quot;https://arxiv.org/abs/2612.03950&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
+  &quot;legacy_status&quot;: &quot;weekly&quot;,
+  &quot;history&quot;: [],
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2612.03950&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;以凍結 VLM 命名、可用文字提示的分割模型定位、CLIP 編碼的 spotlight 概念 token 作為分類器唯一輸入的概念式分類器；query token 注意力的概念排序；依注意力、leave-one-concept-out 與隨機順序移除概念 token 的 faithfulness 檢驗；simulatability、plausibility 與注意力排序的使用者研究。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;單張影像與固定提示。凍結的 Qwen3-VL-8B-Instruct 列出影像中清楚可見的概念詞，SAM3 以各概念詞為文字提示輸出 instance mask。&quot;,
+        &quot;output&quot;: &quot;每個概念一個聯集 mask 與一個 spotlight token：取 mask 外框裁切，mask 內保留原像素、mask 外亮度乘以 0.4，再由凍結的 CLIP ViT-L/14-336 編碼並做 L2 正規化。Spotlight + Bg 變體另加一個將所有概念區域塗黑後的背景 token。&quot;,
+        &quot;model&quot;: &quot;影像模態。Qwen3-VL-8B-Instruct、SAM3、CLIP ViT-L/14-336 皆凍結；下游為約 2M 參數的單層 Transformer 分類器。&quot;,
+        &quot;timing&quot;: &quot;訓練與推論前各計算一次並快取。概念詞過濾（去除與類別名稱共用字詞者）在訓練與測試時相同。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1–3.3、§4.1（L146–191、L279–291、L331–337）交代流程。Table 3（L268–276）比較三種 token 設計，MIT Indoor 67 的 balanced accuracy／macro-F1 為 Mask only 75.2/75.1、Spotlight+contour 90.2/90.2、Spotlight 91.4/91.4，三個 seed 平均。&quot;,
+        &quot;missing&quot;: &quot;概念來自現成外部模型，不是受控分類器的內部讀數；原文未驗證概念命名或分割的正確率，Limitations 指出 VLM 可能命名不存在的概念。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;同一影像的概念 token 集合（變體另含背景 token 或整張影像 token）。&quot;,
+        &quot;output&quot;: &quot;單標籤或多標籤的類別預測。&quot;,
+        &quot;model&quot;: &quot;單層 pre-norm Transformer encoder（8 heads、d=512）加線性分類頭，前置一個學得的 query token，無位置編碼。&quot;,
+        &quot;timing&quot;: &quot;以任務標籤訓練分類器後，於官方測試切分評估。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 Table 1（L213–240）、§4.2（L338–401）。MIT Indoor 67 的 balanced accuracy 為 black-box CLIP 93.39±0.11、CBM 87.21±0.32、Spotlight 91.35±0.19、Spotlight + Bg 92.45±0.08，三個 seed 的平均與標準差。Table 2（L259–267）中加入整張影像 token 的變體在 PASCAL VOC 的 mAP 為 92.05±0.06，OCB 為 85.75±0.01，OCB 數值取自其原論文。&quot;,
+        &quot;missing&quot;: &quot;分類器只以任務 loss 訓練，沒有讀數參與的訓練或推論介入；原文未做概念 token 的人為修正或替換以改善預測。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;分類器 query token 對各概念 token 的注意力矩陣，各 head 取平均（式 6）。&quot;,
+        &quot;output&quot;: &quot;每張影像的概念重要度排序，連同概念名稱與 mask 呈現為解釋。&quot;,
+        &quot;model&quot;: &quot;CELESTE 的單層 Transformer 分類器（Spotlight 變體）。&quot;,
+        &quot;timing&quot;: &quot;推論時，與預測同一次前向計算取得。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.4、§4.4、Table 4、Fig. 4（L243–250、L420–444、L368–370）。Table 4 中最受注意的概念同時是 leave-one-concept-out 影響最大者的比例，MIT 為 .45（chance .18）；移除最受注意概念的預測類別機率下降為 .07，隨機概念為 .02；deletion AUC 為 .48，隨機為 .67（越低越好）；與 leave-one-concept-out 重要度的 Spearman 相關為 .18。皆為 Spotlight 變體三個 seed 平均。Fig. 4 以至少 5 個概念的影像、seed 0 比較依注意力、one-shot LOO 與隨機順序移除概念後的準確率或 mAP。&quot;,
+        &quot;missing&quot;: &quot;移除概念屬刪除式 faithfulness 檢驗，量的是退化；注意力排序未用於任何改變模型或交付預測的決策。Fig. 4 在 COCOLogic-V2 上三條曲線差距小。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;19 張分類正確的測試影像，每張 3–6 個概念的 spotlight 視圖、概念名稱、預測類別與注意力排序。&quot;,
+        &quot;output&quot;: &quot;Q1 從未命名的裁切圖在四個選項中選出模型預測類別的正確率；Q2 概念的 plausibility 與有用程度 1–5 分；Q3 在最常居注意力前段與最常居後段的概念組之間二選一。&quot;,
+        &quot;model&quot;: &quot;CELESTE 與 18 位參與者（13 位從事 ML）。&quot;,
+        &quot;timing&quot;: &quot;模型訓練完成後的線上匿名問卷。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.6、Table 5（L448–456、L474–501）。合計 342 筆回答，Q1 為 80%（chance 25%，95% cluster bootstrap 區間 75–84），Q2 平均 3.56，Q3 為 83%（chance 50%，區間 78–88）；Fleiss κ 在 Q1 為 0.35、Q3 為 0.38。&quot;,
+        &quot;missing&quot;: &quot;參與者的判斷未回寫模型，也未改變系統對預測的處置；樣本為 19 張影像與 18 位參與者。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;概念來源是現成外部模型而非受控模型的內部讀數。注意力排序只用於解釋與刪除式 faithfulness 檢驗，未據以改變模型、訓練、輸入或交付預測以改善任務指標；原文也未做概念層的人為修正或覆寫實驗。&quot;,
+    &quot;missing&quot;: [
+      &quot;R&quot;,
+      &quot;pi&quot;,
+      &quot;U&quot;,
+      &quot;E&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;read.13&quot;,
+        &quot;relation&quot;: &quot;部分相近&quot;,
+        &quot;reason&quot;: &quot;§3 的模型只從具名、可定位的概念 token 預測類別，概念是架構本身的中介表示。但概念由凍結的現成外部模型產生，§2 原文稱 CELESTE 沒有 bottleneck 也沒有預先定義的概念空間，且未做概念值介入。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;read.10&quot;,
+        &quot;relation&quot;: &quot;元件相符&quot;,
+        &quot;reason&quot;: &quot;式 6 取 query token 對每個概念 token 的注意力並對各 head 取平均，屬模型內部統計量。原文只將其作為解釋與排序依據。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M1/attention&quot;,
+        &quot;relation&quot;: &quot;元件相符&quot;,
+        &quot;reason&quot;: &quot;讀取位置是單層 Transformer 分類器的注意力矩陣（§3.4）。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/drop input tokens&quot;,
+        &quot;relation&quot;: &quot;僅檢驗用途&quot;,
+        &quot;reason&quot;: &quot;§4.4 依注意力排序移除概念 token，量測準確率或 mAP 下降，目的為檢驗 faithfulness，不是改善任務表現的介入。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;criterion-2&quot;,
+        &quot;relation&quot;: &quot;排除依據&quot;,
+        &quot;reason&quot;: &quot;依 G10 的忠實度評測排除與 G03 的僅測人工理解情形，讀數未被用來改變模型或交付輸出。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;criterion-1&quot;,
+        &quot;relation&quot;: &quot;排除依據&quot;,
+        &quot;reason&quot;: &quot;依 G05，概念命名、分割與編碼均來自未經作者為本方法訓練的現成外部模型。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;CELESTE: Grounding Concept-Based Explanations&quot;
+      },
+      {
+        &quot;line_start&quot;: 42,
+        &quot;line_end&quot;: 42,
+        &quot;quote&quot;: &quot;[cs.CV]&quot;
+      },
+      {
+        &quot;line_start&quot;: 42,
+        &quot;line_end&quot;: 42,
+        &quot;quote&quot;: &quot;2 Dec 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 137,
+        &quot;line_end&quot;: 137,
+        &quot;quote&quot;: &quot;The word wk is never given to the classifier&quot;
+      },
+      {
+        &quot;line_start&quot;: 145,
+        &quot;line_end&quot;: 145,
+        &quot;quote&quot;: &quot;All foundation models are kept frozen, and only the classifier is trained.&quot;
+      },
+      {
+        &quot;line_start&quot;: 209,
+        &quot;line_end&quot;: 209,
+        &quot;quote&quot;: &quot;minimize cross-entropy with label smoothing of 0.1&quot;
+      },
+      {
+        &quot;line_start&quot;: 222,
+        &quot;line_end&quot;: 222,
+        &quot;quote&quot;: &quot;93.39±0.11 87.21±0.32 91.35±0.19 92.45±0.08&quot;
+      },
+      {
+        &quot;line_start&quot;: 243,
+        &quot;line_end&quot;: 243,
+        &quot;quote&quot;: &quot;We explain each prediction with the attention that the query token pays to each&quot;
+      },
+      {
+        &quot;line_start&quot;: 331,
+        &quot;line_end&quot;: 331,
+        &quot;quote&quot;: &quot;SAM3 [4] as text-promptable&quot;
+      },
+      {
+        &quot;line_start&quot;: 420,
+        &quot;line_end&quot;: 420,
+        &quot;quote&quot;: &quot;We test whether attention reflects the concepts that drive the prediction&quot;
+      },
+      {
+        &quot;line_start&quot;: 436,
+        &quot;line_end&quot;: 436,
+        &quot;quote&quot;: &quot;Top-1 hit .45 (.18) .49 (.19) .44 (.25) .40 (.23) .41 (.17)&quot;
+      },
+      {
+        &quot;line_start&quot;: 438,
+        &quot;line_end&quot;: 438,
+        &quot;quote&quot;: &quot;Del. AUC .48/.67 .37/.54 .56/.70 .76/.86 .75/.82&quot;
+      },
+      {
+        &quot;line_start&quot;: 440,
+        &quot;line_end&quot;: 440,
+        &quot;quote&quot;: &quot;degrades performance faster than random removal and than one-shot LOO&quot;
+      },
+      {
+        &quot;line_start&quot;: 487,
+        &quot;line_end&quot;: 487,
+        &quot;quote&quot;: &quot;Participants recovered the prediction from the concepts alone in 80% of cases&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2612.03950v1，日期為 2026-12-02，符合年份門檻；所附來源未見正式出版資訊。CELESTE 的概念 token 由凍結的現成 Qwen3-VL-8B-Instruct（命名概念）、SAM3（分割定位）與 CLIP ViT-L/14-336（編碼 spotlight 視圖）產生，§3 與 §4.1 說明三者皆凍結、結果只計算一次並快取，僅訓練約 2M 參數的單層 Transformer 分類器，訓練目標為 cross-entropy 或 binary cross-entropy。依 G05，現成外部模型的輸出不是受控模型的合格內部讀數，對應 criterion-1。分類器 query token 對各概念 token 的注意力（式 6）只作為解釋輸出，原文未用它改變模型、訓練、輸入或交付的預測。§4.4 的 Table 4 與 Fig. 4 依注意力排序移除概念 token，量測預測類別機率與準確率的下降，用途是檢驗注意力的 faithfulness，依 G10 屬忠實度評測（criterion-2），不立正式列。§4.6 的使用者研究只量人對解釋的理解與偏好，人未回寫模型，依 G03 屬 criterion-2。全文沒有概念值覆寫或其他依讀數改善任務指標的介入設定。概念 token 的建構流程、注意力排序的刪除檢驗與使用者研究設計可重用，因此列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2612.03950v1&quot;,
+    &quot;source_sha256&quot;: &quot;32eade305bb86bc28aee672f9f0688c821af73a168eeb7fa4d545cd4765ee825&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2612.03950v1&quot;,
+    &quot;research_purpose&quot;: &quot;提出讓分類器直接以具名且有像素級定位的概念區域作為輸入的概念式影像分類器，比較其與同概念池的 concept bottleneck model、black-box CLIP 分類器及 OCB 的任務表現，並檢驗注意力解釋的 faithfulness 與人對解釋的理解。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.13.html">查有 read.13 · 模型架構內建的概念或原型 的正式 loop</a></p><p><a href="../class-read.10.html">查有 read.10 · 模型內部統計量 的正式 loop</a></p></main></html>

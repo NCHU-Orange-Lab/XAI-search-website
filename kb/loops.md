@@ -2,7 +2,7 @@
 
 - codebook 版本：v6.0-draft5
 - 來源與 SHA-256：
-  - intake：`kb/rules/intake.md` dfc326cb0c23e7c5fba867158902189682b76c82587b5e6f82b5b516d3df54d3
+  - intake：`kb/rules/intake.md` fcbcafb2ffb1bbb553a5f135cd182c72fde5068a7c54c38e0327779112f04ad9
   - design：`handoff/design_v6_2026-11-23.md` 06fe86afc2103bcf2ed478f277bcea884c684f1b91b5e4708b81c7da5a3dbc3f
   - CODE_V6：`handoff/checks/r23_code/CODE_V6.md` a0e357defbaffdf15c4938628646af82e3f4deaf63bc2c94572f23ebb3731c71
   - codebook：`xai/v6/codebook.py` a5718ab6052eadd679a562a3a3b26a29e6a37ecf56fbba9f5c5ca1236ec41515
@@ -77,6 +77,7 @@
 
 1. **MoE 路由的容量上限（個案 [2611.30298](https://arxiv.org/abs/2611.30298)）。** 容量上限是否另立 `read.10` 列，依原文證據逐案決定：原文說明超出上限的 token 如何處理，且有單獨結果或消融時，依 G06 收錄 (iii) 另立一列；原文未說明處理方式、推論時是否啟用，也沒有單獨結果時，不另立列，在既有列的 `detail` 與 `notes` 記錄。2611.30298 屬後者，維持一列。
 2. **在凍結模型的 SAE 特徵上新訓練的分類器，以自身學得的 gate 篩選輸入特徵（個案 [2611.31354](https://arxiv.org/abs/2611.31354)）。** 該分類器本身是主結果中交付任務預測的被評估模型時，依 G02 第二點（`R09`）正式收錄，不因其建構在凍結特徵上而改依 G07 排除；僅評估解釋品質或 probe 準確率、不交付任務預測者，仍依 G02 第一點列 `candidate`。2611.31354 維持正式收錄。
+3. **每週收錄 w20261215_b 的 29 項疑義**依同一原則逐案裁定，見 [RULINGS_2026-12-15_weekly.md](RULINGS_2026-12-15_weekly.md)。2612.01445 與 2612.09835 列 `candidate`；其餘採審查者暫採的讀法，判定不變。這些是個案處理，不構成通則。
 
 
 ---

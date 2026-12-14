@@ -1,0 +1,151 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>MSK-LLaVA: A Multi-Image Vision-Language Model for Fracture Detection and Report Generation in Musculoskeletal Radiography</title><style>body{max-width:76ch;margin:2rem auto;padding:0 1rem;font:17px/1.7 system-ui}a{color:#185f89}pre{white-space:pre-wrap;overflow-wrap:anywhere}</style><main><h1>MSK-LLaVA: A Multi-Image Vision-Language Model for Fracture Detection and Report Generation in Musculoskeletal Radiography</h1><a href="../index.html">知識庫</a> · <a href="https://arxiv.org/abs/2611.39669">論文原文</a> · <a href="2611.39669.json">JSON</a><pre>{
+  &quot;id&quot;: &quot;2611.39669&quot;,
+  &quot;title&quot;: &quot;MSK-LLaVA: A Multi-Image Vision-Language Model for Fracture Detection and Report Generation in Musculoskeletal Radiography&quot;,
+  &quot;source&quot;: &quot;https://arxiv.org/abs/2611.39669&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
+  &quot;legacy_status&quot;: &quot;weekly&quot;,
+  &quot;history&quot;: [],
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2611.39669&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;stage 1 fracture classifier 的 Grad-CAM 熱圖（read.01 類讀數）搭配生成報告的醫師輔助介面與 crossover reader study；凍結影像 encoder 的 linear-probe 評測流程。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;單張 1024 × 1024 radiograph 經 stage 1 fracture classifier 前向計算，取 fracture-positive class score 對最後一個 encoder block 的梯度。&quot;,
+        &quot;output&quot;: &quot;Grad-CAM 熱圖，以 JET colormap 疊在影像上；不透明度由預測的 fracture 機率決定，機率低於 0.50 時為零。&quot;,
+        &quot;model&quot;: &quot;影像模態。用來初始化 MSK-SigLIP 影像 encoder 的 stage 1 fracture classifier。&quot;,
+        &quot;timing&quot;: &quot;推論後、判讀時呈現給醫師。&quot;,
+        &quot;verified&quot;: &quot;Supplemental Methods 8（L2067–2072）交代目標分數、層位置與顯示規則。圖示用的另一組 Grad-CAM 取自最終 MSK-LLaVA 的影像 encoder，原文明示未用於 reader study（L2073–2080）。&quot;,
+        &quot;missing&quot;: &quot;熱圖只給人看，沒有回饋到模型的控制決策與介入；原文沒有熱圖忠實度或定位正確率的量化驗證。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;116 筆外部檢查的 radiograph、年齡、性別；輔助條件另加 MSK-LLaVA 生成報告與 Grad-CAM 熱圖。&quot;,
+        &quot;output&quot;: &quot;三位非放射科醫師的自由文字報告、六項 finding 的二元標記與判讀時間。&quot;,
+        &quot;model&quot;: &quot;人類判讀者搭配 MSK-LLaVA 與 fracture classifier 的輸出；模型本身不受醫師回饋影響。&quot;,
+        &quot;timing&quot;: &quot;crossover 設計，兩個 session 相隔 3 週，檢查以 1:1 隨機分派先輔助或先不輔助。&quot;,
+        &quot;verified&quot;: &quot;正文 Reader Study、Reader Performance 與 Table 3（L188–198、L264–275、L643–645）。fracture accuracy 由不輔助 88.2%（307/348）升至輔助 94.3%（328/348），差 6.0 個百分點（95% CI 1.1–10.9，P = .016，主要結果）；sensitivity 由 76.6%（108/141）升至 94.3%（133/141）；specificity 為 96.1% 對 94.2%（nominal P = .35）；調整後判讀時間比 0.84（95% CI 0.75–0.94，nominal P = .004）。&quot;,
+        &quot;missing&quot;: &quot;輔助同時含報告與熱圖，沒有只給熱圖或只給報告的對照臂，無法分離 Grad-CAM 的貢獻（L301–302）；量測對象是人的判讀，不是模型輸出。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;MSK-SigLIP 與七個公開 encoder 的凍結影像特徵（正規化後），搭配內部子集與 MURA、FracAtlas、GRAZPEDWRI-DX、LERA、BTXRD 的標籤。&quot;,
+        &quot;output&quot;: &quot;各 encoder 在 fracture 與其他 finding 上的 linear-probe AUC。&quot;,
+        &quot;model&quot;: &quot;影像 encoder；logistic regression probe。&quot;,
+        &quot;timing&quot;: &quot;encoder 訓練完成後的離線評測。&quot;,
+        &quot;verified&quot;: &quot;正文 L163–168 與摘要 L88–91：MSK-SigLIP 的 linear-probe fracture AUC 為內部 0.90、FracAtlas 0.98、GRAZPEDWRI-DX 0.97；細節見 Supplemental Methods 5 與 Supplemental Table 6。&quot;,
+        &quot;missing&quot;: &quot;probe 只作表徵品質評測，沒有依 probe 輸出做控制決策或介入。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;Grad-CAM 讀數只呈現給人，沒有控制決策把讀數回饋到模型、訓練、輸入或模型輸出；reader study 量到的是人的判讀表現，且輔助同時含報告與熱圖，原文自述無法把效益歸因於單一成分。linear probe 只報 AUC，未用於任何介入。&quot;,
+    &quot;missing&quot;: [
+      &quot;pi&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.01&quot;,
+        &quot;relation&quot;: &quot;讀數相符、缺介入&quot;,
+        &quot;reason&quot;: &quot;Supplemental Methods 8 以 Grad-CAM 對 fracture-positive class score 在最後一個 encoder block 取梯度加權的 activation map，屬梯度歸因。該讀數只疊在影像上給醫師看。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.05&quot;,
+        &quot;relation&quot;: &quot;僅評測用途&quot;,
+        &quot;reason&quot;: &quot;linear probing 在凍結 encoder 特徵上以標籤擬合 logistic regression，定義與 read.05 相符；原文只用來報告各 encoder 的 AUC，未驅動介入。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;criterion-2&quot;,
+        &quot;relation&quot;: &quot;未滿足&quot;,
+        &quot;reason&quot;: &quot;依 G03 第二點，模型預測不變、讀數只呈現給人且人未回寫模型或改變系統處置時，讀數沒有實際改變模型或輸出。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;M3/human-in-the-loop system&quot;,
+        &quot;relation&quot;: &quot;部分相近&quot;,
+        &quot;reason&quot;: &quot;醫師在有無 AI 輔助下判讀同一批檢查，但醫師的判讀結果沒有回到模型或成為系統交付的輸出，未構成 human-in-the-loop 的受控系統。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;MSK-LLaVA: A Multi-Image Vision–Language Model for&quot;
+      },
+      {
+        &quot;line_start&quot;: 331,
+        &quot;line_end&quot;: 331,
+        &quot;quote&quot;: &quot;ChatGPT (OpenAI; accessed October 9, 2026) was used to assist with editing&quot;
+      },
+      {
+        &quot;line_start&quot;: 166,
+        &quot;line_end&quot;: 166,
+        &quot;quote&quot;: &quot;Linear probing fitted logistic regression to normalized&quot;
+      },
+      {
+        &quot;line_start&quot;: 167,
+        &quot;line_end&quot;: 167,
+        &quot;quote&quot;: &quot;features from frozen encoders.&quot;
+      },
+      {
+        &quot;line_start&quot;: 88,
+        &quot;line_end&quot;: 88,
+        &quot;quote&quot;: &quot;MSK-SigLIP achieved the highest linear-probe fracture area under the receiver operating&quot;
+      },
+      {
+        &quot;line_start&quot;: 192,
+        &quot;line_end&quot;: 192,
+        &quot;quote&quot;: &quot;Assistance added MSK-LLaVA reports&quot;
+      },
+      {
+        &quot;line_start&quot;: 193,
+        &quot;line_end&quot;: 193,
+        &quot;quote&quot;: &quot;and gradient-weighted class activation maps (Grad-CAM) from the fracture classifier to radiographs,&quot;
+      },
+      {
+        &quot;line_start&quot;: 264,
+        &quot;line_end&quot;: 264,
+        &quot;quote&quot;: &quot;Assistance increased fracture accuracy from 88.2% (307/348) to 94.3% (328/348)&quot;
+      },
+      {
+        &quot;line_start&quot;: 275,
+        &quot;line_end&quot;: 275,
+        &quot;quote&quot;: &quot;was 0.84 (95% CI: 0.75, 0.94; nominal P = .004)&quot;
+      },
+      {
+        &quot;line_start&quot;: 301,
+        &quot;line_end&quot;: 301,
+        &quot;quote&quot;: &quot;Because assistance combined reports and activation maps, the benefit cannot be attributed to&quot;
+      },
+      {
+        &quot;line_start&quot;: 2068,
+        &quot;line_end&quot;: 2068,
+        &quot;quote&quot;: &quot;fracture heatmaps were generated from the stage 1 fracture classifier used to initialize the MSK-SigLIP&quot;
+      },
+      {
+        &quot;line_start&quot;: 2069,
+        &quot;line_end&quot;: 2069,
+        &quot;quote&quot;: &quot;Grad-CAM (18) targeted the fracture-positive&quot;
+      },
+      {
+        &quot;line_start&quot;: 2071,
+        &quot;line_end&quot;: 2071,
+        &quot;quote&quot;: &quot;the predicted fracture probability and set to zero for probabilities &lt;0.50.&quot;
+      },
+      {
+        &quot;line_start&quot;: 2079,
+        &quot;line_end&quot;: 2079,
+        &quot;quote&quot;: &quot;These maps were not used&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁（L3–5）一致。原文未印 arXiv 版本戳記；致謝段記載 ChatGPT 於 2026-10-09 存取（L331），資料涵蓋 2010–2023 年，首次公開年依書目為 2026，符合年份門檻，正式出版資訊未獲確認。全文含兩項可解釋性元件，均未形成合格 loop。(1) linear probing：對凍結 encoder 的正規化特徵擬合 logistic regression（L166–167），只用來比較 MSK-SigLIP 與其他 encoder 的 AUC，probe 的輸出沒有驅動任何對模型、訓練、輸入或輸出的介入，依 G02 第一點屬 probe 準確率評測。(2) reader study：把 MSK-LLaVA 報告與 stage 1 fracture classifier 的 Grad-CAM 熱圖一起呈現給三位非放射科醫師（L192–194、L2068–2072），量測的是醫師自己的判讀正確率與判讀時間；模型的預測與參數不變，醫師沒有回寫模型，依 G03 第二點對應 criterion-2。Grad-CAM 熱圖的不透明度由最終預測的 fracture 機率決定、低於 0.50 時設為零（L2070–2071），這是只用最終輸出機率的顯示規則，作用對象是給人看的疊圖，不是模型輸出。MSK-LLaVA 本身的訓練（report refinement、projector alignment、多影像微調）未使用任何讀數。整篇無合格 loop，可重用的是 Grad-CAM 輔助判讀的 crossover reader study 設計與 encoder linear-probe 評測，因此列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2611.39669&quot;,
+    &quot;source_sha256&quot;: &quot;5c3fae08023c74ab2ea034529d73ccbd55cc5b1400fa571761cccc4a7eba90f3&quot;,
+    &quot;source_version&quot;: &quot;sha256:5c3fae08023c74ab2ea034529d73ccbd55cc5b1400fa571761cccc4a7eba90f3&quot;,
+    &quot;research_purpose&quot;: &quot;開發並評估可同時處理多張肌肉骨骼 X 光影像的 vision-language model（MSK-LLaVA）及其影像 encoder（MSK-SigLIP），用於 fracture detection 與報告生成，並以 reader study 評估 AI 輔助對非放射科醫師判讀正確率與時間的影響。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre></main></html>

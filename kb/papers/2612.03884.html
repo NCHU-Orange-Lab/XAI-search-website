@@ -1,0 +1,127 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Learning over Imagined Observations for N-Agent Ad Hoc Teamwork</title><style>body{max-width:76ch;margin:2rem auto;padding:0 1rem;font:17px/1.7 system-ui}a{color:#185f89}pre{white-space:pre-wrap;overflow-wrap:anywhere}</style><main><h1>Learning over Imagined Observations for N-Agent Ad Hoc Teamwork</h1><a href="../index.html">知識庫</a> · <a href="https://arxiv.org/abs/2612.03884">論文原文</a> · <a href="2612.03884.json">JSON</a><pre>{
+  &quot;id&quot;: &quot;2612.03884&quot;,
+  &quot;title&quot;: &quot;Learning over Imagined Observations for N-Agent Ad Hoc Teamwork&quot;,
+  &quot;source&quot;: &quot;https://arxiv.org/abs/2612.03884&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
+  &quot;legacy_status&quot;: &quot;weekly&quot;,
+  &quot;history&quot;: [],
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2612.03884&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;對凍結 multi-agent world model 的 latent state 做 teammate type 的 linear probe，附 random-initialized world model、raw observation stack、tokenizer 重建輸入與 MLP probe 四組對照，以及依 history length 報告的解碼準確率曲線。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;凍結的 LION world model 在最近 15 步視窗後的 aggregated hidden state（256 維），以及每個 episode 的 teammate type 標籤（IPPO、MAPPO、QMIX、VDN、IQL 共 5 類）。&quot;,
+        &quot;output&quot;: &quot;teammate type 的 5 類預測與依 history length 變化的 probe 準確率（chance 為 0.2）。&quot;,
+        &quot;model&quot;: &quot;MARIE 架構的 multi-agent world model（VQ tokenizer、causal transformer、Perceiver），SMAC 3s_vs_5z 的向量觀測。probe 為 L2 正則的 multinomial logistic regression，另有兩層 MLP probe。&quot;,
+        &quot;timing&quot;: &quot;訓練完成後離線分析，world model 凍結。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.3（L491–514）與 §4.3、圖 4（L592–724、L782–788）。訓練後 latent 在 t=15 的 pooled 準確率為 0.64，單一受控 agent 面對兩名隊友時為 0.82 至 0.90；random-initialized world model 在 t=15 為 0.52。以 250 個 episode、每個 t 375 筆樣本，依 episode 分組做 5-fold cross-validation。&quot;,
+        &quot;missing&quot;: &quot;讀數未進入任何控制決策或介入；§5.1 說明 probing 分析只用單一 seed 的單一 checkpoint。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;同一批 episode 的 raw observation stack（5 與 15 frames）、tokenizer 重建的 5-frame stack、random-initialized world model 的 hidden state。&quot;,
+        &quot;output&quot;: &quot;各表徵的 teammate type probe 準確率，用來比較 latent 相對於原始觀測是否更易線性解碼。&quot;,
+        &quot;model&quot;: &quot;同上；對照組涵蓋 actor 實際輸入（重建的 5-frame stack）。&quot;,
+        &quot;timing&quot;: &quot;訓練完成後離線分析。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.3（L628–714）。15-frame raw observation 在 t≥10 的 pooled 準確率為 0.71 至 0.75，高於 latent 的 0.62 至 0.64；MLP probe 在 t=15 為 raw 0.72（linear 0.74）、latent 0.64（linear 0.63）。重建的 5-frame stack 與 raw observation 相差 3 至 5 個百分點。&quot;,
+        &quot;missing&quot;: &quot;屬負向比較結果（latent 未比原始觀測更易解碼）；沒有把任何一種表徵的 probe 輸出接到 policy 的實驗。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;受控 agent 的觀測、動作、可用動作、共享 reward 與終止旗標；不含隊友標籤與未受控 agent 的資料流。&quot;,
+        &quot;output&quot;: &quot;world model 想像的 15 步 rollout，供 PPO 更新 actor 與 critic。&quot;,
+        &quot;model&quot;: &quot;LION（MARIE world model 加 PPO actor-critic），SMAC 3s_vs_5z。&quot;,
+        &quot;timing&quot;: &quot;訓練時；執行期只用凍結的 tokenizer 與 actor。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2、§4.1–4.2、圖 1–3（L298–411、L526–591）。達到 POAM 最終 mean return 的 50% 需 63k 步（POAM 7.76M，比值 123），80% 需 221k 步（POAM 11.57M，比值 52）；對未見過的隊友 pooled return 為 18.30±0.59，訓練 seed 隊友為 18.31±0.60。&quot;,
+        &quot;missing&quot;: &quot;訓練訊號為任務回報與 world model 預測損失，沒有 interpretability readout；§5.1 說明只有單一地圖，且未控制更新頻率與運算成本。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;probe 讀數只用於診斷 world model 是否保留隊友資訊，沒有任何控制決策或介入依該讀數改變 policy、world model、訓練資料或輸出；原文未量測讀數驅動介入後的任務指標。&quot;,
+    &quot;missing&quot;: [
+      &quot;pi&quot;,
+      &quot;U&quot;,
+      &quot;E&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;read.05&quot;,
+        &quot;relation&quot;: &quot;讀數元件相符&quot;,
+        &quot;reason&quot;: &quot;§3.3 以 teammate type 的 5 類標籤訓練 logistic regression，從凍結 world model 的 256 維 aggregated hidden state 預測類別，符合以標籤判讀模型表徵的定義。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;criterion-2&quot;,
+        &quot;relation&quot;: &quot;排除依據&quot;,
+        &quot;reason&quot;: &quot;§4.3 的 probe 結果只作為模型學到什麼的診斷，未回饋到模型、訓練、輸入或輸出；依 G10 與 B01 屬純診斷。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Learning over Imagined Observations for N-Agent Ad Hoc Teamwork&quot;
+      },
+      {
+        &quot;line_start&quot;: 85,
+        &quot;line_end&quot;: 85,
+        &quot;quote&quot;: &quot;arXiv:2612.03884v1  [cs.AI]  2 Dec 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 329,
+        &quot;line_end&quot;: 330,
+        &quot;quote&quot;: &quot;and the identity of the teammate type are discarded, and no&quot;
+      },
+      {
+        &quot;line_start&quot;: 409,
+        &quot;line_end&quot;: 409,
+        &quot;quote&quot;: &quot;execution only the frozen tokenizer and the actor are used,&quot;
+      },
+      {
+        &quot;line_start&quot;: 493,
+        &quot;line_end&quot;: 493,
+        &quot;quote&quot;: &quot;the trained model and fit linear probes to predict the teammate&quot;
+      },
+      {
+        &quot;line_start&quot;: 497,
+        &quot;line_end&quot;: 497,
+        &quot;quote&quot;: &quot;(wm, 256-d); the same readout from a randomly initialized&quot;
+      },
+      {
+        &quot;line_start&quot;: 504,
+        &quot;line_end&quot;: 504,
+        &quot;quote&quot;: &quot;5-fold cross-validation grouped by episode so that no episode&quot;
+      },
+      {
+        &quot;line_start&quot;: 613,
+        &quot;line_end&quot;: 614,
+        &quot;quote&quot;: &quot;latent rises from chance to about three times chance within&quot;
+      },
+      {
+        &quot;line_start&quot;: 696,
+        &quot;line_end&quot;: 696,
+        &quot;quote&quot;: &quot;accurate at every&quot;
+      },
+      {
+        &quot;line_start&quot;: 717,
+        &quot;line_end&quot;: 717,
+        &quot;quote&quot;: &quot;a diagnostic of what the model learned rather than as a per-&quot;
+      },
+      {
+        &quot;line_start&quot;: 829,
+        &quot;line_end&quot;: 830,
+        &quot;quote&quot;: &quot;a single checkpoint of a single seed, at a budget where the&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2612.03884v1，日期為 2026-12-02，符合年份門檻；所附來源只能確認預印本版本。主方法 LION 把 MARIE world model 接入 NAHT 訓練流程，policy 在 world model 想像的軌跡上以 PPO 更新（§3.2），訓練訊號是任務回報，沒有 interpretability readout 進入控制決策。唯一的讀數是 RQ3 的 linear probe（§3.3、§4.3）：凍結訓練後的 world model，以 teammate type 標籤訓練 multinomial logistic regression，從 latent state 預測隊友類型，可對照 read.05。該 probe 只回報解碼準確率，原文自述為診斷用途，未用於改變模型、訓練、輸入或輸出，屬 B01 pure diagnosis，對應 criterion-2。§5.2 把 world model latent 於執行期提供給 actor 列為 future work，未實作。整篇無合格 loop；probe 設計與對照組可重用，因此列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2612.03884&quot;,
+    &quot;source_sha256&quot;: &quot;76f1bb5d258d50e688e2ef92de9a3e525dab0c65226124df3c0d34be5da799d3&quot;,
+    &quot;source_version&quot;: &quot;sha256:76f1bb5d258d50e688e2ef92de9a3e525dab0c65226124df3c0d34be5da799d3&quot;,
+    &quot;research_purpose&quot;: &quot;把 model-based reinforcement learning 引入 N-agent ad hoc teamwork，以 world model 想像軌跡訓練受控子隊的 policy 來降低環境互動步數，並以 probe 檢查 world model 在沒有隊友標籤的情況下是否保留隊友行為資訊。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre><p><a href="../class-read.05.html">查有 read.05 · 用標籤判讀模型表徵 的正式 loop</a></p></main></html>
