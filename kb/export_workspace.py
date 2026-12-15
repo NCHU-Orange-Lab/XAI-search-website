@@ -114,7 +114,7 @@ redistributed here (portal.core.edu.au/conf-ranks, scimagojr.com). Because paths
 reference. `ai_search/search.py` needs its index built first (`ai_search/search.py build`) and has no paper full text
 on a clone; use `kb/research/xkb.py` for the published data.
 
-Exported from site build {build} on {date}. {n} files.
+Exported from site build {build} on {date}.
 """
 
 

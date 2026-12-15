@@ -38,7 +38,7 @@ def need():
         raise Unavailable(f"語意搜尋需要 numpy、onnxruntime、tokenizers（缺 {e.name}）：python -m pip install --user numpy onnxruntime tokenizers")
     for f in ("model.onnx", "tokenizer.json"):
         if not (MODEL_DIR / f).is_file():
-            raise Unavailable(f"找不到模型檔 {MODEL_DIR / f}；請執行 python -X utf8 -B {HERE / 'bootstrap.py'} --model，"
+            raise Unavailable(f"找不到模型檔 {MODEL_DIR / f}；請執行 python -X utf8 -B \"{HERE / 'bootstrap.py'}\" --model，"
                               f"或從 https://huggingface.co/{MODEL_NAME}（onnx 資料夾）下載 model.onnx 與 tokenizer.json 放到該資料夾。")
 
 

@@ -80,7 +80,7 @@ class NotFound(UserError):
 def connect(path):
     p = Path(path) if path else Path(os.environ.get("XAI_KB_DB") or HERE / "xai_kb.sqlite3")
     if not p.is_file():
-        raise UserError(f"找不到知識庫檔 {p}；請用 --db 指定，或設定環境變數 XAI_KB_DB，或先執行 build_kb.py。")
+        raise UserError(f"找不到知識庫檔 {p}；請先執行同資料夾的 bootstrap.py（主機上為 build_kb.py），或用 --db 指定，或設定環境變數 XAI_KB_DB。")
     try:
         db = sqlite3.connect(p.resolve().as_uri() + "?mode=ro", uri=True)
         db.row_factory = sqlite3.Row

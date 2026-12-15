@@ -23,9 +23,23 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 BEGIN, END = "<!-- xai-kb:begin -->", "<!-- xai-kb:end -->"
 FILES = {"codex": "AGENTS.md", "claude": "CLAUDE.md", "gemini": "GEMINI.md"}
-PY = "python" if sys.platform == "win32" else "python3"
-XKB = f'{PY} -X utf8 -B "{(HERE / "xkb.py").as_posix()}"'
-WATCH = f'{PY} -X utf8 -B "{(HERE / "watch.py").as_posix()}"'
+def interpreter():
+    """The command that starts the Python running this script: a short name when it resolves to it, else its full path."""
+    import shutil
+    for name in ("python", "python3"):
+        found = shutil.which(name)
+        try:
+            if found and Path(found).resolve() == Path(sys.executable).resolve():
+                return name
+        except OSError:
+            pass
+    return Path(sys.executable).as_posix()
+
+
+PY = interpreter()
+_Q = f'"{PY}"' if " " in PY or "/" in PY else PY
+XKB = f'{_Q} -X utf8 -B "{(HERE / "xkb.py").as_posix()}"'
+WATCH = f'{_Q} -X utf8 -B "{(HERE / "watch.py").as_posix()}"'
 MCP = {"command": PY, "args": ["-X", "utf8", "-B", (HERE / "xkb_mcp.py").as_posix()]}
 
 
@@ -181,11 +195,11 @@ def main():
         print(f"{d / 'SKILL.md'}: written")
     elif a.cmd == "mcp-config":
         args = ", ".join(json.dumps(x) for x in MCP["args"])
-        print("Claude Code（專案的 .mcp.json，或使用者層級設定的 mcpServers）、Gemini CLI（~/.gemini/settings.json 的 mcpServers）、"
-              "Antigravity（mcp_config.json 的 mcpServers）：\n")
+        print("JSON block / JSON 設定：Claude Code（專案的 .mcp.json）、Gemini CLI（~/.gemini/settings.json）、Antigravity（其 mcp_config.json，"
+              "位置見該工具的設定說明）。把 \"xai-kb\" 這一項併入檔案中既有的 \"mcpServers\"；檔案不存在時才整段新建，不要覆蓋既有內容。\n")
         print(json.dumps({"mcpServers": {"xai-kb": MCP}}, ensure_ascii=False, indent=2))
-        print("\nCodex（~/.codex/config.toml）：\n")
-        print(f'[mcp_servers.xai_kb]\ncommand = "{PY}"\nargs = [{args}]')
+        print("\nTOML block / TOML 設定：Codex（~/.codex/config.toml），加在檔案結尾：\n")
+        print(f'[mcp_servers.xai_kb]\ncommand = {json.dumps(PY)}\nargs = [{args}]')
         print("\n沒有接 MCP 也能用：照說明以命令列呼叫 xkb.py 即可。")
 
 
