@@ -1437,6 +1437,17 @@ if DATA_KIND != 'sample':
     sys.path.insert(0, os.path.join(ROOT, 'kb'))
     from build_catalog import build as build_catalog
     build_catalog(Path(OUT), Path(OUT) / 'kb')
+    # README.md shown on the repository page of the main branch (template: xai/v6/README_main.md)
+    _man = json.loads((Path(OUT) / 'kb' / 'manifest.json').read_text(encoding='utf-8'))
+    _site = _man['base_url'][:-len('kb/')]
+    _readme = (Path(XAI) / 'v6' / 'README_main.md').read_text(encoding='utf-8')
+    for _k, _v in {'site': _site, 'repo': 'NCHU-Orange-Lab/XAI-search-website', 'n_papers': f"{_man['counts']['正式收錄']:,}",
+                   'n_loops': f"{len(json.loads((Path(OUT) / 'data' / 'loops.json').read_text(encoding='utf-8'))):,}",
+                   'n_candidates': f"{len(json.loads((Path(OUT) / 'data' / 'candidates.json').read_text(encoding='utf-8'))):,}",
+                   'build': Path(OUT).resolve().parent.name, 'codebook': C.VERSION if hasattr(C, 'VERSION') else 'v6.0-draft5'}.items():
+        _readme = _readme.replace('{' + _k + '}', _v)
+    assert '{' not in _readme.replace('{id}', ''), 'README_main.md has an unknown placeholder'
+    (Path(OUT) / 'README.md').write_text(_readme, encoding='utf-8', newline='\n')
     # Precomputed query results for assistants that can only read public URLs. Optional: a failure leaves the site valid.
     try:
         sys.path.insert(0, os.path.join(ROOT, 'kb', 'research'))

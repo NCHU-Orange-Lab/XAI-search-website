@@ -8,7 +8,7 @@
 |---|---|---|
 | 現行分類、欄位、邊界規則 | [正式分類設計](../handoff/design_v6_2026-11-23.md) §1–§8、[標註說明](../handoff/checks/r23_code/CODE_V6.md)、[規則包](../handoff/round24_tools/RULEPACK_V6.md)、[裁定紀錄](../handoff/checks/r24_read/RULE_DECISIONS_R24.md) | `rules` |
 | 工作進度、歷次決定及續作 | [最新跨 AI 交接](../handoff/HANDOFF_NEXT_AI_2026-12-14.md)、[12-03 快照](../handoff/WORK_STATUS_2026-12-03.md)、[12-02 交接](../handoff/HANDOFF_CONTINUE_2026-12-02.md)、[專案交接](../handoff/HANDOFF.md) | `progress` |
-| 網站上現在看得到的內容 | [正式建置](../kb/results/site_20261216_015950/production/) 中的兩份 HTML、八份完整資料 JSON 與知識庫 manifest。`loops` 是收錄 loop，`excluded` 是整篇排除，`excluded_loops` 是個別排除，`prelim` 是待定，`candidates` 是候選，`citations` 和 `venue_rank` 分別是引用數與發布處分級，`candidate_abstracts_zh` 是已驗證的繁中摘要。網頁使用的 `data/parts/` 為相同資料的分段副本，查詢時不重複計算。[Chrome 修正與驗收](../handoff/HANDOFF_CHROME_2026-12-14.md)、[κ 與引用數更新](../handoff/HANDOFF_FOLLOWUP_2026-12-14.md) | `published` |
+| 網站上現在看得到的內容 | [正式建置](../kb/results/site_20261216_072456/production/) 中的兩份 HTML、八份完整資料 JSON 與知識庫 manifest。`loops` 是收錄 loop，`excluded` 是整篇排除，`excluded_loops` 是個別排除，`prelim` 是待定，`candidates` 是候選，`citations` 和 `venue_rank` 分別是引用數與發布處分級，`candidate_abstracts_zh` 是已驗證的繁中摘要。網頁使用的 `data/parts/` 為相同資料的分段副本，查詢時不重複計算。[Chrome 修正與驗收](../handoff/HANDOFF_CHROME_2026-12-14.md)、[κ 與引用數更新](../handoff/HANDOFF_FOLLOWUP_2026-12-14.md) | `published` |
 | 原始資料、網站和分類實作 | [資料目錄](../xai/data/)、[網站與分類程式](../xai/v6/)。`loops_v6.json` 是正式分類合併來源，網站使用 [整合過文案的來源](../handoff/checks/r26_site/loops_v6.json)。 | `source`、`rules`、`review` |
 | 篩檢、重判、稽核、譯文、原文核對 | [第 24 輪工作資料](../handoff/checks/r24_read/)、[網站與譯文工作資料](../handoff/checks/r26_site/)、[其他輪次檢查](../handoff/checks/)。候選修訂的狀態以相應工作檔為準。 | `review` |
 | 論文原文與附件 | [全文快取](../handoff/fulltext_cache/)，依論文 ID 核對來源、章節、頁碼及圖表。 | `papers` |

@@ -220,3 +220,18 @@ python -X utf8 -B -u xai/v6/fetch_citations.py --loops handoff/checks/r26_site/l
 - 每週更新：`xai-intake` skill 與 Claude 排程 `xai2-weekly-intake` 已加入「匯出、推送 workspace、更新 release」的步驟；匯出須為「leak check: clean」才推送。擁有者 email 存於本機 `.secrets/owner_email.txt`（不匯出、不進搜尋索引），匯出程式自行讀取。
 - 匯出資料夾為工作區的同層資料夾 `../XAI2_workspace_export`（git 工作目錄，遠端 `origin`）。
 - 未做：歷史快照的封存（Releases）、論文全文快取（依授權分開處理，尚未查授權）。
+
+## 2026-12-16 給其他使用者的快速上手說明
+
+- 使用者要求：做給別人用，並讓對方的 AI 能看懂。新增 [kb/research/QUICKSTART.md](../kb/research/QUICKSTART.md)，匯出時成為 `workspace` 分支 `README.md` 的開頭：中、英文各一段給人看（把一句話貼給 AI），主體「Setup steps for an AI assistant」為七個步驟（找 Python、clone、bootstrap、驗證查詢、接上 AI 工具、選用的語意搜尋、告知使用者），含規則、預期輸出、失敗處理、更新方式與疑難排解表。
+- 實測（workflow 2 個 agent）：一個只憑 README 在全新複本上完成七個步驟並查詢成功；兩者共提出 25 項，3 項在特定環境會使安裝中斷（成功判準是中文字串而終端機編碼不對時會誤判失敗；`install.py` 寫死 `python`／`python3` 而與使用者實際的直譯器不符；`pip --user` 在 venv 或 externally-managed 的 Python 會被拒絕）。皆已修正：`install.py` 改用執行它的直譯器，說明改以結束碼與連結為判準並列出替代做法。
+- 推送：`workspace` 分支 `b44c178`（未 force push；`main` 仍為 `63875e4d`）。
+- 未驗證：macOS 與 Linux 上的實際安裝。
+
+## 第九次發布（2026-12-16，main 分支 README）
+
+- 使用者要求為 `main` 寫 README 並發布。範本 [xai/v6/README_main.md](../xai/v6/README_main.md)，由 `xai/v6/integrate_v6.py` 在建置時填入網址、筆數與版本後寫成站台根目錄的 `README.md`；`kb/publish_pages.py` 的 `TOP` 加入 `README.md`（因此每次建置都必須產生它）。原檔備份 `checks/r26_site/archive_1214/pre_main_readme/`。內容：專案說明（中英）、網站連結、筆數與版本、貼給 AI 的安裝句、兩個分支的用途、資料檔位置、使用資料的注意事項。未放引用方式與聯絡方式（使用者未提供）。
+- 建置 [site_20261216_072456](../kb/results/site_20261216_072456/production/)，build 與 QA 通過（22,836 個公開檔案；八份資料檔與上一版相同）。提交 `4935cb09cfd2e7e7b5885b83f876a23535878a7b`（基準 `63875e4d`），[回執](../kb/results/site_20261216_072456/pages_receipt.json) 線上雜湊核對通過。
+- 同步：AI 搜尋 `published`、`.claude/launch.json`、研究用知識庫檔、向量檔、Claude skill、`workspace` 分支與 release `kb-vectors`（結果見下一行指令輸出之回報）。
+- 下次發布 `--expected-base` 填 `4935cb09cfd2e7e7b5885b83f876a23535878a7b`。
+- GitHub 專案頁的 About（描述與網站連結）未更動，待使用者同意。
