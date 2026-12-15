@@ -3,7 +3,7 @@
 Base URL: https://nchu-orange-lab.github.io/XAI-search-website/kb/api/
 
 These files are for assistants that can only read public URLs. They hold results computed from the published
-survey data (site build site_20261216_015950; classification standard v6.0-draft5). Read `index.json` first.
+survey data (site build site_20261216_072456; classification standard v6.0-draft5). Read `index.json` first.
 
 ## What the knowledge base is
 
