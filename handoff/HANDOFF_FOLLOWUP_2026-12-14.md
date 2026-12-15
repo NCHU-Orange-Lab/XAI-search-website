@@ -199,3 +199,24 @@ python -X utf8 -B -u xai/v6/fetch_citations.py --loops handoff/checks/r26_site/l
 - **每週流程**：`xai-intake` skill 已加入 `embed.py build`、`watch.py check --all --mark`、`install.py claude-user` 三步。
 - **限制**：`semantic` 是找用詞與代碼的第一步，精確度靠後續的 `-w` 提高；摘述只有一兩句的舊紀錄（P1–P3 合計不到 100 字者 1,108 個）可能排不進前面；純英文或純中文查詢各會漏掉另一種語言寫的紀錄；CLI 每次呼叫載入模型約 3–4 秒，MCP server 只有第一次需要。已在執行中的 MCP server 要重啟才會載入新程式。
 - **未做**：階段四（換機器可用，與 GitHub 上傳整理一起做）。
+
+## 2026-12-16 階段四：工作層匯出與新機器安裝（已在本機試包，尚未上傳）
+
+- **使用者裁定**：採「AI 在本機跑查詢工具」；這次只上傳工作層到同一個專案的新分支 `workspace`；本機使用者路徑與 email 一律替換；這台為主機（每週排程與上傳），其他電腦只查詢與做研究。
+- **新檔案**：[kb/export_workspace.py](../kb/export_workspace.py)（挑工作層、替換路徑與 email、外洩檢查，輸出到工作區外的資料夾）、[kb/export_build_inputs.json](../kb/export_build_inputs.json)（以 audit hook 記錄的網站建置輸入 54 個檔案與 2 個資料夾）、[kb/research/bootstrap.py](../kb/research/bootstrap.py)（新機器：下載公開資料、建知識庫檔、下載向量檔、列出後續安裝指令）。
+- **路徑可攜**：5 支使用中的程式改為自動偵測（`workflow_r24.js`、`resume_backfill_driver.py`、三支 `claude_*.sh`；原檔備份 `checks/r26_site/archive_1214/pre_portable/`）。`build_kb.py` 找不到 `PUBLISHED` 建置時改用 `site_cache`；`install.py` 在非 Windows 用 `python3`。
+- **匯出結果**：`<桌面>/XAI2_workspace_export`，739 個檔案、539.6 MB，git 打包後 69 MB，單一提交、未設遠端。61 個檔案有替換。不含：歷史快照、舊建置、全文快取、`claude_inputs`（含論文全文）、壓縮檔、CORE 與 SCImago 原始分級表、`.claude/launch.json`、搜尋索引、知識庫檔、向量檔、模型、金鑰。
+- **驗證**：從匯出資料夾 `git clone` 後執行 `bootstrap.py`，查詢結果與主機逐位元相同；在複本內執行完整網站建置，六份資料檔與正式建置相同；複本 `git status` 乾淨、無使用者標記。
+- **稽核**（workflow 2 個 agent，21 項）：必修項為一個 `.tar.gz` 的 tar 檔頭含 Windows 使用者名稱（外洩檢查未解壓縮而漏掉；已改為不匯出壓縮檔，且遇壓縮資料即判為無法檢查）、向量檔下載網址尚不存在（須建立 release `kb-vectors`）、`AGENTS.md` 的第一步指令在複本上會失敗（匯出時在 `AGENTS.md` 開頭加註記）、`build_rulepack.py --check` 在複本上回 STALE（路徑替換改變雜湊；已在 README 說明）。其餘已修或寫入 README。
+- **稽核提出、未處理、待使用者知悉**：交接文件含內部工作細節（用量百分比、PID、設定檔位置、排程的權限模式），且 `HANDOFF_KB_2026-12-05.md` 與 `xai-intake` skill 寫有「內部工作紀錄留在本機」的字句，與公開發布不一致；使用者先前表示除金鑰與帳密外皆可公開。
+- **完整工作區掃描**（452,362 個檔案）：OpenAlex 金鑰只在 `.secrets/`；使用者 email 只在 `.wrangler/`；`handoff/checks/r24_read/codex_logs/r059-verify-1.log` 有一個符合 Hugging Face token 格式的字串（不在工作層；封存歷史快照前須處理，建議使用者撤銷）。
+- **全文快取**：15,283 個檔案、3.8 GB，11,445 篇（arXiv 編號 11,284）。使用者表示學術性質、附引用、要放進公開專案；處理方式見對話，尚未執行。
+- **待使用者同意後才做**：推送 `workspace` 分支；建立 release `kb-vectors` 並上傳 `xai_kb_vectors.npz`。
+
+## 2026-12-16 階段四上傳完成
+
+- 使用者同意後推送：分支 `workspace` 提交 `9dd316a6b33f6e92fed118125a9785a6029c6ce3`（743 個追蹤檔，單一提交）；release `kb-vectors`（目標 `workspace`）含 `xai_kb_vectors.npz`（25,781,736 bytes，sha256 `513d2c3fe15834183fed9bc944501cbc911b57ab6564dcb7cb8dbd504244cb32`，與本機檔逐位元相同）。
+- 驗證：自 GitHub `git clone --branch workspace --single-branch` 後執行 `bootstrap.py`，資料下載、建庫、向量檔下載皆成功；三組查詢與主機逐位元相同；以主機的模型檔測試語意搜尋可用；複本 `git status` 乾淨。`main` 仍為 `63875e4d`，Pages 來源仍是 `main` 根目錄，網站與 `kb/api/index.json` 皆回 200。
+- 每週更新：`xai-intake` skill 與 Claude 排程 `xai2-weekly-intake` 已加入「匯出、推送 workspace、更新 release」的步驟；匯出須為「leak check: clean」才推送。擁有者 email 存於本機 `.secrets/owner_email.txt`（不匯出、不進搜尋索引），匯出程式自行讀取。
+- 匯出資料夾為工作區的同層資料夾 `../XAI2_workspace_export`（git 工作目錄，遠端 `origin`）。
+- 未做：歷史快照的封存（Releases）、論文全文快取（依授權分開處理，尚未查授權）。

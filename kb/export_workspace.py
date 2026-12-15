@@ -85,33 +85,18 @@ def selected():
                   and not any(part in SKIP_NAMES for part in f.split("/")))
 
 
-README = """# XAI survey workspace (work layer)
+README = """
+## About this branch
 
 This branch holds the working files of the XAI survey project: instructions for assistants (`AGENTS.md`), rules,
-hand-over notes, tools, the current data and the inputs of the site build. The published site is on the `main` branch:
-{site}
+hand-over notes, tools, the current data and the inputs of the site build. The published site is on the `main` branch.
 
 It is an export. Local user paths and the owner's e-mail address were replaced by `<WORKSPACE>`, `<OLD_WORKSPACE>`,
 `<HOME>`, `<user>` and `<owner-email>`. History snapshots, old site builds, the paper full-text cache, search and
 vector indexes, models and keys are not included.
 
-## Use the knowledge base on another machine
-
-```
-git clone --branch workspace --single-branch https://github.com/{repo}.git XAI2
-cd XAI2
-python -X utf8 -B kb/research/bootstrap.py
-```
-
-`bootstrap.py` downloads the published data, builds `kb/research/xai_kb.sqlite3`, fetches the vector file and tells you
-how to enable semantic search and how to install the instructions for Claude, Codex and other tools. See
-`kb/research/README.md`.
-
-This machine is a reader: query the knowledge base and do research here, but change the survey data only on the
-main machine, which runs the weekly intake and writes this branch. To update: `git pull`, then run `bootstrap.py` again.
-
-Needs Python 3.11 or newer and git. Semantic search also needs numpy, onnxruntime and tokenizers and an embedding
-model (`bootstrap.py --model`); every other query works without them.
+A clone is a reader: query the knowledge base and do research with it, but change the survey data only on the main
+machine, which runs the weekly intake and writes this branch. Details of the tools are in `kb/research/README.md`.
 
 ## What works on a clone
 
@@ -149,6 +134,9 @@ def main():
     ap.add_argument("--date", required=True, help="export date to print in the README, e.g. 2026-12-16")
     ap.add_argument("--dry-run", action="store_true")
     a = ap.parse_args()
+    local = ROOT / ".secrets" / "owner_email.txt"            # kept on the main machine only; never exported
+    if not a.owner_email and local.is_file():
+        a.owner_email = local.read_text(encoding="utf-8-sig").strip()
     out = Path(a.out).resolve()
     if ROOT == out or ROOT in out.parents:
         sys.exit("--out must be outside the workspace")
@@ -208,7 +196,9 @@ def main():
         import sqlite3
         m = dict(sqlite3.connect(db.as_uri() + "?mode=ro", uri=True).execute("SELECT key, value FROM meta").fetchall())
         build, site = m.get("site_build", ""), m.get("site_url", "")
-    (out / "README.md").write_text(README.format(site=site, repo="NCHU-Orange-Lab/XAI-search-website", build=build, date=a.date, n=len(files)),
+    repo = "NCHU-Orange-Lab/XAI-search-website"
+    quick = (ROOT / "kb/research/QUICKSTART.md").read_text(encoding="utf-8").replace("{site}", site).replace("{repo}", repo)
+    (out / "README.md").write_text(quick.rstrip() + "\n" + README.format(site=site, repo=repo, build=build, date=a.date, n=len(files)),
                                    encoding="utf-8", newline="\n")
     (out / ".gitignore").write_text("__pycache__/\n*.pyc\n.secrets/\n.wrangler/\n.xai-kb/\n.claude/\nai_search/*.sqlite3*\nai_search/.build-*\n"
                                     "kb/research/xai_kb.sqlite3\nkb/research/xai_kb_vectors.npz\nkb/research/*.partial.npz\nkb/research/*.tmp\n"
