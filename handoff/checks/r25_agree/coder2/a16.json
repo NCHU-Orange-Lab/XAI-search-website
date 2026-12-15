@@ -1,0 +1,401 @@
+{
+ "batch": "a16",
+ "coder": "coder2",
+ "rows": [
+  {
+   "id": "x2606.00269-2",
+   "codebook_version": "v6.0-draft5",
+   "U1": "inference",
+   "M1": [
+    "MLP / neuron activation",
+    "weights",
+    "logits / output distribution"
+   ],
+   "M2": [
+    "forward activation"
+   ],
+   "M3": "generation state",
+   "R1": "read.10",
+   "R1b": "read.09",
+   "R2": "single instance",
+   "R3_form": [
+    "rule / knowledge"
+   ],
+   "R3_producer": "human",
+   "R5": "decision signal",
+   "pi1": "selection / ranking",
+   "pi2": "learned controller",
+   "pi3": "L2",
+   "period": "agent step",
+   "U2": "affine map / adapter / flow",
+   "U3": "amplify",
+   "U4": "subcomponent",
+   "U5": "multiple locations",
+   "U6_override": "",
+   "site": "MLP / neuron",
+   "G1": "controllability",
+   "modality": "vision-language",
+   "behavior": [
+    "action attribute"
+   ],
+   "V1": "none",
+   "V2": "independent metric",
+   "V3": "no",
+   "O1": "N/A",
+   "F1": "method",
+   "N": "variant",
+   "N_parent": "x2606.00269",
+   "realization": "run-time operator",
+   "static_equivalent": "no",
+   "edit_read": "n/a",
+   "gen_operator": "n/a",
+   "remove_target": "no",
+   "localize_only": "yes",
+   "exclude": "none",
+   "boundary": "3 節學出的打分元件 (2)：PPO controller 只以環境 reward（高度／速度＋任務成功）端到端訓練、無讀數目標標籤 → π2 learned controller，R1 取它讀的 neuron 激活",
+   "detail": {
+    "M2": "寫入面是 OpenVLA（LLaMA-2 decoder）FFN 中 10 個被選 neuron 的激活係數 m_i（Eq.6 以 α 取代 m_i；RL 版以 π_θ 輸出的逐 neuron α^t 取代）→ forward activation，mech.05。",
+    "R1": "執行時的讀數是 controller 狀態 s_t=[a_t, Δa_t, α^{t-1}, t/T] 中被選 neuron 的當下激活 a_t（只讀元件當下的激活值 → read.10），它決定逐 neuron 的寫入值；PPO policy 本身以環境 reward 訓練、無讀數目標標籤，屬 learned controller 不是讀數。R1b read.09：設計時把 FFN value vector 經 LM head 投到詞表（Eq.2–4），以語意 embedding 與 {up, down, left, right, forward, backward} 做 cosine kNN（k=5）選 neuron，再人工過濾到 10 個（決定位置）。",
+    "R2": "a_t 每個 timestep 對當下 episode 讀取 → single instance；neuron 選擇是 dataset-level（R1b）。",
+    "U2": "α^t = π_θ(a_t, Δa_t, α^{t-1}, t/T) 直接取代被選 neuron 的激活；目標值由被寫入張量經學得網路算出，依 6 節 U2 (5) 的排除條件不是 clamp / overwrite，而是學得網路作用在狀態上 → affine map / adapter / flow。PID warm start 只是 policy 初始化。",
+    "pi1": "設計時以 kNN top-k 排序選 neuron → selection / ranking（全序取第一個）；執行時是 learned controller 依讀數連續決定強度（continuous proportional 性質）。",
+    "pi3": "第 t 步依 a_t 寫入 → 動作 → 環境 → 下一步觀察 → a_{t+1} 再被 controller 讀取（另含 α^{t-1} 回授）→ L2；時間軸依 4.4 取 agent step（步內自迴歸 action token 與多層路徑不取）。",
+    "U4": "FFN 中個別 neuron（多數在後半層）→ subcomponent，U5 multiple locations。",
+    "V1": "R1（neuron 激活作為 controller 狀態）本身沒有驗證；neuron 的語意對齊沿用 Häon et al. [12] 並以人工檢視 promoted tokens（屬 R1b）。無同算子、換 neuron 的對照。",
+    "V3": "SR 是 RL reward 的一部分（r_task），屬目標而非副作用；附錄 C 只量延遲與 GPU 記憶體。",
+    "G1": "論文主旨是在保持任務成功下控制末端執行器高度與速度（steering–success trade-off）。",
+    "N": "同篇 PID 版（x2606.00269）與本列是替代 controller，一次只跑一個；R1 不同（PID 讀環境誤差，本列讀內部激活）。"
+   },
+   "read_fulltext": true,
+   "evidence": [
+    "§3.2.2 Eq.10: 'a_t ∈ R^k denotes the activations of the k selected neurons'",
+    "§3.2.2: 'The policy π_θ outputs α^t_RL = π_θ(s_t)' … 'directly modulate FFN activations'",
+    "§3.2 Eq.6: 'replacing their activation coefficients with a constant scalar α'",
+    "§3.1 Eq.2–5: value vectors projected by LM head; kNN over semantic embeddings, k=5",
+    "§3.1: 'manually inspecting the top-k promoted tokens for each candidate neuron'",
+    "Table 3/4: RL avg SR 73.88% (height), 76.12% (speed) vs 71.37% unsteered"
+   ],
+   "uncertain": [
+    "U2",
+    "V1",
+    "V3",
+    "pi1"
+   ],
+   "notes": "Eq.6 的 α 是取代 neuron 激活（引言另稱 scaling factors），本列依方法節取取代；a_t 必為未介入前的激活（否則與 α^{t-1} 重複），所以寫入值是學得網路對當下狀態的函數。"
+  },
+  {
+   "id": "x2606.01000-2",
+   "codebook_version": "v6.0-draft5",
+   "U1": "pre-training-data",
+   "M1": [
+    "other model state"
+   ],
+   "M2": [
+    "training data"
+   ],
+   "M3": "training dataset",
+   "R1": "read.06",
+   "R1b": "none",
+   "R2": "single instance",
+   "R3_form": [
+    "annotation / score",
+    "target examples"
+   ],
+   "R3_producer": "human",
+   "R5": "failure detector",
+   "pi1": "selection / ranking",
+   "pi2": "fixed rule",
+   "pi3": "L2",
+   "period": "round",
+   "U2": "select / filter data",
+   "U3": "N/A",
+   "U4": "non-structural",
+   "U5": "N/A",
+   "U6_override": "",
+   "site": "n/a",
+   "G1": "general capability",
+   "modality": "text",
+   "behavior": [
+    "none"
+   ],
+   "V1": "causal validation",
+   "V2": "independent metric",
+   "V3": "no",
+   "O1": "N/A",
+   "F1": "method",
+   "N": "variant",
+   "N_parent": "x2606.01000",
+   "realization": "n/a",
+   "static_equivalent": "n/a",
+   "edit_read": "n/a",
+   "gen_operator": "n/a",
+   "remove_target": "no",
+   "localize_only": "no",
+   "exclude": "none",
+   "boundary": "B19：依 trust 分數取 top-n 整筆樣本納入 → training data；4.3 資料階段列：在上一輪訓練出的學生（下一輪教師）上重讀並重選 → L2（round）",
+   "detail": {
+    "M2": "NTF 為每筆弱標籤打 trust 分數，取 top-n 組成學生的訓練集（整筆 0／1 納入）→ training data，mech.01。",
+    "R1": "NTF 是 residual MLP（RMSNorm-SwiGLU blocks＋線性頭＋sigmoid），在教師最後一層、最後生成 token 的 hidden state 上以正誤標籤（class-reweighted BCE）訓練 → 含學得隱藏層的非線性 probe → read.06。",
+    "M1": "讀的是教師（與被訓練的學生不同、未一起訓練）最後一層 residual hidden state → other model state；鏈中教師是上一輪的學生。",
+    "R3": "NTF 標籤 = 教師預測與 gold 答案 exact match／best-move match 的正誤（MATH、MMLU、Lichess 公開資料）→ annotation / score＋target examples，producer human。",
+    "U2": "依 trust 取 top-n → select / filter data。",
+    "pi3": "鏈：第 k−1 輪學生在 trust 篩選的資料上訓練後成為第 k 輪教師，在它的 hidden state 上重新讀 trust（並重訓 NTF）、重選下一位學生的資料；讀取位在先前寫入（被選資料→訓練）的因果下游並改變之後的寫入 → L2；重新訓練之後才重讀 → period round（比照 7 節 iterative DPO 一類）。",
+    "U1": "每位學生的資料在它的訓練開始前建好，記 pre-training-data；也可視為訓練程序中的資料階段（training），機制同為 mech.01。",
+    "V1": "Table 5 NTF Chain 與 Naive Chain（隨機選、同預算）比較，讀數所選資料在每個規模都較好；一步設定也與 I-Confidence、V-Confidence、Ensemble、Reward Model 同預算比較 → causal validation。",
+    "modality": "鏈只在 strategy games（Lichess 棋局以文字描述、輸出走法字串）上做；依 6 節 modality 記 text。",
+    "N": "同篇 x2606.01000 是一步 trust filtering（π3 非 L2），本列是鏈式重讀設定，一次只跑一種 → variant。"
+   },
+   "read_fulltext": true,
+   "evidence": [
+    "§2.2: 'g(x, ŷ) is the last-layer hidden state corresponding to the final generated token'",
+    "§2.2 Architecture: 'residual MLP with RMSNorm-SwiGLU blocks … linear head producing a scalar logit'",
+    "§3.1: 'filter the weakly labeled pool by retaining the highest-trust examples'",
+    "§5: 'using the student from iteration k−1 as the teacher at iteration k'",
+    "§5: 'enough training examples to train neural trust functions and successive students over multiple iterations'",
+    "Table 5 (Qwen3-14B): NTF Chain 48.2 vs Naive Chain 39.1, Ground Truth 40.0"
+   ],
+   "uncertain": [
+    "U1",
+    "modality"
+   ],
+   "notes": "鏈的實驗只在 strategy games；每一輪的 NTF 是否重訓原文寫 'train neural trust functions and successive students over multiple iterations'，π3 = L2 不依賴是否重訓（讀取都在新教師上）。"
+  },
+  {
+   "id": "x2606.01243-3",
+   "codebook_version": "v6.0-draft5",
+   "U1": "inference",
+   "M1": [
+    "input embedding",
+    "logits / output distribution"
+   ],
+   "M2": [
+    "forward activation"
+   ],
+   "M3": "generation state",
+   "R1": "read.08",
+   "R1b": "none",
+   "R2": "dataset-level",
+   "R3_form": [
+    "target examples"
+   ],
+   "R3_producer": "human",
+   "R5": "decision signal",
+   "pi1": "selection / ranking",
+   "pi2": "fixed rule",
+   "pi3": "L1",
+   "period": "once per input",
+   "U2": "scale / mask / reweight",
+   "U3": "N/A",
+   "U4": "residual stream",
+   "U5": "single location",
+   "U6_override": "",
+   "site": "embedding / token",
+   "G1": "general capability",
+   "modality": "text",
+   "behavior": [
+    "none"
+   ],
+   "V1": "correlational / qualitative",
+   "V2": "independent metric",
+   "V3": "no",
+   "O1": "N/A",
+   "F1": "analysis",
+   "N": "variant",
+   "N_parent": "x2606.01243",
+   "realization": "run-time operator",
+   "static_equivalent": "no",
+   "edit_read": "n/a",
+   "gen_operator": "n/a",
+   "remove_target": "no",
+   "localize_only": "yes",
+   "exclude": "none",
+   "boundary": "B17：continuous thought z2 是既有位置上的連續輸入向量 → forward activation、mech.05、site embedding / token；3 節讀數界線：∇_{z2}L 只當答案 likelihood 的下降方向，不是讀數；assumed：測試時 L 所用的目標答案來源原文未寫",
+   "detail": {
+    "M2": "改的是 latent span 第 2 個 continuous thought z2（前一位置最後一層 hidden state 回填為該位置的輸入 embedding）→ 既有位置上的連續輸入向量 → forward activation，mech.05（B17）。",
+    "R1": "唯一合格讀數是 §3.3 的 drop@k 截斷 ablation（量測各 latent 向量對答案的因果貢獻，Fig.3、Table 2），據此指定早期 latent（z2）為 causal hub、作為寫入位置 → read.08。∇_{z2}L 是對答案 likelihood 的最佳化下降方向，依 3 節讀數界線不是讀數，不記 R1b。",
+    "U2": "Eq.14：z2' = z2 − η‖z2‖·∇L/‖∇L‖（η=0.20，單一步）。依 6 節 U2 (1) 一步者依解出的運算取值：h + α‖h‖d → (8) 所列的 α‖h‖d → scale / mask / reweight。原文稱 norm-preserving，若實作另把範數縮回 ‖z2‖ 則為 rotation。",
+    "pi3": "每筆輸入只在 z2 一個生成位置做一次狀態相依寫入（寫入量含 ‖z2‖ 與當下梯度），之後 z3…z6 與答案的生成不再由本 loop 重讀 → 生成時只在一個位置做一次 → L1（once per input）；只一步，沒有迭代重讀。",
+    "M3": "GSM8K 等評測要自迴歸生成 latent 與答案，z2 是生成中的位置 → generation state。",
+    "U4": "改既有位置上的連續向量、作為網路第一層輸入序列元素 → U4 residual stream、site embedding / token。",
+    "pi1": "設計時依 ablation 結果選定 z2（元件／位置選擇）→ selection / ranking；執行時是對任務 loss 梯度的一步更新。",
+    "V1": "z2 的選擇只有 drop@k 的 flip rate 定性支持，沒有同一梯度步改在其他 latent 位置的對照。",
+    "F1": "§3 的 interpretability 分析為主、§4 介入當驗證與改進 → analysis。",
+    "N": "同篇 A、B.1、B.2、C.1、C.2 各自單獨評測、一次只跑一種 → variant。"
+   },
+   "read_fulltext": true,
+   "evidence": [
+    "§4.3 Eq.14: z2' = z2 − η‖z2‖ ∇L/(‖∇L‖+ε)",
+    "§4.3: 'apply a single gradient step to maximize the likelihood of the correct answer direction'",
+    "§4.3: 'identified early latent vectors (e.g., z2) as \"causal hubs\"'",
+    "§3.3 Fig.3: 'answer flip rate decreases as more of the initial latent vectors are preserved'",
+    "Table 6: Gradient Edit (B.2) step size η optimal 0.20",
+    "Table 4: Gradient (B.2) CoConut Qwen3-8B GSM8K 52.2 (+1.8)"
+   ],
+   "uncertain": [
+    "U2",
+    "R3",
+    "pi1",
+    "localize_only",
+    "F1"
+   ],
+   "notes": "原文沒說明測試時 L 的『correct answer』從何而來（若用 gold 答案則有測試標籤外洩疑慮）；不影響代碼，但 R3 依字面記 target examples。"
+  },
+  {
+   "id": "x2606.03924",
+   "codebook_version": "v6.0-draft5",
+   "U1": "post-hoc",
+   "M1": [
+    "MLP / neuron activation",
+    "residual stream"
+   ],
+   "M2": [
+    "model parameters"
+   ],
+   "M3": "model parameters",
+   "R1": "read.10",
+   "R1b": "read.08",
+   "R2": "single instance",
+   "R3_form": [
+    "target examples"
+   ],
+   "R3_producer": "human",
+   "R5": "decision signal",
+   "pi1": "closed-form solve",
+   "pi2": "fixed rule",
+   "pi3": "L2",
+   "period": "layer",
+   "U2": "closed-form weight edit",
+   "U3": "N/A",
+   "U4": "subcomponent",
+   "U5": "multiple locations",
+   "U6_override": "",
+   "site": "n/a",
+   "G1": "factual knowledge",
+   "modality": "text",
+   "behavior": [
+    "factual knowledge"
+   ],
+   "V1": "cites prior work",
+   "V2": "independent metric",
+   "V3": "yes",
+   "O1": "N/A",
+   "F1": "analysis",
+   "N": "single",
+   "N_parent": "",
+   "realization": "n/a",
+   "static_equivalent": "n/a",
+   "edit_read": "per-unit",
+   "gen_operator": "n/a",
+   "remove_target": "no",
+   "localize_only": "no",
+   "exclude": "none",
+   "boundary": "3 節讀數界線：編輯層（LLaDA／Dream L4–7）由 editing sweep 依任務輸出選出，不記讀數；建構階段的重讀：沿用方法的逐層程序",
+   "detail": {
+    "M2": "MEMIT 閉式更新寫入 MLP down-projection 權重 W（W+Δ），部署前一次存入 → model parameters，post-hoc，mech.04。",
+    "R1": "本 loop 自己的讀數是每個編輯請求在被編輯模型上讀的 key k（last subject token 的 MLP up-projection 激活，mask-augmented 輸入）與 key 二階矩 C = λE[kkᵀ]（單一組資料上的統計），兩者以閉式決定 Δ → read.10（比照 B03 的 AlphaEdit 例：有自己讀數時 R1 記自己的讀數）。R1b read.08：本文以 causal tracing（restore 後的 normalized AIE）確認 last-subject-token 的 early-to-mid MLP 是事實回憶位置，與 MEMIT 沿用的定位一致（決定 token 位置）。target value v* 的 δ 以 −log P(o*)+KL 梯度下降求得，屬任務目標最佳化，不是讀數；partial-mask correction 只改 δ 最佳化的條件輸入，也不是讀數。",
+    "R2": "key 逐請求（一個 batch 500 個事實）在被編輯模型上算出 → single instance；C 在一般輸入樣本上估計（dataset-level，寫此）。",
+    "U2": "ROME／MEMIT 類對 key／value 解正規方程的閉式更新 → closed-form weight edit。",
+    "pi3": "附錄 A：MEMIT 多層更新依序編輯 L4–7，每改一層後在已編輯的前層上重算後層的 key K1^l 與剩餘 residual δ^(l) → post-hoc 作業內逐層重讀 → L2（layer）；論文寫明 MEMIT 演算法不變，屬沿用方法的逐層程序。δ 的梯度迭代只重讀任務 loss（FiNE 列），不另成 L2。",
+    "U4": "只改 MLP down-projection（具名線性模組）→ subcomponent；4 個連續層 → multiple locations。",
+    "V1": "key／covariance 讀數與 associative-memory 解讀沿用 MEMIT／ROME（Meng et al. 2023a,b 以 causal tracing 驗證）→ cites prior work。本文自己的 causal tracing、activation×gradient attribution、MLP knockout（附錄 C.2，Spearman ρ .90–.98）只支持 R1b 的位置，寫此不升級。",
+    "V3": "附錄 L：general-capability preservation、generation quality、specificity（鄰近事實保留）、ripple effects。",
+    "localize_only": "被改的層由 editing sweep（任務輸出）選出，不是讀數定位 → no。",
+    "F1": "論文以 locate-then-edit 在 MDM 上的分析為主，另提出 partial-mask correction → analysis。",
+    "N": "MEMIT† 與 +correction 只差 δ 最佳化的條件狀態，機制、R1、π3、M3 相同，不拆；AlphaEdit†、PMET† 為 §4.4 的延伸檢驗，寫此。"
+   },
+   "read_fulltext": true,
+   "evidence": [
+    "§2.1: 'The key k, taken as the MLP up-projection activation at the last token of the subject'",
+    "App. A: 'both the keys K1^l and the remaining residual δ^(l) are recomputed after every layer update'",
+    "App. D: 'The closed-form solver, the key/value framework, and the delta optimization loop of MEMIT … are kept intact'",
+    "App. D: edit layer 'chosen by a direct layer sweep that selects the best 4-layer window'",
+    "§3.2: 'an early site at the last subject token in the early-to-mid layers, carried mainly by the MLP'",
+    "Table 4: LLaDA efficacy at N=4 rises from 0.27 to 0.73 with the correction"
+   ],
+   "uncertain": [
+    "R1b",
+    "V1"
+   ],
+   "notes": "loop 名稱的『traced last-subject MLPs』：token 位置與本文 causal tracing 及 MEMIT 一致，但層由 sweep 決定（附錄 C.2 明言 causal localization 不足以決定最佳編輯層），所以 localize_only 記 no。"
+  },
+  {
+   "id": "x2606.05079",
+   "codebook_version": "v6.0-draft5",
+   "U1": "inference",
+   "M1": [
+    "attention"
+   ],
+   "M2": [
+    "forward activation"
+   ],
+   "M3": "forward activations",
+   "R1": "read.02",
+   "R1b": "read.10",
+   "R2": "dataset-level",
+   "R3_form": [
+    "annotation / score",
+    "target examples"
+   ],
+   "R3_producer": "human",
+   "R5": "decision signal",
+   "pi1": "selection / ranking",
+   "pi2": "fixed rule",
+   "pi3": "L0",
+   "period": "n/a",
+   "U2": "add / subtract vector",
+   "U3": "amplify",
+   "U4": "subcomponent",
+   "U5": "multiple locations",
+   "U6_override": "",
+   "site": "attention",
+   "G1": "controllability",
+   "modality": "text",
+   "behavior": [
+    "other"
+   ],
+   "V1": "causal validation",
+   "V2": "independent metric",
+   "V3": "no",
+   "O1": "N/A",
+   "F1": "method",
+   "N": "single",
+   "N_parent": "",
+   "realization": "n/a",
+   "static_equivalent": "n/a",
+   "edit_read": "n/a",
+   "gen_operator": "n/a",
+   "remove_target": "no",
+   "localize_only": "yes",
+   "exclude": "none",
+   "boundary": "assumed：DFV 把各 head 的平均表示『reinject』回原位置，原文未明是加入或取代 → 依 1 節預設記加入（add / subtract vector）",
+   "detail": {
+    "M2": "把 top-K（K=20）head 各自的任務平均輸出在其原本的 head 位置、last query position 注入 → 改 attention head 的輸出激活 → forward activation，mech.05，site attention。",
+    "R1": "兩個讀數都決定寫入內容：AttnLRP 對 attention weight 的 relevance（ρ_j^h = max(R(A_{S,j}^h|y_t),0)，在 intensional frame token 上加總）排出 head 並取 top-K（元件的身分）→ read.02（依定義為 LRP，不依以修正梯度×激活的實作）；被選 head 在任務 prompt 上的平均激活 ā_h 給出注入向量 → read.10（單一組資料上的平均激活）。依 3 節主值規則第 3 條共同決定時取代號最小者 → R1 read.02，R1b read.10。",
+    "R2": "global head set 與 ā_h 都在資料集上一次算好、所有輸入共用 → dataset-level。",
+    "U2": "注入的是固定（每任務）平均向量，與當下狀態無關 → add / subtract vector（取代 vs 加入未明，依預設記加入）。",
+    "pi3": "head 選擇與 ā_h 都是設計階段、所有輸入共用；執行時加常數向量不算讀取（STEP 1）→ L0。若實作實為以 ā_h 取代 head 輸出（clamp / overwrite），因多層 head 前層寫入影響後層讀取，會是 L2（layer）。",
+    "M3": "主評測是零樣本 query 下目標 token 的預測準確率（單次前向）→ forward activations；Table 2 的生成只是示意。",
+    "U4": "個別 attention head → subcomponent，20 個 head → multiple locations。",
+    "V1": "同樣 K=20、同注入方式，只把 head 集合換成 AIE（另一讀數）選出者：LRP 在三個模型、兩種注入下準確率都較高（Fig.2，最多 +0.194）→ causal validation。",
+    "G1": "以 function vector 在零樣本 query 上誘發指定任務（含 Table 2 轉向西語）→ controllability；LRP 的 ≈500× 加速只降低讀數本身的成本，不算 efficiency。",
+    "behavior": "other：以 function vector 誘發指定的 in-context 任務（任務誘發／task steering），清單中沒有同族值。",
+    "F1": "提出 LRP 選 head＋distributed FV（Table 2 標 Ours）→ method。"
+   },
+   "read_fulltext": true,
+   "evidence": [
+    "§3.1: 'ρ_j^h = max(R(A_{S,j}^h | y_t), 0)'; head importance sums ρ over intensional frame tokens",
+    "§3.2: 'We propose to modify this by reinjecting each head's averaged representation at its original location.'",
+    "§3.1: 'a per-head task representation ā_h is computed by averaging each head's activation over P_t'",
+    "§4: 'The intensional frame is then identified manually for each instruction'",
+    "§5 Finding 2: 'LRP improves accuracy over AIE across all models and injection settings, with gains of up to 0.194'"
+   ],
+   "uncertain": [
+    "U2",
+    "pi3",
+    "G1",
+    "behavior"
+   ],
+   "notes": "論文用 'patching' 同時指 Todd et al. 的加法 FV 與 DFV（附錄 F），用語不能判定取代；方法節以 'reinject' 與 Todd 的 'reinjected … by adding' 並列。"
+  }
+ ]
+}

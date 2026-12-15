@@ -1,0 +1,131 @@
+{
+  "id": "2611.30939",
+  "status": "candidate",
+  "reason": "書目題名與正文首頁一致。首頁標示 arXiv:2611.30939v1，日期 2026-11-23，符合年份門檻；所附來源只能確認預印本版本。全文提出 Spectral Circuit Analysis（SCA）：對同一任務的 paraphrase 計算參數梯度，逐 (layer, type) block 做 SVD，再把 spectral energy 分配到 attention head 與 MLP 投影矩陣，輸出逐單元重要度排名（§3.1、Algorithm 1）。此排名可對照 read.01。主實驗（§4.1–4.3、圖 2、附錄 G.1、G.3）以 clean/corrupted patching 的 recovery score 評估排名品質，屬電路保真度檢驗，依 G10 對應 criterion-2。跨任務分析（§3.2、§4.5、表 1、表 6）把 residual stream 限制在候選單元的 subspace，量測 target-token logit difference 的 lift 與相對 size-matched Monte-Carlo null 的 z 分數，用途是驗證單元分類，只報 logit difference，未報離散預測翻轉率或生成指標（G10 之 U06）。全文沒有任何設定依讀數改變模型的訓練、參數、輸入或交付輸出以取得控制或改善。讀數方法、排名評測流程與跨任務單元分類可重用，因此列為候選。",
+  "component": "SCA 的 paraphrase 梯度 block-wise SVD 逐單元重要度讀數、跨任務單元分類（universal／family-shared／task-specific），以及 recovery score、IOI canonical 電路檢索與 subspace 投影 lift 的評測流程。",
+  "gap": "讀數只產生電路單元排名與分類。patching 與 subspace 投影僅用於檢驗排名和分類的因果相關性，量測 logit difference 類指標；缺少由讀數驅動、作用於模型並以任務或行為指標評估的介入。",
+  "roles": [
+    "R",
+    "M",
+    "E",
+    "V"
+  ],
+  "missing": [
+    "pi",
+    "U",
+    "E"
+  ],
+  "mapping": [
+    {
+      "target": "read.01",
+      "relation": "元件相符",
+      "reason": "§2.1 式 (1) 與 Algorithm 1 以任務 loss 對參數的梯度為輸入，經 paraphrase 平均、block-wise SVD 與 consistency 加權得到逐單元重要度 I(u)，屬以梯度估計元件貢獻。"
+    },
+    {
+      "target": "U2/ablate",
+      "relation": "僅評測操作相符",
+      "reason": "§4.1 式 (7)–(8) 對排名前 K 的 attention head 做 clean/corrupted activation patching，表 1 把 residual stream 限制在候選單元 subspace；兩者都用來量測單元對任務指標的貢獻，未作為交付的介入。"
+    },
+    {
+      "target": "criterion-2",
+      "relation": "欠缺的連結",
+      "reason": "排名與分類未被用來改變模型、訓練、輸入或交付輸出；依 G10，電路保真度檢驗與僅量 logit difference 位移的因果驗證不構成正式 loop。"
+    }
+  ],
+  "research_purpose": "在不需人工設計 counterfactual prompt 配對的條件下，從 paraphrase 梯度的 spectral 結構找出 transformer 語言模型中與任務相關的電路單元，並以同一套 subspace 比較跨任務共用與任務專屬的單元。",
+  "evidence": [
+    {
+      "line_start": 3,
+      "line_end": 3,
+      "quote": "Beyond Patching: Consistent Circuit Discovery via"
+    },
+    {
+      "line_start": 50,
+      "line_end": 50,
+      "quote": "arXiv:2611.30939v1"
+    },
+    {
+      "line_start": 163,
+      "line_end": 163,
+      "quote": "heads and MLP projections to produce a ranked list of circuit candidates."
+    },
+    {
+      "line_start": 189,
+      "line_end": 189,
+      "quote": "a gradient-spectral pipeline that ranks units by their"
+    },
+    {
+      "line_start": 276,
+      "line_end": 276,
+      "quote": "Sorting by I(u) yields the ranking"
+    },
+    {
+      "line_start": 409,
+      "line_end": 409,
+      "quote": "GPT-2 Small (124M; 37)"
+    },
+    {
+      "line_start": 417,
+      "line_end": 417,
+      "quote": "We follow the standard clean/corrupted recovery-score protocol [44, 5]."
+    },
+    {
+      "line_start": 434,
+      "line_end": 434,
+      "quote": "Lower rA(K) indicates a better ranking."
+    },
+    {
+      "line_start": 520,
+      "line_end": 520,
+      "quote": "SCA matches the EAP family without counterfactual prompts."
+    },
+    {
+      "line_start": 585,
+      "line_end": 585,
+      "quote": "mean lift in target-token logit difference when the residual stream is restricted to the candidate"
+    },
+    {
+      "line_start": 594,
+      "line_end": 594,
+      "quote": "2 0.32‡ 0.40‡"
+    },
+    {
+      "line_start": 847,
+      "line_end": 847,
+      "quote": "spectral subspaces are interpretive lenses rather than guaranteed mediators"
+    }
+  ],
+  "issues": [],
+  "proposals": [],
+  "rows": [],
+  "components": [
+    {
+      "input": "每個任務 N=100 個 semantic instance、各 M=5 個 paraphrase，對任務 loss（logit difference 或 probability difference）計算的參數梯度。",
+      "output": "每個 (layer, type) block 的 semantic subspace，以及 attention head 與 MLP 投影矩陣共 168 個單元的重要度 I(u) 與排名；I(u) 為 block consistency 與 unit_share 的乘積，energy threshold η=0.95。",
+      "model": "文字模態。GPT-2 Small（124M）與 Pythia-160M（162M），讀取位置為 attention head 的 value／output 投影與 MLP 的 up／down 投影參數梯度。",
+      "timing": "事後分析，於預訓練模型上離線計算，不更新參數。",
+      "verified": "arXiv v1 §2.1、§3.1、Algorithm 1（L168–186、L189–277）交代單元定義、梯度、block-wise SVD 與評分公式；§4.1（L408–416）交代模型與任務。",
+      "missing": "排名未驅動任何對模型的介入；作者於附錄 A（L847–851）說明 subspace 屬解讀視角，設計選擇的敏感度尚待研究。"
+    },
+    {
+      "input": "SCA 與六個基線（Random、Magnitude、Direction、EAP、EAP-IG、EAP-IG-KL）的 attention head 排名，以及各任務的 clean／corrupted 配對資料。",
+      "output": "recovery score rA(K)（式 8，越低越好）；IOI 另報對 26-head canonical 電路的 Precision@K、Recall@K 與 Average Precision。",
+      "model": "GPT-2 Small 十二個任務（正文圖 2 六個、附錄圖 5 六個）與 Pythia-160M 十二個任務（附錄圖 9）。",
+      "timing": "排名完成後，在前向計算中對前 K 個 head 做 activation patching 的評測。",
+      "verified": "arXiv v1 §4.1–4.3、圖 2（L417–448、L514–537）。正文敘述 SCA 的曲線在六個任務上貼近或低於三個 EAP 變體，並在 IOI 的前 10 名取回 10/26 個 canonical head（L520–527）；圖 2 僅以曲線呈現，正文未列各 K 的數值表。",
+      "missing": "評測只檢驗排名的保真度，指標為 logit difference 類任務度量的正規化差距，未涉及任務表現的控制或改善。"
+    },
+    {
+      "input": "十二個任務各自的逐單元 subspace 與重要度、預先給定的任務 family 配置、五個固定門檻與 Monte-Carlo null。",
+      "output": "每個單元的類別（UNIVERSAL、FAMILY、TASK、MIXED），以及把 residual stream 限制在候選單元集合 subspace 時 target-token logit difference 的平均 lift 與 z 分數。",
+      "model": "GPT-2 Small（表 1、圖 4）與 Pythia-160M（附錄表 6、圖 11）。",
+      "timing": "事後分析；投影驗證於前向計算中進行。",
+      "verified": "arXiv v1 §3.2、§4.5、表 1（L279–298、L391–405、L583–604、L657–678）。表 1 中 GTspec（2 個單元）在 GT、GT$ 的 lift 為 0.32、0.40（標記 |z|≥5），Random-22 對照在同兩欄為 −0.30、−0.29；數值單位為 target-token logit difference 的平均 lift，比較基準為 size-matched Monte-Carlo null。",
+      "missing": "只報 logit difference 的 lift，未報離散預測翻轉率或生成指標；投影用途為驗證分類，未作為交付的介入。"
+    }
+  ],
+  "source_url": "https://arxiv.org/abs/2611.30939v1",
+  "source_path": "handoff/fulltext_cache/papers/2611.30939.backfill-body-f79687e654fd0aa48df3f170b7b1b2c6878b3f648f8a10bd8775abb4ad56ca68.txt",
+  "source_sha256": "f79687e654fd0aa48df3f170b7b1b2c6878b3f648f8a10bd8775abb4ad56ca68",
+  "source_version": "https://arxiv.org/abs/2611.30939v1"
+}

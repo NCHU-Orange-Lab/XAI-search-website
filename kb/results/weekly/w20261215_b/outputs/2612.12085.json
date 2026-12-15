@@ -1,0 +1,178 @@
+{
+  "id": "2612.12085",
+  "status": "candidate",
+  "reason": "書目題名與正文首頁一致（L3–4）。首頁標示 arXiv:2612.12085v1，日期為 2026-12-07，符合年份門檻；所附來源只能確認預印本版本。主方法 ORDO 分四步（§3，L236–249）：(1) 凍結的 labeller 以影片與文字 embedding 的 cosine similarity 為每一秒算出各 phase 分數（§3.1，L250–269）；(2) 以 dynamic programming 把整支 support video 的分數對齊到文件記載的 phase 順序，得到 pseudo-label（§3.2，L275–377）；(3) 以對齊後的 label 取 encoder descriptor 的平均作 prototype，將 prototype 相似度與 labeller 分數加權後再對齊兩輪，最後存每個 phase 的 median prototype 與 duration 分布（§3.3，L378–425）；(4) 測試時以 prototype 相似度算每秒 log-probability，再由 explicit-duration semi-Markov decoder 輸出 phase 序列（§3.4，L426–456）。全程不更新網路權重（L119–121、L513–515）。決定 pseudo-label 與 prototype 的訊號有兩種：凍結 VLM 的最終 video–text 相似度分數，以及 prototype 分類器自身的類別分數（descriptor 與各 phase prototype 的內積，即該分類器的輸出）。前者屬只用最終輸出分數（G04），且是資料階段以現成模型產生 pseudo-label（G05 訓練／資料階段、R16）；後者是 nearest-class-mean 分類器的輸出，再回頭重新標記 support clip，屬以模型輸出做的 self-training。兩者都沒有讀取中間層表徵、attention、梯度，也沒有以性質標籤訓練的 probe，對應 criterion-1，未形成合格的 interpretability readout loop。檢索詞 linear probing 在本文指以 16 或 32 個有標註 clip 訓練的監督式對照基線（L509–512、表 1 L562–563），不是讀數。順序約束的 pseudo-label 流程、prototype memory、matched control 與順序對照實驗可重用，因此列為候選。所附全文止於參考文獻，未含 Supp. 各節，正文引用的補充結果未能核對。",
+  "component": "以文件記載的 phase 順序約束 dynamic programming 對齊，把凍結 VLM 的逐秒分數轉成 support video 的 pseudo-label；由 pseudo-label 建立每個 phase 的 prototype 與 duration memory；prototype 相似度配合 semi-Markov decoder 做推論；matched control 與錯誤順序、無順序等對照實驗。",
+  "gap": "驅動 pseudo-label、re-alignment 與推論的訊號都是最終的相似度分數（video–text 分數與 prototype 分類器的類別分數），缺合格的內部讀數。若要構成正式 loop，需有讀自模型內部計算（中間層表徵、attention、梯度或以性質標籤訓練的 probe）的訊號來決定標記或 memory 寫入，並在同一設定下報告結果。",
+  "roles": [
+    "π",
+    "U",
+    "M",
+    "E",
+    "V"
+  ],
+  "missing": [
+    "R"
+  ],
+  "mapping": [
+    {
+      "target": "criterion-1",
+      "relation": "排除依據",
+      "reason": "§3.1 的 labeller 分數是凍結 VLM 的最終 video–text cosine similarity；§3.3–3.4 的 prototype 相似度是 prototype 分類器自身的類別分數。依 G04 與 G05（R16），只用最終輸出分數或現成模型產生 pseudo-label 者不算合格讀數。"
+    },
+    {
+      "target": "M1/logits / output distribution",
+      "relation": "讀取面相符",
+      "reason": "式 (1) 把三組 prompt 的相似度標準化後取 log-softmax 作為每秒各 phase 的 log-probability，式 (5) 再併入 prototype 相似度；兩者都是輸出層級的類別分數，未與其他內部讀數合用。"
+    },
+    {
+      "target": "U2/augment data",
+      "relation": "操作相近",
+      "reason": "§3.2–3.3 依分數為未標註的 support clip 指定並重新指定 phase label，再用這些 label 計算 prototype 與 duration。操作上相當於重新標記用來建立 memory 的資料，但分數來源不是合格讀數，且沒有梯度訓練。"
+    },
+    {
+      "target": "pi1/iterative search / optimization",
+      "relation": "操作相符",
+      "reason": "式 (2)–(3) 以 dynamic programming 求出順序一致的最佳分段，並以 prototype 重新對齊兩輪（L404–406）。正式迴圈資格仍取決於分數來源。"
+    },
+    {
+      "target": "read.13",
+      "relation": "名稱相近、定義不符",
+      "reason": "每個 phase 的 prototype 是 pseudo-label 分組後 descriptor 的 median，作為 nearest-class-mean 分類器的類別中心（L410–420）。read.13 指模型結構本身提供、可供讀取並據以介入的概念或原型；本文的 prototype 是分類器的類別權重，沒有依其讀數另做介入。"
+    }
+  ],
+  "research_purpose": "在不使用標註、不訓練、不對受測影片做 adaptation 的條件下，利用未標註的過往手術錄影與文件記載的 phase 順序，提升凍結的手術 vision–language model 在 surgical phase recognition 上的 macro-F1 與 accuracy。",
+  "evidence": [
+    {
+      "line_start": 3,
+      "line_end": 3,
+      "quote": "ORDO: Order-Constrained Reference Memories"
+    },
+    {
+      "line_start": 78,
+      "line_end": 78,
+      "quote": "arXiv:2612.12085v1  [cs.CV]  7 Dec 2026"
+    },
+    {
+      "line_start": 119,
+      "line_end": 119,
+      "quote": "label-free: it uses no annotated support or test video, up-"
+    },
+    {
+      "line_start": 236,
+      "line_end": 236,
+      "quote": "SurgCLIP-β [34] plays both roles. ORDO builds a phase"
+    },
+    {
+      "line_start": 254,
+      "line_end": 254,
+      "quote": "prompt set X; the labeller score is the cosine similarity"
+    },
+    {
+      "line_start": 279,
+      "line_end": 279,
+      "quote": "support video as a whole, choosing the segmentation into"
+    },
+    {
+      "line_start": 356,
+      "line_end": 356,
+      "quote": "Exact solution. Equation (2) is solved exactly by dynamic"
+    },
+    {
+      "line_start": 397,
+      "line_end": 397,
+      "quote": "second’s descriptor compares images with images. ORDO"
+    },
+    {
+      "line_start": 398,
+      "line_end": 398,
+      "quote": "combines the two scores and aligns again:"
+    },
+    {
+      "line_start": 410,
+      "line_end": 410,
+      "quote": "Prototypes and durations. The final memory holds"
+    },
+    {
+      "line_start": 428,
+      "line_end": 428,
+      "quote": "and the prototypes give per-second log-probabilities"
+    },
+    {
+      "line_start": 513,
+      "line_end": 513,
+      "quote": "Implementation details. All models are frozen at their"
+    },
+    {
+      "line_start": 541,
+      "line_end": 541,
+      "quote": "SurgCLIP-β [34] 39.8 47.9 13.7 24.3 31.4"
+    },
+    {
+      "line_start": 554,
+      "line_end": 554,
+      "quote": "+ re-alignment and decoding (matched control) 49.3 68.6 23.7 30.7 43.1"
+    },
+    {
+      "line_start": 558,
+      "line_end": 558,
+      "quote": "Ours ORDO 70.3 67.6 27.5 44.8 52.6"
+    },
+    {
+      "line_start": 729,
+      "line_end": 729,
+      "quote": "without re-alignment 67.8 63.2 25.1 44.6 50.2"
+    },
+    {
+      "line_start": 739,
+      "line_end": 739,
+      "quote": "Order-only labels, no labeller scores 22.6 33.8 14.1 21.0 22.9"
+    },
+    {
+      "line_start": 831,
+      "line_end": 831,
+      "quote": "ORDO is bounded by the frozen labeller: it can only cor-"
+    }
+  ],
+  "issues": [],
+  "proposals": [],
+  "rows": [],
+  "components": [
+    {
+      "input": "未標註 support video 的每一秒；凍結 labeller（主設定為 SurgCLIP-β）對三組 phase prompt 的 video–text cosine similarity；文件記載的 phase 順序。",
+      "output": "每支 support video 順序一致的分段 pseudo-label（每個 phase 無分段或一段至少 Lmin 秒的連續區間）。",
+      "model": "影片與文字模態。SurgCLIP-β 同時擔任 labeller 與 video encoder；另報告以 PeskaVLP 擔任其中一個或兩個角色的設定。",
+      "timing": "離線、一次性建立 memory 時；推論前完成。",
+      "verified": "arXiv v1 §3.1–3.2（L250–377）交代分數、目標函數與 dynamic programming。§3.1 記 Cholec80 上逐秒 arg-max 的 support label 正確率為 58%（L270–271），§1 記對齊後為 77%（L125–126）。表 1（L528–564）在同一 protocol 下比較 ORDO 與 matched control：四個測試集的 macro-F1 為 ORDO 70.3／67.6／27.5／44.8，matched control 49.3／68.6／23.7／30.7；AutoLaparo 上 matched control 較高。",
+      "missing": "分數是凍結模型的最終相似度輸出，缺合格的內部讀數。"
+    },
+    {
+      "input": "對齊後帶 pseudo-label 的 support clip（每 10 秒一個）及其 encoder descriptor（視窗內 16 個 contextual embedding 正規化後平均）。",
+      "output": "每個 phase 一個 unit-norm 的 median prototype 與一個 log-normal duration 分布；中途以 0.3 的 labeller 分數加 0.7 的 prototype 相似度重新對齊兩輪。",
+      "model": "建立在凍結 video encoder 輸出上的 prototype memory（nearest-class-mean 分類器）。",
+      "timing": "離線建立 memory 時；兩輪 re-alignment 後固定。",
+      "verified": "arXiv v1 §3.3（L378–425）。表 2（L719–739）報告消融：四個測試集平均 macro-F1 為 ORDO 52.6、without re-alignment 50.2、without decoding 48.9、mean 取代 median prototype 52.8。L404–406 記第二輪在 Cholec80 上有 99% 的 clip label 不變。",
+      "missing": "re-alignment 用的 prototype 相似度是該分類器自身的類別分數，屬以模型輸出重新標記；缺合格讀數。"
+    },
+    {
+      "input": "測試影片每一秒的 descriptor 與 memory 內的 prototype、duration 分布、偏向文件順序的 transition 機率。",
+      "output": "整支測試影片每一秒的 phase 預測。",
+      "model": "prototype 分類器加 explicit-duration hidden semi-Markov decoder（Viterbi）。",
+      "timing": "推論時，對整支已錄製的影片解碼。",
+      "verified": "arXiv v1 §3.4（L426–456）、表 1（L541、L558）：SurgCLIP-β zero-shot 的 macro-F1 為 39.8／47.9／13.7／24.3（平均 31.4），ORDO 為 70.3／67.6／27.5／44.8（平均 52.6）。§5（L841–842）記不用 decoder 時損失 2 至 6 F1。",
+      "missing": "推論分數為 prototype 相似度的 softmax，是分類器的輸出；decoder 屬序列後處理，沒有依內部讀數改變模型狀態。"
+    },
+    {
+      "input": "同一批 support video、encoder 與 refinement 下改用不同標記規則得到的 pseudo-label：逐 clip arg-max、prior-corrected arg-max、top-k、balanced optimal transport、錯誤順序的連續分段、只用順序不用 labeller 分數。",
+      "output": "四個測試集（Cholec80、AutoLaparo、MultiBypass140 的 Bern 與 Strasbourg，共 87 支影片）的 macro-F1 與 paired bootstrap 95% 區間。",
+      "model": "同上；對照基線另含 TDA、ZLaP、TransCLIP 與使用標註的 linear probe。",
+      "timing": "在保留的測試影片上評估。",
+      "verified": "arXiv v1 §4.1–4.3、表 1–2（L459–564、L701–740、L789–829）。表 2 平均 macro-F1：matched control 43.1、balanced optimal transport 42.7、錯誤順序 33.8、只用順序 22.9。表 1 記 ORDO 減最強 label-free 基線的差在 AutoLaparo 為 −1.0，95% 區間 [−4.2, +1.8]。",
+      "missing": "這些是對 pseudo-label 規則的設計對照，沒有涉及合格讀數；正文引用的 Supp. 各節不在所附全文內。"
+    }
+  ],
+  "source_url": "https://arxiv.org/abs/2612.12085v1",
+  "source_path": "handoff/fulltext_cache/papers/2612.12085.backfill-body-b206863343a0755b1b098598bd0f7df8926ad7656fe5ed9f3452098e6c07c7f3.txt",
+  "source_sha256": "b206863343a0755b1b098598bd0f7df8926ad7656fe5ed9f3452098e6c07c7f3",
+  "source_version": "https://arxiv.org/abs/2612.12085v1"
+}

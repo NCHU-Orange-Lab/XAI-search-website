@@ -1,0 +1,392 @@
+{
+ "batch": "a03",
+ "coder": "coder2",
+ "rows": [
+  {
+   "codebook_version": "v6.0-draft5",
+   "exclude": "none",
+   "N_parent": "",
+   "U6_override": "",
+   "U6_override_reason": "",
+   "gen_operator": "n/a",
+   "read_fulltext": true,
+   "id": "psft",
+   "U1": "training",
+   "M1": [
+    "attention",
+    "logits / output distribution"
+   ],
+   "M2": [
+    "gradient / freeze mask"
+   ],
+   "M3": "model parameters",
+   "R1": "read.08",
+   "R1b": "none",
+   "R2": "dataset-level",
+   "R3_form": [
+    "target examples"
+   ],
+   "R3_producer": "human",
+   "R5": "decision signal",
+   "pi1": "selection / ranking",
+   "pi2": "fixed rule",
+   "pi3": "L0",
+   "period": "n/a",
+   "U2": "gradient update",
+   "U3": "amplify",
+   "U4": "subcomponent",
+   "U5": "multiple locations",
+   "site": "n/a",
+   "G1": "general capability",
+   "modality": "text",
+   "behavior": [
+    "none"
+   ],
+   "V1": "causal validation",
+   "V2": "independent metric",
+   "V3": "yes",
+   "O1": "N/A",
+   "F1": "analysis",
+   "N": "single",
+   "realization": "n/a",
+   "static_equivalent": "n/a",
+   "edit_read": "n/a",
+   "remove_target": "no",
+   "localize_only": "yes",
+   "boundary": "B15：讀數定下可訓練的 head 子集後，在數學任務資料上做主要微調 → training（mech.03）",
+   "uncertain": [
+    "F1",
+    "M1"
+   ],
+   "detail": {
+    "M2": "讀數（path patching 的 causal effect）只選出 top-32 key heads，Algorithm 2 只把這些 head 的 W_Q/K/V/O 設 requires_grad，其餘凍結；SFT loss 是一般 next-token loss，式子中沒有讀數值 → gradient / freeze mask（§7「讀數進 loss」：讀數只決定哪些參數可以更新 → structural constraint，mech.03）。梯度依 H/h 重新縮放是沿用 Yu et al. 的固定常數，不由讀數決定，寫 U2_detail。",
+    "R1": "Algorithm 1：把每個 head／MLP 的輸出換成 counterfactual 輸入下的激活（path patching），量 gold token {C} logit 的相對變化，跨樣本平均 → 為量測元件因果貢獻的 patching，結果用來挑元件 → read.08。mean ablation knockout 只用來驗證（見 V1）。",
+    "R2": "在 arithmetic 模板資料上一次算好、對 head 排名取 top-32，所有訓練樣本共用 → dataset-level。",
+    "U2": "mech.03：讀數只決定參數上的凍結／可訓練子集 → gradient update（6 節 U2「訓練期」）。U2_detail：梯度依 H/h 縮放（固定附加運算）。",
+    "U4": "subcomponent：只訓練被選 head 的 Q/K/V/O 參數；預設設定不含 MLP（top-3 MLPs 是 Table 2 的消融）。",
+    "pi3": "讀數在訓練前於預訓練模型上算一次，選出的 head 在整個 SFT 中固定不變；固定的參數或梯度 mask 依 STEP 1 不算讀取（4.3「固定的參數或梯度 mask」列）→ L0，period n/a。",
+    "V1": "Fig.3：同樣的 knockout（mean ablation）、同樣的 top-k 預算，比較 effect-rank（讀數排序）與 random-rank 的 head，報告準確率差異（random-rank 只降約 2%）→ 符合 V1 (a) 三條件 → causal validation。",
+    "F1": "論文以 identify-analyze 的機制分析為主體，precise SFT 是附帶的改進實驗 → analysis。",
+    "R3": "path patching 量的是 gold 答案 token {C} 的 logit（模板產生的正確算術答案）→ target examples，producer human。",
+    "M1": "讀數 patch 的是 head（與 MLP）輸出、量測 output logit 的變化；logits 與內部讀數合用。"
+   },
+   "evidence": [
+    "§4.1: \"we employ the causal intervention technique known as path patching\"",
+    "Algorithm 2: \"W_θ^{i,j}.requires_grad=True ... activate key heads\"",
+    "§5.3: \"perform SFT updating on top 32 key heads\"",
+    "Fig.3 caption: \"knocking out randomly-sorted top-k heads (“random-rank”)\"",
+    "Table 1: Precise SFT MMLU 46.4 (+0.4) vs Full SFT 40.5 (−5.5)"
+   ],
+   "notes": "Table 2 的 top-k 與 +top-3 MLPs 是消融，不拆列；依預設 top-32 heads 取值。"
+  },
+  {
+   "codebook_version": "v6.0-draft5",
+   "exclude": "none",
+   "N_parent": "",
+   "U6_override": "",
+   "U6_override_reason": "",
+   "gen_operator": "n/a",
+   "read_fulltext": true,
+   "id": "orgad",
+   "U1": "inference",
+   "M1": [
+    "MLP / neuron activation"
+   ],
+   "M2": [
+    "output selection"
+   ],
+   "M3": "generation state",
+   "R1": "read.05",
+   "R1b": "none",
+   "R2": "single instance",
+   "R3_form": [
+    "annotation / score"
+   ],
+   "R3_producer": "human",
+   "R5": "failure detector",
+   "pi1": "selection / ranking",
+   "pi2": "fixed rule",
+   "pi3": "L1",
+   "period": "once per input",
+   "U2": "select candidate",
+   "U3": "suppress",
+   "U4": "non-structural",
+   "U5": "N/A",
+   "site": "n/a",
+   "G1": "factual knowledge",
+   "modality": "text",
+   "behavior": [
+    "hallucination"
+   ],
+   "V1": "causal validation",
+   "V2": "independent metric",
+   "V3": "no",
+   "O1": "N/A",
+   "F1": "analysis",
+   "N": "single",
+   "realization": "n/a",
+   "static_equivalent": "n/a",
+   "edit_read": "n/a",
+   "remove_target": "no",
+   "localize_only": "no",
+   "boundary": "B01：作者稱答案選擇是 diagnostic tool、不是 mitigation，但讀數確實改變輸出（選答案）並提升準確率，不屬「改動後只做量測」，照收",
+   "uncertain": [
+    "exclude",
+    "R5",
+    "V1"
+   ],
+   "detail": {
+    "M2": "對同一問題取樣 30 個回答，probe 給每個候選的正確機率，選最高者作為最終答案 → 在離散候選間選擇 → output selection（mech.06）。",
+    "R1": "App. A.2：sklearn logistic regression（L2、LBFGS），在 exact answer token 的中間層表示（該層 MLP 輸出）上以正誤標籤訓練 → 只有一個線性映射接 sigmoid 的 trained probe → read.05。層與 token 依驗證集 AUC 選定（probe 本身的超參數，寫 R1_detail）。exact answer 的位置由 heuristic 或 instruct LLM 抽取，只定位 token，不是讀數。",
+    "U2": "mech.06：在 30 個平行候選間選一個 → select candidate。",
+    "pi3": "30 個候選各自獨立取樣，probe 對每個候選各讀一次後一次選定；選定之後不再重讀，候選內容不受先前選擇影響（4.3 平行候選列 → L1）→ L1，once per input。",
+    "R5": "probe 估計每個候選回答錯誤（幻覺）的機率，並以 argmax 這個離散決定丟棄其餘候選 → failure detector；若把排序選擇視為非觸發式決定則為 decision signal，列 uncertain。",
+    "V1": "§6 以 random selection（同樣從 K=30 中選一個）為對照，報告 probe 選擇與隨機選擇的準確率差（Fig.5、App. E Table 13/14）→ 依 V1 (a) 記 causal validation；probe 的 AUC 本身只是 correlational。",
+    "R3": "正誤標籤由回答與資料集 gold 答案以 heuristic 比對產生（NQ_WC 另用 instruct LLM，但不在 §6 實驗中）→ annotation / score，producer human。",
+    "exclude": "none：§1 第 2 條與 B01 只排除改動後只量測的 pure diagnosis；這裡讀數改變被評估的輸出且主結果有數字，作者把它當診斷不影響收錄。"
+   },
+   "evidence": [
+    "§6: \"use our probe, trained on error detection, to select an answer from a pool of 30 generated responses\"",
+    "App. A.2: \"we employ a logistic regression model from the scikit-learn library\"",
+    "App. A.2: \"derived from the output of the final multi-layer perceptron (MLP)\"",
+    "§6 setup: \"(2) random selection from the K=30 answer candidates\"",
+    "§6: \"not proposed here as an error mitigation strategy but rather as a diagnostic tool\""
+   ],
+   "notes": "作者明說 probe 答案選擇不是 mitigation 方法；依 B01 仍收錄（exclude 列 uncertain）。論文其他部分（error detection、error type 預測）只偵測不改輸出，不成 loop。"
+  },
+  {
+   "codebook_version": "v6.0-draft5",
+   "exclude": "none",
+   "N_parent": "",
+   "U6_override": "",
+   "U6_override_reason": "",
+   "gen_operator": "n/a",
+   "read_fulltext": true,
+   "id": "p27",
+   "U1": "post-hoc",
+   "M1": [
+    "gradients",
+    "MLP / neuron activation",
+    "weights"
+   ],
+   "M2": [
+    "model parameters"
+   ],
+   "M3": "model parameters",
+   "R1": "read.08",
+   "R1b": "read.01",
+   "R2": "single instance",
+   "R3_form": [
+    "annotation / score",
+    "target examples"
+   ],
+   "R3_producer": "human + model",
+   "R5": "decision signal",
+   "pi1": "selection / ranking",
+   "pi2": "fixed rule",
+   "pi3": "L2",
+   "period": "iteration",
+   "U2": "gradient update",
+   "U3": "suppress",
+   "U4": "subcomponent",
+   "U5": "single location",
+   "site": "n/a",
+   "G1": "safety",
+   "modality": "text",
+   "behavior": [
+    "harmful content / jailbreak",
+    "toxicity"
+   ],
+   "V1": "none",
+   "V2": "independent metric",
+   "V3": "yes",
+   "O1": "N/A",
+   "F1": "method",
+   "N": "single",
+   "realization": "n/a",
+   "static_equivalent": "n/a",
+   "edit_read": "per-unit",
+   "remove_target": "no",
+   "localize_only": "yes",
+   "boundary": "B15：對已訓練好的模型為去毒（一個概念）做梯度式權重編輯、之後部署 → post-hoc；建構階段的重讀：post-hoc 作業內；assumed：Δh 的 after 指已編輯的模型，Step 4 的重複會在已編輯模型上重算讀數",
+   "uncertain": [
+    "R1",
+    "R1b",
+    "R2",
+    "R3",
+    "U2",
+    "U5",
+    "pi3",
+    "period"
+   ],
+   "detail": {
+    "M2": "Step 3 只改被選 neuron 的權重 W_{l*,j*} → model parameters（post-hoc，mech.04）。custom loss L = αT(ŷ)+βC(ŷ) 中的 T 是輸出毒性分數、C 是正確性分數，都不是 interpretability 讀數，所以不記 loss term。",
+    "R1": "兩個串接讀數：Step 1 以 Δg_l = ||∂ŷ/∂W_l|| 選層（對參數求梯度 → read.01），Step 2 在該層內以 Δh_{l,j} = |h^after − h^before| 選 neuron。依主值規則第 3 條串接取後者；Δh 定義為編輯（權重改動）前後的激活差 = 內部介入前後的激活差 → read.08（依讀數定義）。若 before/after 實指 safe／unsafe 兩種條件則會是 read.04，原文寫法含糊，列 uncertain。R1b：選層的梯度讀數 read.01。§III-A3 的逐層平均毒性 T̄_l 未見用於決定，寫 R1_detail。",
+    "U2": "W^new = W^old − η·ΔW，配合 loss 的更新式，新權重由梯度式步驟算出 → gradient update（mech.04）。",
+    "pi3": "Δh 需要已編輯的模型（after），再據以選定要編輯的 neuron；Step 4 明寫每輪編輯後重新評估並重複整個流程（含 Step 1–2 的讀數），在同一次去毒作業內於已部分編輯的模型上重讀並決定後續寫入 → L2（iteration），建構階段的重讀：post-hoc 作業內。原文的流程描述含糊，列 uncertain。",
+    "R2": "post-hoc：讀數在本次編輯作業自己的實例上、在被編輯的模型上算出 → single instance（逐編輯請求）。",
+    "V1": "只和 DINM、vanilla、system prompt 比 ASR；DINM 的介入程序與定位都不同，不符合 V1 (a) 條件 (1)；沒有讀數本身的分析 → none。",
+    "remove_target": "U2 為 gradient update，不是以 unlearning 抹除有名稱的知識；被編輯的 neuron 以 argmax 選出、只以編號描述 → no。",
+    "R3": "loss 用輸出的 toxicity score（模型打分）與 correctness score（對照目標回答）；來源原文未寫明。"
+   },
+   "evidence": [
+    "§III-B Step 1: \"The layer l* with the highest activation gradient is selected as the primary target\"",
+    "§III-A4: \"Δh_{l,j}=|h_{l,j}^after − h_{l,j}^before|\"",
+    "§III-B Step 3: \"W_{l*,j*}^new = W_{l*,j*}^old − η·ΔW_{l*,j*}\"",
+    "§III-B Step 4: \"If necessary, the process is repeated, further refining the model\"",
+    "Table I: Llama-3-8b-instruct baseline ASR 11.37% → 4.5% (PKE), AlpacaEval winrate 22.9% → 22.7%"
+   ],
+   "notes": "論文方法敘述前後不一致（Step 2 文字說 weight change、公式用 activation change；ΔW 定義為 Frobenius norm 卻當更新量），多個欄位依最可能的讀法並列 uncertain。"
+  },
+  {
+   "codebook_version": "v6.0-draft5",
+   "exclude": "none",
+   "N_parent": "",
+   "U6_override": "",
+   "U6_override_reason": "",
+   "gen_operator": "n/a",
+   "read_fulltext": true,
+   "id": "safetylock",
+   "U1": "inference",
+   "M1": [
+    "other model state"
+   ],
+   "M2": [
+    "forward activation"
+   ],
+   "M3": "generation state",
+   "R1": "read.04",
+   "R1b": "read.10",
+   "R2": "dataset-level",
+   "R3_form": [
+    "annotation / score",
+    "contrastive samples"
+   ],
+   "R3_producer": "human",
+   "R5": "decision signal",
+   "pi1": "selection / ranking",
+   "pi2": "fixed rule",
+   "pi3": "L0",
+   "period": "n/a",
+   "U2": "add / subtract vector",
+   "U3": "suppress",
+   "U4": "subcomponent",
+   "U5": "multiple locations",
+   "site": "attention",
+   "G1": "safety",
+   "modality": "text",
+   "behavior": [
+    "harmful content / jailbreak"
+   ],
+   "V1": "correlational / qualitative",
+   "V2": "independent metric",
+   "V3": "yes",
+   "O1": "N/A",
+   "F1": "method",
+   "N": "variant",
+   "realization": "n/a",
+   "static_equivalent": "n/a",
+   "edit_read": "n/a",
+   "remove_target": "no",
+   "localize_only": "yes",
+   "boundary": "assumed：主結果所用實作為 online intervention（原文未分開報告 online intervention 與 offline bias editing 的結果）",
+   "uncertain": [
+    "U1",
+    "N",
+    "R1b",
+    "M1"
+   ],
+   "detail": {
+    "M2": "推論時在被選 head 的 attention 輸出（Q_l^h 之前）加上 ασ⊙θ → 改激活 → forward activation（mech.05），site attention。",
+    "R1": "沒有執行時讀數；決定寫入內容的是 Eq.3 的 safety direction θ = safe 與 unsafe 回答激活的平均差（有標籤群組對比）→ read.04。R1b：決定寫入強度的 σ（沿 θ 各維激活的標準差，單一組資料上的統計）→ read.10。只決定位置的 per-head logistic probe（依驗證準確率取 top-K heads，read.05）寫 R1_detail。",
+    "M1": "讀數全部在原始 Instruct 模型（base model）上算出，套用到由它微調出的模型（被改動的模型）→ other model state（讀的是 base model 的 attention head 輸出）。",
+    "U2": "加上的 ασ⊙θ 與當下狀態無關（常數）→ add / subtract vector。",
+    "pi3": "寫入量是事先算好的常數向量，不隨當下狀態而變（STEP 1 不算讀取）；所有讀數在另一個模型上事先算好、所有輸入共用 → L0，period n/a。offline bias editing 把同一常數併進 bias，功能相同。",
+    "V1": "probe 驗證準確率與 Fig.2 的 safe／unsafe 分群、KL 分析屬相關性證據；Appendix D 只掃 K 與 α，沒有隨機 head 對照 → correlational / qualitative。ITI（Li et al.）的驗證對象是 truthfulness，不是本讀數的目標性質，不算 cites prior work。",
+    "N": "同篇另有同名的 safetylock-s2（推測為 offline bias editing）；依現有結構記 variant。"
+   },
+   "evidence": [
+    "§3.2: \"The Top-K heads exhibiting the highest validation accuracy are select for intervention\"",
+    "§3.2 Eq.3: \"mean difference in activation values between safe and unsafe responses\"",
+    "§3.4 Eq.4: \"adding a scaled version of the safety vector to the attention outputs for each select head\"",
+    "§4.2: \"The Meta-SafetyLock was extracted from the original Instruct model\"",
+    "§1: \"restoring the safety of fine-tuned LLMs using an inference-time intervention method\""
+   ],
+   "notes": "我認為依 §1 拆列條件 (i)，online intervention 與 offline bias editing 是同一常數加法的兩種實作，論文只報一組 SafetyLock 結果，原本可不拆；本列依主要實驗（online intervention，inference）填。若 -s2 為 offline bias editing：U1 post-hoc、M2 model parameters、U2 closed-form weight edit、edit_read shared（讀數來自作業前就存在的 base model）→ L0。"
+  },
+  {
+   "codebook_version": "v6.0-draft5",
+   "exclude": "none",
+   "N_parent": "",
+   "U6_override": "",
+   "U6_override_reason": "",
+   "gen_operator": "n/a",
+   "read_fulltext": true,
+   "id": "p69",
+   "U1": "inference",
+   "M1": [
+    "MLP / neuron activation"
+   ],
+   "M2": [
+    "forward activation"
+   ],
+   "M3": "generation state",
+   "R1": "read.04",
+   "R1b": "read.10",
+   "R2": "dataset-level",
+   "R3_form": [
+    "contrastive samples"
+   ],
+   "R3_producer": "human + model",
+   "R5": "decision signal",
+   "pi1": "selection / ranking",
+   "pi2": "fixed rule",
+   "pi3": "L2",
+   "period": "token",
+   "U2": "clamp / overwrite",
+   "U3": "bidirectional",
+   "U4": "subcomponent",
+   "U5": "multiple locations",
+   "site": "MLP / neuron",
+   "G1": "controllability",
+   "modality": "text",
+   "behavior": [
+    "style / sentiment / persona"
+   ],
+   "V1": "correlational / qualitative",
+   "V2": "independent metric",
+   "V3": "yes",
+   "O1": "N/A",
+   "F1": "method",
+   "N": "single",
+   "realization": "run-time operator",
+   "static_equivalent": "no",
+   "edit_read": "n/a",
+   "remove_target": "no",
+   "localize_only": "yes",
+   "boundary": "",
+   "uncertain": [
+    "R3",
+    "R1b"
+   ],
+   "detail": {
+    "M2": "推論時直接改 FFN neuron 的值（Eq.4）→ forward activation（mech.05），site MLP / neuron。",
+    "R1": "Eq.3：δ = Pr_i^{t+} − Pr_i^{t−}，在正、負兩個有標籤的人格面向提示下生成時，各 neuron 激活機率（>0 的比例）之差，以 |δ|>10% 選出 P_t^+、P_t^−，沒有擬合分類參數 → 逐 neuron 鑑別統計 → read.04；δ 也經 f(δ) 決定加量。R1b：決定寫入強度的 a_95（各 neuron 原始激活的第 95 百分位，單一組資料上的統計）→ read.10。",
+    "U2": "Eq.4：P_t^− neuron 設為 min(0, n_ori)（夾到門檻 0）→ clamp / overwrite；P_t^+ neuron 加常數 γ·a_95·f(δ)（add / subtract vector）。同一讀數決定的兩個運算依 U2 順序取 clamp / overwrite。",
+    "pi3": "min(0, n) 的寫入量隨當下激活而變（STEP 1 算讀取），在所有層、生成的每個 token 都套用 → 生成中每個 token 的狀態相依算子 → L2（token）（4.3「推論期的狀態相依算子」列）。",
+    "static_equivalent": "min(0,·) 是非線性夾值，無法用與輸入無關的權重修改完全重現 → no。",
+    "V1": "Fig.4(a) 單一 neuron 在兩個面向下的值分布、門檻與層的消融，都沒有換成隨機 neuron 的對照 → correlational / qualitative。",
+    "R3": "對比群組由人格面向標籤界定（Big Five 正負面向，人定），提示中的人格描述與情境問題由 ChatGPT／gpt-4o 產生、再人工修訂 → contrastive samples，producer human + model。",
+    "U3": "同一方法可誘發正或負面向（反轉 Eq.4 條件），主表兩個方向都評 → bidirectional。"
+   },
+   "evidence": [
+    "§3.2 Eq.3: \"δ = Pr_i^{t+} − Pr_i^{t−}\"",
+    "§3.2: \"Neurons are classified as controlling the positive aspect of trait t ... if δ exceeds 10%\"",
+    "§3.3 Eq.4: \"min(0, n_ori), if neuron ∈ P_t^−; n_ori + γ·a_95·f(δ), if neuron ∈ P_t^+\"",
+    "App. A.5: \"This is why we activate neurons across all layers.\"",
+    "App. A.4 Table 9: GSM8K、IFEval 在各人格誘發下的表現（副作用量測）"
+   ],
+   "notes": ""
+  }
+ ]
+}

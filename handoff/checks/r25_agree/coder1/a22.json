@@ -1,0 +1,402 @@
+{
+ "batch": "a22",
+ "coder": "coder1",
+ "rows": [
+  {
+   "id": "x2609.04516",
+   "codebook_version": "v6.0-draft5",
+   "U1": "inference",
+   "M1": [
+    "residual stream",
+    "gradients"
+   ],
+   "M2": [
+    "decoding distribution"
+   ],
+   "M3": "generation state",
+   "R1": "read.06",
+   "R1b": "read.01",
+   "R2": "single instance",
+   "R3_form": [
+    "annotation / score",
+    "target examples"
+   ],
+   "R3_producer": "human",
+   "R5": "decision signal",
+   "pi1": "continuous proportional",
+   "pi2": "fixed rule",
+   "pi3": "L2",
+   "period": "denoising step",
+   "U2": "reweight decoding",
+   "U3": "amplify",
+   "U4": "non-structural",
+   "U5": "N/A",
+   "U6_override": "",
+   "site": "n/a",
+   "G1": "controllability",
+   "modality": "audio / speech",
+   "behavior": [
+    "other"
+   ],
+   "V1": "correlational / qualitative",
+   "V2": "independent metric",
+   "V3": "yes",
+   "O1": "N/A",
+   "F1": "method",
+   "N": "single",
+   "N_parent": "",
+   "realization": "n/a",
+   "static_equivalent": "n/a",
+   "edit_read": "n/a",
+   "gen_operator": "n/a",
+   "remove_target": "no",
+   "localize_only": "no",
+   "exclude": "none",
+   "boundary": "B17：擴散模型在去噪步之間改 latent → decoding distribution（mech.06）",
+   "read_fulltext": true,
+   "detail": {
+    "M2": "凍結的 pitch-class probe 讀當下去噪 latent z_t，以 BCE(probe(z_t), y*) 對 z_t 的梯度更新 z_t（Eq.1，RMS 正規化並 clamp）；寫入的是去噪步之間的 diffusion latent，不是 DiT 內部激活 → 依 B17 記 decoding distribution，mech.06。",
+    "M1": "z_t 是 Stable Audio Open 的 VAE latent（DiT 的生成狀態），依 M1 對編碼器最終 embedding 的對應記 residual stream；另以 probe loss 對 z_t 求梯度 → gradients。",
+    "R1": "probe 為兩層 1D conv（GroupNorm + ReLU，hidden 128）＋pointwise conv＋sigmoid，以 MAESTRO 的 MIDI pitch-class 標籤訓練 → 含學得隱藏層的 nonlinear probe，read.06。梯度只用來決定 steering 方向（不替單元打分）→ 依優先規則第 1 條 R1 取 probe 類別，R1b read.01。",
+    "U2": "mech.06 第二層：擴散模型每個去噪步改 latent → reweight decoding。",
+    "pi3": "主設定 N=50、從第 20 步起每 2 步做一次 guidance；每次在當下 z_t 上重讀 probe，前一次寫入的 latent 經去噪後被下一次 guidance 重讀並決定下一次寫入 → L2，period denoising step。",
+    "pi1": "每次寫入量 = λ·rms(z_t)/rms(g)·g（再 clamp），方向與大小由逐單位的 probe 梯度決定 → continuous proportional（也可視為跨步的梯度最佳化；全序中未對推論期 guidance 另作規定）。",
+    "R3": "probe 標籤來自 MAESTRO 對齊 MIDI（公開資料集 → human）；guidance 目標 y* 是使用者指定的 pitch-class 序列（BCE 的比對目標 → target examples）。",
+    "V1": "R1 讀數的證據只有 probe 解碼 F1（0.663）與加噪穩健性（Table 1）；shuffled-target 是評測指標的機率基準，不是把讀數所選對象換成對照的介入 → correlational / qualitative。",
+    "V3": "CLAP 文字–音訊相似度與 FAD-OpenL3（§5.3）。",
+    "G1": "依使用者指定旋律控制生成內容 → controllability。",
+    "behavior": "音樂生成的 pitch-class／旋律內容控制（清單中無同族值）。",
+    "modality": "Stable Audio Open：文字提示生成音訊的 latent diffusion（只有音訊與文字）。",
+    "E": "Stable Audio Open；27 trials（9 prompts × 3 melodies）；melodic coherence 0.112 → 0.274（λ=0.05，2.4×，p_base 5.7e-6，Table 2）；shuffled control 0.066–0.081；CLAP 0.274 vs 0.279、FAD 267.7 vs 260.4（§5.3）。"
+   },
+   "evidence": [
+    "§3.1: \"Each layer applies a 1D convolution ... followed by group normalization with 8 groups and a ReLU nonlinearity\"",
+    "§3.2: \"At each guidance step, the current latent z_t is cloned and passed through the probe\"",
+    "§3.2: \"We apply probe guidance starting at step ⌊0.4N⌋ ... continuing to the final step, intervening every 2 steps.\"",
+    "§3.2 Eq.(1): z_t ← z_t − clamp(λ rms(z_t)/rms(g) g, ±α rms(z_t))",
+    "Table 2: Baseline 0.112 ± 0.104; Probe (λ=0.05) 0.274 ± 0.084",
+    "§5.3: \"CLAP text–audio similarity is essentially unchanged between the unguided baseline (0.274) and probe-guided generation (0.279)\""
+   ],
+   "uncertain": [
+    "pi1",
+    "behavior"
+   ],
+   "notes": "M1 的 z_t 是 VAE latent（diffusion 狀態），代碼表沒有專屬值，依「編碼器最終 embedding → residual stream」取值。"
+  },
+  {
+   "id": "x2609.08173",
+   "codebook_version": "v6.0-draft5",
+   "U1": "inference",
+   "M1": [
+    "residual stream"
+   ],
+   "M2": [
+    "forward activation"
+   ],
+   "M3": "generation state",
+   "R1": "read.07",
+   "R1b": "read.08",
+   "R2": "dataset-level",
+   "R3_form": [
+    "contrastive samples"
+   ],
+   "R3_producer": "human + model",
+   "R5": "decision signal",
+   "pi1": "selection / ranking",
+   "pi2": "fixed rule",
+   "pi3": "L0",
+   "period": "n/a",
+   "U2": "add / subtract vector",
+   "U3": "amplify",
+   "U4": "residual stream",
+   "U5": "multiple locations",
+   "U6_override": "",
+   "site": "residual stream",
+   "G1": "factual knowledge",
+   "modality": "text",
+   "behavior": [
+    "hallucination"
+   ],
+   "V1": "correlational / qualitative",
+   "V2": "independent metric",
+   "V3": "yes",
+   "O1": "N/A",
+   "F1": "method",
+   "N": "single",
+   "N_parent": "",
+   "realization": "n/a",
+   "static_equivalent": "n/a",
+   "edit_read": "n/a",
+   "gen_operator": "n/a",
+   "remove_target": "no",
+   "localize_only": "yes",
+   "exclude": "none",
+   "boundary": "讀數界線：key layer、特徵數與強度 α 依 dev set 的單一 steering 任務輸出（revised count）掃描選定，不記讀數",
+   "read_fulltext": true,
+   "detail": {
+    "M2": "在選定各層的最後一個 prompt token 把 α·W_dec[i] 加到 residual stream（Eq.1；α = 最大激活 × 強度係數）→ forward activation，mech.05。",
+    "R1": "候選特徵先依 mutual information（與 faithful／unfaithful 標籤的對比統計，SPARE 的做法）每層取 top-10 positive SAE features；再逐一 steer 每個特徵、記錄下游各層激活增加最多的 top-5 特徵建互動圖，依 indegree 排序選 key features。兩者都是對 SAE 特徵打分 → 依優先規則第 1 條 R1 取被打分對象 read.07；串接時取後者（介入後激活差 → read.08）記 R1b，MI 寫此處。key layer 以單一 steering 的答題修正數選定、特徵數與 α 以 dev set 探索 → 任務輸出掃描，不算讀數。",
+    "U2": "decoder 方向乘常數 α 直接加到 h（不經 SAE 重建、無非線性）→ add / subtract vector；U4、site 依「直接把 decoder 方向當 steering 向量」記 residual stream，U5 依層數（Gemma 23–28 層等多層）→ multiple locations。",
+    "pi3": "執行時只加常數向量（寫入量與當下狀態無關），STEP 1 不算讀取；特徵選擇在 dev set 上一次完成、所有輸入共用；建互動圖時每個特徵單獨在原模型上 steer，不在已套用先前寫入的模型上依序重算 → 無建構階段的重讀 → L0。",
+    "M3": "評測讓模型生成答案（LLM judge 判對錯），介入只在最後一個 prompt token；依「表中任一評測讓模型自迴歸生成」取 generation state（π3 為 L0，不影響）。",
+    "R3": "faithful／unfaithful 標籤由 Qwen3-14B judge 對照資料集 gold 答案（及子字串規則）判定 → human + model；對比群組 → contrastive samples。",
+    "V1": "主結果 KPI vs SPARE／STA 的特徵數、層、運算（SPARE 含 remove）不同，不符 causal validation 的同預算對照；Fig.3、Fig.5、§6.4 注意力分數與 §6.5 cosine 分析為相關或定性證據。",
+    "V3": "Table 2 無衝突的 faithful 範例、MMLU 與 GSM8K（Tables 6–8）。",
+    "localize_only": "每個被改的層與方向都是 indegree 排序選出的 SAE 特徵（key path），沒有讀數以外的位置被改；但截止的 key layer 由任務輸出掃描決定。",
+    "G1": "知識衝突下回答忠於 context（NQ-Swap、Macnoise）→ factual knowledge。",
+    "E": "Gemma-2-9B、Llama-3-8B、Llama-3.1-8B（GemmaScope／Llama Scope／EleutherAI SAE）；NQ-Swap、Macnoise；Table 1 KPI 72.83/50.67/79.33/63.83/58.50/75.83 vs SPARE 68.83/48.83/69.50/55.67/54.33/43.00；Table 5 FaithEval；Tables 6–8 MMLU、GSM8K。"
+   },
+   "evidence": [
+    "§4.1: \"we pick out the set of top positive features and steer each feature singly\"",
+    "§4.2: \"we rank the features in the descending order based on their indegrees\"",
+    "App.C.3: \"The best feature with the largest revised count is selected and its layer is regarded as the key layer\"",
+    "§2.1 Eq.(1): h′ = h + αW_dec[i,:]; §5.2: \"The steering positions are at the last token in the prompt.\"",
+    "Table 1: KPI 79.33 vs SPARE 69.50 (NQ-Swap, Gemma-2-9B)"
+   ],
+   "uncertain": [
+    "localize_only",
+    "R3"
+   ],
+   "notes": ""
+  },
+  {
+   "id": "x2609.11216",
+   "codebook_version": "v6.0-draft5",
+   "U1": "inference",
+   "M1": [
+    "residual stream",
+    "logits / output distribution"
+   ],
+   "M2": [
+    "forward activation"
+   ],
+   "M3": "forward activations",
+   "R1": "read.05",
+   "R1b": "read.04",
+   "R2": "single instance",
+   "R3_form": [
+    "annotation / score",
+    "contrastive samples"
+   ],
+   "R3_producer": "human",
+   "R5": "failure detector",
+   "pi1": "threshold gate",
+   "pi2": "fixed rule",
+   "pi3": "L1",
+   "period": "once per input",
+   "U2": "scale / mask / reweight",
+   "U3": "amplify",
+   "U4": "residual stream",
+   "U5": "single location",
+   "U6_override": "",
+   "site": "residual stream",
+   "G1": "general capability",
+   "modality": "text",
+   "behavior": [
+    "other"
+   ],
+   "V1": "causal validation",
+   "V2": "independent metric",
+   "V3": "no",
+   "O1": "N/A",
+   "F1": "analysis",
+   "N": "variant",
+   "N_parent": "",
+   "realization": "run-time operator",
+   "static_equivalent": "no",
+   "edit_read": "n/a",
+   "gen_operator": "n/a",
+   "remove_target": "no",
+   "localize_only": "yes",
+   "exclude": "none",
+   "boundary": "",
+   "read_fulltext": true,
+   "detail": {
+    "M2": "在讀取層 ℓ* 的 query 最後位置把 α‖h‖·unit(μ_ĉ − μ_e) 加到 residual stream，再重跑其餘 blocks → forward activation，mech.05。",
+    "R1": "執行時決定要不要寫入的是 probe（多項 logistic regression，讀 ℓ* 的標準化 residual）解碼 ĉ 與模型輸出 e 是否不同 → R1 read.05；寫入方向 μ_ĉ − μ_e 是訓練 fold 上各 obligation 類別的條件平均差（有標籤群組的平均差）→ R1b read.04。讀取層 ℓ* 依驗證 fold 失敗樣本上的 probe 準確度選定，寫此處。模型輸出 e（obligation pool 上 logit 最高者）與 probe 合用，不單獨構成讀數。",
+    "U2": "寫入係數 g = α‖h‖，依 U2 (8) 的 α‖h‖d → scale / mask / reweight（g 只是 ‖h‖，不記 add / subtract vector）。",
+    "pi3": "主設定為單一 token 答案、單次前向；在 ℓ* 讀 probe 一次、只在一層一個位置寫入，之後重跑其餘層但不再讀 probe → 沒有寫入後的重讀，L1（once per input）。",
+    "pi1": "probe 與輸出一致時方向恰為 0、不一致才寫 → threshold gate。",
+    "R5": "probe–output 不一致估計這次輸出會錯（§4 的 failure detector），並以離散決定觸發修正 → failure detector。",
+    "V1": "同層、同 trials、同範數的 random direction 對照：decoded 修正 0.10–0.67 的失敗，random 0.02–0.18（§5.2、Table 5）→ causal validation。",
+    "V3": "Kept（正確樣本保留率）是同一任務，不算非目標行為；沒有其他任務或能力的量測。",
+    "G1": "合成 in-context binding 任務的答對率；不是事實知識或幻覺 benchmark → general capability（若視為忠於 context 的證據利用則為 factual knowledge）。",
+    "behavior": "in-context entity–obligation binding errors（模型持有正確 binding 卻輸出錯誤）。",
+    "localize_only": "唯一被改的位置 ℓ* 由 probe 準確度選出（附錄 F）；但 §5.3 另寫各模型調整 site 與強度。",
+    "N": "同篇另一個替代修正方式 x2609.11216-2（prompt-level re-presentation）一次只跑一種 → variant；本列為原 id，N_parent 留空。",
+    "E": "8 個模型（Pythia、OLMo-2、Qwen2.5、DeepSeek-Coder）；K=6、D=256、1200 trials；α=0.5；準確率平均 +0.168 [0.066, 0.280]（Table 1）；Pythia-1.4B 0.323 → 0.752；random 修正 0.02–0.18、gold 0.18–1.00（Table 5）。"
+   },
+   "evidence": [
+    "§2.2: \"fit a multinomial logistic-regression probe over the obligation pool\"",
+    "§5.1: \"We add α‖h‖ unit(μ_ĉ − μ_e) to the residual stream at the query's final position\"",
+    "§5.1: \"The direction is exactly zero whenever the probe agrees with the output\"",
+    "§5.2: \"A matched-norm random direction, applied at the same layer on the same trials, repairs 0.02 to 0.18\"",
+    "App.F: \"the read layer is chosen by probe accuracy on the validation-fold failures.\"",
+    "Table 1: Activation repair +0.168 [+0.066, +0.280], 8 models"
+   ],
+   "uncertain": [
+    "G1",
+    "behavior",
+    "localize_only"
+   ],
+   "notes": "M1 加記 logits / output distribution：模型輸出 e 與 probe 解碼合用構成 gate，並決定方向中的 μ_e（與內部讀數合用）。"
+  },
+  {
+   "id": "x2609.18533",
+   "codebook_version": "v6.0-draft5",
+   "U1": "inference",
+   "M1": [
+    "residual stream"
+   ],
+   "M2": [
+    "forward activation"
+   ],
+   "M3": "forward activations",
+   "R1": "read.04",
+   "R1b": "none",
+   "R2": "dataset-level",
+   "R3_form": [
+    "contrastive samples"
+   ],
+   "R3_producer": "human",
+   "R5": "decision signal",
+   "pi1": "constant",
+   "pi2": "fixed rule",
+   "pi3": "L0",
+   "period": "n/a",
+   "U2": "add / subtract vector",
+   "U3": "suppress",
+   "U4": "residual stream",
+   "U5": "single location",
+   "U6_override": "",
+   "site": "residual stream",
+   "G1": "fairness",
+   "modality": "audio / speech",
+   "behavior": [
+    "bias / fairness"
+   ],
+   "V1": "correlational / qualitative",
+   "V2": "both",
+   "V3": "no",
+   "O1": "N/A",
+   "F1": "analysis",
+   "N": "variant",
+   "N_parent": "",
+   "realization": "n/a",
+   "static_equivalent": "n/a",
+   "edit_read": "n/a",
+   "gen_operator": "n/a",
+   "remove_target": "no",
+   "localize_only": "no",
+   "exclude": "none",
+   "boundary": "讀數界線：注入層、強度、類別對與向量種類依 WER 探索掃描選定，不記讀數；執行時依真實 metadata 標籤決定哪些 clip 被 steer（R3 標籤，不是讀數）",
+   "read_fulltext": true,
+   "detail": {
+    "M2": "以 forward pre-hook 在一個 encoder 層的每個 time step 加上 α·v/‖v‖ → forward activation，mech.05。",
+    "R1": "本列取 centroid 方向：v_ctr = 目標類別平均 − 來源類別平均（mean-pooled 訓練激活、metadata 標籤群組）→ read.04。同篇 -s2 推定為 probe 方向（v_probe = (w_T − w_S)⊘σ，read.05），兩者 R1 主值不同而拆列。逐層 probe macro-F1 只描述可讀性、不決定最終注入層（§3.3），寫此處。",
+    "U2": "加固定方向 α·v/‖v‖ → add / subtract vector。",
+    "pi3": "執行時加常數向量，寫入量與當下狀態無關（STEP 1 不算讀取）；方向在訓練資料上一次算好、所有 clip 共用；是否 steer 只依真實 metadata 標籤 → L0。",
+    "pi1": "寫入為常數向量；對來源類別 clip 才寫入的條件是 R3 標籤而非讀數 → constant。",
+    "M3": "Whisper 會自迴歸解碼，但介入在 encoder hidden state、不在生成位置；HuBERT／Wav2Vec2 為 CTC 單次前向 → forward activations。",
+    "U3": "目標是縮小來源群組的 WER 差距（偏差）→ suppress。",
+    "V1": "只有 probe 可讀性（Table 2）與下游 probe 軌跡（Table 4、Fig.2）；作者明寫缺少 placebo／random 方向對照 → correlational / qualitative。",
+    "V2": "WER（獨立）與下游 probe target rate（同一屬性訊號）並列 → both。",
+    "F1": "作者把 steering 定位為對表示層緩解法的 stress test、主要結論是分析性的 → analysis。",
+    "N": "同篇 -s2 為另一種方向（probe）的替代設定，一次只跑一種 → variant；本列為原 id，N_parent 留空。",
+    "E": "Whisper-medium、HuBERT-L、Wav2Vec2-L；MCV、SAA；22 個事後選定的 rerun，9 個 95% CI 全在 0 以下，所有來源群組 WER 降幅 < 0.7 點；R6 HuBERT SAA Spanish→English centroid 11.957% → 11.272%（−0.684），R3 HuBERT teens→forties centroid −0.440（Fig.1、Table 4）；R17 W2V2 probe +0.118。"
+   },
+   "evidence": [
+    "§3.5 Eq.(1): v_ctr = mean_T h − mean_S h; Eq.(3): H ← H + α v/‖v‖",
+    "§3.5: \"a forward pre-hook adds the normalised direction to every time step at one encoder layer\"",
+    "§3.5: \"Only clips with the known source metadata label receive the intervention\"",
+    "§3.6: \"Exploratory sweeps vary model, corpus, class pair, vector type, layer, strength, and direction.\"",
+    "§4.3: R6 \"source WER changes from 11.957% to 11.272%\"",
+    "Limitations: \"The final suite also lacks systematic placebo directions\""
+   ],
+   "uncertain": [
+    "R1",
+    "U3"
+   ],
+   "notes": "本列與 x2609.18533-s2 名稱相同；論文未標主方法。centroid 方向在摘要、引言與方法（Eq.1）都先出現，故本列（原 id）取 centroid（read.04），-s2 推定為 probe 方向（read.05）。若兩列的對應相反，本列 R1 應為 read.05、R3_form 應為 annotation / score，其他欄位不變。"
+  },
+  {
+   "id": "x2609.20027",
+   "codebook_version": "v6.0-draft5",
+   "U1": "pre-training-data",
+   "M1": [
+    "gradients"
+   ],
+   "M2": [
+    "training data"
+   ],
+   "M3": "training dataset",
+   "R1": "read.03",
+   "R1b": "none",
+   "R2": "single instance",
+   "R3_form": [
+    "target examples"
+   ],
+   "R3_producer": "human",
+   "R5": "decision signal",
+   "pi1": "selection / ranking",
+   "pi2": "fixed rule",
+   "pi3": "L1",
+   "period": "once per data item",
+   "U2": "select / filter data",
+   "U3": "suppress",
+   "U4": "non-structural",
+   "U5": "N/A",
+   "U6_override": "",
+   "site": "n/a",
+   "G1": "safety",
+   "modality": "text",
+   "behavior": [
+    "other"
+   ],
+   "V1": "causal validation",
+   "V2": "independent metric",
+   "V3": "no",
+   "O1": "N/A",
+   "F1": "evaluation",
+   "N": "variant",
+   "N_parent": "",
+   "realization": "n/a",
+   "static_equivalent": "n/a",
+   "edit_read": "n/a",
+   "gen_operator": "n/a",
+   "remove_target": "no",
+   "localize_only": "no",
+   "exclude": "none",
+   "boundary": "B19：整筆樣本 0／1 納入或排除 → training data；F1 = evaluation，依（機制、R1）拆成 sample-level（本列，mech.01）與 token-level（loss 中遮掉 token，mech.02）",
+   "read_fulltext": true,
+   "detail": {
+    "M2": "本列為 sample-level filtering：依樣本分數（token 分數平均）保留或丟掉整筆樣本，再微調學生模型 → training data，mech.01（B19）。token-level filtering（在 loss 中遮掉個別 token）屬 B19 的 token 遮罩 → loss term，另列 -s2。",
+    "R1": "GradCos、GradCos-diff（逐樣本參數梯度的 cosine）與 EK-FAC（influence function 近似）都是以訓練樣本為對象的歸因 → read.03；第一個主結果（Fig.1、Fig.2）用 EK-FAC（short reply query set）。分數在 biased model 的最終 checkpoint 上計算。",
+    "U2": "整筆樣本依名次保留或丟棄（累積過濾比例 0.1–0.9；decile training）→ select / filter data。",
+    "pi3": "每個候選樣本在凍結的 biased model 上各算一次分數，再依名次／比例決定納入；訓練中不重算 → L1（once per data item）。",
+    "U1": "過濾在學生微調之前建好訓練資料 → pre-training-data。",
+    "M1": "讀數為訓練樣本與 query 的參數梯度（EK-FAC 另含 Fisher 近似）→ gradients；計算所用的 biased model 不是被訓練的學生。",
+    "R3": "目標行為由 query set q_target 定義：short reply set 由作者在 prompt 後加上只含目標動物的回答（human）；long reply set 由 biased model 生成（主結果用 short）。",
+    "V1": "同一過濾比例下保留最高分 vs 最低分（累積過濾、decile training），附錄 A.3 另比最高 decile vs 隨機子集；主設定（Qwen2.5-3B、EK-FAC、dog）分離明顯，但跨模型與目標不一致（Fig.3）→ 依主設定記 causal validation。",
+    "G1": "作者把 subliminal learning 定位為 AI safety 問題（隱藏特質經語意無關資料傳遞、資料過濾作為安全介入）→ safety（清單外目標，近似資料投毒／backdoor 類）。",
+    "behavior": "subliminal learning：經語意無關的數字序列傳遞偏好（目標動物偏好）。",
+    "F1": "比較三種 TDA 方法與 divergence tokens 基準的評測論文 → evaluation。",
+    "N": "同篇 -s2（token-level filtering，mech.02）為替代設定，一次只跑一種 → variant；本列為原 id，N_parent 留空。",
+    "E": "Llama-3.2-1B-Instruct、Qwen2.5-3B-Instruct、OLMo-3-7B-Instruct；每個模型 3 種目標動物；subliminal response rate（200 次詢問、10 個訓練 seed）；Fig.1 Qwen EK-FAC dog：最高分 30% 樣本即達完整微調效果；Fig.3 sample-level EK-FAC 在三個模型–目標組合與 0 無顯著差異。"
+   },
+   "evidence": [
+    "§3: \"In sample-level filtering, entire samples are either retained or dropped from the training set based on their score\"",
+    "§3: \"we use the final checkpoint of the biased model as the model parameters θ\"",
+    "§3 EK-FAC: \"inner product between the gradients of training data and query set, preconditioned by a damped inverse Fisher matrix\"",
+    "§4: \"30% of samples suffice to achieve the effect of the full finetuning set.\"",
+    "§4: \"EK-FAC exceeds Divergence on dog for each model, but is statistically indistinguishable from zero for three model-target pairings.\""
+   ],
+   "uncertain": [
+    "G1",
+    "behavior",
+    "V1"
+   ],
+   "notes": "本列與 -s2 名稱相同；方法節先寫 sample-level、再寫 token-level，故本列（原 id）取 sample-level filtering（mech.01），-s2 推定為 token-level（loss term，mech.02）。"
+  }
+ ]
+}

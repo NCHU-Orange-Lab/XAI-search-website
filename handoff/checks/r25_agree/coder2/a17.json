@@ -1,0 +1,413 @@
+{
+ "batch": "a17",
+ "coder": "coder2",
+ "rows": [
+  {
+   "id": "x2606.06350-2",
+   "codebook_version": "v6.0-draft5",
+   "U1": "training",
+   "M1": [
+    "generated text / CoT",
+    "logits / output distribution"
+   ],
+   "M2": [
+    "reward / preference signal"
+   ],
+   "M3": "model parameters",
+   "R1": "read.12",
+   "R1b": "none",
+   "R2": "single instance",
+   "R3_form": [
+    "target examples"
+   ],
+   "R3_producer": "human",
+   "R5": "decision signal",
+   "pi1": "threshold gate",
+   "pi2": "fixed rule",
+   "pi3": "L2",
+   "period": "training step",
+   "U2": "gradient update",
+   "U3": "suppress",
+   "U4": "whole model",
+   "U5": "N/A",
+   "U6_override": "",
+   "U6_override_reason": "",
+   "site": "n/a",
+   "G1": "general capability",
+   "modality": "text",
+   "behavior": [
+    "instruction following",
+    "OOD / distribution shift"
+   ],
+   "V1": "correlational / qualitative",
+   "V2": "independent metric",
+   "V3": "no",
+   "O1": "yes",
+   "F1": "method",
+   "N": "parallel",
+   "N_parent": "x2606.06350",
+   "realization": "n/a",
+   "static_equivalent": "n/a",
+   "edit_read": "n/a",
+   "gen_operator": "n/a",
+   "remove_target": "no",
+   "localize_only": "no",
+   "exclude": "criterion-1",
+   "exclude_detail": "決定寫入的訊號只有 posterior belief：在部分推理鏈後接評分 scaffold，讀凍結 Edit-SFT 副本最後一層對分數 token 的 next-token logits，取期望分數與 gold 的偏差（Eq. 1、6）。這是最後輸出分布（等同固定 probe prompt 的最終 log-prob／外部代理模型的答案分布），不是中間層投影，也沒有輸入遮蔽擾動或內部介入；依 §1「不收的判定」(2) → criterion-1。",
+   "boundary": "",
+   "detail": {
+    "exclude": "見 exclude_detail。Edit-RL 的 reward shaping 只用 Eq. 1 的 mark posterior（最後輸出分布），不用 Edit-SFT 的 mask-based grounding audit。若裁判認為此讀數屬「另一模型讀 CoT 並給判斷」而收錄，其餘欄位依下列取值。",
+    "M1": "凍結的 Edit-SFT 副本讀當前 policy 產生的推理鏈前綴（generated text / CoT），讀數值是其最後一層對分數 token 的 logits；不是中間層投影，所以 logits 一值本身就是排除理由。",
+    "M2": "r = r_out + γ·r_shape，r_shape 由讀數算出、直接進 GRPO 的 reward（Eq. 6–7）→ reward / preference signal；U6 由程式推為 RL / preference → mech.02。",
+    "R1": "若不排除：凍結副本讀 policy 的 CoT 前綴並輸出對最終分數的判斷，最接近 read.12（讀 CoT 文字的判斷者）；R1 只是條件值，主判定是 criterion-1。",
+    "R2": "每個 rollout 的每個 step boundary 各算一次 → single instance。",
+    "R3": "gold mark m* 用來算 |m̂_k − m*|（target examples）；gold 由受訓考官依 mark scheme 評分（Private-Science）或 SAS-Bench 標註 → human。β_drift、γ_Φ 以訊號統計校準，非外部標準。",
+    "pi1": "r_shape = −Σ max(0, |m̂_k − m*| − β_drift)：對本 loop 讀數做 ReLU(x−τ)，門檻內寫入恰為 0 → threshold gate（全序先於 becomes objective）。",
+    "U2": "mech.02 的 U2 依被寫入的張量（參數，經 policy gradient 更新）→ gradient update。",
+    "U4": "LoRA（r=64）掛在所有 attention 與 MLP 投影，讀數項在 reward 中、可訓練範圍不由讀數決定 → whole model、U5 N/A。",
+    "pi3": "凍結 probe 每個 RL step 都在當前 policy 新產生的 rollout 上重讀；rollout 由被訓練參數產生，讀數值位在先前寫入（參數更新）的因果下游，比照 B20「凍結教師在學生每步生成的樣本上重算目標 → L2」與 4.3「讀數在 reward 中且每步在當前模型上重算」→ L2（training step）。STEP 2 (a) 的「凍結參考模型」不適用，因為被讀的輸入（CoT）本身受寫入影響。",
+    "O1": "⚠ 成立（L2、model parameters、reward、training、RL / preference）。Appendix D 比較訓練後 policy 自己的 step-boundary belief 與凍結 probe：Edit-RL KL 0.026、JSD 0.0055，GRPO KL 0.064，作者以此檢查 policy 是否偏離被凍結的讀數（不可被 game）→ yes。",
+    "V1": "Appendix D 的 KL／JSD 只顯示凍結讀數仍貼近 policy belief；Table 4、5 是 Edit-RL 對 GRPO（等同 γ=0 的設計消融），不算 causal validation；Appendix F 驗證的是 Edit-SFT 的選步規則（另一 loop）→ correlational / qualitative。",
+    "behavior": "論文標題與主旨為 rule-faithful grading（依 mark scheme 評分），Edit-RL 特別強調 OOD 題目的泛化（Table 2、4、5 的 OOD 欄）。",
+    "G1": "主結果為評分準確度（QWK、ACC、MAE）→ general capability。",
+    "N": "同篇 Edit-SFT（x2606.06350）用同一 posterior probe 加 grounding audit 選要改寫的步驟以建 SFT 資料（mech.01），與本 loop 的 RL reward 運作獨立、在同一流程中先後執行 → parallel。"
+   },
+   "read_fulltext": true,
+   "evidence": [
+    "§2.1 Eq.1: \"append the final marking scaffold to the partial reasoning chain and read the next-token logits over the valid mark tokens\"",
+    "§2.3 Eq.6–7: r = r_out + γ_Φ·r_shape, \"This reward is used directly in the distance-aware GRPO objective\"",
+    "§2.3: \"The posterior belief probe is run on the frozen Edit-SFT checkpoint rather than the active policy\"",
+    "Appendix B: \"Edit-RL and GRPO ... differ only by the frozen-probe read on each rollout group\"",
+    "Appendix D Table 10: Edit-RL KL 0.026 vs GRPO 0.064 to the frozen probe reference",
+    "Table 4: OOD QWK +0.021 on Private-Biology, \"paired 95% CI excluding zero\""
+   ],
+   "uncertain": [
+    "exclude",
+    "R1",
+    "O1",
+    "behavior"
+   ],
+   "notes": "主判定 exclude = criterion-1（讀數只是最後輸出分布）。其他欄位照收錄時的取值填寫，R1 = read.12 只是若不排除時最接近的類別。"
+  },
+  {
+   "id": "x2606.06892",
+   "codebook_version": "v6.0-draft5",
+   "U1": "pre-training-data",
+   "M1": [
+    "other model state"
+   ],
+   "M2": [
+    "training data"
+   ],
+   "M3": "training dataset",
+   "R1": "read.03",
+   "R1b": "none",
+   "R2": "single instance",
+   "R3_form": [
+    "target examples"
+   ],
+   "R3_producer": "human",
+   "R5": "decision signal",
+   "pi1": "selection / ranking",
+   "pi2": "fixed rule",
+   "pi3": "L1",
+   "period": "once per data item",
+   "U2": "select / filter data",
+   "U3": "N/A",
+   "U4": "non-structural",
+   "U5": "N/A",
+   "U6_override": "",
+   "U6_override_reason": "",
+   "site": "n/a",
+   "G1": "general capability",
+   "modality": "text",
+   "behavior": [
+    "none"
+   ],
+   "V1": "causal validation",
+   "V2": "independent metric",
+   "V3": "no",
+   "O1": "N/A",
+   "F1": "method",
+   "N": "single",
+   "N_parent": "",
+   "realization": "n/a",
+   "static_equivalent": "n/a",
+   "edit_read": "n/a",
+   "gen_operator": "n/a",
+   "remove_target": "no",
+   "localize_only": "no",
+   "exclude": "none",
+   "exclude_detail": "",
+   "boundary": "",
+   "detail": {
+    "M1": "讀數取自 50M reference checkpoint 的最後一層 hidden state 與 output-layer 梯度殘差 ξ = p − onehot(y)（Eq. 4–9）；被訓練的是另行從初始化訓練的 1B LLaMA，兩者不同、沒有一起訓練 → other model state。",
+    "M2": "讀數決定 1B 模型預訓練前要保留哪些 CC-10B 資料列（matched-size subset）→ training data；U1 = pre-training-data（\"prior to model initialization\"）→ mech.01。",
+    "R1": "每筆訓練資料對目標的 residual-alignment 歸因（K-FAC 預條件化的 output-layer 梯度內積近似，Eq. 6–10）加上 train–train 交互作用的子集 surrogate（Eq. 17–20）：以訓練樣本為對象的歸因與 subset surrogate → read.03。hidden-state whitening 屬歸因計算的一部分，不另記。",
+    "R2": "每個候選資料列有自己的 a_i,e 與 sketch φ_i，在含交互作用項的子集打分中有自己的貢獻 → single instance。",
+    "R3": "目標 e 的 loss（SciQ、held-out CC 等評測資料）作為歸因的目標 → target examples，標準答案來自公開 benchmark → human。component 權重在 development 環境以 retraining 結果校準，屬超參數。",
+    "U2": "讀數決定整筆資料列的納入 → select / filter data。",
+    "pi3": "在凍結的 50M reference checkpoint 上對每個候選資料列各算一次分數、各自決定（再依共用的預算挑選）；之後不在訓練中的模型上重讀 → L1（once per data item）。子集交互作用只在事先存好的 sketch 上計算，不重讀模型。",
+    "V1": "Table 3：同一 1B 模型、同樣的 pool 大小與訓練預算，只把選出的資料換成 Random 或 InRun-Shapley 選出的資料，GRASP 的 held-out CC loss 最低（2.9421 vs Random 2.9644）、SciQ 最高（0.3398 vs 0.3203）→ 符合 V1 (a)；LDS（Table 1）是對 retraining 結果的相關性，另寫於此。差距小且單次訓練。",
+    "G1": "主表評 held-out loss 與 SciQ 準確度 → general capability；論文強調的計算效率是讀數本身（歸因）的成本，依 G1 (2) 不算 efficiency。"
+   },
+   "read_fulltext": true,
+   "evidence": [
+    "§4.3: \"we deploy GRASP to select a high-quality training pool prior to model initialization\"",
+    "§3.1 Eq.4: residual ξ = p − onehot(y) \"gives the exact output-layer gradient\"",
+    "Appendix C: \"GRASP constructs an additive residual-alignment cache originating from the same 50M reference checkpoint\"",
+    "Table 3 caption: \"All rows use the same model, optimizer, selected-pool size, and training budget.\"",
+    "Table 3: GRASP CC loss 2.9421 / SciQ 0.3398 vs Random 2.9644 / 0.3203"
+   ],
+   "uncertain": [],
+   "notes": "1B 篩選的具體選取程序（逐項排序取 top，或以含交互作用的子集分數挑選）原文未寫；兩種情形下 R2、π1、π3 的取值相同，所以不記 assumed。論文主體是歸因的 counterfactual fidelity（LDS）；本 loop 只對應 §4.3 的 1B 資料篩選應用。視覺資料選擇（Table 4）與 misleading-data 過濾（Appendix G）是附帶應用，未拆列。"
+  },
+  {
+   "id": "x2606.07473",
+   "codebook_version": "v6.0-draft5",
+   "U1": "inference",
+   "M1": [
+    "residual stream"
+   ],
+   "M2": [
+    "forward activation"
+   ],
+   "M3": "forward activations",
+   "R1": "read.07",
+   "R1b": "read.05",
+   "R2": "dataset-level",
+   "R3_form": [
+    "annotation / score",
+    "rule / knowledge"
+   ],
+   "R3_producer": "human",
+   "R5": "decision signal",
+   "pi1": "selection / ranking",
+   "pi2": "fixed rule",
+   "pi3": "L1",
+   "period": "once per input",
+   "U2": "affine map / adapter / flow",
+   "U3": "suppress",
+   "U4": "individual weight / feature",
+   "U5": "N/A",
+   "U6_override": "",
+   "U6_override_reason": "",
+   "site": "dictionary latent",
+   "G1": "factual knowledge",
+   "modality": "audio / speech",
+   "behavior": [
+    "hallucination"
+   ],
+   "V1": "correlational / qualitative",
+   "V2": "independent metric",
+   "V3": "yes",
+   "O1": "N/A",
+   "F1": "method",
+   "N": "variant",
+   "N_parent": "",
+   "realization": "run-time operator",
+   "static_equivalent": "no",
+   "edit_read": "n/a",
+   "gen_operator": "n/a",
+   "remove_target": "no",
+   "localize_only": "no",
+   "exclude": "none",
+   "exclude_detail": "",
+   "boundary": "",
+   "detail": {
+    "M1": "Whisper encoder 的 residual stream 經 AudioSAE（Batch-TopK）編碼成 latent；probe 與 steering 都在這些 latent 上。",
+    "M2": "在 encoder 最後一層把 latent z 改成 z′ = z + α·s⊙Z̄，經 SAE decoder 重建後取代原本的 encoder 激活 → forward activation（mech.05）。",
+    "R1": "以 DR 規則標的 hallucination 標籤在全部 SAE latent 上訓練 logistic regression，依係數 |β| 取 top-k latent，方向 s = −sign(β_topk)：打分器（logistic）用來挑選 SAE 特徵 → R1 取被打分對象 read.07，R1b 記打分器 read.05。介入層也依各層 probe AUC 選最後一層（同屬 R1b）。Z̄ 為參考資料上的平均 latent（只定尺度）。",
+    "R2": "係數、top-k 集合與 Z̄ 都在 FULL-train 上一次算好、所有輸入共用 → dataset-level；執行時對 latent 的依賴屬算子本身的狀態依賴（4.5 規則 (1)），不因此記 single instance。",
+    "R3": "probe 標籤由 Whisper 預設門檻（no_speech_prob > 0.6、avg_logprob < −1.0）的 DR 規則套在人工整理的 non-speech 資料上產生：規則與資料決定什麼算好，模型輸出只是被判定的對象 → annotation / score ＋ rule / knowledge，producer human。",
+    "U2": "SAE latent 加法：重建 ĥ′ = W_dec z′ + b_dec「取代原本的 encoder 激活」，不保留誤差項，且 z 經 TopK encoder → 依 §6 U2 SAE 補述「以重建取代 h 的 latent 加法 → affine map / adapter / flow」。α=0 的 SAE 列已改變 CER，可佐證未保留誤差項。",
+    "U4": "寫入量依當下 latent 而定（重建取代 h）→ individual weight / feature、site dictionary latent、U5 N/A。",
+    "pi3": "M3：主表的評測讓 decoder 自迴歸生成，但介入只在 encoder 的 audio 位置做一次、不在生成的位置上 → forward activations。第一個主結果表（Table 4）第一個模型 Whisper small 的預設設定是 §4.4 所述「只在最後一個 encoder 層」（layer 12, α=3, top-k=25, HR 72.63→14.11）：狀態相依算子（affine map）只在一層的單次前向中做 → L1（once per input），依 4.5 規則 (1)；realization run-time operator，TopK encoder 為非線性 → static_equivalent no。large-v3 摘要採用的 26+32 兩層依序套用則為 L2（layer），見 notes。",
+    "V1": "Table 3、Fig. 1–2 的 probe AUC（約 0.74–0.80）與 top-k 特徵數的 AUC 曲線只顯示可分性；沒有把選出的 latent 換成隨機或其他 latent、其他設定相同的對照（與 activation steering 的比較換了算子）→ correlational / qualitative。",
+    "V3": "同時量英文 WER（LibriSpeech、FLEURS）與中文 CER（FLEURS、AISHELL-1）在介入前後的變化 → yes。",
+    "G1": "ASR 對 non-speech 的 hallucination，依 G1 對應表「各種 hallucination」→ factual knowledge。",
+    "N": "同篇 activation steering（x2606.07473-2）是同一論文提出的另一種 steering 策略，R1（read.04）與 π3（L0）不同、一次只跑其中一個 → variant；本列為原 id，N_parent 留空。",
+    "localize_only": "介入層由 probe AUC 選出，但被改的是 SAE latent（U5 N/A），且重建取代整個 h → no。"
+   },
+   "read_fulltext": true,
+   "evidence": [
+    "§3.4.2: \"select the top-k most representative features based on the absolute values of β\"",
+    "§3.4.2: z′ = z + α·s⊙Z̄; decoded ĥ′ \"injected into the residual stream in place of the original encoder activation\"",
+    "§4.4: \"intervention is applied at the final encoder layer of each model\"",
+    "Table 4: SAE small layer 12, α=3, top-k=25: FULL HR 14.11 (baseline 72.63)",
+    "Table 4: large-v3 26+32 layers, α=3.5, top-k=10: FULL HR 27.33",
+    "§5.2.2: \"SAE inference without any steering already significantly degrades CER\""
+   ],
+   "uncertain": [
+    "pi3",
+    "period",
+    "R3"
+   ],
+   "notes": "拆列考量：large-v3 的最佳設定（摘要的 86.88%→27.33%）是 layer 26+32 依序套用，前層寫入影響後層 latent 讀取 → L2（layer），與 small 的單層（L1）π3 不同，依拆列條件 (iv) 可拆；依指示不拆，代碼依第一個主結果表第一個模型的預設單層設定（§4.4）填。"
+  },
+  {
+   "id": "x2606.07473-2",
+   "codebook_version": "v6.0-draft5",
+   "U1": "inference",
+   "M1": [
+    "residual stream"
+   ],
+   "M2": [
+    "forward activation"
+   ],
+   "M3": "forward activations",
+   "R1": "read.04",
+   "R1b": "read.05",
+   "R2": "dataset-level",
+   "R3_form": [
+    "contrastive samples",
+    "annotation / score"
+   ],
+   "R3_producer": "human",
+   "R5": "decision signal",
+   "pi1": "selection / ranking",
+   "pi2": "fixed rule",
+   "pi3": "L0",
+   "period": "n/a",
+   "U2": "add / subtract vector",
+   "U3": "suppress",
+   "U4": "residual stream",
+   "U5": "single location",
+   "U6_override": "",
+   "U6_override_reason": "",
+   "site": "residual stream",
+   "G1": "factual knowledge",
+   "modality": "audio / speech",
+   "behavior": [
+    "hallucination"
+   ],
+   "V1": "correlational / qualitative",
+   "V2": "independent metric",
+   "V3": "yes",
+   "O1": "N/A",
+   "F1": "method",
+   "N": "variant",
+   "N_parent": "x2606.07473",
+   "realization": "n/a",
+   "static_equivalent": "n/a",
+   "edit_read": "n/a",
+   "gen_operator": "n/a",
+   "remove_target": "no",
+   "localize_only": "yes",
+   "exclude": "none",
+   "exclude_detail": "",
+   "boundary": "",
+   "detail": {
+    "M1": "Whisper encoder 各層 residual stream（時間平均後）。",
+    "M2": "推論時在選定 encoder 層的每個 audio 位置加 α·v → forward activation（mech.05）。",
+    "R1": "v = 非幻覺組平均 − 幻覺組平均（依 DR 規則標的兩個有標籤群組）→ read.04。介入層（最後一層）依各層 logistic probe 的 AUC 選出（決定位置的讀數）→ R1b read.05。",
+    "R2": "方向在 FULL-train 上一次算好、所有輸入共用 → dataset-level。",
+    "R3": "兩組由 DR 規則（Whisper 預設門檻）在人工整理的 non-speech 資料上界定 → contrastive samples；選層用的 probe 以同一標籤訓練 → annotation / score；producer human（理由同 x2606.07473）。",
+    "U2": "h + α·v，α 為常數（small 8、large-v3 2）→ add / subtract vector。",
+    "pi3": "寫入量 α·v 與當下狀態無關（STEP 1 加常數向量不算讀取），讀數全在設計時一次算好；依 4.5 規則 (3) R2 dataset-level → L0、period n/a。Table 4 的多層組合（6+9、9+12、6+9+12）同樣是常數加向量，π3 不變。",
+    "pi1": "最後一層依 probe AUC 的層級排序選出（設計時一次性的排序）→ selection / ranking；執行時為常數加法。",
+    "U4": "寫入兩個 block 之間的 hidden state → residual stream；預設只在最後一個 encoder 層（small layer 12、large-v3 layer 32）→ single location。",
+    "localize_only": "唯一被改的位置（最後一層 residual stream）由本 loop 的 R1b 讀數（各層 probe AUC）選出，U5 single location → yes。",
+    "V1": "R1 方向的證據只有 raw activation 上 logistic probe 的 AUC（線性可分）；Table 4 的各層比較屬 R1b 所選位置，且 small 的 layer 9 HR 低於 layer 12，不支持 → correlational / qualitative。",
+    "V3": "量英文 WER 與中文 CER 在介入前後的變化 → yes。",
+    "N": "與 SAE steering（x2606.07473）為同篇提出的替代 steering 策略，R1、π3 不同 → variant，N_parent 記原 id。"
+   },
+   "read_fulltext": true,
+   "evidence": [
+    "§3.4.1: v = mean over non-hallucinating − mean over hallucinating residual activations at layer l",
+    "§3.4.1: \"h̃ = h + α·v\" applied \"for each input token position t\"",
+    "§5.1.1: \"This observation motivates the choice of the final encoder layer as the intervention point for activation steering.\"",
+    "Table 4: small layer 12, α=8: FULL HR 65.55 (baseline 72.63); large-v3 layer 32, α=2: 82.37 (86.88)"
+   ],
+   "uncertain": [
+    "localize_only"
+   ],
+   "notes": ""
+  },
+  {
+   "id": "x2606.08105",
+   "codebook_version": "v6.0-draft5",
+   "U1": "training",
+   "M1": [
+    "attention"
+   ],
+   "M2": [
+    "loss term"
+   ],
+   "M3": "model parameters",
+   "R1": "read.10",
+   "R1b": "none",
+   "R2": "single instance",
+   "R3_form": [
+    "none"
+   ],
+   "R3_producer": "none",
+   "R5": "decision signal",
+   "pi1": "becomes objective",
+   "pi2": "fixed rule",
+   "pi3": "L2",
+   "period": "training step",
+   "U2": "gradient update",
+   "U3": "suppress",
+   "U4": "whole model",
+   "U5": "N/A",
+   "U6_override": "",
+   "U6_override_reason": "",
+   "site": "n/a",
+   "G1": "general capability",
+   "modality": "vision",
+   "behavior": [
+    "other"
+   ],
+   "V1": "correlational / qualitative",
+   "V2": "independent metric",
+   "V3": "yes",
+   "O1": "yes",
+   "F1": "analysis",
+   "N": "single",
+   "N_parent": "",
+   "realization": "n/a",
+   "static_equivalent": "n/a",
+   "edit_read": "n/a",
+   "gen_operator": "n/a",
+   "remove_target": "no",
+   "localize_only": "no",
+   "exclude": "none",
+   "exclude_detail": "",
+   "boundary": "",
+   "detail": {
+    "M1": "讀的是各層 output-projected attention update O^{ℓ,attn}（gate 之前）→ attention。",
+    "M2": "L = L_task + λ_B·mean_ℓ E(Ō^attn)/E(O^attn)：讀數值本身是被最佳化的 loss 項 → loss term；U6 推為 direct differentiable → mech.02。global pathway 與 gating 是不依讀數的結構改動，不記寫入面。",
+    "R1": "懲罰項是 attention update 中跨 token 共同分量的能量占比（激活的統計量，不依 read.04–read.07 的方向、probe 或特徵）→ read.10。value norm／stable rank 的 sink 診斷只用來計數與論證方法形式，不決定寫入，不記 R1b。",
+    "R2": "每個 batch 在當前模型上算出 → single instance。",
+    "R3": "懲罰不用任何外部標籤或目標（LeJEPA 為自監督）→ none / none。",
+    "pi1": "讀數值出現在 loss 中 → becomes objective。",
+    "U2": "mech.02 的 U2 依被寫入的張量（參數，經梯度更新）→ gradient update。",
+    "U4": "ViT-L 從頭訓練、全部參數都更新，讀數項在 loss 中 → whole model、U5 N/A；懲罰掛在 ViT 第 1–23 層的 attention update（block 0 不罰，λ_B = 0.1；toy 任務兩層 λ_B = 1）。",
+    "pi3": "懲罰值每個訓練步在當前模型的 attention 輸出上計算，attention 輸出位在被訓練參數的下游 → L2（training step）；⚠ 成立。",
+    "O1": "toy 任務以 attention ablation、global-state ablation 與 donor replacement 檢查共享計算是否真的移到 global pathway（cos 0.89）；ViT-L 以獨立的 value-norm／rank 診斷計數，Gating+Global+Penalty 仍有 0.53 個 broadcast-like sink／image（Gating 3.80）→ 有檢查讀數被規避或計算轉移 → yes。",
+    "V1": "共同分量讀數的依據是 Lemma 2（broadcast 使 update 近 rank-1）與 toy 任務及 pretrained ViT 的分析；Fig. 6 的因果介入驗證的是 sink 診斷（另一讀數），本 loop 讀數沒有選對象、沒有換對象的對照 → correlational / qualitative。",
+    "V3": "ImageNet 線性 probe 與 ADE20K、VOC12 dense probe 作為表示品質的控制量測（Table 1）→ yes。",
+    "G1": "主表評 broadcast-like sink 頻率與表示品質（linear／dense probes）；sink 重組屬讓計算更易解釋與表示品質 → general capability。",
+    "behavior": "other：attention sink（broadcast-like sink 由 attention 移到 global pathway）。",
+    "modality": "第一個（唯一）主結果表 Table 1 為 ViT-L LeJEPA → vision；toy 任務為合成高斯 token。",
+    "F1": "論文以兩種 sink 機制的分析與診斷為主，附架構介入實驗 → analysis。"
+   },
+   "read_fulltext": true,
+   "evidence": [
+    "§5 Eq.5: L = L_task + λ_B·(1/|L_B|)Σ E(Ō^attn)/E(O^attn)",
+    "§5: \"the ratio measures the fraction of the attention update’s energy shared across tokens\"",
+    "§5: \"λ_B = 0.1 on ViT layers 1–23, leaving block 0 unpenalized\"",
+    "§5 Controlled-Task Results: penalty \"reduces inflow to 0.06 in both layers while preserving similar task MSE\"",
+    "§5: adding pathway \"reduces this to 0.53, an approximately 86% reduction relative to gating alone\"",
+    "Table 1: Gating + Global + Penalty ADE20K 0.217, VOC12 0.610 (best)"
+   ],
+   "uncertain": [
+    "behavior",
+    "O1",
+    "G1"
+   ],
+   "notes": ""
+  }
+ ]
+}

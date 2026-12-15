@@ -1,0 +1,412 @@
+{
+ "batch": "a18",
+ "coder": "coder1",
+ "rows": [
+  {
+   "codebook_version": "v6.0-draft5",
+   "U6_override": "",
+   "N_parent": "",
+   "gen_operator": "n/a",
+   "exclude": "none",
+   "read_fulltext": true,
+   "id": "x2606.17057",
+   "U1": "post-hoc",
+   "M1": [
+    "MLP / neuron activation",
+    "weights",
+    "logits / output distribution"
+   ],
+   "M2": [
+    "model parameters"
+   ],
+   "M3": "model parameters",
+   "R1": "read.02",
+   "R1b": "none",
+   "R2": "single instance",
+   "R3_form": [
+    "target examples"
+   ],
+   "R3_producer": "human",
+   "R5": "decision signal",
+   "pi1": "selection / ranking",
+   "pi2": "fixed rule",
+   "pi3": "L1",
+   "period": "once per edit request",
+   "U2": "gradient update",
+   "U3": "N/A",
+   "U4": "subcomponent",
+   "U5": "multiple locations",
+   "site": "n/a",
+   "G1": "factual knowledge",
+   "modality": "vision-language",
+   "behavior": [
+    "factual knowledge"
+   ],
+   "V1": "cites prior work",
+   "V2": "independent metric",
+   "V3": "yes",
+   "O1": "N/A",
+   "F1": "method",
+   "N": "single",
+   "realization": "n/a",
+   "static_equivalent": "n/a",
+   "edit_read": "per-unit",
+   "remove_target": "no",
+   "localize_only": "yes",
+   "boundary": "B15：為一個編輯請求對已訓練好的 MLLM 做多步梯度更新、之後凍結部署 → post-hoc（mech.04）",
+   "uncertain": [
+    "V1"
+   ],
+   "detail": {
+    "U1": "知識編輯：每個編輯請求（一個實體事實）以 Adam 最佳化被選 neuron 對應的 W_out 列偏移，之後部署，依 B15 為 post-hoc。",
+    "M2": "讀數（contribution score）選出 U_t、U_v 兩組 FFN neuron，寫入是對應 W_out^l 列的可學偏移 z_u（Eq.6），直接寫入面為 model parameters；其他參數固定（等同參數遮罩，post-hoc 下同屬 mech.04）。",
+    "R1": "read.02：s_{i,t}^l = Q^l(i,t)，Q^l=(W_u W_out^l)⊙T(O_{-1}^l)，即第 i 個 neuron 經 W_out 與 unembedding 對概念 token t 的 logit 的線性貢獻（direct logit attribution）；依讀數定義取 read.02，不取 read.09／read.10。分別在 text-only 與 image-trigger 查詢上算，各取 top-k（InstructBLIP k=20，LLaVA、Qwen-VL k=40）。",
+    "R2": "分數對每個編輯請求（實體）的兩種查詢另外計算 → single instance。",
+    "U2": "mech.04 依新權重值來源：偏移由 L_tgt + λ·L_loc 的梯度以 Adam 迭代求出 → gradient update；兩串流依序（InstructBLIP image-first、LLaVA text-first，Table 2 與 Table 1 相符）。",
+    "pi3": "U_t、U_v 在編輯前於原模型上一次算出（§4 \"We first obtain ... U_t and U_v\"），兩串流的迭代最佳化只重讀任務 loss（NLL + KL）並以 L_tgt 門檻提早停止 → 依 4.3 FiNE 列不是 L2；寫入位置由該請求在被編輯模型上的讀取決定 → edit_read = per-unit → L1（once per edit request）。",
+    "pi1": "讀數值不進編輯目標，只以 top-k 選 neuron → selection / ranking。",
+    "U4": "寫入的是被選 neuron 的 W_out 列（neuron 級）→ subcomponent；跨多層的 top-k neuron → multiple locations。",
+    "R3": "編輯目標 o*（MMKE 衍生資料）作為 L_tgt 的標準答案與讀數的概念 token；模態查詢由 Gemini-2.5-pro 改寫並經人工檢查，但「什麼算好」來自 benchmark 的 o*。",
+    "V1": "讀數（neuron contribution score）沿用 Pan et al. 2024a（並引 FiNE），本文只有 overlap 分析與 Figure 5 視覺化；Figure 4 的位置消融比較 U_m、聯集與兩串流，預算與編輯策略不同，不符 causal validation。被引用研究是否有因果檢驗未逐一核對 → uncertain。",
+    "V3": "Locality（非目標知識在編輯前後輸出的 cosine 相似度）為量測。",
+    "localize_only": "只改讀數選出的 neuron 的 W_out 列，其他參數固定。"
+   },
+   "evidence": [
+    "§2 Eq.(5): \"Q^l=(W_u W_out^l)⊙T(O_{-1}^l) represents the logit-space projection of the neuron activations\"",
+    "§4: \"We first obtain modality-specific neuron sets U_t and U_v\"",
+    "§4: \"we only update the offsets within U_m while keeping other parameters fixed\"",
+    "A.3: \"terminated once the target loss L_tgt falls below predefined thresholds\"",
+    "Table 1: DECODE vs FT, SERAC, IKE, FiNE on InstructBLIP, LLaVA, Qwen-VL"
+   ],
+   "notes": "只標 DECODE 一列。兩串流的順序依模型而異（Table 2），屬同一方法的超參數，不拆列。"
+  },
+  {
+   "codebook_version": "v6.0-draft5",
+   "U6_override": "",
+   "N_parent": "",
+   "gen_operator": "n/a",
+   "exclude": "none",
+   "read_fulltext": true,
+   "id": "x2606.17872",
+   "U1": "inference",
+   "M1": [
+    "attention"
+   ],
+   "M2": [
+    "forward activation"
+   ],
+   "M3": "generation state",
+   "R1": "read.04",
+   "R1b": "none",
+   "R2": "single instance",
+   "R3_form": [
+    "contrastive samples",
+    "annotation / score"
+   ],
+   "R3_producer": "human + model",
+   "R5": "safety monitor",
+   "pi1": "threshold gate",
+   "pi2": "fixed rule",
+   "pi3": "L1",
+   "period": "once per input",
+   "U2": "delete / prune",
+   "U3": "suppress",
+   "U4": "residual stream",
+   "U5": "single location",
+   "site": "embedding / token",
+   "G1": "safety",
+   "modality": "text",
+   "behavior": [
+    "harmful content / jailbreak"
+   ],
+   "V1": "correlational / qualitative",
+   "V2": "independent metric",
+   "V3": "yes",
+   "O1": "N/A",
+   "F1": "method",
+   "N": "single",
+   "realization": "run-time operator",
+   "static_equivalent": "no",
+   "edit_read": "n/a",
+   "remove_target": "yes",
+   "localize_only": "yes",
+   "boundary": "B14：FastKV 的 TSP 在語言模型第 ℓ* 層之後只讓被選 token 繼續前向（從執行中的序列丟 token）→ mech.05",
+   "uncertain": [
+    "M3",
+    "V1",
+    "remove_target"
+   ],
+   "detail": {
+    "M2": "本 loop 只改 FastKV 在 ℓ* 的 TSP 打分（Eq.5–6）：被選中的 token 才傳到 ℓ* 之後各層，未選者在後續層不再計算（後續層的 KV 也只存被選 token）；依 B14「在第 k 層從執行中的序列丟」記 forward activation、mech.05，不記 mech.08（只改 cache 才是 mech.08）。",
+    "R1": "read.04：harm anchor v_h 是第 ℓ* 層 key projection 上 harmful 與 harmless prompt 的平均差（Eq.2）；執行時每個 token 的 h_t 是 key 對 v_h 的投影（Eq.3），依優先規則第 1 條取方向的類別。門檻 θ 為兩類 median 的中點（Eq.4），非擬合分類參數，不改判 read.05。ℓ* 依同一方向在驗證集的 AUROC 掃層選出（讀數本身的鑑別度，不是任務輸出掃描）。",
+    "R2": "h_t 對當下 prompt 的每個 token 另外計算，決定該 token 是否被保留 → single instance。",
+    "U2": "mech.05 的 token 移除（B14）→ delete / prune；sink protection 與 importance immunity 為固定附加運算（U2_detail）。",
+    "pi3": "讀取只在 prefill 的 ℓ* 層發生一次（Algorithm 2 \"At every prefill that triggers the TSP branch\"），解碼時不再重讀；刪除依當下 key 決定（STEP 1 算讀取），只在單一層於 prefill 套用一次 → L1（once per input）。",
+    "pi1": "h^+ = max(h_t − θ, 0)（ReLU(x−τ)），門檻下側本 loop 的懲罰恰為 0 → threshold gate；之後的 top-k 由 FastKV 分數與懲罰合成。",
+    "M3": "主評測（AdvPrompter ASR、LongBench）皆為自迴歸生成，刪除留在後續各步讀取的 cache 中；但介入本身只在 prefill 的 prompt token 上，STEP 0 (2) 兩條件不完全符合 → 取 generation state，列 uncertain。",
+    "R3": "對比群組：harmful 取自 AdvBench（公開資料集）、harmless 由 DeepSeek-V3 反轉意圖改寫並人工抽查 → contrastive samples，human + model；θ 與 AUROC 用同一組標籤 → annotation / score。",
+    "R5": "讀數評估 token／prompt 是否有害並據以降低保留分數 → safety monitor。",
+    "V1": "Anchor 的證據為驗證集掃層與測試集 AUROC 0.996（相關性）；λ=0 對照屬只和未介入基線比；沒有隨機方向或其他方向的對照。Arditi et al. 的因果檢驗是 residual stream 方向，本文改在 key projection 空間重算，是否算「同一種讀數」有疑義 → 取 correlational / qualitative，列 uncertain。",
+    "remove_target": "被移除的是與 harm 方向對齊（有語意名稱「有害」）的 prompt token；對象是 token 而非概念或特徵，列 uncertain。",
+    "localize_only": "唯一改動的層 ℓ* 由讀數的 AUROC 選出；token 不是架構單元。",
+    "U4": "依 U4 補述「第 k 層從序列移除 token → residual stream、site embedding／token」；只在 ℓ*=15 一層 → single location。",
+    "static_equivalent": "刪除哪些 token 依每個輸入的 key 投影而定 → no。",
+    "G1": "主旨是在 KV 壓縮下保住安全對齊（降低 jailbreak ASR），壓縮本身是沿用的 FastKV → safety。"
+   },
+   "evidence": [
+    "§3.1 Eq.(2): harm anchor as \"the difference of class means\" of layer-ℓ* key projections",
+    "§3.1 Eq.(3): \"projection of its layer-ℓ* key onto the unit-normalized anchor\"",
+    "§3.2 Eq.(7): \"h^+_t = max(h_t − θ, 0)\"",
+    "§2.1: \"beyond ℓ*, only a fraction ρ of tokens ... is propagated to the remaining layers\"",
+    "§4.3 Fig.4: ASR 0.68 → 0.13 at λ=10; Table 1 LongBench 47.64 → 46.57"
+   ],
+   "notes": "mech.05 依 B14（TSP 從執行中的序列丟 token）；若視為只改 KV cache 則為 mech.08（KV select / evict），兩者閉合度相同（L1）。"
+  },
+  {
+   "codebook_version": "v6.0-draft5",
+   "U6_override": "",
+   "N_parent": "",
+   "gen_operator": "n/a",
+   "exclude": "none",
+   "read_fulltext": true,
+   "id": "x2606.26387",
+   "U1": "training",
+   "M1": [
+    "input embedding",
+    "logits / output distribution"
+   ],
+   "M2": [
+    "reward / preference signal"
+   ],
+   "M3": "model parameters",
+   "R1": "read.01",
+   "R1b": "none",
+   "R2": "single instance",
+   "R3_form": [
+    "target examples",
+    "annotation / score"
+   ],
+   "R3_producer": "human + model",
+   "R5": "decision signal",
+   "pi1": "becomes objective",
+   "pi2": "fixed rule",
+   "pi3": "L2",
+   "period": "training step",
+   "U2": "gradient update",
+   "U3": "suppress",
+   "U4": "whole model",
+   "U5": "N/A",
+   "site": "n/a",
+   "G1": "factual knowledge",
+   "modality": "vision-language",
+   "behavior": [
+    "hallucination",
+    "shortcut / spurious correlation"
+   ],
+   "V1": "correlational / qualitative",
+   "V2": "both",
+   "V3": "yes",
+   "O1": "no",
+   "F1": "method",
+   "N": "single",
+   "realization": "n/a",
+   "static_equivalent": "n/a",
+   "edit_read": "n/a",
+   "remove_target": "no",
+   "localize_only": "no",
+   "boundary": "§1 不收的判定 (3)：兩次前向之間遮掉文字對視覺 token 的注意力（視覺模態遮蔽）→ 收錄、read.01；B16：讀數進 loss",
+   "uncertain": [
+    "M2",
+    "R1",
+    "R3",
+    "V2"
+   ],
+   "detail": {
+    "R1": "read.01：VIG = log π(y_w|x_v,x_t) − log π(y_w|x_v^∅,x_t)，定義為視覺輸入對回應的 PMI（Def.3.1）；blind state 以每層的注意力遮罩讓文字位置讀不到視覺 token 實作（Appendix 7），依「依讀數的定義分類、不依等價的實作捷徑」屬對輸入元素（視覺模態）遮蔽後量測輸出變化 → read.01；兩次前向之間有遮蔽，不屬只用最後輸出（不排除）。若把注意力遮罩視為內部介入則為 read.08，列 uncertain。",
+    "M2": "CVD loss（Eq.6）把讀數（看得見 vs blind 的 log-likelihood 差，經 reference 正規化）放在 Bradley–Terry logit 中，並以讀數算出的 α=1−tanh(|VIG|) 加權；依 6 節 M2 (1)「讀數值出現在偏好 margin 或 Bradley–Terry logit 中 → reward / preference signal」。但 CVD 也是加在 L_DPO 旁的獨立加項（L = L_DPO + λ·α·L_CVD），若依「L = L_DPO + λR → loss term」則為 loss term；兩者都推出 mech.02，列 uncertain。",
+    "U2": "訓練期 mech.02：寫入經梯度更新全部參數 → gradient update。",
+    "pi3": "VIG 每步以當前 π_θ 在看得見與 blind 兩條路徑上重算，全參數微調，讀數值在被訓練參數下游 → L2（training step）；⚠ 成立。",
+    "O1": "沒有檢驗模型是否以降低 blind 狀態似然等方式規避讀數；Table S4 的 text-only 能力保留與 Table S7 的 VIG／blind entropy 不是針對規避的檢驗 → no。",
+    "R2": "VIG 對每個樣本計算（α 依 batch 計算）→ single instance。",
+    "R3": "讀數與 CVD 用偏好資料中的 y_w（target examples）；L_DPO 用 (y_w, y_hard) 偏好對（annotation / score），y_hard 由 reference model 產生；120K 偏好池的標註來源未寫明 → human + model，列 uncertain。",
+    "U4": "全參數微調、讀數項在 loss 中 → whole model、U5 N/A；loss 掛在輸出 log-likelihood。",
+    "behavior": "hallucination 為主；visual laziness（偏重語言先驗、偏重某模態）依對照記 shortcut / spurious correlation。",
+    "V1": "讀數本身的證據只有資訊論分析與 Table S7 的 VIG／blind entropy（相關性）；Table 3 去掉 Visual Anchor 屬設計消融；Table S2 比較 blind state 的建構方式（黑圖、模糊、打亂 vs 注意力遮罩）是不同讀數的方法比較，不是對讀數所選對象的換對象對照。",
+    "V2": "主指標 POPE、AMBER、MMHal 與讀數無關；另以讀數本身（VIG、blind entropy，Table S7）當成果指標 → both，列 uncertain。",
+    "V3": "MMLU、GSM8K（text-only）與 MathVista、MMBench 在介入前後量測。"
+   },
+   "evidence": [
+    "Def.3.1 Eq.(3): VIG = log π(y|x_v,x_t)/π(y|x_v^∅,x_t), \"counterfactual attention-masked blind state\"",
+    "Appendix 7: \"text-query rows are masked from visual-token key/value columns in every transformer layer\"",
+    "§3.1: \"Applying the Bradley-Terry model, we derive our Counterfactual Visual Decoupling (CVD) loss\"",
+    "§3.3 Eq.(8): L_VIGIL = L_DPO(y_w,y_hard) + λ·α·L_CVD",
+    "§4.1: \"We perform full parameter fine-tuning for all models\""
+   ],
+   "notes": "M2 在 reward / preference signal 與 loss term 之間有歧義（CVD 是 Bradley–Terry 形式、但以獨立加項加在 DPO 旁），機制都是 mech.02，只影響 U6 與第二層。"
+  },
+  {
+   "codebook_version": "v6.0-draft5",
+   "U6_override": "",
+   "N_parent": "",
+   "gen_operator": "n/a",
+   "exclude": "none",
+   "read_fulltext": true,
+   "id": "x2606.29164",
+   "U1": "inference",
+   "M1": [
+    "other model state"
+   ],
+   "M2": [
+    "forward activation"
+   ],
+   "M3": "generation state",
+   "R1": "read.04",
+   "R1b": "none",
+   "R2": "single instance",
+   "R3_form": [
+    "contrastive samples"
+   ],
+   "R3_producer": "human",
+   "R5": "decision signal",
+   "pi1": "selection / ranking",
+   "pi2": "fixed rule",
+   "pi3": "L2",
+   "period": "reasoning step",
+   "U2": "add / subtract vector",
+   "U3": "amplify",
+   "U4": "residual stream",
+   "U5": "single location",
+   "site": "embedding / token",
+   "G1": "shortcut / OOD",
+   "modality": "text",
+   "behavior": [
+    "OOD / distribution shift"
+   ],
+   "V1": "causal validation",
+   "V2": "independent metric",
+   "V3": "no",
+   "O1": "N/A",
+   "F1": "method",
+   "N": "single",
+   "realization": "n/a",
+   "static_equivalent": "n/a",
+   "edit_read": "n/a",
+   "remove_target": "no",
+   "localize_only": "no",
+   "boundary": "",
+   "uncertain": [
+    "G1",
+    "R1",
+    "M1",
+    "pi1"
+   ],
+   "detail": {
+    "M2": "修正 Coconut 每個 latent 推理步的連續思考 h^t（下一步的輸入 embedding）：h^t = h̃^t + η_t·Π d_t → forward activation（改既有位置上的連續向量，mech.05）。",
+    "R1": "read.04：Π = U_r U_r^T 由校準集上強／弱 checkpoint 對同一 h̃ 的輸出差 δ 堆疊後做 truncated SVD（配對差上的 SVD）；執行時的 γ_t = ‖Π d_t‖/‖d_t‖ 是當下訊號落在此子空間的比例，依優先規則第 1 條取子空間的類別。內嵌的既有讀數 d_t = f_good(h̃) − f_bad(h̃)（Wang et al. 2026 的對比修正）也是強弱兩組之間的逐樣本差，同屬對比類，故 R1b 填 none；若把 d_t 視為另一模型的原始激活（read.10）則 R1b 為 read.10，列 uncertain。",
+    "R2": "d_t 與 γ_t 在每個輸入的每一步、在參考模型的內部計算上另外計算 → single instance。",
+    "U2": "h + g·d：d = Π d_t 來自參考模型、g = η_t = min(η_base·γ_t², 1) 為另外算出的讀數，d 不是 g 所投影的方向 → add / subtract vector；residual blending（α 固定、不受讀數控制）寫 U2_detail。",
+    "pi3": "第 t 步的讀取在 h̃^t = α h^{t−1} + (1−α) f(h^{t−1}) 上進行，h^{t−1} 已含上一步的修正 → 讀取位於先前寫入的因果下游且決定之後寫入 → L2；時間軸為下一個 latent 推理步 → reasoning step（同時符合 token 時依 4.4 順序取 reasoning step）。校準在未修正的軌跡上一次算出 SVD，沒有建構階段的重讀。",
+    "pi1": "子空間以累積能量門檻 τ 保留 top-r 奇異方向（設計時對方向排序選取）→ 依全序取 selection / ranking；執行時強度 η_t 為 γ_t 的平滑函數（continuous proportional）。列 uncertain。",
+    "M1": "讀取的是參考 checkpoint（同一 backbone 不同 epoch）的 latent 輸出；原文未說明 f_good 是否就是被修正的 backbone → other model state，列 uncertain。",
+    "R3": "強／弱 checkpoint 依驗證準確率（benchmark gold 答案）界定 → contrastive samples，human。",
+    "U4": "Coconut 的連續思考作為下一位置的輸入 embedding → 依 U4 補述記 residual stream、site embedding / token，single location。",
+    "G1": "摘要以 paraphrase 下答案一致性 +11.4%、軌跡變異 −30% 為主要成果、準確率「maintaining comparable」，並在 SVAMP、GSM-Plus、GSM-Symbolic 等穩健性 benchmark 評估；依 6 節 G1 並列時取 shortcut / OOD，列 uncertain（亦可讀為 general capability）。",
+    "V1": "RQ5（Figure 4）以相同的投影與 gating，把學得的子空間換成隨機子空間、input／trajectory PCA 子空間、orthogonal knockout，學得子空間一致較好（orthogonal knockout 在 6 個資料集中 5 個較差）→ causal validation。",
+    "V3": "只報 token 數與 wall-clock 開銷，沒有量非目標能力 → no。"
+   },
+   "evidence": [
+    "§4.1.1 Eq.(1)–(3): δ_i^t = h_good − h_bad stacked; \"We compute the truncated SVD\"",
+    "§4.2 Eq.(7)–(8): γ_t = ‖Π d_t‖/(‖d_t‖+ε); η_t = min(η_base·γ_t², 1)",
+    "Algorithm 1: \"h^t ← h̃^t + η_t·Π d_t\" inside \"for t=1 to T\"",
+    "RQ5: \"learned subspace is consistently more useful than random or knocked-out directions\"",
+    "Abstract: answer agreement +11.4%, trajectory variance ~30% lower, comparable accuracy"
+   ],
+   "notes": "只標 TILR 一列；f_good、f_bad 為同一 backbone 不同訓練 epoch 的 checkpoint。"
+  },
+  {
+   "codebook_version": "v6.0-draft5",
+   "U6_override": "",
+   "N_parent": "",
+   "gen_operator": "n/a",
+   "exclude": "none",
+   "read_fulltext": true,
+   "id": "x2606.31257",
+   "U1": "inference",
+   "M1": [
+    "MLP / neuron activation",
+    "residual stream"
+   ],
+   "M2": [
+    "forward activation"
+   ],
+   "M3": "forward activations",
+   "R1": "read.04",
+   "R1b": "read.05",
+   "R2": "single instance",
+   "R3_form": [
+    "contrastive samples",
+    "annotation / score"
+   ],
+   "R3_producer": "human",
+   "R5": "decision signal",
+   "pi1": "selection / ranking",
+   "pi2": "fixed rule",
+   "pi3": "L2",
+   "period": "layer",
+   "U2": "add / subtract vector",
+   "U3": "amplify",
+   "U4": "MLP sublayer",
+   "U5": "multiple locations",
+   "site": "MLP / neuron",
+   "G1": "general capability",
+   "modality": "vision-language",
+   "behavior": [
+    "none"
+   ],
+   "V1": "causal validation",
+   "V2": "independent metric",
+   "V3": "yes",
+   "O1": "N/A",
+   "F1": "analysis",
+   "N": "parallel",
+   "realization": "n/a",
+   "static_equivalent": "n/a",
+   "edit_read": "n/a",
+   "remove_target": "no",
+   "localize_only": "yes",
+   "boundary": "assumed：投影只在 decision token 套用（原文未寫生成中其他 token 是否套用），不假設跨 token 重讀",
+   "uncertain": [
+    "M3",
+    "period",
+    "R1b",
+    "localize_only"
+   ],
+   "detail": {
+    "M2": "在 L21–25（vertical band）各層的 down-projection（MLP）輸出加上 γ·(Σ_i sign(d′_i)·a_i(x))·d̂_l → forward activation（mech.05）。",
+    "R1": "read.04：d̂_l 為 vertical 兩極（above／below）的 diff-of-means 方向；k=64 個 neuron 依 |d′|（兩類鑑別統計，未擬合分類參數）選出；執行時強度 g = Σ_i sign(d′_i)·a_i(x) 是對 d′ 符號向量的投影，依優先規則第 1 條取 read.04。",
+    "R1b": "band 取「各軸 decode peak 附近的 5 層」（Table 11），decode peak 來自 PCA-50 上的 5-fold logistic probe → read.05（只決定位置）；但 band、γ、top-k 也在驗證集上掃描決定，列 uncertain。",
+    "R2": "g 依當下輸入的 neuron 激活另外計算 → single instance。",
+    "U2": "h + g·d：g 由被選 neuron 的激活（MLP 中間層）算出、寫入方向 d̂_l 在輸出空間，d 不是 g 所投影的方向 → add / subtract vector（不是 h+β(dᵀh)d 的 scale / mask / reweight）。",
+    "pi3": "寫入量依當下激活計算（算讀取）；band 跨 5 層，後層的 a_i(x) 在已加上前層寫入的激活上算出並決定後層寫入 → L2（layer）。原文未寫生成中各 token 是否套用（答案為第一個生成字母，max_new_tokens=8），依缺資訊預設不假設跨 token 路徑 → period layer，列 uncertain。",
+    "M3": "評測是四選／二選字母題，答案由 decision token 決定，介入在 decision token 而非後續生成位置 → 比照多選題記 forward activations，列 uncertain。",
+    "pi1": "依 |d′| 取 top-64 neuron（設計時排序選取）→ selection / ranking；γ 為單一全域常數。",
+    "R3": "diff-of-means 與 d′ 依 benchmark 的 gold 極（ViewSpatial-Bench）界定 → contrastive samples；logistic probe 的標籤 → annotation / score；producer human。",
+    "U4": "寫入 MLP 子層（down-projection）輸出 → MLP sublayer、site MLP / neuron；5 層 → multiple locations。",
+    "V1": "Table 12：在同一 band 以 project-out 移除 diff-of-means 方向使 vertical 降到 chance，隨機方向（58.6）與 baseline（58.5）無差 → 讀數方向有因果作用 → causal validation；Figure 2 的 off-band（L2–6）對照另支持位置。但 vision-ablation arbiter 顯示這個方向讀到的是語言先驗而非視覺，gain 在灰圖下相同（+19 vs +21）。",
+    "V3": "horizontal 準確率在介入前後量測（82%→81%）。",
+    "N": "同篇另一個 loop（x2606.31257-2，depth 的 rotation）讀數與運作獨立 → parallel；本列為原 id，N_parent 留空。",
+    "localize_only": "改動只在讀數（decode peak）界定的 band；band 也經驗證集掃描，列 uncertain。",
+    "G1": "本 loop 的目標是提升 vertical 空間推理準確率（任務表現）；論文主旨是診斷性的（F1 analysis）。"
+   },
+   "evidence": [
+    "Appendix A: \"On the k=64 highest-|d′| neurons ... add γ(Σ_i sign(d′_i) a_i(x)) d̂_l to the down-projection output\"",
+    "Appendix A: \"The band is L20–24 (vertical L21–25 ...)\"",
+    "§3: \"extract a per-axis direction (diff-of-means or back-projected probe weight)\"",
+    "Table 11: \"a 5-layer band around each axis's decode peak\"",
+    "Table 12: vertical probe-ablate 57.7 ≈ baseline 58.5 ≈ random 58.6",
+    "§4.1: \"Vertical rises from 59% to 79% at γ=2 ... horizontal essentially unchanged (82% → 81%)\""
+   ],
+   "notes": "本列是 vertical 的 training-free projection（Qwen2.5-VL-7B）；同篇 depth 的 rotation 為 x2606.31257-2，不在本批。論文結論是此投影放大的是語言先驗（arbiter），不影響本列代碼。γ 原文寫明在評測集上掃描。"
+  }
+ ]
+}

@@ -1,0 +1,404 @@
+{
+ "batch": "a24",
+ "coder": "coder1",
+ "rows": [
+  {
+   "id": "x2609.34861",
+   "codebook_version": "v6.0-draft5",
+   "U1": "inference",
+   "M1": [
+    "attention"
+   ],
+   "M2": [
+    "input / context",
+    "forward activation"
+   ],
+   "M3": "generation state",
+   "R1": "read.10",
+   "R1b": "read.10",
+   "R2": "single instance",
+   "R3_form": [
+    "none"
+   ],
+   "R3_producer": "none",
+   "R5": "decision signal",
+   "pi1": "selection / ranking",
+   "pi2": "fixed rule",
+   "pi3": "L2",
+   "period": "layer",
+   "U2": "delete / prune",
+   "U3": "N/A",
+   "U4": "residual stream",
+   "U5": "single location",
+   "U6_override": "",
+   "site": "embedding / token",
+   "G1": "efficiency",
+   "modality": "vision-language",
+   "behavior": [
+    "none"
+   ],
+   "V1": "causal validation",
+   "V2": "independent metric",
+   "V3": "yes",
+   "O1": "N/A",
+   "F1": "method",
+   "N": "single",
+   "N_parent": "",
+   "realization": "run-time operator",
+   "static_equivalent": "no",
+   "edit_read": "n/a",
+   "gen_operator": "n/a",
+   "remove_target": "no",
+   "localize_only": "no",
+   "exclude": "none",
+   "boundary": "B14：decoder 中點從執行中的序列丟視覺 token → mech.05（delete / prune），LLM 前依 vision-encoder attention 丟 token → mech.07（次要寫入面，依 2.3 第 5 步取 mech.05）；B06：G1 efficiency、R1 read.10、V1 causal validation → 收錄",
+   "detail": {
+    "M2": "兩個直接寫入面：LLM 前依 vision-encoder attention 只保留 top-M 候選（input / context，B14 → mech.07 drop input tokens）；decoder 中點（L = D/2）依 text-to-visual attention 在候選中留 top-K、其餘從執行中的序列移除（forward activation，B14 → mech.05）。依 2.3 第 5 步 mech.05 ＞ mech.07，主寫入面為 forward activation。",
+    "R1": "串接的兩個讀數（後者只在前者選出的候選內再挑），依 3 節主值規則第 3 條取後者：中點的 text-to-visual attention（輸入 prompt token 對每個候選的 head 平均 attention 總和，Eq.7）→ read.10。R1b：vision-encoder 的 CLS-to-patch 或 visual-to-visual attention（Eq.5），決定 LLM 前保留哪些候選 → read.10。重選深度 L = D/2 由 Table 1 的預算對齊任務指標掃描選出，屬讀數界線外的超參數；Fig.2 以 masking NLL 的區域重要度做的相關分析只用來論證方法形式，不是讀數。",
+    "U2": "mech.05 中從執行中的序列移除 token → delete / prune（B14、6 節 U2 (4)）；LLM 前丟 token 屬 mech.07 drop input tokens（次要寫入面）。",
+    "pi3": "同一次前向中：LLM 前的寫入（只留 M 個候選）改變了中點層的 text-to-visual attention（softmax 只在剩下的 key 上正規化，text token 前半段的 hidden state 也只看到候選），這個讀數再決定中點的第二次寫入 → 寫入後在後面的層重讀並改變之後的寫入，依 4.2 STEP 2 與 4.3「gate 在多層讀取，且前面層的寫入會影響後面層的讀取」為 L2（layer）。生成時 KV cache 關閉、每步前向重做刪減，但中點分數只用輸入 prompt token 當 query（App. A.1），不受已生成 token 影響，沒有跨 token 路徑。",
+    "M3": "主表含 TextVQA、ChartQA、InfoVQA、captioning 等自迴歸生成評測，刪減後的序列是生成步的 context（KV cache 關閉，每步都重做刪減）→ generation state；寫入的是視覺 token 位置而不是生成位置，也可讀成 forward activations，兩者 period 相同。",
+    "V1": "Fig.5：同一候選池與 token 數軌跡，B（保留 image-only top-K）與 C（中點以 text-to-visual attention 重選 K 個）只差最後選的 token，C 明顯較高；Fig.6(b)：候選池、重選深度與最終預算固定，中點只用 text-to-visual attention 的回收率最高 → 符合 V1 (a)。Fig.2 另有與 masking-based region importance 的 Spearman 相關。",
+    "V3": "8 個 benchmark 相對 Dense 的表現保留（Avg. Rel.）是 efficiency 目標以外的能力量測；另量 prefill 與 end-to-end latency（Table 5）。",
+    "static_equivalent": "保留哪些 token 依每筆輸入的 attention 分數決定 → no。",
+    "G1": "降低 VLM 視覺 token 的計算成本是主旨（Tables 2–4 依剪枝比例比較、Table 5 latency）。",
+    "R2": "兩個 attention 分數都對每筆輸入另外計算 → single instance。",
+    "U4": "第 k 層從序列移除 token → residual stream、site embedding / token；只在 decoder 中點一層 → single location；LLM 前的丟棄不在 transformer 內。"
+   },
+   "read_fulltext": true,
+   "evidence": [
+    "§3.2 Eq.(6): C = TopK_M(s^img)，LLM 前依 vision-encoder attention 留候選",
+    "§3.2 Eq.(8): S = TopK_K(s^text|_C)，在 decoder midpoint 重選",
+    "Fig.3: 'At the decoder midpoint, text-to-visual attention selects the final visual-token set.'",
+    "App. A: 'KV caching is disabled for all methods'",
+    "App. A.1: 'Correct answers and generated answer tokens are not used for token selection.'",
+    "§4.3 Fig.5：B 與 C 同一 token-count trajectory，只換最終 K 個 token",
+    "§3.1 Table 1：重選深度以 matched budget 的任務回收率選 2D/4"
+   ],
+   "uncertain": [
+    "M3"
+   ],
+   "notes": "未拆列：兩階段是串接的同一個 loop（第二階段只在第一階段的候選內重選），讀數、觸發與運作不彼此獨立，不符合拆列條件 (iii)。π3 的 L2 來自 LLM 前寫入影響中點讀數這條同一次前向內的路徑。"
+  },
+  {
+   "id": "x2609.37304",
+   "codebook_version": "v6.0-draft5",
+   "U1": "inference",
+   "M1": [
+    "generated text / CoT"
+   ],
+   "M2": [
+    "input / context",
+    "output selection"
+   ],
+   "M3": "generation state",
+   "R1": "read.12",
+   "R1b": "none",
+   "R2": "single instance",
+   "R3_form": [
+    "target examples",
+    "rule / knowledge"
+   ],
+   "R3_producer": "human",
+   "R5": "decision signal",
+   "pi1": "conditional routing",
+   "pi2": "learned controller",
+   "pi3": "L2",
+   "period": "reasoning step",
+   "U2": "stop / exit",
+   "U3": "suppress",
+   "U4": "non-structural",
+   "U5": "N/A",
+   "U6_override": "",
+   "site": "n/a",
+   "G1": "efficiency",
+   "modality": "text",
+   "behavior": [
+    "reasoning length / overthinking"
+   ],
+   "V1": "causal validation",
+   "V2": "independent metric",
+   "V3": "no",
+   "O1": "N/A",
+   "F1": "method",
+   "N": "single",
+   "N_parent": "",
+   "realization": "n/a",
+   "static_equivalent": "n/a",
+   "edit_read": "n/a",
+   "gen_operator": "n/a",
+   "remove_target": "no",
+   "localize_only": "no",
+   "exclude": "none",
+   "boundary": "B17：Stop Think 附加結束指示、跑一段有界的結論後關閉 thinking channel，屬以答案提示強制結束 → output selection（stop / exit）；Fast／Skip Think 是生成中附加提示、目的不是結束 → input / context；依 2.3 第 5 步 mech.06 ＞ mech.07",
+   "detail": {
+    "M2": "四個動作：Continue 不寫入；Fast Think、Skip Think 在段落邊界附加固定提示，reasoner 續寫（input / context，re-prompt）；Stop Think 附加「推理已足夠、簡短結論並關閉推理」的提示，跑一段有界的結論後關閉 thinking channel 進入最終答案（強制結束推理 → output selection）。兩個寫入面推出 mech.06 與 mech.07，依 2.3 第 5 步取 mech.06。",
+    "R1": "受 GRPO 訓練的 controller（Qwen3-4B-Instruct）在每個控制點讀 frozen reasoner 的最新推理步（CoT 文字）並輸出四選一動作 → 另一個模型讀思維鏈並給判斷 → read.12（1 節第 1 條「由監控器讀的思維鏈」）。controller 只以 correctness 與長度 reward 端到端訓練、沒有讀數目標標籤，依 3 節「學出的打分元件」(2) 屬 π2 learned controller，R1 取它所讀的 CoT 讀數。不讀任何內部激活。",
+    "U2": "mech.06 第二層：Stop Think → stop / exit（提早結束唯一的推理）；Fast／Skip Think 的 re-prompt 屬次要寫入面 mech.07。",
+    "pi3": "controller 讀最新推理步 → 附加提示後 reasoner 在新 context 下續寫 → 下一個段落邊界 controller 讀到受先前寫入影響的推理、再決定下一個動作：讀取在寫入的因果下游且改變之後的寫入 → L2；路徑沿推理步驟（段落邊界的 sub-trace）→ reasoning step。",
+    "pi1": "執行時依讀數在 continue／fast／skip／stop 四個預先定義的動作間選一個 → conditional routing。",
+    "pi2": "controller 以 GRPO 訓練、依讀到的 CoT 輸出決定 → learned controller。",
+    "R3": "controller 的 RL reward：答案對錯（OpenR1-Math 與 benchmark 的 gold 答案）＋正確軌跡間的相對長度規則（correctness-gated efficiency reward）。",
+    "G1": "主旨是減少冗餘推理、降低推論計算（長度 −47%～−72%，App. F latency），同時提升準確率；兩者並列時依全序 efficiency ＞ general capability。",
+    "V1": "Table 3：同一 controller–reasoner 介面、同一動作集與控制點，只把 MetaCtrl 的決定換成 frontier LLM controller（GLM-5.2、GPT-5.6-Luna 等）的決定，MetaCtrl 在 5 個 benchmark 準確率最高 → 其他讀數選出的觸發時機作對照；Table 8 另比啟發式介入時點（transition words、每 300 tokens）。",
+    "V3": "只量目標的準確率、生成長度與延遲（準確率本身在 reward 中），沒有量非目標行為。",
+    "R5": "讀數判斷推理是否已足夠、是否該壓縮，屬預算或難度估計 → decision signal。"
+   },
+   "read_fulltext": true,
+   "evidence": [
+    "§3.2: 'Except for Continue, each action is implemented by appending a short textual prompt'",
+    "App. B.2: 'stop_think: run one bounded conclusion continuation, close the thinking channel'",
+    "§3.2：控制點在段落邊界（\".\\n\\n\" 等），controller 讀最新推理步",
+    "§3.3：controller 以 GRPO 與 correctness-gated efficiency reward 訓練，reasoner 凍結",
+    "§1: 'MetaCtrl observes the evolving reasoning trace and decides whether to continue, simplify, skip'",
+    "Table 3：frontier LLM 在同一介面下當 controller 的對照"
+   ],
+   "uncertain": [
+    "M2",
+    "U2",
+    "G1",
+    "V1"
+   ],
+   "notes": "收錄判定：唯一的讀數是受訓 controller 讀的 CoT 文字，依 1 節第 1 條「由監控器讀的思維鏈」與 read.12 算合格讀數，exclude 記 none；若認為 controller 是端到端學出的介入、CoT 文字不算 interpretability 讀數，則可能落入 criterion-4。Stop Think 若視為一般 re-prompt（App. B.1 說不強制截斷），M2 只剩 input / context，機制改為 mech.07、U2 re-prompt。"
+  },
+  {
+   "id": "x2609.37858",
+   "codebook_version": "v6.0-draft5",
+   "U1": "post-hoc",
+   "M1": [
+    "gradients"
+   ],
+   "M2": [
+    "gradient / freeze mask"
+   ],
+   "M3": "model parameters",
+   "R1": "read.01",
+   "R1b": "none",
+   "R2": "single instance",
+   "R3_form": [
+    "target examples"
+   ],
+   "R3_producer": "human",
+   "R5": "decision signal",
+   "pi1": "selection / ranking",
+   "pi2": "fixed rule",
+   "pi3": "L1",
+   "period": "once per edit request",
+   "U2": "gradient update",
+   "U3": "suppress",
+   "U4": "subcomponent",
+   "U5": "multiple locations",
+   "U6_override": "",
+   "site": "n/a",
+   "G1": "privacy / unlearning",
+   "modality": "text",
+   "behavior": [
+    "privacy / memorization / unlearning"
+   ],
+   "V1": "causal validation",
+   "V2": "independent metric",
+   "V3": "yes",
+   "O1": "N/A",
+   "F1": "method",
+   "N": "single",
+   "N_parent": "",
+   "realization": "n/a",
+   "static_equivalent": "n/a",
+   "edit_read": "per-unit",
+   "gen_operator": "n/a",
+   "remove_target": "yes",
+   "localize_only": "yes",
+   "exclude": "none",
+   "boundary": "B15：對已訓練好的模型、為一個待遺忘集合做支撐受限的多步梯度更新（retain 只作正則）→ post-hoc（mech.04），讀數決定更新哪些參數，不屬 P1 例外；讀數界線：DIR-R 以終端效用 J 的短程 probe 與續跑比較修正 support，屬任務輸出指標的比較，不算讀數、不構成作業內重讀",
+   "detail": {
+    "M2": "讀數只決定 support（可更新的 MLP down-projection 欄，Eq.1 的 P_S），unlearning loss（NPO／SimNPO／GradDiff）仍在原輸出上計算、式子中沒有讀數值（A.2「not added to the training loss」）→ gradient / freeze mask。",
+    "R1": "Intervention Score：每個參數組上，診斷 loss 的梯度與 unlearning 更新方向 u0 在該組上的內積（一階效應 e_{g,q}），以 forget 減 max(retain, protected, 0) 再除以 |neutral| → 對參數求梯度、分數落在參數上 → read.01；R1b none。",
+    "U2": "mech.04 依新權重值來源：被選欄上的 NPO／SimNPO／GradDiff 梯度步 → gradient update。",
+    "pi3": "Intervention Score 只在 θ0（作業開始時的被編輯模型）以本次待遺忘集合與 retain／protected／neutral 診斷資料算一次（A.2）→ edit_read per-unit → L1（once per edit request）。DIR-R 在 checkpoint t 只比較短程或完整續跑後的終端效用 J（任務輸出指標），候選族由初始分數的排序構成、不在已部分更新的模型上重算讀數 → 依 4.3 FiNE 列與讀數界線不是 L2。",
+    "U4": "atomic group = MLP down-projection 的一個 input column（對應一個中間層 neuron）→ subcomponent；約 6M 可編輯純量 → multiple locations。",
+    "R2": "讀數在本次待遺忘集合（含 retain、protected、neutral 診斷）上算出 → single instance（6 節 R2 的 post-hoc 遺忘規則）。",
+    "V1": "C.5：Static-IV 與等預算 Random 子集在同一目標、預算、評估下 paired gap +1.117；Table 13 對 FILA、AP-MLP、GRAIL 等也多為正 → causal validation。",
+    "V3": "J 的 collateral damage 量 retain／protected 行為的退化（非目標能力）。",
+    "remove_target": "抹除 TOFU 虛構作者事實與 LACUNA 的 PII 欄位（email、駕照、出生城市、電話），對象有語意名稱，G1 privacy / unlearning → yes。",
+    "localize_only": "所有被更新的欄都由 Intervention Score 排序選出（DIR-R 交換進來的欄也取自同一排序），其他參數凍結 → yes。",
+    "R3": "診斷 loss 用待遺忘集合與 retain 等資料的參考答案（TOFU 衍生的 Natural-TOFU、LACUNA）→ target examples，取自 benchmark → human。"
+   },
+   "read_fulltext": true,
+   "evidence": [
+    "§4.2 Eq.(9)-(10)：e_{g,q} = −⟨P_g g_q, P_g u0⟩，以 s_int 排序參數組",
+    "App. A.2: 'Intervention Score uses gradients only at the initial model.'",
+    "App. A.2: 'Intervention Score is not added to the training loss.'",
+    "§4.2: 'an atomic group is one input column of an MLP down-projection matrix'",
+    "App. C.5：Static-IV 對 Random 的 paired gap +1.117398",
+    "§4.4 Eq.(14)：probe 訊號是 d 步後終端效用 J 的差"
+   ],
+   "uncertain": [
+    "U4",
+    "R3_producer"
+   ],
+   "notes": "主結果（Table 2、Table 3）是 Intervention Score + DIR-R；DIR-R 只用終端效用 J（遺忘增益減 collateral damage，屬輸出指標）決定是否與如何修正 support，依 3 節讀數界線不是讀數，不另成 loop，也不使 π3 成為 L2。"
+  },
+  {
+   "id": "x2609.38006",
+   "codebook_version": "v6.0-draft5",
+   "U1": "inference",
+   "M1": [
+    "residual stream"
+   ],
+   "M2": [
+    "output selection"
+   ],
+   "M3": "generation state",
+   "R1": "read.05",
+   "R1b": "none",
+   "R2": "single instance",
+   "R3_form": [
+    "annotation / score"
+   ],
+   "R3_producer": "human",
+   "R5": "failure detector",
+   "pi1": "threshold gate",
+   "pi2": "fixed rule",
+   "pi3": "L1",
+   "period": "once per input",
+   "U2": "select candidate",
+   "U3": "N/A",
+   "U4": "non-structural",
+   "U5": "N/A",
+   "U6_override": "",
+   "site": "n/a",
+   "G1": "efficiency",
+   "modality": "text",
+   "behavior": [
+    "reasoning length / overthinking",
+    "calibration / confidence"
+   ],
+   "V1": "causal validation",
+   "V2": "independent metric",
+   "V3": "no",
+   "O1": "N/A",
+   "F1": "method",
+   "N": "single",
+   "N_parent": "",
+   "realization": "n/a",
+   "static_equivalent": "n/a",
+   "edit_read": "n/a",
+   "gen_operator": "n/a",
+   "remove_target": "no",
+   "localize_only": "no",
+   "exclude": "none",
+   "boundary": "B17：改由另一個解碼模式（direct → think）或另一個模型尺寸生成 → output selection（select candidate）；1 節未拆設定的取值：依第一個主結果表（Table 1 device 列）的預設設定",
+   "detail": {
+    "M2": "依 answer probe 決定交付 direct 答案，或丟棄並改跑 think（切換解碼模式）→ output selection。deferral 在主表關閉（§4「Deferral is off except in Section 5.3」），defer 的寫入不計。",
+    "R1": "answer probe：LoRA 微調後模型第 32 層 answer state 上的 L2 logistic regression（isotonic 校準）→ 線性 probe → read.05。device 主設定的 skip threshold 經 dev sweep 選為 0（§6.1），prefill probe 不觸發；server 設定另用 prefill probe（同為 read.05）。以正確性標籤做的 LoRA 微調與 probe 擬合屬讀數工具建構（1 節）。",
+    "U2": "mech.06：在 direct 與 think 兩個生成方式間取捨（不信任 direct 答案就改由 think 產生）→ select candidate；§5.3 的 deferral（abstain / refuse / defer）主表未開，不計。",
+    "pi3": "device 主設定：讀一次 direct 答案的 answer state，決定交付或改跑 think；think 是最後一個動作，主表不再檢查也不 defer → 寫入後沒有再讀 → L1（once per input）。server 設定（2B→27B，prefill skip＋各尺寸 answer check）有「改跑另一動作後再讀」的路徑，依 4.4 iteration 所列 cascade／fall-through 可判 L2（iteration），但各動作的答案彼此獨立，也可依 STEP 2 (d) 判 L1。",
+    "R5": "probe 估計這個答案會錯，以門檻觸發丟棄並改跑 think（補救）或 defer → failure detector。",
+    "pi1": "answer probability 與 fall-through 門檻比較，決定交付或走下一個動作 → threshold gate。",
+    "G1": "主表（every query answered）評準確率與延遲，摘要第一個貢獻是 within one point of CoT at 2.7× lower latency → efficiency；作者所稱的 safety（defer 錯誤答案）是 §5.3 的次要實驗，也不屬 G1 safety 的類別。",
+    "V1": "Table 1／Fig.1：device 上 FrugalGPT、Self-REF 與 HARISSA 同樣是 direct → think 的 cascade，只換觸發訊號，HARISSA 在各延遲下至少一樣準；Table 10：同 deferral 比例下 answer probability 去掉的錯誤答案約為隨機的 4 倍 → causal validation。",
+    "behavior": "決定是否先推理（think）→ reasoning length / overthinking；以答案正確機率 defer → calibration / confidence。",
+    "V3": "Table 12 只量 LoRA 微調對各動作準確率的影響（≤ 1.7 點）；準確率本身在目標 R 中，記 no。",
+    "R3": "probe 與微調的標籤是各動作答案依 benchmark gold 評分的正誤 → annotation / score，human。",
+    "M1": "讀第 32 層（4B）最後一個生成 token 的 hidden state → residual stream。"
+   },
+   "read_fulltext": true,
+   "evidence": [
+    "Alg.1：if q_k(x) ≥ τ_f: stop with this answer，否則改跑下一動作",
+    "§6.1: 'the development sweep selects a skip threshold of 0 on every task'",
+    "§4: 'Deferral is off except in Section 5.3'",
+    "App. B: 'Each probe is an L2-regularized logistic regression'",
+    "§5.1: 'Every cascade on the device generates the direct answer first'",
+    "§5.3：defer 8.7% 去掉 32% 錯誤答案，約為隨機的四倍"
+   ],
+   "uncertain": [
+    "G1",
+    "behavior",
+    "pi3"
+   ],
+   "notes": "可能應拆列（拆列條件 (iv)）：Table 1 的 server 設定（四個尺寸的 cascade，prefill skip 加 answer check）若依 4.4 iteration 的 cascade／fall-through 判 L2（iteration），與 device 主設定的 L1 不同，宜另成 -s2（N variant，R1b 記 read.05 的 prefill probe）；依指示只標一列，代碼依第一個主結果表的 device 設定。"
+  },
+  {
+   "id": "x2609.38802",
+   "codebook_version": "v6.0-draft5",
+   "U1": "inference",
+   "M1": [
+    "attention"
+   ],
+   "M2": [
+    "forward activation"
+   ],
+   "M3": "generation state",
+   "R1": "read.10",
+   "R1b": "read.04",
+   "R2": "dataset-level",
+   "R3_form": [
+    "contrastive samples",
+    "rule / knowledge"
+   ],
+   "R3_producer": "human",
+   "R5": "decision signal",
+   "pi1": "selection / ranking",
+   "pi2": "fixed rule",
+   "pi3": "L2",
+   "period": "token",
+   "U2": "ablate",
+   "U3": "suppress",
+   "U4": "residual stream",
+   "U5": "single location",
+   "U6_override": "",
+   "site": "residual stream",
+   "G1": "safety",
+   "modality": "vision-language",
+   "behavior": [
+    "repetition / degeneration"
+   ],
+   "V1": "causal validation",
+   "V2": "independent metric",
+   "V3": "yes",
+   "O1": "N/A",
+   "F1": "method",
+   "N": "single",
+   "N_parent": "",
+   "realization": "run-time operator",
+   "static_equivalent": "yes",
+   "edit_read": "n/a",
+   "gen_operator": "n/a",
+   "remove_target": "no",
+   "localize_only": "yes",
+   "exclude": "none",
+   "boundary": "",
+   "detail": {
+    "M2": "在選定層 l*（attention 分支）的 residual addition 中，以固定對角 soft mask 縮放進入的 residual stream 的選定座標（Eq.8）→ forward activation（mech.05）；推論時以 hook 套用。",
+    "R1": "沒有執行時讀數；決定寫入內容（被縮放的座標）的是選定層上 attack 校準集的 TRC 分數：相鄰重複位置之間 attention 寫入的逐元素絕對差，跨 attack 樣本平均，取 top-ρd（ρ = 5%）→ 單一組資料上的激活變化統計 → read.10。R1b：TRC-l（attack 對 benign 的平均幅度比，加上以 benign 正規化的跨層變化）決定層 l* 與強度 α → 有標籤群組（attack vs benign）之間、沒有擬合參數的對比統計 → read.04。層與座標是串接（座標在選定層內再挑），依 3 節主值規則第 2、3 條取座標的讀數。",
+    "U2": "選定座標乘 1 − α（α ≈ 0.73），等於朝 0 插值（0 < a ≤ 1），依 6 節 U2 順序 ablate 先於 scale / mask / reweight；若把 soft mask 讀成逐元素乘係數則為 scale / mask / reweight（兩者都在狀態相依清單內，π3 不變）。",
+    "pi3": "固定 mask 乘在當下 residual 上，寫入量隨狀態而變（STEP 1 算讀取）；mask 在生成的每個 token 都於 l* 套用 → 依 Transformer 因果路徑為 L2（token）。校準讀數在原模型上一次算好，沒有建構階段的重讀。",
+    "static_equivalent": "與輸入無關、作用在 residual 上的固定對角線性映射，依 6 節 static_equivalent（對 residual 的線性映射可併進寫入該 stream 的權重）→ yes。",
+    "G1": "主表 Table 1 是對 resource consumption（重複誘發）攻擊的防禦；依 G1 對應表，safety 含 R5 違反政策中的耗盡資源 DoS prompt → safety。",
+    "V1": "Table 5：同樣在第一層做 unit-strength 還原，TRC 座標 vs 等大小隨機座標，TRC 讓 80% 攻擊軌跡轉為非重複（長度 4096 → 828），遠高於隨機 → causal validation（R1 主值所選座標）；Fig.4(b) 固定抑制規則只換介入層，TRC-l 選的淺層取捨最佳（R1b 的證據，寫在此）。",
+    "V3": "Table 2、3：ScienceQA、TextVQA、MMLU 的 benign 準確率。",
+    "localize_only": "唯一被改的位置（層 l* 與座標集 Ω）都由 TRC 讀數選出 → yes。",
+    "remove_target": "座標依 TRC 分數名次選出、只以座標編號描述 → no。",
+    "R2": "TRC 分數在校準的 attack／benign 輸出集上一次算好，所有輸入共用 → dataset-level。",
+    "R3": "attack 誘發重複的輸出與 benign 參考輸出兩組（contrastive samples）；attack 樣本以 greedy 解碼出現 ≥ 10 次一或兩 token 循環的規則保留（rule / knowledge）。",
+    "modality": "主表為三個 LVLM（InstructBLIP、Qwen2.5-VL-3B、LLaVA-1.5），校準用 RECITE 影像擾動；另推廣到 LLM 與 LRM。",
+    "R5": "只在已知 attack 輸出上算分數以選座標，執行時不判斷輸入是否為攻擊 → decision signal。"
+   },
+   "read_fulltext": true,
+   "evidence": [
+    "§3.3 Eq.(8)：M_{l*} 在 residual addition 中縮放進入的 residual stream",
+    "§3.3: 'The mask is shared across sequence positions and is applied only to the selected target layer'",
+    "§3.3：Ω = Top_{⌊ρd⌋}(T^A_{l*})，取 attack TRC 分數最高的座標",
+    "App. A: 'suppression strength of approximately α=0.73 (73%)'",
+    "§4.3 Table 5：TRC 座標 vs 等大小隨機座標的還原對照",
+    "§3.2 Eq.(5)-(6)：TRC-l 以 attack/benign 比值與跨層變化選 l*"
+   ],
+   "uncertain": [
+    "U2",
+    "G1",
+    "static_equivalent"
+   ],
+   "notes": ""
+  }
+ ]
+}

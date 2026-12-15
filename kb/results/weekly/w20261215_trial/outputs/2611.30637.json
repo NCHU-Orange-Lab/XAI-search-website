@@ -1,0 +1,137 @@
+{
+  "id": "2611.30637",
+  "status": "candidate",
+  "reason": "書目題名與正文首頁一致。首頁標示 arXiv:2611.30637v1，首次公開日為 2026-11-23，符合年份門檻；正式出版資訊未獲確認。全文為 benchmark 論文，有兩組與迴圈相關的設定，皆不構成合格 loop。(1) §4.2 與附錄 E 對八個微調後 policy 的 vision／language／action 三個階段以 ridge regression 擬合 belt speed 的 linear probe，只報 held-out R2 與 local AUC，probe 輸出未被用來改變 policy、訓練、輸入或輸出，屬純診斷，對應 criterion-2（B01）。(2) §4.2、附錄 F、表 S11 的 speed adapter 把估計的 belt speed 作為額外輸入餵給 speed-conditioned policy，並量到成功率提升；但估計值來自凍結的 RAFT-small optical flow 加一個 2,946 參數的卷積頭，輸入是兩張外部相機影像，未讀取受控 policy 的內部表徵，依 G05（推論階段外部現成模型對輸入打分）與 G04（環境狀態統計）對應 criterion-1。ground-truth speed 輸入設定則直接使用模擬器真值，同樣沒有讀數。SWEEP-Bench 任務集、逐速度評測協定、probe 設計與 speed-conditioned 對照可重用，因此列為候選。",
+  "component": "SWEEP-Bench（80 個 conveyor 任務、16 類技能、13 個 belt speed）的逐速度成功率評測；對 policy 三個階段的 belt-speed linear probe；以 optical flow 估計速度並作為 policy 額外輸入的 speed adapter 與 ground-truth speed 上限對照。",
+  "gap": "linear probe 有讀數但沒有讀數驅動的介入，作者只把 R2 與 past frames 帶來的成功率增益並列比較。speed adapter 有介入與成功率改善，但訊號取自外部 optical-flow 模型對輸入影像的估計，缺受控 policy 內部的合格讀數。兩者未在同一設定內連成 R→π→U。",
+  "roles": [
+    "R",
+    "U",
+    "M",
+    "E",
+    "V"
+  ],
+  "missing": [
+    "R",
+    "pi",
+    "U"
+  ],
+  "mapping": [
+    {
+      "target": "read.05",
+      "relation": "元件相符，僅作診斷",
+      "reason": "附錄 E 在各階段的 token 表徵上以 ridge regression 預測 belt speed，以 belt speed 標籤監督，符合線性 probe 的定義；圖 6 只報 R2，未據此決定任何寫入。"
+    },
+    {
+      "target": "criterion-2",
+      "relation": "probe 設定的排除依據",
+      "reason": "§4.2 的 probe 結果只與 past frames 的成功率增益對照（表 2、圖 6），沒有依 probe 輸出改變模型、訓練、輸入或輸出。"
+    },
+    {
+      "target": "criterion-1",
+      "relation": "speed adapter 設定的排除依據",
+      "reason": "附錄 F 的速度估計由凍結的 RAFT-small 對兩張外部影像算 optical flow 後經小型卷積頭得出，訊號來源是輸入影像與外部模型，未讀取 policy 內部狀態。"
+    },
+    {
+      "target": "M2/input / context",
+      "relation": "作用位置相符",
+      "reason": "表 S5 記載速度以 embedding 加到 action expert 的 conditioning（π0.5）或作為額外 state input（其餘三個模型），介入位置是 policy 的輸入。"
+    }
+  ],
+  "research_purpose": "建立可在多種操作技能與多個 belt speed 下評測的模擬 benchmark，檢驗 VLA 與 world-action policy 是否依所見物體速度調整動作，並分析 past frames、速度的線性可解碼程度與顯式速度輸入對成功率的影響。",
+  "evidence": [
+    {
+      "line_start": 3,
+      "line_end": 3,
+      "quote": "SWEEP-Bench: Do Embodied Policies Act on the Speed They See?"
+    },
+    {
+      "line_start": 66,
+      "line_end": 66,
+      "quote": "arXiv:2611.30637v1  [cs.RO]  23 Nov 2026"
+    },
+    {
+      "line_start": 254,
+      "line_end": 254,
+      "quote": "decodability alone does not show that"
+    },
+    {
+      "line_start": 601,
+      "line_end": 601,
+      "quote": "we fit linear probes for belt speed at three"
+    },
+    {
+      "line_start": 631,
+      "line_end": 631,
+      "quote": "the action module: R2 = 0.93 for Fast-WAM, 0.99 for"
+    },
+    {
+      "line_start": 650,
+      "line_end": 650,
+      "quote": "ground-truth speed input raises the mean success rate"
+    },
+    {
+      "line_start": 657,
+      "line_end": 657,
+      "quote": "head on frozen RAFT-small [41], estimates the belt speed"
+    },
+    {
+      "line_start": 1932,
+      "line_end": 1932,
+      "quote": "fit a ridge regression to the belt speed"
+    },
+    {
+      "line_start": 2093,
+      "line_end": 2093,
+      "quote": "A frozen RAFT-small model computes the op-"
+    },
+    {
+      "line_start": 2109,
+      "line_end": 2109,
+      "quote": "π0.5 32.9 69.8 70.6 98 [91, 105] −0.9 [−3.3, +1.6]"
+    },
+    {
+      "line_start": 2121,
+      "line_end": 2121,
+      "quote": "estimate per step from the frames at t − 2 and t, and the"
+    },
+    {
+      "line_start": 744,
+      "line_end": 744,
+      "quote": "past frames scores 80 with the ground-truth speed and 66"
+    }
+  ],
+  "issues": [],
+  "proposals": [],
+  "rows": [],
+  "components": [
+    {
+      "input": "八個微調後 policy（另含預訓練權重）在 vision 或 video model、language model、action module 三個階段的中間表徵；標籤為 belt speed。資料取 20-task 子集中的 12 個任務、13 個速度，手臂停在起始姿態。",
+      "output": "ridge regression 線性 probe 對 belt speed 的預測，以依任務切分的 5-fold cross-validation 報 held-out R2，另報相鄰速度間的 local AUC。",
+      "model": "π0.5、π0-FAST、OpenVLA-OFT、GR00T N1.7、VLA-JEPA、Cosmos Policy、Fast-WAM、DynamicVLA；影像輸入的機器人 policy。",
+      "timing": "微調完成後離線分析。",
+      "verified": "arXiv v1 §4.2、圖 6、附錄 E（L599–645、L1918–2088）。action module 的 R2 為 Fast-WAM 0.93、Cosmos Policy 0.99、DynamicVLA 0.86；π0.5 在 language model 為 0.58，其餘四個模型至多 0.21。對照：current-frame policy 各層 R2 ≤ 0，速度標籤在任務內打亂後重新擬合的 probe 低於 0.02。",
+      "missing": "probe 輸出未用於任何介入；作者僅把可解碼程度與 past frames 的成功率增益並列，並自述 decodability 不足以證明模型使用該資訊。"
+    },
+    {
+      "input": "兩張相隔 0.1 s 的外部相機影像，經凍結的 RAFT-small 算出 optical flow，連同像素座標送入 2,946 參數的卷積頭。",
+      "output": "belt speed 估計值（14×14 影像格的加權平均），閉環時取最近五次估計的平均，作為 speed-conditioned policy 的額外輸入；首次估計出現時（control step 2）重新規劃 action chunk。",
+      "model": "π0.5、Fast-WAM、VLA-JEPA、DynamicVLA 的 speed-conditioned 版本（以 ground-truth speed 微調，推論時不重新訓練即改用估計值）。",
+      "timing": "推論時逐 control step 估計並輸入。",
+      "verified": "arXiv v1 §4.2、附錄 F、表 S11（L646–689、L2089–2135）。表 S11 為 20-task 子集在 0.10、0.20、0.30、0.40 m/s 的成功率（%，每任務每速度 20 episodes，皆含 past frames）：None／Adapter／GT 依序為 π0.5 32.9／69.8／70.6、Fast-WAM 30.1／48.3／48.6、VLA-JEPA 11.3／23.7／23.1、DynamicVLA 46.6／59.4／61.9。估計值在 held-out demonstrations 上的 mean absolute error 為 0.010 m/s。實機 π0.5（含 past frames）得分為 GT 80、adapter 66、無速度輸入 31（§4.3，L743–746）。",
+      "missing": "速度訊號來自外部 optical-flow 模型對輸入影像的估計，不是受控 policy 的內部讀數；附錄 F 註明 adapter 未在未見過的 belt 紋理上測試。"
+    },
+    {
+      "input": "80 個 conveyor 操作任務（16 類技能）、13 個 belt speed（0.10–0.40 m/s）、各任務的靜態對應版本；每個評測 episode 在 13 個速度使用同一隨機場景。",
+      "output": "逐速度成功率曲線；current frame 與加兩張 past frames 的配對比較；ground-truth speed 輸入與加速 belt 的對照。",
+      "model": "八個 VLA 與 world-action model，另有 720 次實機 conveyor 試驗。",
+      "timing": "微調後於模擬與實機評測。",
+      "verified": "arXiv v1 摘要與 §1、§4（L24–50、L95–117、L646–706、L737–746）。ground-truth speed 輸入在 20-task 子集、七個速度上使含 past frames 的 policy 平均成功率提高 34、20、12、15 個百分點（π0.5、Fast-WAM、VLA-JEPA、DynamicVLA）。",
+      "missing": "屬評測資源與對照實驗，本身不含讀數驅動的介入。"
+    }
+  ],
+  "source_url": "https://arxiv.org/abs/2611.30637v1",
+  "source_path": "handoff/fulltext_cache/papers/2611.30637.backfill-body-c9eb25ea5713dc18846b991ccfec3c37e749afa15d52aa0d0e92a8a253732424.txt",
+  "source_sha256": "c9eb25ea5713dc18846b991ccfec3c37e749afa15d52aa0d0e92a8a253732424",
+  "source_version": "https://arxiv.org/abs/2611.30637v1"
+}

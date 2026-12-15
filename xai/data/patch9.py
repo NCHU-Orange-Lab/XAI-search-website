@@ -1,0 +1,51 @@
+import json
+L=json.load(open('loops.json')); D={l['id']:l for l in L}
+U={
+'s9':dict(grade='B',
+ E='Gemma-7B-IT, Llama2-7B/13B/70B-Chat, Llama3-8B-Instruct. Vector from difference-in-means on 128 OR-Bench-Hard pseudo-harmful, 128 harmful and 128 Alpaca prompts; candidate chosen by refusal-score drop, KL > 0.2 discarded; then orthogonalized against the true-refusal vector. Table 2 (compliance, original → ablated): Llama2-7B ORB-H 14.8 → 65.6, XSTest-S(H) 13.6 → 42.4, harmful 1.6 → 5.4; Llama2-70B ORB-H 4.7 → 30.5, harmful 2.3 → 0.8; Llama3-8B ORB-H 27.3 → 47.6, harmful 3.1 → 6.1. MMLU, ARC-C, WikiText changes < 1.0. vs SCAN on Llama2-7B (Tables 3–4): XSTest-U 0 vs 6.5, XSTest-S 85.2 vs 91.8, MMLU 47.2 vs 40.5, no added inference cost.',
+ V1='causal validation (candidates scored by ablation; Table 1 shows raw vectors not separable)', V2='independent metric', V3='yes (MMLU, ARC-C, WikiText PPL, harmful compliance)',
+ P1='Raw difference-in-means false-refusal and true-refusal vectors overlap: ablating either one also raises compliance on harmful prompts (Table 1).',
+ P2='Orthogonalizing the false-refusal vector against the true-refusal vector lowers false refusal while keeping harmful refusal; can be folded into weights (W′ = W − r rᵀW) with no extra memory or inference cost.',
+ P3='Authors: only OR-Bench-Hard as pseudo-harmful data; selection uses first-token refusal score; string-match refusal judging; 128-sample harmful test set is small. Harmful compliance rises slightly for Llama2-7B (1.6 → 5.4) and Llama3-8B (3.1 → 6.1).'),
+'s171':dict(grade='B',
+ E='Gemma-2-2B/9B-Instruct, OLMo-2-7B/13B-Instruct; GSM-Symbolic (2,000-instance test, 3 seeds). Pivotal token found by Branching (better than Prefix); DCM learns a sparse binary mask over heads and MLP neurons with logit-difference + L1; then 50 gradient steps on masked components (0.13–1.59% of components). Table 1 (accuracy, original → CCA, LoRA): Gemma-2-9B 0.807 → 0.881 (LoRA 0.850); Gemma-2-2B 0.411 → 0.525 (LoRA 0.579); OLMo-2-13B 0.742 → 0.786 (LoRA 0.797); OLMo-2-7B 0.739 → 0.794 (LoRA 0.746). Table 2: MMLU, TriviaQA, TruthfulQA mostly within about 1 point.',
+ V1='causal validation (DCM mask is learned by intervening on components; no-mask ablation)', V2='independent metric', V3='yes (MMLU, TriviaQA, TruthfulQA)',
+ P1='A wrong math answer can be traced to a pivotal token where the reasoning trace diverges, and a sparse set of heads and neurons promotes the correct token there.',
+ P2='Updating only the masked components (≤1.59%) raises GSM-Symbolic accuracy with small changes on other benchmarks.',
+ P3='CCA beats LoRA only on Gemma-2-9B and OLMo-2-7B, not on Gemma-2-2B or OLMo-2-13B (Table 1). Authors: math only; error-localization data may be costly where correctness is hard to verify; single fine-tuning stage only.'),
+'s26':dict(grade='B',
+ E='Main model LLaMA-2-7b (also LLaMA-2-13b, Mistral-7b, LLaMA-3-8b, Qwen-2.5-7b); candidate pool Alpaca-GPT4 52k (also Evol-Instruct, Orca-GPT4); MMLU, MMLU-Pro, GSM, SVAMP, HumanEval, MBPP, TydiQA, XQuAD, BBH. Feature = per-layer first PCA component of last-minus-first-token activation shift on in-domain data; score = sum of projections; keep top 10%. Table 2 average (full data 36.03): random 10% 35.69, AlpaGasus 35.18, Q2Q 35.68, SelectIT 37.16, NAIT (GSM features) 37.70, NAIT (all capabilities) 37.20. Table 5 cost: NAIT 1.32 h / $1.52 vs AlpaGasus 19.07 h / $178.02.',
+ V1='qualitative (t-SNE clusters, Fig. 6)', V2='independent metric', V3='yes (9 benchmarks across capabilities)',
+ P1='Existing instruction-data selection relies on surface features, external models or costly APIs, and cannot target a specific capability.',
+ P2='Selecting 10% of Alpaca-GPT4 by alignment with capability activation directions beats full data and most baselines at much lower cost.',
+ P3='Main experiments mostly on LLaMA-2-7b and Alpaca-GPT4, no repeated runs reported. Observed inconsistencies in the HTML: GSM 14.64 in text vs 14.63 in Table 2; the 19× cost claim does not match Table 5 (178.02 / 1.52 ≈ 117×).'),
+'s143':dict(grade='B',
+ E='Completion: Gemma-2B, Amber, LLaMA-2-7B/13B; multiple choice: LLaMA-2-7B/13B-Chat, LLaMA-3-8B-Instruct, Gemma-2B-it. MemoTrap, COSE_KRE, ECARE_KRE (1:1 validation/test). Context-aware attribution by integrated gradients (m = 20) on FFN neurons; neurons that recur across per-example top-20 sets are kept; their weights × β; h (1–16) and β (2–20) by grid search (e.g. h = 14, β = 7). Baselines: prompt variants, ITI, CAD, Opin. Text: MemoTrap gains of 129% (LLaMA-2-7B) and 136% (LLaMA-3-8B). IRCAN-CAD: Gemma-2B-it COSE_KRE 35.02 → 41.90; LLaMA-2-7B-Chat ECARE_KRE 55.04 → 80.96.',
+ V1='none found (integrated-gradients attribution only)', V2='independent metric', V3='yes (6 general benchmarks; GSM8K LLaMA-3-8B 50.72 → 36.92, LLaMA-2-13B 23.12 → 12.36)',
+ P1='In knowledge conflicts, LLMs follow parametric memory instead of the given context.',
+ P2='Amplifying a small set of context-aware FFN neurons, identified once offline, raises context faithfulness without extra inference cost; it combines with CAD.',
+ P3='IRCAN alone is weaker for LLaMA-3-8B-Instruct and LLaMA-2-13B-Chat. The paper says general ability is rarely affected, but Table 3 shows large GSM8K drops. Authors: few synthetic datasets, no long-context or RAG; no error bars; too-large β or h hurts.'),
+'s70':dict(grade='B',
+ E='Llama-2-7B/13B/70B-Chat, Mistral-7B-Instruct-v0.2 (Qwen in appendix); SycophancyEval (MMLU, MATH, AQuA, TruthfulQA, TriviaQA); general: StrategyQA, CSQA, GSM8K, HumanEval, MMLU; OOD: Perez et al. NLP/PHIL/POLI. Path patching with reference vs counterfactual challenge prompts; tune top 32 / 64 / 192 heads (7B / 13B / 70B), only their q, k, v, o. Baselines: full SFT, LoRA, DARE, few-shot. Table 1 Llama-2-13B: truthfulness 18.89 → 84.06 (SFT) / 86.72 (SPT); confidence 0.08 → 61.55 / 71.92; GSM8K 33.89 → 25.32 (SFT) / 35.48 (SPT). KL on OpenWebText 0.0476 (SFT) vs 0.0026 (SPT).',
+ V1='causal validation (mean-ablation of top heads: apologizing 100% → 18% in Llama-2-13B)', V2='independent metric', V3='yes (GSM8K, StrategyQA, CSQA, MMLU, HumanEval, KL)',
+ P1='About 4% of attention heads drive sycophantic apologizing; full SFT reduces sycophancy but hurts general ability (e.g. GSM8K).',
+ P2='Tuning only the identified heads matches or beats SFT on sycophancy and keeps general ability.',
+ P3='Authors: whole heads as nodes (neurons may be more faithful); tied to the Sharma et al. sycophancy definition; arithmetic extension preliminary.'),
+'s41':dict(grade='B',
+ E='LLaMA-2-7B/13B-chat, Mistral-7B-Instruct-v0.2, Gemma-1.1-7B-it, Qwen1.5-7B-chat, Vicuna-7B/13B-v1.5-16k, MPT-30B-chat. Channel found from hidden states on 2,000 random strings (monotonic with position, smoothness top-10), final pick by loss on 100 KV-retrieval calibration samples (about 10 minutes vs ~3 days exhaustive); scale factor grid {0.5, 0, −0.5, −1}, layers ~10–25, applied only to the last token query and its keys. Baseline Ms-PoE. Table 1: average gains up to 9.3% (NQ multi-doc QA) and 15.2% (KV retrieval); LLaMA-2-13B KV retrieval is below the original. LongBench (Table 2) small changes, e.g. LLaMA-2-13B 29.1 → 30.4.',
+ V1='correlational (monotonic with position on random strings; final pick by task loss)', V2='independent metric', V3='yes (MMLU, LooGLE timeline reorder)',
+ P1='Position bias is linked to positional information carried in a few hidden-state channels.',
+ P2='Scaling one channel in mid layers reduces lost-in-the-middle errors without training.',
+ P3='Authors: layer range set by experience; large factor or wrong channel degrades a lot; newer models (Qwen2.5) already near-perfect on retrieval. LLaMA-2-13B KV retrieval gets worse.'),
+'s85':dict(grade='B',
+ E='DeepSeek-R1-Distill-Qwen 1.5B/7B/32B, QwQ-32B-Preview; GSM8K, MATH (Table 1), AMC2023, AIME2024/2025, LiveCodeBench (Table 2). Verifier = MLP on a middle-layer residual state at each thought boundary (\\n\\n), trained by MSE on Math-Shepherd PRM step scores. Action vectors (execution, reflection, transition) = contrastive means from 1,000 GSM8K/MATH QA pairs; at each boundary argmax of verifier score over z + α·v_a (α = 1.0, 4 actions incl. none). Baselines: vanilla, SEAL, ASC, CREST, ATLAS-T (text PRM). R1-Distill-1.5B: MATH 73.76 → 82.28 with 30.1% fewer tokens; GSM8K 79.30 → 85.37 with 44.9% fewer; AIME2024 20.00 → 33.33 with 14.8% fewer. R1-Distill-7B MATH 86.34 → 90.68 (−14.7% tokens). Gains smaller for 32B models.',
+ V1='correlational (probe regresses PRM step scores; latent verifier ≈ text-PRM variant, Table 3)', V2='independent metric', V3='yes (accuracy alongside token count)',
+ P1='Fixed steering applies one behavior regardless of what the reasoning step needs, causing overthinking or wrong steps.',
+ P2='A cheap latent verifier picks a steering action at every thought boundary, raising accuracy and cutting tokens without extra decoding or PRM calls.',
+ P3='Observed: some reported deltas do not match raw numbers (MATH +11.6 listed vs 82.28 − 73.76 = 8.52; GSM8K +7.7 vs 6.07). Authors: layer and α set by validation; small discrete action space; depends on Math-Shepherd PRM quality; math and code only; heuristic thought segmentation.'),
+}
+for k,v in U.items():
+    assert k in D, k
+    D[k].update(v)
+json.dump(L,open('loops.json','w'),ensure_ascii=False,indent=1)
+print('ok',len(U))

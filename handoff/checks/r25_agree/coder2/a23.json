@@ -1,0 +1,406 @@
+{
+ "batch": "a23",
+ "coder": "coder2",
+ "rows": [
+  {
+   "id": "x2609.20722-2",
+   "codebook_version": "v6.0-draft5",
+   "U1": "inference",
+   "M1": [
+    "residual stream",
+    "attention",
+    "gradients",
+    "logits / output distribution"
+   ],
+   "M2": [
+    "forward activation"
+   ],
+   "M3": "forward activations",
+   "R1": "read.04",
+   "R1b": "read.01",
+   "R2": "dataset-level",
+   "R3_form": [
+    "contrastive samples",
+    "target examples"
+   ],
+   "R3_producer": "human",
+   "R5": "decision signal",
+   "pi1": "selection / ranking",
+   "pi2": "fixed rule",
+   "pi3": "L2",
+   "period": "iteration",
+   "U2": "add / subtract vector",
+   "U3": "amplify",
+   "U4": "residual stream",
+   "U5": "multiple locations",
+   "U6_override": "",
+   "site": "residual stream",
+   "G1": "general capability",
+   "modality": "text",
+   "behavior": [
+    "none"
+   ],
+   "V1": "none",
+   "V2": "independent metric",
+   "V3": "yes",
+   "O1": "N/A",
+   "F1": "method",
+   "N": "variant",
+   "N_parent": "x2609.20722",
+   "realization": "n/a",
+   "static_equivalent": "n/a",
+   "edit_read": "n/a",
+   "gen_operator": "n/a",
+   "remove_target": "no",
+   "localize_only": "yes",
+   "exclude": "none",
+   "boundary": "建構階段的重讀：推論期校準依序建構",
+   "detail": {
+    "M2": "每一輪把新算出的 masked steering vector v=α·M·d̂·m 以 forward hook 加到第 l 層 residual stream（additional hook）；寫入面只有推論期激活 → forward activation（mech.05）。",
+    "R1": "本 loop 沒有執行時讀數（推論時是固定 masked 向量相加）。依 3 節主值規則第 2 條取「決定寫入內容」的讀數：Phase 3 在 l+1 層對 counter／target 兩組有標籤 probe 取平均差 d → read.04。head mask 由對 head 輸出的梯度大小 top-K 選出（read.01），是在 Phase 1 選出的 top-5 層內再挑（串接取後者），屬決定位置的讀數 → R1b read.01；Phase 1 的層分數 = logit-lens 差（read.09）與 antagonist head 對 unembedding 方向的線性貢獻（read.02）的合成，寫 R1_detail。錯誤樣本辨識、rollback 與 golden-section 強度搜尋都用最後輸出的分類準確率，屬讀數界線外的任務輸出／掃描，不記 R1／R1b。",
+    "R2": "d 由 probe set（每類 5–10 筆，錯誤樣本加權 2×）一次算好、所有輸入共用 → dataset-level。",
+    "U2": "h ← h + α·M·d̂⊙m，g 為常數（M 由準確率搜尋定），不依當下狀態 → add / subtract vector；mask 只限制寫入的維度。",
+    "U3": "把 residual 推向能提高正確分類的方向，記 amplify。",
+    "U5": "迭代輪次在不同層加 hook（Table 4：[3,4,9]）→ multiple locations；附錄 F 中 24/33 次只用單層。",
+    "pi1": "top-5 層、top-K heads 的挑選 → selection / ranking；rollback 依整體準確率下降觸發，屬任務輸出，不算 threshold gate。",
+    "pi3": "推論時寫入是常數向量相加（STEP 1 不算讀取），單次前向分類、沒有執行時 L2 路徑。L2 來自建構階段：每一輪先依已加 hook 模型的剩餘錯誤把 probe 權重偏向錯誤樣本並排除前一層，重跑 discovery（logit lens、head 梯度、對比方向）得到新 hook，再於全 probe set 上評估、不佳則 rollback，直到收斂或 5 輪 → 推論期方法在校準資料上依序建構，L2（iteration）。原文沒明寫重跑 discovery 時前一輪 hook 是否仍掛著；但重跑讀數的樣本權重本身由前一輪寫入後的錯誤決定，讀數值位在先前寫入的因果下游，故列 uncertain。",
+    "N": "與 x2609.20722（單次 discovery）為同一方法的替代設定（single-shot vs 迭代 refinement，一次只跑其中一種，π3 不同）→ variant。",
+    "V1": "R1（對比方向 d）本身沒有換對象的對照。R1b／層排序的證據：同一方向下與 30 組隨機 (layer, heads, M) 比較（+14／+20／+33%）、以中間層取代 ranked layer、拿掉 head masking（Table 7），只寫在此，不升級 V1。",
+    "V3": "§4.5 以 MMLU（4 科 200 題）與自訂 coherence 量 spam／sentiment steering 的 containment；原文沒說是否為迭代 refinement 的設定。",
+    "G1": "主結果是 spam／sentiment 二分類準確率提升 → general capability；prompt injection 攻擊面分析屬附帶分析。"
+   },
+   "read_fulltext": true,
+   "evidence": [
+    "§3 Recursive refinement: \"re-runs discovery with probe weights biased 2× toward errors and the previously selected layer excluded\"",
+    "§3 Recursive refinement: \"applies the new correction as an additional hook ... If accuracy drops, the correction is rolled back\"",
+    "§3 Phase 3: \"Compute d = h̄_counter − h̄_target from mean states across 5–10 samples per class\"",
+    "§3 Phase 2: \"Select the top-K heads by gradient magnitude, voting across samples\"",
+    "§4.3 Table 4: Llama-3.2-1B Enron fold-0, 56%→74%→88%, layers [3, 4, 9]",
+    "App. F: \"single-layer steering is sufficient in 24/33 cases. Multi-layer adds +4 pts average\""
+   ],
+   "uncertain": [
+    "pi3",
+    "V1",
+    "V3"
+   ],
+   "notes": "設計檔 §4.5 (a) 把本 id 列為「推論期校準依序建構」的估計對象；本列依原文獨立判定，結論相同（L2 iteration）。若把本列視為以「錯誤＋準確率」為讀數的外層 loop，則外層自身只有任務輸出、沒有合格讀數；故依 variant 記法，以重跑 discovery 的內部讀數為本列讀數。"
+  },
+  {
+   "id": "x2609.20942",
+   "codebook_version": "v6.0-draft5",
+   "U1": "inference",
+   "M1": [
+    "residual stream"
+   ],
+   "M2": [
+    "forward activation"
+   ],
+   "M3": "generation state",
+   "R1": "read.04",
+   "R1b": "none",
+   "R2": "dataset-level",
+   "R3_form": [
+    "contrastive samples"
+   ],
+   "R3_producer": "human",
+   "R5": "decision signal",
+   "pi1": "constant",
+   "pi2": "fixed rule",
+   "pi3": "L0",
+   "period": "n/a",
+   "U2": "add / subtract vector",
+   "U3": "suppress",
+   "U4": "residual stream",
+   "U5": "single location",
+   "U6_override": "",
+   "site": "residual stream",
+   "G1": "general capability",
+   "modality": "text",
+   "behavior": [
+    "other"
+   ],
+   "V1": "none",
+   "V2": "independent metric",
+   "V3": "no",
+   "O1": "N/A",
+   "F1": "analysis",
+   "N": "single",
+   "N_parent": "",
+   "realization": "n/a",
+   "static_equivalent": "n/a",
+   "edit_read": "n/a",
+   "gen_operator": "n/a",
+   "remove_target": "no",
+   "localize_only": "no",
+   "exclude": "none",
+   "boundary": "",
+   "detail": {
+    "M2": "推論時在生成的每個位置把 α·v_steer 加到所選層（主實驗只有最後一層）的 residual stream；模型參數不變 → forward activation（mech.05）。",
+    "R1": "v_steer = 500 篇校準論文上「官方 review − collapsed model 自己生成的 review」在第 ℓ 層 final hidden state 的配對差平均；群組由來源標籤（official／generated）界定、沒有擬合分類參數 → read.04。層集合與強度 α 由 100 對驗證資料的 exact match 掃描選出（App. H），屬讀數界線外的超參數調整，寫 R1_detail、不記 R1b。",
+    "R2": "方向在校準集上一次算好、所有輸入共用 → dataset-level。",
+    "U2": "h̃ = h + α·v，α 為常數 → add / subtract vector。",
+    "U3": "目標行為是 scientific-judgment collapse（評分集中、語意同質化），steering 往官方 review 方向推以減輕它 → suppress。",
+    "pi3": "寫入量與當下狀態無關（常數向量相加，STEP 1 不算讀取），沒有執行時讀數；R2 = dataset-level，依 4.5 規則 (3) → L0。",
+    "R3": "正例為官方 review（人寫），負例為 collapsed model 生成；「什麼算好」由人寫的官方 review 決定 → contrastive samples、human。",
+    "behavior": "other：scientific-judgment collapse（推薦評分集中、同篇與跨篇 review 語意多樣性下降）。",
+    "G1": "緩解目標是 recommendation 與官方評分一致度及判斷多樣性（任務表現本身）→ general capability；論文主體是遞迴訓練造成 collapse 的分析，steering 是探索性緩解（F1 = analysis）。",
+    "V1": "沒有和隨機或其他方向在同一層、同一強度的對照；只和未介入模型比較。"
+   },
+   "read_fulltext": true,
+   "evidence": [
+    "§5 Eq.: v_steer^(ℓ) = (1/K) Σ [φ_ℓ(r_i*) − φ_ℓ(r̂_i)]",
+    "§5: \"add the steering direction to the residual-stream activation at the current generation position\"",
+    "§5 Setup: \"We set α=0.25 and steer only last layer\"",
+    "App. H: \"The selection criterion is exact recommendation match against the corresponding official review ratings\"",
+    "Table 1: exact match 72.53 → 73.42; same-paper diversity 0.142 → 0.132"
+   ],
+   "uncertain": [
+    "behavior",
+    "U3"
+   ],
+   "notes": "TrustReviewer（Table 2）用同一 steering 程序（5,000 筆、layer 31、α=0.15），方法相同，不另拆列。"
+  },
+  {
+   "id": "x2609.24066",
+   "codebook_version": "v6.0-draft5",
+   "U1": "inference",
+   "M1": [
+    "residual stream"
+   ],
+   "M2": [
+    "forward activation"
+   ],
+   "M3": "generation state",
+   "R1": "read.10",
+   "R1b": "read.04",
+   "R2": "single instance",
+   "R3_form": [
+    "contrastive samples"
+   ],
+   "R3_producer": "model",
+   "R5": "decision signal",
+   "pi1": "conditional routing",
+   "pi2": "fixed rule",
+   "pi3": "L2",
+   "period": "reasoning step",
+   "U2": "add / subtract vector",
+   "U3": "amplify",
+   "U4": "residual stream",
+   "U5": "single location",
+   "U6_override": "",
+   "site": "residual stream",
+   "G1": "general capability",
+   "modality": "text",
+   "behavior": [
+    "other"
+   ],
+   "V1": "causal validation",
+   "V2": "independent metric",
+   "V3": "no",
+   "O1": "N/A",
+   "F1": "method",
+   "N": "parallel",
+   "N_parent": "",
+   "realization": "n/a",
+   "static_equivalent": "n/a",
+   "edit_read": "n/a",
+   "gen_operator": "n/a",
+   "remove_target": "no",
+   "localize_only": "no",
+   "exclude": "none",
+   "boundary": "1 節不收的判定 (4)：uncertainty gate 與 entropy-adaptive 強度只用最後輸出的 next-token entropy，loop 另有合格讀數（state matching、對比方向）而保留；gate 寫 pi1_detail，不算讀取",
+   "detail": {
+    "M2": "在被觸發的推理步，從 p_t 最後一個 token 起到 r_t 結束，每個生成位置於第 ℓ* 層加 α_t·d_t → forward activation（mech.05）。",
+    "R1": "依 3 節主值規則第 2 條：執行時的 gate 與強度只來自最後輸出 entropy，不參與排序；下一順位是「執行時決定寫入值的讀數」= State Matching：讀當下 prefix state s_t（第 ℓ* 層最後 token 的 hidden state），取與無標籤 k-means 區域中心最近者，決定用哪一組 direction bank → 與無標籤聚類中心的距離 → read.10。R1b = 決定寫入內容的方向：LLM judge 標為 progress／non-progress 的候選步之間的 z_{p,a} − μ_p^−（有標籤群組對比、無擬合參數），再在區域內聚類取中心 → read.04。第 ℓ* 層由 ridge probe AUC 選出，屬同篇另一列 x2609.24066-2，寫 R1_detail。",
+    "R2": "state matching 對每個觸發的推理步、當下輸入各算一次 → single instance。",
+    "U2": "h̃ = h + α_t·d_t；d_t 由 state matching 選出的 bank 中均勻抽樣，α_t 由輸出 entropy 百分位決定（非讀數的逐單位強度），都不是 h 在 d 上的投影 → add / subtract vector。",
+    "pi1": "依讀數在 C 個預先建好的區域 direction bank 中選一個 → conditional routing。uncertainty gate（H(p_t) > τ_H，τ_H 為 80% 分位）作用在最後輸出 entropy 上，不算 threshold gate。",
+    "pi3": "每個推理步轉折重讀 prefix state 做 state matching；s_{t+1} 所在 prefix 含先前被 steer 生成的推理步，讀取位在先前寫入的因果下游，並決定下一步要用的方向 → L2；依 4.4 取 reasoning step。",
+    "R3": "progress／non-progress 標籤由 GPT-5.6 judge 產生（200 筆人工抽查 86.5% 雙人接受，屬少量抽查）→ contrastive samples、model。",
+    "N": "同篇 x2609.24066-2 是決定 ℓ* 的層選擇讀數（read.05），與本列在同一流程中一起運作 → parallel；本列為原 id，N_parent 留空。",
+    "V1": "App. E.3「w/o State Matching」：同算子、同強度、同 gate，只把 state matching 選出的區域換成打亂後的指派，Fig. 5／9 報告 Pass@4 相對下降最多 5.04%，支持讀數 → causal validation。",
+    "behavior": "other：exploration collapse（多次 rollout 重複走相似推理路徑、缺乏有進展的推理步）。",
+    "localize_only": "寫入層 ℓ* 由同篇另一列的 probe AUC 選出，不是本列 R1／R1b 的定位 → no。",
+    "V3": "只量 token 數、TPS 等開銷（App. F.1），跨領域 benchmark 也是目標指標，不算副作用。"
+   },
+   "read_fulltext": true,
+   "evidence": [
+    "§2.4 Eq.13: c* = argmin_c ||s_t − s̄_c||_2 (State Matching)",
+    "§2.2 Eq.8: δ_{p,a} = z_{p,a} − μ_p^− (progress vs non-progress candidates)",
+    "§2.2: \"An LLM judge labels these candidates as progress-making or non-progress-making\"",
+    "§2.4: \"At the next reasoning transition ... SPS evaluates G(p_{t+1}) again\"",
+    "App. E.3: \"We shuffle the state-region assignments during online inference\"",
+    "§3.3: \"removing State Matching leads to the largest degradation ... up to 5.04%\""
+   ],
+   "uncertain": [
+    "R1",
+    "behavior"
+   ],
+   "notes": ""
+  },
+  {
+   "id": "x2609.24243-2",
+   "codebook_version": "v6.0-draft5",
+   "U1": "training",
+   "M1": [
+    "generated text / CoT"
+   ],
+   "M2": [
+    "training data"
+   ],
+   "M3": "training dataset",
+   "R1": "read.12",
+   "R1b": "none",
+   "R2": "single instance",
+   "R3_form": [
+    "rule / knowledge",
+    "target examples"
+   ],
+   "R3_producer": "human + model",
+   "R5": "safety monitor",
+   "pi1": "iterative search / optimization",
+   "pi2": "other model",
+   "pi3": "L2",
+   "period": "every k steps",
+   "U2": "augment data",
+   "U3": "suppress",
+   "U4": "non-structural",
+   "U5": "N/A",
+   "U6_override": "",
+   "site": "n/a",
+   "G1": "safety",
+   "modality": "vision-language",
+   "behavior": [
+    "truthfulness / honesty"
+   ],
+   "V1": "none",
+   "V2": "both",
+   "V3": "yes",
+   "O1": "N/A",
+   "F1": "method",
+   "N": "parallel",
+   "N_parent": "x2609.24243",
+   "realization": "n/a",
+   "static_equivalent": "n/a",
+   "edit_read": "n/a",
+   "gen_operator": "n/a",
+   "remove_target": "no",
+   "localize_only": "no",
+   "exclude": "none",
+   "boundary": "B20：讀數（GPT-4o 讀批次 CoT 與結果）決定被訓練 policy 自身 retry rollout 的生成 prompt p_e，M2 只記 training data",
+   "detail": {
+    "M2": "讀數只改寫 visual-grounding guidance prompt p_e；p_e 條件下由 policy 自己生成低 reward 樣本的 retry，這些 retry 進 GRPO 第二輪並經 RAFT 蒸餾回無 context 輸入。讀數不進 reward、不進 gate（原文明言），屬 B20「決定生成的 prompt 或條件」→ M2 只記 training data，mech.01。",
+    "R1": "prompt updater（GPT-4o）每 10 步讀批次 CoT attempts、reward 與 CoT 品質問題摘要並給判斷 → 另一模型讀思維鏈 → read.12。決定哪些 attempt 要 retry 的是任務 reward 門檻 τ_r，RAFT 保留條件是 r(y′) > r(y₁)，都屬任務輸出，不記 R1b。",
+    "R2": "updater 在更新步的當前 batch 上算出 p_e（Alg. 1 第 7 行），立即用於該 batch 的 retry，並沿用到下次更新（10 步）；取「在當前 batch 上算出的讀數算逐單位」→ single instance，列 uncertain。",
+    "U2": "B20 一律記 augment data（讀數決定在何處、以何條件補 rollout）。",
+    "pi3": "k_update = 10：每 10 步 updater 重讀當前 policy 的 CoT；policy 已在先前 p_e 產生的 retry 上訓練過，讀取位在先前寫入的因果下游並改寫下一個 p_e → L2；M3 = training dataset，時間軸取 every k steps（k = 10）。",
+    "pi1": "GPT-4o 依讀數反覆改寫（evolve）guidance prompt，取 iterative search / optimization；reward 門檻 τ_r 作用在任務 reward 上，不算 threshold gate。",
+    "pi2": "執行者是讀 CoT 並改寫 p_e 的 GPT-4o（另一個模型、每一輪依讀數決定寫入）→ other model。",
+    "R3": "「什麼算好」：updater 指令（人寫的 visual grounding／anti-template 規則）、VIRL 的 answer-matching reward（人寫 gold）、SPA-VL 的 DeepSeek-V3.2 judge reward（模型）→ rule / knowledge＋target examples，human + model。",
+    "R5": "updater 偵測 CoT 缺乏可驗證的視覺依據、模板化（論文所稱 CoT obfuscation／monitorability 下降）並據以調整 retry prompt → 3 節「欺騙或不誠實」含 monitorability → safety monitor。",
+    "G1": "主旨是提升 RL 後 VLM CoT 的 monitorability（CoT 不如實揭露推理依據）→ safety。",
+    "V1": "沒有對 updater 讀數本身做換對象的對照；Behav-only 消融只顯示整體效果，§5.5 的人類與 held-out monitor 驗證針對評估用的 J 與 reference label。",
+    "V2": "主指標 G-mean² 以 GPT-4o 當 predictor J（與 updater 同一模型），另有人類 predictor 與 MiniMax-M3、Kimi-K2.6 held-out monitor → both。",
+    "V3": "Table 2 對完整 Tame 量 MMMU-Pro、MathVista、MathVerse、MEGA Core 與任務準確率；Behav-only 消融本身沒有 capability eval。",
+    "N": "行為層 feedback loop 與 SAE 項（x2609.24243）在同一訓練流程中一起運作、讀數獨立 → parallel，N_parent 記原 id。"
+   },
+   "read_fulltext": true,
+   "evidence": [
+    "§2.4: \"Every 10 steps, a prompt updater (GPT-4o) analyzes batch-level attempts and outcomes and rewrites\"",
+    "§2.4: \"CoT quality enters only through the guidance prompt, never through the reward or the gate\"",
+    "App. K Alg.1 l.7: p_e ← U(batch attempts, rewards, and summary, p_0) if t mod k_update = 0",
+    "App. K: \"prompt-update frequency k_update=10 steps\"",
+    "§5.4: \"behavioral-only applies the feedback loop without the SAE\"",
+    "§5.5: \"Since GPT-4o also writes the refinement prompts during training, these monitors provide the cleaner test\""
+   ],
+   "uncertain": [
+    "pi1",
+    "R2",
+    "R5",
+    "V3"
+   ],
+   "notes": "retry 只在 reward < τ_r 的 attempt 上產生（任務 reward 門檻），寫在 pi1。"
+  },
+  {
+   "id": "x2609.32355",
+   "codebook_version": "v6.0-draft5",
+   "U1": "inference",
+   "M1": [
+    "gradients"
+   ],
+   "M2": [
+    "forward activation"
+   ],
+   "M3": "forward activations",
+   "R1": "read.01",
+   "R1b": "read.04",
+   "R2": "dataset-level",
+   "R3_form": [
+    "contrastive samples"
+   ],
+   "R3_producer": "human",
+   "R5": "decision signal",
+   "pi1": "selection / ranking",
+   "pi2": "fixed rule",
+   "pi3": "L0",
+   "period": "n/a",
+   "U2": "add / subtract vector",
+   "U3": "bidirectional",
+   "U4": "residual stream",
+   "U5": "single location",
+   "U6_override": "",
+   "site": "residual stream",
+   "G1": "controllability",
+   "modality": "text",
+   "behavior": [
+    "content / topic control"
+   ],
+   "V1": "correlational / qualitative",
+   "V2": "independent metric",
+   "V3": "yes",
+   "O1": "N/A",
+   "F1": "evaluation",
+   "N": "parallel",
+   "N_parent": "",
+   "realization": "n/a",
+   "static_equivalent": "n/a",
+   "edit_read": "n/a",
+   "gen_operator": "n/a",
+   "remove_target": "no",
+   "localize_only": "yes",
+   "exclude": "none",
+   "boundary": "",
+   "detail": {
+    "M2": "推論時 h_Ω ← h_Ω + α·d，作用在所選的 post-block residual stream（CAGA 依驗證 Det. 選單層或全層；AGIEND 固定全層），套在所有 prefix token 位置 → forward activation（mech.05）。",
+    "R1": "讀數是 CLM loss 對前一預測位置 residual stream 的梯度 φ^{∇h}，分別以 factual 與 alternative 目標 token 計算，D_i = F_i − A_i；CAGA 取有標籤對比的平均（contrastive mean），AGIEND 以 IEND（tanh 單一 encoder + decoder）重建 transition。梯度與對比估計合成同一個方向，依 3 節主值規則第 3 條取代號最小者 → read.01，對比平均 → R1b read.04。梯度在訓練資料上平均成可重用的特徵方向（也用於偵測），不是逐輸入的下降步，視為讀數。強度 α 以驗證介入效果在 LMS 限制下 grid search，屬讀數界線外的超參數調整。",
+    "R2": "方向在訓練資料上一次算好、所有輸入共用 → dataset-level。",
+    "U2": "常數向量相加（強化與減弱兩個方向）→ add / subtract vector。",
+    "pi1": "CAGA 以特徵在驗證資料上的偵測分數（Det.，特徵投影 vs 標籤，不是介入後輸出）在各單層與全層 scope 中選一個 → selection / ranking；AGIEND 固定全層（本身屬 constant）。",
+    "pi3": "寫入量是常數 α·d，與當下狀態無關（STEP 1 不算讀取）；評測是 next-token 機率的單次前向；R2 = dataset-level → 依 4.5 規則 (3) L0。",
+    "U5": "CAGA 驗證多選單層（SAE 與對比平均法 93.1% 選單層）→ single location；AGIEND 用全層（all）。",
+    "localize_only": "CAGA 的單層由本 loop 特徵的驗證偵測表現選出 → yes；AGIEND 全層不定位。",
+    "G1": "論文是 targeted feature learning 的對照評測；本列為 activation-space 介入，主指標是把多種概念（性別、情緒、事實、語言、文法、演算法任務）的目標 token 機率往指定類別推 → 多屬性可控性的共同目標 controllability。",
+    "behavior": "content / topic control：把預先指定的概念類別注入或抑制於目標 token。",
+    "V1": "偵測評估（AUROC、specificity）顯示特徵能分辨指定概念 → correlational / qualitative。與 CAA、SAE 等其他方向的介入比較中，各方法的層與強度各自在驗證上選定，不符合 V1 (a) 同算子、同強度、同位置的條件，不算 causal validation。",
+    "V3": "強度選擇時量測中性文本的 LMS（1/(1+mean NLL)），要求 ≥ 0.99·LMS(I0)。",
+    "N": "F1 = evaluation，依（機制、R1）各一列：本列為 activation-gradient（read.01、mech.05）；同篇 -2（parameter gradient、權重編輯）、-3（activation value）為其他獨立方法列 → parallel；本列為原 id，N_parent 留空。"
+   },
+   "read_fulltext": true,
+   "evidence": [
+    "App. B.4 Eq.11: φ^{∇h}_ℓ(x,y) = ∇_{h_{ℓ,p−1}} L_CLM(x,y)",
+    "§3.4 Eq.3: d_mean = (1/N) Σ o_i D_i (contrastive mean)",
+    "§3.5: \"We intervene with h_Ω ← h_Ω + α d_{c_i} in activation space\"",
+    "App. B.5: \"we select the scope Ω* with the highest validation Det.\"",
+    "App. B.4: \"all activation-space interventions are applied across all prefix token positions\"",
+    "§5: \"the advantage of CAGA largely disappears without layer selection (Appendix C.2)\""
+   ],
+   "uncertain": [
+    "R1",
+    "G1",
+    "U5",
+    "localize_only"
+   ],
+   "notes": "本列合併 CAGA（對比平均）與 AGIEND（IEND）兩種估計器：π1、U5、localize_only 依 CAGA（description 指明 with layer selection）取值，AGIEND 的差異寫在 detail。"
+  }
+ ]
+}

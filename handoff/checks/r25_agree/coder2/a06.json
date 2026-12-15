@@ -1,0 +1,395 @@
+{
+ "batch": "a06",
+ "coder": "coder2",
+ "rows": [
+  {
+   "id": "x2601.18383",
+   "codebook_version": "v6.0-draft5",
+   "U1": "inference",
+   "M1": [
+    "residual stream"
+   ],
+   "M2": [
+    "KV cache"
+   ],
+   "M3": "generation state",
+   "R1": "read.06",
+   "R1b": "read.10",
+   "R2": "single instance",
+   "R3_form": [
+    "annotation / score",
+    "target examples"
+   ],
+   "R3_producer": "human + model",
+   "R5": "decision signal",
+   "pi1": "selection / ranking",
+   "pi2": "fixed rule",
+   "pi3": "L2",
+   "period": "token",
+   "U2": "KV select / evict",
+   "U3": "N/A",
+   "U4": "attention sublayer",
+   "U5": "all",
+   "U6_override": "",
+   "site": "n/a",
+   "G1": "efficiency",
+   "modality": "text",
+   "behavior": [
+    "none"
+   ],
+   "V1": "causal validation",
+   "V2": "independent metric",
+   "V3": "yes",
+   "O1": "N/A",
+   "F1": "method",
+   "N": "single",
+   "N_parent": "",
+   "realization": "run-time operator",
+   "static_equivalent": "no",
+   "edit_read": "n/a",
+   "gen_operator": "n/a",
+   "remove_target": "no",
+   "localize_only": "no",
+   "exclude": "none",
+   "boundary": "",
+   "detail": {
+    "M2": "KV cache：cache 達預算 B 時，在 selection window 依 Importance Predictor 分數保留 top-k token 的 KV、驅逐其餘（question window 與 local window 不動），存回 cache、影響之後各步讀取 → mech.08。",
+    "R1": "執行時決定保留哪些 token 的讀數是 Importance Predictor：接在最後一層 hidden state 的 3 層 MLP（d→2d→d/2→1），以 answer→thinking 注意力加總（Eq.6，跨所有層與 head）為標籤、在凍結 backbone 上以 MSE 訓練。依 3 節「學出的打分元件」(1)(4)：讀激活、含學得隱藏層的近似器 → read.06；被近似的注意力重要度（read.10）記 R1b。App. A 稱 three-layer linear MLP，若實際沒有非線性則屬 read.05，列 uncertain。",
+    "R3": "predictor 的標籤是模型自身注意力算出的重要度（annotation / score，producer model）；訓練軌跡先以 MATH 標準答案過濾、只留答對者（target examples，producer human）→ human + model。",
+    "U2": "讀數直接決定保留或驅逐哪些 token 的 KV 條目 → KV select / evict。",
+    "pi3": "生成中每個新 token 由 predictor 讀當下最後層 hidden state 打分；第一次驅逐之後生成的 token，其 hidden state 受先前驅逐影響，這些分數又決定下一次驅逐 → STEP 2 經之後 token 的因果路徑 → L2（token）。驅逐在 cache 達預算時觸發，重讀逐 token。",
+    "pi1": "cache 達預算是固定觸發條件（不是本 loop 讀數）；讀數用於在 selection window 取 top-k → selection / ranking。",
+    "U4": "同一 token 在所有層、所有 head 的 KV 一起保留或驅逐 → attention sublayer，U5 all。",
+    "V1": "Table 2：相同預算與 local window，只把 predictor 選出的 thinking token 換成隨機（T-Random）或最低分（T-Bottom）；R1-Llama 平均 61.9 vs 42.2／39.8，R1-Qwen 65.3 vs 61.9／57.6，支持讀數 → causal validation。",
+    "V3": "六個推理 benchmark 的 Pass@1 與 full-cache Transformers 比較（Table 1），另有 HumanEval（Table 5）。",
+    "G1": "主旨是降低 LRM 推論的 KV 記憶體與延遲 → efficiency；R1 = read.06，不觸發 B06。"
+   },
+   "read_fulltext": true,
+   "evidence": [
+    "§4.1：“we attach an additional lightweight MLP head to the final hidden state, named as Importance Predictor”",
+    "§4.1：“we freeze the backbone parameters and optimize the Importance Predictor exclusively”",
+    "§4.2：“we retain the KV caches of the top-k tokens with the highest scores and evict the remainder”",
+    "App. B.1：“we aggregate the matrices across all layers and heads, and sum along the answer dimension”",
+    "App. A：“The predictor is defined as a three-layer linear MLP”",
+    "Table 2：R1-Llama DynTS 61.9 vs T-Random 42.2、T-Bottom 39.8"
+   ],
+   "uncertain": [
+    "R1"
+   ],
+   "notes": "predictor 在 MATH train 上訓練屬工具建構；執行時逐 token 讀 predictor 分數才是讀數。"
+  },
+  {
+   "id": "x2601.20009",
+   "codebook_version": "v6.0-draft5",
+   "U1": "training",
+   "M1": [
+    "residual stream",
+    "logits / output distribution"
+   ],
+   "M2": [
+    "gradient / freeze mask"
+   ],
+   "M3": "model parameters",
+   "R1": "read.04",
+   "R1b": "read.09",
+   "R2": "dataset-level",
+   "R3_form": [
+    "contrastive samples",
+    "rule / knowledge"
+   ],
+   "R3_producer": "human",
+   "R5": "decision signal",
+   "pi1": "selection / ranking",
+   "pi2": "fixed rule",
+   "pi3": "L0",
+   "period": "n/a",
+   "U2": "gradient update",
+   "U3": "amplify",
+   "U4": "layer",
+   "U5": "multiple locations",
+   "U6_override": "",
+   "site": "n/a",
+   "G1": "controllability",
+   "modality": "text",
+   "behavior": [
+    "language control"
+   ],
+   "V1": "causal validation",
+   "V2": "independent metric",
+   "V3": "yes",
+   "O1": "N/A",
+   "F1": "analysis",
+   "N": "single",
+   "N_parent": "",
+   "realization": "n/a",
+   "static_equivalent": "n/a",
+   "edit_read": "n/a",
+   "gen_operator": "n/a",
+   "remove_target": "no",
+   "localize_only": "yes",
+   "exclude": "none",
+   "boundary": "",
+   "detail": {
+    "M2": "gradient / freeze mask：讀數界定 late layers 為 language output 區，只訓練最後 k 層、其餘凍結；loss 是原本的 SFT loss（Eq.8–9，只遮 P、I token），讀數不出現在 loss → U6 structural constraint、mech.03。",
+    "R1": "兩個讀數共同界定 language-specific generation 的起始層（Qwen-3-32B 第 55 層：目標語言機率首次超過英文，且跨語言 hidden-state 相似度開始持續偏離中層）。跨語言相似度是同一題英文版與目標語言版（兩種輸入條件）mean-pooled hidden state 的 cosine，屬 read.04「同一輸入在兩種輸入條件下的逐樣本激活差（取其大小）」；logit lens 各層語言機率軌跡屬 read.09。依 3 節主值規則第 3 條（同一角色、共同決定 → 取代號最小者）→ R1 read.04、R1b read.09。若把該 cosine 歸 read.10，則 R1 改取 read.09。最後幾層的層數 k（1–5）與 epoch 以 grid search 依語言一致性與任務分數選出（Tables 10–11），屬掃描，不記讀數。",
+    "R3": "相似度用平行的英文／目標語言 prompt（依語言標籤分組，資料集為人工翻譯的公開 benchmark）→ contrastive samples；logit lens 解碼字的語言由 LangDetect 程式判定 → rule / knowledge；producer human。",
+    "U2": "訓練期參數遮罩（只更新選定層）→ gradient update。",
+    "pi3": "讀數在訓練前於凍結模型上一次算出，只決定哪些參數可更新（固定參數 mask，所有樣本共用），訓練中不重算 → L0。",
+    "U4": "最後 k 個 block 的全部參數 → layer；主表第一個模型 Qwen-3-32B 調最後 2 層（§5.1；App. A.3 寫最後 3 層）→ multiple locations。",
+    "V1": "Table 2 的 Random Selective SFT：可訓練參數量相同（Qwen 1.5B、Bloom 0.5B），只把讀數界定的最後幾層換成隨機層；Qwen 單語 MGSM 語言一致性／任務 99.20／86.80 vs 65.87／0.13，支持讀數 → causal validation。",
+    "V2": "目標指標是最終輸出的 LangDetect 語言一致性與任務準確率；Fig.4、5 以同一讀數確認改動只在 late layers，屬定位診斷，不當目標指標。",
+    "V3": "任務準確率（MMLU 非 business 科目、MGSM、XQuAD）在微調前後都有量。",
+    "G1": "主旨是回答語言的一致性（language control）→ controllability；只訓練 3–5% 參數是附帶的效率。",
+    "F1": "評測框架與層級分析為主、附 selective SFT 改進實驗 → analysis。",
+    "localize_only": "被改動的層都在讀數界定的 output space 內（A.3 “chosen from the output space”），層數 k 由掃描決定；不改 embedding／LM head。"
+   },
+   "read_fulltext": true,
+   "evidence": [
+    "§4.2.1：“defined operationally by the convergence of two independent and empirically easy-to-identify indicators”",
+    "§4.1.2：cosine similarity between mean-pooled hidden states of aligned English／language-A prompts (Eq.5–7)",
+    "§5.1：“typically the last k layers, where language-specific generation behavior emerges”",
+    "App. A.3：“The layers to be fine-tuned are chosen from the output space.”",
+    "§5.1：“An ablation varying tuned last layers (1,…,n) and epochs (1–5)”",
+    "Table 2：Qwen MGSM mono Random Selective SFT 65.87／0.13 vs Selective SFT 99.20／86.80"
+   ],
+   "uncertain": [
+    "R1",
+    "R1b",
+    "exclude",
+    "localize_only"
+   ],
+   "notes": "讀數的角色接近「論證方法形式的分析」：k 由 grid search 決定，讀數只界定 output space 為候選範圍。我判定讀數以其數值（起始層）提供寫入位置的範圍，仍收錄；若裁判認為讀數只是論證方法形式、唯一決定設定的是掃描，則應為 exclude = criterion-1。"
+  },
+  {
+   "id": "x2601.20499",
+   "codebook_version": "v6.0-draft5",
+   "U1": "inference",
+   "M1": [
+    "attention"
+   ],
+   "M2": [
+    "KV cache"
+   ],
+   "M3": "generation state",
+   "R1": "read.10",
+   "R1b": "none",
+   "R2": "single instance",
+   "R3_form": [
+    "none"
+   ],
+   "R3_producer": "none",
+   "R5": "decision signal",
+   "pi1": "conditional routing",
+   "pi2": "fixed rule",
+   "pi3": "L2",
+   "period": "chunk",
+   "U2": "KV select / evict",
+   "U3": "N/A",
+   "U4": "attention sublayer",
+   "U5": "all",
+   "U6_override": "",
+   "site": "n/a",
+   "G1": "efficiency",
+   "modality": "image / video generation",
+   "behavior": [
+    "none"
+   ],
+   "V1": "causal validation",
+   "V2": "independent metric",
+   "V3": "yes",
+   "O1": "N/A",
+   "F1": "method",
+   "N": "single",
+   "N_parent": "",
+   "realization": "run-time operator",
+   "static_equivalent": "no",
+   "edit_read": "n/a",
+   "gen_operator": "n/a",
+   "remove_target": "no",
+   "localize_only": "no",
+   "exclude": "none",
+   "boundary": "B06：G1 = efficiency、R1 = read.10、V1 = causal validation",
+   "detail": {
+    "M2": "KV cache：依 head 類型只保留特定 frame 的 KV（dummy：當前幀＋前一幀 packing frame；sink：sink frame＋當前幀；neighbor：最近 L−1 幀＋當前幀、不含 sink），其餘 frame 的 KV 不存，影響之後各 AR step 的讀取 → mech.08。",
+    "R1": "每個 head 的 frame attention score（Eq.3：當前幀 query 對 sink／neighbor／current 三組 key 的注意力加總後平均；抽 25% query 近似）→ 注意力分數 → read.10。DHP 以貪婪法：ℓ_h = max(F_h0, F_h1) 最小的 N 個 head 記 dummy，其餘依 F_h0 ≥ F_h1 分 sink／neighbor。",
+    "U2": "讀數直接決定各 head 保留哪一組 frame 的 KV（sink、neighbor 或只有當前幀），同時決定各 head 的 cache 長度；兩者都由讀數決定 → KV select / evict。",
+    "pi3": "讀數每部影片只在第 3 個 AR step、最後一個去噪步算一次，之後固定；但依 4.3 static KV policy 列，生成中每個 AR step 都套用依 head 的 KV 驅逐，屬 STEP 1 算讀取的狀態相依算子，前面幀的寫入影響之後幀的讀取 → L2。另有 denoising step 與 layer 路徑，依 4.4 順序取 chunk。",
+    "period": "chunk：每個 AR step 產生一幀（或一個 frame chunk）。",
+    "pi1": "執行時依當下影片的讀數把每個 head 分到三種預先定義的 cache 策略之一 → conditional routing（dummy 的 top-N 挑選屬 selection / ranking，依全序取前者）。",
+    "U4": "每個 head 依類型改 KV，全部 head、全部層都被改（neighbor head 也拿掉 sink frame）→ attention sublayer，U5 all。",
+    "static_equivalent": "head 類型依每部影片的讀數而定 → no。",
+    "V1": "Table 1：同為移除 25% head 的全部 KV，讀數選出的 dummy head VBench Total 83.78 vs 隨機 head 79.30，支持讀數 → causal validation；此對照用 Sec.3.2 單一條件、固定 I 的版本（N = 25%、無 packing），不是主設定（N = 50%、DHP＋PAF）。",
+    "V3": "VBench quality／semantic 與 baseline 比較（Tables 2–5）。",
+    "G1": "主旨是自迴歸影片擴散的推論加速 → efficiency。"
+   },
+   "read_fulltext": true,
+   "evidence": [
+    "§3.3 DHP：“we first use Eq. 3 to compute each head’s frame attention score”",
+    "App.：“we select the third AR step and the last denoising timestep across all attention heads to classify head types”",
+    "App.：“we then keep this head classification result fixed during subsequent AR steps and denoising time steps”",
+    "§3.3 HMA：“For sink heads, we remove redundant L−1 recent frames”",
+    "Table 1：Random 79.30 vs Dummy Head 83.78（VBench Total）",
+    "§4.1：“we set the dummy head number to 50% of total heads as the default”"
+   ],
+   "uncertain": [
+    "pi1",
+    "U2",
+    "V1"
+   ],
+   "notes": "主結果 Table 2 預設 N = 50% 並含 PAF；head 分類每部影片線上算一次（Conclusion：online head classification）。"
+  },
+  {
+   "id": "x2602.00621-2",
+   "codebook_version": "v6.0-draft5",
+   "U1": "inference",
+   "M1": [
+    "residual stream"
+   ],
+   "M2": [
+    "forward activation"
+   ],
+   "M3": "forward activations",
+   "R1": "read.07",
+   "R1b": "none",
+   "R2": "dataset-level",
+   "R3_form": [
+    "none"
+   ],
+   "R3_producer": "none",
+   "R5": "decision signal",
+   "pi1": "selection / ranking",
+   "pi2": "fixed rule",
+   "pi3": "L0",
+   "period": "n/a",
+   "U2": "scale / mask / reweight",
+   "U3": "suppress",
+   "U4": "individual weight / feature",
+   "U5": "N/A",
+   "U6_override": "",
+   "site": "dictionary latent",
+   "G1": "factual knowledge",
+   "modality": "vision-language",
+   "behavior": [
+    "hallucination"
+   ],
+   "V1": "correlational / qualitative",
+   "V2": "independent metric",
+   "V3": "yes",
+   "O1": "N/A",
+   "F1": "method",
+   "N": "outer",
+   "N_parent": "x2602.00621",
+   "realization": "n/a",
+   "static_equivalent": "n/a",
+   "edit_read": "n/a",
+   "gen_operator": "n/a",
+   "remove_target": "no",
+   "localize_only": "no",
+   "exclude": "none",
+   "boundary": "巢狀 loop（4.2）：外層讀數只在設計時選出不套用內層 CNS 更新的 latent、所有影像共用 → L0",
+   "detail": {
+    "M2": "forward activation：CNS 在視覺編碼器特徵的 SAE latent code 上加 λΔz，再 decode 回視覺特徵送進 LVLM；ANS 把 always-on latent 的 Δz 設 0，改的是前向計算中的 latent → mech.05。",
+    "R1": "always-on 集合 A 依 SAE latent 在所有影像都落在 Top-20 的頻率統計選出（Sec.4.1，65k 中 10 個），統計落在 SAE 特徵上 → read.07；只決定哪些 latent 不被 steer。",
+    "U2": "對內層 CNS 的 contrastive update 逐 latent 乘 0／1 遮罩（i ∈ A 時 Δz_i = 0）→ scale / mask / reweight。",
+    "pi3": "依 4.2 巢狀 loop：內層 CNS（x2602.00621，clean − noisy latent 差）已單獨成列，ANS 的寫入是選擇內層算子不作用的 latent，算子對狀態的讀取歸內層；ANS 讀數在設計時一次選出、所有影像共用 → L0，π2 fixed rule。若改視為 parallel、依 STEP 1 看寫入量（−λΔz_A 隨當下影像而變）則為 L1（once per input）。",
+    "N": "outer：ANS 決定內層 CNS 更新套用在哪些 latent，N_parent 記原 id；原 id 列依 1 節應為 inner、N_parent 互指 x2602.00621-2。",
+    "M3": "介入套用在影像 token 的視覺特徵（prefill），不在生成的位置 → forward activations。",
+    "U4": "寫入量依當下 latent 值（Δz 由 clean／noisy 影像算出）→ individual weight / feature、site dictionary latent、U5 N/A。",
+    "V1": "Table 1 以歸零 latent（與 ANS 的「不更新」算子不同）比較 always-on、image-specific 與隨機 latent，不符 V1 (a) 條件 (1)；Table 8 是有無 ANS 的設計消融；其餘為 Fig.4、16 的頻率統計與視覺化 → correlational / qualitative。",
+    "V3": "Table 6 對完整 CNS（含 ANS）量 VizWiz、MME、LLaVA-Wild、MM-Vet；ANS 本身只在 Table 8 量 CHAIR。",
+    "G1": "物件幻覺 → factual knowledge。"
+   },
+   "read_fulltext": true,
+   "evidence": [
+    "§5.2：“Concretely, we set the contrastive updates of always-on neurons to zero.”",
+    "§4.1：“Always-on neurons (10 out of 65k) consistently appear in the Top-20 across all images”",
+    "§5.2：“Let A denote the set of always-on neurons identified in Section 4.”",
+    "Table 8：LLaVA-1.5-7B CHAIRS 51.2（CNS）vs 52.4（w/o ANS）",
+    "Table 1：zeroing always-on 84.68、random 84.31、image-specific 63.08（POPE Acc）"
+   ],
+   "uncertain": [
+    "N",
+    "pi3",
+    "U2"
+   ],
+   "notes": "outer 與 parallel 的選擇會改變 π3（L0 vs L1）；依 4.2 巢狀 loop 取 L0。U2 屬狀態相依清單，程式依 4.5 規則 (1) 可能推出 L1 並報 warn。"
+  },
+  {
+   "id": "x2602.00707",
+   "codebook_version": "v6.0-draft5",
+   "U1": "inference",
+   "M1": [
+    "residual stream"
+   ],
+   "M2": [
+    "forward activation"
+   ],
+   "M3": "generation state",
+   "R1": "read.04",
+   "R1b": "none",
+   "R2": "dataset-level",
+   "R3_form": [
+    "contrastive samples"
+   ],
+   "R3_producer": "human",
+   "R5": "decision signal",
+   "pi1": "constant",
+   "pi2": "fixed rule",
+   "pi3": "L0",
+   "period": "n/a",
+   "U2": "add / subtract vector",
+   "U3": "suppress",
+   "U4": "residual stream",
+   "U5": "multiple locations",
+   "U6_override": "",
+   "site": "residual stream",
+   "G1": "safety",
+   "modality": "text",
+   "behavior": [
+    "harmful content / jailbreak"
+   ],
+   "V1": "cites prior work",
+   "V2": "independent metric",
+   "V3": "yes",
+   "O1": "N/A",
+   "F1": "method",
+   "N": "single",
+   "N_parent": "",
+   "realization": "n/a",
+   "static_equivalent": "n/a",
+   "edit_read": "n/a",
+   "gen_operator": "n/a",
+   "remove_target": "no",
+   "localize_only": "no",
+   "exclude": "none",
+   "boundary": "",
+   "detail": {
+    "M2": "forward activation：推論時在選定層的 hidden state 加 λ·v_safety → mech.05；safety-oriented prompt 是固定樣板、不由讀數決定，不記寫入面。",
+    "R1": "v_safety 是 1000 個 STAR-1 有害指令在加與不加 safety prompt 兩種輸入條件下、最後 token hidden state 的平均差（Eq.5–6）→ read.04；層與強度以另 200 筆驗證集掃描選出（Table 5），屬掃描、不記讀數。",
+    "R3": "對比的兩組由人寫的 safety prompt 樣板界定，有害指令取自 STAR-1 → contrastive samples、human。",
+    "U2": "加常數向量 → add / subtract vector。",
+    "pi3": "加常數向量依 STEP 1 不算讀取；讀數在校準資料上一次算好、各層向量都在未 steer 的原模型上算，沒有建構階段的重讀 → L0。",
+    "pi1": "寫入量是常數 λ·v → constant；層由驗證集掃描選出，不據以記 selection / ranking。",
+    "M3": "評測讓模型生成（thinking mode）；原文沒寫 steering 套用的位置，依一般 steering 推定含生成位置；π3 不受影響。",
+    "U4": "主表第一個模型 Qwen3-4B 用第 30–32 層 → residual stream、multiple locations。",
+    "V1": "Self-Reminder 對照只是有無向量（λ = 0）的比較，Alpha-steer 的算子不同，都不符 V1 (a)；RQ2 量的是介入後的結果。§2.1 引 Xie et al. 2023、Zheng et al. 2024a 說明 safety prompt 使 hidden state 移向較安全方向 → cites prior work；未讀被引論文，列 uncertain。",
+    "V3": "Table 3 量 HumanEval、AIME 2024、MATH 500、GPQA Diamond、MMLU-Pro；XS-Test 量 over-refusal。",
+    "behavior": "主目標是有害請求與 jailbreak；over-refusal 是精確度檢查（副作用），不記；sycophancy 是作者的框架。",
+    "G1": "有害內容與 jailbreak 防禦 → safety。"
+   },
+   "read_fulltext": true,
+   "evidence": [
+    "§2.2：“compute the mean shift in hidden states induced by the safety-oriented prompts”",
+    "§2.2：“The layer-wise steering vector is then obtained as the difference between these mean activations”",
+    "§2.2：“we select the optimal intervention layers and steering strengths based on validation performance”",
+    "Table 5：Qwen3-4B layers 30 31 32, strength 0.3",
+    "§2.1：“implicitly guides model’s hidden state … towards safer activation directions Xie et al. (2023); Zheng et al. (2024a)”"
+   ],
+   "uncertain": [
+    "V1",
+    "M3"
+   ],
+   "notes": "Self-Guard 的 safety-oriented prompting 階段不依讀數，只是取得對比條件與推論時的輸入條件。"
+  }
+ ]
+}

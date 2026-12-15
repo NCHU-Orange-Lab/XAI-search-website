@@ -1,0 +1,139 @@
+{
+  "id": "2612.12258",
+  "status": "candidate",
+  "reason": "書目題名與正文首頁一致。首頁標示 arXiv:2612.12258v1，日期為 2026-12-08，符合年份門檻。§II-C、§II-D 把每個 gaze trial 的 heatmap 送入凍結的 Qwen2.5-VL-7B，取 layer −8 影像 token hidden states 的平均作為 embedding，再以 PCA 與 logistic regression 預測受試兒童的組別（TD、ASD-HI、ASD-LI）。分類對象是外部受試者標籤，凍結 encoder 只作特徵抽取器，沒有任何讀數被回饋去改變 encoder、其訓練、輸入或輸出，依 G07 的純外部世界預測任務分界不構成合格 probe 讀數迴路。§II-F 與 §III-H 的 token attribution 及 deletion test 只檢驗歸因是否忠實於分類器，依 G10 的忠實度評測排除屬 criterion-2。§III-A 的 layer 選擇是在 validation fold 上比較各層的分類表現，屬全掃描後挑任務指標，不是讀數驅動的決定。整篇無合格 loop，但線性分類器的精確 token 分解歸因、deletion test 與 shortcut-aware 評測流程可重用，列為候選。",
+  "component": "凍結 vision-language encoder 的中間層 embedding 加線性分類頭、對 360 個影像 token 的精確 logit 分解歸因、以隨機刪除為對照的 deletion test，以及含 site、age、data quality 基線的 shortcut-aware 評測流程。",
+  "gap": "歸因圖與 deletion test 只用於檢驗歸因忠實度及對照真實 dwell 分布，沒有 controller 依讀數決定任何介入，也沒有改變模型、訓練、輸入或交付預測的寫入與其成效量測。",
+  "roles": [
+    "R",
+    "M",
+    "E",
+    "V"
+  ],
+  "missing": [
+    "pi",
+    "U",
+    "E"
+  ],
+  "mapping": [
+    {
+      "target": "read.02",
+      "relation": "元件相符",
+      "reason": "§II-F 說明分類器在 mean pooling 之後為線性，各類別 logit 可精確拆分到 360 個影像 token，得到 24×15 的 token attribution map。此歸因未驅動任何介入。"
+    },
+    {
+      "target": "read.05",
+      "relation": "形式相近、對象不符",
+      "reason": "§II-D 以標籤訓練線性分類器判讀凍結 encoder 的中間層表徵，形式同 linear probe。標籤是受試兒童的臨床組別，屬外部世界預測任務，依 G07 不算合格 probe 讀數。"
+    },
+    {
+      "target": "criterion-2",
+      "relation": "排除依據",
+      "reason": "deletion test 移除歸因最高的 gaze cells 後重新 embedding，只比較真實類別機率的下降幅度以檢驗歸因忠實度，依 G10 屬忠實度評測，讀數未被用來改變模型或交付輸出。"
+    }
+  ],
+  "research_purpose": "檢驗凍結的語言對齊影像 encoder 能否在控制 site、age、data quality 等 shortcut 的評測下，從渲染成影像的 eye-tracking gaze 區分 TD 兒童與依 FSIQ 分組的兩個自閉症次群，並說明分類訊號的來源。",
+  "evidence": [
+    {
+      "line_start": 3,
+      "line_end": 3,
+      "quote": "Gaze as Images: Evaluating Frozen"
+    },
+    {
+      "line_start": 93,
+      "line_end": 93,
+      "quote": "[cs.CV]  8 Dec 2026"
+    },
+    {
+      "line_start": 184,
+      "line_end": 184,
+      "quote": "The embedding for each trial is the mean"
+    },
+    {
+      "line_start": 198,
+      "line_end": 198,
+      "quote": "classifiers run on cached embeddings."
+    },
+    {
+      "line_start": 208,
+      "line_end": 208,
+      "quote": "age and valid-sample fraction and trained a logistic regression"
+    },
+    {
+      "line_start": 251,
+      "line_end": 251,
+      "quote": "class logit splits exactly over the 360 image tokens, giving"
+    },
+    {
+      "line_start": 255,
+      "line_end": 255,
+      "quote": "test removed the top-attributed versus randomly chosen gaze-"
+    },
+    {
+      "line_start": 295,
+      "line_end": 295,
+      "quote": "VLM heatmap 0.599 ± 0.092 [0.503, 0.697] 0.625 [0.541, 0.707] 0.593/0.487 0.760"
+    },
+    {
+      "line_start": 313,
+      "line_end": 313,
+      "quote": "using the validation fold: this gave 0.582 (AUROC 0.760),"
+    },
+    {
+      "line_start": 404,
+      "line_end": 404,
+      "quote": "0.623 ± 0.095 0.799 0.630"
+    },
+    {
+      "line_start": 565,
+      "line_end": 565,
+      "quote": "0.081, about twice the drop for removing the same number of"
+    },
+    {
+      "line_start": 566,
+      "line_end": 566,
+      "quote": "random gaze cells (0.039; Wilcoxon test on per-child means,"
+    }
+  ],
+  "issues": [],
+  "proposals": [],
+  "rows": [],
+  "components": [
+    {
+      "input": "每個 gaze trial 渲染成的 672×420 heatmap，經凍結 Qwen2.5-VL-7B 取 layer −8 的 360 個影像 token hidden states 平均（3584 維），標準化後以 PCA 降到 64 維，並附加標準化的 age 與 valid-sample fraction。標籤為兒童的組別。",
+      "output": "每個 trial 的三類機率，對同一兒童的 trials 取平均後以最高者為該兒童的預測。",
+      "model": "影像模態。凍結的 Qwen2.5-VL-7B-Instruct（fp16），另比較凍結的 CLIP ViT-L/14、DINOv2 ViT-B/14、ResNet-50 與 Qwen2.5-VL 的 layer 0。分類頭為 class-balanced、L2 正則（C = 1）的 logistic regression。",
+      "timing": "embedding 一次算完並快取，分類頭只在各 fold 的訓練兒童上擬合，於保留兒童上評估。",
+      "verified": "arXiv v1 §II-C、§II-D、§III-A、§III-B、表 II、表 III、表 VI（L177–216、L266–330、L332–380、L401–406）。child-level 5-fold ×10 的三類 balanced accuracy 為 0.599 ± 0.092（chance 0.33），age 加 valid-sample fraction 基線為 0.494 ± 0.087，含 site 的 shortcut 基線為 0.548 ± 0.093，數值越高越好。H1 的 Holm 校正後 p = 0.068，H2 的 p = 0.35，作者稱校正後未達顯著。CLIP ViT-L 為 0.623 ± 0.095，屬探索性比較。",
+      "missing": "分類頭預測的是外部受試者標籤，凍結 encoder 的狀態與輸出未被任何讀數改變，缺 controller 與介入。"
+    },
+    {
+      "input": "保留 fold 上的線性分類頭權重與 360 個影像 token 的 hidden states。",
+      "output": "24×15 網格上的 token attribution map，取各類別貢獻減去跨類別平均。",
+      "model": "凍結 Qwen2.5-VL-7B 的 layer −8 影像 token 表徵與其上的線性分類頭。",
+      "timing": "分類頭擬合後，於保留 fold 事後計算。",
+      "verified": "arXiv v1 §II-F、圖 1（L204–206、L249–254）。原文說明 mean pooling 後分類器為線性，類別 logit 可精確拆分到各影像 token。",
+      "missing": "歸因圖未被用來決定任何對模型、輸入或輸出的介入。原文未報歸因圖本身的資料集層級分布數字，只報其 deletion test 結果。"
+    },
+    {
+      "input": "每張 heatmap 中歸因最高的 30% gaze cells，以及數量相同的隨機 gaze cells。",
+      "output": "移除指定 cells 並重新 embedding 後，真實類別預測機率的下降幅度。",
+      "model": "同上的凍結 encoder 與線性分類頭。",
+      "timing": "事後評測。",
+      "verified": "arXiv v1 §II-F、§III-H（L254–257、L562–568）。移除歸因最高的 30% gaze cells 使真實類別機率下降 0.081，移除同數量隨機 gaze cells 下降 0.039，以每位兒童平均值做 Wilcoxon test，n = 131，p < 10^−13。下降越大表示被移除的 cells 對分類器預測越重要。",
+      "missing": "deletion 只作忠實度檢驗，屬單向破壞後觀察機率下降，未作為改善任務指標的介入，也未報離散預測翻轉率。"
+    },
+    {
+      "input": "131 名兒童、13 部各 site 共用影片的 1,711 個 trials，以及 site、age、valid-sample fraction、mean gaze location 與 46 項 classical gaze statistics。",
+      "output": "child-level repeated cross-validation、leave-one-subject-out、leave-one-site-out 下的 balanced accuracy 與 macro one-vs-rest AUROC，以及 density-controlled scanpath 對照。",
+      "model": "上述各凍結 encoder 加線性分類頭，以及只用共變項或 gaze statistics 的基線模型。",
+      "timing": "評測階段，fold 指派在任何模型執行前產生。",
+      "verified": "arXiv v1 §II-E、§III-C、§III-D、§III-F、表 II、表 V（L217–248、L290–295、L381–432、L496–513）。三類模型在保留 site A、site B 時的 balanced accuracy 為 0.593 與 0.487，age 加 valid-sample fraction 基線為 0.567 與 0.465。density-controlled scanpath embedding 為 0.545，同批 trials 的 age 加 valid-sample fraction 為 0.484（H3，p = 0.20）。加入 embedding 使含 site、age、valid fraction、sex 的模型 AUROC 由 0.758 升至 0.806（p = 0.013，未校正）。",
+      "missing": "評測對象是外部標籤的分類表現，不含讀數驅動介入的任務指標比較。資料集未見公開取得方式的說明。"
+    }
+  ],
+  "source_url": "https://arxiv.org/abs/2612.12258",
+  "source_path": "handoff/fulltext_cache/papers/2612.12258.backfill-body-b20f64129ecd901dd8ac2e27eb51be243ee7e6757cd54b0635bff4d11c73463d.txt",
+  "source_sha256": "b20f64129ecd901dd8ac2e27eb51be243ee7e6757cd54b0635bff4d11c73463d",
+  "source_version": "sha256:b20f64129ecd901dd8ac2e27eb51be243ee7e6757cd54b0635bff4d11c73463d"
+}

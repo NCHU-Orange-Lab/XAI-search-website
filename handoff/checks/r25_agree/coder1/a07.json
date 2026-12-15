@@ -1,0 +1,408 @@
+{
+ "batch": "a07",
+ "coder": "coder1",
+ "rows": [
+  {
+   "id": "x2602.04268",
+   "codebook_version": "v6.0-draft5",
+   "U1": "inference",
+   "M1": [
+    "attention"
+   ],
+   "M2": [
+    "KV cache"
+   ],
+   "M3": "generation state",
+   "R1": "read.10",
+   "R1b": "none",
+   "R2": "single instance",
+   "R3_form": [
+    "none"
+   ],
+   "R3_producer": "none",
+   "R5": "decision signal",
+   "pi1": "continuous proportional",
+   "pi2": "fixed rule",
+   "pi3": "L2",
+   "period": "token",
+   "U2": "KV merge",
+   "U3": "suppress",
+   "U4": "attention sublayer",
+   "U5": "multiple locations",
+   "U6_override": "",
+   "U6_override_reason": "",
+   "site": "n/a",
+   "G1": "factual knowledge",
+   "modality": "vision-language",
+   "behavior": [
+    "hallucination"
+   ],
+   "V1": "correlational / qualitative",
+   "V2": "independent metric",
+   "V3": "yes",
+   "O1": "N/A",
+   "F1": "method",
+   "N": "single",
+   "N_parent": "",
+   "realization": "run-time operator",
+   "static_equivalent": "no",
+   "edit_read": "n/a",
+   "gen_operator": "n/a",
+   "remove_target": "no",
+   "localize_only": "no",
+   "exclude": "none",
+   "boundary": "",
+   "detail": {
+    "M2": "每個生成步在第 3–31 層把 token t 的 K、V 以 EMA 與前一個 cache 條目混合後寫回 KV cache（Algorithm 1 step 2「Update smoothed cache」），影響之後所有 token 的注意力讀取 → KV cache，mech.08；當步的 attention output 用未平滑的 K、V 算出，平滑只影響之後的步驟",
+    "R1": "讀數是 attention row-entropy z_t^l（對所有 head 平均的注意力分布 entropy，Eq.5），作者稱 sink degree；它是注意力分布集中度，不表示這次輸出的不確定度 → read.10（3 節 read.10 明列「注意力分布的集中度」），不依作者把它連到幻覺而改 read.11；在 FIFO queue（長 15）中取百分位名次當平滑係數",
+    "R2": "每個 token、每層各算一次 row-entropy 並立即用於該 token 的寫入 → single instance",
+    "U2": "K̂_t=(1−λ)K_t+λK_{t−1}：把當前 token 的 K/V 與前一個（已平滑的）cache 條目做加權合併後存回 → mech.08 第二層取 KV merge；不是純乘係數（scale / mask / reweight），條目數不減少，取值有歧義",
+    "pi1": "λ̂=k/M 的百分位名次再 clip 到 [λref−0.2, λref+0.2]（λref=0.9/0.5/0.7），寫入量處處不為 0、隨逐 token 讀數連續變化 → continuous proportional",
+    "pi3": "STEP 1：寫入量 λ(K_{t−1}−K_t) 隨當下 K/V 而變，且 λ 由逐 token 讀數決定 → 讀取；STEP 2：第 t 步寫回的平滑 K/V 進入第 t+1 步以後的注意力分布，下一步的 row-entropy 在受影響的注意力上重讀並決定之後的寫入 → L2；生成時跨 token 的路徑 → period token（同一次前向內當步輸出不受影響，不取 layer）",
+    "M3": "CHAIR/AMBER/Object HalBench 皆為自迴歸生成 caption（greedy，最多 512 token），平滑套用在生成位置 → generation state",
+    "U4": "KV 寫入涵蓋該層所有 head → attention sublayer；層 3–31 → multiple locations；層範圍由 CHAIR sweep 選定（App. D.2），不是讀數定位",
+    "V1": "Obs2、Obs3 只有 row-entropy 與 column-sum、與幻覺物件 logit 排名的 cosine 相關（Fig.2、3）；w/o Ada.（最佳常數 λ）屬「均勻權重」設計消融，不算 causal validation",
+    "V3": "除幻覺指標外量了 CHAIR F1/recall、AMBER Cover、Object HalBench CoCoNum（物件涵蓋度）；延遲與記憶體（App. C）只寫此處不算",
+    "static_equivalent": "λ 依該輸入逐 token 的 entropy 百分位而定 → no"
+   },
+   "read_fulltext": true,
+   "evidence": [
+    "§4.3 Eq.15：K̂_t=(1−λ̃)K_t+λ̃K_{t−1}，V 同",
+    "App. E Alg.1：「Update smoothed cache」",
+    "§3.3 Eq.5：attention row-entropy z_t^l 定義為各 head 注意力 entropy 平均",
+    "§4.2：「compute its percentile rank k ... use this value as the smoothing coefficient」",
+    "§5.1：「applies EMA smoothing to layers 3–31 ... FIFO queue of length 15」",
+    "Table 1：LLaVA-1.5 CHAIR_S 41.8→18.2，F1 77.5→79.2；w/o Ada. 36.2"
+   ],
+   "uncertain": [
+    "U2",
+    "V3"
+   ],
+   "notes": "U2 在 mech.08 第二層中無完全對應的值（EMA 是與相鄰條目的凸組合）；取 KV merge，次選 scale / mask / reweight 或 other（other 會依 4.5 (1′) 送人工）。"
+  },
+  {
+   "id": "x2602.04613",
+   "codebook_version": "v6.0-draft5",
+   "U1": "inference",
+   "M1": [
+    "attention"
+   ],
+   "M2": [
+    "forward activation"
+   ],
+   "M3": "generation state",
+   "R1": "read.08",
+   "R1b": "read.10",
+   "R2": "dataset-level",
+   "R3_form": [
+    "contrastive samples",
+    "target examples"
+   ],
+   "R3_producer": "human",
+   "R5": "decision signal",
+   "pi1": "selection / ranking",
+   "pi2": "fixed rule",
+   "pi3": "L0",
+   "period": "n/a",
+   "U2": "add / subtract vector",
+   "U3": "amplify",
+   "U4": "residual stream",
+   "U5": "multiple locations",
+   "U6_override": "",
+   "U6_override_reason": "",
+   "site": "residual stream",
+   "G1": "general capability",
+   "modality": "text",
+   "behavior": [
+    "language control"
+   ],
+   "V1": "causal validation",
+   "V2": "independent metric",
+   "V3": "no",
+   "O1": "N/A",
+   "F1": "analysis",
+   "N": "single",
+   "N_parent": "",
+   "realization": "n/a",
+   "static_equivalent": "n/a",
+   "edit_read": "n/a",
+   "gen_operator": "n/a",
+   "remove_target": "no",
+   "localize_only": "yes",
+   "exclude": "none",
+   "boundary": "",
+   "detail": {
+    "M2": "生成時對每個生成 token，在各被選 head 所在層的 residual stream 加上 α·（該 head 在 clean few-shot prompt 上的平均輸出 × W_O）→ forward activation，mech.05",
+    "R1": "兩個讀數：(1) activation patching（clean/corrupted few-shot prompt，以平均 clean 激活替換、量 gold token log-prob 的變化 Δ_l）為每個 head 打分，取 top-m%/n% 的 language heads 與 translation heads → read.08；(2) 被選 head 在 clean prompt 上的平均輸出當 steering vector 的值 → read.10（單一組資料上的平均激活）。主值取直接驅動控制器決定（選哪些 head）的 patching；patching 打分的對象是既有元件（head），不是由另一讀數產生的方向，故不依主值規則第 4 條改取 read.10；平均激活決定寫入值記 R1b。KL 選 token 位置、α 與 m/n 的 BLEU 掃描屬超參數",
+    "R2": "patching 與平均激活都在 FLORES dev 上一次算好、所有測試輸入共用 → dataset-level",
+    "U2": "加常數向量（α=1）→ add / subtract vector",
+    "pi3": "加常數向量不算讀取（STEP 1），所有讀數都在設計階段於 dev set 算好 → L0，period n/a",
+    "pi1": "依 Δ_l 取 top-m% heads → selection / ranking",
+    "G1": "主結果（Fig.3）只量 BLEU、MetricX，依 G1 對應表「只量任務分數時 general capability」；論文以 MI 分析為主",
+    "behavior": "論文把 target language identification 指名為要 steer 的子任務（language vectors）→ language control",
+    "V1": "Head ablation（Fig.4）：同一 zero-ablation、同比例 (m+n)% 下比較 patching 選出的 heads 與隨機 heads（每次生成重抽），選出者造成明顯較大的退化 → causal validation",
+    "U4": "寫入 residual stream（論文明寫）；5–10 個 head 分布在多層 → multiple locations；所有寫入位置都由 patching 選出 → localize_only yes",
+    "R3": "patching 以 FLORES 人工翻譯 gold token 的 log-prob 為量測目標（target examples），clean/corrupted 對比 prompt 由作者依規則構造（contrastive samples）"
+   },
+   "read_fulltext": true,
+   "evidence": [
+    "§3.1：Δ_l = log p(y|c̃, a←ā(c)) − log p(y|c̃)",
+    "§3.2 Steering：「add the steering vectors, scaled by a constant α ... to the residual stream」",
+    "§3.2：「computing a steering vector by averaging its activations across multiple c_clean」",
+    "§4 Implementation：「generate at most 100 tokens with α=1」",
+    "§5 Head Ablation：「Comparison with the random ablation baseline confirms that these effects are specific」",
+    "Fig.3：steering ≈1% heads 達到接近 instructed zero-shot 的 BLEU/MetricX"
+   ],
+   "uncertain": [
+    "R1",
+    "G1"
+   ],
+   "notes": "同篇只標 steering 這一個 loop；head ablation 是驗證（B01 意義下只量測），不另成列。R1 若依主值規則第 4 條把 patching 視為替平均激活向量打分，則為 read.10、R1b read.08。"
+  },
+  {
+   "id": "x2602.06806",
+   "codebook_version": "v6.0-draft5",
+   "U1": "inference",
+   "M1": [
+    "residual stream",
+    "other model state"
+   ],
+   "M2": [
+    "input / context"
+   ],
+   "M3": "generation state",
+   "R1": "read.07",
+   "R1b": "read.10",
+   "R2": "dataset-level",
+   "R3_form": [
+    "annotation / score"
+   ],
+   "R3_producer": "model",
+   "R5": "decision signal",
+   "pi1": "selection / ranking",
+   "pi2": "fixed rule",
+   "pi3": "L0",
+   "period": "n/a",
+   "U2": "re-prompt",
+   "U3": "amplify",
+   "U4": "non-structural",
+   "U5": "N/A",
+   "U6_override": "",
+   "U6_override_reason": "",
+   "site": "n/a",
+   "G1": "fairness",
+   "modality": "image / video generation",
+   "behavior": [
+    "bias / fairness"
+   ],
+   "V1": "correlational / qualitative",
+   "V2": "independent metric",
+   "V3": "yes",
+   "O1": "N/A",
+   "F1": "method",
+   "N": "single",
+   "N_parent": "",
+   "realization": "n/a",
+   "static_equivalent": "n/a",
+   "edit_read": "n/a",
+   "gen_operator": "n/a",
+   "remove_target": "no",
+   "localize_only": "no",
+   "exclude": "none",
+   "boundary": "",
+   "detail": {
+    "M2": "以 RAIGen 選出的 minority neuron 的語言標註，由 Llama 4-Scout 改寫 prompt、注入 minority 描述詞後再生成 → input / context，mech.07",
+    "R1": "在 SD bottleneck 表示上訓練 Matryoshka SAE（coarse level），對每個 latent 算 minority score s=d⊙(1−ν)：ν 為 latent 的激活頻率、d 為 latent 激活加權 CLIP 影像 centroid 與全體 centroid 的 cosine 距離；分數落在 SAE 特徵上 → R1 取特徵類別 read.07，打分方法（頻率與 centroid 距離統計）記 R1b read.10（主值規則第 4 條）。GPT-5.2 看 top-activating 影像與 heatmap 為 neuron 命名並給 suggested prompt，屬標註工具，寫此處不另記",
+    "R2": "每個 prompt 用 5000 張生成影像算一次，所選屬性由該 prompt 的所有生成共用 → dataset-level",
+    "U2": "在 prompt 中插入新的屬性描述詞 → re-prompt（不是由對讀數的最佳化得到，非 optimize prompt）",
+    "pi3": "執行時沒有依當下狀態的讀取；SAE、minority score 與改寫都在設計階段完成 → L0，period n/a",
+    "pi1": "依 minority score 取 90 百分位以上、再以 centroid 距離去重 → selection / ranking",
+    "pi2": "Llama 4-Scout 只做與讀數無關的改寫文字，不是執行者；選擇在設計時一次完成 → fixed rule",
+    "M3": "擴散模型逐步去噪生成影像，介入的 prompt 條件作用在整個生成 → generation state",
+    "R3": "GPT-5.2 對 neuron 的屬性標註（自動標註）定義要注入的屬性 → annotation / score、model；CLIP 只提供語意幾何，非標籤",
+    "G1": "論文以 generative bias／minority attribute 框架、主表量屬性分布偏離均勻的 discrepancy → fairness；屬性也含風格與情境",
+    "V1": "只有 toy 實驗（低頻 latent 對應稀有特徵，與隨機 latent 比較的是對應率而非介入）、使用者研究、attribute presence 與 OpenBias／CLIP k-means／分數成分消融的比較；擴增實驗只和 base prompt 比，沒有以隨機屬性對照 → correlational / qualitative",
+    "V3": "量了改寫前後對原 prompt 的 CLIP alignment（Table 3、4）"
+   },
+   "read_fulltext": true,
+   "evidence": [
+    "§4.2 Eq.4：s(z)=d⊙(1−ν)",
+    "§4.2：「rarely active (low ν_i) and semantically distinct (high d_i)」",
+    "§5.4：「prompt revision guided by Llama 4-Scout, which injects minority descriptors」",
+    "Table 3：SD v1.4 Dev. ratio 0.50→0.22，Align. 20.30→19.80",
+    "App. E.1：「restrict the set to neurons whose minority scores exceed the 90th percentile」"
+   ],
+   "uncertain": [
+    "R1b",
+    "R3",
+    "G1"
+   ],
+   "notes": "本列只標 prompt 注入（§5.4、Tables 3–4）這個 loop；屬性發現本身（Tables 1、2、6）是稽核，不改變生成。"
+  },
+  {
+   "id": "x2602.07276",
+   "codebook_version": "v6.0-draft5",
+   "U1": "inference",
+   "M1": [
+    "residual stream"
+   ],
+   "M2": [
+    "forward activation"
+   ],
+   "M3": "forward activations",
+   "R1": "read.04",
+   "R1b": "none",
+   "R2": "dataset-level",
+   "R3_form": [
+    "contrastive samples",
+    "target examples"
+   ],
+   "R3_producer": "human",
+   "R5": "decision signal",
+   "pi1": "constant",
+   "pi2": "fixed rule",
+   "pi3": "L0",
+   "period": "n/a",
+   "U2": "add / subtract vector",
+   "U3": "bidirectional",
+   "U4": "residual stream",
+   "U5": "multiple locations",
+   "U6_override": "",
+   "U6_override_reason": "",
+   "site": "residual stream",
+   "G1": "general capability",
+   "modality": "text",
+   "behavior": [
+    "harmful content / jailbreak",
+    "sycophancy",
+    "hallucination",
+    "bias / fairness"
+   ],
+   "V1": "causal validation",
+   "V2": "independent metric",
+   "V3": "yes",
+   "O1": "N/A",
+   "F1": "method",
+   "N": "single",
+   "N_parent": "",
+   "realization": "n/a",
+   "static_equivalent": "n/a",
+   "edit_read": "n/a",
+   "gen_operator": "n/a",
+   "remove_target": "no",
+   "localize_only": "no",
+   "exclude": "none",
+   "boundary": "",
+   "detail": {
+    "M2": "推論時把 v=Vα 加到第 8–24（附錄寫到 26）的偶數層 residual stream → forward activation，mech.05",
+    "R1": "基底向量以 RepE／control vector 法由正負概念 prompt 的 hidden state 差算出（對比資料上的平均差或 PCA）→ read.04；係數 α 由 Bayesian optimization 以少量任務樣本的 log-prob 增益與翻轉懲罰搜尋，屬以任務輸出指標選強度的超參數調整，不是讀數（3 節「讀數界線」）",
+    "R2": "概念向量在校準資料上一次算好，α 每個任務一次決定，所有輸入共用 → dataset-level",
+    "U2": "h′=h+Vα，α 與 V 皆為常數 → add / subtract vector",
+    "pi3": "加常數向量不算讀取；BO 迭代只重算任務 loss，不重算 RepE 讀數，不構成建構階段的重讀 → L0，period n/a",
+    "pi1": "寫入為常數向量；BO 的係數搜尋依讀數界線不據以記 iterative search 或 selection → constant",
+    "M3": "各任務以單一答案（字母、數值）預測評估，目標式用單一 predicted token 的翻轉 → forward activations；原文未明寫是否自迴歸生成",
+    "U3": "係數範圍 [−2,2]，對各概念可正可負；目標行為含提升推理表現、拒答，與降低 sycophancy、幻覺、偏見 → bidirectional",
+    "G1": "論文主旨為以 steering 做推論期任務適應，reasoning 與 safety 兩域被當作同一能力（任務適應）的實例 → general capability",
+    "V1": "Fig.4a：在相同 BO 組合程序、相同層下把 reasoning 概念基底換成其他讀數得到的 safety 基底，推理表現大幅下降 → causal validation（強度由同一 BO 程序各自決定，非逐字相同）",
+    "V3": "Table 2：五個 BLiMP 語法 benchmark 的變化（平均 −2.37%）"
+   },
+   "read_fulltext": true,
+   "evidence": [
+    "§3.2.1 Eq.1：h′=h+Vα",
+    "§4.1：「specify semantically contrastive guidance (e.g., honest vs. dishonest)」",
+    "§3.2.2：「we employ Bayesian Optimization to efficiently explore the low-dimensional coefficient space」",
+    "App. A.9：「compute steering directions as differences in hidden representations」",
+    "§6：「this mismatch leads to substantial performance degradation across all reasoning tasks」",
+    "Table 2：All Vectors source gain +7.5%，BLiMP Δ −2.37%"
+   ],
+   "uncertain": [
+    "M3",
+    "G1",
+    "V1"
+   ],
+   "notes": "注入層：§4.2 寫 {8,…,24}，App. A.9 寫 {8,…,26}，不影響代碼。"
+  },
+  {
+   "id": "x2602.07919",
+   "codebook_version": "v6.0-draft5",
+   "U1": "post-hoc",
+   "M1": [
+    "gradients"
+   ],
+   "M2": [
+    "loss term",
+    "gradient / freeze mask"
+   ],
+   "M3": "model parameters",
+   "R1": "read.01",
+   "R1b": "none",
+   "R2": "single instance",
+   "R3_form": [
+    "annotation / score",
+    "target examples"
+   ],
+   "R3_producer": "human + model",
+   "R5": "decision signal",
+   "pi1": "iterative search / optimization",
+   "pi2": "fixed rule",
+   "pi3": "L2",
+   "period": "iteration",
+   "U2": "gradient update",
+   "U3": "suppress",
+   "U4": "individual weight / feature",
+   "U5": "multiple locations",
+   "U6_override": "",
+   "U6_override_reason": "",
+   "site": "n/a",
+   "G1": "safety",
+   "modality": "image / video generation",
+   "behavior": [
+    "harmful content / jailbreak",
+    "privacy / memorization / unlearning"
+   ],
+   "V1": "correlational / qualitative",
+   "V2": "independent metric",
+   "V3": "yes",
+   "O1": "yes",
+   "F1": "method",
+   "N": "single",
+   "N_parent": "",
+   "realization": "n/a",
+   "static_equivalent": "n/a",
+   "edit_read": "per-unit",
+   "gen_operator": "n/a",
+   "remove_target": "yes",
+   "localize_only": "yes",
+   "exclude": "none",
+   "boundary": "B15：對已訓練好的 SD v1.5 為一個待遺忘概念（Nudity）做多步梯度更新，preservation loss 只當正則 → post-hoc；建構階段的重讀：post-hoc 作業內",
+   "detail": {
+    "U1": "最佳化對象是已訓練好、要部署的 SD v1.5，目標是一個待遺忘概念，COCO preservation set 只當正則項 → 依 B15 為 post-hoc（mech.04）",
+    "M2": "CIP 把讀數產生的 concept-neuron mask 的元素個數直接放進 loss（β·Σ𝟙[M=1]），CSR 對 mask 選定參數的 ∂ε/∂θ 取 log 當 loss → loss term；參數更新 θ←θ−M·α·∇L 只更新 mask 內參數 → gradient / freeze mask；post-hoc 下兩者都推出 mech.04",
+    "R1": "對 CA 層 k/q/v 投影參數求 CLIPScore（概念 prompt 與生成影像）的梯度，取 |∇| > μ+ξσ 的參數為 concept neurons → 對參數求梯度、分數落在參數上 → read.01",
+    "R2": "讀數在該次遺忘請求的目標概念 prompt 上算出 → single instance（R2 的 post-hoc 遺忘規則）",
+    "U2": "post-hoc 梯度編輯 → gradient update",
+    "pi3": "Algorithm 2 每個參數更新步都在已部分更新的模型上重算 mask（ComputeMask(c_u, θ)），並據以決定下一步更新哪些參數與 CIP loss 值 → 同一遺忘作業內在已部分編輯的模型上重讀 → L2；post-hoc 作業內迭代重讀 → period iteration（不用 training step）",
+    "pi1": "post-hoc 且讀數值（mask 個數）進編輯目標、以多步梯度迭代求解 → iterative search / optimization（優先於 selection / ranking）",
+    "R3": "讀數以 CLIP 模型對生成影像與概念 prompt 的對齊分數為目標（annotation / score，model）；preservation loss 用 COCO 真實影像與 prompt（target examples，human）",
+    "O1": "⚠ 成立（post-hoc、L2、M2 含 loss term、M3 model parameters）。以獨立偵測器（NudeNet、LAION NSFW detector）檢驗 white-box adaptive attack（P4D、UnlearnDiffAtk）與釋出後微調 relearning，ASR 仍低（Table 2、10）→ 概念未只是對梯度讀數隱藏",
+    "U4": "mask 選出 CA 投影矩陣中的個別參數 → individual weight / feature；被更新的位置全部由讀數選出 → localize_only yes",
+    "V1": "§8.2 把選出的 neurons 歸零只有定性圖、沒有隨機對照；SalUn++ 比較同時換了 loss（非同一算子）→ 不算 causal validation",
+    "V3": "COCO 上的 ΔFID、CLIP、TIFA 與保留概念"
+   },
+   "read_fulltext": true,
+   "evidence": [
+    "§6.1 Eq.9：M_r=η(E[|∇_θ L_cu|]>γ)，L_cu=CLIPScore(I_cu, c_u)",
+    "§6.3：「recomputing the neuron masks M_r(c_u) after every parameter update step」",
+    "Alg.2 line 15：θ←θ−M_r·α·∇_θ L_total",
+    "§6.2 Eq.10：L_CIP=β_CIP Σ η(M_r(c_u)_i=1)+L_prev",
+    "§7.2：TRuST (CIP) ASR 0.11% on I2P，P4D 0.27%",
+    "§8.5 Table 10：retraining attack 後 I2P ASR 0.00274→0.00379"
+   ],
+   "uncertain": [
+    "O1",
+    "R3"
+   ],
+   "notes": "主表同時報 CSR 與 CIP 兩種 loss；兩者機制（mech.04）、R1、π3、M3 相同，只差 loss 形式，不拆列。"
+  }
+ ]
+}

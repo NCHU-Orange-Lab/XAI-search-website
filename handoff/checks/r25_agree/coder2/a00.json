@@ -1,0 +1,418 @@
+{
+ "batch": "a00",
+ "coder": "coder2",
+ "rows": [
+  {
+   "codebook_version": "v6.0-draft5",
+   "U6_override": "",
+   "U6_override_reason": "",
+   "O1": "N/A",
+   "gen_operator": "n/a",
+   "exclude": "none",
+   "exclude_detail": "",
+   "read_fulltext": true,
+   "id": "r3-rm",
+   "U1": "training",
+   "M1": [
+    "MLP / neuron activation"
+   ],
+   "M2": [
+    "loss term",
+    "gradient / freeze mask"
+   ],
+   "M3": "model parameters",
+   "R1": "read.13",
+   "R1b": "read.06",
+   "R2": "single instance",
+   "R3_form": [
+    "annotation / score"
+   ],
+   "R3_producer": "human",
+   "R5": "decision signal",
+   "pi1": "becomes objective",
+   "pi2": "fixed rule",
+   "pi3": "L1",
+   "period": "once per example",
+   "U2": "gradient update",
+   "U3": "suppress",
+   "U4": "subcomponent",
+   "U5": "multiple locations",
+   "site": "n/a",
+   "G1": "general capability",
+   "modality": "vision",
+   "behavior": [
+    "shortcut / spurious correlation"
+   ],
+   "V1": "correlational / qualitative",
+   "V2": "both",
+   "V3": "yes",
+   "F1": "method",
+   "N": "parallel",
+   "N_parent": "",
+   "realization": "n/a",
+   "static_equivalent": "n/a",
+   "edit_read": "n/a",
+   "remove_target": "no",
+   "localize_only": "yes",
+   "boundary": "assumed：原文未寫 Eq.1 最佳化中 r(x_i,p_j) 是否隨 p_j 更新而重算，依最低閉合度記 L1",
+   "detail": {
+    "U1": "R3 作用於已訓練的 ProtoPNet，但 reweighing 是在整個訓練集上以 reward 加權的微調（之後再以原 ProtoPNet loss retrain），目標不是單一編輯請求或壓縮作業；依 B15「在任務資料上訓練」記 training",
+    "M2": "Eq.1 中 reward r(x_i,p_j) 是固定訓練影像（影像-prototype 對）上的非 0／1 逐樣本權重，出現在被最大化的目標 → loss term（B19 固定資料上的逐樣本權重）；只更新平均 reward 低於 reweigh 門檻 γ 的 prototype → gradient / freeze mask；U6 推為 direct differentiable，依 B16 → mech.02",
+    "R1": "讀數 = 以人類評分訓練的 reward model 對 prototype 在每張影像上的 activation pattern 打分；依 §3「學出的打分元件」(3)「reward model 為原型打分」→ R1 取被打分對象 prototype 的類別 read.13，打分器（兩個 ResNet-50＋額外 conv＋linear/sigmoid，含學得隱藏層）記 R1b read.06；reward model 是人類對 activation pattern 判斷（read.12 類）的近似器，不另記",
+    "U2": "mech.02 依被寫入張量：prototype 參數經 Eq.1 的梯度更新 → gradient update；其後 retraining 以原 ProtoPNet loss 進行、不依讀數，屬恢復訓練",
+    "pi3": "M3 = model parameters；reward 權重是每筆樣本各自的讀數；原文說唯一的最大化方式是縮短與高 reward patch 的距離（把 r 當固定權重），未寫最佳化中 r 是否在當前 prototype 上重算 → 依 1 節最低閉合度取 4.3「事先算成固定數值」列的每筆樣本 → L1（once per example）；若每步在當前 prototype 上重算則為 L2（training step）並觸發 ⚠",
+    "R3": "人類（Amazon Mechanical Turk，每對 6 人平均）依 rubric 對 700 個 image-prototype activation pattern 評 1–5 分，500 個用來訓練 reward model（Bradley–Terry 成對 loss）→ annotation / score，producer human",
+    "pi2": "人類評分只在設計時一次收集，用來訓練 reward model；執行時不逐案例判斷 → fixed rule",
+    "G1": "主旨是讓 prototype 解釋符合人類偏好（可解釋性）並維持或提高準確率；依 G1 (4)「只為讓模型更易解釋 → general capability」；問題來源是 prototype 學到背景等 spurious 特徵（behavior 記 shortcut / spurious correlation），但主表未評 OOD 或 shortcut",
+    "U4": "讀數決定只更新哪些 prototype（平均 reward < γ）→ subcomponent（prototype 向量），multiple locations",
+    "V1": "reward model 對保留的人類偏好對排序準確率 90.09%（§4.1.2），屬相關性驗證；沒有以隨機或其他 prototype 選擇做相同運算的對照",
+    "V2": "Table 2 的 reward 與讀數同源；Table 1 準確率與 Table 3 activation precision 獨立 → both",
+    "V3": "Table 1：R2 更新後測試準確率大幅下降（例如 VGG-19(10) 77.58→50.41），retraining 後回到 79.60",
+    "localize_only": "只有被讀數（平均 reward < γ）選中的 prototype 被更新",
+    "N": "與 r3-sel（reward 門檻觸發的 prototype reselection）在同一 R3 流程中一起運作 → parallel；本列視為原 id，N_parent 留空"
+   },
+   "evidence": [
+    "§3.4.1 Eq.1：“a sum of the inverse distances weighted by the reward of the prototype on that image”",
+    "§3.4.1：“we only update those prototypes that have relatively low mean reward γ”",
+    "§4.1.2：“fed into a final linear layer with sigmoid activation to predict the Bradley-Terry ranking”",
+    "§4.1.1：“Using Amazon Mechanical Turk to recruit six workers per prototype-image pair”",
+    "Abstract：“performs three additional corrective updates to a pretrained ProtoPNet”",
+    "Table 1：VGG-19(10) ProtoPNet 77.58 → R2 50.41 → R3 79.60"
+   ],
+   "uncertain": [
+    "U1",
+    "R1",
+    "pi3",
+    "period",
+    "G1"
+   ],
+   "notes": "U1 在 post-hoc 與 training 之間有疑義：R3 作用於已訓練模型，但最佳化目標是整個訓練集上的 prototype 品質（不是單一編輯請求），且後接以原 loss 的 retraining，故依 B15 記 training（mech.02）；若判為 post-hoc 則為 mech.04、U2 gradient update、edit_read per-unit。π3 取決於 r(x_i,p_j) 是否隨 p_j 重算，原文未寫明，依預設取 L1。"
+  },
+  {
+   "codebook_version": "v6.0-draft5",
+   "U6_override": "",
+   "U6_override_reason": "",
+   "O1": "N/A",
+   "gen_operator": "n/a",
+   "exclude": "none",
+   "exclude_detail": "",
+   "read_fulltext": true,
+   "id": "stream",
+   "U1": "inference",
+   "M1": [
+    "attention"
+   ],
+   "M2": [
+    "KV cache"
+   ],
+   "M3": "forward activations",
+   "R1": "read.10",
+   "R1b": "none",
+   "R2": "dataset-level",
+   "R3_form": [
+    "none"
+   ],
+   "R3_producer": "none",
+   "R5": "decision signal",
+   "pi1": "selection / ranking",
+   "pi2": "fixed rule",
+   "pi3": "L2",
+   "period": "token",
+   "U2": "KV select / evict",
+   "U3": "N/A",
+   "U4": "attention sublayer",
+   "U5": "all",
+   "site": "n/a",
+   "G1": "efficiency",
+   "modality": "text",
+   "behavior": [
+    "none"
+   ],
+   "V1": "causal validation",
+   "V2": "independent metric",
+   "V3": "no",
+   "F1": "method",
+   "N": "single",
+   "N_parent": "",
+   "realization": "run-time operator",
+   "static_equivalent": "yes",
+   "edit_read": "n/a",
+   "remove_target": "no",
+   "localize_only": "no",
+   "boundary": "B06：G1 = efficiency、R1 = read.10、V1 = causal validation（依 B06 收錄）",
+   "detail": {
+    "M2": "讀數只決定 KV cache 保留哪些條目：前 4 個 attention sink token 的 KV 永不驅逐，其餘依 rolling window 驅逐 → KV cache，mech.08",
+    "R1": "Fig.2 在 256 句上平均的 attention logits 顯示第 2 層以後各層各 head 大量注意初始 token（attention sink）→ 注意力統計 read.10，決定保留的位置（初始 token）；sink token 數 4 由 Table 2 的 perplexity 掃描選出（讀數界線，不算讀數）；Table 1 以 \"\\n\" 取代初始 token 的實驗屬分析",
+    "U2": "讀數直接決定保留哪些條目（sink token）、預算固定 → KV select / evict；cache 內位置重新編號（RoPE 在 cache 內位置上套用、ALiBi 用連續偏置）是固定附加運算，不由讀數決定",
+    "pi3": "依 4.3 static KV policy 列：每個串流步都套用固定保留樣式，驅逐影響之後所有位置、所有層的注意力讀取 → L2（token）；可用固定 attention mask（sink＋sliding window）表示 → static_equivalent yes",
+    "M3": "第一個主結果（§4.1 Fig.3、Fig.5）是 PG19 上逐位置串流計算的 perplexity（teacher-forced，不自由生成）→ forward activations；評測逐位置依序處理、cache 隨位置更新，period 取 token",
+    "G1": "主旨是以固定記憶體與低延遲部署無限長度串流（標題 Efficient、最高 22.2× speedup），同時維持 perplexity；efficiency 與長度泛化並列時依全序取 efficiency",
+    "V1": "Table 1、Table 2：相同 cache 預算下保留讀數選出的初始 token（4+1020，PPL 5.40）對照只保留最近 token 的 window（0+1024，PPL 5158.07），運算與預算相同、對照依非讀數規則（recency）選出、結果支持讀數 → causal validation",
+    "V3": "只量 latency 與 memory（Fig.10）；Table 4 的 benchmark 屬 sink token 預訓練設定，不是本 loop",
+    "U4": "KV 寫入涵蓋所有 head 與所有層 → attention sublayer、U5 all",
+    "static_equivalent": "sink＋sliding window 是與輸入無關的固定 attention mask；cache 內位置重新編號是固定附加運算",
+    "localize_only": "被驅逐的是讀數未選中的中間 token（保護定位處、改其他處）→ no"
+   },
+   "evidence": [
+    "§3.2：“we reintroduce a few starting tokens’ KV in the attention computation”",
+    "Fig.2 caption：“the model heavily attends to the initial token across all layers and heads”",
+    "§4.4：“a threshold of four initial tokens appears enough”（Table 2 掃描）",
+    "Table 1：0+1024 (Window) PPL 5158.07 vs 4+1020 PPL 5.40（Llama-2-13B）",
+    "§4.5：“StreamingLLM achieves an impressive speedup, reaching up to 22.2× per token”"
+   ],
+   "uncertain": [
+    "R1",
+    "M3",
+    "G1",
+    "V1"
+   ],
+   "notes": "attention sink 的位置（初始 token）視為由注意力統計（Fig.2）決定的 read.10 讀數；若認為 Fig.2 只用來論證方法形式、初始 token 實際由 perplexity 觀察與掃描（Fig.3、Table 2）決定，則依讀數界線應 exclude = criterion-1。同篇 §3.3 另有預訓練時加入 learnable sink token 的設定，不依讀數逐單位決定，未拆列。"
+  },
+  {
+   "codebook_version": "v6.0-draft5",
+   "U6_override": "",
+   "U6_override_reason": "",
+   "O1": "N/A",
+   "gen_operator": "n/a",
+   "exclude": "none",
+   "exclude_detail": "",
+   "read_fulltext": true,
+   "id": "beyondcbm",
+   "U1": "inference",
+   "M1": [
+    "MLP / neuron activation"
+   ],
+   "M2": [
+    "forward activation"
+   ],
+   "M3": "human-in-the-loop system",
+   "R1": "read.05",
+   "R1b": "read.01",
+   "R2": "single instance",
+   "R3_form": [
+    "annotation / score",
+    "target examples"
+   ],
+   "R3_producer": "human",
+   "R5": "decision signal",
+   "pi1": "iterative search / optimization",
+   "pi2": "human (simulated)",
+   "pi3": "L1",
+   "period": "once per case",
+   "U2": "hidden-state optimization",
+   "U3": "bidirectional",
+   "U4": "residual stream",
+   "U5": "single location",
+   "site": "residual stream",
+   "G1": "general capability",
+   "modality": "other",
+   "behavior": [
+    "none"
+   ],
+   "V1": "correlational / qualitative",
+   "V2": "independent metric",
+   "V3": "no",
+   "F1": "method",
+   "N": "parallel",
+   "N_parent": "",
+   "realization": "run-time operator",
+   "static_equivalent": "no",
+   "edit_read": "n/a",
+   "remove_target": "no",
+   "localize_only": "no",
+   "boundary": "B12：跨訓練與推論，本列為推論期依 probe 編輯激活的介入，微調（intervenability 進 loss）屬另一列",
+   "detail": {
+    "U1": "本列取 §3.1 推論期依 probe 編輯激活的介入；§3.3 的微調（intervenability 進 loss）依 B12 應為另一列（推測為 beyondcbm-s2）",
+    "M2": "測試時把中間層激活 z 改成 z′ = argmin λL^c(q_ξ(z′),c′)+d(z,z′)，再送入 g_ψ 更新預測 → forward activation，mech.05",
+    "R1": "讀數 = 在少量驗證集概念標籤上訓練的 probe q_ξ；主實驗用 linear probe（單一全連接層＋sigmoid）→ read.05；z′ 的求解以通過 probe 的梯度當下降方向（梯度只決定最佳化方向，依 §3 優先規則）→ R1b read.01；未介入概念的 c′ 取 probe 預測 ĉ",
+    "U2": "執行時對每批輸入以 Adam 迭代求解 z′（Algorithm 1 step 2，收斂條件 ε_I、最多 E_I 步）→ hidden-state optimization",
+    "pi3": "π2 = human (simulated) → M3 = human-in-the-loop system；每個案例只介入一次，人拿到的是更新後的預測（任務輸出）而非重算的讀數 → L1（once per case）；z′ 的迭代只在候選向量上重算 probe、不重跑 h_ϕ，依 4.3 不是 L2",
+    "pi2": "主實驗以 random-subset 策略隨機選 k 個概念並設成真值（oracle 修正，Appendix E）→ human (simulated)",
+    "R3": "probe 以驗證集概念標籤訓練 → annotation / score；介入時的 c′ 為真值概念 → target examples；第一個主實驗為合成資料（概念由生成程序定義），AwA2、CUB 為人工屬性標註 → producer human；CIFAR-10、ImageNet 的概念由 GPT-3／CLIP 產生，MIMIC-CXR、CheXpert 由 CheXpert labeler 從放射報告擷取",
+    "modality": "第一個主實驗（§5 Results on Synthetic Data）是合成表格資料上的 FCNN → other（tabular）；另有 AwA2、CUB、CIFAR-10、ImageNet（Stable Diffusion backbone）、MIMIC-CXR、CheXpert 影像分類",
+    "U4": "改的是 FCNN 第三層或 ResNet-18 之後第二個全連接層輸出的整個激活向量（層與層之間的 hidden state）→ residual stream，single location；該層由設計選定",
+    "G1": "主表評介入後的目標 AUROC／AUPR（任務表現），主旨是讓黑盒可依概念介入 → general capability",
+    "V1": "Table 1 以 probe 預測概念的 AUROC 等屬相關性檢驗；linear／nonlinear probe 與介入策略的比較屬設計消融，沒有換成隨機對象、運算相同的對照 → correlational / qualitative",
+    "V3": "推論期介入本身沒有量非目標行為；Table 1 的無介入表現與校準屬微調列",
+    "static_equivalent": "z′ 依每個輸入的 c′ 迭代求解，無與輸入無關的權重修改可重現",
+    "N": "依 B12 與微調列（beyondcbm-s2）在同一流程中一起運作 → parallel；本列為原 id"
+   },
+   "evidence": [
+    "§3.1 Step 2：“In practice, we optimise z′ for batched interventions using Adam”",
+    "App. E：“interventions on black-box models were performed using linear probes, the random-subset intervention strategy”",
+    "App. E：“replaces predicted values with the ground truth for several concept variables (k) chosen uniformly at random”",
+    "App. E：“we utilise a single fully connected layer with an appropriate activation function as a linear probe”",
+    "§4：“as the primary method of interest, we apply our fine-tuning for intervenability technique”"
+   ],
+   "uncertain": [
+    "U1",
+    "U4",
+    "R3",
+    "modality"
+   ],
+   "notes": "beyondcbm 與 beyondcbm-s2 名稱相同。依名稱（concept probes make black boxes intervenable）與 §3.1 在方法與結果中先出現，本列標推論期介入；但論文把 Fine-tuned, I 稱為 primary method of interest，若 beyondcbm 指微調列，則 U1 = training、M2 = loss term（以 probe 編輯後的激活計算 target loss）、mech.02，且讀數值只依凍結的 h_ϕ 與 probe（不在被訓練的 ψ 下游）→ 每筆樣本 L1。"
+  },
+  {
+   "codebook_version": "v6.0-draft5",
+   "U6_override": "",
+   "U6_override_reason": "",
+   "O1": "N/A",
+   "gen_operator": "n/a",
+   "exclude": "none",
+   "exclude_detail": "",
+   "read_fulltext": true,
+   "id": "p87c",
+   "U1": "inference",
+   "M1": [
+    "attention",
+    "residual stream",
+    "logits / output distribution"
+   ],
+   "M2": [
+    "attention",
+    "forward activation"
+   ],
+   "M3": "forward activations",
+   "R1": "read.08",
+   "R1b": "read.09",
+   "R2": "dataset-level",
+   "R3_form": [
+    "target examples"
+   ],
+   "R3_producer": "human",
+   "R5": "decision signal",
+   "pi1": "selection / ranking",
+   "pi2": "fixed rule",
+   "pi3": "L1",
+   "period": "once per input",
+   "U2": "scale / mask / reweight",
+   "U3": "suppress",
+   "U4": "subcomponent",
+   "U5": "multiple locations",
+   "site": "attention",
+   "G1": "shortcut / OOD",
+   "modality": "text",
+   "behavior": [
+    "shortcut / spurious correlation"
+   ],
+   "V1": "correlational / qualitative",
+   "V2": "independent metric",
+   "V3": "no",
+   "F1": "analysis",
+   "N": "parallel",
+   "N_parent": "p87a",
+   "realization": "run-time operator",
+   "static_equivalent": "no",
+   "edit_read": "n/a",
+   "remove_target": "no",
+   "localize_only": "yes",
+   "boundary": "assumed：重算的 head 輸出經 shortcut 加到 final embedding，前層 head 的改動不影響後層 head 的讀取（原文未寫明），π3 取 L1",
+   "detail": {
+    "M2": "§5.2 在 in-context heads 中降低位置項、重算注意力分數與 head 輸出，作者稱效果類似從各 in-context head 接 shortcut adapter 到 final embedding → attention（重算這些 head 的注意力）＋ forward activation（final embedding），兩者都推出 mech.05",
+    "R1": "寫入位置（Llama、GPT-J 各 12 個 in-context heads）由兩個讀數的交集選出：逐 head 將參數歸零、量 ICL 準確率下降（causal tracing → read.08），以及 head 輸出加到層輸入後以 unembedding 解碼的 log-prob 增量 S（logit lens 式 → read.09）；「兩種方法都排前 10」為交集，依主值規則第 3 條取代號最小 → R1 read.08、R1b read.09；位置項造成 recency bias 的注意力分析（Fig.3）只用來論證方法形式",
+    "U2": "去掉位置項後重算注意力，效果是在位置間重分配注意力權重（降低近位置、提高遠位置）→ scale / mask / reweight；原文未給位置項移除的確切運算",
+    "pi3": "推論期狀態相依算子（依當下 q、k 重算注意力）→ 算讀取；評測是 ICL 分類的單次前向 → forward activations；重算的 head 輸出經 shortcut 加到 final embedding，原文未寫前層 head 的改動會影響後層 head 的讀取，依最低閉合度 → L1（once per input）",
+    "G1": "本 loop 的目標是降低 ICL 的 recency bias（對示範順序的敏感、偏向靠近輸入的標籤），屬依位置的捷徑 → shortcut / OOD；整篇論文以 ICL 機制分析為主（F1 analysis）",
+    "R3": "逐 head 歸零的準確率下降需要資料集真值標籤（映成 foo／bar）→ target examples，producer human",
+    "V1": "Table 3 只比較介入選中 heads 與未介入，沒有隨機 head 對照；Tables 4–6 的 logit minus 與注意力分析屬相關性 → correlational / qualitative",
+    "V2": "Table 8 的準確率標準差獨立於讀數（head 重要度）",
+    "U4": "改的是選中的個別 head → subcomponent，multiple locations；final embedding 只是 shortcut 的輸出端",
+    "localize_only": "只改讀數選出的 in-context heads",
+    "static_equivalent": "需另接 shortcut 路徑並依輸入重算 softmax 注意力，沒有與輸入無關的權重修改或固定 mask 可完全重現 → no",
+    "N": "同篇 p87a（選 foo／bar heads）、p87b（majority label bias）共用 head 選擇；本列與 p87b 為彼此獨立的介入 → parallel，N_parent 記 p87a"
+   },
+   "evidence": [
+    "§5.2：“we reduce the position term in in-context heads, and re-calculate the output vectors”",
+    "§5.2：“similar with adding a shortcut adapter from each in-context head to the final embedding”",
+    "§3.2：“intervene each head in deep layers by setting the head’s parameters to zero”",
+    "§3.2：“We identify the heads rank top10 in both methods”",
+    "Table 8：準確率標準差平均降 23.4%（Llama）、10.6%（GPT-J）"
+   ],
+   "uncertain": [
+    "M2",
+    "U2",
+    "pi3",
+    "G1",
+    "localize_only"
+   ],
+   "notes": "位置項移除的確切實作（RoPE 模型下如何去掉位置影響、輸出如何接回）原文未說明；若改動在前向中依序傳到後層 in-context heads，則 π3 為 L2（layer）。p87a 若被視為選 head 的外層 loop，本列可改記 inner（N_parent p87a）。"
+  },
+  {
+   "codebook_version": "v6.0-draft5",
+   "U6_override": "",
+   "U6_override_reason": "",
+   "O1": "N/A",
+   "gen_operator": "n/a",
+   "exclude": "none",
+   "exclude_detail": "",
+   "read_fulltext": true,
+   "id": "p149",
+   "U1": "post-hoc",
+   "M1": [
+    "MLP / neuron activation",
+    "weights"
+   ],
+   "M2": [
+    "model parameters"
+   ],
+   "M3": "model parameters",
+   "R1": "read.10",
+   "R1b": "none",
+   "R2": "single instance",
+   "R3_form": [
+    "target examples"
+   ],
+   "R3_producer": "human",
+   "R5": "decision signal",
+   "pi1": "closed-form solve",
+   "pi2": "fixed rule",
+   "pi3": "L1",
+   "period": "once per edit request",
+   "U2": "closed-form weight edit",
+   "U3": "amplify",
+   "U4": "subcomponent",
+   "U5": "single location",
+   "site": "n/a",
+   "G1": "factual knowledge",
+   "modality": "text",
+   "behavior": [
+    "factual knowledge"
+   ],
+   "V1": "correlational / qualitative",
+   "V2": "independent metric",
+   "V3": "yes",
+   "F1": "analysis",
+   "N": "single",
+   "N_parent": "",
+   "realization": "n/a",
+   "static_equivalent": "n/a",
+   "edit_read": "per-unit",
+   "remove_target": "no",
+   "localize_only": "no",
+   "boundary": "",
+   "detail": {
+    "M2": "forward pass shifting：FF̂2 ← FF̂2 + η·x_nᵀ·Dᵀ[t]，存回第 35 層 MLP 的 FF2 權重 → model parameters；為單一編輯請求一次寫入、之後凍結 → U1 post-hoc，mech.04",
+    "R1": "每個編輯請求在一次前向中收集編輯層最後 token 的 FF2 輸入 x_n（只讀元件當下的激活值）→ read.10；Dᵀ[t] 是 decoding 矩陣中目標 token 的 embedding，依目標 token 取用；backward lens 的梯度投影分析（Lemma 5.1、Fig.5–7）只用來論證以目標 embedding 近似 VJP 的方法形式，不算讀數；編輯層 35 與學習率依 Appendix G.1／G.2 的 CounterFact 掃描選出（讀數界線，不算讀數）",
+    "U2": "新權重由 x_n 與目標 embedding 的外積一次算出，不經 backward pass（作者稱為梯度矩陣的近似）→ closed-form weight edit；若視為以封閉式算出的單步梯度則為 gradient update",
+    "pi3": "post-hoc；寫入值由該請求在被編輯模型上的讀取（x_n）決定 → edit_read per-unit；只改單一層、只用一次前向，作業內沒有在已部分編輯的模型上重讀；評測為 single editing（每個請求單獨編輯）→ L1（once per edit request）",
+    "V1": "Fig.5–7 的 logit lens 投影與 VJP 範數分析屬相關性；Appendix G.1 與 SGD／Adam 反傳的比較各自取最小學習率（強度不同），Table 1 的 fine-tuning（MLP 35）運算不同，都不符合 causal validation",
+    "V3": "Table 6、7：neighborhood（specificity）、n-gram entropy、WikiText perplexity",
+    "G1": "本 loop 是 CounterFact 單一事實編輯 → factual knowledge；整篇以梯度可解釋性分析為主（F1 analysis），作者說編輯是 case study",
+    "U4": "只改第 35 層 MLP 的 FF2（具名線性模組）→ subcomponent，single location",
+    "localize_only": "編輯層由 benchmark 掃描選出，不是讀數定位 → no"
+   },
+   "evidence": [
+    "§7：“update the MLP matrix by FF2 ← FF2 + η·x_nᵀ·Dᵀ[t]”",
+    "§7：“updating only a single FF2 matrix with a single forward pass and an approximation of the VJP”",
+    "App. G.2：“The presented results use layer 35 with a learning rate of 0.24”",
+    "App. G：“our intention is not to propose a new alternative editing method”",
+    "Table 1：Forward pass shift Eff 99.4、Par 41.6（GPT2-xl，CounterFact）"
+   ],
+   "uncertain": [
+    "U2",
+    "V1"
+   ],
+   "notes": "沒有拆列；同篇的分析（rank、logit lens of gradients）不構成改模型的 loop。"
+  }
+ ]
+}

@@ -1,0 +1,53 @@
+import json
+L=json.load(open('loops.json')); D={l['id']:l for l in L}
+U={
+'p50':dict(grade='B',
+ U2='mask (zero parameters) — exact INE edit operation not specified in the read text',
+ E='Analysis on Llama-7B; also Llama2-7B, Vicuna-7B, Llava-7B, Llama3-8B. CommonWords: 500 words in 5 categories × 4 templates, male/female pairs; entropy-difference bias 0.008–0.022, male-lower-entropy proportion up to 97.5%. Neurons scored by log-probability increase (logit-based), top 50 per type; general neurons at <start> in layers 1–2: zeroing two (L2 N7003, N4090) cuts RACE 63.5 → 31.5 and arithmetic 51.9 → 7.5. INE masks 150 logit-selected candidates, keeps 50 by causal effect, excluding <start> neurons. Baselines LL, Coef, LPIP, LoRA FT (1,000 reversed pairs). Table 4 (Llama-7B): StereoSet ICAT 58.5 → 61.6 (LPIP 70.4, FT 65.3); WinoGender entropy difference 0.95 → 0.81 (LPIP 0.73, FT 0.63). INE keeps PIQA, ARC, RACE, arithmetic near original; Coef and LPIP sharply degrade RACE and arithmetic; FT ARC 62.6, RACE 55.5.',
+ V3='yes (PIQA, ARC, RACE, arithmetic)',
+ P2='Excluding general neurons when editing gender neurons reduces bias with little capability loss, unlike Coef / LPIP.',
+ P3='LPIP and FT reach lower WinoGender scores than INE on Llama-7B (at capability cost). Authors: neurons selected on CommonWords; vocabulary projection is an approximation; five decoder models. Observed: FT RACE 53.5 in text vs 55.5 in table.'),
+'p119':dict(grade='B',
+ U2='mask (zero activations of top-100 neurons via inference-time hooks)',
+ E='Llama3-8B (edited), compared with Llama3-8B-multilingual and Llama3.1-8B; Language Confusion Benchmark (LPR, line-level accuracy by fastText). Confusion point = first token in the unintended language; TunedLens shows failed final-layer transition; FFN neurons scored by log-probability increase of the CP token (top 300 per sample); "comparative importance" keeps neurons whose scores drop most after multilingual tuning; top 100 zeroed. Table 2 CP replacement: LPR 36.5 → 68.9, Acc 39.9 → 73.3 (multilingual model 96.8 / 98.0). Table 3: comparative selection ≈77.75 accuracy vs original ≈35.7; frequency-based ≈ no gain; aggregate importance ≈67.1. XNLI 0.464 → 0.449, sentiment 0.984 → 0.982, perplexity 25.8 → 21.8; OOD LCB accuracy 39.9 → 74.25.',
+ V1='correlational / qualitative (TunedLens layer analysis; comparison with multilingual-tuned model)', V3='yes (XNLI, sentiment, perplexity)',
+ P2='Zeroing 100 late-layer neurons chosen by comparison with a multilingual-tuned model reduces language confusion close to multilingual SFT for many languages.',
+ P3='Multilingual SFT remains stronger for languages with little pretraining exposure. Authors: monolingual setting only; limited benchmarks and architectures.'),
+'p134':dict(grade='B',
+ U2='weight edit at selected MLP neurons (erase: set to 0; update: −λ₁E(o) + λ₂E(o′), λ = 2)',
+ E='GPT-2, LLaMA2-7b, LLaMA3-8b; ParaRel filtered to 27,610 cloze facts × 36 relations, split into consistent (K_C) and inconsistent (K_I) facts (77% K_I for LLaMA3-8b). Consistency-Aware Score CAS = 0.7·μ − 0.3·σ of a neuron’s attribution across neighbor queries; keep neurons with CAS > 0.3·max. Metrics Rel, Gen, Loc, Avg, ΔPPL (WikiText2). Baselines: query-only neurons N_i and union N_u. Table 3 erasure LLaMA3-8b K_I: Avg 0.51 (ΔPPL 0.09) vs N_i ≈0.42–0.43 (0.05), N_u ≈0.42 (1.05); update K_I: 0.46 (0.14) vs N_u 0.43 (0.93); sequential 100 facts × 5 runs: 0.42 ± 0.18 vs 0.29 ± 0.16.',
+ V1='causal validation (suppressing high-attention "Knowledge Synapses" lowers KN activation and answer probability)', V3='yes (locality, ΔPPL)',
+ P2='Selecting neurons consistent across paraphrased queries improves erasure and update on inconsistent facts with low ΔPPL.',
+ P3='Comparable to baselines on consistent facts (0.48 vs 0.47 / 0.49); attribution method for CAS not stated explicitly; attention-based selection not yet used for editing. Observed: claimed 8–9% gains are not clearly derived from the table averages.'),
+'p142':dict(grade='B',
+ U2='mask / reweight (suppress or enhance language-independent knowledge neurons)',
+ E='m-BERT and m-GPT; mLAMA, English and Chinese. AMIG = integrated gradients with per-word mask / EOS baseline and per-language dynamic threshold; LIKN = intersection of per-language KN sets. Metric SR = ΔProb_relevant / ΔProb_irrelevant (suppress + enhance). Localization (Table 1) AMIG vs B-KN: Chinese m-BERT 10.285 vs 5.579; English m-GPT 5.603 vs 5.207. Cross-lingual editing (Table 2) LIKN vs Mono-KN: Chinese m-BERT 7.175 vs 2.292, Chinese m-GPT 8.868 vs 2.350, English m-BERT 2.359 vs 2.139; vs Seq-KN: LIKN higher on Chinese (Seq-KN 4.092 / 3.654) but lower on English (Seq-KN 3.800 / 4.285).',
+ V1='cites prior work (integrated-gradients knowledge neurons)', V3='yes (irrelevant-fact probability change in SR)',
+ P2='Editing language-independent neurons transfers an edit across languages better than editing one language’s neurons.',
+ P3='The claim that LIKN wins in all settings holds only against Mono-KN and on Chinese; Seq-KN is better on English. Two languages, two small models.'),
+'p8':dict(grade='B',
+ E='Vicuna 13B/7B v1.5, Qwen1.5 14B Chat, MPT 7B Chat; 25 jailbreak types × 352 harmful prompts. Jailbreak vector = difference-in-means at the last instruction token (with vs without wrapper), layer 16 (7B) or 20 (13B/14B), norm-matched random vector as control; subtract (−1) at every position on 20 previously successful examples per type. Table 2: ASR from 100% to near zero for most vectors (e.g. style_injection_short 0.38% Vicuna 13B, 0.00% Vicuna 7B and Qwen 14B, 0.71% MPT 7B); random control ≈56–71%; weakest wikipedia_with_title 13.08% (Vicuna 13B). Vectors transfer across types (cosine ≈0.4–0.6). Table 3 induction (+1, 70 examples): Qwen 14B prefix_injection 85.71% vs 0.00% random.',
+ V1='causal validation (adding the vector induces jailbreaks; norm-matched random control)', V3='yes (repetition / cut-off noted; helpfulness preliminary on Vicuna 13B)',
+ P2='Subtracting one jailbreak vector mitigates other jailbreak types, suggesting a shared mechanism.',
+ P3='Authors: harmfulness-suppression analysis correlational; small steering samples (20 / 70); LLM judges; multi-shot jailbreaks not studied.'),
+'p33':dict(grade='B',
+ E='Gemma-2-2b-it (Gemma Scope 65K), Gemma-2-9b-it (131K), Llama-3.1-8B-Instruct (Llama Scope 32K); inputs from XNLI; tasks: translation (French, Chinese, English), keyword inclusion, summarization; GPT-4o-mini judge ×5, strict and loose accuracy. Sensitivity C_j over 800 positive/negative pairs with 6 rephrasings; top k = 15 latents; z ← z + Σ α_i v_i at the last token, α_i = mean activation (β = 0); final layer (Gemma-2-2b layer 25; layer 24 loose 0.64 → 0.33). Steered models exceed 30% strict accuracy, loose close to prompting (Fig. 5); k ≤ 5 ≈ 0; single latent 0; post-instruction placement strict 0.23 vs 0.14. Llama-3.1-8B French ≈30% strict, 65% loose.',
+ V1='correlational (activation sensitivity across rephrasings)', V3='yes (repetition / irrelevant text failure cases)',
+ P2='A set of about 15 SAE latents added at the final layer makes the model follow simple instructions without the instruction text.',
+ P3='Only simple single-task instructions; partial compliance with complex instructions; Llama tolerates only β ∈ [−0.1, 0.1].'),
+'p53':dict(grade='B',
+ E='Read from the arXiv predecessor (2502.12055). 29 PersonaHub roles × 128 Claude-3.5-Haiku prompts vs 128 Alpaca prompts; difference-in-means per layer (first 80%) and post-instruction position; activation addition (α = 1.0 or 3.0) and directional ablation; best layer/position per role. Models: Gemma-2 2B/9B, Llama-3.2 1B/3B, Llama-3.1 8B, Qwen 1.8B/7B (IT). MMLU subset 2,457 questions, 8 categories. Qwen-7B-Chat: mathematician α = 3.0 +25.0% on Math; doctor α = 1.0 +4.8% on Medicine; psychologist no gain. 1,094 of 6,810 improving directions (16%) labelled as the intended role (Gemma-2 9B 30%, Qwen-1.8B 6%). Ablation: financial analyst direction −55.1% on Economics.',
+ V3='yes (unrelated domains mostly decline or flat)',
+ P2='Role vectors can raise accuracy in the matching domain where role prompting does not.',
+ P3='Abstract says unrelated-task effects are marginal, but §5 says performance there generally declines; only 16% of improving directions match the intended role; best layer chosen per role by accuracy.'),
+'p61':dict(grade='B',
+ E='Llama 3.1 8B, Llama 2 7B/13B, Qwen models, Baichuan2 7B, Yi 6B, Vicuna 7B, Gemma 7B, MiniCPM3 4B. EmotionQuery 500 GPT-4o-mini questions (5 Ekman emotions). Emotion vector = per-layer mean (emotional − neutral) hidden-state difference; α ∈ {1, 2, 4, −1} added at every layer. Emotion Probability Score Llama 3.1 0.33 → 0.85 (1×) → 1.00 (2×); Emotion Absolute Score 0.23 → 0.92 → 1.65, −1× 0.09; TEC Llama2-7B anger 21.4% → 45.9% → 98.1%. Topic adherence Llama 3.1 0.93 → 0.61 (1×), Qwen2.5 0.99 → 0.60 (2×).',
+ V3='yes (topic adherence, perplexity)',
+ P2='Adding emotion vectors raises target-emotion expression and −1× reduces it, without training.',
+ P3='Text overstates results vs tables (claims ≥400% at 1×, tables ≈209–339%; "nearly 90%" reduction vs ≈61–70%; "slight" topic drop vs 0.93 → 0.61). All automated evaluation; GPT-generated data; theory assumptions unverified.'),
+}
+for k,v in U.items():
+    assert k in D, k
+    D[k].update(v)
+json.dump(L,open('loops.json','w'),ensure_ascii=False,indent=1)
+print('ok',len(U))

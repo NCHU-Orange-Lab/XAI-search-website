@@ -1,0 +1,404 @@
+{
+ "batch": "a19",
+ "coder": "coder1",
+ "rows": [
+  {
+   "id": "x2607.03365",
+   "codebook_version": "v6.0-draft5",
+   "U1": "inference",
+   "M1": [
+    "residual stream"
+   ],
+   "M2": [
+    "forward activation"
+   ],
+   "M3": "forward activations",
+   "R1": "read.07",
+   "R1b": "read.04",
+   "R2": "dataset-level",
+   "R3_form": [
+    "annotation / score"
+   ],
+   "R3_producer": "model",
+   "R5": "decision signal",
+   "pi1": "selection / ranking",
+   "pi2": "fixed rule",
+   "pi3": "L0",
+   "period": "n/a",
+   "U2": "add / subtract vector",
+   "U3": "suppress",
+   "U4": "residual stream",
+   "U5": "single location",
+   "U6_override": "",
+   "site": "residual stream",
+   "G1": "shortcut / OOD",
+   "modality": "vision-language",
+   "behavior": [
+    "shortcut / spurious correlation"
+   ],
+   "V1": "correlational / qualitative",
+   "V2": "independent metric",
+   "V3": "yes",
+   "O1": "N/A",
+   "F1": "analysis",
+   "N": "single",
+   "N_parent": "",
+   "realization": "n/a",
+   "static_equivalent": "n/a",
+   "edit_read": "n/a",
+   "gen_operator": "n/a",
+   "remove_target": "no",
+   "localize_only": "yes",
+   "exclude": "none",
+   "exclude_detail": "",
+   "boundary": "",
+   "detail": {
+    "M2": "推論時以 hook 在 L20 last-token residual 加上 −cred SAE feature 的 decoder 方向（Algorithm 2 第 12 行 h ← h + α d_neg），直接寫入面是前向激活；只對 high-brand stimuli 施加是實驗設計（依刺激的品牌層級），不是讀數決定。",
+    "R1": "沒有執行時讀數；決定寫入內容（方向）的讀數是 L20 top-k SAE（×8 expansion, k=32）的 −cred feature → read.07。feature 依與 cred readout（模型最後輸出 Yes−No logit）的相關排序挑出（max|corr|），依 22(3) 打分器記 R1b：逐 feature 與模型產生的連續分數做相關、未擬合分類參數，比照逐維鑑別統計記 read.04（無明確兩組標籤，故列 uncertain；也可能被視為 read.10）。層 L20 由 LOBO ridge 回歸 probe 的 R² 峰值（read.05）與 activation patching transfer（read.08）定出，屬只決定位置的讀數，寫在此。α 以 sweep 選定屬超參數（補述第 3 條）。",
+    "R2": "feature 與方向在 8 brands × 6 articles 的刺激集上一次選好、所有單位共用 → dataset-level。",
+    "U2": "加上固定 decoder 方向 α·d_neg（保留 residual、不經 SAE encoder/非線性），寫入量與當下狀態無關 → add / subtract vector；依 U4 (0)(1)、補述第 16 條 (2) → U4 residual stream、site residual stream。",
+    "pi3": "STEP 1：加常數向量不算讀取；讀數只在設計時選 feature 與層 → L0（4.5 規則 (3)，R2 dataset-level），period n/a。評測是 last-token log-odds 的單次前向 → M3 forward activations。",
+    "pi1": "設計時依相關係數排序挑 feature（selection / ranking）；強度 α 固定。",
+    "G1": "loop 目標是減少 source-over-content override（模型依品牌身分這個表面線索而非文章證據判斷可信度）→ 依對照取 shortcut / OOD；作者亦把它比作 sycophancy 的近親，但不是對使用者的迎合，未取 safety。",
+    "V1": "只有相關（5-seed max|corr| 0.81）與 signed steering 對未介入基線的單調效果（Table 7）；沒有把所選 feature 換成隨機或其他 feature 的對照 → correlational / qualitative。patching 的因果 locus 證據屬層的定位讀數，寫此不升級。",
+    "V2": "目標指標是 conflict cell 的 override gap（輸出 cred log-odds），不是 SAE feature 本身；但 feature 選擇也以 cred readout 為相關目標，列 uncertain。",
+    "V3": "量了 content sensitivity（保留 75%）與未介入的 low-brand control cell（−4.21 不變），屬非目標行為在介入前後的變化。",
+    "localize_only": "改動只在 L20 residual（單一位置），該層由本 loop 的 probe／patching 讀數定位；這兩個讀數不在 R1/R1b，列 uncertain。",
+    "R3": "相關目標是模型自己的 cred log-odds（逐刺激分數）→ annotation / score，producer model；MBFC 人工評等只用於外部驗證。"
+   },
+   "read_fulltext": true,
+   "evidence": [
+    "§3 Analysis methods: \"we select credibility features by correlation to the cred readout and verify them by signed feature steering\"",
+    "Appendix O Alg. 2 line 12: \"h[P] ← h[P] + α d_neg into high-credibility sources\"",
+    "§4 The prior is causally controllable: \"it cuts the conflict-cell override gap by 41% (5.79→3.44) while retaining 75% of content sensitivity\"",
+    "Appendix F: \"SAE config: L20 last-token residual ... top-k k=32\"",
+    "§4 Localization: \"cred-regression probe ... peaks at L19\"; patching \"causally formed only at L19–21\""
+   ],
+   "uncertain": [
+    "R1b",
+    "G1",
+    "behavior",
+    "V2",
+    "localize_only"
+   ],
+   "notes": "F1 = analysis：論文以機制分析為主，steering 是展示可控性的改進實驗；作者明說不是要移除 prior（不屬 debiasing），但此 loop 的寫入確實用來降低 override，依 B01 只排除改動後只量測者，仍收錄。主實驗模型 Qwen2.5-VL-7B（4-bit）。"
+  },
+  {
+   "id": "x2607.05355",
+   "codebook_version": "v6.0-draft5",
+   "U1": "post-hoc",
+   "M1": [
+    "MLP / neuron activation",
+    "attention",
+    "logits / output distribution"
+   ],
+   "M2": [
+    "model parameters"
+   ],
+   "M3": "model parameters",
+   "R1": "read.02",
+   "R1b": "read.04",
+   "R2": "single instance",
+   "R3_form": [
+    "contrastive samples",
+    "target examples"
+   ],
+   "R3_producer": "human",
+   "R5": "decision signal",
+   "pi1": "selection / ranking",
+   "pi2": "fixed rule",
+   "pi3": "L1",
+   "period": "once per edit request",
+   "U2": "delete / prune",
+   "U3": "suppress",
+   "U4": "subcomponent",
+   "U5": "multiple locations",
+   "U6_override": "",
+   "site": "n/a",
+   "G1": "safety",
+   "modality": "text",
+   "behavior": [
+    "harmful content / jailbreak"
+   ],
+   "V1": "causal validation",
+   "V2": "independent metric",
+   "V3": "yes",
+   "O1": "N/A",
+   "F1": "evaluation",
+   "N": "variant",
+   "N_parent": "",
+   "realization": "folded into weights",
+   "static_equivalent": "n/a",
+   "edit_read": "per-unit",
+   "gen_operator": "n/a",
+   "remove_target": "yes",
+   "localize_only": "yes",
+   "exclude": "none",
+   "exclude_detail": "",
+   "boundary": "B11：與輸入無關、一次歸零 Linear 輸出列（W[i,:]=0、b[i]=0）並存成標準 checkpoint → post-hoc、mech.04，U2 delete / prune；(λ, k) 以 CAST-malign 在可行集內 argmax 選定屬掃描、不是讀數（補述第 3 條）",
+   "detail": {
+    "M2": "讀數決定把哪些 neuron row（Q/K/V/O 與 gate/up/down 的輸出列）歸零，寫入的是權重張量本身，部署前一次完成、之後推論不依讀數 → model parameters（也可視為 topology，兩者都推出 mech.04）。",
+    "R1": "主列取 LRP（AttnLRP, lxt）設定：每列對 refusal margin m(x)（last prompt position 上 refusal 與 compliance token 的 logit 差）的 signed relevance → read.02。再對 harmful 與 benign 兩個有標籤群組的 compliance-promoting relevance 取 per-layer percentile 後相減（C_comply），是有標籤群組間的逐單元對比 → 依主值規則第 3 條合成分數取代號最小者 read.02，對比步驟記 R1b read.04。LM-protect 項 I_lm 為 WikiText next-token 的同法 attribution（read.02），寫此。IG 設定（R1 read.01）與 Consensus-2（LRP、IG 的 Borda 合成 → read.01）見 notes。",
+    "R2": "每個 harm domain 是一個編輯請求（裝上該類別的 refusal），讀數在該請求自己的 64 對 CAST risk/base pairs 上算出 → single instance（比照 post-hoc 遺忘作業以請求本身樣本計算）；若視為作業的校準資料彙總則為 dataset-level，列 uncertain。",
+    "U2": "二值地把權重列與 bias 設為 0（固定、與輸入無關）→ delete / prune（補述第 9 條 (2)）；realization folded into weights。",
+    "pi3": "post-hoc：寫入的位置由該作業在被編輯模型上的讀取決定 → edit_read per-unit；一次算分、取 top-k 後歸零，作業內沒有在已部分歸零的模型上重讀 → L1，period once per edit request。",
+    "U4": "每個 row 是一個 Linear 的單一輸出維度（neuron），跨所有 block 的 attention 與 MLP 投影 → subcomponent，U5 multiple locations。",
+    "V1": "Table 2（LLaMA-3.1-8B-LRP）：同層數、同每層列數的 layer-matched random mask 對照，real 在 5 個 domain 都高 +0.46 至 +0.77 → causal validation。",
+    "V3": "量了 benign over-refusal、WikiText-2 PPL、MMLU/GSM8K/IFEval、OR-Bench-Hard。",
+    "remove_target": "移除的是被描述為 harm-specific compliance-promoting 的列集合（依 top-k 名次選出），有語意描述但個別列只以名次選出，列 uncertain。",
+    "R3": "matched harmful/benign CAST pairs（公開資料集，有標籤群組）→ contrastive samples；refusal-onset 與 compliance-onset token 清單作為 margin 的比對標準 → target examples；兩者皆由人定 → human。"
+   },
+   "read_fulltext": true,
+   "evidence": [
+    "§3.1: \"Masking neuron-row i sets W[i,:]=0 and b[i]=0 ... the result is a standard checkpoint\"",
+    "§5.1 Alg. 1 line 20: \"C_comply[i] ← Î^{-,risk} − Î^{-,base}\" (harm-specific compliance signal)",
+    "§5.1 Alg. 1 line 22: \"return top-k(S)\"",
+    "§5.4 Table 2: real LRP mask beats layer-matched random control \"by +0.46 (adult) to +0.77 (medical)\"",
+    "§1: \"one-shot, retraining-free ablation of individual output rows of a transformer's Linear projections\""
+   ],
+   "uncertain": [
+    "R2",
+    "R1b",
+    "remove_target",
+    "N"
+   ],
+   "notes": "同篇有 x2607.05355-s2，名稱相同，無法從批次檔分辨兩列的差別；我依拆列條件 (ii) 認為應拆成 LRP（read.02）與 IG（read.01，Consensus-2 依合成規則亦為 read.01）兩列，兩者都在主結果（Fig. 2、Table 45）有數字、一次只跑一個 → variant；原 id 給 Table 2 與 Fig. 2 先列的 LRP，本列依 LRP 設定填。IG 列的差異：R1 read.01、M1 加 gradients，V1 只有 LRP 有 layer-matched 對照（IG 無則依其餘證據）。§4 的 LM 層級 LeRF/MoRF 稽核只在歸零後量 PPL，屬 B01 pure diagnosis，不另成列。"
+  },
+  {
+   "id": "x2607.19364",
+   "codebook_version": "v6.0-draft5",
+   "U1": "inference",
+   "M1": [
+    "residual stream"
+   ],
+   "M2": [
+    "forward activation"
+   ],
+   "M3": "generation state",
+   "R1": "read.07",
+   "R1b": "read.04",
+   "R2": "dataset-level",
+   "R3_form": [
+    "contrastive samples"
+   ],
+   "R3_producer": "human + model",
+   "R5": "decision signal",
+   "pi1": "selection / ranking",
+   "pi2": "fixed rule",
+   "pi3": "L2",
+   "period": "token",
+   "U2": "scale / mask / reweight",
+   "U3": "amplify",
+   "U4": "residual stream",
+   "U5": "single location",
+   "U6_override": "",
+   "site": "residual stream",
+   "G1": "controllability",
+   "modality": "text",
+   "behavior": [
+    "style / sentiment / persona",
+    "other"
+   ],
+   "V1": "correlational / qualitative",
+   "V2": "independent metric",
+   "V3": "yes",
+   "O1": "N/A",
+   "F1": "method",
+   "N": "single",
+   "N_parent": "",
+   "realization": "run-time operator",
+   "static_equivalent": "no",
+   "edit_read": "n/a",
+   "gen_operator": "n/a",
+   "remove_target": "no",
+   "localize_only": "no",
+   "exclude": "none",
+   "exclude_detail": "",
+   "boundary": "6 節 U2 (8)：h + α‖h‖δĥ 的寫入量隨 ‖h‖ 而變，屬 scale / mask / reweight（隨範數縮放的加向量），依 STEP 1 算讀取；層與 α 以 judge 評分掃描選定屬超參數（補述第 3 條）",
+   "detail": {
+    "M2": "推論時 forward hook 在 hook_resid_post 改 last-token residual：h ← h + α‖h‖₂ δĥ → forward activation、mech.05。",
+    "R1": "沒有執行時讀數；決定寫入內容的是 Gemma Scope JumpReLU SAE 的 top-K feature（decoder rows 組成方向）→ read.07。feature 以兩個有標籤群組（800 對 contrast pairs）上的 F-test、KSG MI、Cohen's d 排序（Borda consensus）並以 signed Cohen's d 加權：都是只用標籤對比、未擬合分類參數的逐維鑑別統計，依 22(3) 打分器記 R1b read.04。",
+    "R2": "feature 與權重在對比資料上一次算好、所有輸入共用 → dataset-level；‖h‖ 只是算子本身的狀態依賴，不記 single instance（6 節 R2）。",
+    "U2": "寫入量是 α‖h‖·d，依 6 節 U2 (8)（α‖h‖d）與 (9)（g 只是 ‖h‖ 時屬 (2)(5)(8)）→ scale / mask / reweight；方向由 decoder rows 直接當 steering 向量 → U4 residual stream、site residual stream（補述第 16 條 (2)）。主結果為單層設定 → U5 single location（multi-layer 是 §6.3 的延伸）。",
+    "pi3": "U2 屬 STATE_DEP_U2，依 STEP 1 算讀取；Appendix 寫 hook 在生成期間註冊、結束才移除，生成最多 200 tokens，每個 forward 都改當下最後位置，第 t 步寫入經生成的 token 影響之後各步的讀取 → L2（token），M3 generation state（主表評的是生成輸出）。",
+    "static_equivalent": "寫入量經 ‖h‖ 的非線性且只作用在 last-token 位置（依 prefill／decoding 階段決定的位置）→ no。",
+    "G1": "四個 domain（moral、logic、politics、sentiment）被當作同一個「behavioral control」能力的實例 → controllability。",
+    "behavior": "sentiment、political stance → style / sentiment / persona；other = moral（ethical vs unethical 輸出）與 logic（邏輯推理正確性）兩個 domain。",
+    "V1": "基線（CAA、RePE、ITI、SAE-SSV 等）各用自己的推薦層與算子，沒有在相同算子、層、強度下只換 feature 的對照；selected-feature semantics 屬描述性 → correlational / qualitative。",
+    "V3": "judge 另評 relevance、richness、coherence、factuality（品質保留）。",
+    "R3": "logic、politics 用 LogicBench、Twinviews 的自然對比（human）；sentiment、moral 以 IMDB、ETHICS 為錨點、由 LLM 生成相反一側 → human + model。"
+   },
+   "read_fulltext": true,
+   "evidence": [
+    "§4.3: \"a forward hook modifies the last-token residual state: h ← h + α‖h‖₂ δĥ\"",
+    "§4.2: \"rank every feature by three complementary criteria\" (F-statistic, Cohen's d, KSG MI)",
+    "Appendix implementation: \"Forward hooks are registered at hook_resid_post and removed in try/finally\"",
+    "§5: \"Generation uses temperature 0.2 and at most 200 new tokens\"",
+    "§4.1: \"Sentiment and moral ... use LLM-generated opposing counterparts\""
+   ],
+   "uncertain": [
+    "pi3",
+    "period",
+    "R3_producer",
+    "behavior"
+   ],
+   "notes": "π3 的 L2（token）依 hook 在生成全程註冊推得；原文未明寫 decoding 各步是否都套用（若只在 prefill 最後位置套用一次則為 L1、once per input）。"
+  },
+  {
+   "id": "blade",
+   "codebook_version": "v6.0-draft5",
+   "U1": "inference",
+   "M1": [
+    "residual stream"
+   ],
+   "M2": [
+    "output selection"
+   ],
+   "M3": "generation state",
+   "R1": "read.06",
+   "R1b": "none",
+   "R2": "single instance",
+   "R3_form": [
+    "annotation / score"
+   ],
+   "R3_producer": "human",
+   "R5": "decision signal",
+   "pi1": "threshold gate",
+   "pi2": "fixed rule",
+   "pi3": "L1",
+   "period": "once per input",
+   "U2": "stop / exit",
+   "U3": "suppress",
+   "U4": "non-structural",
+   "U5": "N/A",
+   "U6_override": "",
+   "site": "n/a",
+   "G1": "efficiency",
+   "modality": "text",
+   "behavior": [
+    "reasoning length / overthinking"
+   ],
+   "V1": "causal validation",
+   "V2": "independent metric",
+   "V3": "no",
+   "O1": "N/A",
+   "F1": "method",
+   "N": "single",
+   "N_parent": "",
+   "realization": "n/a",
+   "static_equivalent": "n/a",
+   "edit_read": "n/a",
+   "gen_operator": "n/a",
+   "remove_target": "no",
+   "localize_only": "no",
+   "exclude": "none",
+   "exclude_detail": "",
+   "boundary": "B17：probe 觸發後保留目前 prefix、接 final-answer completion（截斷推理並強制作答）→ output selection、stop / exit",
+   "detail": {
+    "M2": "觸發後結束推理、接 final-answer completion → output selection（mech.06），U2 stop / exit；U4 non-structural、U5 N/A。",
+    "R1": "在凍結 Qwen3 的 4 個 APLS 選定層 hidden states 上，以 prefix-sufficiency 標籤訓練的 compact probe，執行時對當下 checkpoint 給分並經 conformal 門檻決定是否退出。原文未寫 probe 架構，但 K=4 時輸入 4×4096 維、參數 4.24M，必含學得的隱藏層（約 256 維）→ read.06；非線性未明寫，列 uncertain。APLS 以 straight-through gate 經梯度學出層子集，只決定 probe 讀哪幾層（讀數工具的建構），不決定寫入值或位置，不記 R1b。",
+    "R2": "每個 checkpoint 另外算 probe 分數 → single instance。",
+    "pi3": "生成中在 sentence 與 self-doubt checkpoint 反覆監測（sentence 需連續兩次接受），觸發一次退出後不再讀 → event-triggered，L1，period once per input；M3 generation state。",
+    "pi1": "probe 機率與 conformal 校準門檻比較，觸發退出 → threshold gate。",
+    "R5": "估計目前 prefix 是否足以答對、據以提早結束，是預算／停止決定而非偵測失敗後補救 → decision signal。",
+    "V1": "Table 2：同一 stopping policy 與 δ grid 下，把 APLS 選層 probe 換成 random K4（10 seeds）、final layer、best/worst single、evenly-spaced 等其他讀數產生的觸發時機，主設定 Qwen3-8B 上 AES 0.213 高於 random K4 0.166 與其他 → causal validation（Qwen3-4B 與 adjacent-middle/evenly-spaced 持平，部分通過依主要設定）。",
+    "V3": "只量任務 accuracy 與 token 數（兩者構成目標 AES）及 probe 的記憶體、訓練時間；沒有其他任務或能力 → no。",
+    "R3": "每個 checkpoint 強制作答 16 次、與 gold answer 比對，只保留全對或全錯者為標籤；什麼算好由人寫的 gold answer 決定 → annotation / score，producer human。"
+   },
+   "read_fulltext": true,
+   "evidence": [
+    "§3.2: \"BLADE instead exits immediately after an accepted self-doubt checkpoint, but requires two consecutive acceptances at sentence checkpoints\"",
+    "§3.2: \"Once triggered, the current prefix is retained and followed by a final-answer completion\"",
+    "Table 4: \"APLS compact probe (K=4) 4.24M\" params",
+    "§4.3 Table 2: Qwen3-8B selected K4 AES 0.213 vs Random K4 0.166",
+    "§3.2 Eq. 6: unanimous outcomes over N=16 forced completions as labels"
+   ],
+   "uncertain": [
+    "R1",
+    "V1"
+   ],
+   "notes": "Table 1 的 Ours-Doubt（只用 self-doubt checkpoint）與 Ours-Mixed 只差候選流，機制、R1、π3 相同，不拆；依主設定 Ours-Mixed 填。"
+  },
+  {
+   "id": "x2608.07302-2",
+   "codebook_version": "v6.0-draft5",
+   "U1": "inference",
+   "M1": [
+    "attention",
+    "residual stream",
+    "logits / output distribution",
+    "input embedding"
+   ],
+   "M2": [
+    "decoding distribution",
+    "input / context"
+   ],
+   "M3": "generation state",
+   "R1": "read.01",
+   "R1b": "read.09",
+   "R2": "single instance",
+   "R3_form": [
+    "rule / knowledge"
+   ],
+   "R3_producer": "human",
+   "R5": "failure detector",
+   "pi1": "threshold gate",
+   "pi2": "fixed rule",
+   "pi3": "L1",
+   "period": "once per input",
+   "U2": "reweight decoding",
+   "U3": "suppress",
+   "U4": "non-structural",
+   "U5": "N/A",
+   "U6_override": "",
+   "site": "n/a",
+   "G1": "factual knowledge",
+   "modality": "vision-language",
+   "behavior": [
+    "hallucination"
+   ],
+   "V1": "correlational / qualitative",
+   "V2": "independent metric",
+   "V3": "yes",
+   "O1": "N/A",
+   "F1": "method",
+   "N": "parallel",
+   "N_parent": "x2608.07302",
+   "realization": "n/a",
+   "static_equivalent": "n/a",
+   "edit_read": "n/a",
+   "gen_operator": "n/a",
+   "remove_target": "no",
+   "localize_only": "no",
+   "exclude": "none",
+   "exclude_detail": "",
+   "boundary": "B17 對比解碼：輔助前向的遮罩影像輸入與融合後的解碼分布都記寫入面，依 2.3 第 5 步取 mech.06；assumed：VEED 的套用頻率與之後是否再偵測未明寫，取最低閉合度 L1",
+   "detail": {
+    "M2": "p_t = softmax((1−α) W_U h(ω_t^max) + α logits(y_t | y_<t, I^mask))：融合 logit-lens 視覺 logits 改解碼分布 → decoding distribution；輔助前向用依注意力選出、遮掉 top-k patches 的影像 → input / context（補述第 11 條 (6)）；依 mech.05 ＞ mech.08 ＞ mech.06 ＞ mech.07 → mech.06，U2 reweight decoding，U4 non-structural。",
+    "R1": "VEED 只對 type-2 幻覺觸發：先由 LLCC（logit lens 解碼高注意力影像 token 與生成 token 不一致，read.09）偵測，再在偵測到的 token 中以遮掉高注意力 patches、重生成、看該 token 是否仍出現來分類（對輸入元素遮蔽後量輸出變化 → read.01）。兩個 gate 串接，依主值規則第 3 條取後者 → R1 read.01。決定寫入值的 z_vis 是最受注意影像 token hidden state 的 logit lens → R1b read.09。object token 識別與 top-k 選區用 image-attention 統計（read.10），寫此。",
+    "pi3": "讀數（LLCC、遮罩分類、z_vis）都在 VEED 寫入前算出；原文說 z_vis 取自 §4.1 LLCC 的計算，未明寫 VEED 寫入後是否在後續 token 再偵測並再寫入 → 依補述第 7 條取最低閉合度：event-triggered L1，period once per input，M3 generation state（CHAIR／AMBER 評生成描述）。若實作是逐 decoding step 依當下注意力重選 ω_t^max 或即時偵測持續進行，則為 L2（token）。",
+    "R5": "讀數判定物件 token 為幻覺並觸發修正 → failure detector。",
+    "R3": "LLCC 以 WordNet 相似度與門檻判定一致性、分類以 token 是否仍出現為規則 → rule / knowledge，producer human（WordNet）。",
+    "realization": "z_vis 是另外算出的 logit-lens 讀數，不是算子本身對狀態的依賴（補述第 37 條不適用）→ n/a。",
+    "V1": "R1 的遮罩分類只有 §3.4 的案例與比例統計（約 2:1）；LLCC 的偵測 P/R/F1（Table 1）是與其他偵測方法比較的相關證據，沒有換對象的介入對照 → correlational / qualitative。",
+    "V3": "AMBER 量 Cover（物件涵蓋率）以檢查不犧牲有效內容。",
+    "N": "與 x2608.07302（LLCC + HARM）在同一 Detect–Mitigate 流程中一起運作、各處理一類幻覺，觸發與運作獨立 → parallel。"
+   },
+   "read_fulltext": true,
+   "evidence": [
+    "§4.2.2 Eq. 12: \"p_t = softmax((1−α)·z_t^vis + α·z_t^mask)\"",
+    "§4.2.2: \"We extract its visual logits using Logit Lens (computed in Sec. 4.1)\"",
+    "§4.1.3 Eq. 9: Type 2 (Contextual Prior) \"if o_t ∈ O_new\" after masking high-attention regions",
+    "§4.1: \"detect potential hallucinated tokens in real time\"",
+    "Fig. 6: \"If type 2 hallucination is detected, the output is further processed by VEED\""
+   ],
+   "uncertain": [
+    "pi3",
+    "period",
+    "R1",
+    "M2"
+   ],
+   "notes": "VEED 沒有單獨的結果數字（主表 Table 2、3 只報整個 Detect–Mitigate 框架），描述記為 claim only；依批次指示仍只標這一列。π3 取最低閉合度，若原文程式碼顯示逐步重選 ω_t^max 應改 L2（token）。"
+  }
+ ]
+}

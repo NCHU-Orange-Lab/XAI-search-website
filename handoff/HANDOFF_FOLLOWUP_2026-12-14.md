@@ -1,0 +1,201 @@
+# 2026-12-14 後續工作：κ、引用數、文案、發表處等級、每週排程
+
+接續 [HANDOFF_NEXT_AI_2026-12-14.md](HANDOFF_NEXT_AI_2026-12-14.md) 第 2 節的 ②–④。使用者指示第 ① 項（Chrome 首次載入）不做。已做的量測腳本與原始數據保存在 [kb/results/load_perf_1214](../kb/results/load_perf_1214/)，只作為參考，並未據此修改程式。
+
+經使用者同意，已發布至 GitHub Pages，提交為 `12bf2221f2fe795b670d4d1751cc1a9461cf17b1`（基準為 `880a5be`）。[發布回執](../kb/results/site_20261214_060522/pages_receipt.json)記錄 22,359 個檔案，線上 103 項資產的雜湊全部相符。AI 搜尋的 `published` 已改指向 [site_20261214_060522](../kb/results/site_20261214_060522/production/)，N017 檢查命中 1 筆，chrome_stream_1214 轉為歷史版本。
+
+## 結果
+
+| 項目 | 變動 | 可核對位置 |
+|---|---|---|
+| ② κ | 以現行 `xai/data/loops_v6.json`（SHA-256 `daf5ff12…`）重算，依 loop ID 配對 136／150 列，14 列未配對。兩份盲標互比的結果沒有改變。舊報告已備份。 | [kappa.json](checks/r25_agree/kappa.json)、[舊版 kappa_220.json](checks/r25_agree/archive_220/kappa_220.json) |
+| ② 附表 | 新附表逐列重新定位現行檔案的證據。x2601.20499（Dummy Forcing）現已收錄並配對，舊附表保持原樣。`integrate_v6.py` 改為採用 `reference_sha256` 與 kappa.json 相符的 `unpaired_review_*.json`。 | [unpaired_review_1214.json](checks/r25_agree/unpaired_review_1214.json)、[產生程式](checks/r25_agree/make_unpaired_1214.py) |
+| ③ 引用數 | 現有引用數的論文由 2,396 篇增加到 3,757 篇（共 4,522 篇，依前端 dkey 計算）。OpenAlex 的既有計數已依 OpenAlex ID 更新，其中 101 篇小幅減少，依原值記錄。每筆另存查詢日期。題名比對規定 OpenAlex 結果唯一且年份差在 ±1 年內，共 79 篇，標記 `match: title`。 | [citations.json](checks/r26_site/citations.json)、[舊版](checks/r26_site/archive_1214/citations_20261204.json) |
+| ③ 剩餘缺值 | 765 篇。OpenAlex 免 API key 的每日額度已經用完（回應 429）。額度重置後執行下列指令，只會補缺值。 | 見下方指令 |
+| ③ 文案 | 第 08 章「在第 04 章找 CAST」與「第 04 章的收錄論文」，以及領域地圖「到第 04 章查此機制的論文」三處原誤寫為第 03 章，已更正。引用數說明改為「主要取自 OpenAlex，少數取自 Semantic Scholar 或 Google Scholar」。 | [quality_section_v6.html](../xai/v6/quality_section_v6.html)、[field_map_v6.js](../xai/v6/field_map_v6.js)、[papers_section_v6.html](../xai/v6/papers_section_v6.html) |
+| ③ 發表處等級 | 舊的 venue_rank.json 以較早的資料建置，缺 461 篇。改用現行資料重建，並新增 7 個拼寫別名（ACM Web Conference→WWW、ECML-PKDD、IEEE Big Data／BigData、CIKM (oral)、ICONIP (Springer LNCS)），同時去除「（原文標示已接受）」這類全形註記。有 CORE 或 SJR 等級的論文由 1,211 篇增加到 1,570 篇。CoRL、ICASSP 在 ICORE2026 中屬 Unranked／Multiconference，COLM 不在清單內，均維持無等級。 | [venue_rank.json](checks/r26_site/venue_rank.json)、[build_venue_rank.py](../xai/v6/build_venue_rank.py) |
+| ④ 每週排程 | Codex 排程 `xai2` 為 ACTIVE（每週一 09:00）。12-07 的觸發因 Codex 週額度剩 3% 而未收錄，`discovery.sqlite3` 只有 11-23 試跑的 1 筆。目前**尚無完整週期的驗收證據**，下次觸發為 12-14 09:00。 | `~/.codex/automations/xai2/automation.toml`；thread rollout 第 63601–63638 行 |
+
+```powershell
+python -X utf8 -B -u xai/v6/fetch_citations.py --loops handoff/checks/r26_site/loops_v6.json --out handoff/checks/r26_site/citations.json --resume --delay 0.5
+```
+
+## 建置與 QA
+
+- 本機建置：[kb/results/site_20261214_060522/production](../kb/results/site_20261214_060522/production/)，build 與 `publish_pages.py` dry run 全部通過（22,357 個公開檔）。與 chrome_stream_1214 相比，8 份資料中只有 citations.json、venue_rank.json 不同，kb/manifest.json 也只有這兩項的雜湊改變。
+- 瀏覽器檢查：第 08 章顯示「以相同 loop ID 配對 136／150 列，14 列無相同 ID」，附表有 14 列。第 04 章計入統計的 loop 為 7,332 個，引用數會標出查詢日期。console 沒有錯誤。
+- Pages checkout `%TEMP%\xai-kb-pages-20261205-formal15` 的工作樹落後 origin/main，但 `publish_pages.py` 會先 fetch，再以 commit-tree 疊在 origin/main 上，不使用工作樹。下次發布時，`--expected-base` 填 `273766cd760c0b4a5b44e7192f6aa70c8b5e0fda`（見文末第三次發布）。
+
+## 使用者裁定（2026-12-14，已實施）
+
+條文記錄在 [kb/rules/intake.md](../kb/rules/intake.md) 的「2026-12-14 使用者裁定」。
+
+1. **Backward Lens（2402.12865）維持收錄。** 正式資料不變動（`x2402.12865`）。κ 附表的 p149 去向已改為「使用者裁定維持」，κ 仍依 loop ID 配對 136／150。
+2. **CVPRF 沿用 CVPR 等級。** 3 篇（2506.01274、2508.13229、2510.00635）記為 CVPR A*（Findings），有等級的論文增加到 1,573 篇。非主軌道見第 3 項。
+3. **非主軌道沿用主會議等級並註明軌道。** `build_venue_rank.py` 新增 `TRACKS`（Student Abstract、Industry Track、System Demonstrations／Demo、NIER Track、Creative AI Track），`venue_rank.json` 加 `track` 欄位，網頁標籤顯示如「CORE A*（Industry Track）」。變動 7 篇：2603.26743（AAAI A*）、2508.02053、2504.15133（EMNLP A*）、2601.12812、2506.10622（EACL A）、2607.12863（ICSME A）、2611.17768（NeurIPS A*）。另修正一個對應錯誤：2502.11356 的 LNCS「Machine Learning and Knowledge Discovery in Databases. Research Track」是 ECML PKDD 主軌道論文集，原被誤判為期刊，現記 ECML PKDD A。有等級的論文 1,573 → 1,579。裁定已寫入 [intake.md](../kb/rules/intake.md)；舊檔在 `checks/r26_site/archive_1214/*_pre_track*`。
+
+## 第二次發布（裁定實施）
+
+提交 `6737030d42358cd61037e6ed035aee5058134157`，基準為 `12bf2221`，建置為 [site_20261214_064046](../kb/results/site_20261214_064046/production/)，另附[回執](../kb/results/site_20261214_064046/pages_receipt.json)。與前一版相比，資料只有 venue_rank.json 變動，第 08 章 p149 的附表文字也一併更新。AI 搜尋的 `published` 已改指向這版。
+
+## 第三次發布（非主軌道裁定實施）
+
+- 建置：[site_20261214_080621](../kb/results/site_20261214_080621/production/)，[build.log](../kb/results/site_20261214_080621/build.log)、[qa.log](../kb/results/site_20261214_080621/qa.log) 全部通過（dry run 22,357 個公開檔案）。
+- 本機瀏覽器確認 4 篇標籤正確、console 無錯誤。
+- 使用者同意後發布：提交 `273766cd760c0b4a5b44e7192f6aa70c8b5e0fda`，基準 `6737030d`，[回執](../kb/results/site_20261214_080621/pages_receipt.json) 線上雜湊核對通過。AI 搜尋 `published` 已改指這版並重建索引。
+- 下次發布 `--expected-base` 填 `273766cd760c0b4a5b44e7192f6aa70c8b5e0fda`。
+
+## 12-14 每週收錄
+
+使用 xai-intake 執行 2026-11-23 至 2026-12-14 書目查詢。arXiv 七組詞共 176 筆命中（含跨詞重複），游標存於 kb/results/discovery.sqlite3。OpenAlex 兩次 HTTP 503，續跑同一日期範圍。書目仍須與正式站、候選庫及版本關係去重並查原文。尚未發布。
+
+## 2026-12-15 後續
+
+- **引用數續抓**：OpenAlex 免金鑰每日額度在 title 搜尋約 75 次後再度用完（HTTP 429，程式正常結束）。有引用數的論文 3,757 → 3,850，尚缺 672 篇。[紀錄](../kb/results/citations_resume_1215.log)；續抓指令不變。設定環境變數 `OPENALEX_API_KEY`（由使用者自行設定）可解除額度限制。這批新數字尚未建置發布。
+- **Cloudflare 歷史部署**：使用者裁定永久刪除。`xai2-survey` 的 34 個歷史部署已全部刪除，只保留回應 410 的下架版本 `0d565679`；68 個舊網址請求全部回應 404。詳見[下架紀錄](../kb/results/formal15/retirement.md)。
+- **每週收錄試跑**：`discovery.sqlite3` 已有 arXiv 7 個詞組 2026-11-23 至 2026-12-14 的 168 篇（與現有資料無重疊）；OpenAlex 來源尚未檢索。使用者同意先試跑 10 篇（批次 `kb/results/weekly/w20261215_trial/`）。新增 [weekly_review.py](../kb/weekly_review.py)（make／prep／check／status，沿用 run_backfill 的原文取得、契約與驗證，不動 backfill 清單）與 [weekly_release.py](../kb/weekly_release.py)（finish 批次 QA、trial 試合併與網站 dry run）。
+- **試跑結果（10 篇，10 個 agent）**：10 篇都通過單篇驗證與批次 QA（`weekly_release.py finish`）。判定為 formal 5（x2611.29936、x2611.30117、x2611.30298、x2611.30405、x2611.31354，各 1 個 loop）、candidate 4、reference 1；規則疑義 2 項見 [RULE_ISSUES.md](../kb/results/weekly/w20261215_trial/RULE_ISSUES.md)，尚未裁定。試合併（`weekly_release.py trial`，暫存目錄，未動正式資料）：5 個 loop 併入後 7,584 列，網站建置與 `publish_pages.py` dry run 通過（22,367 個公開檔案），5 篇 formal 的 `kb/papers/<id>.json` 投影正確。
+- **流程缺口（未修）**：5 篇非 formal（candidate／reference）沒有出現在網站。`xai/v6/build_candidate_search.py` 的候選清單只取第 20、24 輪檢索結果與正式排除名單，`apply_reviews` 會略過清單外的 ID；另外每筆有摘要的候選都必須有繁中摘要翻譯。每週新論文需要一個書目登錄來源與摘要翻譯步驟，才能完成整個週期。試跑結果尚未正式合併、未發布。
+- **流程缺口已補（2026-12-15）**：`xai/v6/build_candidate_search.py` 多讀 `kb/results/weekly_books.json`（試合併時讀 staging 內的副本），這些書目以 status `weekly`（網站顯示「每週檢索新增」）進入候選清單；`weekly_release.py` 新增 `abstracts`（列出非 formal 論文的待譯摘要，譯文寫到批次目錄的 `abstracts_zh.jsonl`）與 `apply`（試合併檢查通過後正式合併、登錄書目、加入譯文檔）。`weekly_books.json` 目前尚不存在，正式合併第一批時建立。
+- **兩項疑義已裁定**：使用者授權審查者自行決定、原則為規定不要太死，已寫入 [intake.md](../kb/rules/intake.md)「2026-12-15 裁定」並重產 RULEPACK（`build_rulepack.py --check` 回 OK；先前自 12-14 修改 intake.md 起為 STALE）。兩篇判定不變，issues 清空；原疑義存 [RULE_ISSUES_resolved_1215.md](../kb/results/weekly/w20261215_trial/RULE_ISSUES_resolved_1215.md)。
+- **重跑結果**：`finish` 通過（formal 5、candidate 4、reference 1、issues 0）；`trial` 通過，10 篇全部投影正確，dry run 22,377 個公開檔案。**尚未執行 `apply`，正式資料與線上網站未變。**
+- **每週流程的指令順序**：`discover.py --source arxiv|openalex` → `weekly_review.py make <batch> <ids>` → `prep` → 每篇一個 agent 依 `kb/claude_examples/BRIEF.md` 審查（驗證指令 `weekly_review.py check <batch> <id>`）→ `weekly_release.py finish` → `abstracts` 並翻譯 → `trial` → 使用者同意後 `apply` → 建置、QA、發布。
+- **待辦**：其餘 158 篇 arXiv 新論文未審（清單 `kb/results/weekly_1215_new_ids.json`，前 10 篇已試跑）；OpenAlex 來源未檢索；引用數缺 672 篇。
+
+## 第四次發布（2026-12-15，每週收錄第一批）
+
+- 使用者同意後執行 `weekly_release.py apply w20261215_trial`：正式 loop 7,579 → 7,584，`kb/results/weekly_books.json` 建立（10 筆），譯文檔 `candidate_abstracts_zh_weekly_w20261215_trial.jsonl` 加入翻譯目錄。合併前的資料備份在 `checks/r26_site/archive_1214/pre_weekly_apply/`。
+- 重建 venue_rank.json（4,527 篇）；建置 [site_20261215_004130](../kb/results/site_20261215_004130/production/)，QA 通過。發布提交 `6ef2df5e3f0b1f3ecb6371cc17a2463a00832181`（基準 `273766cd`），[回執](../kb/results/site_20261215_004130/pages_receipt.json) 線上雜湊核對通過；同時帶上 12-15 補抓的 93 筆引用數。AI 搜尋 `published` 已改指這版。
+- 下次發布 `--expected-base` 填 `6ef2df5e3f0b1f3ecb6371cc17a2463a00832181`。
+- 使用者同意其餘 158 篇以每篇一個 agent 審查，批次 `kb/results/weekly/w20261215_b/`。
+
+## 每週收錄第二批 w20261215_b（2026-12-15，尚未合併）
+
+- 158 篇原文全數取得；158 個 agent 各審一篇，全部通過單篇驗證。`finish` 通過：formal 62（82 個 loop）、candidate 80、excluded 13、rule_pending 2、reference 1。
+- 96 篇非 formal 摘要由 8 個 agent 翻譯，以 [weekly_abstract_check.py](../kb/weekly_abstract_check.py) 核對數字後合併為 `abstracts_zh.jsonl`。
+- `trial` 通過：全部 158 篇投影正確，dry run 22,696 個公開檔案。**尚未執行 `apply`，正式資料與線上網站未變。**
+- 規則疑義 29 項（28 項在輸出檔 issues，另 1 項 2612.03059 只在審查者回報中）見 [RULE_ISSUES.md](../kb/results/weekly/w20261215_b/RULE_ISSUES.md)，尚未裁定；每篇已有暫採判定。
+- 下一步：使用者決定疑義處理方式與是否合併 → `python -X utf8 -B kb/weekly_release.py apply w20261215_b` → 重建 venue_rank.json → 建置、QA → 使用者同意後發布（`--expected-base 6ef2df5e3f0b1f3ecb6371cc17a2463a00832181`）。
+- arXiv 檢索游標已到 2026-12-14；OpenAlex 來源尚未檢索；引用數缺 672 篇，另外本週新增論文尚未抓引用數。
+
+## 第五次發布（2026-12-15，每週收錄第二批）
+
+- **疑義裁定**：使用者授權審查者自行決定。29 項逐案裁定見 [RULINGS_2026-12-15_weekly.md](../kb/rules/RULINGS_2026-12-15_weekly.md)，intake.md「2026-12-15 裁定」第 3 項指向該檔，RULEPACK 已重產（`--check` 回 OK）。2612.01445、2612.09835 由 rule_pending 改列 candidate；其餘採審查者暫採讀法，判定不變。25 篇輸出檔清空 issues 後重新驗證通過；原疑義存 `kb/results/weekly/w20261215_b/RULE_ISSUES_resolved_1215.md`。
+- **合併**：`weekly_release.py apply w20261215_b`。最終判定 formal 62（82 個 loop）、candidate 82、excluded 13、reference 1。正式 loop 7,584 → 7,666；`weekly_books.json` 168 筆；譯文檔 `candidate_abstracts_zh_weekly_w20261215_b.jsonl`（96 筆）。合併前備份在 `checks/r26_site/archive_1214/pre_weekly_apply_b/`。
+- **發布**：重建 venue_rank.json（4,589 篇）；建置 [site_20261215_014845](../kb/results/site_20261215_014845/production/)，QA 通過（22,695 個公開檔案）。提交 `e13ebcb7b2137c4038c70b4db2e72541ff5e29bf`（基準 `6ef2df5e`），[回執](../kb/results/site_20261215_014845/pages_receipt.json) 線上雜湊核對通過。AI 搜尋 `published` 已改指這版。
+- 下次發布 `--expected-base` 填 `e13ebcb7b2137c4038c70b4db2e72541ff5e29bf`。
+- **待辦**：OpenAlex 來源檢索（`python -X utf8 -B kb/discover.py --source openalex`，受每日額度限制）；引用數缺 672 篇，另本週新增 67 篇尚未抓引用數（`fetch_citations.py --resume`）；下次每週檢索 arXiv 游標自 2026-12-14 起。
+
+## 2026-12-15 使用者設定 OPENALEX_API_KEY 後的執行結果
+
+- 金鑰由使用者以 `setx` 存入使用者層級環境變數；指令以 `[Environment]::GetEnvironmentVariable('OPENALEX_API_KEY','User')` 讀入，金鑰內容不寫入任何檔案。
+- 引用數：`fetch_citations.py --resume` 由 3,850 增至 4,140（共 4,589 篇，尚缺 449），在 title pass 約第 300／695 筆遇 HTTP 429 後正常停止。備份 `handoff/checks/r26_site/archive_1214/citations_pre_key_1215.json`。尚未重新建置與發布。
+- OpenAlex 檢索：`kb/discover.py --source openalex` 七個詞組 2026-11-23 → 2026-12-14 全部 done，但 `search` 參數未加引號（非片語搜尋），寫入 53,595 筆，標題含檢索詞組者僅 87 筆；約 540 次分頁請求與引用數續抓同時進行，共用同一額度。這批結果未進入審查。
+- 待使用者決定：是否把 OpenAlex 查詢改為片語搜尋（與 arXiv 的 `all:"詞組"` 一致）後清掉這批、重設 checkpoint 重跑。
+
+## 2026-12-15 OpenAlex 金鑰檔
+
+- `.secrets/openalex_keys.txt`：一行一把，由使用者自行貼上；`kb/openalex_keys.py` 讀取（另含環境變數 `OPENALEX_API_KEY`），不印出金鑰內容。
+- `xai/v6/fetch_citations.py`、`kb/discover.py`：某把 key 每日額度用完（HTTP 429）時自動換下一把；備份 `archive_1214/fetch_citations_pre_keys.py.bak`、`discover_pre_keys.py.bak`。
+- `ai_search/search.py` 的 `physical_files()` 跳過 `.secrets/`，金鑰不進索引。
+
+## 2026-12-15 OpenAlex 改片語搜尋後重跑
+
+- `kb/discover.py` 的 OpenAlex 查詢改為 `search="詞組"`（加引號）。舊資料庫備份 `handoff/checks/r26_site/archive_1214/discovery_pre_phrase_1215.sqlite3`，已刪除舊的 53,595 筆 OpenAlex works、67,222 筆 matches、7 個 checkpoint。
+- 重跑結果（2026-11-23 → 2026-12-14，七個詞組皆 done）：2,089 筆。各詞組：linear probing 1,078、mechanistic interpretability 632、sparse autoencoder 440、activation steering 224、concept bottleneck 105、training data attribution 15、interpretability readout 11。
+- 與線上 `candidates.json`（6,656 筆）依 arXiv ID 與標題比對後，未出現過的有 1,920 筆：arXiv 783 筆（標題皆不含檢索詞組；OpenAlex 比對全文，arXiv API 的 `all:` 只比對書目欄位）、非 arXiv 1,137 筆（標題含檢索詞組者 45 筆；來源以 Zenodo、Research Square、bioRxiv 為多）。清單：`kb/results/openalex_1215_new.json`。
+- 這 1,920 筆尚未審查；`kb/rules/intake.md` 沒有 OpenAlex 結果的初篩條文，處理方式待使用者決定。
+
+## 2026-12-15 使用者裁定：OpenAlex 1,920 筆的處理方式
+
+- 使用者選定「先用摘要做一輪初篩，明顯無關者列為排除，其餘再審全文」。
+- **尚未開始，須等使用者明確說要做才啟動**；啟動前仍須先告知預估 agent 數量並取得同意。
+- 清單：`kb/results/openalex_1215_new.json`（arXiv 783、非 arXiv 1,137）。摘要尚未抓取。
+
+## 2026-12-15 引用數續抓完成（金鑰檔）
+
+- `fetch_citations.py --resume` 跑完全部 title pass，無 429。結果見下方回報數字；備份 `archive_1214/citations_pre_keyfile_1215.json`。
+- 尚未重新建置與發布，線上仍是舊的引用數。
+
+## 第六次發布（2026-12-15，補引用數）
+
+- 引用數 4,387／4,589 篇（尚缺 202 篇，DOI 與標題皆對不到或標題對到多筆）。
+- 建置 [site_20261215_154614](../kb/results/site_20261215_154614/production/)，build 與 QA 通過（22,695 個公開檔案）；與上一版相比 data/ 只有 citations.json 不同。
+- 提交 `b07def4abe4d7d996f5c311b7d20b1a98ef2f582`（基準 `e13ebcb7`），[回執](../kb/results/site_20261215_154614/pages_receipt.json) 線上雜湊核對通過。AI 搜尋 `published` 與 `.claude/launch.json` 的 `xai-site-1214` 已改指這版。
+- 下次發布 `--expected-base` 填 `b07def4abe4d7d996f5c311b7d20b1a98ef2f582`。
+
+## 2026-12-15 核對 Codex 排程與瀏覽器補引用數
+
+- **Codex 排程 `xai2`**（`~/.codex/automations/xai2/automation.toml`，每週一 09:00，ACTIVE）：prompt 指向專案 `xai-intake` skill，未寫死指令，故沿用 skill 內容。skill 已補一段：OpenAlex 為片語搜尋、新結果依 2026-12-15 裁定先摘要初篩、啟動前須取得使用者同意、金鑰讀取位置。排程 prompt 寫「通過 QA 後發布」，skill 寫「使用者同意後才執行 apply 與發布」，兩者不一致，未改動排程檔，待使用者決定。
+- **引用數**：實際缺的是 225 篇（先前腳本回報 202，因 `matched` 計入 23 筆已不在 loops 的舊鍵）。清單 `checks/r26_site/citations_missing_1215.json`。以 Chrome 開 Semantic Scholar Graph API（`/graph/v1/paper/batch`、`DOI:`）補 223 篇：arXiv 222 篇（2502.12527、2509.21801 在 S2 併入另一 arXiv 編號的同題紀錄，標題與本專案相符）＋ ACM DOI 10.1145/3696410.3714642。Google Scholar 補 2 篇：2509.22230 被引用 6 次；`33347`（LLM Neurosurgeon）搜尋結果無「被引用」連結，記 0。Google Scholar 只查 2 次，未出現人機驗證。
+- 現況 4,589／4,589 篇皆有引用數（OpenAlex 4,290、Semantic Scholar 319、Google Scholar 3，含 23 筆舊鍵）。備份 `archive_1214/citations_pre_s2_1215.json`。**尚未重新建置與發布。**
+
+## 第七次發布（2026-12-15，引用數補齊）
+
+- 建置 [site_20261215_194127](../kb/results/site_20261215_194127/production/)，build 與 QA 通過（22,695 個公開檔案）；與上一版相比 data/ 只有 citations.json 不同。
+- 提交 `7f646b8399f30216c1cfad11bb8d1188b61ddf96`（基準 `b07def4a`），[回執](../kb/results/site_20261215_194127/pages_receipt.json) 線上雜湊核對通過。引用數 4,589／4,589 篇。AI 搜尋 `published` 與 `.claude/launch.json` 已改指這版。
+- 下次發布 `--expected-base` 填 `7f646b8399f30216c1cfad11bb8d1188b61ddf96`。
+- **待辦**：OpenAlex 1,920 筆摘要初篩（等使用者指示才開始）；Codex 排程 prompt 與 skill 對「發布是否需使用者同意」不一致，待使用者決定；遠端私有查詢待使用者決定。
+
+## 2026-12-15 使用者裁定：每週收錄通過 QA 後發布
+
+- 每週收錄在 trial 與網站 QA 全部通過後直接 apply、建置、發布，不需另問使用者；`xai-intake` skill 已改為與 Codex 排程 prompt 一致。任一檢查未通過就停下回報。
+- 不變：大型批次（含 OpenAlex 摘要初篩）啟動前仍須先告知 agent 數量並取得同意；規則歧義仍彙整交使用者裁定。
+
+## 2026-12-16 每週收錄改由 Claude 排程執行
+
+- 使用者指示改用 Claude 排程。已建立排程 `xai2-weekly-intake`（每週一 09:00 本機時間；定義檔 `~/.claude/scheduled-tasks/xai2-weekly-intake/SKILL.md`；以 Bypass permissions 模式儲存）。App 開著且電腦未休眠時才會執行，錯過時於下次開啟 App 補跑。
+- 排程內容：依 `xai-intake` skill 與本檔執行；通過 QA 後直接發布；arXiv 新論文超過 60 篇時只存清單等使用者同意（60 為建立排程時設的門檻，非使用者裁定）；OpenAlex 新結果只存清單、不啟動初篩。
+- Codex 排程 `xai2`（`~/.codex/automations/xai2/automation.toml`）仍為 ACTIVE，未改動；兩者同時執行會重複收錄，待使用者決定是否停用。
+- 2026-12-16 使用者指示停用 Codex 排程：`~/.codex/automations/xai2/automation.toml` 的 `status` 由 `ACTIVE` 改為 `PAUSED`（原檔備份 `checks/r26_site/archive_1214/codex_automation_xai2_pre_pause_1216.toml`）。`PAUSED` 這個值未能由檔案或文件驗證，Codex App 是否認得須由使用者在 App 內確認。
+- 2026-12-16 使用者裁定：Claude 排程 `xai2-weekly-intake` 的 arXiv 自動審查門檻由 60 篇改為 200 篇（200 篇以內直接逐篇審查並發布，超過才只存清單等同意）。
+
+## 2026-12-16 研究用知識庫：階段一完成
+
+使用者目標：開新研究專案時，AI 能在研究過程中適時查詢本知識庫。GitHub 上傳整理暫停，排在這項功能之後。使用者會用 Claude Code 以外的 AI 工具，所以核心做成命令列工具。
+
+- **規劃的四個階段**：一、精簡知識庫檔與查詢（本次完成）；二、讓各種 AI 工具呼叫（命令列為核心，另包 MCP server；網頁版 AI 讀隨網站發布的預先計算 JSON；「研究到哪一步該查什麼」的說明分別放進 Claude skill、`AGENTS.md`、`GEMINI.md`）；三、語意搜尋與專案追蹤；四、換機器可用（與 GitHub 上傳一起做）。階段二以後尚未開始，動手前須使用者同意。
+- **檔案**：[kb/research/](../kb/research/) 的 `build_kb.py`、`xkb.py`、`test_xkb.py`、[README.md](../kb/research/README.md)、`xai_kb.sqlite3`（219 MB，schema 2，取自 site_20261215_194127／commit `7f646b83`；loops 7,666、papers 4,586、candidates 6,656、components 15,376）。只讀正式建置的七份 JSON，不含私有紀錄與全文。
+- **查詢指令**：`info`、`fields`（含 `--search`）、`find`（`-w`、`-t`、`--phrase`、`--by paper`、`--show`）、`cross`（`--empty`）、`similar`（`--loop` 或 `-w`）、`paper`、`components`、`candidates`。
+- **資料上的發現**（由審查 agent 核對，已反映在工具中）：
+  - 20 個 loop 的頂層 `pi3` 與 `derived.pi3` 不同，網站採 `derived.pi3`，工具的 `pi3` 也採此值。
+  - 論文分組：以連結中的 arXiv ID 為鍵，否則取該列的 arXiv `paper_id`，否則取連結末段；共 4,586 篇。`citations.json` 記 4,589 是因為兩篇 ACL Anthology 論文各有兩個 loop、連結以 `/` 結尾而各算兩篇，另 `2025.emnlp-main.1781` 與 `2506.04250` 為同一篇（SafeSteer，兩個連結），工具以明列的對照合併。
+  - `excluded.json` 的 416 篇都在 `candidates.json`，其中 312 篇現行判定為 candidate、101 篇 excluded、3 篇 withdrawn；工具以 `decision` 為現行狀態，舊排除紀錄標為歷史。
+  - 元件的 `missing` 有 5,007 個記有代號（含 148 個「代號＋說明文字」）、10,202 個只有文字說明、167 個為空陣列。
+  - 候選 `mapping[].target` 有 210 種寫法（`read.10`、`R1/read.10`、`R1:read.10` 等），工具去除欄位前綴後比對。
+- **驗證**：`test_xkb.py` 從原始 JSON 重算 456 項，全部相符。兩輪審查 workflow（第一輪 5 個 agent、67 項；第二輪 2 個 agent、19 項）指出的問題皆已修正；第二輪的獨立重算確認 find 72 組、cross 7 張表、similar 9 組的數字與排序一致。
+- **維護**：每次正式發布後重建並跑測試，已寫入 `xai-intake` skill。
+
+## 2026-12-16 研究用知識庫：階段二完成（尚未發布網站）
+
+- **新檔案**（[kb/research/](../kb/research/)）：`GUIDE.md`（給 AI 的使用說明，單一來源）、`install.py`（裝進研究專案的 `AGENTS.md`／`CLAUDE.md`／`GEMINI.md` 與 `.mcp.json`，或裝成 Claude 全域 skill）、`xkb_mcp.py`（stdlib 的 MCP stdio server，八個工具）、`build_web.py`（產生網站 `kb/api/`：`guide.md`、`index.json`、124 個 `by-<欄位>-<值>.json`、14 個 `cross-<a>-<b>.json`，共 140 檔、約 8 MB）。
+- **已安裝**：Claude 全域 skill `~/.claude/skills/xai-kb/SKILL.md`。未改動 Codex、Gemini、Antigravity 的使用者層級設定；`install.py mcp-config` 印出要加的設定。
+- **動到正式流程的兩處**（備份在 `checks/r26_site/archive_1214/pre_kb_api/`）：`kb/publish_pages.py` 的允許清單加入目錄 `kb/api` 與檔名規則 `kb/api/[a-z0-9][a-z0-9_.-]*.(json|md)`；`xai/v6/integrate_v6.py` 在 `build_catalog` 之後呼叫 `build_web`，失敗時只印 warning、不中斷建置。
+- **試建置**：[site_20261216_015950](../kb/results/site_20261216_015950/production/)，build 與 `publish_pages.py` dry run 通過（22,835 個公開檔案）；八份資料檔與線上版 `7f646b83` 相同，差異只有新增的 `kb/api/`。**尚未發布**，發布須使用者同意，`--expected-base` 用 `7f646b8399f30216c1cfad11bb8d1188b61ddf96`。
+- **xkb.py 新增**：`--clip`、`--show <欄位>_detail`、`paper --brief`、`candidates --phrase`、文字條件支援詞內 `A|B`、列出數少於符合數時的提示、`paper` 查無紀錄時結束碼 3。
+- **實測**：workflow 7 個 agent。三個 agent 在只裝了說明的空白專案回答研究問題（各跑 19–28 次查詢），三個 agent 逐項核對其回答（共 216 項主張），一個 agent 審查新程式（17 項）。三個受測 agent 都主動查詢；筆數與書目大致正確，錯誤集中在 AI 自行延伸的解讀（把代碼寫成方法描述、把 loop 數說成論文數、自排先後因果、清單項目未標來源、只看預設前 10 筆）。對應的規則已寫進 `GUIDE.md`，工具也加了提示。
+- **Codex 實測**（codex-cli 0.169.0，`codex exec -s read-only`，空白專案只有 `AGENTS.md`）：Codex 主動依說明查詢，回報資料版本與「R=read.05 且文字含 jailbreak 或越獄：46 個 loop、39 篇」（與 `xkb.py` 相符），並把跨篇構想標為待驗證。但它的指令執行在本機失敗（`orchestrator_helper_launch_failed`，Codex 沙箱啟動問題），改用自己的 `node_repl` 工具直接讀 SQLite。要讓 Codex 穩定使用，需在 `~/.codex/config.toml` 登記 MCP server，待使用者決定。
+- **已知限制**：安裝後再移除，檔尾換行可能與原檔差一個；網頁版資料只含單欄位清單與雙欄位交叉表；說明區塊中的筆數是安裝當時的數字，重建後要重跑安裝。
+- **未做**：階段三（語意搜尋、專案描述檔與每週相關新論文）、階段四（換機器可用，與 GitHub 上傳整理一起做）。
+
+## 第八次發布（2026-12-16，新增 kb/api）
+
+- 發布 [site_20261216_015950](../kb/results/site_20261216_015950/production/)：提交 `63875e4dacc6a5cadb11b33fe49ff409302410cf`（基準 `7f646b83`），[回執](../kb/results/site_20261216_015950/pages_receipt.json) 線上雜湊核對通過。八份資料檔與上一版相同，新增 `kb/api/` 140 檔（22,835 個公開檔案）。
+- 線上抽查 `kb/api/guide.md`、`index.json`、`by-r1-read-07.json`、`cross-r1-u2.json` 與 `kb/papers/2505.16146.json`，皆回 200 且與本機建置逐位元相同。
+- AI 搜尋 `published`、`.claude/launch.json` 改指這版；`kb/research/xai_kb.sqlite3` 依這版重建，`test_xkb.py` 全部相符，Claude 全域 skill 已更新。
+- 網頁版 AI 的入口：`https://nchu-orange-lab.github.io/XAI-search-website/kb/api/guide.md`。
+- 下次發布 `--expected-base` 填 `63875e4dacc6a5cadb11b33fe49ff409302410cf`。
+- 2026-12-16 使用者同意後，在 `~/.codex/config.toml` 加入 `[mcp_servers.xai_kb]`（原檔備份 `checks/r26_site/archive_1214/codex_config_pre_mcp_1216.toml`）。`codex mcp list` 顯示 xai_kb 為 enabled；實測結果見對話回報。
+
+## 2026-12-16 研究用知識庫：階段三完成（語意搜尋與專案追蹤）
+
+- **使用者選定的模型**：`intfloat/multilingual-e5-base`（ONNX，CPU）。下載 `onnx/model.onnx`（1,110,059,084 bytes，sha256 `84a4d426f7e87a6bf5bf195f0bae2c4a7d15f675b23ca96f42fab8326d7a77aa`）、`tokenizer.json` 等到 `kb/research/models/multilingual-e5-base/`；以 `pip install --user` 安裝 numpy 2.4.6、onnxruntime 1.32.0、tokenizers 0.23.3。
+- **新檔案**（[kb/research/](../kb/research/)）：`embed.py`（embedding 與 `xai_kb_vectors.npz`；`build` 只重算文字有變的紀錄，中斷時由 `.partial.npz` 接續）、`watch.py`（專案描述檔 `.xai-kb/profile.json`、基準 `seen.json`、摘要 `new_<版本>.md`；登記檔 `projects.json`，目前為空）。`xkb.py` 新增 `semantic` 指令，`xkb_mcp.py` 新增 `xkb_semantic` 工具。
+- **向量索引**：14,322 筆（loop 7,666、候選 6,656），首次建立 66 分鐘。loop 的文字為名稱、題名、P1–P3；候選為題名、研究目的、元件、缺口、摘要。
+- **排序方式**：z 分數化的 cosine 相似度，加上 5 倍的「查詢詞在紀錄全文出現的 idf 加權比例」。英文詞整詞比對、連字號詞拆開、兩個字母的詞限大寫；中文取相鄰兩字且不跨虛詞；idf 設下限 50 筆。查詢中的否定片段（不使用 X、without X 等）會從比對中移除並註記。
+- **量測**：12 題以欄位條件定義相關集合的測試題，hits@10 合計由 31（純 embedding）升到 49（共 120）。審查 agent 另以 28 題、17 個真值集合量得 hits@8 由 120 升到 139，並測過 10 種變體皆落在 132–141，未建議更動權重。人工判讀的 top-8 切題數依題目從 2/8 到 8/8 不等。
+- **防誤用**：輸出列出每筆命中的詞、沒有任何結果命中的查詢詞；前幾筆命中詞的加權比例最高者不到一半時加警告。四個範圍外查詢（訓練小狗、sourdough、股價 LSTM、巧克力蛋糕）皆出現警告。`GUIDE.md` 規定筆數須用 `find` 回報、不報分數絕對值、查詢句中英並寫、否定用 `-w "欄位!=值"`。
+- **審查**：workflow 2 個 agent，共 24 項（程式 14、品質 10），皆已修正。主要項目：輸出的查詢句被 `-t` 欄位覆蓋；常駐的 MCP server 不會重新載入更新後的向量檔；沒有向量的紀錄被無聲略過；`watch.py check --mark` 會把未比對的紀錄標為已看過；一個壞掉的專案會中斷 `check --all`；登記檔損毀時會被覆寫。
+- **每週流程**：`xai-intake` skill 已加入 `embed.py build`、`watch.py check --all --mark`、`install.py claude-user` 三步。
+- **限制**：`semantic` 是找用詞與代碼的第一步，精確度靠後續的 `-w` 提高；摘述只有一兩句的舊紀錄（P1–P3 合計不到 100 字者 1,108 個）可能排不進前面；純英文或純中文查詢各會漏掉另一種語言寫的紀錄；CLI 每次呼叫載入模型約 3–4 秒，MCP server 只有第一次需要。已在執行中的 MCP server 要重啟才會載入新程式。
+- **未做**：階段四（換機器可用，與 GitHub 上傳整理一起做）。

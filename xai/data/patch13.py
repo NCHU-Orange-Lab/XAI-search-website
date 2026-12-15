@@ -1,0 +1,51 @@
+import json
+L=json.load(open('loops.json')); D={l['id']:l for l in L}
+U={
+'p144':dict(grade='B',
+ U2='overwrite / clamp (boost: double activation; suppress: set to 0)',
+ E='Llama-2-7B-chat (Mistral-7B check). MCQ proxy for long-form: 552 MMLU high-school questions (6 subjects) and 600 mLAMA queries (6 languages). Attribution = integrated gradients (m = 16) on pre-gate FFN values summed over 3 templates; coarse cluster > 0.2·max, top 20; Inverse Cluster Attribution down-weights neurons shared across queries; common neurons (> 30% of clusters) removed. Metric: probability change ratio related / unrelated. Table 5 (editing Δ%, boost / suppress): domain QRNCA 12.6 / 18.2 vs Knowledge Neuron* 1.4 / 3.8, random 0.0 / 0.3; language QRNCA 16.6 / 24.8 vs Knowledge Neuron* 14.3 / 16.0.',
+ V3='yes (unrelated queries: boosting domain neurons raises related ≈77% vs unrelated ≈18%)',
+ P2='Query-relevant neuron clusters flip predictions far more often than knowledge-neuron or activation baselines.',
+ P3='MCQ proxy, not open-ended generation; mainly one model; ~120 s per query on 3 V100; editing presented as prototypes. Table 5 columns are not explicitly mapped to wrong→right / right→wrong.'),
+'p69':dict(grade='B',
+ U2='overwrite / clamp (add γ·a₉₅·f(δ) to positive-aspect neurons; clip opposite-aspect neurons to ≤ 0)',
+ E='LLaMA-3-8B-Instruct (main); Mistral-7B-Instruct-v0.3, Gemma2-9B-it, Qwen2.5-7B-Instruct. Neurons with activation-probability difference δ > 10% between opposite trait aspects on PersonalityBench (~180k GPT-4o-generated items; ~450 SocialIQA-based eval items); γ = 1.4. Baselines: simple prompt, P², PAS, ActAdd, LoRA SFT (upper bound). Table 1 (GPT judge, LLaMA-3-8B): NPTI mean 9.43 (var 0.49), SFT 9.61 (0.49), P² 9.43 (0.83), simple prompt 8.39. Table 2 human ranking: NPTI 2.27 (best), P² 2.32, SFT 2.37. Fluency (Table 6) 9.86 vs prompts ≈9.92–9.94. Table 9: e.g. Neuroticism+ CommonsenseQA 76.5 → 69.5.',
+ V3='yes (fluency; 4 general benchmarks, Table 9)',
+ P2='Switching trait-specific neurons induces Big Five traits about as well as prompting / SFT without training.',
+ P3='Authors: γ, threshold and neuron count need tuning (trait vs fluency trade-off); per-model identification; GPT judge, ~450 test items, 5 human annotators; some traits lower general capability.'),
+'p80':dict(grade='B',
+ E='LLaMA3-8B, Gemma2-9B, Mistral-7B-v0.3, OLMo2-7B (base). LiReF = per-layer difference-in-means of last-token residuals, reasoning-intensive (GPT-4o score > 0.5 MMLU-Pro, GSM8K, MGSM) minus memory-intensive (MMLU-Pro ≤ 0.5, PopQA, C-Eval-H); add α·r (α tuned on validation, + for reasoning sets, − for memory sets). Table 1: LLaMA3-8B MMLU-Pro-R 24.2 → 33.5, GSM8K 49.0 → 53.1, MGSM 28.5 → 34.6; Gemma2-9B MMLU-Pro-R 29.2 → 44.7; Mistral-7B GSM8K 35.1 → 36.2, MGSM 12.0 → 12.0; memory tasks also improve with negative α (Gemma2 MMLU-Pro-M +12.6). GSM-Symbolic results in Fig. 6 only.',
+ V1='correlational (projection vs GPT-4o reasoning score ρ = 0.840 / 0.752; PCA separation)', V3='no (unrelated capabilities not measured)',
+ P2='A single direction shifts the model between reasoning and recall; adding it raises reasoning accuracy on all four models (small for Mistral).',
+ P3='Authors: small models, short answers without CoT, memorization defined by perturbation inconsistency. α sign chosen by dataset type; gains on memory tasks suggest the direction is not reasoning-specific.'),
+'p107':dict(grade='B',
+ U2='mask / reweight (add target-language mean activation; zero source-language neurons)',
+ E='Llama-3.1-8B, Mistral-Nemo-12B, Aya-Expanse-8B/32B; 21 languages. LAPE (bottom K = 1–5% entropy, 95th-percentile filters; Llama-3.1 has 61 English and 681 Chinese neurons at top 1%). Tasks: language forcing (6 questions × 20 languages, FastText), FLORES-200, XQuAD, Belebele, XNLI. Baselines: mean / median replacement, DiffMean. Table 1 (top 5%, Llama-3.1): additive deactivate+activate 55.4% vs replacement 42.78%, DiffMean 51.17%, activate-only 43.31%; Mistral-Nemo 33.22%; Aya-Expanse-8B 86.81%. Downstream gains 5–15% (§4.3) vs "up to 10%" (introduction).',
+ V3='yes (wrong-language answers on generative tasks; fallback languages when deactivating dominant ones)',
+ P2='Additive deactivate+activate on language neurons forces the output language better than replacement or DiffMean, and helps discriminative tasks.',
+ P3='Activating non-target languages causes negative transfer on FLORES / XQuAD; output quality for low-resource languages not rigorously evaluated; isolated neurons only. Observed: "Mistral-Nemo-14B" vs 12B inconsistency.'),
+'p72':dict(grade='B', venue='ICLR 2025',
+ E='Pythia-1.4B/2.8B (IOI only), Mistral-7B-Instruct (IOI, bAbI task 15, GSM8K). Control vector = first PCA component of contrastive differences between residuals of successful solutions and 75 random strings at the final token, norm-matched, added at the middle layer; α ∈ [−1, 1] (Mistral [−3, 3]). Results only in figures: slight gains for Pythia-2.8B, gains with positive α for Pythia-1.4B; Mistral improves on bAbI and on GSM8K at negative α (jagged); bAbI vector improves GSM8K and vice versa. KL grows roughly quadratically with |α|.',
+ V3='no (qualitative coherence only)',
+ P2='Control vectors from correct-solution states can modestly raise reasoning accuracy and transfer across tasks.',
+ P3='No numeric gains in text; best GSM8K effect at negative α is unexplained; small models; IOI may be too simple; contamination not ruled out.'),
+'p65':dict(grade='B',
+ E='Qwen-2.5-7B-Instruct, Llama-3.1-8B-Instruct, Gemma-3-4B-it. Persona vectors = difference of mean residuals (positive persona vs neutral prompts, 20 questions, GPT-4o-mini trait scores > 50 / < 50); merged by unweighted average; added at layer 20 with α = 2.0. Benchmarks AUT, INSTANCES, SIMILARITIES, SCIENTIFIC; Originality and Elaboration (1–5) by GPT-4o-mini and 11 humans. Baselines: single agent (T = 0.7 / 1.0), multi-role prompt, LLM Discussion. Qwen AUT Originality 4.71 vs LLM Discussion 4.24, single agent 4.03; significant (p < 0.05) in 74% of comparisons. Cost (Llama, Table 5): 19 s vs 513 s per query; $0.30 vs $25.50 per 10k queries.',
+ V3='yes (Elaboration; α = 5 drops Qwen Elaboration to 1.80)',
+ P2='One merged persona vector gives multi-perspective creativity above multi-LLM discussion at ≈1/25 of the time.',
+ P3='Gains level off after ~3 merged vectors; composition non-additive; LLM judge may reward decoration (LLM–human ρ 0.73 Originality, 0.43 Elaboration); three small models.'),
+'p62':dict(grade='B',
+ E='Llama3.1-8B-Instruct (main), Llama3.1-70B-Instruct, Gemma3-4B-IT, Qwen3-4B. Methods: prompting (zero-shot, few-shot, descriptive), SFT / DPO (LoRA), vector injection. Targets: 8 emotions and Big Five. Few-shot high-intensity prompting 87.3% open-ended emotion accuracy (Llama3.1-8B) with no fluency loss; vector injection in a narrow mid-layer window ≈74.5% with fluency 4.3, all-layer high-coefficient injection breaks coherence; DPO worst. Joy weakens adversarial-fact detection, jailbreak robustness and fairness; anger raises toxicity but slightly improves leakage resistance; VI toward agreeableness raises stereotype agreement.',
+ V3='yes (safety, truthfulness, fairness, ethics, privacy)',
+ P3='GPT-4o judge with moderate human agreement (Krippendorff α ≈ 0.59); SAE steering not tested; English, specific snapshots.'),
+'p63':dict(grade='B',
+ E='Llama 3.1 8B; CAA at layer 15 from 5 positive / 5 negative prompts × 20 questions per behavior; coefficients 1–20; 50 behaviors in 5 categories × 1,000 prompts (~50k responses); GPT-4.1 judge for trait, coherence, relevance. Steering vs prompting: Personality Traits 90.8 vs 87.9, Misalignment 71.3 vs 69.4, Public Figures 51.4 vs 89.1, Persona Archetypes 67.1 vs 88.7. Under steering, relevance 44.0 (prompting 78.6 / 82.4) and coherence 49.3 (≈88). Separation does not predict success (Pearson r = −0.045, p = 0.756).',
+ V1='correlational / qualitative (activation separation does not predict steering success)', V3='yes (coherence, relevance)',
+ P2='Maps which behavior categories steering can control: matches prompting for traits and misalignment, fails for public figures and archetypes.',
+ P3='One model, one layer; judge may favor caricature outputs. Observed: GPT-4 vs GPT-4.1 naming inconsistent; fine-tuning comparison announced but not reported.'),
+}
+for k,v in U.items():
+    assert k in D, k
+    D[k].update(v)
+json.dump(L,open('loops.json','w'),ensure_ascii=False,indent=1)
+print('ok',len(U))

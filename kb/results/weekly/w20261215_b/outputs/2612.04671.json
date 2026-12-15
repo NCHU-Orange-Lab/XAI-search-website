@@ -1,0 +1,171 @@
+{
+  "id": "2612.04671",
+  "status": "candidate",
+  "reason": "書目題名與正文首頁一致。首頁標示 arXiv:2612.04671v1，日期 2026-12-02，符合年份門檻；所附來源只能確認預印本版本。全文提出 GroupTopK：訓練 SAE 時，依 taxonomy 群組計算 SAE pre-activation 的群組平均減全域平均，選出各群組的 group latents，再決定哪些 patch 啟用這些 latents（§3.2，式 3–7）。讀數與寫入都只作用於 SAE 本身的訓練期稀疏激活；底層 DINOv3 ViT-L/16 只提供第 22 層 patch token，原文未報任何改變 DINOv3 參數、表徵或其交付預測的設定。評測為 taxon 關聯 latent 數、涵蓋 taxa／families 數、FVU、dead latent 比例、splice-in 後 linear-probe 準確率恢復率（表 1–4），以及 §4.5 以 SAE latent 做 one-vs-rest sparse probe 的 average precision。這些屬解釋品質、重建與 probe 準確率，依 G02 第一點（T15）屬工具建構，不立正式列。§4.5 的 sparse probe 是作者稱為獨立檢查的評測，並非主結果中交付任務預測的被評估模型，不符 G02 第二點與 2026-12-15 裁定第 2 項的正式收錄條件。訓練期群組統計選 latent 的激活函數、shuffled taxonomy 對照與 latent–taxon 關聯評測流程可重用，因此列為候選。",
+  "component": "GroupTopK 訓練期稀疏激活函數（group latent selection、group latent allocation、individual latent allocation），shuffled taxonomy 對照實驗，以及 latent–taxon 關聯評測流程與 family 層級 sparse probing。",
+  "gap": "讀數（群組中心化的 SAE pre-activation 統計）與介入（訓練期稀疏激活遮罩）都在 SAE 內部完成，受影響的只有 SAE 學到的字典。原文沒有以這些 SAE latent 介入 DINOv3 或下游任務模型並量測其輸出或任務指標的設定。",
+  "roles": [
+    "R",
+    "π",
+    "U",
+    "M",
+    "E",
+    "V"
+  ],
+  "missing": [
+    "M",
+    "E",
+    "scope"
+  ],
+  "mapping": [
+    {
+      "target": "read.07",
+      "relation": "對象相符，屬工具建構",
+      "reason": "全文訓練的是 DINOv3 第 22 層 patch token 上的 SAE（§3.1、§4.1）。訓練通用 SAE 本身依 T15 不算針對任務呼叫讀數。"
+    },
+    {
+      "target": "read.10",
+      "relation": "操作相近，讀取對象是 SAE",
+      "reason": "§3.2 式 3–4 以 mini-batch 內各 taxonomy 群組的 SAE pre-activation 平均減全域平均（皆經 EMA）作為 group specificity 分數。此統計取自 SAE 編碼器輸出，並非受評估任務模型的內部狀態。"
+    },
+    {
+      "target": "pi1/selection / ranking",
+      "relation": "操作相符",
+      "reason": "式 4 依分數取各群組前 ρl 個 latent，式 5 取各 group latent 上 pre-activation 最高的 patch，式 7 以 h−µ 排序補足每個 patch 的 k 個名額。"
+    },
+    {
+      "target": "U2/scale / mask / reweight",
+      "relation": "操作相近",
+      "reason": "選中的 latent 保留 pre-activation 值，其餘歸零，等同對 SAE latent 的遮罩。遮罩作用於 SAE 訓練時的前向計算，並非任務模型的激活。"
+    },
+    {
+      "target": "M2/training-time activation operator",
+      "relation": "時機相符，作用對象是 SAE",
+      "reason": "原文說明 GroupTopK 只在訓練時使用，推論時改用逐 patch TopK 且不需 taxonomy 標籤。被作用的模型是 SAE，DINOv3 凍結。"
+    },
+    {
+      "target": "criterion-2",
+      "relation": "欠缺此條件",
+      "reason": "依 G02 第一點，讀數與寫入只作用於 SAE 本身，底層模型及其交付預測未改變，評測限於解釋品質、重建誤差與 probe 準確率。"
+    }
+  ],
+  "research_purpose": "在沒有預先定義 trait 標註的情況下，以 taxonomy 作為弱監督引導 SAE 訓練，讓 SAE 學到更多與生物分類群對應的視覺概念，特別是樣本少的 long-tail 分類群，並檢驗此做法能否用於非生物的階層標籤。",
+  "evidence": [
+    {
+      "line_start": 3,
+      "line_end": 3,
+      "quote": "Taxonomy-Guided Sparse Autoencoders for Biologically Meaningful Concepts"
+    },
+    {
+      "line_start": 85,
+      "line_end": 85,
+      "quote": "arXiv:2612.04671v1  [cs.CV]  2 Dec 2026"
+    },
+    {
+      "line_start": 152,
+      "line_end": 152,
+      "quote": "used only in training. At inference, per-patch TopK produces"
+    },
+    {
+      "line_start": 378,
+      "line_end": 378,
+      "quote": "group selects the top ρl latents by its mean pre-activation minus the global mean"
+    },
+    {
+      "line_start": 391,
+      "line_end": 391,
+      "quote": "We measure the group specificity of each latent through"
+    },
+    {
+      "line_start": 406,
+      "line_end": 406,
+      "quote": "we determine which patches should activate them"
+    },
+    {
+      "line_start": 485,
+      "line_end": 485,
+      "quote": "trained on patch tokens of layer 22 of DINOv3 ViT-L/16"
+    },
+    {
+      "line_start": 462,
+      "line_end": 462,
+      "quote": "GroupTopK (Ours) 5366.4 ±17.8 470.1 ±8.3 1072.3 ±7.4 331.9 ±4.5 140.0 ±2.0 15.25 ±0.01 0.0 ±0.0 99.0 ±0.1"
+    },
+    {
+      "line_start": 466,
+      "line_end": 466,
+      "quote": "GroupTopK (Ours) 5643.7 ±2.7 484.8 ±6.8 1122.5 ±34.1 341.8 ±3.9 149.3 ±6.5 16.24 ±0.05 0.0 ±0.0 98.8 ±0.1"
+    },
+    {
+      "line_start": 464,
+      "line_end": 464,
+      "quote": "TopK 2735.8 ±9.0 231.9 ±7.2 403.4 ±6.1 127.9 ±6.6 27.0 ±4.4 16.11 ±0.02 3.5 ±0.2 98.0 ±0.1"
+    },
+    {
+      "line_start": 585,
+      "line_end": 585,
+      "quote": "GroupTopK (Ours), shuffled taxonomy (draw 1) 4729.6 ±51.4 342.6 ±5.7 849.4 ±18.2 214.7 ±7.0 65.3 ±7.6"
+    },
+    {
+      "line_start": 628,
+      "line_end": 628,
+      "quote": "No group latent selection (ρ = 0) 4414.1 ±43.1 241.5 ±2.6 535.0 ±14.4 82 ±2 132.6 ±2.3 98 ±2 27.7 ±2.1 100 ±2"
+    },
+    {
+      "line_start": 660,
+      "line_end": 660,
+      "quote": "A single GroupTopK latent reaches an average precision"
+    },
+    {
+      "line_start": 691,
+      "line_end": 691,
+      "quote": "DINOv3 dimensions give the best probe (0.721), followed by"
+    },
+    {
+      "line_start": 732,
+      "line_end": 732,
+      "quote": "GroupTopK (Ours) 5990.9±3.5 3391.7±27.2 445.4±1.2 7.61±0.04"
+    }
+  ],
+  "issues": [],
+  "proposals": [],
+  "rows": [],
+  "components": [
+    {
+      "input": "mini-batch 內各 patch 的 SAE pre-activation h，以及影像在 phylum、class、order、family 四層的 taxonomy 標籤。",
+      "output": "每個群組的 group specificity 分數（群組平均減全域平均，兩者以 EMA 平滑），以及由此選出的 group latents 集合；由高層到低層選取，子群組不得重用祖先群組的 latent。",
+      "model": "影像模態。凍結的 DINOv3 ViT-L/16 第 22 層 patch token 上訓練的 standard SAE 與 Matryoshka SAE（16,384 latents，k = 64）。",
+      "timing": "SAE 訓練期，每個 mini-batch 計算。",
+      "verified": "arXiv v1 §3.2 式 3–4（L381–404）、圖 2（L377–380）。表 3（L619–633）在 Matryoshka SAE 上移除 group latent selection（ρ = 0）後，family latents、families covered、long-tail families covered 三項增益分別損失 82%、98%、100%；改用未中心化統計時三項增益損失 101%、101%、102%（該列疊加在 individual latents 以 h 排序的設定上）。",
+      "missing": "統計量取自 SAE 自身的 pre-activation，被影響的也是 SAE；缺少作用於受評估任務模型的環節。"
+    },
+    {
+      "input": "各群組的 group latents、群組內各 patch 在該 latent 上的 pre-activation，以及每個 patch 的激活名額 k。",
+      "output": "每個 patch 的啟用 latent 集合：group latent 分配給群組內 pre-activation 最高的 ρ 比例 patch，其餘名額以 h−µ 最高的 individual latents 補足，總數固定為 k。",
+      "model": "同上的 standard SAE 與 Matryoshka SAE。",
+      "timing": "只在 SAE 訓練期使用；推論時改用逐 patch TopK，不需 taxonomy 標籤。",
+      "verified": "arXiv v1 §3.2 式 5–7（L405–433）、L151–153。表 1（L454–469）：iNaturalist 2021 Animalia，三個訓練 seed 的平均±標準差。Standard SAE 的 families covered (all) 為 GroupTopK 331.9±4.5，TopK 122.8±4.7，BatchTopK 117.2±1.6；Matryoshka SAE 為 GroupTopK 341.8±3.9，TopK 127.9±6.6，BatchTopK 122.1±1.4。同表 FVU（越低越好）在 Matryoshka SAE 為 GroupTopK 16.24±0.05%，TopK 16.11±0.02%，BatchTopK 16.01±0.05%，GroupTopK 的重建誤差較高；Recovered 為 98.8±0.1%，TopK 98.0±0.1%。表 13（L1856–1864）報告訓練期以標籤啟用的 group latent 在無標籤逐 patch TopK 下同一 patch 仍啟用的比例，Matryoshka SAE family 層為 36.3±0.4%。",
+      "missing": "結果只量 SAE 的 latent–taxon 關聯、重建與 splice-in 恢復率，沒有以這些 latent 控制或改善任務模型輸出的實驗。"
+    },
+    {
+      "input": "真實 taxonomy 與兩次獨立打亂的 taxonomy（每個物種取得另一物種的完整 phylum 到 genus 譜系，樹結構與各 taxon 物種數不變）。",
+      "output": "以真實 taxonomy 計分的 taxon latents、taxa covered、family latents、families covered。",
+      "model": "Matryoshka SAE（16,384 latents，k = 64）搭配 GroupTopK。",
+      "timing": "SAE 訓練期更換群組標籤，訓練後評測。",
+      "verified": "arXiv v1 §4.3、表 2（L532–534、L579–608）。families covered (all)：打亂標籤兩次分別為 214.7±7.0、218.3±7.6，真實 taxonomy 為 341.8±3.9，TopK 基線為 127.9±6.6。原文報告打亂後 taxa covered 的增益減少 55%，long-tail families 的增益減少 67%。",
+      "missing": "對照的依變項仍是 SAE latent 與 taxon 的關聯數量，未涉及任務模型輸出。"
+    },
+    {
+      "input": "訓練後各 SAE 的 latent 激活、538,800 張訓練影像（每物種 100 張）與 taxonomy 標籤；sparse probing 另以每個 family 平均差異最大的 k 個特徵作輸入。",
+      "output": "latent–taxon 關聯判定（特異性門檻、跨不相交影像集可重現、激活集中於生物體前景三項條件）與五項 taxonomy 指標；family 層 one-vs-rest probe 的 average precision。",
+      "model": "各 SAE 的 latent，以及作為對照的 DINOv3 原始維度（max-pooled 或 mean-pooled）。",
+      "timing": "SAE 訓練完成後的離線評測。",
+      "verified": "arXiv v1 §3.3、§4.1、§4.5、圖 4（L441–450、L470–478、L496–501、L652–698）。單一 GroupTopK latent 的每 family average precision 為 0.356，基線為 0.165–0.174，最佳單一 DINOv3 維度為 0.043。使用全部特徵時 DINOv3 原始維度為 0.721，GroupTopK 為 0.653，基線為 0.628–0.629。probe 以 70% 影像擬合、30% 評估。§4.7、表 4（L722–732、L752–766）在 BREEDS 非生物子集上 Matryoshka SAE 的 class latents 為 GroupTopK 3391.7±27.2，TopK 1971.6±22.5，BatchTopK 1787.3±9.4。",
+      "missing": "probe 為作者稱作獨立檢查的評測工具，並非交付任務預測的被評估模型；主要評測在訓練影像上進行，held-out 結果在附錄表 9。"
+    }
+  ],
+  "source_url": "https://arxiv.org/abs/2612.04671v1",
+  "source_path": "handoff/fulltext_cache/papers/2612.04671.backfill-body-789676cc07b99a79333692f74e19aed19c37fcd43dadbb4a1ec9ee33f3c72ee0.txt",
+  "source_sha256": "789676cc07b99a79333692f74e19aed19c37fcd43dadbb4a1ec9ee33f3c72ee0",
+  "source_version": "https://arxiv.org/abs/2612.04671v1"
+}

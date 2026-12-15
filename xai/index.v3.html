@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>可解釋性訊號回饋給模型：2024–2026 論文 survey</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* 版面：單欄路線清單，依「解釋從哪來 → 好不好 → 拿來做什麼」分九組；四級標記用四個語意色 */
+  --bg: #f6f7f9;
+  --surface: #ffffff;
+  --ink: #16202b;
+  --muted: #5b6673;
+  --line: #dde2e8;
+  --accent: #1f4e79;
+  --core: #0d786d;
+  --part: #946219;
+  --adj: #476a9e;
+  --nil: #646d77;
+  --core-bg: #e3f4f1;
+  --part-bg: #fbf3e4;
+  --adj-bg: #e8eef7;
+  --nil-bg: #eef0f3;
+  --font-display: "Noto Serif TC", "Songti TC", serif;
+  --font-body: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f151c; --surface: #17202a; --ink: #e6ebf0; --muted: #9aa6b2; --line: #2a3642; --accent: #8cb8e3;
+    --core: #3cc4b4; --part: #e0a84a; --adj: #8fb0e0; --nil: #9aa4ae;
+    --core-bg: #132d2a; --part-bg: #2e2617; --adj-bg: #1b2636; --nil-bg: #222c36;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f151c; --surface: #17202a; --ink: #e6ebf0; --muted: #9aa6b2; --line: #2a3642; --accent: #8cb8e3;
+  --core: #3cc4b4; --part: #e0a84a; --adj: #8fb0e0; --nil: #9aa4ae;
+  --core-bg: #132d2a; --part-bg: #2e2617; --adj-bg: #1b2636; --nil-bg: #222c36;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 16px; line-height: 1.75; }
+main { max-width: 1320px; margin: 0 auto; padding: 32px clamp(16px, 3vw, 40px) 64px; display: grid; gap: 44px; }
+.lead, section > p { max-width: 72ch; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; line-height: 1.35; margin: 0; }
+h1 { font-size: 1.9rem; }
+h2 { font-size: 1.3rem; display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+h2 .n { font-family: var(--font-mono); font-size: .85rem; color: var(--accent); }
+h3 { font-size: 1.05rem; }
+p { margin: 0; }
+a { color: var(--accent); }
+section { display: grid; gap: 14px; }
+.lead, .muted { color: var(--muted); }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+
+.mk { display: inline-flex; align-items: center; gap: 4px; justify-self: start; font-size: .8rem; font-weight: 700; padding: 1px 10px; border-radius: 999px; white-space: nowrap; }
+.mk-core { color: var(--core); background: var(--core-bg); }
+.mk-part { color: var(--part); background: var(--part-bg); }
+.mk-adj { color: var(--adj); background: var(--adj-bg); }
+.mk-nil { color: var(--nil); background: var(--nil-bg); }
+
+.legend { display: grid; gap: 8px; }
+.legend .item { display: grid; grid-template-columns: 112px 1fr; gap: 10px; align-items: baseline; }
+.legend-wrap { display: grid; gap: 14px; }
+@media (min-width: 960px) { .legend-wrap { grid-template-columns: 1.4fr 1fr; align-items: stretch; } .legend-wrap .tiles { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 480px) { .legend .item { grid-template-columns: 1fr; gap: 2px; } }
+
+.tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.tile { background: var(--surface); border: 1px solid var(--line); border-top: 4px solid; border-radius: 10px; padding: 10px 12px; display: grid; gap: 2px; }
+.tile b { font-size: 1.6rem; font-family: var(--font-mono); font-variant-numeric: tabular-nums; line-height: 1.2; }
+.tile span { font-size: .85rem; color: var(--muted); }
+@media (max-width: 560px) { .tiles { grid-template-columns: repeat(2, 1fr); } }
+
+.seg { display: flex; gap: 8px; flex-wrap: wrap; }
+.seg button { font: inherit; font-size: .9rem; padding: 6px 14px; border-radius: 999px; cursor: pointer; border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+button:focus-visible, a:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+.family { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); align-items: stretch; }
+.family > header { grid-column: 1 / -1; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+.family > header h3 .cnt { font-family: var(--font-mono); font-size: .8rem; color: var(--muted); font-weight: 400; margin-left: 8px; }
+.family[hidden] { display: none; }
+.family > header { display: grid; gap: 2px; }
+.family > header .q { color: var(--muted); font-size: .92rem; }
+.route { display: flex; flex-direction: column; gap: 8px; background: var(--surface); border: 1px solid var(--line); border-left: 5px solid; border-radius: 0 10px 10px 0; padding: 12px 14px; }
+.route[hidden] { display: none; }
+.route.core { border-left-color: var(--core); } .route.part { border-left-color: var(--part); }
+.route.adj { border-left-color: var(--adj); } .route.nil { border-left-color: var(--nil); }
+.route .top { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.route .name { font-weight: 700; }
+.route .ask { font-size: .95rem; }
+.route dl { margin: 0; display: grid; grid-template-columns: 72px 1fr; gap: 2px 10px; font-size: .92rem; }
+.route dt { color: var(--muted); }
+.route dd { margin: 0; }
+.route .rel { margin-top: auto; background: var(--core-bg); border-radius: 6px; padding: 6px 10px; font-size: .92rem; }
+.route.part .rel { background: var(--part-bg); } .route.adj .rel { background: var(--adj-bg); } .route.nil .rel { background: var(--nil-bg); }
+.chip { font-family: var(--font-mono); font-size: .78rem; color: var(--accent); border: 1px solid var(--line); border-radius: 4px; padding: 0 6px; white-space: nowrap; }
+
+.tbl { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; min-width: 520px; font-size: .92rem; }
+th, td { border-bottom: 1px solid var(--line); padding: 8px 10px; text-align: left; vertical-align: top; }
+th { font-weight: 700; background: var(--nil-bg); }
+td.gap { color: var(--part); font-weight: 500; }
+.refs { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); }
+.weber { display: grid; gap: 14px; }
+@media (min-width: 1040px) { .weber { grid-template-columns: 1.7fr 1fr; align-items: start; } }
+#biblio { display: block !important; column-width: 300px; column-gap: 32px; }
+#biblio li { break-inside: avoid; margin-bottom: 6px; }
+.filterbar { position: sticky; top: 0; z-index: 5; background: var(--bg); padding: 10px 0; border-bottom: 1px solid var(--line); }
+.refs .card { display: grid; gap: 4px; }
+footer { color: var(--muted); font-size: .85rem; display: grid; gap: 6px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+.refs .card{align-content:start}
+.formula{font-family:var(--font-mono);font-size:.95rem;line-height:1.9}
+.layer[hidden],.family[hidden]{display:none}
+.rel .chip{margin-right:4px;text-decoration:none}
+a.chip:hover{background:var(--line)}
+.tbl table{border-collapse:collapse;width:100%;font-size:.9rem;min-width:720px}
+.tbl th,.tbl td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+.tbl th{color:var(--muted);font-weight:600;white-space:nowrap}
+.route:target{outline:2px solid var(--accent);outline-offset:2px}
+
+:root{--lp-none:#626b75;--lp-open:#946219;--lp-l1:#6d4fb3;--lp-closed:#0d786d;--warn:#bd3f0c;--lp-none-bg:#eef0f3;--lp-open-bg:#fbf3e4;--lp-l1-bg:#efe9fa;--lp-closed-bg:#e3f4f1;--warn-bg:#fdeee6}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--lp-none:#9aa4ae;--lp-open:#e0a84a;--lp-l1:#b49be8;--lp-closed:#3cc4b4;--warn:#f08a5a;--lp-none-bg:#222c36;--lp-open-bg:#2e2617;--lp-l1-bg:#2a2340;--lp-closed-bg:#132d2a;--warn-bg:#33201a}}
+:root[data-theme="dark"]{--lp-none:#9aa4ae;--lp-open:#e0a84a;--lp-l1:#b49be8;--lp-closed:#3cc4b4;--warn:#f08a5a;--lp-none-bg:#222c36;--lp-open-bg:#2e2617;--lp-l1-bg:#2a2340;--lp-closed-bg:#132d2a;--warn-bg:#33201a}
+.tag{display:inline-block;font-size:.78rem;font-weight:700;padding:1px 9px;border-radius:999px;white-space:nowrap;vertical-align:baseline}
+.t-none{color:var(--lp-none);background:var(--lp-none-bg)}.t-open{color:var(--lp-open);background:var(--lp-open-bg)}.t-l1{color:var(--lp-l1);background:var(--lp-l1-bg)}.t-closed{color:var(--lp-closed);background:var(--lp-closed-bg)}.t-warn{color:var(--warn);background:var(--warn-bg)}
+.loopgrid{display:grid;gap:14px}@media(min-width:960px){.loopgrid{grid-template-columns:1fr 1fr;align-items:start}}
+.diagram svg{display:block;width:100%;max-width:520px;margin:0 auto;height:auto}
+.diagram text{font-family:var(--font-body);fill:var(--ink);font-size:14px}.diagram .node{fill:var(--surface);stroke:var(--line);stroke-width:1.5}
+.diagram .sub{fill:var(--muted);font-size:12px}.diagram .edge{fill:none;stroke-width:2.5;transition:opacity .3s}
+.caption{font-size:.92rem;color:var(--muted);min-height:3.4em}
+.defs{display:grid;gap:12px}@media(min-width:960px){.defs{grid-template-columns:1fr 1fr}}
+.def{border-left:4px solid;padding:12px 16px;background:var(--surface);border-radius:0 10px 10px 0;display:grid;gap:4px}
+.def.lnone{border-color:var(--lp-none)}.def.lopen{border-color:var(--lp-open)}.def.l1{border-color:var(--lp-l1)}.def.lclosed{border-color:var(--lp-closed)}
+.warnbox{border-left:4px solid var(--warn)}
+.analogy{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr))}.analogy .card{display:grid;gap:6px;align-content:start}.analogy .tag{justify-self:start}
+.chart svg{display:block;width:100%;max-width:640px;height:auto}.chart text{font-family:var(--font-body);fill:var(--muted);font-size:12px}
+.clegend{display:flex;gap:14px;flex-wrap:wrap;font-size:.88rem}.clegend span::before{content:"";display:inline-block;width:14px;height:3px;margin-right:6px;vertical-align:middle;background:currentColor}
+.quiz{display:grid;gap:12px}.q{display:grid;gap:8px}.q[hidden]{display:none}.result{padding:12px 16px;border-radius:10px;font-weight:500}.result[hidden]{display:none}
+.linkbtn{font:inherit;font-size:.88rem;background:none;border:0;color:var(--accent);cursor:pointer;padding:0}
+.tabs .panel{display:grid;gap:10px}.tabs .panel[hidden]{display:none}.ex{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;align-items:baseline}
+.matrix td{vertical-align:top}.pchip{display:inline-block;margin:2px 4px 2px 0;padding:1px 8px;border:1px solid var(--line);border-radius:6px;font-size:.88rem;text-decoration:none;color:var(--ink)}.pchip small{color:var(--muted)}
+.loopline{font-size:.9rem}
+.loopgrid .tbl table{min-width:0}
+@media(max-width:700px){.matrix{min-width:0!important}.matrix thead{display:none}.matrix tr{display:grid;gap:4px;padding:8px 0;border-bottom:1px solid var(--line)}.matrix td{border:0;padding:2px 0}.matrix td:nth-child(2)::before{content:"L0：";font-weight:700;color:var(--lp-open)}.matrix td:nth-child(3)::before{content:"L1：";font-weight:700;color:var(--lp-l1)}.matrix td:nth-child(4)::before{content:"L2：";font-weight:700;color:var(--lp-closed)}}
+</style>
+</head>
+<body>
+<main>
+
+<header style="display:grid;gap:12px">
+  <h1>可解釋性訊號回饋給模型：2024–2026 論文 survey</h1>
+  <p class="lead">這份 survey 整理 2024–2026 年把可解釋性訊號回饋給模型的論文：從模型內部讀出訊號（readout R），由規則、人或另一個模型決定怎麼用（controller π），再介入模型、輸入或輸出（intervention U）。改過的模型若再被讀一次，就是閉環。</p>
+  <p><b>主體是第 05 節</b>的逐篇標註表（R × π × U × M，每列附實驗、發現的問題與解決的問題）。第 00–02 節定義迴圈、收錄條件與閉合度，第 04 節是路線 × 閉合度矩陣，第 07 節是標註手冊與一致性檢驗，第 08 節比較既有綜述的分類方式。第 03 節的三層路線圖（含只給人看、不回饋模型的路線）與第 06 節的相鄰研究是背景脈絡。 <a class="chip" href="#s-papers">跳到第 05 節</a></p>
+</header>
+
+<section aria-labelledby="s-loop">
+  <h2 id="s-loop"><span class="n">00</span>一個迴圈，串起整張地圖</h2>
+  <p>任何「讀出模型內部訊號、再拿來改模型」的方法，都能拆成三步：讀出、決定、介入。整張地圖的三層，正好對應這個迴圈的不同位置；開環還是閉環，則看最後那條「回到讀出」的箭頭有沒有接上。</p>
+  <div class="card formula">s<sub>t</sub> = R(M<sub>t</sub>, x<sub>t</sub>)　readout：讀出訊號<br>u<sub>t</sub> = π(s<sub>t</sub>, …)　controller：決定介入<br>M<sub>t+1</sub> = U(M<sub>t</sub>, u<sub>t</sub>)　intervention：執行介入</div>
+  <div class="loopgrid">
+    <div class="card" style="display:grid;gap:10px">
+      <div class="seg" role="group" aria-label="選擇迴路類型">
+        <button type="button" id="m-none" aria-pressed="false">no feedback</button>
+        <button type="button" id="m-open" aria-pressed="false">open loop</button>
+        <button type="button" id="m-closed" aria-pressed="true">closed loop</button>
+      </div>
+      <div class="diagram">
+        <svg viewBox="0 0 400 280" role="img" aria-labelledby="dg-title">
+          <title id="dg-title">Model state、Readout、Controller、Intervention 四個方塊之間的箭頭</title>
+          <defs>
+            <marker id="ah-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--muted)"/></marker>
+            <marker id="ah-open" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--lp-open)"/></marker>
+            <marker id="ah-closed" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--lp-closed)"/></marker>
+          </defs>
+          <rect class="node" x="10" y="20" width="150" height="66" rx="10"/>
+          <text x="85" y="48" text-anchor="middle">Model state M<tspan baseline-shift="sub" font-size="11">t</tspan></text>
+          <text class="sub" x="85" y="70" text-anchor="middle">activations · weights</text>
+          <rect class="node" x="240" y="20" width="150" height="66" rx="10"/>
+          <text x="315" y="48" text-anchor="middle">Readout R</text>
+          <text class="sub" x="315" y="70" text-anchor="middle">第一層：L1–L6</text>
+          <rect class="node" x="240" y="194" width="150" height="66" rx="10"/>
+          <text x="315" y="222" text-anchor="middle">Controller π</text>
+          <text class="sub" x="315" y="244" text-anchor="middle">rule · human · model</text>
+          <rect class="node" x="10" y="194" width="150" height="66" rx="10"/>
+          <text x="85" y="222" text-anchor="middle">Intervention U</text>
+          <text class="sub" x="85" y="244" text-anchor="middle">第三層：3B（C1–C8）</text>
+          <path id="e-read" class="edge" d="M160,53 L238,53" stroke="var(--muted)" marker-end="url(#ah-ink)"/>
+          <text id="l-read" x="199" y="42" text-anchor="middle" class="sub">訊號 s</text>
+          <path id="e-ctrl" class="edge" d="M315,86 L315,192" stroke="var(--muted)" marker-end="url(#ah-ink)"/>
+          <text id="l-ctrl" x="325" y="142" class="sub">第二層把關</text>
+          <text id="l-ctrl2" x="325" y="160" class="sub">（M1–M5）</text>
+          <path id="e-act" class="edge" d="M240,227 L162,227" stroke="var(--lp-open)" marker-end="url(#ah-open)"/>
+          <path id="e-back" class="edge" d="M85,194 L85,88" stroke="var(--lp-closed)" marker-end="url(#ah-closed)"/>
+          <text id="l-back" x="96" y="136" class="sub" style="fill:var(--lp-closed)">改變後的 M<tspan baseline-shift="sub" font-size="9">t+1</tspan></text>
+          <text id="l-back2" x="96" y="160" class="sub" style="fill:var(--lp-closed)">會再被讀一次</text>
+          <path id="e-apply" class="edge" d="M85,194 L85,88" stroke="var(--lp-open)" stroke-dasharray="6 5" marker-end="url(#ah-open)"/>
+          <text id="l-apply" x="96" y="136" class="sub" style="fill:var(--lp-open)">改了模型，</text>
+          <text id="l-apply2" x="96" y="160" class="sub" style="fill:var(--lp-open)">但之後不再讀</text>
+        </svg>
+      </div>
+      <p class="caption" id="dg-caption" aria-live="polite"></p>
+    </div>
+    <div class="card tbl"><table><thead><tr><th>迴圈的位置</th><th>地圖上對應的部分</th></tr></thead><tbody>
+      <tr><td><b>Readout R</b>：從模型讀出訊號</td><td>第一層 L1–L6：訊號從哪裡來（attribution、probe、SAE、circuit、training data attribution、CoT）</td></tr>
+      <tr><td><b>訊號可不可信</b>：R 讀到的東西是不是真的</td><td>第二層 M1–M5：faithfulness、robustness 與 obfuscation 風險、理論邊界、human factors、法規</td></tr>
+      <tr><td><b>Controller π 與 Intervention U</b>：拿訊號做什麼</td><td>第三層：給人用就是 3A（U1–U4，迴圈不回到模型）；回饋給模型就是 3B（C1–C8）</td></tr>
+      <tr><td><b>回來的箭頭</b>：改過的模型有沒有再被讀</td><td>閉合度（屬性框架 #5）：無回饋、L0、L1、L2。見下一節</td></tr>
+      <tr><td><b>優化器會不會因 R 而調整</b></td><td>優化適應壓力（屬性框架 #6）；和第二層 M2 的規避風險直接相關</td></tr>
+    </tbody></table></div>
+  </div>
+</section>
+
+
+<section aria-labelledby="s-def">
+  <h2 id="s-def"><span class="n">01</span>收錄定義與標記</h2>
+  <div class="legend-wrap">
+    <div class="card" style="display:grid;gap:10px">
+      <h3>什麼算「可解釋性訊號回饋給模型」</h3>
+      <p>讀出函數 R 必須讀取<b>模型本身的計算</b>：梯度、激活、注意力、權重，或模型對自身計算的說明（例如思維鏈）。R 可以讀系統中的另一個模型（教師模型、微調前的模型），但只限內部計算，不含它的文字輸出。</p>
+      <p>只用外部提供的標籤、人寫的資料，或模型的任務輸出分數來改模型的，不算；這些列在「相鄰但不收錄」。</p>
+    </div>
+    <div class="card legend">
+      <div class="item"><span class="mk mk-core">● 核心</span><span>路線的主要目的就是拿可解釋性訊號回頭改模型。只出現在第三層的 3B。</span></div>
+      <div class="item"><span class="mk mk-part">◐ 有回饋子方向</span><span>路線本身產生解釋，但已有子方向把它回饋給模型；回饋的部分歸到 3B 的某條路線。</span></div>
+      <div class="item"><span class="mk mk-adj">○ 前提／相鄰</span><span>不回饋給模型，但閉環依賴它，或回饋對象不是模型。</span></div>
+      <div class="item"><span class="mk mk-nil">· 無關</span><span>只給人看或只做分析。</span></div>
+    </div>
+  </div>
+  <div class="tiles" id="tiles"></div>
+</section>
+
+<section aria-labelledby="s-closure">
+  <h2 id="s-closure"><span class="n">02</span>閉合度：開環和閉環怎麼分</h2>
+  <div class="defs">
+    <div class="def lnone"><b><span class="tag t-none">無回饋</span> pure diagnosis</b><p>讀出了訊號，但沒有拿它去改任何東西。地圖上的第一層、第二層與 3A 都屬於這一類。</p></div>
+    <div class="def lopen"><b><span class="tag t-open">L0</span> fixed feedforward（固定前饋，開環）</b><p>介入開始之後，介入的內容不再依賴任何讀數。例如推論時一直加同一個向量，或一次改完權重。</p></div>
+    <div class="def l1"><b><span class="tag t-l1">L1</span> instance-conditioned feedforward（讀一次、改一次，開環）</b><p>對眼前這個輸入讀一次訊號，依讀數決定怎麼介入，之後不再重讀。例如 CBM 測試期由人修正一次概念值。</p></div>
+    <div class="def lclosed"><b><span class="tag t-closed">L2</span> closed loop（閉環）</b><p>被介入改變過的狀態會再被讀一次，而且新讀數會改變下一次的介入。要寫明一輪多長：層、token、回合、訓練步、人工回合。</p></div>
+  </div>
+
+  <div class="card" style="display:grid;gap:10px">
+    <h3>判斷的關鍵</h3>
+    <p>讀數有沒有被「使用」？本頁只承認三種使用方式：<b>(1) 進入離散決策</b>（要不要介入、選哪個候選、哪一層、哪個元件）；<b>(2) 進入優化目標或獎勵</b>；<b>(3) 交給人或可學習的控制器</b>決定怎麼介入。有使用、而且使用發生在「已被先前介入改過的狀態」上，才是閉環。</p>
+    <p>介入的「建構過程」也算：反覆訓練探針再投影、逐層在已擦除的激活上擬合下一層、每輪在已剪枝的網路上重算歸因，都是 L2。</p>
+  </div>
+
+  <div class="card warnbox" style="display:grid;gap:10px">
+    <h3>這是本研究的約定，不是控制理論的原意</h3>
+    <p>在控制理論裡，只要控制動作依賴量測到的輸出，而且這個動作會影響之後的狀態，就是閉環；控制器本身可以只是固定的線性函數 u = −Kx（靜態狀態回饋）。照這個定義，「每個 token 都把激活在某方向上的投影減掉」也是閉環。</p>
+    <p>本研究不這樣算。理由是：把固定投影 I − vvᵀ 插在前向計算裡，和一次把權重正交化，在推論時的輸出逐位元相同。如果前者標 L2、後者標 L0，同一個功能只因程式寫在哪裡就換了等級，這個欄位就失去意義。所以我們約定：<b>插在前向計算裡、不含任何決策的固定算子</b>（加固定向量、固定投影、閉式擦除矩陣、把特徵夾成固定值）<b>都算模型本身的一部分</b>，不算讀出，也不構成迴圈。</p>
+    <p>代價也要說清楚：同一個帶門檻的條件式介入，用在單次前向的分類是 L1，用在逐 token 生成就是 L2，所以標註一律依論文主要實驗的設定。這個約定是和 Gemini 來回討論後定下的，控制理論的說法見 <a href="https://en.wikipedia.org/wiki/Closed-loop_controller">Closed-loop controller（Wikipedia）</a> 與 <a href="https://ocw.tudelft.nl/wp-content/uploads/Regeltechniek_lecture_11-slides.pdf">TU Delft 狀態回饋講義</a>。</p>
+  </div>
+
+  <h3>先用暖氣來想</h3>
+  <div class="analogy">
+    <div class="card"><span class="tag t-none">無回饋</span><b>只看溫度計</b><p>知道現在幾度，但什麼都沒做。</p></div>
+    <div class="card"><span class="tag t-open">L0</span><b>定時開 30 分鐘</b><p>出門前就設好。今天特別冷或特別暖，暖氣都不會知道。</p></div>
+    <div class="card"><span class="tag t-l1">L1</span><b>看一眼再決定開多久</b><p>出門前看一次溫度，決定開 20 還是 40 分鐘，之後不再看。</p></div>
+    <div class="card"><span class="tag t-closed">L2</span><b>恆溫器</b><p>每隔一段時間量一次室溫，太冷就開、夠熱就關。量到的溫度，是上一輪開暖氣後的結果。</p></div>
+  </div>
+
+  <h3>為什麼閉環比較穩</h3>
+  <p>假設某個不想要的特徵，每生成一個 token 就被外界推高一些，每次推高的量都不一樣：</p>
+  <div class="card chart">
+    <svg id="chart" viewBox="0 0 400 260" role="img" aria-label="三種做法下特徵強度隨 token 變化的示意折線圖"></svg>
+    <div class="clegend" style="margin-top:8px">
+      <span style="color:var(--lp-none)">無回饋：一路往上</span>
+      <span style="color:var(--lp-open)">L0：每步固定扣 3</span>
+      <span style="color:var(--lp-closed)">L2：讀當下值，超過 10 才扣 8（恆溫器）</span>
+    </div>
+  </div>
+  <p class="muted">數字是示意用的玩具例子。L0 事先估「平均推高 3」，估得不準的部分會一路累積；L2 每一步都看當下的值再決定要不要扣，所以誤差不會累積。注意：如果改成「每步一律把值歸零」，那是固定算子，依上面的約定算模型的一部分，不是閉環。</p>
+
+  <h3>三個問題，判斷一篇論文</h3>
+  <div class="card quiz" id="quiz">
+    <div class="q" id="q1"><p><b>問題 1</b>　論文有沒有真的拿訊號去改模型、改輸出或改訓練？</p>
+      <div class="seg"><button type="button" id="q1y">有</button><button type="button" id="q1n">沒有</button></div></div>
+    <div class="q" id="q2" hidden><p><b>問題 2</b>　介入開始後，讀數有沒有被「使用」：進入決策、進入損失或獎勵，或交給人或控制器？（只是插一個固定算子不算）</p>
+      <div class="seg"><button type="button" id="q2y">有</button><button type="button" id="q2n">沒有</button></div></div>
+    <div class="q" id="q3" hidden><p><b>問題 3</b>　讀數會不會在「已被前面介入改過的」狀態上再讀一次，再影響下一次介入？</p>
+      <div class="seg"><button type="button" id="q3y">會</button><button type="button" id="q3n">不會，只讀一次</button></div></div>
+    <div class="result" id="qres" hidden aria-live="polite"></div>
+    <div><button type="button" id="qreset" class="linkbtn">重新判斷</button></div>
+  </div>
+
+  <h3>一定要講清楚「一輪」是多長</h3>
+  <div class="seg" role="group" aria-label="迴圈的時間尺度">
+    <button type="button" id="tab-token" aria-pressed="true">每個 token</button>
+    <button type="button" id="tab-layer" aria-pressed="false">每一層</button>
+    <button type="button" id="tab-round" aria-pressed="false">每一回合</button>
+    <button type="button" id="tab-step" aria-pressed="false">每個訓練步</button>
+    <button type="button" id="tab-human" aria-pressed="false">每一輪人工</button>
+  </div>
+  <div class="card tabs">
+    <div class="panel" id="p-token"><p>生成一個 token，下一步的讀數就包含這個 token 的影響。</p>
+      <div class="ex"><span class="tag t-closed">L2</span><span><b>DoLa</b>：每個 token 都重讀各早期層的詞表分佈，選出與末層差異最大的層再決定輸出。</span>
+      <span class="tag t-closed">L2</span><span><b>AGD</b>：每個解碼步都算候選 token 的歸因，選歸因最高的。</span>
+      <span class="tag t-open">L0</span><span><b>CAA</b>：每個 token 都加同一個事先算好的向量，不看當下狀態。</span></div></div>
+    <div class="panel" id="p-layer" hidden><p>前一層的介入結果，成為後一層讀出的輸入。</p>
+      <div class="ex"><span class="tag t-closed">L2</span><span><b>LEACE concept scrubbing</b>：從第一層開始，每一層的擦除器都在「已被前面層擦除過」的激活上擬合。</span></div></div>
+    <div class="panel" id="p-round" hidden><p>做一輪介入，在介入後的狀態上重讀，再做下一輪。</p>
+      <div class="ex"><span class="tag t-closed">L2</span><span><b>INLP</b>：訓練線性分類器、投影到零空間，再在投影後的表徵上重訓分類器，直到預測不出來。</span>
+      <span class="tag t-closed">L2</span><span><b>依 LRP 迭代剪枝</b>：每輪剪 5%，下一輪在已剪枝的網路上重算相關度。</span></div></div>
+    <div class="panel" id="p-step" hidden><p>每更新一次參數，就在新的參數上重新讀訊號。</p>
+      <div class="ex"><span class="tag t-closed">L2</span><span><b>RRR</b>：每一步都對當前模型重算輸入梯度，再懲罰。</span>
+      <span class="tag t-closed">L2</span><span><b>Obfuscation Atlas</b>：RL 的每一步都在當前策略上跑欺騙探針，分數直接當懲罰。</span>
+      <span class="tag t-open">L0</span><span><b>CAFT</b>：方向在微調前選定，微調時當成固定投影層，從不重新判斷。</span></div></div>
+    <div class="panel" id="p-human" hidden><p>人看解釋、提供修正、重訓，再看新模型的解釋。</p>
+      <div class="ex"><span class="tag t-closed">L2</span><span><b>ProtoPDebug</b>：每輪檢視重訓後的原型，多輪進行。</span>
+      <span class="tag t-open">L0</span><span><b>Schramowski et al. 的植物實驗</b>：專家只修正一輪。</span></div></div>
+  </div>
+
+  <h3>inference-time closed loop vs. training-time closed loop</h3>
+  <div class="card" style="display:grid;gap:8px">
+    <p>兩者都是閉環，風險卻很不一樣。推論期的閉環不更新參數，模型學不會規避。訓練期的閉環如果把讀數直接放進損失或獎勵（屬性框架 #6 的「直接可微」「強化／偏好」），優化器就會調整權重去迎合讀數，模型可能學會讓訊號「看起來」變好、實際行為卻沒變。</p>
+    <p>這正是 3B 的 C8 在研究的現象：<a href="https://arxiv.org/abs/2503.11926">Baker et al.</a> 把 CoT 監控放進獎勵後，監控器的召回率在訓練後期降到接近零；<a href="https://arxiv.org/abs/2602.15515">Obfuscation Atlas</a> 把欺騙探針當懲罰，觀察到模型改寫內部表徵（混淆激活）或改寫輸出（混淆策略）來躲過探針。下一節矩陣中的 <span class="tag t-warn">⚠</span> 標的就是這類迴圈。</p>
+  </div>
+</section>
+
+
+<section aria-labelledby="s-map">
+  <h2 id="s-map"><span class="n">03</span>三層路線（背景脈絡）</h2>
+  <p class="muted">本節是整個 XAI 領域的路線圖，用來標出 survey 主體（3B 回饋路線 C1–C8）在領域中的位置；第一、二層與 3A 不回饋模型，不屬於 survey 的收錄範圍。</p>
+  <div class="filterbar"><div class="seg" role="group" aria-label="篩選">
+    <button type="button" id="f-all" aria-pressed="true">全部</button>
+    <button type="button" id="f-rel" aria-pressed="false">只看 ● 和 ◐</button>
+    <button type="button" id="f-core" aria-pressed="false">只看 3B（●）</button>
+  </div></div>
+  <div id="layers" style="display:grid;gap:40px"></div>
+</section>
+
+<section aria-labelledby="s-matrix">
+  <h2 id="s-matrix"><span class="n">04</span>3B 路線 × π3 closure</h2>
+  <p>把第 05 節計入統計的 <span id="mx-n"></span> 個 A、B 級 loop（C 級不計）依路線和閉合度放進同一張表。每格列出 loop 名稱，點名稱會開原文；<span class="tag t-warn">⚠</span> 表示 training-time L2、而且讀數直接進 loss 或 reward（U6 為 direct differentiable 或 RL / preference），也就是第二層 M2 所說「模型可能學會規避」的位置。比例只代表這批核實樣本，不代表整個領域。</p>
+  <div class="card tbl"><table id="matrix" class="matrix"><thead><tr><th>3B route</th><th><span class="tag t-open">L0</span> fixed feedforward</th><th><span class="tag t-l1">L1</span> instance-conditioned</th><th><span class="tag t-closed">L2</span> closed loop（period）</th></tr></thead><tbody></tbody></table></div>
+  <div class="card" style="display:grid;gap:6px">
+    <h3>從這張表看得出的事</h3>
+    <ul id="matrix-notes" style="margin:0;padding-left:1.2em;display:grid;gap:4px"></ul>
+  </div>
+</section>
+
+
+<section aria-labelledby="s-adj">
+  <h2 id="s-adj"><span class="n">05</span>相鄰但不收錄（背景脈絡）</h2>
+  <p>這些方法也會改進模型，但沒有讀取模型本身的計算。建議在 survey 的範圍界定章節明確排除，並說明理由。</p>
+  <div class="refs" id="adjacent"></div>
+</section>
+
+<section aria-labelledby="s-attr">
+  <h2 id="s-attr"><span class="n">06</span>回饋方法的分類屬性框架</h2>
+  <p>用來標註 3B 的每一篇論文。標註單位是「一個回饋迴圈」，一篇論文有多個獨立機制就拆成多筆。這是第二版：先與 Gemini 討論三輪定出第一版，再用 30 篇論文試標兩輪後修訂（見下方「試標結果」）；#5 的「固定算子」規則在合併網頁時改寫成第三版的寫法，標註結果不變。框架屬於本研究自訂的定義，不是文獻事實。</p>
+  <div class="card formula">s<sub>t</sub> = R(M<sub>t</sub>, x<sub>t</sub>)　readout：讀出訊號<br>u<sub>t</sub> = π(s<sub>t</sub>, …)　controller：決定介入<br>M<sub>t+1</sub> = U(M<sub>t</sub>, u<sub>t</sub>)　intervention：執行介入</div>
+  <div class="card tbl"><table id="attr-table"><thead><tr><th>#</th><th>屬性</th><th>定義</th><th>可填的值</th><th>例子</th></tr></thead><tbody></tbody></table></div>
+  <h3>衍生欄（由主欄自動推導，不另外標註）</h3>
+  <div class="card tbl"><table id="derived-table"><thead><tr><th>衍生欄</th><th>推導規則</th></tr></thead><tbody></tbody></table></div>
+  <h3>邊界規則</h3>
+  <div class="card"><ol id="rules" style="margin:0;padding-left:1.3em;display:grid;gap:8px"></ol></div>
+  <h3>試標結果（30 篇，2026-11-21）</h3>
+  <div class="card" style="display:grid;gap:8px">
+    <p>從 3B 八條路線選 30 篇，Claude 與 Gemini（4 Neon，思考程度「高」）各自獨立標註。第一輪用第一版手冊；依分歧修成第二版後，雙方依同一份從原文整理的事實摘要重標。</p>
+    <div class="tbl"><table><thead><tr><th>單選欄</th><th>第一輪 κ</th><th>第二輪 κ</th></tr></thead><tbody id="pilot-s"></tbody></table></div>
+    <div class="tbl"><table><thead><tr><th>複選欄</th><th>第一輪完全一致率</th><th>第二輪完全一致率</th></tr></thead><tbody id="pilot-m"></tbody></table></div>
+    <p><b>怎麼讀這些數字：</b>兩位標註者都是語言模型，不是人類專家，所以這只能用來找出定義不清的地方，不能當作人類標註者間信度的證據。第二版手冊是看過這 30 篇的分歧才修的，事實摘要也是 Claude 寫的，第二輪的數字因此偏樂觀。要宣稱手冊可靠，需要在一批新論文上由至少兩位人類標註者重做。第一輪 Gemini 無法連網、憑記憶標註，部分分歧是它記錯論文細節，已用原文裁定。</p>
+    <p><b>仍待處理：</b>#10 介入目標最不穩定（第二輪完全一致率 0.70），建議改成單選「主要目標」；#8o 把極性和操作型態混在一欄，建議拆開；#9 混了粒度與範圍；有些值在樣本中從未出現（可學習控制器、另一模型當控制器、外掛模組、改輸入或上下文、只用同一訊號評估），定義還沒經過檢驗。</p>
+  </div>
+  <h3>v4 手冊的獨立重標（20 個 loop，2026-11-22）</h3>
+  <div class="card" style="display:grid;gap:8px">
+    <p>從第 05 節的資料表依路線分層抽 20 個 loop（每條路線 2–3 個），把 v4 手冊的英文版（9 個單選欄的允許值與 L0／L1／L2、fixed operator、U6 的定義）連同論文連結交給 Gemini（4 Neon，思考程度「高」；4 Carbon 在這個帳號上鎖住），請它讀原文後獨立標註，不提供本表的標註或事實摘要。比較對象是本表當時的標註；分歧逐一回原文核對。</p>
+    <div class="tbl"><table><thead><tr><th>欄位</th><th>一致率（核對前）</th><th>Cohen's κ（核對前）</th><th>一致率（依原文改正後）</th><th>κ（改正後）</th></tr></thead><tbody><tr><td>route</td><td>0.85</td><td>0.83</td><td>0.85</td><td>0.83</td></tr><tr><td>R1 readout mechanism</td><td>0.60</td><td>0.53</td><td>0.60</td><td>0.53</td></tr><tr><td>R2 aggregation</td><td>0.95</td><td>0.90</td><td>1.00</td><td>1.00</td></tr><tr><td>π1 mapping</td><td>0.55</td><td>0.45</td><td>0.65</td><td>0.57</td></tr><tr><td>π2 executor</td><td>0.85</td><td>0.36</td><td>0.95</td><td>0.65</td></tr><tr><td>π3 closure</td><td>0.75</td><td>0.61</td><td>0.85</td><td>0.76</td></tr><tr><td>U1 stage</td><td>0.90</td><td>0.85</td><td>0.90</td><td>0.85</td></tr><tr><td>U6 optimization pressure</td><td>0.85</td><td>0.71</td><td>0.85</td><td>0.71</td></tr><tr><td>G1 primary goal</td><td>0.85</td><td>0.81</td><td>0.85</td><td>0.81</td></tr></tbody></table></div>
+    <p><b>37 個分歧（180 個欄位判斷中）核對結果：</b>本表標錯、已改正 6 個：Beyond CBMs 的 π1（介入是用 Adam 解一個放寬的最佳化問題，不是固定算子，§3.1 Eq. 1）、Farrell et al. 的 π2（特徵由 retain／forget sparsity 自動挑選，不是人工，§2.4）、Orgad et al. 的 π2（取 probe 分數最高的答案，是固定規則）、Llama See Llama Do 的 π3（mask 在資料集上學一次，之後固定，與 DuoAttention 的標法一致，改為 L0）、PKE 的 R2 與 π3（定位是在整層與整個測試集上彙總，改為 dataset-level、L0）。Gemini 標錯、原文可證 7 個：ShifCon 是微調方法（L = L_MSFT + α·L_MCL，§2.2 Eq. 6），不是推論時介入（route 與 U1 兩欄）；circuit-tuning 每 K 步重新用 EAP 剪出電路（Algorithm 1，Llama 的 K = 8），是 L2 不是 L0；Beyond CBMs 與 Orgad et al. 的主實驗都用 linear probe（前者 §4，後者 §3.2、App. A.2 的 logistic regression）；#76 的讀數是 2 層 MLP probe；ASA 只在 prefill 讀一次（L1）。其餘 24 個屬於定義或提示造成的分歧，見下。</p>
+    <p><b>這次暴露的定義問題：</b>（1）π1 最不穩定（κ 0.45）：同一個 loop 常有兩步（先最佳化再門檻、先門檻再排序），手冊沒有規定只標哪一步，例如 DuoAttention 是 iterative optimization 還是 threshold gate。（2）π3 的慣例沒寫進手冊：單一次介入內部的最佳化迭代（Beyond CBMs、#97）本表一律不算 L2，Gemini 算成 L2；在資料集上學 mask 再固定，本表現在一律算 L0。（3）G1 的 controllability 與 general capability 界線不清（3 個分歧）。（1）（2）（3）的規則已補進下方邊界規則（2026-11-22），π1 family 改依優先順序判定，DuoAttention 與 Llama See Llama Do 的 π1 改標 selection / ranking。（4）route 的 C1／C7／C8 邊界：GRPO-R 用 logit-lens 分數當 reward、SeaKR 用不確定度決定要不要檢索，算「監測訊號」（C8）還是「解釋導向訓練訊號」或「推論時介入」，兩邊都說得通。（5）提示本身的問題：給 Gemini 的定義把「加固定向量」寫成 fixed operator，但本表把固定強度的加向量標成 constant；允許值也沒有列出本表用到的 other。</p>
+    <p><b>怎麼讀這些數字：</b>只有一位外部標註者，而且是語言模型；樣本只有 20 個；π2 有 85% 以上是 fixed rule，κ 對這種偏斜分布很敏感，0.36 主要反映 base rate，不代表標註很亂。「改正後」那兩欄是本表依原文修正、並套用補寫的 π1 規則後再比一次，不是新的獨立樣本，偏樂觀。要宣稱手冊可靠，仍需人類標註者在新樣本上重做。原始輸出與比對程式在工作目錄（gemini_all.txt、agree.py），沒有公開。</p>
+  </div>
+
+  <h3>第二十一輪的獨立重標（第十輪之後新增的 loop 抽 20 個，2026-11-22）</h3>
+  <div class="card" style="display:grid;gap:8px">
+    <p>抽樣範圍是第十輪重標抽樣之後、到第十九輪為止加入的 102 個 A／B 級 loop（含第十輪擴充收錄與 Lee et al. 候選；不含第二十輪新收的 loop，那些已逐篇由第二位子代理核對，見第 05 節第二十輪），依路線分層隨機抽 20 個（C1 3、C2 1、C3 2、C4 2、C5 2、C6 3、C7 5、C8 2；亂數種子 20261122），用與第十輪相同的 9 個單選欄與允許值、不提供本表的標註。Gemini（4 Neon，思考程度「高」；4 Carbon 仍上鎖）自行開連結時讀不到 arXiv 全文（HTML 載入失敗、PDF 只讀到前 4 頁），它因此拒絕標註；改成把全文 PDF 上傳給它後，完成前 5 個。之後 Gemini 網頁在上傳第二批時沒有回應，其餘 15 個改由看不到本表、只能讀全文與同一份手冊的 Claude Sonnet 標註（2026-11-22 依使用者決定）。一個 loop 的 OpenReview 連結被人機驗證擋住，依同一路線重抽替換。</p>
+    <div class="tbl"><table><thead><tr><th>欄位</th><th>Gemini（5 個）一致率／κ</th><th>盲標 Claude（15 個）一致率／κ</th><th>合併 20 個（核對前）</th><th>合併 20 個（依原文改正後）</th></tr></thead><tbody>
+      <tr><td>route</td><td>0.80／0.58</td><td>0.80／0.74</td><td>0.80／0.76</td><td>0.90／0.87</td></tr>
+      <tr><td>R1 readout mechanism</td><td>0.80／0.74</td><td>0.93／0.92</td><td>0.90／0.88</td><td>0.90／0.88</td></tr>
+      <tr><td>R2 aggregation</td><td>0.80／0.64</td><td>0.93／0.86</td><td>0.90／0.81</td><td>0.95／0.91</td></tr>
+      <tr><td>π1 mapping</td><td>0.80／0.67</td><td>0.87／0.79</td><td>0.85／0.78</td><td>0.90／0.85</td></tr>
+      <tr><td>π2 agent</td><td>1.00／1.00</td><td>0.93／0.00</td><td>0.95／0.65</td><td>0.95／0.65</td></tr>
+      <tr><td>π3 closure</td><td>1.00／1.00</td><td>0.93／0.89</td><td>0.95／0.92</td><td>0.95／0.92</td></tr>
+      <tr><td>U1 stage</td><td>1.00／1.00</td><td>1.00／1.00</td><td>1.00／1.00</td><td>1.00／1.00</td></tr>
+      <tr><td>U6 optimization pressure</td><td>0.80／0.64</td><td>0.93／0.87</td><td>0.90／0.84</td><td>0.95／0.92</td></tr>
+      <tr><td>G1 primary goal</td><td>0.80／0.74</td><td>1.00／1.00</td><td>0.95／0.94</td><td>0.95／0.94</td></tr>
+    </tbody></table></div>
+    <p><b>16 個分歧（180 個欄位判斷中）回原文裁定：</b>本表標錯、已改正 5 個：BLOCK-EM 的 route（讀數進入 fine-tuning loss，改 C1，§3 Eq. 1）與 R2（latent 由 misaligned 減 base 的激活差選出，訓練時與凍結的 base 比較，改 cross-model contrast，App. A.2、§3.2）、SafeSwitch 的 route（probe 只在推論期切換輸出 head，改 C7，§4.2 Eq. 3）、SSPU 的 π1（SAE 只用來選特徵與子空間，訓練中不再讀，改 selection / ranking，§3、Alg. 1）與 U6（子空間在訓練前固定，改 structural constraint，Eq. 3、6）。本表正確 7 個（例如 ProjectAway 的 route：作者稱為 knowledge erasure；GSS 的 π3：gate 在每個生成位置重讀，§4.3 Eq. 8）。兩者皆可 4 個（例如 FactCheckmate 的 π2：門檻是固定規則、調整量由學出的 MLP 產生，手冊沒規定 π2 指哪一步）。「改正後」欄只計這 5 個改正。另外 MI-CoT 的 R1（裁定屬兩者皆可）改寫為「internal-state uncertainty statistics（Eq. 3）＋ model-as-judge」，讓 MI 讀數有對應的手冊類別；比對程式取第一個符合的類別，若把這項改寫也算進去，R1 會由 0.90／0.88 升到 0.95／0.94，但那不是改正錯誤，所以表中不計。SAILS 的 U6 只補說明文字、分類不變（U6＝none 是人工覆寫：主實驗只用 SAE 基底初始化 LoRA，沒有 mask、凍結或約束 loss）。</p>
+    <p><b>怎麼讀這些數字：</b>比第十輪（π1 κ 0.45、π3 0.61）高，可能有三個原因，無法分開：第十輪之後補寫的 π1 優先規則與 π3 慣例；這一批 loop 的標法較標準化；15 個盲標由與第十九、二十輪標註者同系列的模型完成，可能有相同的偏好，一致率偏樂觀。π2 盲標的 κ 為 0：15 個中 14 個兩邊都標 fixed rule，唯一的分歧讓 κ 掉到 0，反映 base rate，不代表標註很亂。樣本只有 20 個、第二位標註者都是語言模型；要宣稱手冊可靠，仍需人類標註者重做。原始輸出與比對結果在 xai/data（gemini2_all.txt、blind2_all.txt、agree2_out.json、agree2_adjudication.json）。</p>
+  </div>
+</section>
+
+<section aria-labelledby="s-surveys">
+  <h2 id="s-surveys"><span class="n">07</span>既有綜述怎麼分類</h2>
+  <p>下表只列查證過原文或摘要的分類方式。最後一欄對照本頁的屬性框架。</p>
+  <div class="card tbl"><table id="survey-table"><thead><tr><th>綜述</th><th>發表處</th><th>分類軸</th><th>對應本框架</th></tr></thead><tbody></tbody></table></div>
+  <div class="card" style="display:grid;gap:6px">
+    <h3>本框架裡沒有在上表出現的分類軸</h3>
+    <p>#5 讀出時機與閉合度、#6 優化適應壓力。這只代表上表這些綜述沒有把它們當成分類軸，不代表整個領域都沒人用過。</p>
+  </div>
+</section>
+
+<section aria-labelledby="s-bib">
+  <h2 id="s-bib"><span class="n">08</span>本頁引用的全部文獻（<span id="bibcount"></span> 筆）</h2>
+  <div class="card"><ol id="biblio" style="margin:0;padding-left:1.4em;font-size:.9rem;overflow-wrap:anywhere"></ol></div>
+</section>
+
+<footer>
+  <p>來源核對：2026-11-21 以前收錄的每一個 arXiv 編號都以 DataCite 的 arXiv DOI 紀錄、每一個 DOI 都以 Crossref 紀錄比對過標題。2026-11-22（第二十一輪）再對第 05 節全部 1,265 個 loop 的連結重跑一次：1,246 個題名相符；8 個不符已逐一以 arXiv API 確認：GSS 與 DRIFT 是 arXiv 改版改了題名（DataCite 保存 v1 題名，兩種題名都記在該列），另 3 篇（6 個 loop）原本記的是論文內文的題名、與 arXiv 登記的題名不同，已改用 arXiv 題名並在括號註明內文題名；11 個沒有 DOI 的連結（OpenReview 4 個連結、6 個 loop，在使用者的 Chrome 開頁核對；其餘 5 個以頁面標題核對）都相符。非 arXiv、非 DOI 的連結（Transformer Circuits、LessWrong、NeurIPS 論文頁、ACL Anthology）以網頁內容核對。各綜述的分類軸以原文全文或摘要核對。</p>
+  <p>屬於判斷、不是文獻事實的部分：三層架構、每條路線的標記與歸屬、屬性框架與邊界規則。這些由 Claude 依本對話建立的收錄定義整理，並與 Gemini 4 Neon（思考程度「高」）各討論三輪後定稿；Gemini 提出的文獻與說法都另外查證過，查證不符的已更正或刪除。</p>
+  <p>收錄範圍是正式發表或首次公開任一落在 2024–2026；year 欄記 arXiv 首次公開年份，正式發表處不同時另標。</p>
+</footer>
+</main>
+
+<script>
+(function () {
+  function ax(id) { return "https://arxiv.org/abs/" + id; }
+  function doi(d) { return "https://doi.org/" + d; }
+  var W = {
+    rudin: ["Rudin, Nature MI 2019", ax("1811.10154")], ga2m: ["GA2M（Caruana et al., KDD 2015）", doi("10.1145/2783258.2788613")],
+    ebm: ["InterpretML／EBM, 2019", ax("1909.09223")], nam: ["NAM, 2020", ax("2004.13912")], corels: ["CORELS, 2017", ax("1704.01701")],
+    gamc: ["GAM Changer, KDD 2022", ax("2206.15465")],
+    cbm: ["CBM, ICML 2020", ax("2007.04612")], cem: ["CEM, NeurIPS 2022", ax("2209.09056")], intcem: ["IntCEM, NeurIPS 2023", ax("2309.16928")],
+    protop: ["ProtoPNet, 2018", ax("1806.10574")], protopd: ["ProtoPDebug, ICLR 2023", ax("2205.15769")],
+    senn: ["SENN, 2018", ax("1806.07538")], bcos: ["B-cos, CVPR 2022", ax("2205.10268")], rao: ["Rao et al., ICCV 2023", ax("2303.11932")],
+    lei: ["Lei et al., 2016", ax("1606.04155")], invrat: ["InvRat, ICML 2020", ax("2003.09772")], fresh: ["FRESH, ACL 2020", ax("2005.00115")],
+    dpl: ["DeepProbLog, 2018", ax("1805.10872")], ltn: ["Logic Tensor Networks, 2020", ax("2012.13635")], stammer: ["Right for the Right Concept（Stammer et al., CVPR 2021）", ax("2011.12854")],
+    sal: ["Saliency, 2013", ax("1312.6034")], gradcam: ["Grad-CAM, 2016", ax("1610.02391")], ig: ["Integrated Gradients, 2017", ax("1703.01365")], sg: ["SmoothGrad, 2017", ax("1706.03825")],
+    lrp: ["LRP, PLoS ONE 2015", doi("10.1371/journal.pone.0130140")], deeplift: ["DeepLIFT, 2017", ax("1704.02685")],
+    occl: ["Occlusion（Zeiler & Fergus, 2013）", ax("1311.2901")], lime: ["LIME, 2016", ax("1602.04938")], shap: ["SHAP, 2017", ax("1705.07874")],
+    anchors: ["Anchors, AAAI 2018", doi("10.1609/aaai.v32i1.11491")], wachter: ["Wachter et al., 2017", ax("1711.00399")], dice: ["DiCE, FAT* 2020", ax("1905.07697")],
+    netdis: ["Network Dissection, 2017", ax("1704.05796")], tcav: ["TCAV, 2017", ax("1711.11279")], ace: ["ACE, 2019", ax("1902.03129")], craft: ["CRAFT, 2022", ax("2211.10154")],
+    pdp: ["PDP（Friedman, 2001）", doi("10.1214/aos/1013203451")], ice: ["ICE, 2013", ax("1309.6392")], ale: ["ALE, 2016", ax("1612.08468")],
+    sdt: ["軟決策樹蒸餾（Frosst & Hinton, 2017）", ax("1711.09784")], featvis: ["Feature Visualization（Distill 2017）", doi("10.23915/distill.00007")],
+    inf: ["影響函數, ICML 2017", ax("1703.04730")], rep: ["Representer points, 2018", ax("1811.09720")], dshap: ["Data Shapley, ICML 2019", ax("1904.02868")],
+    tracin: ["TracIn, 2020", ax("2002.08484")], trak: ["TRAK, ICML 2023", ax("2303.14186")], dtrak: ["D-TRAK, ICLR 2024", ax("2311.00500")],
+    mmd: ["MMD-critic, NeurIPS 2016", "https://papers.nips.cc/paper/2016/hash/5680522b8e2bb01943234bce7bf84534-Abstract.html"],
+    domino: ["Domino, ICLR 2022", ax("2203.14960")], jain23: ["失敗方向蒸餾（Jain et al., 2022）", ax("2206.14754")],
+    probe: ["線性探針（Alain & Bengio, 2016）", ax("1610.01644")], belinkov: ["Probing Classifiers（Belinkov, 2021）", ax("2102.12452")], lrh: ["線性表徵假說（Park et al., 2023）", ax("2311.03658")],
+    sae: ["SAE（Cunningham et al., 2023）", ax("2309.08600")], templeton: ["Scaling Monosemanticity（Templeton et al., 2024）", "https://transformer-circuits.pub/2024/scaling-monosemanticity/index.html"],
+    trans: ["Transcoders, 2024", ax("2406.11944")],
+    ioi: ["IOI 電路（Wang et al., 2022）", ax("2211.00593")], acdc: ["ACDC, 2023", ax("2304.14997")], rome: ["ROME, NeurIPS 2022", ax("2202.05262")], memit: ["MEMIT, 2022", ax("2210.07229")],
+    sfc: ["Sparse Feature Circuits（Marks et al., 2024）", ax("2403.19647")],
+    cabs: ["因果抽象（Geiger et al., 2021）", ax("2106.02997")], das: ["DAS, 2023", ax("2303.02536")], iit: ["IIT, 2021", ax("2112.00826")],
+    logitlens: ["Logit lens（nostalgebraist, 2020）", "https://www.lesswrong.com/posts/AcKRB8wDpdaN6v6ru/interpreting-gpt-the-logit-lens"], tuned: ["Tuned lens, 2023", ax("2303.08112")],
+    xcoder: ["Crosscoder 稀疏假象修正, 2025", ax("2504.02922")], adl: ["Activation Difference Lens, 2025", ax("2510.13900")],
+    delta: ["Delta-Crosscoder, EMNLP 2026", "https://aclanthology.org/2026.emnlp-main.2453"],
+    esnli: ["e-SNLI, 2018", ax("1812.01193")], cage: ["CAGE（Rajani et al., 2019）", ax("1906.02361")], hase: ["Hase & Bansal, ACL 2022 LNLS workshop", doi("10.18653/v1/2022.lnls-1.4")],
+    baker: ["Baker et al., 2025", ax("2503.11926")], obfus: ["Obfuscation Atlas, ICML 2026", ax("2602.15515")],
+    sanity: ["Sanity checks, 2018", ax("1810.03292")], roar: ["ROAR, 2018", ax("1806.10758")], jain: ["Jain & Wallace, 2019", ax("1902.10186")], wieg: ["Wiegreffe & Pinter, 2019", ax("1908.04626")],
+    turpin: ["Turpin et al., 2023", ax("2305.04388")], lanham: ["Lanham et al., 2023", ax("2307.13702")],
+    ghor: ["Ghorbani et al., 2017", ax("1710.10547")], domb: ["Dombrowski et al., 2019", ax("1906.07983")], heo: ["Heo et al., 2019", ax("1902.02041")],
+    slack: ["Slack et al., 2019", ax("1911.02508")], fairwash: ["Fairwashing（Anders et al., 2020）", ax("2007.09969")], bilodeau: ["歸因不可能定理（Bilodeau et al., 2022）", ax("2212.11870")],
+    kulesza: ["Explanatory Debugging（Kulesza et al., IUI 2015）", doi("10.1145/2678025.2701399")], bucinca: ["Buçinca et al., 2021", ax("2102.09692")],
+    doshi: ["Doshi-Velez & Kim, 2017", ax("1702.08608")], bansal: ["Bansal et al., 2020", ax("2006.14779")], gdpr: ["Goodman & Flaxman, 2016", ax("1606.08813")],
+    murdoch: ["Murdoch et al., PNAS 2019", doi("10.1073/pnas.1900654116")], spray: ["SpRAy（Lapuschkin et al., 2019）", ax("1902.10178")],
+    audit: ["隱藏目標審計（Marks et al., 2025）", ax("2503.10965")], p2p: ["Prompt-to-Prompt, 2022", ax("2208.01626")],
+    rrr: ["RRR, 2017", ax("1703.03717")], hint: ["HINT, 2019", ax("1902.03751")], cdep: ["CDEP, 2019", ax("1909.13584")], teney: ["Teney et al., ECCV 2020", ax("2004.09034")],
+    aprior: ["Attribution priors, 2019", ax("1906.10670")], at: ["Attention Transfer, 2016", ax("1612.03928")], oar: ["OAR, 2026", ax("2601.07408")],
+    rsa2c: ["SHAP 引導的 actor-critic, 2025", ax("2512.05291")], xaigan: ["xAI-GAN, 2020", ax("2002.10438")],
+    xil: ["XIL／CAIPI（Teso & Kersting, 2018）", ax("1805.08578")], schram: ["Schramowski et al., Nature MI 2020", ax("2001.05371")],
+    clarc: ["ClArC, 2019", ax("1912.11425")], inlp: ["INLP, ACL 2020", ax("2004.07667")], leace: ["LEACE, NeurIPS 2023", ax("2306.03819")], caft: ["CAFT, 2025", ax("2507.16795")],
+    prune: ["LRP 剪枝（Yeom et al., 2019）", ax("1912.08881")], ecqx: ["ECQx 量化, 2021", ax("2109.04236")], less: ["LESS, ICML 2024", ax("2402.04333")],
+    mechun: ["Mechanistic Unlearning, ICML 2025", ax("2410.12949")], wagle: ["WAGLE, NeurIPS 2024", ax("2410.17509")],
+    iti: ["ITI, 2023", ax("2306.03341")], repe: ["RepE, 2023", ax("2310.01405")], caa: ["CAA, 2023", ax("2312.06681")], actadd: ["ActAdd, 2023", ax("2308.10248")],
+    persona: ["Persona Vectors, 2025", ax("2507.21509")], dsg: ["DSG（SAE 動態護欄）, 2025", ax("2504.08192")], dola: ["DoLa, 2023", ax("2309.03883")],
+    agd: ["AGD, ICLR 2026", ax("2509.26307")], lookback: ["Lookback Lens, 2024", ax("2407.07071")], pasta: ["PASTA, 2023", ax("2311.02262")],
+    seakr: ["SeaKR, 2024", ax("2406.19215")],
+    cad: ["CAD, ICLR 2020", ax("1909.12434")], star: ["STaR, 2022", ax("2203.14465")], sbs: ["Distilling Step-by-Step, 2023", ax("2305.02301")],
+    prm: ["Let's Verify Step by Step, 2023", ax("2305.20050")], esd: ["ESD, 2023", ax("2303.07345")], rmu: ["RMU（WMDP, 2024）", ax("2403.03218")],
+    cb: ["Circuit Breakers, NeurIPS 2024", ax("2406.04313")], mend: ["MEND, 2021", ax("2110.11309")], serac: ["SERAC, 2022", ax("2206.06520")],
+    // 綜述
+    weber: ["Weber et al., Information Fusion 2023", doi("10.1016/j.inffus.2022.11.013")], gao: ["Gao et al., ACM CSUR 2024", doi("10.1145/3644073")],
+    teso: ["Teso et al., Frontiers in AI 2023", doi("10.3389/frai.2023.1066049")], friedrich: ["Friedrich et al., Nature MI 2023", doi("10.1038/s42256-023-00612-w")],
+    zhang26: ["Zhang et al., ACL Findings 2026", "https://aclanthology.org/2026.findings-acl.502/"], cai26: ["Cai et al., IJCAI 2026", doi("10.24963/ijcai.2026/865")],
+    wehner: ["Wehner et al., TMLR 2025", ax("2502.19649")], lee25: ["Lee et al., EMNLP 2025", doi("10.18653/v1/2025.emnlp-main.1091")], yao: ["Yao et al., EMNLP 2023", doi("10.18653/v1/2023.emnlp-main.632")],
+    wangke: ["Wang et al., ACM CSUR 2024", doi("10.1145/3698590")], hamm: ["Hammoudeh & Lowd, Machine Learning 2024", doi("10.1007/s10994-023-06495-7")],
+    lipton: ["Lipton, ACM Queue 2018", doi("10.1145/3236386.3241340")], guidotti: ["Guidotti et al., ACM CSUR 2018", doi("10.1145/3236009")],
+    sokol: ["Sokol & Flach, FAT* 2020", doi("10.1145/3351095.3372870")],
+    speith: ["Speith, FAccT 2022", doi("10.1145/3531146.3534639")], rauker: ["Räuker et al., SaTML 2023", ax("2207.13243")],
+    zhao24: ["Zhao et al., ACM TIST 2024", doi("10.1145/3639372")], nauta: ["Nauta et al., ACM CSUR 2023", doi("10.1145/3583558")]
+  };
+  function L(k) { if (!W[k]) { console.error("missing " + k); return k; } return '<a href="' + W[k][1] + '">' + W[k][0] + '</a>'; }
+  function Ls(ks) { return ks.map(L).join("、"); }
+  function C(id) { return '<a class="chip" href="#' + id + '">' + id + '</a>'; }
+
+  var LAYERS = [
+    { id: "layer1", t: "第一層　解釋訊號從哪裡來", q: "這一層只回答「訊號怎麼產生」。產生解釋本身不算改模型，所以這層沒有 ●；有回饋子方向的標 ◐，並指向 3B 的哪條路線。", groups: [
+      { id: "L1", t: "L1 Interpretable-by-design architectures", r: [
+        { id: "L1.1", n: "Transparent additive &amp; rule models（GAM、EBM、NAM、CORELS）", m: "part", ask: "直接用人看得懂的模型。Rudin 主張高風險決策應直接用這類模型。", w: ["rudin", "ga2m", "ebm", "nam", "corels"], fb: "人工編輯加性模型的形狀函數（" + L("gamc") + "）→ " + C("C2") },
+        { id: "L1.2", n: "Concept Bottleneck Models（CBM、CEM）", m: "part", ask: "先預測人定義的概念，再由概念預測答案。", w: ["cbm", "cem"], fb: "測試期概念干預 → " + C("C7") + "；干預感知訓練（" + L("intcem") + "）→ " + C("C1") },
+        { id: "L1.3", n: "Prototype networks（ProtoPNet）", m: "part", ask: "用「像訓練資料裡的哪一塊」解釋判斷。", w: ["protop"], fb: L("protopd") + " → " + C("C2") },
+        { id: "L1.4", n: "Self-explaining &amp; aligned architectures（SENN、B-cos）", m: "part", ask: "設計解釋與計算一致的網路。", w: ["senn", "bcos"], fb: "以 B-cos 解釋引導訓練（" + L("rao") + "）→ " + C("C1") },
+        { id: "L1.5", n: "Selective rationalization", m: "part", ask: "模型先從輸入挑出一段理由，只看這段做預測。", w: ["lei", "fresh", "invrat"], fb: "InvRat 對模型自己抽出的理由施加不變性約束" },
+        { id: "L1.6", n: "Neuro-symbolic architectures", m: "adj", ask: "把符號邏輯嵌入神經網路的建模與損失。", w: ["dpl", "ltn"], fb: "核心建模本身不讀出解釋再回饋；與 XIL 的交集見 " + L("stammer") + " → " + C("C2") }
+      ]},
+      { id: "L2", t: "L2 Post-hoc local attribution", r: [
+        { id: "L2.1", n: "Gradient &amp; path-integral attribution（Saliency、Grad-CAM、IG）", m: "part", ask: "用輸出對輸入的梯度衡量重要性。", w: ["sal", "gradcam", "ig", "sg"], fb: "RRR、HINT、Teney et al. → " + C("C1") + "；AGD → " + C("C7") },
+        { id: "L2.2", n: "Propagation-based attribution（LRP、DeepLIFT）", m: "part", ask: "把輸出分數逐層往回分配到輸入。", w: ["lrp", "deeplift"], fb: "ClArC → " + C("C3") + "；LRP 剪枝與量化 → " + C("C4") },
+        { id: "L2.3", n: "Perturbation &amp; local surrogates（Occlusion、LIME、SHAP）", m: "part", ask: "擾動輸入看輸出變化，或用簡單模型局部近似。", w: ["occl", "lime", "shap"], fb: "OAR、SHAP 引導 actor-critic → " + C("C1") },
+        { id: "L2.4", n: "Local rules（Anchors）", m: "nil", ask: "用「滿足這些條件預測就不變」的規則描述單一預測。", w: ["anchors"], fb: "只給人看" },
+        { id: "L2.5", n: "Counterfactual explanations", m: "adj", ask: "輸入要改成怎樣，結果才會不同？", w: ["wachter", "dice"], fb: "主要給受決策影響的人做追索 → " + C("U2") }
+      ]},
+      { id: "L3", t: "L3 Post-hoc global analysis", r: [
+        { id: "L3.1", n: "Concept discovery &amp; testing（TCAV、ACE、CRAFT）", m: "part", ask: "模型內部對某個人類概念有多敏感？", w: ["netdis", "tcav", "ace", "craft"], fb: "以概念向量補償偽影（ClArC）→ " + C("C3") },
+        { id: "L3.2", n: "Feature-effect curves（PDP、ICE、ALE）", m: "nil", ask: "某個特徵整體上如何影響預測？", w: ["pdp", "ice", "ale"], fb: "只給人看" },
+        { id: "L3.3", n: "Global surrogate models", m: "nil", ask: "用可讀模型近似整個黑盒。", w: ["sdt"], fb: "只給人看" },
+        { id: "L3.4", n: "Feature visualization", m: "nil", ask: "什麼輸入會讓某個神經元最活躍？", w: ["featvis"], fb: "只給人看" }
+      ]},
+      { id: "L4", t: "L4 Data-centric explanation", r: [
+        { id: "L4.1", n: "Training data attribution（influence functions、TracIn、TRAK）", m: "part", ask: "每筆訓練資料對某個預測影響多大？", w: ["inf", "rep", "dshap", "tracin", "trak", "dtrak"], fb: "資料清洗與挑選 → " + C("C5") },
+        { id: "L4.2", n: "Prototypes &amp; criticisms", m: "nil", ask: "挑出最有代表性與最不典型的樣本。", w: ["mmd"], fb: "只給人看" },
+        { id: "L4.3", n: "Failure-slice discovery", m: "part", ask: "找出模型系統性出錯的資料子群。", w: ["domino", "jain23"], fb: "依切片補資料或修正 → " + C("C5") }
+      ]},
+      { id: "L5", t: "L5 Representation &amp; mechanistic analysis", r: [
+        { id: "L5.1", n: "Probing &amp; representation geometry", m: "part", ask: "內部表徵有沒有編碼某個性質、以什麼幾何形式？", w: ["probe", "belinkov", "lrh"], fb: "概念擦除 → " + C("C3") + "；steering → " + C("C7") + "；探針懲罰 → " + C("C8") },
+        { id: "L5.2", n: "Sparse dictionary learning（SAE、transcoder）", m: "part", ask: "把激活拆成大量可命名的稀疏特徵。", w: ["sae", "templeton", "trans"], fb: "特徵電路消融 → " + C("C3") + "；特徵夾制與條件式護欄 → " + C("C7") },
+        { id: "L5.3", n: "Circuit discovery &amp; causal tracing", m: "part", ask: "哪些元件負責這個行為？", w: ["ioi", "acdc", "sfc"], fb: "定位後編輯或遺忘 → " + C("C6") },
+        { id: "L5.4", n: "Causal abstraction &amp; alignment（DAS）", m: "part", ask: "模型內部是否實作了某個高階因果模型？", w: ["cabs", "das"], fb: "IIT 把它變成訓練目標 → " + C("C1") },
+        { id: "L5.5", n: "Layer-wise decoding（logit lens、tuned lens）", m: "part", ask: "中間層「已經想到」哪個答案？", w: ["logitlens", "tuned"], fb: "對比解碼（DoLa）→ " + C("C7") },
+        { id: "L5.6", n: "Model diffing（crosscoder）", m: "part", ask: "微調前後，模型內部改了什麼？", w: ["xcoder", "adl"], fb: "多數用於審計 → " + C("U1") + "；Delta-Crosscoder 以負向 steering 抑制 → " + C("C7") }
+      ]},
+      { id: "L6", t: "L6 Language-level explanation", r: [
+        { id: "L6.1", n: "Natural-language explanations", m: "adj", ask: "讓模型輸出文字解釋，或拿人寫的解釋當監督。", w: ["esnli", "cage", "hase"], fb: "解釋多來自人類標註，不是讀模型 → 見「相鄰但不收錄」" },
+        { id: "L6.2", n: "CoT monitoring", m: "part", ask: "讀模型自己的思維鏈，偵測不當行為。", w: ["baker"], fb: "監控結果進 RL 獎勵 → " + C("C8") }
+      ]}
+    ]},
+    { id: "layer2", t: "第二層　訊號可不可信、對人有沒有用", q: "橫跨所有方法的元層。這些研究本身不改模型，但決定了回饋會不會修錯東西。", groups: [
+      { id: "M", t: "M Evaluation, reliability &amp; human factors", r: [
+        { id: "M1", n: "Faithfulness evaluation", m: "adj", ask: "解釋有沒有反映模型真正依賴的東西？注意力與思維鏈的忠實度爭論也在這裡。", w: ["sanity", "roar", "jain", "wieg", "turpin", "lanham"], fb: "閉環的前提：讀出不忠實，回饋就是在修錯的東西" },
+        { id: "M2", n: "Robustness, manipulation &amp; optimization risk（obfuscation）", m: "adj", ask: "解釋能不能被改變而行為不變？拿它當優化目標會不會被規避？", w: ["ghor", "domb", "heo", "slack", "fairwash", "baker", "obfus"], fb: "直接對應訓練期閉環的規避風險" },
+        { id: "M3", n: "Axioms &amp; theoretical limits", m: "adj", ask: "歸因方法應滿足哪些性質、做得到什麼？", w: ["ig", "bilodeau"], fb: "界定歸因當成訓練先驗的理論極限" },
+        { id: "M4", n: "Human-centered studies", m: "adj", ask: "人能不能正確理解解釋、避免過度依賴？", w: ["doshi", "kulesza", "bansal", "bucinca"], fb: "決定人在迴路時修正的品質 → " + C("C2") },
+        { id: "M5", n: "Regulation &amp; right to explanation", m: "nil", ask: "法規要求什麼樣的解釋？", w: ["gdpr"], fb: "外部規範，不進入模型回饋" }
+      ]}
+    ]},
+    { id: "layer3", t: "第三層　訊號拿來做什麼", q: "訊號流出模型後，要嘛給人或外部系統用（3A），要嘛回饋給模型（3B）。3B 依研究社群與技術傳統分路線，不依介入階段分，以免和屬性框架重複。", groups: [
+      { id: "3A", t: "3A For humans or external systems（給人或外部系統用）", r: [
+        { id: "U1", n: "Model auditing &amp; safety evaluation", m: "adj", ask: "找出偏誤、捷徑或隱藏目標；常是 3B 修正的前一步。", w: ["spray", "audit", "adl"], fb: "只診斷不修正" },
+        { id: "U2", n: "Recourse &amp; decision support", m: "nil", ask: "告訴受影響的人怎麼改條件才能得到不同結果。", w: ["wachter", "dice"], fb: "回饋對象是人" },
+        { id: "U3", n: "Scientific discovery &amp; knowledge extraction", m: "nil", ask: "從模型中萃取關於資料領域的知識。", w: ["murdoch"], fb: "Murdoch et al. 把可解釋機器學習定義為萃取領域關係的知識" },
+        { id: "U4", n: "Interactive editing of generated content", m: "nil", ask: "操作內部表徵改變單次生成結果，不改進模型。", w: ["p2p"], fb: "對象是生成內容" }
+      ]},
+      { id: "3B", t: "3B Feedback to the model（survey 主體）", r: [
+        { id: "C1", n: "Explanation-guided training signals", m: "core", ask: "把歸因、因果或概念訊號寫進損失或獎勵：正則化、獎勵塑形、因果訓練。", w: ["rrr", "hint", "cdep", "teney", "aprior", "iit", "rao", "intcem", "at", "oar", "rsa2c", "xaigan"], fb: "消費 " + C("L1.2") + C("L1.4") + C("L2.1") + C("L2.2") + C("L2.3") + C("L5.4") + "；Attention Transfer 是跨模型讀出（讀教師模型的激活圖）" },
+        { id: "C2", n: "Explanatory interactive learning（XIL）&amp; debugging", m: "core", ask: "人看模型的解釋，告訴它哪裡錯了，再修正模型。", w: ["kulesza", "xil", "schram", "stammer", "gamc", "protopd"], fb: "消費 " + C("L1.1") + C("L1.3") + C("L2.1") + "；控制器是人" },
+        { id: "C3", n: "Artifact removal, concept erasure &amp; circuit ablation", m: "core", ask: "找出不該用的概念或特徵，把它從表徵或電路中移除。", w: ["clarc", "inlp", "leace", "caft", "sfc"], fb: "消費 " + C("L2.2") + C("L3.1") + C("L5.1") + C("L5.2") },
+        { id: "C4", n: "Explanation-guided compression（pruning、quantization、KV cache）", m: "core", ask: "用歸因或內部統計決定剪掉、量化或保留哪些權重、head、layer 或 KV cache token（例如 attention sink、retrieval head）。", w: ["prune", "ecqx"], fb: "消費 " + C("L2.2") + C("L5.3") + "；2024–2026 的核實樣本多數是 LLM 的 layer pruning、mixed-precision quantization 與 KV cache 壓縮" },
+        { id: "C5", n: "Attribution- &amp; slice-guided data curation", m: "core", ask: "用資料歸因或失敗切片，挑選、清洗或補充訓練資料。", w: ["dshap", "less", "domino", "jain23", "persona"], fb: "消費 " + C("L4.1") + C("L4.3") + "；Persona Vectors 也用人格向量篩選訓練資料" },
+        { id: "C6", n: "Locate-then-edit &amp; unlearning", m: "core", ask: "先定位負責的元件或權重，只改那裡。", w: ["rome", "memit", "mechun", "wagle"], fb: "消費 " + C("L5.3") + "；WAGLE 的讀出是權重歸因，沒有人類語意，屬邊界案例" },
+        { id: "C7", n: "Representation steering &amp; decoding intervention", m: "core", ask: "推論時依讀出的方向、特徵、注意力或監控器讀數改激活、解碼或輸出（含拒答、abstain、選答案、重新檢索）。", w: ["cbm", "iti", "actadd", "repe", "caa", "persona", "templeton", "dsg", "dola", "agd", "lookback", "pasta", "seakr", "delta"], fb: "消費 " + C("L1.2") + C("L5.1") + C("L5.2") + C("L5.5") + C("L5.6") + C("L6.2") + "；PASTA 要強調的文字由使用者指定，屬邊界案例；監控器讀數（含思維鏈監控，例如 Baker et al. 的測試期 rejection sampling）只在推論期決定拒答或選答案時歸此路線，進入訓練者歸 " + C("C8") },
+        { id: "C8", n: "Monitor-signal feedback（CoT monitor、deception probe）", m: "core", ask: "把監控器（思維鏈監控、欺騙探針）的讀數放進訓練獎勵或懲罰。", w: ["baker", "obfus"], fb: "消費 " + C("L5.1") + C("L6.2") + "；Baker et al. 與 Obfuscation Atlas 研究模型何時學會規避監控" }
+      ]}
+    ]}
+  ];
+
+  var ADJ = [
+    ["人工撰寫的反事實資料", ["cad"], "反事實由人撰寫，沒有讀模型。"],
+    ["推理過程監督與理由蒸餾", ["star", "sbs", "prm", "hase"], "把推理文字或人工步驟標註當監督資料，不要求文字反映模型內部計算。"],
+    ["無語意讀出的擦除與遺忘", ["esd", "rmu", "cb"], "ESD 用的是條件與無條件預測的分數差；RMU 與 Circuit Breakers 把激活推向隨機或正交方向，都沒有讀出可解釋的概念方向。"],
+    ["非定位式知識編輯", ["mend", "serac"], "用元學習或外部記憶編輯，不依賴可解釋性定位。"]
+  ];
+
+  var ATTR = [["1", "讀取對象", "R 直接讀取的模型計算量（可複選）", "輸入梯度、激活梯度、參數梯度、激活／注意力、權重、logits、輸出文字", "RRR：輸入梯度；LESS：參數梯度；ROME：激活＋logits（因果追蹤同時標被干預與被量測的量）"], ["2", "讀出機制", "R 萃取訊號的技術類別（可複選）", "梯度／擾動歸因、分解式歸因（LRP、CD）、訓練資料歸因、線性方向／探針、稀疏字典、非線性探針、因果干預／定位、logit lens、架構內建、模型判讀（另一個模型讀文字或內部狀態後判斷）", "ITI：線性探針；AGD：分解式歸因（AttnLRP）；Baker et al.：模型判讀"], ["3", "目標規格", "為這個迴圈額外提供的「什麼算好」：(a) 形式、(b) 產生者。一般任務標籤與原本的訓練損失不算", "(a) 標註評分（單一實例的標籤、遮罩、分數）、對比樣本（兩組資料的差異）、規則知識（結構化知識、因果模型、要寫入的事實、指定區域）、無｜(b) 人、模型、人機混合、無", "RRR：標註評分、人；CAA：對比樣本、人機混合；DoLa、剪枝：無"], ["4", "控制器", "把讀數轉成介入的主體。讀數由另一個模型產生時，那個模型屬於 R", "固定規則、可學習控制器、另一模型、人", "RRR：固定規則；CBM 測試期干預、CAFT（研究者選方向）：人"], ["5", "讀出時機與閉合度", "讀數有沒有被使用（進入決策、損失或獎勵，或交給人或控制器），以及會不會在已被介入改過的狀態上再讀（見 02 節）", "L0 固定前饋；L1 實例條件前饋（讀一次、改一次）；L2 閉環，註明最小週期：層、token、回合、訓練步、重訓輪次、人工回合", "ITI、CAFT、ROME：L0；CBM 干預、DSG：L1；DoLa、AGD：L2（token）；INLP：L2（回合）；RRR：L2（訓練步）"], ["6", "優化適應壓力", "參數優化器是否會因 R 而調整權重（規避風險的必要條件）", "無；間接資料壓力；優化期結構約束；直接可微壓力；強化／偏好壓力", "ROME：無；LESS：間接資料；CAFT：結構約束；RRR：直接可微；Obfuscation Atlas：強化"], ["7", "介入階段", "依 U 的生效方式判定", "訓練前（改資料）；訓練期（改權重或拓撲並伴隨多步梯度更新）；訓練後（一次性改權重或拓撲）；推論期（作用在執行時的激活、輸入、解碼，算子可事先算好）", "LESS：訓練前；ROME：訓練後；INLP、DoLa：推論期"], ["8", "介入對象與操作", "U 直接動手的實體＋對目標概念的作用", "實體：訓練資料、目標函數、參數梯度、原模型參數、網路拓撲、外掛模組、輸入／上下文、前向激活、解碼分佈｜操作：抑制、強化、覆寫、篩選／重加權", "RRR：目標函數＋抑制；ITI：前向激活＋強化；WAGLE：參數梯度＋抑制、篩選"], ["9", "介入結構位置", "U 作用的最細架構單元；表徵方向不是架構單元", "全參數、層級（殘差流方向、SAE 特徵、整個 MLP 或 attention 子層）、子元件（單一 head、神經元、原型、形狀函數、個別權重）、無結構位置", "ROME、CAA、DSG：層級；ITI：子元件；LESS、DoLa：無結構位置"], ["10", "介入目標", "論文摘要或貢獻明示的主要目標（可複選）", "通用能力、事實性／知識更新、去除捷徑／OOD、安全、公平、隱私／遺忘、行為可控性、效率", "RRR：去除捷徑；ROME：知識更新；ECQx：效率（此欄試標最不穩定）"], ["11", "驗證嚴謹度", "三項可客觀判定的證據；「依 R 介入後目標變好」不算 R 的證據", "(a) R 忠實度：因果驗證、相關或定性、引用前人、架構保證、無｜(b) 目標指標：僅同一訊號、獨立指標、兩者、僅定性｜(c) 副作用（沒有針對的行為在介入前後的指標）：有、無", "ITI：(a) 因果驗證（隨機方向對照）、(c) 有（CE、KL）；GAM Changer：(a) 架構保證"]];
+  var DERIVED = [
+    ["D1 推論期開銷", "#7 不是推論期且 #8 沒有外掛模組：只有剪枝為負開銷（加速），其餘零開銷。#8 有外掛模組：動態開銷。#7 是推論期：#5 為 L1／L2 或 #4 不是固定規則，動態開銷；#5 為 L0 時，改輸入為靜態上下文開銷，改激活為輕量靜態開銷。"],
+    ["D2 介入持續性", "#8 含訓練資料、目標函數、參數梯度、原模型參數或網路拓撲：永久。只含外掛模組：外掛存續。推論期且只改輸入、激活或解碼分佈：暫時。兩類並存：混合。"],
+    ["D3 最低存取權限", "讀（取 #1 最高者）：輸出文字為黑盒、logits 為灰盒、激活或權重為白盒、任一梯度為白盒梯度。寫（取 #8 最高者）：輸入端、解碼層、前向狀態、外掛掛載、權重與訓練控制。"]
+  ];
+  var RULES = ["工具建構不計入迴圈：預先訓練一個通用 SAE 或探針不算讀出；針對目標任務呼叫 R 取得決策訊號才算。", "固定算子算模型的一部分：插在前向計算裡、不含任何決策的固定算子（加固定向量、固定投影 I − vvᵀ、閉式擦除矩陣、把特徵夾成固定值）不算讀出，也不構成迴圈，所以功能等價的實作（執行時投影與權重正交化）得到相同標籤。讀數只有在進入離散決策（要不要介入、選哪個候選、哪一層、哪個元件）、進入損失或獎勵、或交給人或可學習控制器時，才算被使用。這是本研究的約定，比控制理論的閉環定義窄（見 02 節）。", "建構過程也算：介入的建構若在已介入的狀態上重讀 R（反覆訓練探針再投影、逐層在已擦除的激活上擬合、每輪在已剪枝網路上重算歸因），標 L2 並寫週期。", "直接施加點：#8 只標 U 直接動手的實體。加歸因正則只標「目標函數」。SAE、探針只是計算修改量的工具時，標實際被改的量；只有新增持久計算路徑（adapter、外部記憶）才標外掛模組。", "拆迴圈：兩個介入的 R、觸發時機或運作彼此獨立時，拆成兩筆。#4 與 #5 必須描述同一個迴圈。", "LoRA：可無損合併回原權重的單一 LoRA 標「原模型參數」。", "閉式編輯：不做多步資料集梯度訓練、而用閉式解或一次性權重修改者（例如 ROME），#6 標「無」、#7 標「訓練後」。", "一致性檢查：#7 為推論期則 #6 必為「無」；#7 為訓練前則 #6 為「間接資料壓力」；#8 只有資料、輸入或解碼分佈時 #9 為「無結構位置」；#3(a) 為「無」若且唯若 #3(b) 為「無」。"];
+  var PILOT = [["#3b 規格產生者", "0.54", "0.92"], ["#4 控制器", "0.89", "0.89"], ["#5 閉合度", "0.78", "0.96"], ["#6 優化壓力", "1.00", "1.00"], ["#7 介入階段", "0.85", "1.00"], ["#9 結構位置", "0.91", "0.96"], ["#11a R 忠實度", "0.15", "0.86"], ["#11b 目標指標", "0.85", "0.93"], ["#11c 副作用", "0.34", "1.00"]];
+  var PILOTM = [["#1 讀取對象", "0.60", "0.97"], ["#2 讀出機制", "0.90", "1.00"], ["#3a 規格形式", "0.73", "0.97"], ["#8e 介入對象", "0.97", "1.00"], ["#8o 操作", "0.77", "0.87"], ["#10 介入目標", "0.60", "0.70"]];
+  var SURVEYS = [
+    ["lipton", "對人的透明性（可模擬、可分解、演算法透明）vs. 事後解釋", "—"],
+    ["guidotti", "面對的問題、解釋器形式、黑盒類型、資料類型", "#12 存取需求（已併入衍生欄 D3）"],
+    ["murdoch", "模型本身可解釋 vs. 事後；子類稀疏、模組化、可模擬；PDR 評估準則", "#11(a) 忠實度"],
+    ["sokol", "功能、操作、可用性、安全、驗證五個維度", "#4 控制器（互動方式）、#11"],
+    ["speith", "整理出四種分類做法：依運作方式、依產出結果、概念式（階段、適用性、範圍）、混合式", "#2 讀出機制"],
+    ["rauker", "解釋網路的哪個部分（權重、神經元、子網路、表徵）× 訓練中或訓練後", "#1 讀取對象、#9 結構位置"],
+    ["zhao24", "LLM 訓練範式（微調、提示）× 局部或全域", "—"],
+    ["nauta", "12 個評估解釋品質的概念屬性（Co-12）", "#11 驗證嚴謹度"],
+    ["weber", "改動訓練迴圈的部位：資料、中間特徵、損失、梯度、模型；改進性質另有分類", "#8 介入對象、#10 介入目標"],
+    ["gao", "全域 vs. 局部引導；解釋監督、解釋正則化、解釋導向資料擴增", "#8 介入對象、#3 目標規格"],
+    ["friedrich", "XIL 的四個模組：Select、Explain、Obtain、Revise", "#4 控制器、#8 介入對象"],
+    ["teso", "解釋的預期用途 × 互動的結構方式", "#4 控制器、#10 介入目標"],
+    ["yao", "修改參數 vs. 保留參數（外部記憶、額外參數）", "D2 持續性、#8"],
+    ["wangke", "外部記憶、全域優化、局部修改", "D2 持續性、#9 結構位置"],
+    ["hamm", "訓練資料歸因：重新訓練式 vs. 梯度式", "#2 讀出機制"],
+    ["zhang26", "可解釋物件 × 定位或引導；應用分對齊、能力、效率", "#2、#9、#10"],
+    ["cai26", "應用目標、可解釋目標（token、表徵、層、head、神經元、電路）、可解釋方法、可行動介入（steering、編輯、抑制、增強、剪枝）", "#10、#9、#2、#8"],
+    ["wehner", "表徵工程（RepE）的 pipeline 三面向：Representation Identification（用資料或評分函數找出概念在激活中的表徵，例如 CAA 的正負樣本平均差）、Representation Operationalization（概念算子的形狀與意義，例如一個方向）、Representation Control（推論時改激活或改權重）", "R1 readout mechanism、U2 form、U1 stage"],
+    ["lee25", "安全導向：§3 解釋方法（歸因到訓練過程、找關鍵輸入 token、推論時內部狀態的 probing／擾動／以語言解讀、自我解釋）；§4 用解釋增強安全（注意相關輸入 token、修改內部：steer latent vectors／調變 neuron／編輯有害元件、輸出前驗證、自我推理）；§5 工具", "R1、M2、U2、G1"]
+  ];
+
+  var MK = { core: ["● 核心", "mk-core"], part: ["◐ 有回饋子方向", "mk-part"], adj: ["○ 前提／相鄰", "mk-adj"], nil: ["· 無關", "mk-nil"] };
+  var count = { core: 0, part: 0, adj: 0, nil: 0 };
+  document.getElementById("layers").innerHTML = LAYERS.map(function (ly) {
+    return '<div class="layer" id="' + ly.id + '" style="display:grid;gap:22px"><header style="display:grid;gap:4px"><h2 style="font-size:1.2rem">' + ly.t + '</h2><p class="muted">' + ly.q + '</p></header>' +
+      ly.groups.map(function (g) {
+        return '<div class="family" data-g="' + g.id + '"><header><h3>' + g.t + '<span class="cnt">' + g.r.length + ' 條</span></h3></header>' +
+          g.r.map(function (r) {
+            count[r.m]++;
+            return '<article class="route ' + r.m + '" data-m="' + r.m + '" id="' + r.id + '">' +
+              '<div class="top"><span class="chip">' + r.id + '</span><span class="name">' + r.n + '</span><span class="mk ' + MK[r.m][1] + '">' + MK[r.m][0] + '</span></div>' +
+              '<p class="ask">' + r.ask + '</p><dl><dt>代表作</dt><dd>' + Ls(r.w) + '</dd></dl>' +
+              '<p class="rel"><b>' + (r.m === "core" ? "訊號來源：" : "流向：") + '</b>' + r.fb + '</p></article>';
+          }).join("") + '</div>';
+      }).join("") + '</div>';
+  }).join("");
+
+  var total = count.core + count.part + count.adj + count.nil;
+  document.getElementById("tiles").innerHTML = [["core", "核心（3B）", "var(--core)"], ["part", "有回饋子方向", "var(--part)"], ["adj", "前提／相鄰", "var(--adj)"], ["nil", "無關", "var(--nil)"]].map(function (t) {
+    return '<div class="tile" style="border-top-color:' + t[2] + '"><b style="color:' + t[2] + '">' + count[t[0]] + '</b><span>' + t[1] + '（共 ' + total + ' 條路線）</span></div>';
+  }).join("");
+
+  document.getElementById("adjacent").innerHTML = ADJ.map(function (a) {
+    return '<div class="card"><h3>' + a[0] + '</h3><p>' + Ls(a[1]) + '</p><p class="muted">' + a[2] + '</p></div>';
+  }).join("");
+
+  document.querySelector("#attr-table tbody").innerHTML = ATTR.map(function (a) {
+    return "<tr><td>" + a[0] + "</td><td><b>" + a[1] + "</b></td><td>" + a[2] + "</td><td>" + a[3] + "</td><td>" + a[4] + "</td></tr>";
+  }).join("");
+  document.getElementById("pilot-s").innerHTML = PILOT.map(function (p) { return "<tr><td>" + p[0] + "</td><td>" + p[1] + "</td><td>" + p[2] + "</td></tr>"; }).join("");
+  document.getElementById("pilot-m").innerHTML = PILOTM.map(function (p) { return "<tr><td>" + p[0] + "</td><td>" + p[1] + "</td><td>" + p[2] + "</td></tr>"; }).join("");
+  document.querySelector("#derived-table tbody").innerHTML = DERIVED.map(function (d) { return "<tr><td><b>" + d[0] + "</b></td><td>" + d[1] + "</td></tr>"; }).join("");
+  document.getElementById("rules").innerHTML = RULES.map(function (r) { return "<li>" + r + "</li>"; }).join("");
+  document.querySelector("#survey-table tbody").innerHTML = SURVEYS.map(function (s) {
+    return "<tr><td>" + L(s[0]) + "</td><td>" + W[s[0]][0].split(", ").slice(1).join(", ") + "</td><td>" + s[1] + "</td><td>" + s[2] + "</td></tr>";
+  }).join("");
+
+  var keys = Object.keys(W).sort(function (a, b) { return W[a][0].localeCompare(W[b][0], "en"); });
+  document.getElementById("biblio").innerHTML = keys.map(function (k) {
+    return '<li><a href="' + W[k][1] + '">' + W[k][0] + '</a> <span class="muted">' + W[k][1].replace("https://", "") + '</span></li>';
+  }).join("");
+  document.getElementById("bibcount").textContent = keys.length;
+
+  /* ---------- 迴圈圖 ---------- */
+  var captions = {
+    none: "只有讀出：訊號給人看或做分析，沒有人或演算法拿它去改模型。地圖上的第一層、第二層與 3A 都在這裡。",
+    open: "有控制器和介入，但介入之後的模型不會再被讀一次（左邊虛線）。L0 與 L1 都屬於開環。",
+    closed: "介入改變了模型，改變後的模型再被讀一次，新讀數決定下一次怎麼介入。這條回來的箭頭就是閉環的「環」。"
+  };
+  function setMode(m) {
+    ["none", "open", "closed"].forEach(function (k) { document.getElementById("m-" + k).setAttribute("aria-pressed", k === m ? "true" : "false"); });
+    var show = { "e-read": 1, "l-read": 1, "e-ctrl": m !== "none", "l-ctrl": m !== "none", "l-ctrl2": m !== "none", "e-act": m !== "none",
+      "e-back": m === "closed", "l-back": m === "closed", "l-back2": m === "closed", "e-apply": m === "open", "l-apply": m === "open", "l-apply2": m === "open" };
+    Object.keys(show).forEach(function (id) { document.getElementById(id).style.opacity = show[id] ? 1 : 0; });
+    document.getElementById("dg-caption").textContent = captions[m];
+  }
+  ["none", "open", "closed"].forEach(function (k) { document.getElementById("m-" + k).addEventListener("click", function () { setMode(k); }); });
+  setMode("closed");
+
+  /* ---------- 示意折線圖 ---------- */
+  var push = [2, 5, 1, 6, 4, 7, 2, 6, 5, 3];
+  var none = [0], open = [0], closed = [0];
+  push.forEach(function (d, i) {
+    none.push(none[i] + d);
+    open.push(Math.max(0, open[i] + d - 3));
+    var x = closed[i] + d; if (x > 10) x -= 8; closed.push(x);
+  });
+  var CW = 400, CH = 260, pl = 36, pr = 14, pt = 30, pb = 40, maxY = 45, n = push.length;
+  function X(i) { return pl + (CW - pl - pr) * i / n; }
+  function Y(v) { return pt + (CH - pt - pb) * (1 - v / maxY); }
+  var svg = "";
+  for (var g = 0; g <= maxY; g += 15) {
+    svg += '<line x1="' + pl + '" x2="' + (CW - pr) + '" y1="' + Y(g) + '" y2="' + Y(g) + '" stroke="var(--line)"/>';
+    svg += '<text x="' + (pl - 8) + '" y="' + (Y(g) + 4) + '" text-anchor="end">' + g + '</text>';
+  }
+  svg += '<line x1="' + pl + '" x2="' + (CW - pr) + '" y1="' + Y(10) + '" y2="' + Y(10) + '" stroke="var(--lp-closed)" stroke-dasharray="4 4" opacity=".6"/>';
+  svg += '<text x="' + (pl + 6) + '" y="' + (Y(10) + 14) + '" text-anchor="start" style="fill:var(--lp-closed)">門檻 10</text>';
+  for (var t = 0; t <= n; t += 2) svg += '<text x="' + X(t) + '" y="' + (CH - pb + 20) + '" text-anchor="middle">' + t + '</text>';
+  svg += '<text x="' + ((CW + pl) / 2) + '" y="' + (CH - 4) + '" text-anchor="middle">第幾個 token</text><text x="4" y="12">特徵強度</text>';
+  function line(arr, color) {
+    var d = arr.map(function (v, i) { return (i ? "L" : "M") + X(i).toFixed(1) + "," + Y(v).toFixed(1); }).join(" ");
+    var last = arr.length - 1;
+    return '<path d="' + d + '" fill="none" stroke="' + color + '" stroke-width="2.5" stroke-linejoin="round"/>' +
+      '<circle cx="' + X(last) + '" cy="' + Y(arr[last]) + '" r="4" fill="' + color + '"/>' +
+      '<text x="' + (X(last) - 6) + '" y="' + (Y(arr[last]) - 9) + '" text-anchor="end" style="fill:' + color + ';font-weight:700">' + arr[last] + '</text>';
+  }
+  svg += line(none, "var(--lp-none)") + line(open, "var(--lp-open)") + line(closed, "var(--lp-closed)");
+  document.getElementById("chart").innerHTML = svg;
+
+  /* ---------- 判斷器 ---------- */
+  var res = document.getElementById("qres");
+  function qs(id, on) { document.getElementById(id).hidden = !on; }
+  function result(kind, text) { res.hidden = false; res.className = "result t-" + kind; res.textContent = text; }
+  document.getElementById("q1n").addEventListener("click", function () { qs("q2", false); qs("q3", false); result("none", "無回饋（pure diagnosis）：只有讀出，沒有介入。屬於第一層、第二層或 3A。"); });
+  document.getElementById("q1y").addEventListener("click", function () { res.hidden = true; qs("q2", true); qs("q3", false); });
+  document.getElementById("q2n").addEventListener("click", function () { qs("q3", false); result("open", "L0 fixed feedforward：介入開始後不再使用任何讀數（插入 fixed operator 也算這一類）。"); });
+  document.getElementById("q2y").addEventListener("click", function () { res.hidden = true; qs("q3", true); });
+  document.getElementById("q3n").addEventListener("click", function () { result("l1", "L1 instance-conditioned feedforward：讀數決定了這一次的介入，但不再重讀。"); });
+  document.getElementById("q3y").addEventListener("click", function () { result("closed", "L2 closed loop：下一次介入取決於被改過之後的讀數。記得寫明一輪的單位（period）。"); });
+  document.getElementById("qreset").addEventListener("click", function () { qs("q2", false); qs("q3", false); res.hidden = true; });
+
+  /* ---------- 時間尺度分頁 ---------- */
+  var tabs = ["token", "layer", "round", "step", "human"];
+  tabs.forEach(function (k) {
+    document.getElementById("tab-" + k).addEventListener("click", function () {
+      tabs.forEach(function (j) { document.getElementById("tab-" + j).setAttribute("aria-pressed", j === k ? "true" : "false"); document.getElementById("p-" + j).hidden = j !== k; });
+    });
+  });
+
+  var routes = document.querySelectorAll(".route"), fams = document.querySelectorAll(".family"), layers = document.querySelectorAll(".layer");
+  function apply(f) {
+    ["all", "rel", "core"].forEach(function (k) { document.getElementById("f-" + k).setAttribute("aria-pressed", k === f ? "true" : "false"); });
+    Array.prototype.forEach.call(routes, function (r) {
+      var m = r.getAttribute("data-m");
+      r.hidden = !(f === "all" || (f === "rel" && (m === "core" || m === "part")) || (f === "core" && m === "core"));
+    });
+    Array.prototype.forEach.call(fams, function (fam) { fam.hidden = !fam.querySelector(".route:not([hidden])"); });
+    Array.prototype.forEach.call(layers, function (ly) { ly.hidden = !ly.querySelector(".family:not([hidden])"); });
+  }
+  ["all", "rel", "core"].forEach(function (k) { document.getElementById("f-" + k).addEventListener("click", function () { apply(k); }); });
+})();
+
+</script>
+</body>
+</html>
