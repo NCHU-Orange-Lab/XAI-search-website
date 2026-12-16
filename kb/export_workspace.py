@@ -4,11 +4,12 @@
 
 The work layer is what another machine needs to use and maintain the project: instructions, rules, hand-over notes,
 tools, the current data and the files the site build reads (kb/export_build_inputs.json). History snapshots, old site
-builds, the full-text cache, review inputs that hold paper full text, search and vector indexes, models and the key
-file are left out. Text files are copied with local user paths (this machine's user name and the names listed in
-.secrets/other_user_names.txt), the owner's e-mail address and the terms in .secrets/redact_terms.txt replaced by
-placeholders; the originals in the workspace are not changed. The folder is mirrored: files no longer selected are
-deleted from it (its .git folder is kept). The export stops with an error if a personal marker or a key remains.
+builds, the full-text cache, review inputs that hold paper full text, search and vector indexes (with the temporary
+files of a database being written), models and the key file are left out. Text files are copied with local user
+paths (this machine's user name and the names listed in .secrets/other_user_names.txt), the owner's e-mail address and
+the terms in .secrets/redact_terms.txt replaced by placeholders; the originals in the workspace are not changed. The
+folder is mirrored: files no longer selected are deleted from it (its .git folder is kept). The export stops with an
+error if a personal marker or a key remains.
 """
 import argparse
 import hashlib
@@ -37,7 +38,10 @@ FILES = ["AGENTS.md", "kb/results/candidates.jsonl", "kb/results/reviewed_other.
 # review inputs hold the full text of third-party papers
 EXCLUDE = [re.compile(r"^kb/results/weekly/[^/]+/claude_inputs/"), re.compile(r"\.(pyc|tmp|part|bak)$"), re.compile(r"\.partial\.npz$"),
            re.compile(r"\.(tar\.gz|tgz|zip|tar|7z|gz)$"),                         # archives carry owner names in their headers
-           re.compile(r"^handoff/checks/r26_site/rankings/.*\.csv$")]             # third-party ranking tables (CORE, SCImago)
+           re.compile(r"^handoff/checks/r26_site/rankings/.*\.csv$"),             # third-party ranking tables (CORE, SCImago)
+           # files of a database that is being written: SQLite side files (journal, WAL, shared memory) hold pages of
+           # the database, and ai_search/search.py build writes the new index as ai_search/.build-*.sqlite3
+           re.compile(r"\.(sqlite3?|db)-(journal|wal|shm)$"), re.compile(r"^ai_search/\.build-")]
 
 
 def user_names():

@@ -191,7 +191,9 @@ generated files are git-ignored). Afterwards run `install.py project` again for 
 current. If semantic search is installed, run `PY -X utf8 -B kb/research/embed.py status` and, when it does not print
 `"up_to_date": true`, `PY -X utf8 -B kb/research/embed.py build`. If any project has a profile
 (`.xai-kb/profile.json`), run `PY -X utf8 -B kb/research/watch.py check --all --mark` to write its list of new
-related records.
+related records. If the user built the full-text search index (`ai_search/corpus.sqlite3` exists), run
+`PY -X utf8 -B ai_search/search.py refresh` last: it re-indexes only the files that were added or changed and drops
+the ones that were removed, so there is no need to run `build` again.
 
 **If you cannot run commands** (a web chat assistant): do not attempt the steps above. Read {site}kb/api/guide.md and
 use the precomputed files it describes.
