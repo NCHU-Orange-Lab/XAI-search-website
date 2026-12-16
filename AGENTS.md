@@ -14,6 +14,7 @@
 
 舊版、備份、試跑和現行資料的位置見 [工作區歸檔索引](handoff/ORGANIZATION.md)。
 
+0. 2026-12-16 起主要工作機改為 LAB06（`<WORKSPACE>`）：先讀 [LAB06 交接](handoff/HANDOFF_LAB06_2026-12-16.md)。
 1. 最新狀態先讀 [2026-12-14 後續工作紀錄](handoff/HANDOFF_FOLLOWUP_2026-12-14.md) 與 [2026-12-14 跨 AI 交接](handoff/HANDOFF_NEXT_AI_2026-12-14.md)，再讀 [2026-12-07 Claude 補審交接](handoff/HANDOFF_CLAUDE_2026-12-07.md)。再讀 [工作進度與待辦快照](handoff/WORK_STATUS_2026-12-03.md)。接手知識庫、候選搜尋或私有工作紀錄查詢時，再讀 [2026-12-05 知識庫交接](handoff/HANDOFF_KB_2026-12-05.md)，核對最新授權、磁碟紀錄及正式發布版本。
 2. 從 [AI 搜尋入口](ai_search/README.md) 選擇資料範圍。於工作區根目錄執行下列指令，依任務替換詞組或論文 ID。
 3. 開啟結果中的原檔，依 `locator` 核對行號、頁碼或 JSON Pointer。判斷規則須回到現行條文及使用者裁定，論文數字須回到原文，網站資料須核對正式建置。使用索引時仍須遵守各角色的閱讀隔離規定。

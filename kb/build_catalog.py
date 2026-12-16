@@ -112,6 +112,8 @@ def build(site, out):
     for name in ("intake.md","candidates.md"):
         save(out/name,(RULES/name).read_text("utf8"))
     pack = (RULES/"RULEPACK_V6.md").read_text("utf8").replace(ROOT.as_posix()+"/","")
+    # the rule pack may have been generated on another machine (different user folder): drop any workspace prefix
+    pack = re.sub(r"[A-Za-z]:/Users/[^/`\s]+/Desktop/XAI2/", "", pack)
     save(out/"loops.md",pack)
     dump(out/"candidate_filters.json",terms)
     manifest=dict(source_assets=assets,counts={s:len(v) for s,v in sections.items()},rules=["intake.md","candidates.md","loops.md"],candidate_filters="candidate_filters.json",paper_pattern="papers/{id}.json",base_url=BASE_URL)

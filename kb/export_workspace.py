@@ -5,7 +5,8 @@
 The work layer is what another machine needs to use and maintain the project: instructions, rules, hand-over notes,
 tools, the current data and the files the site build reads (kb/export_build_inputs.json). History snapshots, old site
 builds, the full-text cache, review inputs that hold paper full text, search and vector indexes, models and the key
-file are left out. Text files are copied with local user paths and the owner's e-mail address replaced by
+file are left out. Text files are copied with local user paths (this machine's user name and the names listed in
+.secrets/other_user_names.txt), the owner's e-mail address and the terms in .secrets/redact_terms.txt replaced by
 placeholders; the originals in the workspace are not changed. The folder is mirrored: files no longer selected are
 deleted from it (its .git folder is kept). The export stops with an error if a personal marker or a key remains.
 """
@@ -39,16 +40,43 @@ EXCLUDE = [re.compile(r"^kb/results/weekly/[^/]+/claude_inputs/"), re.compile(r"
            re.compile(r"^handoff/checks/r26_site/rankings/.*\.csv$")]             # third-party ranking tables (CORE, SCImago)
 
 
+def user_names():
+    """Windows account names to replace: this machine's, plus the other machines' listed one per line in
+    .secrets/other_user_names.txt (kept on the work machine only; never exported). The workspace was moved
+    between machines, so its files can hold another machine's user paths."""
+    names = [os.environ.get("USERNAME") or Path.home().name]
+    extra = ROOT / ".secrets" / "other_user_names.txt"
+    if extra.is_file():
+        names += [x.strip() for x in extra.read_text(encoding="utf-8-sig").splitlines() if x.strip() and not x.lstrip().startswith("#")]
+    return list(dict.fromkeys(names))
+
+
+def extra_terms():
+    """Other private terms (e.g. a machine's IP address) from .secrets/redact_terms.txt, one per line as
+    `<PLACEHOLDER> term` (work machine only; never exported). Returns (placeholder, pattern source) pairs;
+    the pattern does not match inside a longer word or number (10.0.0.1 does not match 10.0.0.15)."""
+    path, terms = ROOT / ".secrets" / "redact_terms.txt", []
+    if path.is_file():
+        for line in path.read_text(encoding="utf-8-sig").splitlines():
+            if line.strip() and not line.lstrip().startswith("#"):
+                placeholder, term = line.strip().split(None, 1)
+                terms.append((placeholder, r"(?<![\w.])" + re.escape(term.strip()) + r"(?!\w)"))
+    return terms
+
+
 def redactions(owner_email):
-    user = re.escape(os.environ.get("USERNAME") or Path.home().name)
     drive = r"(?:[A-Za-z]:[\\/]+|/[A-Za-z]/|[A-Za-z]--)"
     sep = r"(?:[\\/]+|-)"
-    rules = [
-        (re.compile(drive + r"Users" + sep + user + sep + r"Desktop" + sep + r"XAI2(?![A-Za-z0-9_])", re.I), "<WORKSPACE>"),
-        (re.compile(drive + r"Users" + sep + user + sep + r"Desktop" + sep + r"XAI(?![A-Za-z0-9_])", re.I), "<OLD_WORKSPACE>"),
-        (re.compile(drive + r"Users" + sep + user + r"(?![A-Za-z0-9_])", re.I), "<HOME>"),
-        (re.compile(r"(?<![A-Za-z0-9_])" + user + r"(?![A-Za-z0-9_])", re.I), "<user>"),
-    ]
+    rules = []
+    for name in user_names():
+        user = re.escape(name)
+        rules += [
+            (re.compile(drive + r"Users" + sep + user + sep + r"Desktop" + sep + r"XAI2(?![A-Za-z0-9_])", re.I), "<WORKSPACE>"),
+            (re.compile(drive + r"Users" + sep + user + sep + r"Desktop" + sep + r"XAI(?![A-Za-z0-9_])", re.I), "<OLD_WORKSPACE>"),
+            (re.compile(drive + r"Users" + sep + user + r"(?![A-Za-z0-9_])", re.I), "<HOME>"),
+            (re.compile(r"(?<![A-Za-z0-9_])" + user + r"(?![A-Za-z0-9_])", re.I), "<user>"),
+        ]
+    rules += [(re.compile(src, re.I), placeholder) for placeholder, src in extra_terms()]
     if owner_email:
         rules.append((re.compile(re.escape(owner_email), re.I), "<owner-email>"))
         rules.append((re.compile(r"(?<![A-Za-z0-9_])" + re.escape(owner_email.split("@")[0]) + r"(?![A-Za-z0-9_])", re.I), "<owner>"))
@@ -212,9 +240,10 @@ def main():
                                                           "redacted_files": len(redacted), "replacements": counts}, ensure_ascii=False, indent=1) + "\n",
                                               encoding="utf-8", newline="\n")
     # leak check over everything that will be published
-    user = (os.environ.get("USERNAME") or Path.home().name).encode()
-    markers = {"user name": re.compile(rb"(?<![A-Za-z0-9_])" + re.escape(user) + rb"(?![A-Za-z0-9_])", re.I),
-               "authorization header": re.compile(rb"(?i)authorization['\"]?\s*[:=]\s*['\"]?(?:bearer|basic)\s+[A-Za-z0-9_\-\.=]{16,}"),
+    markers = {f"user name {i + 1}": re.compile(rb"(?<![A-Za-z0-9_])" + re.escape(name.encode()) + rb"(?![A-Za-z0-9_])", re.I)
+               for i, name in enumerate(user_names())}       # numbered, so that a leak report does not print the name itself
+    markers |= {f"term {placeholder}": re.compile(src.encode(), re.I) for placeholder, src in extra_terms()}
+    markers |= {"authorization header": re.compile(rb"(?i)authorization['\"]?\s*[:=]\s*['\"]?(?:bearer|basic)\s+[A-Za-z0-9_\-\.=]{16,}"),
                "jwt": re.compile(rb"\beyJ[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]{10,}")}
     markers["owner e-mail"] = re.compile(re.escape(a.owner_email.encode()), re.I)
     markers["owner handle"] = re.compile(rb"(?<![A-Za-z0-9_])" + re.escape(a.owner_email.split("@")[0].encode()) + rb"(?![A-Za-z0-9_])", re.I)
