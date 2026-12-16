@@ -235,3 +235,17 @@ python -X utf8 -B -u xai/v6/fetch_citations.py --loops handoff/checks/r26_site/l
 - 同步：AI 搜尋 `published`、`.claude/launch.json`、研究用知識庫檔、向量檔、Claude skill、`workspace` 分支與 release `kb-vectors`（結果見下一行指令輸出之回報）。
 - 下次發布 `--expected-base` 填 `4935cb09cfd2e7e7b5885b83f876a23535878a7b`。
 - GitHub 專案頁的 About（描述與網站連結）未更動，待使用者同意。
+- 2026-12-16 使用者同意後更新 GitHub 專案頁 About：網站連結填入 Pages 網址，描述改為英文一句（survey 網站與可供 AI 查詢的知識庫），並加上 7 個 topics（interpretability、explainable-ai、mechanistic-interpretability、activation-steering、sparse-autoencoders、survey、knowledge-base）。原描述為「XAI search website」，原本無網站連結與 topics。
+
+## 2026-12-16 工作區整理：歷史資料壓縮（使用者選定等級三）
+
+- **找出必須留在原位的路徑**：workflow 4 個 agent 分別從每週收錄與建置發布鏈、查詢與匯出工具、規則與各輪工具、全工作區字面路徑掃描四個角度，列出所有現行程式、排程與指令會讀寫的路徑。隱蔽的依賴：`build_candidate_search.py` 以 `is_file()` 檢查 `r24_read/final/<id>.json` 與讀取 `r24_read/rows/`（缺了不報錯但候選名單會改變）；`fetch_arxiv_serial.py` 每次下載都 touch `r24_read/codex_logs/arxiv.lock`（不建上層資料夾）；`build_catalog.py` 讀 `kb/results/baseline/excluded.json`（缺了靜默略過）。結果寫在 [kb/archive_history.py](../kb/archive_history.py) 的 `KEEP`（29 個路徑），`plan` 會拒絕任何與它重疊的壓縮單位。
+- **壓縮**：48 個 zip、403,973 個檔案，24.24 GB 壓成 7.45 GB，放在原資料夾的位置；每個檔案的大小、SHA-256 與修改時間記在 `handoff/archive_manifests/*.tsv.gz`，狀態在 `index.json`。清單與還原方式見 [ARCHIVE_INDEX.md](ARCHIVE_INDEX.md)。`handoff/fulltext_cache/` 未動。
+- **驗證**：每個 zip 的每個成員讀回後與清單及原檔逐一比對 SHA-256，48 個全部通過後，原檔才搬到工作區外的 `<桌面>/XAI2_quarantine_20261216`（同磁碟改名，未刪除）。在原檔不在的情況下重跑：網站完整建置（22,836 個檔案與正式建置逐位元相同）、發布前檢查、分級表重建、規則包檢查、知識庫 456 項重算與 12 組查詢（含語意搜尋）、MCP、安裝說明、匯出選檔、AI 搜尋查詢、每週收錄狀態，全部與整理前的基準相同；匯出選檔只多出新增的 `kb/archive_history.py`。預覽設定的 5 個路徑都還在。
+- **過程中的錯誤與處理**：第一次測試 `restore` 時，選擇條件寫錯，指定單一 zip 卻開始還原全部。發現後立即停止，已寫出 11 個單位共 44,257 個副本；逐檔確認隔離資料夾內原檔的 SHA-256 與清單相符後才刪除這些副本，其中沒有不完整的檔案。條件已修正並重測（只還原指定的 zip，內容與原檔相同），之後再跑一次全部功能比對。被中斷的索引建置暫存檔已刪除，原索引未受影響。
+- **文件**：重寫 [ORGANIZATION.md](ORGANIZATION.md)（舊版備份 `checks/r26_site/archive_1214/ORGANIZATION_pre_1216.md`）；新增 [ARCHIVE_INDEX.md](ARCHIVE_INDEX.md)；`kb/claude_examples/BRIEF.md` 補上每週批次用 `kb/weekly_review.py check`（原只寫歷史補審的 `claude_review.py check`）。
+- **刻意保留未壓縮**：最新兩份正式建置、`kb/results/chrome_stream_1214`（`HANDOFF_NEXT_AI_2026-12-14.md` 的啟動檢查仍讀它的回執並執行其 `check_parts.cjs`）、`checks/r26_site/build` 與 `build_rank`（預覽設定）、`checks/r26_site/archive_1214`（每週流程在此新增備份）、小型輪次資料夾。
+- **AI 搜尋索引重建**（09:05–13:14）：`search.py build` 結束碼 0；`verify` 回報 `{"equal": 112518}`。`stats`：7,092,577 個 chunk、144,909 份不重複內容；zip 成員以 `<zip>!<成員>` 列出，例如 `query --scope history --path 'design.zip!' 'codebook'` 可查到 `handoff/archive/design.zip!design/...`。舊索引（2026-12-03 前建置，24,860 條路徑）沒有涵蓋之後新增的正式建置與 `r24_read` 等資料；新索引涵蓋全部，`corpus.sqlite3` 由 10.74 GB 增為 56.79 GB。
+- **隔離資料夾已刪除**（使用者 2026-12-16 指示）：刪除前重算 48 個 zip 的 SHA-256，與驗證時紀錄全部相同；之後刪除 `XAI2_quarantine_20261216`（24 GB）。zip 現在是這些歷史資料在本機的唯一一份；`index.json` 各單位狀態改為 `originals_deleted`，`unquarantine` 會拒絕執行並提示改用 `restore`。
+- **索引**：使用者決定先保留 56.79 GB 的完整索引，不縮小。
+- **已知**：`r24_read/codex_logs/r059-verify-1.log` 中疑似 Hugging Face token 的字串現在位於 `codex_logs_archived.zip` 內（仍只在本機）。

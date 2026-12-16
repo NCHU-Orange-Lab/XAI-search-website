@@ -24,6 +24,7 @@
 ```
 python -X utf8 -B kb/claude_review.py check <batch> <paper_id>
 ```
+每週收錄的批次（`kb/results/weekly/<batch>/`）改用 `python -X utf8 -B kb/weekly_review.py check <batch> <paper_id>`；上面的指令只適用於已結案的歷史補審批次。
 FAIL 時依訊息修正同一檔案再跑；正式列的 check_batch 警告必須在該列 notes 逐條引述並解釋。最多修正 6 次；仍失敗則回報錯誤原文。
 
 ## 回傳
