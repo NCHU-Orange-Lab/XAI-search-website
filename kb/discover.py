@@ -4,6 +4,7 @@ import datetime as dt
 import json
 import sqlite3
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
@@ -20,10 +21,24 @@ def request(url, params):
     with urllib.request.urlopen(req, timeout=50) as response:
         return response.read()
 
+# Pauses before each arXiv API attempt. The first keeps requests >= 3 s apart; the rest are used only when arXiv answers
+# 429 "Rate exceeded" or 503 (its server-side capacity limit, seen since 2025 even for single requests). After the last
+# attempt the error is raised and the checkpoint is kept, so the next run continues from the same page.
+ARXIV_WAITS = (3.5, 30, 60, 120, 240, 480)
+
+
 def arxiv(term, start, end, cursor):
-    time.sleep(3.5)
     query = 'all:"'+term+'" AND submittedDate:['+start.replace("-","")+'0000 TO '+end.replace("-","")+'2359]'
-    feed = ET.fromstring(request("https://export.arxiv.org/api/query",dict(search_query=query,start=int(cursor or 0),max_results=100,sortBy="submittedDate",sortOrder="ascending")))
+    params = dict(search_query=query,start=int(cursor or 0),max_results=100,sortBy="submittedDate",sortOrder="ascending")
+    for attempt, wait in enumerate(ARXIV_WAITS, 1):
+        time.sleep(wait)
+        try:
+            feed = ET.fromstring(request("https://export.arxiv.org/api/query",params))
+            break
+        except urllib.error.HTTPError as e:
+            if e.code not in (429, 503) or attempt == len(ARXIV_WAITS):
+                raise
+            print(f"arXiv HTTP {e.code} for {term!r}; retry {attempt}/{len(ARXIV_WAITS) - 1} in {ARXIV_WAITS[attempt]} s", flush=True)
     rows=[]
     for entry in feed.findall(ATOM+"entry"):
         url=entry.findtext(ATOM+"id")

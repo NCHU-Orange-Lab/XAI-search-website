@@ -5,6 +5,7 @@ import shutil
 import sys
 import tempfile
 import unittest
+import zipfile
 from unittest.mock import patch
 
 if __package__:
@@ -31,7 +32,11 @@ class RevisionTest(unittest.TestCase):
         src = merge.ROOT / "kb/results/backfill/b001/release"
         self.old.mkdir()
         for name in ("final.jsonl", "accepted_rows.json"):
-            shutil.copyfile(src / name, self.old / name)
+            if (src / name).is_file():
+                shutil.copyfile(src / name, self.old / name)
+            else:   # kb/results/backfill was packed into backfill.zip on 2026-12-16 (handoff/ARCHIVE_INDEX.md)
+                with zipfile.ZipFile(merge.ROOT / "kb/results/backfill.zip") as archive:
+                    (self.old / name).write_bytes(archive.read("backfill/b001/release/" + name))
         _, _, rows, reviews = merge.project(self.old)
         self.rows = list(rows.values())
         self.candidates = list(reviews[merge.REVIEWS[0]].values())

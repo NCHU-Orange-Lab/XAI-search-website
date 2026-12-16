@@ -4,7 +4,7 @@
 - 來源與 SHA-256：
   - intake：`kb/rules/intake.md` fcbcafb2ffb1bbb553a5f135cd182c72fde5068a7c54c38e0327779112f04ad9
   - design：`<WORKSPACE>/handoff/design_v6_2026-11-23.md` 06fe86afc2103bcf2ed478f277bcea884c684f1b91b5e4708b81c7da5a3dbc3f
-  - CODE_V6：`<WORKSPACE>/handoff/checks/r23_code/CODE_V6.md` a0e357defbaffdf15c4938628646af82e3f4deaf63bc2c94572f23ebb3731c71
+  - CODE_V6：`<WORKSPACE>/handoff/checks/r23_code/CODE_V6.md` 4a04ae5719a2ffd15d44c3474135b937dc52836b1ce7061be73aa56405056e41
   - codebook：`<WORKSPACE>/xai/v6/codebook.py` a5718ab6052eadd679a562a3a3b26a29e6a37ecf56fbba9f5c5ca1236ec41515
 - 內容：設計檔 §0–§7、§8（B01–B20，不含「已知邊界」之後的既有列維護內容）、§9（資料格式與書目寫法）、§11；CODE_V6 的 draft5 補述 A–G 節、〈原則〉、〈每一列要填的欄位〉、〈拆列〉、〈輸出〉；codebook.py 全文。
 - 適用說明：本包的條文原封不動取自上列來源；衝突時以設計檔為準。CODE_V6 中針對**既有列遷移**的指示（`current_row`、`stored_fields`、邊界清單 A／B／C 表、`must_read`、批次檔欄位）不適用新論文；新論文的輸出格式以 `READ_V6.md` 為準。條文中當例子引用的既有 loop id（例如 x2605.xxxxx）只是例子。
@@ -650,7 +650,7 @@ period 單選。有多個重讀時間軸時：先排除 iteration（單次介入
 - `uncertain`：仍不確定的欄位名 list（元素是欄位代號，例如 `pi3`、`period`、`R3`；boundary 記 assumed 時必須列出相關欄位）
 - exclude ≠ none 的列：照常填其他已知欄位；R1／R1b／R2／R5／π1 等無從判定的欄位可留空（check_batch 對這類列只要求 U1、M2、exclude 與 `detail.exclude`）；exclude = criterion-2 的排除列若確實沒有直接寫入任何模型，`M2` 填 `[]`，這類列不做機制推導（mechanism），check_batch 不要求 M2（第八批決定 T02）；依 §1 收錄條件第 2 條的 S03 句，由讀數決定的輸出改變只評估讀數或決策的離線表現、沒有驗證實際交付的輸出而記 criterion-2 的列，也視為沒有直接寫入，`M2` 填 `[]`（第八批決定 S03；Q06、Q07）
 - `notes`：其他要讓裁判知道的事
-完成後用 `python -X utf8 <WORKSPACE>/xai/v6/check_batch.py <你的輸出檔>` 自我檢查。ERROR（invalid value、missing、uncertain 不是欄位代號的 list、behavior other 沒有 detail、behavior none 與其他值並列、exclude ≠ none 沒有 detail、U6_override 沒有 U6_override_reason、-s2 起的拆列沒有 N_parent 或 N 記 single）要修正後重寫，直到沒有 ERROR；warn（§7 一致性檢查與可機械檢查的 draft5 規則，例如 M3 與 STEP 0、period 與 4.1 單位表、U2 與機制第二層、realization 範圍、⚠ 與 O1、read.05／read.06 的 R3、SAE latent 的 U4／site、-2、-3 等同篇列的 N_parent）可以留下，但要在 notes 說明。
+完成後用 `python -X utf8 xai/v6/check_batch.py <你的輸出檔>` 自我檢查。ERROR（invalid value、missing、uncertain 不是欄位代號的 list、behavior other 沒有 detail、behavior none 與其他值並列、exclude ≠ none 沒有 detail、U6_override 沒有 U6_override_reason、-s2 起的拆列沒有 N_parent 或 N 記 single）要修正後重寫，直到沒有 ERROR；warn（§7 一致性檢查與可機械檢查的 draft5 規則，例如 M3 與 STEP 0、period 與 4.1 單位表、U2 與機制第二層、realization 範圍、⚠ 與 O1、read.05／read.06 的 R3、SAE latent 的 U4／site、-2、-3 等同篇列的 N_parent）可以留下，但要在 notes 說明。
 
 
 ---
