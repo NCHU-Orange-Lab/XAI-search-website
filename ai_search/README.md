@@ -46,7 +46,10 @@ python -X utf8 -B ai_search/search.py stats
 ```powershell
 python -X utf8 -B ai_search/search.py build
 python -X utf8 -B ai_search/search.py verify
+python -X utf8 -B ai_search/search.py refresh
 ```
+
+`refresh` 不必完整重建（完整 `build` 約 4 小時）就能讓索引跟上工作區：它重讀全工作區，把 `verify` 會列為新增或變更的檔案重新收錄（壓縮檔連同成員），刪除已遺失的檔案，全部在同一個交易內完成。已收錄過的位元組不會再切段；變更的檔案保留原本的 scope（`update_judgment_index.py` 指定的 published、history、rules），新檔案依路徑判定 scope。每週收錄在全部步驟與交接紀錄完成後執行一次（[xai-intake skill](../.agents/skills/xai-intake/SKILL.md)）。
 
 需要 Python 3.11 以上的 SQLite FTS5（trigram）、`openpyxl` 與 PDF 擷取程式。PDF 優先用 `pypdfium2`，也支援 `pypdf`。`build` 在同目錄建立暫存資料庫，通過完整性檢查才取代舊索引。依下一次正式發布更新 `search.py` 的 `PUBLISHED` 路徑後可重建。`verify` 重讀全工作區非 `ai_search/` 檔案，依路徑、檔案大小及 SHA-256 比對，列出新增、變更與遺失。索引範圍涵蓋當時工作區所有原始檔案，包含隱藏檔。`.git`、平台快取、憑證檔和不能擷取文字的二進位檔仍有清冊與指紋。郵件地址與可辨識的憑證字串會從索引文字遮蔽。原檔提供原始排版、圖表與完整內容。手動圖說附在 [source_notes.json](source_notes.json)，以原始 SHA-256 核對後收錄。索引含未發布研究工作資料，存放在工作區根目錄的 `ai_search/`。網站建置和發布流程使用原有目錄。查閱 [驗證紀錄](VERIFICATION.md) 可核對這次的建置和索引覆蓋。
 

@@ -1,4 +1,4 @@
-"""Build, query and verify the local XAI2 corpus. Run with Python 3.11+."""
+"""Build, query, verify and refresh the local XAI2 corpus. Run with Python 3.11+."""
 
 import argparse
 from collections import Counter
@@ -409,14 +409,21 @@ class Builder:
         self.db.execute("INSERT OR REPLACE INTO content VALUES (?, ?, ?)", (digest, "partial" if failures else "archive", "; ".join(failures) or None))
 
 
-def add_source_notes(db):
+def add_source_notes(db, paths=None):
+    """Attach the manual descriptions whose source bytes match. `paths` (refresh) limits this to the files just indexed
+    and skips a description that is already attached to the same bytes."""
     notes = json.loads((HERE / "source_notes.json").read_text(encoding="utf-8"))
     added = []
     for note in notes:
+        if paths is not None and note["path"] not in paths:
+            continue
         stored = db.execute("SELECT sha256 FROM files WHERE path=?", (note["path"],)).fetchone()
         if stored is None or stored[0] != note["sha256"]:
             continue
         digest = stored[0]
+        if paths is not None and db.execute("SELECT 1 FROM chunks WHERE sha256=? AND locator=? AND text=?",
+                                            (digest, note["locator"], clean(note["text"]))).fetchone():
+            continue
         entry = db.execute("INSERT INTO chunks(sha256, locator, paper_id, text) VALUES (?, ?, ?, ?)",
                            (digest, note["locator"], note["paper_id"], clean(note["text"])))
         added.append(entry.lastrowid)
@@ -538,6 +545,52 @@ def verify(db):
     return int(bool(result["new"] or result["changed"] or result["missing"]))
 
 
+def refresh(db):
+    """Bring the index up to date without a full build, in one transaction: every file that `verify` would report as
+    new or changed is indexed again (a zip with its members) and every missing one is dropped. Bytes already in the
+    index are not split again. A changed file keeps the scope it had, since update_judgment_index.py sets the
+    published, history and rules scopes; a new file gets scope_for(). Old chunks stay in the database, but no file
+    refers to them any more, so queries do not return them."""
+    stored = {row[0]: (row[1], row[2], row[3]) for row in db.execute("SELECT path, sha256, bytes, scope FROM files WHERE parent IS NULL")}
+    db.execute("PRAGMA cache_size=-131072")
+    db.execute("BEGIN IMMEDIATE")
+    builder = Builder(db)
+    last = db.execute("SELECT coalesce(max(id), 0) FROM chunks").fetchone()[0]
+    result, touched = Counter(), set()
+    for file in physical_files():
+        path = file.relative_to(ROOT).as_posix()
+        before = stored.pop(path, None)
+        now = fingerprint(file)
+        if before is not None and before[:2] == now:
+            result["equal"] += 1
+            continue
+        result["changed" if before else "new"] += 1
+        print(f"{'Changed' if before else 'New'}: {path}", flush=True)
+        db.execute("DELETE FROM files WHERE path=? OR parent=?", (path, path))
+        if private_path(path):
+            builder.add(path, None, fingerprint_only=now)
+        else:
+            data = file.read_bytes()
+            digest = sha256(data).hexdigest()
+            if db.execute("SELECT 1 FROM chunks WHERE sha256=? LIMIT 1", (digest,)).fetchone() or db.execute(
+                    "SELECT 1 FROM content WHERE sha256=? AND status='empty'", (digest,)).fetchone():
+                builder.seen.add(digest)
+            builder.add(path, data)
+        if before is not None:
+            db.execute("UPDATE files SET scope=? WHERE path=?", (before[2], path))
+        touched.add(path)
+    for path in sorted(stored):
+        print(f"Missing: {path}", flush=True)
+        db.execute("DELETE FROM files WHERE path=? OR parent=?", (path, path))
+        result["missing"] += 1
+    add_source_notes(db, touched)
+    db.execute("INSERT INTO words(rowid, text) SELECT id, text FROM chunks WHERE id>?", (last,))
+    result["new_chunks"] = db.execute("SELECT count(*) FROM chunks WHERE id>?", (last,)).fetchone()[0]
+    db.commit()
+    print(json.dumps(result))
+    return 0
+
+
 def stats(db):
     dump(db.execute("""
         SELECT f.scope, c.status, count(*) AS files, sum(f.parent IS NOT NULL) AS members
@@ -552,6 +605,7 @@ def main():
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("build")
     commands.add_parser("verify")
+    commands.add_parser("refresh")
     commands.add_parser("stats")
     search = commands.add_parser("query")
     search.add_argument("terms", nargs="*")
@@ -574,6 +628,9 @@ def main():
             parser.error("Choose an index filename ending in .sqlite3")
         build(database)
         return 0
+    if args.command == "refresh":
+        with sqlite3.connect(database.as_uri() + "?mode=rw", uri=True, timeout=60) as db:
+            return refresh(db)
     with sqlite3.connect(database.as_uri() + "?mode=ro", uri=True) as db:
         db.row_factory = sqlite3.Row
         if args.command == "verify":
