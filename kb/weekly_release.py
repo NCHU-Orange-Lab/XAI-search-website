@@ -8,7 +8,7 @@ trial  <batch>   prepare final.jsonl / accepted_rows.json, stage a trial merge i
                  build the site from the staged data, check every decision is projected, run publish_pages dry run.
                  Nothing under xai/data, handoff/checks/r26_site or kb/results/*.jsonl is modified.
 apply  <batch>   same checks, then merge into the survey data, append kb/results/weekly_books.json and add the
-                 translations file. Needs the user's approval; site build and publish stay separate steps.
+                 translations file. Requires successful QA. Site build and publish stay separate steps.
 """
 import json, re, shutil, sys, tempfile
 from collections import Counter
@@ -23,6 +23,20 @@ import weekly_review as wr
 from candidate_facets import filter_terms
 
 
+def check_rulings(folder, records):
+    """A question may remain in the audit log, but not as a pending decision."""
+    path = folder / "RULINGS.md"
+    log = path.read_text(encoding="utf-8-sig") if path.is_file() else ""
+    for rec in records:
+        pid = rec["id"]
+        rb.require(rec["status"] != "rule_pending", f"{pid}: 由 Codex 完成裁定後再繼續")
+        if rec["issues"]:
+            section = re.search(rf"^##[ \t]+{re.escape(pid)}[ \t]*$\n(.*?)(?=^##[ \t]+|\Z)",
+                                log, re.M | re.S)
+            rb.require(section and section[1].strip(), f"{pid}: RULINGS.md 缺少本篇裁定")
+        wr.check_grades(rec)
+
+
 def finish(batch):
     folder = wr.bdir(batch)
     items = wr.items_for(batch)
@@ -30,7 +44,8 @@ def finish(batch):
     for pid, item in items.items():
         rec = rb.load(folder / "outputs" / f"{pid}.json")
         rb.require(rec.get("source_sha256") == item[2]["source_sha256"], f"{pid}: 判定對應的原文版本已變")
-        records.append(rb.validate(rec, *item))
+        records.append(wr.validate_weekly(rec, item))
+    check_rulings(folder, records)
     rows = [row for r in records for row in r["rows"]]
     rb.check_rows(rows)
     filter_terms([{"id": r["id"], "decision": r["status"], "review": r} for r in records if r["status"] != "formal"])
@@ -53,6 +68,7 @@ def prepare(batch, output):
     rb.require(progress["complete"] is True and not progress["error"], "批次 QA 尚未完成")
     decisions = merge.load_lines(folder / "decisions.jsonl")
     rb.require([r["id"] for r in decisions] == list(books), "判定與批次清單不一致")
+    check_rulings(folder, decisions)
     accepted = []
     for rec in decisions:
         paper_rows = rec.pop("rows")
@@ -139,7 +155,7 @@ def trial(batch):
 
 def apply(batch):
     """Merge the batch into the survey data, register bibliography and translations. Run only after `trial` passes
-    and the user has approved the merge; building and publishing the site is a separate, approved step."""
+    under the standing weekly authorization. Building and publishing the site is a separate step."""
     output = wr.bdir(batch) / "release"
     rb.require(not (output / "applied.json").exists(), "本批已正式合併")
     prepare(batch, output)

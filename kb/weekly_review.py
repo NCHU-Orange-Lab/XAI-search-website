@@ -63,6 +63,17 @@ def items_for(batch, local=True):
     return out
 
 
+def validate_weekly(rec, item):
+    rec = rb.validate(rec, *item)
+    check_grades(rec)
+    return rec
+
+
+def check_grades(rec):
+    for row in rec["rows"]:
+        rb.require(row.get("grade") in ("A", "B", "C"), f"{row['id']}: 正式列缺少有效 grade")
+
+
 def valid_existing(batch, pid, item):
     p = bdir(batch) / "outputs" / f"{pid}.json"
     if not p.exists():
@@ -71,7 +82,7 @@ def valid_existing(batch, pid, item):
         rec = rb.load(p)
         if rec.get("source_sha256") != item[2]["source_sha256"]:
             return False
-        rb.validate(rec, *item)
+        validate_weekly(rec, item)
         return True
     except Exception:
         return False
@@ -97,7 +108,10 @@ def prep(batch):
         (d / "meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=1), encoding="utf-8")
     (bdir(batch) / "outputs").mkdir(parents=True, exist_ok=True)
     base.mkdir(parents=True, exist_ok=True)
-    (base / "CONTRACT.txt").write_text(rb.CONTRACT, encoding="utf-8")
+    (base / "CONTRACT.txt").write_text(rb.CONTRACT + """
+本週由 Codex 自行判定所有疑義並記於 RULINGS.md。rule_pending 僅供暫存。
+每列須有依原文判定的 grade（A、B 或 C）。其他規定同上。
+""", encoding="utf-8")
     print(json.dumps(dict(batch=batch, todo=todo, dir=base.relative_to(ROOT).as_posix(),
                           no_fulltext=[p for p in todo if not items[p][1]]), ensure_ascii=False))
 
@@ -109,7 +123,7 @@ def check(batch, pid):
         rec = rb.load(p)
         for k in ("source_path", "source_sha256", "source_url", "source_version"):
             rec.pop(k, None)
-        rec = rb.validate(rec, *item)
+        rec = validate_weekly(rec, item)
         rb.dump(p, rec)
         print("OK", pid, rec["status"])
     except Exception as exc:

@@ -71,5 +71,5 @@ def merge_revision(root, revision, dest, exc_dest, loop_dest, report, categories
     Path(report).write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding='utf8')
     if problems or versions or result['missing']:raise ValueError('Check '+str(report))
     for path,records in [(dest,kept),(exc_dest,exc),(loop_dest,loop_level)]:
-        Path(path).write_text(json.dumps(records,ensure_ascii=False,indent=2)+'\n',encoding='utf8')
+        Path(path).write_text(json.dumps(records,ensure_ascii=False,indent=2)+'\n',encoding='utf8',newline='\n')
     print(len(kept),'included,',len(moves),'moved,',len(additions),'added')

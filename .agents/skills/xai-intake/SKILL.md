@@ -2,8 +2,10 @@
 name: xai-intake
 description: 從上次成功檢索日期續查 XAI 論文，查核原文、判定及準備 GitHub 發布。
 ---
+自 2026-12-22，每週收錄與既有疑義由 Codex 負責。在主機上若由舊 Claude 任務進入，只執行一次 `python -X utf8 -B kb/weekly_codex.py run` 並轉達結果，接著結束。Codex 直接讀 `handoff/lab06/CODEX_WEEKLY.md` 執行，禁止重複啟動。workspace 複本僅供查詢。
+
 從工作區根讀 kb/rules/README.md 與 handoff/WORK_STATUS_2026-12-03.md。按來源與查詢詞保存日期區間、游標、查詢版本與成功時間；首輪回查最近一次已完成區間，續跑保留重疊日期。arXiv 每次請求至少相隔三秒。依 arXiv、DOI、OpenReview 和版本關係去重，題名近似送核對。查原文與撤稿來源。
-逐設定依現行規則產生具證據的判定。每篇由一位審查者查閱原文並判定。不安排獨立核對。規則疑義彙整後交使用者。依 RUNBOOK 執行 QA、試合併、核對範圍與資料差異。保留未完成項目的游標。網站、AI 索引與結果使用同一發布版本。通過 QA 後更新 GitHub Pages 並檢查線上檔案雜湊。內部工作紀錄的原檔留在本機；授權遠端查詢的狀態和範圍見 [知識庫交接](../../../handoff/HANDOFF_KB_2026-12-05.md)，公開網站只取公開資料。
+逐設定依現行規則產生具證據的判定。每篇由一位審查者查閱原文並判定。不安排獨立核對。Codex 依原文及既有裁定自行處理所有每週疑義，逐項記下來源、理由和限制。`rule_pending` 僅供審查中暫存。缺證據用 `needs_evidence`。依 RUNBOOK 執行 QA、試合併、核對範圍與資料差異。保留未完成項目的游標。網站、AI 索引與結果使用同一發布版本。通過 QA 後更新 GitHub Pages 並檢查線上檔案雜湊。內部工作紀錄的原檔留在本機；授權遠端查詢的狀態和範圍見 [知識庫交接](../../../handoff/HANDOFF_KB_2026-12-05.md)，公開網站只取公開資料。
 
 用 python -X utf8 -B kb/discover.py --source arxiv 及同指令 --source openalex 擷取本週書目，進度與查詢命中記在 kb/results/discovery.sqlite3。逐筆處理 works，依 DOI 及版本關係辨識同篇；搜尋端紀錄保留來源原始 ID。
 

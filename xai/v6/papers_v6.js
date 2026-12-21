@@ -358,7 +358,7 @@
           (RK.hasVr ? "；有 CORE 等級或 SJR 分區的論文 " + vN + "／" + paperN + " 篇" : "") + "。";
       })();
       ALL.forEach(function (x) { var h = shead(sbase(x)); SN[h] = (SN[h] || 0) + 1; });
-      var STAT = ALL.filter(function (x) { return x.grade !== "C" && x.codebook_version === CB.VERSION; });
+      var STAT = ALL.filter(function (x) { return (x.grade === "A" || x.grade === "B") && x.codebook_version === CB.VERSION; });
       mechCards(STAT);
       layerReads(STAT);
       matrix(STAT);
@@ -548,7 +548,7 @@
     /* ---------- 第 05 節：Google 風格工作台 ---------- */
     function papers(ALL, STAT, EXC, PRE, EXCLOOPS) {
       var C = ALL.filter(function (x) { return x.grade === "C"; }).length;
-      var OTHERV = ALL.filter(function (x) { return x.grade !== "C" && x.codebook_version !== CB.VERSION; }).length;
+      var OTHERV = ALL.filter(function (x) { return (x.grade === "A" || x.grade === "B") && x.codebook_version !== CB.VERSION; }).length;
       var nPapers = Object.keys(tally(ALL, paperKey)).length;
       var nonArx = ALL.filter(isPublished).length, py = ALL.filter(function (x) { return x.pub_year; }).length;
       var statWarn = STAT.filter(function (x) { return D(x).warn; });
@@ -1545,7 +1545,7 @@
         renderPager("pf-pager-top", state.page, totalPages, units.length, unitName);
         renderPager("pf-pager-bot", state.page, totalPages, units.length, unitName);
 
-        var sv = vis.filter(function (x) { return x.grade !== "C" && x.codebook_version === CB.VERSION; });
+        var sv = vis.filter(function (x) { return (x.grade === "A" || x.grade === "B") && x.codebook_version === CB.VERSION; });
         currentStatVis = sv;
         var vpCount = Object.keys(tally(vis, paperKey)).length;
         setText("pf-count", vpCount + " 篇論文 · " + vis.length + " 個符合的 loop（" + sv.length + " 個計入統計）");

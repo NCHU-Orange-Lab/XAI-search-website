@@ -10,6 +10,13 @@
 
 ---
 
+## 每週更新分工（2026-12-22 起）
+
+使用者指定由 Codex 執行每週更新並自行決定所有疑義。每週任務以本節優先，涵蓋已留下的疑義及後續更正。依原文、資料版本及現行規則逐案記錄判定、證據、理由與限制。缺原文仍列 `needs_evidence`。保留舊批次原件，沿用用量、隱私、QA 及發布條件。
+
+- 主機上的 Codex 本身依 `.agents/skills/xai-intake/SKILL.md` 和 `handoff/lab06/CODEX_WEEKLY.md` 執行，不再啟動另一個 Codex。
+- 若既有 Claude 每週任務或其他執行端接到收錄工作，只在主機根目錄執行一次 `python -X utf8 -B kb/weekly_codex.py run`，等待並轉達結果後結束。即使舊交接另列操作步驟，也不要自行再檢索、審查、發布或派代理。失敗請保留現況並回報。查詢用的 workspace 複本不可執行每週任務。
+
 ## 0. 新對話接手順序
 
 舊版、備份、試跑和現行資料的位置見 [工作區歸檔索引](handoff/ORGANIZATION.md)。
@@ -57,7 +64,7 @@ python -X utf8 -B ai_search/search.py query --scope published --path /loops.json
    - **最後成果是網頁**（第 05 節為 survey 主體）。
 2. **提問與決策權限**：
    - 遇到問題**先查資料夾內的檔案**；若仍解決不了，**一定要問使用者**。
-   - **規則本身的歧義一律交由使用者決定，絕不自創規則**（遇到不清楚處依規則包「資訊不足時的預設」填入 `uncertain` 並在 `notes` 寫明，彙整後提問）。
+   - **每週疑義由 Codex 自行判定並留下依據，其他規則異動仍交由使用者決定**（遇到不清楚處依規則包「資訊不足時的預設」填入 `uncertain` 並在 `notes` 寫明）。
    - 使用 `ask_question` 工具提問時，將推薦選項放第一個並標註 `(Recommended)`。
 3. **用量與大型工作流程管制**：
    - 使用者用量有限，**啟動大型 workflow 或大量子代理前，必須先告知預估代理數量並取得使用者同意**。
@@ -75,7 +82,7 @@ python -X utf8 -B ai_search/search.py query --scope published --path /loops.json
 
 ## 3. Claude → Antigravity 規則、工具與習慣等價對照表
 
-**現行論文審核（使用者裁定）**：持續收錄與補審一律依 [收錄規則](kb/rules/intake.md)，每篇由一位審查者查閱原文並判定。取消獨立核對及雙方分歧裁決，保留引文、來源版本、編碼與批次 QA。規則有歧義時標為待裁定，集中寫入 Markdown，於批次審查工作結束後彙整請使用者裁定。下表的獨立審查角色適用於有另行授權的工作。
+**現行論文審核（使用者裁定）**：持續收錄與補審一律依 [收錄規則](kb/rules/intake.md)，每篇由一位審查者查閱原文並判定。取消獨立核對及雙方分歧裁決，保留引文、來源版本、編碼與批次 QA。每週收錄疑義由 Codex 依原文逐案裁定，批次結束前彙整至 Markdown。其他工作沿用原授權範圍。下表的獨立審查角色適用於有另行授權的工作。
 
 **正式網站發布（2026-12-05 使用者裁定）**：依 kb/rules/intake.md，每週搜尋，通過 QA 自動發布至現有 GitHub Pages。GitHub 知識庫新版正式驗證後，下架 Cloudflare Pages 和 ChatGPT Site。歷史三站發布紀錄僅供追溯。
 

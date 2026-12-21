@@ -298,3 +298,46 @@ python -X utf8 -B -u xai/v6/fetch_citations.py --loops handoff/checks/r26_site/l
 - **匯出時 leak check 擋下 SQLite 暫存檔**（2026-12-17 07:45）：第一次匯出時，LAB06 的 `refresh` 正在背景執行，`ai_search/corpus.sqlite3-journal`（交易紀錄檔，含索引頁面）被當成 `ai_search/` 資料夾的一般檔案複製到匯出資料夾，leak check 在其中找到原電腦使用者名稱與 LAB06 IP，輸出 `3 possible leaks`，依規則未推送（匯出的 `.gitignore` 也會排除它）。使用者同意修改 [kb/export_workspace.py](../kb/export_workspace.py)（備份 `checks/r26_site/archive_1214/pre_lab06_export_sqlite_1217/`）：`EXCLUDE` 加入 `\.(sqlite3?|db)-(journal|wal|shm)$`（任何 SQLite 資料庫寫入中的暫存檔）與 `^ai_search/\.build-`（`search.py build` 寫入中的新索引），docstring 同步說明。測試：修改前後的選檔清單只差這個 journal 檔（745 → 744）；14 個測試路徑判定全對（暫存檔、`.build-*` 排除；`kb/results/discovery.sqlite3`、`ai_search/search.py` 等照常匯出）。
 - **workspace 分支推送**（2026-12-17，使用者同意）：重新匯出 744 個檔案，`leak check: clean`（journal 仍在工作區但未匯出，匯出資料夾裡的舊副本被鏡像刪除，`1 stale files removed`），原電腦使用者名稱、`<user>`、LAB06 IP、email 帳號名稱皆 0 處；6 個檔案有變更（QUICKSTART、`README.md`、`kb/export_workspace.py`、兩份交接檔、`EXPORT_MANIFEST.json`）。提交 `3297512a6524d7895fc538f04011f73158e098e7`，`git push origin workspace` 為 `ce32442..3297512`（非 force）。`git ls-remote` 核對：`workspace` = `3297512…`，`main` 仍為 `4935cb09cfd2e7e7b5885b83f876a23535878a7b`。向量檔未變，`kb-vectors` 未重傳。
 - **原電腦刪除前的檔案評估與搬移**（2026-12-18，使用者指示「需要的再搬，不需要的話就不用」）：原電腦的舊 `Desktop\XAI` 資料夾已由使用者刪除。用 `ai_search/search.py query` 找工作區提到原電腦工作區外路徑的地方：`.claude/projects` 只有 2 個檔案引用（`HANDOFF_CONTINUE_2026-11-24.md` 第 27 行、`checks/r22_scratch/open_items.json` 的 `/134` 與 `/163`），都指向舊 XAI 專案 session `d8013a1e-07be-4133-b324-296e98a97e94` 的 workflow 腳本、3 個狀態檔與 1 個 journal；`AppData/Local/Temp` 的引用都是當時的暫存工作路徑（Pages checkout、scratchpad、暫存圖檔）；Codex 紀錄讀過 `.codex/memories/MEMORY.md`。12-16 對話紀錄顯示原電腦 XAI2 專案的 Claude `memory` 資料夾是空的。決定只搬這 6 個檔案；XAI2 專案的其他 Claude 對話紀錄不搬（工作區沒有引用，原始紀錄含密碼與 key）。使用者在原電腦執行複製指令後：5 個 Claude 檔案在原電腦已不存在，沒有傳來，上述 3 筆紀錄的來源已無法查閱；Codex 的 `MEMORY.md`（62,166 bytes、616 行，16 個 task group 中 11 個是 XAI2）傳到 LAB06 的 `Desktop\XAI2_transcripts\old_pc\`，SHA-256 `998fc37b00322d28aae3d1bad2b011e5fa832ff26a1d4249ef0982e35d664b63` 與原電腦算出的相同（清單 `old_pc_sha256.txt` 同資料夾）；以 Hugging Face／OpenAI／GitHub token、password、api key、gmail、LAB06 IP 樣式掃描皆 0 處。該檔不放進工作區、不匯出，也沒有裝進 LAB06 的 Codex。使用者表示原電腦的 GitHub 登出、移除 LAB06 上原電腦的 SSH 公鑰都不用做。備份 `checks/r26_site/archive_1214/pre_lab06_oldpc_1218/`。
+
+## 第十次發布（2026-12-21，每週收錄 w20261221，LAB06 排程自動執行）
+
+- **檢索**：`discover.py --source arxiv` 七個詞組 2026-12-08 → 2026-12-20 全部 done，命中 91 筆（含跨詞重複）；`discovery.sqlite3` 的 arXiv works 190 → 232。執行期間多次遇 HTTP 429，`discover.py` 的退避重試都在次數內成功（mechanistic interpretability 一度等到第 4 次重試）。`--source openalex` 同區間七詞組 done，命中 1,443 筆，OpenAlex works 2,089 → 2,754。
+- **去重**：與 `weekly_books.json`、`candidates.jsonl`、`reviewed_other.jsonl`、`needs_review.jsonl`、`eligibility_review.jsonl`、`xai/data/loops_v6.json`、線上 `data/candidates.json`、各週批次 `batch.json` 依 arXiv ID 與正規化標題比對；另以 difflib（門檻 0.85）找近似標題，0 筆。arXiv 新論文 61 篇（清單 `kb/results/weekly_1221_new_ids.json`）。
+- **OpenAlex 新結果（只保存清單，未初篩、未審查）**：[kb/results/openalex_1221_new.json](../kb/results/openalex_1221_new.json) 共 608 筆（arXiv 243、非 arXiv 365，撤稿 0）。排除：已在 `openalex_1215_new.json` 1,920 筆、已知資料 168 筆、與本週 arXiv 批次重疊 56 筆、同次重複標題 2 筆。摘要初篩與審查仍待使用者明確指示（啟動前須告知 agent 數量）。
+- **審查**：批次 [w20261221](../kb/results/weekly/w20261221/)，61 篇全文都取得（`prep` 5 分鐘），61 個 agent 各審一篇，`weekly_review.py check` 全部 OK。`finish` 通過：formal 15（23 個 loop：2612.17915、18312、18498、18756、19760、20485×2、21216×2、21562、21710、24462、25911、27282×2、27328×5、27847、28745×2）、candidate 30、excluded 11、rule_pending 2（2612.18975、2612.20996）、reference 3。
+- **規則疑義**：13 項、12 篇，見 [RULE_ISSUES.md](../kb/results/weekly/w20261221/RULE_ISSUES.md)，尚未裁定；每篇已有暫採判定，其餘論文照常合併發布。暫採判定為 formal 5 篇（2612.18312、24462、25911、27282、27328）、candidate 5 篇（2612.20405、23060、27330、28526、29416）、rule_pending 2 篇。
+- **摘要翻譯**：46 篇非 formal 摘要由 4 個 agent 翻譯，`weekly_abstract_check.py` 4 段全部 OK，合併為 `abstracts_zh.jsonl`（46 筆）。
+- **trial／apply**：`trial` 通過（7,689 列、全部判定投影正確、dry run 22,961 個公開檔案）。合併前備份在 `checks/r26_site/archive_1214/pre_weekly_apply_w20261221/`（兩份 loops、excluded、candidates／reviewed_other／needs_review、weekly_books、citations、venue_rank，另含 `.claude/launch.json` 與 `ai_search/search.py`、`README.md` 的修改前版本）。`apply` 後正式 loop 7,666 → 7,689；`weekly_books.json` 229 筆；譯文檔 `candidate_abstracts_zh_weekly_w20261221.jsonl`（46 筆）。
+- **發布前資料**：`build_venue_rank.py` 重建（4,604 篇；ranked 1,459、journal_ranked 122、track 7）；`fetch_citations.py --resume`（修改前備份 `citations_pre_fetch_1221.json`）。
+- **建置與 QA**：[site_20261221_093810](../kb/results/site_20261221_093810/production/)，`integrate_v6.py` 的 check「全部通過」（唯一 warning 為既有的 3,394 列歷史閱讀紀錄提示，沒有 `kb/api was not built`），候選 6,656 → 6,702；`publish_pages.py` dry run 通過（22,961 個公開檔案）。另以檔案核對：61 篇都有 `kb/papers/<id>.json`，46 篇譯文都在 `data/candidate_abstracts_zh.json`。**瀏覽器檢查未做**：排程執行時 `preview_start` 需要有人核准，無人可核准；`.claude/launch.json` 的 `xai-site-1214` 已改指這版，可供之後預覽。
+- **發布**：先以 `git ls-remote` 確認遠端 main 為 `4935cb09…`。提交 `c7a07847a0ca405b377d57a2b70d2dbf7a18245b`（基準 `4935cb09`），[回執](../kb/results/site_20261221_093810/pages_receipt.json) `tree_files` 22,963、線上 105 個檔案雜湊核對通過；`git ls-remote` main = `c7a07847…`。提交訊息寫「46 篇候選／參考書目」，實際 46 篇非 formal 含 candidate 30、reference 3、excluded 11、rule_pending 2（訊息用詞不精確，已推送不修改）。
+- **AI 搜尋**：`update_judgment_index.py --release kb/results/site_20261221_093810` 回報 `Indexed 1 N017 hits in verified release c7a07847…`；`ai_search/search.py`、`ai_search/README.md` 的 `PUBLISHED` 改指這版，查得到新 loop `x2612.17915`。
+- **研究用知識庫**：`build_kb.py`（loops 7,689、papers 4,601、candidates 6,702）、`test_xkb.py` 456/456、`embed.py build` 新算 69 個向量（共 14,391）、`watch.py check --all --mark` 回報沒有登記的專案、`install.py claude-user` 已寫入。
+- **workspace 分支**：`export_workspace.py --date 2026-12-21` 匯出 837 個檔案、678.8 MB，`leak check: clean`；新增的主要是本週批次資料夾（含 `release/staging`，與上週批次相同做法，最大檔 49.5 MB）。提交 `5ed0d0910bf0d10697173b0ac030d73edf995463`，`git push origin workspace` 為 `3297512..5ed0d09`（非 force）；`git ls-remote`：workspace = `5ed0d09…`、main = `c7a07847…`。release `kb-vectors` 已重傳，digest `sha256:1a812531…` 與本機相同。本段在推送之後寫入，下次匯出時才會上傳。
+- **附註**：本次為查參數執行 `xai/v6/integrate_v6.py --help`，該程式不處理 `--help`，以預設輸入重建了 `xai/build_v6/`（當時的現行資料，check 全部通過），未影響發布用建置。
+- 下次發布 `--expected-base` 填 `c7a07847a0ca405b377d57a2b70d2dbf7a18245b`。下次 arXiv／OpenAlex 檢索游標自 2026-12-20 起（`discover.py` 自動往前重疊）。
+- **待使用者決定**：RULE_ISSUES.md 13 項疑義；OpenAlex 新清單 608 筆（加上 12-15 的 1,920 筆）是否啟動摘要初篩。
+
+## 2026-12-22（LAB06）每週更新由 Codex 接手，w20261221 補正
+
+**下次發布基準** 為 `0472be9af176175f949e86a3a625a827e65a9a82`。先核實最新回執及遠端 main。正式建置 `kb/results/site_20261222_022302/production`，同層 `pages_receipt.json`。原基準 `c7a07847a0ca405b377d57a2b70d2dbf7a18245b`。
+
+### 分工和執行入口
+
+- 依使用者本次授權，Codex 執行每週更新並自行裁定所有收錄疑義，包括舊批次留下的疑義。以原文、既有條文與逐案證據為準。用量與隱私限制保持有效。本次 0 個子代理，沒有重抓本週已完成的檢索區間。
+- Codex 直接依 `AGENTS.md`、`.agents/skills/xai-intake/SKILL.md` 及主機 `handoff/lab06/CODEX_WEEKLY.md` 完成任務。主機的 `CLAUDE.md` 和兩個專案入口已載明舊執行端只呼叫一次 `python -X utf8 -B kb/weekly_codex.py run` 後轉達結果。禁止在 Codex 內重複啟動。程式只負責單次前景呼叫，內含互斥和失敗檢查。主機 `python -X utf8 -B kb/weekly_codex.py check` 已確認 CLI 0.179.0、登入及 11 個核心發布檔雜湊。模擬執行及攔截測試 8 項均通過。
+- 原定每週一 09:00（Asia/Taipei）。目前模式限制建立或更新 Codex App 排程，主機未驗證既有 Claude 計時服務的啟用狀態。保留原有服務，未新增計時器。交接指令和測試不等同實際定時觸發成功。若啟用 Codex App 原生任務，須先核對兩端狀態，避免同週重複執行。
+
+### 逐篇與建置證據
+
+- [13 項逐案裁定與補級](../kb/rules/RULINGS_2026-12-22_weekly.md)。2612.18975 及 2612.20996 從 rule_pending 轉為 candidate。2612.24462 新增訓練列 `x2612.24462-s2`。其他原有判定與限制見裁定紀錄。原始 `w20261221` 的 progress、RULE_ISSUES 和 outputs 保留當時結果。依更正後判定在隔離目錄重放 61 篇，正式 15 篇 24 列，candidate 32 篇、excluded 11 篇、reference 3 篇。46 份譯文、逐篇證據與正式投影全數通過。
+- b016 的 5 列補 3 個 B 和 2 個 C。網站版另補舊有 3 列的高階 behavior 及 modality 說明。兩份主檔的試合併均新增 1 列，無缺列、版本錯誤、移出或 problems。修訂部分 check_batch 為 0 ERROR，ConFD 唯一警告在 notes 逐字記錄並解釋。完整合併報告中現有 354 列有警告，與原主檔相較新增該 1 列。舊版第 22 輪的標註覆蓋紀錄仍只有 3,394 列。規則包重產及 --check 通過。修訂合併測試 7 項通過。
+- 正式網站 4,602 篇、7,690 個 loop。grade A 1,702、B 5,738、C 250，第 05–06 章統計明確限當前 codebook A／B 共 7,440 列。非正式判定 6,702 筆，含 candidate 4,382、excluded 2,103、reference 172、withdrawn 45、rule_pending 0。書目識別碼未增，重建分級結果相同，保留原引用數。正式資料備份在主機 `handoff/checks/r26_site/archive_1214/pre_codex_weekly_20261222/`，補正驗證紀錄在 `kb/results/codex_w20261221_20261222/`。
+- 兩次 dry run 均為 22,960 個公開檔案。試建和正式建置僅 README 與 140 個 API 檔的建置名稱不同。瀏覽器測試 9 章 × 1440 與 375 px × 深淺兩色，36 組無整頁橫向溢位，6 個搜尋情境相符，console 無錯誤。Pages 回執 22,962 個檔案（含保留的 2 個檔案），線上驗證 105 個檔案，中途一次 HTTP 503 後自動重試成功。另核對 21 個檔案含本次 15 篇卡片，SHA-256 都相符。
+- `ai_search` 正式指標與主機預覽已切換。`kb/rules/RULINGS_*.md` 可由 rules 範圍查詢。研究庫 7,690 個 loop、4,601 個 paper ID（沿用跨版本合併口徑）、6,702 筆非正式判定，456/456 測試相符。向量 14,392 筆，新增計算 6 筆，缺漏 0。watch 無登記專案，全域查詢 skill 已更新。
+
+- 匯出前核對換行，修訂合併程式現以 LF 寫入 JSON。從原始備份以兩份修訂計畫分別重建，內容與兩份 merge_report 逐項相同。主檔只將 CRLF 還原為原有 LF，未更動公開建置。
+
+### 下次檢索
+
+arXiv、OpenAlex 各 7 組查詢完成至 2026-12-20。依 discovery.sqlite3 的 checkpoint 從重疊區間續查。OpenAlex 兩份清單原始 1,920 與 608 筆均保留。`kb/results/openalex_1222_reconciliation.json` 保存 3 筆既有書目對照及其餘 2,525 個待初篩 ID。2612.17915 及 2612.18312 為相同 arXiv ID。MechAudit 的 [Crossref 登錄](https://api.crossref.org/works/10.21203/rs.3.rs-10256950/v1) 與 [2612.18756v1](https://arxiv.org/abs/2612.18756v1) 首頁 L3–6 題名及 3 位作者一致，按同一研究的不同預印版本連結，兩個來源 ID 均保留。本次只核對書目，未啟動需額外用量授權的 OpenAlex 大批初篩。

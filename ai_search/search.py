@@ -18,7 +18,7 @@ from zipfile import ZipFile
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 DATABASE = HERE / "corpus.sqlite3"
-PUBLISHED = "kb/results/site_20261221_093810/production/"
+PUBLISHED = "kb/results/site_20261222_022302/production/"
 EMAIL = re.compile(r"(?<![\w.+%\-])[\w.+%\-]{1,256}@[\w.\-]{1,255}\.[A-Za-z]{2,63}")
 SECRET = re.compile(
     r"(?im)^[^\n]*(?:authorization\s*[:=]|(?:api[_-]?key|access[_-]?token|password|cookie|client[_-]?secret)"
@@ -94,6 +94,8 @@ def scope_for(path):
         return "history"
     if ".bak" in name or any(part.startswith(("backup", "archive", "build", "cloudflare-preview", "github_candidate_release", "site_candidate_release")) for part in parts[:-1]):
         return "history"
+    if path.startswith("kb/rules/") and (name in {"README.md", "intake.md", "candidates.md"} or name.startswith("RULINGS_") and name.endswith(".md")):
+        return "rules"
     if name in RULE_FILES or path.startswith("handoff/round24_tools/briefs/"):
         return "rules"
     if name.startswith(("HANDOFF", "WORK_STATUS")):

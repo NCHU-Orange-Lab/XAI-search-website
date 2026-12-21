@@ -32,6 +32,7 @@ with sqlite3.connect(search.DATABASE.as_uri()+'?mode=rw',uri=True,timeout=60) as
     db.execute("update files set scope='history' where scope='published' and path not like ?",(site.as_posix()+'/%',))
     db.execute("update files set scope='published' where path like ?",(site.as_posix()+'/%',))
     db.execute("update files set scope='rules' where path in (?,?,?)",(paths[-5].as_posix(),'kb/rules/README.md','kb/rules/intake.md'))
+    db.execute("update files set scope='rules' where path glob 'kb/rules/RULINGS_*.md' or path='kb/rules/candidates.md'")
     db.execute("insert into words(rowid,text) select id,text from chunks where id>?",(last,))
     got=db.execute("""select count(*) from words join chunks c on c.id=words.rowid join files f on f.sha256=c.sha256
     where words match '"N017"' and f.scope='published' and f.path like '%/loops.json' and c.paper_id='2405.14917'""").fetchone()[0]

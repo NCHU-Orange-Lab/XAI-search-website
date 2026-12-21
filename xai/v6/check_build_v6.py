@@ -113,6 +113,10 @@ def main(out):
         try:
             d = json.load(open(p, encoding='utf-8'))
             assert isinstance(d, list)
+            if name == "loops.json":
+                invalid = [r.get("id") for r in d if r.get("grade") not in ("A", "B", "C")]
+                if invalid:
+                    raise ValueError(f"{len(invalid)} 列缺少有效 grade，前 10 筆 {invalid[:10]}")
             print(f'[check] ok data/{name}：{len(d)} 筆')
         except Exception as e:
             ok = False

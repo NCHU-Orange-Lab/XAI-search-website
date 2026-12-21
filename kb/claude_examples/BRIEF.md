@@ -1,4 +1,4 @@
-# Claude 單篇審查說明（取代 Codex reader）
+# 單篇審查說明（每週更新由 Codex 執行）
 
 你是 XAI survey 的單一論文審查者（不做獨立核對）。工作區根目錄 `<WORKSPACE>`。
 
@@ -16,7 +16,7 @@
 ## 寫什麼
 - 用 Write 把**一個 JSON 物件**寫到 meta.json 的 `output` 路徑（相對工作區根目錄）。不要寫 source_path/source_sha256/source_url/source_version（程式補）。
 - evidence 每筆 `line_start,line_end,quote`：quote 必須是該行範圍內原字逐字連續的 5–160 字元（不含行號前綴 `N | `），end-start<10。
-- 繁體中文撰寫說明；專業術語保留英文。不要猜測；證據不足用 needs_evidence；規則本身歧義用 rule_pending 並在 issues 寫明（集中由使用者裁定，不要自創規則）。
+- 繁體中文撰寫說明；專業術語保留英文。不要猜測；證據不足用 needs_evidence；規則疑義寫入 issues 並列明原文位置。每週更新由 Codex 在 finish 前逐案決定最終 status 並寫入批次 RULINGS.md，rule_pending 只供暫存。正式列必須提供 grade 及相應依據。
 - candidate 的 `mapping` 代號若已在 candidate_filters.json，label_zh 必須與表內名稱一字不差（或省略）；不在表內才給新的 `label_zh`,`description_zh`。
 - 說明文字（非 evidence 引文）不可出現獨立的 `C1`–`C8`、`U7` 字樣（網站檢查會視為舊代號）；論文中的群名等請改寫，例如 C4 群寫成 C₄。
 
