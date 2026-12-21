@@ -1,0 +1,159 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Audio Event Retrieval using Latent Sparse Terms</title><style>body{max-width:76ch;margin:2rem auto;padding:0 1rem;font:17px/1.7 system-ui}a{color:#185f89}pre{white-space:pre-wrap;overflow-wrap:anywhere}</style><main><h1>Audio Event Retrieval using Latent Sparse Terms</h1><a href="../index.html">知識庫</a> · <a href="https://arxiv.org/abs/2612.20996">論文原文</a> · <a href="2612.20996.json">JSON</a><pre>{
+  &quot;id&quot;: &quot;2612.20996&quot;,
+  &quot;title&quot;: &quot;Audio Event Retrieval using Latent Sparse Terms&quot;,
+  &quot;source&quot;: &quot;https://arxiv.org/abs/2612.20996&quot;,
+  &quot;status&quot;: &quot;待規則裁定&quot;,
+  &quot;legacy_status&quot;: &quot;weekly&quot;,
+  &quot;history&quot;: [],
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2612.20996&quot;,
+    &quot;status&quot;: &quot;rule_pending&quot;,
+    &quot;component&quot;: &quot;以凍結 audio–text encoder 的 SAE latent 作為 BM25 inverted-index term 的跨模態稀疏檢索流程（ROAST），含三種字典目標（SAE-T、SAE-TA、MGSAE）、k_train／k_index 分離、caption document expansion 與 SAE relevance fine-tuning，以及 Clotho、AudioCaps、MECAT 上的 Hit@k／MRR@10 與延遲、索引大小評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;凍結 OEA（Omni-Embed-Audio，Nemotron-3B backbone）對 text query、audio recording 與生成 caption 的 512 維 normalized embedding。&quot;,
+        &quot;output&quot;: &quot;m = 32,768 維 top-k 稀疏 code；active latent 以 tf = max(1, round(s·z)) 轉為整數 term frequency（s = 100），建入 inverted index。&quot;,
+        &quot;model&quot;: &quot;文字與音訊模態；SAE-T（只重建文字）、SAE-TA（文字與音訊交替）、MGSAE（成對 group-sparse penalty，λ = 0.05）三種字典目標，k_train ∈ {32, 64, 128}，檢索時 k_index = 128。&quot;,
+        &quot;timing&quot;: &quot;SAE 在 Clotho development split 離線訓練；索引時對每個 audio document 編碼，查詢時對 query 編碼。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.1、§4.3、表 2、圖 2（L190–236、L318–326、L367–392、L449–469）。Clotho 上 frozen SAE-T 的 Hit@1／Hit@5／Hit@10／MRR 為 23.12／48.71／61.41／34.08，dense OEA 為 21.65／47.23／60.36／32.60（%，三個 seed 平均，† 為 BH 校正後顯著）。&quot;,
+        &quot;missing&quot;: [
+          &quot;pi&quot;,
+          &quot;U&quot;
+        ]
+      },
+      {
+        &quot;input&quot;: &quot;每段音訊以 Audio Flamingo Next 生成的 5 個 caption 經 OEA text tower 編碼後的平均方向。&quot;,
+        &quot;output&quot;: &quot;擴充後的 document 表示 d+ = normalize(d + β·c̄)，β = 0.5，再交 SAE 編碼。&quot;,
+        &quot;model&quot;: &quot;OEA text／audio tower 與外部 audio-language captioner。&quot;,
+        &quot;timing&quot;: &quot;索引時，對每個 audio document 一次。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.2、§4.3、圖 3（L243–260、L327–330、L562–583）。原文稱 document expansion 對每個字典目標、資料集與指標皆有增益，SAE-TA 在 Clotho 與 AudioCaps 上為 3.3–4.4%。&quot;,
+        &quot;missing&quot;: &quot;β 為固定超參數，擴充不依任何讀數決定。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;Clotho caption–audio 正例對與 dense OEA 排名前 64 的非相關 clip 中抽樣的 7 個負例。&quot;,
+        &quot;output&quot;: &quot;以 L = L_ret + γ·L_rec（τ = 0.05、γ = 0.1）微調後的 SAE；encoder 維持凍結。&quot;,
+        &quot;model&quot;: &quot;SAE 字典本身（作為交付檢索的被評估元件）。&quot;,
+        &quot;timing&quot;: &quot;訓練期，字典訓練後。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §3.3、§4.3、表 2、圖 3（L261–272、L331–333、L389–392、L627–636）。微調在 Clotho 與 AudioCaps 上再增加 0.5–2.3%，在 MECAT 最多下降 0.7%。&quot;,
+        &quot;missing&quot;: &quot;微調 loss 是 SAE 輸出上的任務對比 loss，未見讀數決定的寫入；負例依 dense OEA 最終 cosine 排名挑選（最終輸出統計）。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;AudioCaps 92,229 段錄音與 4,875 個測試 caption。&quot;,
+        &quot;output&quot;: &quot;Hit@10、單核心查詢延遲中位數與 [p5, p95]、序列化索引大小（MB／百萬文件）。&quot;,
+        &quot;model&quot;: &quot;OEA 搭配 FAISS Flat／HNSW／IVF／IVF-PQ 與 ROAST 三種字典（k_train = 32）。&quot;,
+        &quot;timing&quot;: &quot;推論期效率評測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §4.5、§5 RQ4、圖 4（L358–364、L622–653）。原文稱 ROAST 約 3 ms／query，索引約為 dense Flat 與 HNSW 的三分之一。&quot;,
+        &quot;missing&quot;: []
+      }
+    ],
+    &quot;gap&quot;: &quot;SAE 讀數直接成為檢索表示，未見依讀數決定的介入（選擇、門檻、強度或寫入被評估模型）；被改動的只有 SAE 本身，且其微調以任務 loss 進行。是否因 SAE＋BM25 為交付預測的被評估系統而依 R09 成立正式 loop，待使用者裁定。&quot;,
+    &quot;missing&quot;: [
+      &quot;pi&quot;,
+      &quot;U&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.07&quot;,
+        &quot;relation&quot;: &quot;讀數相符&quot;,
+        &quot;reason&quot;: &quot;§3.1 對凍結 OEA 的 query／audio embedding 以 top-k SAE 取得稀疏 code，每個 active latent 即一個 latent term（L196–200），屬 SAE 特徵讀數。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/selection / ranking&quot;,
+        &quot;relation&quot;: &quot;用途相近、資格待裁定&quot;,
+        &quot;reason&quot;: &quot;BM25 依 latent term 對 audio documents 排序並交付排名（L232–236）；但此排序即檢索任務本身，而非依讀數選擇介入動作；top-k 截斷對所有輸入一律套用（G06 排除 (i)）。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;criterion-2&quot;,
+        &quot;relation&quot;: &quot;暫採讀法&quot;,
+        &quot;reason&quot;: &quot;dense encoder 凍結且未被改動（L265、L275），讀數未驅動對模型、訓練、輸入或輸出的決策式介入，僅以 SAE code 取代 dense 表示進行檢索。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;Audio Event Retrieval using Latent Sparse Terms&quot;
+      },
+      {
+        &quot;line_start&quot;: 41,
+        &quot;line_end&quot;: 41,
+        &quot;quote&quot;: &quot;arXiv:2612.20996v1&quot;
+      },
+      {
+        &quot;line_start&quot;: 19,
+        &quot;line_end&quot;: 19,
+        &quot;quote&quot;: &quot;(SAE) on the encoder’s embeddings and read each active feature as a latent term&quot;
+      },
+      {
+        &quot;line_start&quot;: 184,
+        &quot;line_end&quot;: 185,
+        &quot;quote&quot;: &quot;ROASTreplacesthisdensescoringwithsparselatent&quot;
+      },
+      {
+        &quot;line_start&quot;: 236,
+        &quot;line_end&quot;: 236,
+        &quot;quote&quot;: &quot;Retrieval runs through a standard inverted index, with no dense scoring at query time.&quot;
+      },
+      {
+        &quot;line_start&quot;: 203,
+        &quot;line_end&quot;: 203,
+        &quot;quote&quot;: &quot;expose more or fewer latent terms at retrieval time without retraining.&quot;
+      },
+      {
+        &quot;line_start&quot;: 264,
+        &quot;line_end&quot;: 265,
+        &quot;quote&quot;: &quot;We close this gap by fine-tuning the SAE with relevance&quot;
+      },
+      {
+        &quot;line_start&quot;: 275,
+        &quot;line_end&quot;: 275,
+        &quot;quote&quot;: &quot;as the frozen audio–text encoder in all experiments.&quot;
+      },
+      {
+        &quot;line_start&quot;: 333,
+        &quot;line_end&quot;: 333,
+        &quot;quote&quot;: &quot;clips under dense OEA and use those as negatives.&quot;
+      },
+      {
+        &quot;line_start&quot;: 380,
+        &quot;line_end&quot;: 380,
+        &quot;quote&quot;: &quot;OEA 21.65 47.23 60.36 32.60 35.41 68.82 81.62 49.57 7.08 23.11 32.82 13.85&quot;
+      },
+      {
+        &quot;line_start&quot;: 386,
+        &quot;line_end&quot;: 386,
+        &quot;quote&quot;: &quot;SAE-T 23.12† 48.71† 61.41† 34.08†&quot;
+      },
+      {
+        &quot;line_start&quot;: 390,
+        &quot;line_end&quot;: 390,
+        &quot;quote&quot;: &quot;SAE-T 22.94† 49.19† 62.26† 34.20†&quot;
+      },
+      {
+        &quot;line_start&quot;: 578,
+        &quot;line_end&quot;: 579,
+        &quot;quote&quot;: &quot;of ROAST ’s improvement across all three objectives, while relevance fine-tuning&quot;
+      },
+      {
+        &quot;line_start&quot;: 652,
+        &quot;line_end&quot;: 652,
+        &quot;quote&quot;: &quot;is the only configuration that simultaneously improves effectiveness, reduces latency,&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致（L3）。首頁標示 arXiv:2612.20996v1，日期 2026-12-13（L41），符合年份門檻；正式出版資訊未見。ROAST 在凍結的 audio–text encoder（OEA）最終 embedding 上訓練 top-k SAE，把每個 active latent 當作 BM25 term，以 inverted index 取代 dense cosine 打分（§3.1、式 4，L184–185、L228–236）；另以生成 caption 做 document expansion（§3.2，固定 β）與以對比式 retrieval loss 微調 SAE（§3.3，encoder 凍結）。表 2 顯示 SAE latent 檢索在三個資料集上與 dense OEA 相當或較佳，圖 4 報告延遲與索引大小。讀數可對照 read.07（SAE 特徵），且 SAE＋BM25 本身是主結果中交付檢索排序的被評估系統；但讀數之後沒有依讀數做出的離散決策或強度選擇，SAE 編碼與 top-k 截斷對所有輸入一律套用，dense encoder 本身與其輸出未被改動。G02 第二點（R09）與 2026-12-15 裁定第 2 項（2611.31354）支持把交付任務預測的外掛模組正式收錄；G06 排除 (i) 則把對所有輸入一律套用、無獨立診斷或選擇決策的內建算子（含內建 dense/latent 檢索）排除，收錄條件第 2 條要求讀數真的被用來改變東西。此一「以 SAE 讀數取代原表示並直接作為交付輸出」是否構成合格 loop，現行條文未明，列待裁定。審查者暫採讀法：不構成讀數驅動的控制（無 π 決策），列 candidate（criterion-2）。relevance fine-tuning 的 loss 是 SAE 自身輸出上的任務對比 loss，不另構成讀數驅動寫入；document expansion 不依讀數決定。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2612.20996v1&quot;,
+    &quot;source_sha256&quot;: &quot;e9165b92534c40b43c8b03fdcf6fdb5f1322a7e946be02a93678a6754374c94e&quot;,
+    &quot;source_version&quot;: &quot;https://arxiv.org/abs/2612.20996v1&quot;,
+    &quot;research_purpose&quot;: &quot;從凍結的 audio–text dense encoder 萃取不需預先定義詞彙、文字與音訊共享的稀疏 latent 詞彙，使 text-to-audio event retrieval 能以標準 inverted index／BM25 服務，並比較不同字典目標、document expansion 與 relevance fine-tuning 對檢索效果與效率的影響。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre></main></html>

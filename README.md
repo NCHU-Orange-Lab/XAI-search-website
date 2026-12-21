@@ -8,9 +8,9 @@ A survey website and knowledge base of 2024–2026 papers in which an interpreta
 
 | | |
 |---|---|
-| 正式收錄 / formally included | 4,587 篇論文、7,666 個 loop（一篇論文中的一個「讀數→controller→介入」設定） |
-| 候選清單 / candidate list | 6,656 筆（查核後未構成完整 loop 的論文，含可重用元件與缺口） |
-| 資料版本 / data version | site_20261216_072456，分類標準 v6.0-draft5 |
+| 正式收錄 / formally included | 4,602 篇論文、7,689 個 loop（一篇論文中的一個「讀數→controller→介入」設定） |
+| 候選清單 / candidate list | 6,702 筆（查核後未構成完整 loop 的論文，含可重用元件與缺口） |
+| 資料版本 / data version | site_20261221_093810，分類標準 v6.0-draft5 |
 | 更新 / updates | 每週 / weekly |
 
 ## 讓你的 AI 助理使用這個知識庫 / Let your AI assistant use it

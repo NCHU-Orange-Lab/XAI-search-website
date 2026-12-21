@@ -4,7 +4,7 @@
 - 來源與 SHA-256：
   - intake：`kb/rules/intake.md` fcbcafb2ffb1bbb553a5f135cd182c72fde5068a7c54c38e0327779112f04ad9
   - design：`handoff/design_v6_2026-11-23.md` 06fe86afc2103bcf2ed478f277bcea884c684f1b91b5e4708b81c7da5a3dbc3f
-  - CODE_V6：`handoff/checks/r23_code/CODE_V6.md` a0e357defbaffdf15c4938628646af82e3f4deaf63bc2c94572f23ebb3731c71
+  - CODE_V6：`handoff/checks/r23_code/CODE_V6.md` 4a04ae5719a2ffd15d44c3474135b937dc52836b1ce7061be73aa56405056e41
   - codebook：`xai/v6/codebook.py` a5718ab6052eadd679a562a3a3b26a29e6a37ecf56fbba9f5c5ca1236ec41515
 - 內容：設計檔 §0–§7、§8（B01–B20，不含「已知邊界」之後的既有列維護內容）、§9（資料格式與書目寫法）、§11；CODE_V6 的 draft5 補述 A–G 節、〈原則〉、〈每一列要填的欄位〉、〈拆列〉、〈輸出〉；codebook.py 全文。
 - 適用說明：本包的條文原封不動取自上列來源；衝突時以設計檔為準。CODE_V6 中針對**既有列遷移**的指示（`current_row`、`stored_fields`、邊界清單 A／B／C 表、`must_read`、批次檔欄位）不適用新論文；新論文的輸出格式以 `READ_V6.md` 為準。條文中當例子引用的既有 loop id（例如 x2605.xxxxx）只是例子。

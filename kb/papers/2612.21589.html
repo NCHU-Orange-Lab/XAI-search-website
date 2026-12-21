@@ -1,0 +1,156 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>White-Box Model Serving at Scale</title><style>body{max-width:76ch;margin:2rem auto;padding:0 1rem;font:17px/1.7 system-ui}a{color:#185f89}pre{white-space:pre-wrap;overflow-wrap:anywhere}</style><main><h1>White-Box Model Serving at Scale</h1><a href="../index.html">知識庫</a> · <a href="https://arxiv.org/abs/2612.21589">論文原文</a> · <a href="2612.21589.json">JSON</a><pre>{
+  &quot;id&quot;: &quot;2612.21589&quot;,
+  &quot;title&quot;: &quot;White-Box Model Serving at Scale&quot;,
+  &quot;source&quot;: &quot;https://arxiv.org/abs/2612.21589&quot;,
+  &quot;status&quot;: &quot;已核候選&quot;,
+  &quot;legacy_status&quot;: &quot;weekly&quot;,
+  &quot;history&quot;: [],
+  &quot;source_note&quot;: &quot;&quot;,
+  &quot;review&quot;: {
+    &quot;id&quot;: &quot;2612.21589&quot;,
+    &quot;status&quot;: &quot;candidate&quot;,
+    &quot;component&quot;: &quot;NNceptor 的 white-box serving 執行環境：execution virtualization（逐請求 coroutine、跨請求合併與向量化、TP/EP/PP 分片協調）、on-demand state materialization（從 kernel 邊界狀態重建內部 slice、只在宣告的 tap 切分 CUDA graph）、以及 NNbench 六個 workload（decode steering、activation harvesting、all-layer logit lens 與 probe、activation patching、probe 觸發的 conditional steering、kernel 內部 slice 讀取）的效能評測。&quot;,
+    &quot;components&quot;: [
+      {
+        &quot;input&quot;: &quot;每個請求的第 10 層最後位置 hidden state（h10），由 linear harm probe 打分。&quot;,
+        &quot;output&quot;: &quot;分數超過門檻 tau 時記錄第 20 層 attention 機率，並在第 20 層輸出加上 steering vector。&quot;,
+        &quot;model&quot;: &quot;文字模態；W5 於 Llama-3.1-8B、70B（TP = 4）與 405B-FP8（TP = 8）上執行。&quot;,
+        &quot;timing&quot;: &quot;推論時，每個 decode step 各自判斷。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 圖 1a、§4.1、§7.1–7.2、附錄 C（L124–130、L162–163、L1050、L1089–1091、L2146–2157）。70B、B = 256 下 NNceptor (taps) 在觸發率 0%–100% 維持 3,375–3,391 output tok/s，為 compiled vLLM 的 94–95%。附錄表 E.2 稱已驗證 8 個 rank 上的 steering 位移與 probe 讀數一致（L2366–2369）。&quot;,
+        &quot;missing&quot;: &quot;未報 steering 對拒答率或其他生成行為的量化結果；probe 與 steering vector 的來源、訓練資料與準確率未在正文說明。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;所有層的 hidden state，經 model.norm 與 lm_head 解碼（W3 logit lens），以及 SAE 或 probe 讀數。&quot;,
+        &quot;output&quot;: &quot;逐層 next-token 預測與特徵讀數，供請求端保存。&quot;,
+        &quot;model&quot;: &quot;Llama-3.1 8B/70B/405B 與 Qwen3.5-35B-A3B（EP）。&quot;,
+        &quot;timing&quot;: &quot;推論時，prefill 或 decode 期間。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §7.2、§7.4、附錄 C、表 E.2（L1072–1079、L2136–2145、L2370–2373）。&quot;,
+        &quot;missing&quot;: &quot;只讀取不介入，未形成讀數驅動的控制。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;白箱程式在各 serving kernel（FA3、MLA、Mamba-2、GDN、Fused MoE）內部查詢的 slice。&quot;,
+        &quot;output&quot;: &quot;由 kernel 已寫出的邊界狀態重建的內部 tensor slice。&quot;,
+        &quot;model&quot;: &quot;五種 H100 production serving kernel。&quot;,
+        &quot;timing&quot;: &quot;推論時按需重建。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §5.1、§7.5、表 E.1（L1323–1337、L2344–2356）。原文稱輸出與同模式未修改 vLLM 位元一致，重建 slice 與 float32 參考公式相符。&quot;,
+        &quot;missing&quot;: &quot;屬讀取基礎設施，未含介入決策。&quot;
+      },
+      {
+        &quot;input&quot;: &quot;UltraChat-200k、WikiText-103、MIB/IOI 配對與至 32K token 的上下文。&quot;,
+        &quot;output&quot;: &quot;六個 workload 在 offline、online 與不同模型規模下相對 vLLM 的 throughput 與 P99 latency。&quot;,
+        &quot;model&quot;: &quot;Llama-3.1 8B/70B/405B、DeepSeek-V2-Lite、Qwen3.5-35B-A3B、Nemotron-3-Nano-30B-A3B。&quot;,
+        &quot;timing&quot;: &quot;serving 效能評測。&quot;,
+        &quot;verified&quot;: &quot;arXiv v1 §7.1–7.2、圖 6（L925–1065、L1072–1098）。70B、B = 256 下 NNceptor (taps) 保有 compiled vLLM 的 94–98% throughput，vLLM-Lens 慢 9.2 倍。&quot;,
+        &quot;missing&quot;: &quot;評測對象是 serving 效能，不含介入對模型行為的效果。&quot;
+      }
+    ],
+    &quot;gap&quot;: &quot;W5 已在系統內實作 probe 讀數經門檻決定是否加入 steering vector 的流程，但評測只量 serving 效能與數值一致性，缺同一設定下 steering 改變生成行為（例如拒答率）的量化結果，也缺 probe 與 steering vector 的建構與驗證說明。&quot;,
+    &quot;missing&quot;: [
+      &quot;E&quot;,
+      &quot;scope&quot;
+    ],
+    &quot;mapping&quot;: [
+      {
+        &quot;target&quot;: &quot;R1/read.05&quot;,
+        &quot;relation&quot;: &quot;元件相符，缺建構細節&quot;,
+        &quot;reason&quot;: &quot;圖 1a 與 W5 以 linear harm probe 對第 10 層 hidden state 打分（原文引用 [11]），屬用標籤訓練的 probe 讀數；正文未交代該 probe 的訓練資料與準確率。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;pi1/threshold gate&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;W5 以 probe 分數是否超過 tau 決定是否執行 steering；§4.1 以 torch.where 將條件分支向量化，附錄 C 掃描觸發率 p ∈ {0%,50%,100%}。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;U2/add / subtract vector&quot;,
+        &quot;relation&quot;: &quot;操作相符&quot;,
+        &quot;reason&quot;: &quot;觸發時於第 20 層輸出最後位置加上 steering vector（+= steer），W1 另有單層 decode steering。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;R1/read.09&quot;,
+        &quot;relation&quot;: &quot;僅讀取元件相符&quot;,
+        &quot;reason&quot;: &quot;W3 對所有層套用 lm_head 做 logit lens，只量測讀取的 throughput，未以其結果驅動介入。&quot;
+      },
+      {
+        &quot;target&quot;: &quot;criterion-2&quot;,
+        &quot;relation&quot;: &quot;缺控制效果證據&quot;,
+        &quot;reason&quot;: &quot;評測只報 throughput、latency 與數值一致性，未量測讀數驅動的介入對模型行為或任務指標的影響。&quot;
+      }
+    ],
+    &quot;roles&quot;: [
+      &quot;R&quot;,
+      &quot;π&quot;,
+      &quot;U&quot;,
+      &quot;M&quot;,
+      &quot;E&quot;,
+      &quot;V&quot;
+    ],
+    &quot;evidence&quot;: [
+      {
+        &quot;line_start&quot;: 3,
+        &quot;line_end&quot;: 3,
+        &quot;quote&quot;: &quot;White-Box Model Serving at Scale&quot;
+      },
+      {
+        &quot;line_start&quot;: 100,
+        &quot;line_end&quot;: 100,
+        &quot;quote&quot;: &quot;arXiv:2612.21589v1  [cs.LG]  14 Dec 2026&quot;
+      },
+      {
+        &quot;line_start&quot;: 19,
+        &quot;line_end&quot;: 19,
+        &quot;quote&quot;: &quot;We present NNceptor, a white-box model serving system&quot;
+      },
+      {
+        &quot;line_start&quot;: 128,
+        &quot;line_end&quot;: 128,
+        &quot;quote&quot;: &quot;if probe(h10) &gt; tau:&quot;
+      },
+      {
+        &quot;line_start&quot;: 130,
+        &quot;line_end&quot;: 130,
+        &quot;quote&quot;: &quot;model.layers[20].output[:, -1] += steer&quot;
+      },
+      {
+        &quot;line_start&quot;: 163,
+        &quot;line_end&quot;: 163,
+        &quot;quote&quot;: &quot;and scores a harm probe [11] to conditionally log layer 20 attention (p20) and steer generation (+= steer) [34]&quot;
+      },
+      {
+        &quot;line_start&quot;: 1050,
+        &quot;line_end&quot;: 1050,
+        &quot;quote&quot;: &quot;two-layer conditional monitoring at 50% trigger rate&quot;
+      },
+      {
+        &quot;line_start&quot;: 1064,
+        &quot;line_end&quot;: 1064,
+        &quot;quote&quot;: &quot;outputs, and readouts, patching, and post-edit activations and&quot;
+      },
+      {
+        &quot;line_start&quot;: 1073,
+        &quot;line_end&quot;: 1073,
+        &quot;quote&quot;: &quot;on 70B, NNceptor (taps) retains 94–98% of compiled vLLM&quot;
+      },
+      {
+        &quot;line_start&quot;: 2148,
+        &quot;line_end&quot;: 2148,
+        &quot;quote&quot;: &quot;3.1-70B (TP = 4, B = 256). NNceptor (taps) sustains 3,375–&quot;
+      },
+      {
+        &quot;line_start&quot;: 2368,
+        &quot;line_end&quot;: 2368,
+        &quot;quote&quot;: &quot;Verified steered shifts and probe readouts across&quot;
+      },
+      {
+        &quot;line_start&quot;: 2015,
+        &quot;line_end&quot;: 2015,
+        &quot;quote&quot;: &quot;Conditional probe + decode steer&quot;
+      }
+    ],
+    &quot;reason&quot;: &quot;書目題名與正文首頁一致。首頁標示 arXiv:2612.21589v1，首次公開日為 2026-12-14，符合年份門檻；所附來源只能確認預印本版本，正式出版資訊未獲確認。本文提出 white-box model serving 系統 NNceptor，讓 vLLM 在推論時執行逐請求的 Python intervention 程式。圖 1a 與 §7 的 W5 workload 示範 conditional monitoring：以 harm probe 讀第 10 層 hidden state，超過門檻 tau 時於第 20 層加入 steering vector。§7 與附錄 C、E 只量測 throughput、P99 latency、記憶體與數值一致性（token parity、重建 slice 的相似度），未報告 steering 對拒答率或其他生成行為的資料集層級指標，也未說明 probe 與 steering vector 的訓練資料或來源設定。依 G11，底層框架或工具包對既有讀數迴路的重現展示列為 candidate；依 G10，未量到生成行為的控制效果亦不構成正式 loop。系統的逐請求讀數、條件分支與寫入機制，以及跨模型規模的 serving 效能評測可重用，因此列為候選。&quot;,
+    &quot;source_url&quot;: &quot;https://arxiv.org/abs/2612.21589&quot;,
+    &quot;source_sha256&quot;: &quot;978660a0efdf478e18aa405393c4657278224484d4e579bd7c0d08f2c04c5077&quot;,
+    &quot;source_version&quot;: &quot;sha256:978660a0efdf478e18aa405393c4657278224484d4e579bd7c0d08f2c04c5077&quot;,
+    &quot;research_purpose&quot;: &quot;讓 vLLM 等 production serving engine 在不犧牲吞吐量與多 GPU 擴展性的前提下，支援逐請求、可動態提交的 white-box 程式（readout、probe、activation steering、patching），供可解釋性研究、安全監控與線上 steering 使用。&quot;,
+    &quot;proposals&quot;: []
+  }
+}</pre></main></html>

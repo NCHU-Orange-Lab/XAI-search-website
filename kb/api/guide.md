@@ -3,13 +3,13 @@
 Base URL: https://nchu-orange-lab.github.io/XAI-search-website/kb/api/
 
 These files are for assistants that can only read public URLs. They hold results computed from the published
-survey data (site build site_20261216_072456; classification standard v6.0-draft5). Read `index.json` first.
+survey data (site build site_20261221_093810; classification standard v6.0-draft5). Read `index.json` first.
 
 ## What the knowledge base is
 
 A survey of 2024-2026 papers in which an interpretability readout (R) is passed to a controller (pi) that drives an
-intervention (U) on model state (M), its training, input or output. 4,586 papers with 7,666 coded "loops"
-(one readout -> controller -> intervention setting of a paper) are formally included. 6,656 further records
+intervention (U) on model state (M), its training, input or output. 4,601 papers with 7,689 coded "loops"
+(one readout -> controller -> intervention setting of a paper) are formally included. 6,702 further records
 are in the candidate list (checked papers that do not form a complete loop).
 
 ## Files
@@ -36,7 +36,7 @@ or "closest designs" needs the command-line tool `xkb.py` (or the full `loops.js
 1. State only what the files show, and name the paper (title, arXiv id or loop id, link) and the site build.
 2. P1-P3 and E are annotators' summaries. Check numbers against the paper before citing them.
 3. A count of 0 describes this knowledge base only. It does not show that no such work exists, and some
-   combinations cannot occur under the classification standard. Say "0 of the 7,666 included loops are coded
+   combinations cannot occur under the classification standard. Say "0 of the 7,689 included loops are coded
    this way", not "nobody has done this".
 4. Do not draw novelty conclusions. Report the closest included work and which fields are the same or different.
 5. An idea that combines parts of several papers is an inference: label it "to be verified".
