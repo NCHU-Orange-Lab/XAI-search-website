@@ -36,6 +36,9 @@ RULE_FILES = {
     "DRAFT5_RULES.md", "build_rulepack.py",
 }
 SCOPES = ("published", "rules", "progress", "review", "papers", "source", "history", "runtime")
+# Refresh deletes a path together with its archive members. Without an index
+# on parent, even a brand new path incurs a scan of the entire files table.
+PARENT_INDEX = "CREATE INDEX IF NOT EXISTS files_parent ON files(parent) WHERE parent IS NOT NULL"
 SCHEMA = """
 CREATE TABLE files (
     path TEXT PRIMARY KEY, sha256 TEXT NOT NULL, bytes INTEGER NOT NULL,
@@ -54,7 +57,7 @@ CREATE INDEX chunks_sha ON chunks(sha256);
 CREATE INDEX chunks_record ON chunks(record_id);
 CREATE INDEX chunks_paper ON chunks(paper_id);
 CREATE VIRTUAL TABLE words USING fts5(text, content='chunks', content_rowid='id', tokenize='trigram');
-"""
+""" + PARENT_INDEX + ";"
 
 
 def fingerprint(path):
@@ -553,9 +556,10 @@ def refresh(db):
     index are not split again. A changed file keeps the scope it had, since update_judgment_index.py sets the
     published, history and rules scopes; a new file gets scope_for(). Old chunks stay in the database, but no file
     refers to them any more, so queries do not return them."""
-    stored = {row[0]: (row[1], row[2], row[3]) for row in db.execute("SELECT path, sha256, bytes, scope FROM files WHERE parent IS NULL")}
     db.execute("PRAGMA cache_size=-131072")
     db.execute("BEGIN IMMEDIATE")
+    db.execute(PARENT_INDEX)  # Upgrade existing local indexes in the same transaction.
+    stored = {row[0]: (row[1], row[2], row[3]) for row in db.execute("SELECT path, sha256, bytes, scope FROM files WHERE parent IS NULL")}
     builder = Builder(db)
     last = db.execute("SELECT coalesce(max(id), 0) FROM chunks").fetchone()[0]
     result, touched = Counter(), set()

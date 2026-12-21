@@ -15,7 +15,7 @@
 使用者指定由 Codex 執行每週更新並自行決定所有疑義。每週任務以本節優先，涵蓋已留下的疑義及後續更正。依原文、資料版本及現行規則逐案記錄判定、證據、理由與限制。缺原文仍列 `needs_evidence`。保留舊批次原件，沿用用量、隱私、QA 及發布條件。
 
 - 主機上的 Codex 本身依 `.agents/skills/xai-intake/SKILL.md` 和 `handoff/lab06/CODEX_WEEKLY.md` 執行，不再啟動另一個 Codex。
-- 若既有 Claude 每週任務或其他執行端接到收錄工作，只在主機根目錄執行一次 `python -X utf8 -B kb/weekly_codex.py run`，等待並轉達結果後結束。即使舊交接另列操作步驟，也不要自行再檢索、審查、發布或派代理。失敗請保留現況並回報。查詢用的 workspace 複本不可執行每週任務。
+- 每週一 09:00（Asia/Taipei）由 LAB06 的 Codex 原生排程直接執行。若收到舊 Claude 排程或其他舊執行端的週更任務，直接結束，不呼叫任何工具、不再轉交或重跑。workspace 複本僅供查詢。
 
 ## 0. 新對話接手順序
 

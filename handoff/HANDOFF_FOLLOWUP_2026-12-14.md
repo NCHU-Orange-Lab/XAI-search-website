@@ -325,8 +325,8 @@ python -X utf8 -B -u xai/v6/fetch_citations.py --loops handoff/checks/r26_site/l
 ### 分工和執行入口
 
 - 依使用者本次授權，Codex 執行每週更新並自行裁定所有收錄疑義，包括舊批次留下的疑義。以原文、既有條文與逐案證據為準。用量與隱私限制保持有效。本次 0 個子代理，沒有重抓本週已完成的檢索區間。
-- Codex 直接依 `AGENTS.md`、`.agents/skills/xai-intake/SKILL.md` 及主機 `handoff/lab06/CODEX_WEEKLY.md` 完成任務。主機的 `CLAUDE.md` 和兩個專案入口已載明舊執行端只呼叫一次 `python -X utf8 -B kb/weekly_codex.py run` 後轉達結果。禁止在 Codex 內重複啟動。程式只負責單次前景呼叫，內含互斥和失敗檢查。主機 `python -X utf8 -B kb/weekly_codex.py check` 已確認 CLI 0.179.0、登入及 11 個核心發布檔雜湊。模擬執行及攔截測試 8 項均通過。
-- 原定每週一 09:00（Asia/Taipei）。目前模式限制建立或更新 Codex App 排程，主機未驗證既有 Claude 計時服務的啟用狀態。保留原有服務，未新增計時器。交接指令和測試不等同實際定時觸發成功。若啟用 Codex App 原生任務，須先核對兩端狀態，避免同週重複執行。
+- Codex 從 LAB06 的原生排程直接依 `AGENTS.md`、`.agents/skills/xai-intake/SKILL.md` 及主機 `handoff/lab06/CODEX_WEEKLY.md` 完成任務。最初的外部轉交設計已撤下。舊排程、其他執行端和 `weekly_codex.py run` 均不再啟動收錄。
+- 2026-12-22（台灣時間）改用 Codex App 的「XAI2 每週論文更新與裁定」。本機任務已啟用，每週一 09:00（Asia/Taipei）。下次預定 2026-12-28 09:00，尚未到首次執行時間。原 Claude 排程介面未顯示開關，無法證實已暫停。依 [Claude 官方文件](https://code.claude.com/docs/en/desktop-scheduled-tasks) 備份並改寫該任務的本機指令，若觸發即直接結束。
 
 ### 逐篇與建置證據
 
@@ -341,3 +341,14 @@ python -X utf8 -B -u xai/v6/fetch_citations.py --loops handoff/checks/r26_site/l
 ### 下次檢索
 
 arXiv、OpenAlex 各 7 組查詢完成至 2026-12-20。依 discovery.sqlite3 的 checkpoint 從重疊區間續查。OpenAlex 兩份清單原始 1,920 與 608 筆均保留。`kb/results/openalex_1222_reconciliation.json` 保存 3 筆既有書目對照及其餘 2,525 個待初篩 ID。2612.17915 及 2612.18312 為相同 arXiv ID。MechAudit 的 [Crossref 登錄](https://api.crossref.org/works/10.21203/rs.3.rs-10256950/v1) 與 [2612.18756v1](https://arxiv.org/abs/2612.18756v1) 首頁 L3–6 題名及 3 位作者一致，按同一研究的不同預印版本連結，兩個來源 ID 均保留。本次只核對書目，未啟動需額外用量授權的 OpenAlex 大批初篩。
+
+### 同步完成（主機補記）
+
+匯出 840 個檔案、678,882,545 bytes，隱私檢查 `leak check: clean`。workspace 已推送並核實 `240315a84d71491ca3708932322892075e5dac59`，變更 26 個檔案。兩份主檔與匯出檔雜湊相同。已上傳 kb-vectors，GitHub 回傳的 SHA-256 與本機一致，為 `650ab9abd14ee51551eff225f219921a1dc827c52401b93fca060caf963380b3`。正式主站與補充查核合計 121 個不重複線上檔案相符。主機摘要見 `kb/results/codex_w20261221_20261222/verified_release.json`。下次發布 `--expected-base 0472be9af176175f949e86a3a625a827e65a9a82`，發布前須再核對遠端 main。
+
+### 2026-12-22 主機排程與每週索引補記
+
+- 原生任務已核對名稱、主機工作區與週期。主機查核入口 `python -X utf8 -B kb/weekly_codex.py check` 已驗證 Codex CLI 0.179.0、登入、排程與本機回執 11 份檔案。單元測試 `kb/test_weekly_codex.py` 8 項通過，涵蓋錯誤目錄與日期、停用與重複任務、舊入口不會啟動第二份工作、回執和批次檢查。舊指令與變更前的檔案備份在主機 `handoff/checks/r26_site/archive_1214/pre_native_weekly_20261222/`。
+- 下次若要確定是否已自動執行，查當週執行紀錄、檢索游標及回執。無新資料時依當次查核紀錄判讀，不以舊週回執或 ACTIVE 代替執行證據。
+- `ai_search/search.py` 的 `refresh` 會在交易內為現有資料庫補 `files_parent` partial index。既有的路徑與封存成員刪除查詢可用主鍵及 parent 索引。新建資料庫一併建立。保留原來的 SHA-256、scope、查詢與原文核對規則。測試 `python -X utf8 -B ai_search/test_refresh.py` 3 項通過。以記憶體內 50,000 列、200 筆未命中路徑做 3 輪獨立測試，該查詢的中位時間由 1,753.04 ms 降為 0.24 ms。另移除指向同一個封存檔的 5,000 列，兩組剩餘 45,000 列的 SHA-256 一致。
+- 本次只切換主機排程、更新交接與索引程式。網站及向量內容同前，Pages 基準仍為 `0472be9af176175f949e86a3a625a827e65a9a82`，發布前重新核實遠端。

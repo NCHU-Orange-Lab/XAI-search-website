@@ -2,9 +2,7 @@
 from contextlib import redirect_stdout
 import io
 import json
-import os
 from pathlib import Path
-import subprocess
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -33,42 +31,48 @@ class Handoff(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "回執不符"):
                 driver.check_release(root)
 
-    def test_no_recursion(self):
-        for key in (driver.MARKER, "CODEX_THREAD_ID"):
-            with patch.dict(os.environ, {key: "existing"}, clear=True), \
-                    self.assertRaisesRegex(RuntimeError, "Codex 對話"):
-                driver.execute("unused")
+    def test_legacy_run_is_inert(self):
+        with patch("sys.argv", ["weekly_codex.py", "run"]), \
+                patch.object(driver.subprocess, "run") as popen, redirect_stdout(io.StringIO()) as report:
+            driver.main()
+            popen.assert_not_called()
+            self.assertIn("未啟動", report.getvalue())
 
-    def test_lock_releases(self):
-        with driver.single_run(), self.assertRaises(RuntimeError), driver.single_run():
-            self.fail("second run entered")
-        with driver.single_run():
-            pass
+    def make_job(self, root, folder, *, active=True, day="MO", cwd=None):
+        path = root / folder / "automation.toml"
+        path.parent.mkdir()
+        state = "ACTIVE" if active else "PAUSED"
+        path.write_text(f'''name = "{driver.JOB}"
+status = "{state}"
+kind = "cron"
+execution_environment = "local"
+cwds = [{json.dumps((cwd or root).as_posix())}]
+rrule = "FREQ=WEEKLY;BYDAY={day};BYHOUR=9;BYMINUTE=0"
+''', encoding="utf-8")
 
-    def fake(self, status, code=0):
-        def run(args, **kw):
-            self.assertEqual(args[-1], "-")
-            self.assertIn("--no-subagents", args)
-            self.assertEqual(kw["input"].decode("utf8"), driver.PROMPT)
-            self.assertEqual(kw["env"][driver.MARKER], "1")
-            if status:
-                Path(args[args.index("--output-last-message")+1]).write_text(status, encoding="utf-8")
-            return subprocess.CompletedProcess(args, code)
-        out = io.StringIO()
-        with patch.dict(os.environ, {driver.MARKER:"", "CODEX_THREAD_ID":""}), \
-                patch.object(driver.subprocess, "run", side_effect=run) as fake, redirect_stdout(out):
-            driver.execute("mock")
-            fake.assert_called_once()
-        return out.getvalue()
+    def test_one_active(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.make_job(root, 'first', active=False)
+            with self.assertRaises(RuntimeError):
+                driver.check_schedule(root, root)
+            self.make_job(root, 'second')
+            self.assertEqual(driver.check_schedule(root, root)["status"], "ACTIVE")
+            self.make_job(root, 'duplicate')
+            with self.assertRaises(RuntimeError):
+                driver.check_schedule(root, root)
 
-    def test_complete(self):
-        self.assertIn("已核對", self.fake("已核對\nXAI2_WEEKLY_DONE"))
+    def test_wrong_host(self):
+        with tempfile.TemporaryDirectory() as tmp, self.assertRaisesRegex(RuntimeError, "主機"):
+            root = Path(tmp)
+            self.make_job(root, 'job', cwd=root / 'copy')
+            driver.check_schedule(root, root)
 
-    def test_incomplete(self):
-        for status, code in [("XAI2_WEEKLY_DONE", 1), (None, 0), ("", 0),
-                             ("XAI2_WEEKLY_INCOMPLETE", 0), ("no marker", 0)]:
-            with self.subTest(status=status, code=code), self.assertRaises(RuntimeError):
-                self.fake(status, code)
+    def test_wrong_day(self):
+        with tempfile.TemporaryDirectory() as tmp, self.assertRaisesRegex(RuntimeError, "時間"):
+            root = Path(tmp)
+            self.make_job(root, 'job', day="TU")
+            driver.check_schedule(root, root)
 
 
 class Gates(unittest.TestCase):

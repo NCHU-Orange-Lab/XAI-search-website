@@ -1,28 +1,44 @@
-"""Run one Codex intake from the host. No timer, schedule, or background worker."""
+"""Check the LAB06 weekly intake. The Codex app starts the actual work."""
 import argparse
 import hashlib
 import json
 import os
-import re
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
-import tempfile
-from contextlib import contextmanager
+import tomllib
 
 ROOT = Path(__file__).resolve().parents[1]
 GUIDE = ROOT / "handoff/lab06/CODEX_WEEKLY.md"
 HOST = ROOT / "handoff/fulltext_cache"
-MARKER = "XAI2_CODEX_INTAKE"
-PROMPT = """你是本次 XAI2 每週更新的 Codex 執行者。請在目前的主機工作區直接完成一次更新。
-先讀 AGENTS.md、.agents/skills/xai-intake/SKILL.md、handoff/lab06/CODEX_WEEKLY.md 及最新交接。
-依授權自行裁定每週疑義並留下證據。查游標、既有批次和發布回執後接續，避免重複。
-不再啟動 weekly_codex.py 或其他代理，不更改排程。不得繞過權限或驗證。
-未通過 QA 不發布。依流程回報檢索、本次變更、裁定、QA、發布回執及後續同步。
-以繁體中文簡要回報，不含任何憑證、私人資訊或內部原文。最後一行單獨寫
-XAI2_WEEKLY_DONE（所有必要步驟完成，含查證無新資料的情形）或 XAI2_WEEKLY_INCOMPLETE。
-"""
+JOB = "XAI2 每週論文更新與裁定"
+
+
+def check_schedule(folder=None, root=ROOT):
+    """Read the registered local job. This never creates or triggers an automation."""
+    if folder is None:
+        folder = Path(os.environ.get("CODEX_HOME", Path.home() / ".codex")) / "automations"
+    matches = []
+    for file in folder.glob("*/automation.toml"):
+        with file.open("rb") as stream:
+            entry = tomllib.load(stream)
+        if entry.get("name") == JOB and entry.get("status") == "ACTIVE":
+            matches.append(entry)
+    if len(matches) != 1:
+        raise RuntimeError(f"預期啟用一個 XAI2 每週排程，實際 {len(matches)} 個。")
+    job = matches[0]
+    cwds = job.get("cwds", [])
+    if (job.get("kind") != "cron" or job.get("execution_environment") != "local" or
+            not cwds or Path(cwds[0]).resolve() != root.resolve()):
+        raise RuntimeError("每週任務的主機或工作區不符。")
+    rule = dict(part.split("=", 1) for part in job.get("rrule", "").removeprefix("RRULE:").split(";") if "=" in part)
+    if (rule.get("FREQ") != "WEEKLY" or rule.get("BYDAY") != "MO" or
+            rule.get("BYHOUR", "").lstrip("0") != "9" or rule.get("BYMINUTE") not in {"0", "00"} or
+            rule.get("INTERVAL", "1") != "1" or rule.get("BYSECOND", "0") not in {"0", "00"}):
+        raise RuntimeError("每週任務時間與週一 09:00 不符。")
+    return dict(name=JOB, status="ACTIVE", local_time="Monday 09:00", host=root.name)
 
 
 def cli():
@@ -79,71 +95,30 @@ def check_host():
         return subprocess.run([str(exe), *args], cwd=ROOT, stdin=subprocess.DEVNULL,
                               capture_output=True, timeout=40)
     version = check("--version")
-    help_result = check("exec", "--help")
-    if version.returncode or help_result.returncode or not all(
-        flag in help_result.stdout for flag in (b"--no-subagents", b"--skip-git-repo-check",
-                                               b"--output-last-message", b"--cd")):
-        raise RuntimeError("Codex CLI 缺少本次需要的功能。")
+    if version.returncode:
+        raise RuntimeError("無法確認 Codex CLI 版本。")
     if check("login", "status").returncode:
         raise RuntimeError("Codex 尚未登入，請由擁有者完成登入。")
     print(json.dumps(dict(preflight="ok", cli=version.stdout.decode().strip(),
                           host=ROOT.name, login=True), ensure_ascii=False), flush=True)
-    return exe
-
-
-@contextmanager
-def single_run():
-    key = hashlib.sha256(os.path.normcase(str(ROOT)).encode()).hexdigest()[:24]
-    # OS locks release on process exit, even after interruption.
-    path = Path(tempfile.gettempdir()) / ("xai-weekly-" + key + ".lock")
-    with path.open("a+b") as handle:
-        if not handle.tell():
-            handle.write(b"1")
-            handle.flush()
-        handle.seek(0)
-        try:
-            if os.name == "nt":
-                import msvcrt
-                msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
-            else:
-                import fcntl
-                fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except OSError as exc:
-            raise RuntimeError("無法取得本週更新鎖。請先確認已有執行中的工作。") from exc
-        yield
-
-
-def execute(exe):
-    if os.environ.get(MARKER) or os.environ.get("CODEX_THREAD_ID"):
-        raise RuntimeError("Codex 對話應直接依交接執行，不再啟動另一個執行者。")
-    with single_run(), tempfile.TemporaryDirectory(prefix="xai-weekly-report-") as tmp:
-        report = Path(tmp) / "result.txt"
-        args = [str(exe), "exec", "--cd", str(ROOT), "--skip-git-repo-check",
-                "--no-subagents", "--output-last-message", str(report), "-"]
-        proc = subprocess.run(args, cwd=ROOT, input=PROMPT.encode("utf-8"),
-                              env={**os.environ, MARKER: "1", "PYTHONUTF8": "1"},
-                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        if not report.is_file():
-            raise RuntimeError(f"Codex 沒有回傳結果，退出碼 {proc.returncode}。檢查本機執行紀錄後再接續。")
-        result = report.read_text(encoding="utf-8-sig").strip()
-        print(result, flush=True)
-        if proc.returncode or not result or result.splitlines()[-1].strip() != "XAI2_WEEKLY_DONE":
-            raise RuntimeError("本次未確認完成。請從最後一筆批次、交接與發布回執接續。")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("action", choices=("check", "run"))
     args = parser.parse_args()
-    exe = check_host()
     if args.action == "run":
-        execute(exe)
+        # A stale launcher must never start a second review alongside the local task.
+        print("XAI2 每週更新已由 Codex 原生排程接手。舊入口已停用，未啟動工作。")
+        return
+    check_host()
+    print(json.dumps(check_schedule(), ensure_ascii=False))
     print(json.dumps(check_release(), ensure_ascii=False))
 
 
 if __name__ == "__main__":
     try:
         main()
-    except (RuntimeError, OSError, subprocess.SubprocessError) as exc:
+    except (RuntimeError, OSError, ValueError, subprocess.SubprocessError) as exc:
         print(f"XAI2_WEEKLY_INCOMPLETE {exc}", file=sys.stderr)
         sys.exit(1)
