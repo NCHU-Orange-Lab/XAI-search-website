@@ -1,0 +1,128 @@
+{
+  "id": "2612.19226",
+  "status": "candidate",
+  "reason": "書目題名與正文首頁一致。首頁標示 arXiv:2612.19226v1，日期 2026-12-11，符合年份門檻；所附來源僅確認預印本版本，正式出版資訊未獲確認。全文為預先註冊的 audit：在 EchoNet-Dynamic 評估集固定標註 EF，量測 PanEcho、EchoPrime、EchoCLIP 的 EF 輸出，以及在四個 foundation model 凍結 clip 平均 embedding 上以 TRAIN 擬合的 ridge linear probe，其 signed error 對 log2(EDV) 的 size slope，並以標註雜訊模擬與 gain 校正估計 excess slope。影格倒轉、打亂與單格重複是固定的時間條件對照，用來檢驗機制，不由任何讀數決定。probe 與 size slope 只用於診斷，沒有任何讀數被用來改變模型、訓練、輸入或交付的 EF 預測，屬 B01 pure diagnosis，對應 criterion-2。依 G02，probe 只作為量測工具，底層模型及其交付預測未改變。size 分層評測、標註雜訊斜率模擬與 gain 校正 excess slope 可作為可重用的評測協定與負面診斷證據，因此列為候選。",
+  "component": "固定標註 EF 下的 size-stratified 誤差評測（within-band 對比與 size slope）、標註雜訊下完美預測器斜率的模擬與 gain 校正 excess slope、凍結 embedding 上的 ridge linear probe，以及影格倒轉／打亂／單格的時間對照。",
+  "gap": "缺讀數驅動的 controller 與 intervention：probe 輸出與 size slope 未被用來改變任何模型、訓練、輸入或輸出，論文也未提出依此修正 size reliance 的方法；僅建議 benchmark 依心室大小分層回報誤差。",
+  "roles": [
+    "R",
+    "E",
+    "V"
+  ],
+  "missing": [
+    "pi",
+    "U",
+    "scope"
+  ],
+  "mapping": [
+    {
+      "target": "R1/read.05",
+      "relation": "元件相符，用途為診斷",
+      "reason": "§3 對每個模型的 clip 平均 embedding 以 TRAIN 擬合 ridge probe 讀出 EF，評估集固定套用；probe 預測只用於計算 size slope 與 excess slope，未回饋到模型。"
+    },
+    {
+      "target": "criterion-2",
+      "relation": "排除依據",
+      "reason": "全文只量測 EF 誤差與心室大小的關聯並做時間條件對照，沒有依讀數改變模型、訓練、輸入或這一次輸出的設定。"
+    }
+  ],
+  "research_purpose": "檢驗心臟超音波 foundation model 估計 ejection fraction 時，是否在固定標註 EF 下依左心室大小（EDV）產生系統性誤差（shortcut），並以標註雜訊模擬區分模型本身的 size reliance 與手工描繪雜訊造成的斜率。",
+  "evidence": [
+    {
+      "line_start": 3,
+      "line_end": 3,
+      "quote": "arXiv:2612.19226v1  [eess.IV]  11 Dec 2026"
+    },
+    {
+      "line_start": 11,
+      "line_end": 12,
+      "quote": "holding labelled EF fixed"
+    },
+    {
+      "line_start": 12,
+      "line_end": 13,
+      "quote": "PanEcho’s signed EF error changes by −3.13"
+    },
+    {
+      "line_start": 135,
+      "line_end": 138,
+      "quote": "fit a ridge probe on"
+    },
+    {
+      "line_start": 144,
+      "line_end": 145,
+      "quote": "Each clip is shown as acquired, reversed, shuffled, or as"
+    },
+    {
+      "line_start": 155,
+      "line_end": 157,
+      "quote": "The signed error is predicted minus labelled"
+    },
+    {
+      "line_start": 294,
+      "line_end": 296,
+      "quote": "The excess slope, observed slope minus"
+    },
+    {
+      "line_start": 318,
+      "line_end": 319,
+      "quote": "PanEcho’s error depends on EDV at fixed labelled EF"
+    },
+    {
+      "line_start": 385,
+      "line_end": 385,
+      "quote": "PanEcho head 5.58 +5.45 [+2.91, +8.07]"
+    },
+    {
+      "line_start": 514,
+      "line_end": 515,
+      "quote": "This is a retrospective benchmark study"
+    },
+    {
+      "line_start": 584,
+      "line_end": 586,
+      "quote": "EF evaluations should report error stratified by"
+    }
+  ],
+  "issues": [],
+  "proposals": [],
+  "rows": [],
+  "components": [
+    {
+      "input": "EchoNet-Dynamic 每支影片四段 16 格 clip 經各 foundation model 得到的 clip 平均 embedding；EF 標註來自單次專家描繪。",
+      "output": "ridge probe 的 EF 預測（penalty 由 TRAIN 五折交叉驗證選定，只在 native 順序 clip 上擬合）。",
+      "model": "影像（心臟超音波影片）。PanEcho、EchoPrime、EchoCLIP、EchoFM 的凍結 encoder。",
+      "timing": "離線；TRAIN 擬合後原樣套用到評估集各時間條件。",
+      "verified": "arXiv v1 §3〈Models and readouts〉（L119–138）、表 1（L379–391）。四個 probe 的 excess slope 介於 −1.43 與 −2.58 EF 點／EDV 倍增。",
+      "missing": "probe 預測只用於量測，未驅動任何 controller 或 intervention。"
+    },
+    {
+      "input": "評估集 2,565 支影片的 signed error、log2(EDV) 與標註 EF 的 restricted cubic spline。",
+      "output": "size slope、within-band 對比（非擴張減擴張），以及扣除 gain × 標註雜訊斜率 N 後的 excess slope 與其在合理雜訊設定下的範圍。",
+      "model": "七個 EF 讀出（三個模型原生輸出與四個 probe）。",
+      "timing": "離線評測；PanEcho 的兩項假設於 OSF 預先註冊並以 OpenTimestamps 時間戳記。",
+      "verified": "arXiv v1 §3〈Estimands〉〈Preregistered test〉〈Label noise and gain〉（L155–196、L249–300）、§4、表 1、表 5（L302–320、L567–581）。中心設定下完美預測器的 N 為 −1.87，PanEcho head 的 excess slope 為 −1.93 [−2.45, −1.43]。",
+      "missing": "只是評測與診斷協定，沒有依此修正模型的介入。"
+    },
+    {
+      "input": "同一影片的影格以原序、倒轉、打亂或單格重複呈現，取樣方式為 native、cycle、sparse。",
+      "output": "各條件相對原序的 excess slope 變化（paired bootstrap 區間）。",
+      "model": "同上七個 EF 讀出。",
+      "timing": "推論時的固定輸入變換，所有影片一律套用，不由讀數決定。",
+      "verified": "arXiv v1 §3〈Temporal conditions〉、§4〈Changing frame order〉、表 2–4（L139–154、L396–415、L469–566）。打亂影格使 PanEcho head 的 excess slope 變化 −0.88 [−1.26, −0.51]。",
+      "missing": "輸入變換是固定的診斷對照，非讀數驅動的 intervention，也不以改善任務為目標。"
+    },
+    {
+      "input": "EchoNet-Pediatric 3,259 支影片、BSA 與影像上的表觀左心室大小。",
+      "output": "signed error 對 log2(BSA) 的斜率與表觀大小斜率；只有優於常數預測器的讀出才解讀。",
+      "model": "以 EchoNet-Dynamic TRAIN 擬合的同一組讀出，不在 Pediatric 上重擬合。",
+      "timing": "離線外部驗證，修正案於 OSF 登記後才計算誤差。",
+      "verified": "arXiv v1 §3〈EchoNet-Pediatric amendment〉、§4〈EchoNet-Pediatric〉、表 6（L210–248、L429–446、L614–627）。僅 EchoPrime retrieval 優於常數預測器（MAE 5.77 對 6.80），其 BSA 斜率為 +0.05 [−0.22, +0.31]。",
+      "missing": "負結果／外部驗證資料，無介入。"
+    }
+  ],
+  "source_url": "https://arxiv.org/abs/2612.19226v1",
+  "source_path": "handoff/fulltext_cache/papers/2612.19226.backfill-body-6860548b797e7cb5d1794c1fe214c756b8d942b1d42e0f4ca291fb6fdd614384.txt",
+  "source_sha256": "6860548b797e7cb5d1794c1fe214c756b8d942b1d42e0f4ca291fb6fdd614384",
+  "source_version": "https://arxiv.org/abs/2612.19226v1"
+}

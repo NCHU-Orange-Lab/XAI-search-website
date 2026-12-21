@@ -18,7 +18,7 @@ from zipfile import ZipFile
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 DATABASE = HERE / "corpus.sqlite3"
-PUBLISHED = "kb/results/site_20261216_072456/production/"
+PUBLISHED = "kb/results/site_20261221_093810/production/"
 EMAIL = re.compile(r"(?<![\w.+%\-])[\w.+%\-]{1,256}@[\w.\-]{1,255}\.[A-Za-z]{2,63}")
 SECRET = re.compile(
     r"(?im)^[^\n]*(?:authorization\s*[:=]|(?:api[_-]?key|access[_-]?token|password|cookie|client[_-]?secret)"

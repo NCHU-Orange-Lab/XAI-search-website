@@ -1,0 +1,134 @@
+{
+  "id": "2612.21118",
+  "status": "candidate",
+  "reason": "書目題名與正文首頁一致。首頁標示 arXiv:2612.21118v1，日期 2026-12-13，符合年份門檻；所附來源只能確認預印本版本。本文以評測方式比較文字 embedding 管線的輸入包裝：API taskType flag、inline prefix、矛盾指令（Conflict）、Matryoshka 截斷維度，以及標題的放置方式（Title+Body、API Title、+Metadata）。各條件都由作者事先人工設定並逐一比較（§3、表 1、表 3、表 4），沒有任何設定以模型內部讀數決定介入。§4.5 的 corpus anisotropy 與 query–gold cosine margin 是對 embedding 幾何的事後診斷，用來解釋 SciFact 與 20NG 的分數下降，沒有回饋去改變模型、輸入或輸出，對應 criterion-2（只診斷不介入）。Banking77 的 logistic-regression probe 是下游任務分類器，作為評測指標，不是讀取內部性質的 probe。§6 列出的四項部署前檢查是建議，文中未實作以檢查結果自動調整管線的流程。整篇無合格 loop；API contract 稽核流程、幾何診斷指標與 Title-/Body-anchored 分層評測可重用，因此列為候選。",
+  "component": "Gemini embedding API 參數稽核（taskType、title、outputDimensionality 對輸出向量的影響）、embedding 幾何診斷（corpus anisotropy、query–gold cosine margin），以及 SciFact 依標題詞重疊分成 Title-anchored／Body-anchored 的分層評測。",
+  "gap": "幾何診斷只用於解釋分數變化，沒有 controller 依診斷結果選擇 conditioning 方式、截斷維度或標題放置；各條件均為人工事先設定的對照組。部署前檢查只是建議，未實作也未量測其效果。",
+  "roles": [
+    "R",
+    "M",
+    "E",
+    "V"
+  ],
+  "missing": [
+    "pi",
+    "U",
+    "scope"
+  ],
+  "mapping": [
+    {
+      "target": "criterion-2",
+      "relation": "排除依據",
+      "reason": "§4.5 的 anisotropy 與 retrieval margin 只用來解釋 Mismatched／Conflict 條件下的分數下降，沒有被用來改變模型、輸入或輸出。"
+    },
+    {
+      "target": "read.10",
+      "relation": "用途相近",
+      "reason": "corpus anisotropy（文件間平均 pairwise cosine）與 query–gold margin 是對 L2 正規化 embedding 計算的表徵距離統計；本文只作診斷，未進入控制。"
+    },
+    {
+      "target": "M2/input / context",
+      "relation": "操作相符",
+      "reason": "比較的各條件（inline prefix、矛盾指令、標題前置、metadata 前綴）都改變送入 encoder 的輸入文字，但由作者人工設定，非讀數驅動。"
+    }
+  ],
+  "research_purpose": "區分文字 embedding 管線中模型權重與包裝選擇（API task flag、inline 指令、Matryoshka 截斷、標題來源）對檢索、相似度、分類與分群結果的影響，並稽核 API 參數在模型版本更新後是否仍生效。",
+  "evidence": [
+    {
+      "line_start": 3,
+      "line_end": 4,
+      "quote": "Task Flags or Geometry? Disentangling Input Conditioning,"
+    },
+    {
+      "line_start": 91,
+      "line_end": 91,
+      "quote": "arXiv:2612.21118v1  [cs.CL]  13 Dec 2026"
+    },
+    {
+      "line_start": 199,
+      "line_end": 199,
+      "quote": "Conditioning and Matryoshka Sweep. We com-"
+    },
+    {
+      "line_start": 223,
+      "line_end": 226,
+      "quote": "geometry diagnostics: corpus anisotropy (mean off-"
+    },
+    {
+      "line_start": 236,
+      "line_end": 239,
+      "quote": "on v2, both parameters are exact"
+    },
+    {
+      "line_start": 178,
+      "line_end": 179,
+      "quote": "F1 of a logistic-regression probe (C = 1.0); and"
+    },
+    {
+      "line_start": 327,
+      "line_end": 329,
+      "quote": "lowers SciFact nDCG@10 by 3.5–9.8 points on"
+    },
+    {
+      "line_start": 369,
+      "line_end": 372,
+      "quote": "pus anisotropy and compressing retrieval margins"
+    },
+    {
+      "line_start": 410,
+      "line_end": 411,
+      "quote": "climbs from 0.51 (Bare) to 0.91 under Conflict on"
+    },
+    {
+      "line_start": 512,
+      "line_end": 513,
+      "quote": "Four checks catch most of"
+    },
+    {
+      "line_start": 524,
+      "line_end": 526,
+      "quote": "4. Check geometry alongside probes. Track cor-"
+    }
+  ],
+  "issues": [],
+  "proposals": [],
+  "rows": [],
+  "components": [
+    {
+      "input": "50 篇 SciFact 摘要，分別以六種 taskType flag、RETRIEVAL_DOCUMENT 下的 title 欄位、outputDimensionality=256 呼叫 Gemini-001 與 Gemini-2，並與無 flag、無 title 的全維度呼叫比較。",
+      "output": "平均 cosine、最大座標差與 256 維輸出的 L2 norm（表 2）。",
+      "model": "Gemini-001（gemini-embedding-001）與 Gemini-2（gemini-embedding-2），3072 維文字 embedding API。",
+      "timing": "評測前的 API 行為稽核。",
+      "verified": "arXiv v1 §3、§4.1、表 2（L193–198、L234–239、L264–275）。Gemini-001 的 SEMANTIC_SIM 平均 cosine 為 0.8482，Gemini-2 各參數均為 1.0000、最大座標差 0.0；256 維 norm 在 v1 為 0.383 ± 0.009，v2 為 1.000 ± 0.000。",
+      "missing": "稽核結果未回饋去自動調整管線，屬診斷。"
+    },
+    {
+      "input": "各 conditioning 條件下的 L2 正規化文件與查詢 embedding。",
+      "output": "corpus anisotropy（文件間平均 off-diagonal pairwise cosine）與 SciFact retrieval margin（top gold 減 top non-gold cosine）。",
+      "model": "Gemini-001、Gemini-2、BGE-small、E5-small 的輸出 embedding。",
+      "timing": "事後分析。",
+      "verified": "arXiv v1 §3、§4.5、圖 3(a)（L223–227、L369–416、L486–487）。20NG 的 Gemini-001 平均 pairwise cosine 由 Bare 0.51 升至 Conflict 0.91；SciFact query–gold margin 由 0.100 降至 0.028。",
+      "missing": "只用於解釋分數下降，未作為 controller 輸入，也沒有介入。"
+    },
+    {
+      "input": "五種 conditioning 模式（Bare、Flag-Aligned、Prefix-Aligned、Mismatched、Conflict）與 Matryoshka 截斷維度 d ∈ {128, 256, 768, 1536, 3072}。",
+      "output": "SciFact nDCG@10、STS-B Spearman ρ、Banking77 Macro-F1、20NG V-measure 與 macro 平均（表 1、表 4）。",
+      "model": "四個神經 encoder 與 TF-IDF 基線。",
+      "timing": "推論時以固定條件編碼並評測。",
+      "verified": "arXiv v1 §3、§4.1–4.3、表 1、表 4（L94–115、L199–215、L244–259、L326–353、L392–409）。Gemini-001 Flag-Aligned macro 平均 84.13，Bare 82.56；Conflict 相對 aligned 條件使 SciFact nDCG@10 在每個 encoder 下降 3.5–9.8 點。",
+      "missing": "條件由作者人工設定，非依讀數選擇。"
+    },
+    {
+      "input": "SciFact 300 個 claim，依是否與 gold title 共享非停用詞分為 Title-anchored（n = 222）與 Body-anchored（n = 78）；文件格式為 Body-only、Title-only、Title+Body、API Title、+Metadata。",
+      "output": "各分層的 ΔnDCG@10 與 95% bootstrap CI（表 3、圖 2）。",
+      "model": "四個神經 encoder 與 TF-IDF。",
+      "timing": "評測。",
+      "verified": "arXiv v1 §3、§4.4、表 3（L216–223、L315–325、L354–367）。Gemini-001 在 Body-anchored 上 API Title − Title+Body 為 +0.93 [+0.26, +1.69]。",
+      "missing": "可重用的評測切分；無讀數、controller 與介入。"
+    }
+  ],
+  "source_url": "https://arxiv.org/abs/2612.21118v1",
+  "source_path": "handoff/fulltext_cache/papers/2612.21118.backfill-body-6707d15de5febac1f3a54a38250dcb7ad9dd9e552a760900510a0bf8f72c8b1e.txt",
+  "source_sha256": "6707d15de5febac1f3a54a38250dcb7ad9dd9e552a760900510a0bf8f72c8b1e",
+  "source_version": "https://arxiv.org/abs/2612.21118v1"
+}
