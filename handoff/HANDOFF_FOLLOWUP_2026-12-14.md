@@ -352,3 +352,14 @@ arXiv、OpenAlex 各 7 組查詢完成至 2026-12-20。依 discovery.sqlite3 的
 - 下次若要確定是否已自動執行，查當週執行紀錄、檢索游標及回執。無新資料時依當次查核紀錄判讀，不以舊週回執或 ACTIVE 代替執行證據。
 - `ai_search/search.py` 的 `refresh` 會在交易內為現有資料庫補 `files_parent` partial index。既有的路徑與封存成員刪除查詢可用主鍵及 parent 索引。新建資料庫一併建立。保留原來的 SHA-256、scope、查詢與原文核對規則。測試 `python -X utf8 -B ai_search/test_refresh.py` 3 項通過。以記憶體內 50,000 列、200 筆未命中路徑做 3 輪獨立測試，該查詢的中位時間由 1,753.04 ms 降為 0.24 ms。另移除指向同一個封存檔的 5,000 列，兩組剩餘 45,000 列的 SHA-256 一致。
 - 本次只切換主機排程、更新交接與索引程式。網站及向量內容同前，Pages 基準仍為 `0472be9af176175f949e86a3a625a827e65a9a82`，發布前重新核實遠端。
+- 切換排程後重新匯出 841 份檔案，`leak check: clean`，workspace 更新至 `2145fc7d467aded160063d5d5a691e4089d4b008`。已複核遠端 main、workspace、正式資料與向量的雜湊。主機 `kb/results/codex_w20261221_20261222/verified_release.json` 已補記排程。先前尚未啟用的狀態保留於備份。舊版索引更新在切換期間中斷，SQLite 已回復至上次提交，整庫 `quick_check` 通過後才執行新版更新。
+
+## 2026-12-28 LAB06 首次原生週更 w20261228
+
+- 09:00（Asia/Taipei）Codex 直接執行。一位審查者，無另派代理，未改排程。前次回執、遠端 main `0472be9af176175f949e86a3a625a827e65a9a82` 與資料雜湊一致。工作紀錄在主機 `kb/results/codex_w20261228/`。保留先前批次、原文與主檔備份 `handoff/checks/r26_site/archive_1214/pre_w20261228/`。
+- arXiv 和 OpenAlex 各 7 組查詢，皆完成 12/14–12/27（含 12/14–20 重疊）。含重複的詞組命中分別為 100、1,440。14 個 checkpoint 見 `discovery_qa.json`，下次從 discovery.sqlite3 續查。arXiv 新增 64 筆版本，61 篇新研究（重疊期 19、本週 42），3 篇 v2 維持舊批原判。見主機 `VERSIONS.md` 的原文與行號。2612.27328 改題並新增比較，既有 5 列仍引 v1，未將 v2 數字回填。續查舊批依已存 source_path 和 SHA-256 核對版次。
+- OpenAlex 新增 661 筆，連結 61 筆（59 筆對應本週 arXiv、1 筆 OSF 版本、1 筆 TU Delft 同題且作者相符），其餘 600 加上舊 2,525，共 3,125 個 ID 待初篩。主機 `kb/results/openalex_1228_new.json` 與 `kb/results/openalex_1228_reconciliation.json` 保留來源與關聯，未將相關的 Lean 4 成果併為同篇。新紀錄中未見撤稿標記。僅完成書目去重，待大型用量授權後才初篩，預計 Codex 單人、額外代理 0，屆時按最新書目再去重。
+- [逐篇裁定](../kb/results/weekly/w20261228/RULINGS.md) 共 61 篇，53 項疑義已裁定，33 正式（49 列 B）、20 候選、7 排除、1 背景參考。無 rule_pending 或 needs_evidence。Glassbox 的固定投票與動態停止分列。CoTWatch 僅監測、2612.40730 僅觀察到 logit margin 變化，未證實回答翻轉，列候選。B 級核對方法與主結果，未逐表覆核附錄。2612.32765 的來源摘要含未展開的 LaTeX macro，未自行補造內容。
+- rulepack OK，61 件逐篇通過，28 份繁中譯文通過，check_batch 49 列零 ERROR、零 warn。trial、apply、6 份 SHA-256 比對、投影、建置與發布 dry run 皆通過。舊 7,690 列及 6,702 筆非正式資料未變。舊版 merge_report 僅涵蓋 3,394 / 7,739 列，第二十二輪統計仍限該範圍。重建 venue_rank、補齊新增 33 篇引用數。修正 fetch_citations.py 的 matched 計數，僅算當前 4,637 個 key，排除另存的 23 個歷史 key，原 4,660 筆引用內容不變。
+- [發布回執](../kb/results/site_20261228_092755/pages_receipt.json) 與 [線上網站](https://nchu-orange-lab.github.io/XAI-search-website/) 對應 main `c7febd8af0713ec10ce9ba0a4f05b93b94028369`。23,084 個公開檔，回執 106 份加上 61 篇 JSON 與 kb/api/index.json 共 168 份線上雜湊一致，見主機 online.json。桌機、375 px、深淺模式共 36 組及 6 次搜尋檢查通過。網站 4,635 篇、7,739 loops，其中 7,489 筆計入統計。非正式 6,730 篇。研究 API 依 build_kb.py 的 PAPER_ALIAS 將 2025.emnlp-main.1781 併入 2506.04250，故計 4,634 篇。
+- 更新 PUBLISHED、README、預覽與發布索引，11 個檔案與回執相符，N017 命中 1 筆。研究庫 15,511 components，test_xkb 456 / 456 相符。向量 14,469 筆（新增 77、沿用 14,392），watch 無登記專案，全域查詢 skill 已更新。下次發布以本次回執為基準，先重新核對遠端 main，已套用的批次不可重跑。

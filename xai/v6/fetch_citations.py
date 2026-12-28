@@ -99,13 +99,13 @@ def main():
             w = by.get(k)
             if w is not None:
                 res[k] = {'n': int(w.get('cited_by_count') or 0), 'src': 'OpenAlex', 'oa': w['id'].rsplit('/', 1)[-1], 'fetched': today}
-        print('batch', i // 50 + 1, 'of', (len(todo) + 49) // 50, 'matched so far', len(res), flush=True)
+        print('batch', i // 50 + 1, 'of', (len(todo) + 49) // 50, 'matched so far', len(papers.keys() & res.keys()), flush=True)
         time.sleep(a.delay)
     def save():
         sources = sorted({v.get('src') or 'OpenAlex' for v in res.values()}, key=lambda x: (x != 'OpenAlex', x))
         dates = sorted({v['fetched'] for v in res.values() if v.get('fetched')})
         out = {'_meta': {'source': ' + '.join(sources), 'fetched': dates[0] if dates else today,
-                         'last_update': dates[-1] if dates else today, 'papers': len(papers), 'matched': len(res)},
+                         'last_update': dates[-1] if dates else today, 'papers': len(papers), 'matched': len(papers.keys() & res.keys())},
                'items': res}
         tmp = a.out + '.tmp'
         json.dump(out, open(tmp, 'w', encoding='utf-8'), ensure_ascii=False)
@@ -141,12 +141,12 @@ def main():
         elif len(hits) > 1:
             print('ambiguous title', k, [w['id'] for w in hits], flush=True)
         if idx % 25 == 0:
-            print('title pass', idx, 'of', len(miss), 'matched so far', len(res), flush=True)
+            print('title pass', idx, 'of', len(miss), 'matched so far', len(papers.keys() & res.keys()), flush=True)
         if idx % 50 == 0:
             save()
         time.sleep(a.delay)
     save()
-    print('papers', len(papers), 'matched', len(res), 'unmatched', len(papers) - len(res), flush=True)
+    print('papers', len(papers), 'matched', len(papers.keys() & res.keys()), 'unmatched', len(papers) - len(papers.keys() & res.keys()), flush=True)
 
 
 if __name__ == '__main__':
